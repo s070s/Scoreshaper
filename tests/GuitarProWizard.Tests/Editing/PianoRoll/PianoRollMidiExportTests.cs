@@ -353,7 +353,7 @@ public class PianoRollMidiExportTests
         var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Saved picked.mid.", result.Message);
+        Assert.Equal($"Saved picked.mid in {Path.GetFileName(rig.FolderPath)}.", result.Message);
         Assert.Equal("T selection.mid", suggested);
         Assert.Equal([42, 43], PitchesOf(File.ReadAllBytes(path)));
         Assert.False(rig.Screen.History.IsModified);

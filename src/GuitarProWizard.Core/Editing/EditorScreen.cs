@@ -956,6 +956,23 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
     public EditResult Redo() => RunSynced(RedoKeepingPlaces);
 
+    /// <summary>
+    /// After the person paused the music: a selection at one place only (a clicked note or rest) is let go when the cursor is somewhere else,
+    /// so the next key works there; a marked passage stays. Not for Hear in a window, which writes on the selection afterwards.
+    /// </summary>
+    public void LetGoOfOneBeatElsewhere()
+    {
+        var places = Selection.Items.Select(item => PlaceOf(Selection.Find(score, item.Position))).Distinct().ToList();
+        if (places.Count == 1 && places[0] != PlaceOf(Cursor.CurrentBeat))
+        {
+            Selection.Clear();
+        }
+    }
+
+    /// <summary>The track, bar and start in the bar of a beat.</summary>
+    private static (int Track, int Bar, double Start)? PlaceOf(Beat? beat) =>
+        beat is null ? null : ((int)beat.Voice.Bar.Staff.Track.Index, (int)beat.Voice.Bar.Index, beat.DisplayStart);
+
     /// <summary>The change, with the selection on the same notes and beats afterwards (<see cref="KeptSelection"/>).</summary>
     private EditResult KeepingSelection(Func<EditResult> change)
     {

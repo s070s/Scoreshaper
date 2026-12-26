@@ -76,13 +76,13 @@
       </DockPanel>
     </DataTemplate>
     <!-- The menu of a song in the files panel. It hangs on the tree row, which has the keyboard, so the Menu key and Shift+F10 open it too. -->
-    <ContextMenu x:Key="SongMenu" Style="{StaticResource IconContextMenu}">
+    <ContextMenu x:Key="SongMenu" Style="{StaticResource IconContextMenu}" Opened="OnSongMenuOpened">
       <MenuItem Icon="&#xE8E5;" Header="Open" Click="OnOpenSongClick" />
       <MenuItem Icon="&#xE8D6;" Header="Open in piano roll" Click="OnOpenSongInRollClick" />
       <MenuItem Icon="&#xE8AB;" Header="Compare…" Click="OnCompareSongClick" ToolTip="Choose a second song and list the bars that differ." />
       <MenuItem Icon="&#xE718;" Header="{Binding PinText}" Click="OnPinSongClick" />
-      <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
-      <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" IsEnabled="{x:Static vm:EditorViewModel.CanChangeFiles}" />
+      <MenuItem Icon="&#xE70F;" Header="{x:Static edit:EditorMenuBar.RenameFileLine}" Click="OnRenameSongClick" Tag="ChangesFile" />
+      <MenuItem Icon="&#xE74D;" Header="{x:Static edit:EditorMenuBar.DeleteSongLine}" Click="OnDeleteSongClick" Tag="ChangesFile" />
       <MenuItem Icon="&#xE838;" Header="Show in folder" Click="OnShowSongInFolderClick" />
     </ContextMenu>
 
@@ -424,7 +424,7 @@
           <local:InfoBar.Action>
             <StackPanel Orientation="Horizontal">
               <Button Content="Open folder" MinWidth="64" Margin="0,0,8,0" Command="{Binding OpenSaveNoticeFolderCommand}" Visibility="{Binding HasSaveNoticeFolder, Converter={StaticResource ShowWhenTrue}}"
-                      AutomationProperties.Name="Open the export folder" />
+                      AutomationProperties.Name="Open folder of the saved file" />
               <Button x:Name="DismissSaveNoticeButton" Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
             </StackPanel>
           </local:InfoBar.Action>

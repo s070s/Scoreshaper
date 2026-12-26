@@ -62,10 +62,11 @@ public static class LengthByTool
     {
         var positions = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
         var command = new LengthByCommand(positions, longer, UnitOf(values), AmountOf(values));
+        var followed = FollowedSelection.Capture(screen.Score, screen.Selection);
         var result = screen.Apply(command);
         if (result.Success && command.ChangedPositions.Count > 0)
         {
-            screen.Selection.Restore(command.ChangedPositions.Select(position => new SelectedItem(position, null)), command.ChangedPositions[0]);
+            followed.Select(screen.Selection, command.ChangedPositions);
         }
 
         return result;

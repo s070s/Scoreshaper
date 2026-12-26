@@ -1,8 +1,10 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(AlphaTabCollection.Name)]
 public class EditorSavingTests
 {
     private const string OneTrack = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
@@ -175,8 +177,8 @@ public class EditorSavingTests
         string lost = EditorSaving.LostFromOpenedFile(opened, target);
 
         Assert.Equal("Guitar Pro's own sounds in this file cannot be kept.", lost);
-        Assert.Equal($"Saved new.gp. Rounded. {lost}", EditorSaving.SavedNotice(target, isCopy: false, "Rounded.", lost));
-        Assert.Equal($"Saved a copy as new.gp. {lost}", EditorSaving.SavedNotice(target, isCopy: true, "", lost));
+        Assert.Equal($"Saved new.gp. Rounded. {lost}", EditorSaving.SavedNotice(EditorSaving.SavedLine(target, isCopy: false), "Rounded.", lost));
+        Assert.Equal($"Saved a copy as new.gp. {lost}", EditorSaving.SavedNotice(EditorSaving.SavedLine(target, isCopy: true), "", lost));
         Assert.Equal("", EditorSaving.LostFromOpenedFile(opened, opened));
         Assert.Equal("", EditorSaving.LostFromOpenedFile(opened, Path.Combine(folder.Path, "new.mid")));
         Assert.Equal("", EditorSaving.LostFromOpenedFile("", target));
@@ -251,5 +253,151 @@ public class EditorSavingTests
     public void IsNoteField_IsTheThisNoteGroup(PanelField field, bool expected)
     {
         Assert.Equal(expected, EditorSidePanel.IsNoteField(field));
+    }
+
+    // ----- The folder of a picked file and the older file that stays (R15-U01-001, R15-U01-002) -----
+
+    [Theory]
+    [InlineData(@"C:\Music\Practice\Song.gp", false, "Saved Song.gp in Practice.")]
+    [InlineData(@"C:\Music\Practice\Song copy.gp", true, "Saved a copy as Song copy.gp in Practice.")]
+    [InlineData(@"C:\Music\Practice\Song.mid", false, "Saved Song.mid in Practice.")]
+    [InlineData(@"E:\Song.gp", false, "Saved Song.gp in E:\\.")]
+    public void SavedLine_OfAPickedFile_NamesTheFolder(string path, bool isCopy, string expected)
+    {
+        Assert.Equal(expected, EditorSaving.SavedLine(path, isCopy, isPicked: true));
+    }
+
+    private static string OlderSong(string folder, string name)
+    {
+        string path = Path.Combine(folder, name);
+        File.WriteAllText(path, "old");
+        return path;
+    }
+
+    private static string StillThere(string name) =>
+        $" The old {name} is still in your songs folder and counts as a song of its own. To keep only the new one, delete the old one in the files panel.";
+
+    [Theory]
+    [InlineData("Ritual.gp")]
+    [InlineData("Ritual corrected.gp")]
+    public void Saved_AnOlderSongAsAGuitarProFile_SaysThatBothAreThere(string newName)
+    {
+        using var folder = new TempFolder("older");
+        string opened = OlderSong(folder.Path, "Ritual.gp4");
+
+        var saved = EditorSaving.Saved(opened, Path.Combine(folder.Path, newName), isCopy: false, isPicked: true, folder.Path, "");
+
+        Assert.Equal($"Saved {newName} in {Path.GetFileName(folder.Path)}.{StillThere("Ritual.gp4")}", saved.Line);
+        Assert.Equal(folder.Path, saved.Folder);
+    }
+
+    [Theory]
+    [InlineData("Ritual.gp", "Ritual.gp", false)]
+    [InlineData("Ritual.gp", "Other.gp", false)]
+    [InlineData("Ritual.gp4", "Ritual.gp", true)]
+    public void Saved_AGuitarProSongOrACopy_SaysNothingAboutAnOlderFile(string openedName, string newName, bool isCopy)
+    {
+        using var folder = new TempFolder("older");
+        string opened = OlderSong(folder.Path, openedName);
+
+        var saved = EditorSaving.Saved(opened, Path.Combine(folder.Path, newName), isCopy, isPicked: true, folder.Path, "");
+
+        Assert.DoesNotContain("still in your songs folder", saved.Line);
+    }
+
+    [Fact]
+    public void Saved_ANewSongAFileElsewhereOrAGoneFile_SaysNothingAboutAnOlderFile()
+    {
+        using var folder = new TempFolder("older");
+        using var elsewhere = new TempFolder("older-elsewhere");
+        string target = Path.Combine(folder.Path, "Ritual.gp");
+        string outside = OlderSong(elsewhere.Path, "Ritual.gp4");
+
+        Assert.DoesNotContain("The old", EditorSaving.Saved("", target, false, true, folder.Path, "").Line);
+        Assert.DoesNotContain("The old", EditorSaving.Saved(outside, target, false, true, folder.Path, "").Line);
+        Assert.DoesNotContain("The old", EditorSaving.Saved(Path.Combine(folder.Path, "Gone.gp4"), target, false, true, folder.Path, "").Line);
+    }
+
+    [Fact]
+    public void Saved_APlainSave_KeepsTheShortLineWithoutAFolder()
+    {
+        var saved = EditorSaving.Saved(@"C:\Music\Song.gp", @"C:\Music\Song.gp", isCopy: false, isPicked: false, SongsFolder, SaveFolder);
+
+        Assert.Equal(new SavedPlace("Saved Song.gp.", ""), saved);
+    }
+
+    // ----- What the file looked like (R8-U10-001) -----
+
+    [Fact]
+    public void FileStamp_ChangedOnlyByOtherContent_AndByAFileThatCannotBeRead()
+    {
+        using var folder = new TempFolder("stamp");
+        string path = OlderSong(folder.Path, "Song.gp");
+        var stamp = FileStamp.Of(path)!;
+        Assert.False(stamp.IsChanged(path));
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(1));
+        Assert.False(stamp.IsChanged(path));
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.True(stamp.IsChanged(path));
+        }
+
+        File.WriteAllText(path, "new");
+        Assert.True(stamp.IsChanged(path));
+    }
+
+    [Fact]
+    public void Open_KeepsAStampOfTheFile_AndAfterAWriteOfTheOwnFileTheStampIsTheNewOne()
+    {
+        using var folder = new TempFolder("stamp");
+        string path = Path.Combine(folder.Path, "Song.atex");
+        File.WriteAllText(path, OneTrack);
+        var song = EditorSongs.Open(path, folder.Path, "").Song!;
+        Assert.False(song.Stamp!.IsChanged(path));
+
+        // The Editor's own save, or a copy saved onto the song's own file.
+        File.WriteAllText(path, OneTrack + "1.6 |");
+
+        Assert.True(song.Stamp.IsChanged(path));
+        Assert.False(SongSaver.StampedAfterWrite(song, path).Stamp!.IsChanged(path));
+        Assert.Same(song, SongSaver.StampedAfterWrite(song, Path.Combine(folder.Path, "Other.gp")));
+    }
+
+    [Fact]
+    public void StepFor_OnlyTheGoneOwnFileIsAskedAbout()
+    {
+        using var folder = new TempFolder("gone");
+        string there = OlderSong(folder.Path, "There.gp");
+        string gone = Path.Combine(folder.Path, "Gone.gp");
+        string noFolder = Path.Combine(folder.Path, "missing", "Gone.gp");
+
+        Assert.Equal(SaveStep.AskSaveOver, EditorSaving.StepFor(there, false, there));
+        Assert.Equal(SaveStep.AskSaveAgain, EditorSaving.StepFor(gone, false, gone));
+        Assert.Equal(SaveStep.Write, EditorSaving.StepFor(gone, false, there));
+        Assert.Equal(SaveStep.Write, EditorSaving.StepFor(noFolder, false, noFolder));
+        Assert.Equal(SaveStep.ChooseFile, EditorSaving.StepFor("", false, ""));
+        Assert.Equal(SaveStep.Blocked, EditorSaving.StepFor(gone, true, gone));
+    }
+
+    [Fact]
+    public void TheApp_KeepsTheStampAfterAWrite_AndShowsTheFolderOfAPickedFile()
+    {
+        string write = AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), "private bool Write(");
+
+        Assert.Contains("openSong = SongSaver.StampedAfterWrite(openSong!, path);", write);
+        Assert.Contains("SaveNoticeFolder = saved.Folder;", write);
+        Assert.Contains("AutomationProperties.Name=\"Open folder of the saved file\"", AppSource.File("EditorView.xaml"));
+    }
+
+    [Fact]
+    public void TheApp_TurnsTheSaveCommandsOffAndHoldsASongBackWhileOneIsRead()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+
+        Assert.Contains("[NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(SaveCopyCommand))]\n    private bool isOpening;", editor);
+        Assert.Contains("private bool CanSaveByCommand => CanSave && !IsOpening;", editor);
+        Assert.Contains("openings.ShowOrWait(ticket, () => ShowArrived(", AppSource.Method(editor, "private async Task ReadAndShow("));
+        Assert.Contains("openings: openings", editor);
     }
 }

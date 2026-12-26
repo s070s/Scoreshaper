@@ -71,6 +71,6 @@ public static class RollMidiExportTool
         }
 
         problem = target.Saver.Save(part, path);
-        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, false) };
+        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, isCopy: false, isPicked: true) };
     }
 }

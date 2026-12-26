@@ -273,13 +273,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>True while a song is read on a pool thread; the Editor shows OpeningText over the old song, which cannot be edited meanwhile.</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(SaveCopyCommand))]
     private bool isOpening;
 
     [ObservableProperty]
     private string openingText = "";
 
     /// <summary>Tells which song opening is the newest, so the result of an older one is dropped.</summary>
-    private readonly LatestOpen openings = new();
+    private readonly LatestOpen openings = new(step => Application.Current?.Dispatcher.BeginInvoke(step));
 
     /// <summary>The cursor, selection and red bar marks drawn over the picture (ScoreOverlay).</summary>
     [ObservableProperty]
@@ -1304,11 +1305,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             result = new EditorSongResult(null, ReadFailures.Describe(error, path));
         }
 
-        if (!openings.IsLatest(ticket))
-        {
-            return;
-        }
+        openings.ShowOrWait(ticket, () => ShowArrived(path, result, whenShown, leavingScreen, revisionAtStart));
+    }
 
+    private void ShowArrived(string path, EditorSongResult result, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
+    {
         IsOpening = false;
         try
         {
@@ -2077,6 +2078,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Save, Save as and Save a copy work when a song is open, and never in the Demo (BR-003).</summary>
     public bool CanSave => screen is not null && !ProductInfo.IsDemo;
 
+    // Not in CanSave: the question before a song is left must still be able to save it while the next one is read.
+    private bool CanSaveByCommand => CanSave && !IsOpening;
+
     /// <summary>The Demo Editor's line and its Buy button show while a song is open.</summary>
     public bool ShowsDemoLine => screen is not null && ProductInfo.IsDemo;
 
@@ -2106,15 +2110,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void DismissSaveNotice() => SaveNoticeText = "";
 
     /// <summary>Save (Ctrl+S): over the song's own file after the question; a new song or another file type asks for a file first.</summary>
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [RelayCommand(CanExecute = nameof(CanSaveByCommand))]
     private void Save() => SaveTo(openSong?.FilePath ?? "", isCopy: false);
 
     /// <summary>Save as: a new file (Guitar Pro or MIDI); the Editor goes on with it.</summary>
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [RelayCommand(CanExecute = nameof(CanSaveByCommand))]
     private void SaveAs() => ChooseFileAndSave(isCopy: false);
 
     /// <summary>Save a copy: a new file, while the Editor stays on the song it has.</summary>
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [RelayCommand(CanExecute = nameof(CanSaveByCommand))]
     private void SaveCopy() => ChooseFileAndSave(isCopy: true);
 
     /// <summary>
@@ -2165,7 +2169,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private bool ChooseFileAndSave(bool isCopy) => SaveFlow().ChooseFileAndSave(isCopy);
 
-    private EditorSaveFlow SaveFlow() => new(new WindowSaveSteps(this), ProductInfo.IsDemo);
+    private EditorSaveFlow SaveFlow() => new(new WindowSaveSteps(this), ProductInfo.IsDemo, openings: openings);
 
     private static bool IsMidiFile(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
@@ -2174,7 +2178,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         openSong is { FilePath.Length: > 0 } ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
 
     /// <summary>Writes the song (SongSaver checks the file it wrote and moves an old file to the Recycle Bin) and says so in the InfoBar.</summary>
-    private bool Write(string path, bool isCopy)
+    private bool Write(string path, bool isCopy, bool isPicked)
     {
         // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
         var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path), AudioCheck: screen!.Review?.Check);
@@ -2188,13 +2192,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         // Read before the Editor moves on to the new file.
-        string lost = EditorSaving.LostFromOpenedFile(openSong!.FilePath, path);
+        string openedPath = openSong!.FilePath;
+        string lost = EditorSaving.LostFromOpenedFile(openedPath, path);
+        var (songsFolder, saveFolder) = folders();
+        var saved = EditorSaving.Saved(openedPath, path, isCopy, isPicked, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
         if (!isCopy)
         {
             // The copies made here (a new song's are named by its id) and all of the file saved over go; the saved file has everything.
             RemoveBackups();
             backups.RemoveFor(path);
-            var (songsFolder, saveFolder) = folders();
             openSong = SongSaver.MovedTo(openSong!, path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
             FileLocation = PlaceName(openSong.Place);
             RefreshFileCommands();
@@ -2207,9 +2213,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RefreshToolbar();
         }
 
+        openSong = SongSaver.StampedAfterWrite(openSong!, path);
         // One notice per save: what a Guitar Pro save rounded or could not keep follows the saved line.
         bool isWarning = roundedWarning.Length > 0 || lost.Length > 0;
-        ShowSaveNotice(EditorSaving.SavedNotice(path, isCopy, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
+        ShowSaveNotice(EditorSaving.SavedNotice(saved.Line, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
+        SaveNoticeFolder = saved.Folder;
         return true;
     }
 
@@ -2257,7 +2265,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         public (string SongsFolder, string SaveFolder) Folders => editor.folders();
 
-        public bool Write(string path, bool isCopy) => editor.Write(path, isCopy);
+        public (string Path, FileStamp? Stamp) OpenFile => (editor.OpenFilePath, editor.openSong?.Stamp);
+
+        public bool Write(string path, bool isCopy, bool isPicked) => editor.Write(path, isCopy, isPicked);
     }
 
     private void ShowSaveNotice(string text, NoticeKind kind)
@@ -2441,7 +2451,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (transport?.IsPlaying == true)
         {
-            EndSound(backToStart: false);
+            PauseByPerson();
             return;
         }
 
@@ -2453,8 +2463,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (transport?.IsPlaying == true)
         {
-            EndSound(backToStart: false);
+            PauseByPerson();
         }
+    }
+
+    /// <summary>The person ended the sound where it is: a note clicked before is let go when the music went on to another place.</summary>
+    private void PauseByPerson()
+    {
+        // The piano roll keeps its chosen notes.
+        if (!ShowsRoll)
+        {
+            screen?.LetGoOfOneBeatElsewhere();
+        }
+
+        EndSound(backToStart: false);
     }
 
     [RelayCommand]

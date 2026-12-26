@@ -139,6 +139,13 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     public static EditorSong MovedTo(EditorSong song, string path, string songsFolder, string saveFolder) =>
         song with { FilePath = path, Place = EditorSongs.PlaceOf(path, songsFolder, saveFolder) };
 
+    /// <summary>
+    /// The song after a write to this path: when it is the song's own file (also a copy saved onto it), the next save compares with what was
+    /// written now.
+    /// </summary>
+    public static EditorSong StampedAfterWrite(EditorSong song, string path) =>
+        song.FilePath.Length > 0 && SongFiles.SamePath(song.FilePath, path) ? song with { Stamp = FileStamp.Of(path) } : song;
+
     private static bool IsMidiPath(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
     private static ExpectedContent ExpectedFor(Score score) => new(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));

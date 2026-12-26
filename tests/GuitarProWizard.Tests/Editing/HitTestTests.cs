@@ -359,4 +359,46 @@ public class HitTestTests(ITestOutputHelper output)
         output.WriteLine($"{score.MasterBars.Count} bars: {clicks.Count * Rounds} lookups in {watch.Elapsed.TotalMilliseconds:0.0} ms = {watch.Elapsed.TotalMilliseconds / (clicks.Count * Rounds):0.0000} ms each");
         Assert.NotEmpty(clicks);
     }
+
+    // Drop D over several lines of one bar each.
+    private const string DropDSong =
+        "\\title \"T\" . \\track \"A\" \\tuning E4 B3 G3 D3 A2 D2 :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6";
+
+    private const double NarrowPage = 500;
+
+    private static void AssertNoTuningField(EditorLine line)
+    {
+        Assert.DoesNotContain(line.Fields, field => field.Kind == FieldKind.Tuning);
+        Assert.All(line.Fields, field => Assert.True(field.Box.Height >= 0, $"{field.Kind} has a negative height"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FindField_OnlyTheLineUnderTheDrawnTuningHasATuningField(bool hasTitle)
+    {
+        var score = TestSongs.FromAlphaTex(DropDSong);
+        score.Title = hasTitle ? "T" : "";
+        using var page = new EditorPage(score, [0], EditorLayout.Page, NarrowPage);
+        var lines = page.DrawWindow(0);
+        Assert.True(lines.Count > 2);
+        Assert.Contains(lines[0].Fields, field => field.Kind == FieldKind.Tuning);
+        Assert.All(lines.Skip(1), AssertNoTuningField);
+
+        var redrawn = page.RedrawChangedLine(lines[1].FirstBar);
+        AssertNoTuningField(redrawn);
+        AssertNoTuningField(page.DrawWindow(0)[1]);
+    }
+
+    [Fact]
+    public void FindField_AWindowInTheMiddleOfTheSongHasNoTuningField_AlsoAfterAScrollOneLineUp()
+    {
+        using var page = new EditorPage(TestSongs.FromAlphaTex(DropDSong), [0], EditorLayout.Page, NarrowPage);
+        var all = page.DrawWindow(0);
+        int secondLine = all[1].FirstBar;
+        int thirdLine = all[2].FirstBar;
+
+        Assert.All(page.DrawWindow(thirdLine), AssertNoTuningField);
+        Assert.All(page.DrawWindow(secondLine), AssertNoTuningField);
+    }
 }

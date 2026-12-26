@@ -505,4 +505,121 @@ public class EditorToolbarTests
 
         Assert.Equal(["Beat 3", "Beat 4", "Beat 4"], beats);
     }
+
+    // ----- One chosen note of a chord stays the only chosen one after a length change (R16-T05-002) -----
+
+    // A C chord on strings 3, 4 and 5 in every beat of bar 1 (strings as alphaTab numbers them on the note).
+    private const string Chords = "\\title \"T\" . :4 (0.3 2.4 3.5) (0.3 2.4 3.5) (0.3 2.4 3.5) r | r r r r";
+
+    private static (EditorScreen Screen, EditorToolbar Toolbar, int String) OpenWithOneNoteChosen(string alphaTex = Chords, int beat = 0)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var note = BeatAt(screen, 0, beat).Notes[1];
+        screen.Selection.SelectNote(note);
+        return (screen, new EditorToolbar(screen), (int)note.String);
+    }
+
+    private static void AssertOnlyThatStringIsChosen(EditorScreen screen, int chosenString, int places)
+    {
+        Assert.Equal(places, screen.Selection.Items.Count);
+        Assert.All(screen.Selection.Items, item => Assert.Equal(chosenString, item.NoteKey));
+    }
+
+    [Theory]
+    [InlineData("shorter", 1)]
+    [InlineData("dot", 1)]
+    [InlineData("triplet", 3)]
+    [InlineData("split", 2)]
+    [InlineData("tie", 1)]
+    [InlineData("shorten by", 1)]
+    public void ALengthTool_KeepsOnlyTheChosenNote(string tool, int places)
+    {
+        var (screen, toolbar, chosenString) = OpenWithOneNoteChosen(beat: tool == "tie" ? 1 : 0);
+        if (tool == "dot")
+        {
+            Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+        }
+
+        if (tool == "triplet")
+        {
+            // A triplet takes three beats, so the same note is chosen in each.
+            screen.Selection.SelectNotes([BeatAt(screen, 0, 1).Notes[1], BeatAt(screen, 0, 2).Notes[1]], add: true);
+        }
+
+        var result = tool switch
+        {
+            "shorter" => toolbar.SetLength(Duration.Eighth),
+            "dot" => toolbar.ToggleDot(),
+            "triplet" => toolbar.Triplet(),
+            "split" => toolbar.Split(),
+            "tie" => toolbar.Tie(),
+            _ => LengthByTool.RunShorten(screen, ToolValues.Defaults(LengthByTool.ShortenFields)),
+        };
+
+        Assert.True(result.Success, result.Message);
+        AssertOnlyThatStringIsChosen(screen, chosenString, places);
+        AssertDeleteLeavesTheOtherNotes(screen, toolbar, chosenString);
+    }
+
+    private static void AssertDeleteLeavesTheOtherNotes(EditorScreen screen, EditorToolbar toolbar, int chosenString)
+    {
+        var positions = screen.Selection.Items.Select(item => item.Position).ToList();
+
+        Assert.True(new EditorKeyActions(screen, toolbar).Do(EditorAction.Delete).Success);
+
+        Assert.All(positions, position =>
+        {
+            var notes = screen.Score.Tracks[0].Staves[0].Bars[position.Bar].Voices[0].Beats[position.Beat].Notes;
+            Assert.Equal(2, notes.Count);
+            Assert.DoesNotContain(notes, note => (int)note.String == chosenString);
+        });
+    }
+
+    [Fact]
+    public void LongerWithAPushOverTheBarLine_KeepsTheChosenNoteInBothPieces_AndDeleteLeavesTheOtherNotes()
+    {
+        var (screen, toolbar, chosenString) = OpenWithOneNoteChosen("\\title \"T\" . :4 r r r (0.3 2.4 3.5) | r r r r", beat: 3);
+
+        var result = toolbar.SetLength(Duration.Half);
+
+        Assert.True(result.Success, result.Message);
+        AssertOnlyThatStringIsChosen(screen, chosenString, 2);
+        new EditorKeyActions(screen, toolbar).Do(EditorAction.Delete);
+        Assert.Equal([2, 2], screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Where(beat => beat.Notes.Count > 0).Select(beat => beat.Notes.Count));
+    }
+
+    [Fact]
+    public void OneChosenNoteInEachOfTwoChords_StaysChosenInBoth()
+    {
+        var (screen, toolbar, chosenString) = OpenWithOneNoteChosen();
+        screen.Selection.SelectNotes([BeatAt(screen, 0, 1).Notes[1]], add: true);
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+
+        AssertOnlyThatStringIsChosen(screen, chosenString, 2);
+    }
+
+    [Fact]
+    public void ARestMadeOfAChordWithOneChosenNote_SelectsTheWholeBeat()
+    {
+        var (screen, toolbar, _) = OpenWithOneNoteChosen();
+
+        Assert.True(toolbar.Rest().Success);
+
+        Assert.True(Assert.Single(screen.Selection.Items).IsWholeBeat);
+    }
+
+    [Fact]
+    public void OneChosenDrumOfABeat_StaysTheOnlyChosenOne()
+    {
+        var (screen, toolbar, _) = OpenWithOneNoteChosen("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 (36 38 42) r r r");
+        int drum = (int)BeatAt(screen, 0, 0).Notes[1].RealValue;
+        screen.Selection.SelectNote(BeatAt(screen, 0, 0).Notes[1]);
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+
+        Assert.Equal(drum, Assert.Single(screen.Selection.Items).NoteKey);
+    }
 }

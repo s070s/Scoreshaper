@@ -69,7 +69,8 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
     public static string DeleteButtonText(bool hasBin) => hasBin ? "Move to Recycle Bin" : "Delete for good";
 
     /// <summary>Rename: asks for the name, asks to replace a song that has it, asks about unsaved changes only when it replaces the open song, then renames.</summary>
-    public FileOutcome Rename(string path, string openSongPath)
+    /// <param name="openSongPath">Asked after the questions: a song that was still being read may have arrived under one of them.</param>
+    public FileOutcome Rename(string path, Func<string> openSongPath)
     {
         if (demo)
         {
@@ -100,9 +101,10 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
 
-        bool affectsOpenSong = IsOpenSong(openSongPath, path) || (replaces && IsOpenSong(openSongPath, newPath));
+        string openPath = openSongPath();
+        bool affectsOpenSong = IsOpenSong(openPath, path) || (replaces && IsOpenSong(openPath, newPath));
         // The renamed song itself stays open with its changes, so only a song that gets replaced closes and needs the question.
-        bool openSongRenamed = IsOpenSong(openSongPath, path);
+        bool openSongRenamed = IsOpenSong(openPath, path);
         if (affectsOpenSong && !openSongRenamed && !questions.LeaveOpenSong())
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
@@ -126,7 +128,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
     }
 
     /// <summary>Delete: asks, asks about unsaved changes of the open song, then moves the file to the Recycle Bin (for good only on a drive without one).</summary>
-    public FileOutcome Delete(string path, string openSongPath)
+    public FileOutcome Delete(string path, Func<string> openSongPath)
     {
         if (demo)
         {
@@ -144,7 +146,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
 
-        bool affectsOpenSong = IsOpenSong(openSongPath, path);
+        bool affectsOpenSong = IsOpenSong(openSongPath(), path);
         if (affectsOpenSong && !questions.LeaveOpenSong())
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);

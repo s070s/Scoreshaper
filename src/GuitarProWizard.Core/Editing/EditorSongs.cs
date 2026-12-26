@@ -17,9 +17,10 @@ public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
 /// A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).
 /// <paramref name="Notice"/> is the sentence the Editor shows once the song is open ("" for none): what the opening warned about, or that a text tab's rhythm is a guess.
 /// <paramref name="Information"/> is a sentence that is only good to know, shown once after opening ("" for none).
+/// <paramref name="Stamp"/> is what the file looked like when it was read or last written (null for a new song).
 /// </summary>
 public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
-    AudioCheck? AudioCheck = null, string Notice = "", string Information = "");
+    AudioCheck? AudioCheck = null, string Notice = "", string Information = "", FileStamp? Stamp = null);
 
 /// <summary>The opened or new song, or the plain sentence of why there is none.</summary>
 public sealed record EditorSongResult(EditorSong? Song, string Message);
@@ -103,9 +104,13 @@ public static class EditorSongs
         string notice = "";
         string information = "";
         bool isMidi = false;
+        FileStamp? stamp = null;
         try
         {
+            // The time is taken before the read: a change during the read then differs from the stamp and is compared by content.
+            var lastWrite = File.GetLastWriteTimeUtc(path);
             byte[] bytes = ScoreReader.ReadSongFile(path);
+            stamp = FileStamp.Of(bytes, lastWrite);
             if (TextTabReader.HasTextEnding(path))
             {
                 var tab = TextTabReader.Read(bytes, Path.GetFileNameWithoutExtension(path));
@@ -135,7 +140,7 @@ public static class EditorSongs
         // Read before the notice is made: a check list that cannot be read adds a warning of its own.
         var audioCheck = ReadAudioCheck(path, warnings);
         notice = NoticeOf(notice, warnings, isMidi);
-        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice, information), "");
+        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice, information, stamp), "");
     }
 
     /// <summary>The text tab's sentences and the first warnings of the opening; a MIDI file that lost something also says how to keep it.</summary>

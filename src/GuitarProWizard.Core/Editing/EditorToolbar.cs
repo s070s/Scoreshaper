@@ -246,7 +246,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return screen.Finish(screen.Entry.EnterRest());
         }
 
-        return screen.Apply(DeleteBeatsCommand.LeaveRests(Targets()));
+        return Follow(DeleteBeatsCommand.LeaveRests(Targets()));
     }
 
     /// <summary>
@@ -420,14 +420,15 @@ public sealed class EditorToolbar(EditorScreen screen)
         return targets.Count == 0 ? EditResult.Refused(NoNote) : Follow(makeCommand(targets));
     }
 
-    /// <summary>Applies the command; after a length change the selection follows the changed beats to where they are now (whole beats).</summary>
+    /// <summary>Applies the command; after a length change the selection follows the changed beats to where they are now (<see cref="FollowedSelection"/>).</summary>
     private EditResult Follow(IEditCommand command)
     {
+        var followed = FollowedSelection.Capture(screen.Score, screen.Selection);
         bool hadSelection = !screen.Selection.IsEmpty;
         var result = screen.Apply(command);
         if (result.Success && hadSelection && command is RhythmCommand { ChangedPositions.Count: > 0 } rhythm)
         {
-            screen.Selection.Restore(rhythm.ChangedPositions.Select(position => new SelectedItem(position, null)), rhythm.ChangedPositions[0]);
+            followed.Select(screen.Selection, rhythm.ChangedPositions);
         }
 
         return result;

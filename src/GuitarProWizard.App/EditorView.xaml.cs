@@ -748,7 +748,7 @@ public partial class EditorView : UserControl
 
     private void OnTreeCanChangeFiles(object sender, CanExecuteRoutedEventArgs eventArgs)
     {
-        eventArgs.CanExecute = Model is not null && EditorViewModel.CanChangeFiles && SongOfRow(eventArgs.OriginalSource) is not null;
+        eventArgs.CanExecute = Model?.CanChangeFilesNow == true && SongOfRow(eventArgs.OriginalSource) is not null;
         eventArgs.Handled = true;
     }
 
@@ -770,6 +770,14 @@ public partial class EditorView : UserControl
 
     /// <summary>The song of a tree row (the row is the command's target); null for a group.</summary>
     private static SongEntry? SongOfRow(object source) => (source as FrameworkElement)?.DataContext as SongEntry;
+
+    private void OnSongMenuOpened(object sender, RoutedEventArgs eventArgs)
+    {
+        foreach (var item in ((ContextMenu)sender).Items.OfType<MenuItem>().Where(item => item.Tag is "ChangesFile"))
+        {
+            item.IsEnabled = Model?.CanChangeFilesNow == true;
+        }
+    }
 
     private void OnRenameSongClick(object sender, RoutedEventArgs eventArgs)
     {

@@ -869,4 +869,89 @@ public class EditorTransportTests : IDisposable
 
         Assert.Equal(Bars(2, 2), transport.Replay()!.Stretch);
     }
+
+    // ----- A clicked note after a pause somewhere else (R15-U09-001) -----
+
+    private static Beat BeatOf(EditorScreen screen, int bar, int beat) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat];
+
+    /// <summary>Plays from the cursor to the second beat of bar 2, pauses and does what the window does when the person paused.</summary>
+    private static void PlayToBarTwoAndPause(EditorScreen screen, EditorTransport transport)
+    {
+        transport.Begin();
+        transport.Tick(2000 + 1000 + 10);
+        transport.Pause();
+        screen.LetGoOfOneBeatElsewhere();
+    }
+
+    [Fact]
+    public void Pause_LetsGoOfAClickedNoteElsewhere_SoTheKeysWorkAtTheCursor()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectNote(BeatOf(screen, 0, 0).Notes[0]);
+
+        PlayToBarTwoAndPause(screen, transport);
+
+        Assert.True(screen.Selection.IsEmpty);
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        keys.Do(EditorAction.Delete);
+        Assert.Single(BeatOf(screen, 0, 0).Notes);
+        Assert.Empty(BeatOf(screen, 1, 1).Notes);
+        keys.Do(EditorAction.ExtendRight);
+        Assert.Equal(2, screen.Selection.Items.Select(item => item.Position).Distinct().Count());
+    }
+
+    [Fact]
+    public void Pause_OnTheClickedBeat_KeepsTheNoteSelected()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectNote(BeatOf(screen, 0, 0).Notes[0]);
+        transport.Begin();
+        transport.Pause();
+
+        screen.LetGoOfOneBeatElsewhere();
+
+        Assert.Single(screen.Selection.Items);
+    }
+
+    [Fact]
+    public void Pause_LetsGoOfAClickedRest_ButKeepsASelectionOfTwoBars()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectBeat(BeatOf(screen, 2, 0));
+        PlayToBarTwoAndPause(screen, transport);
+        Assert.True(screen.Selection.IsEmpty);
+
+        screen.Cursor.GoToBar(0);
+        screen.Selection.SelectRange(BeatOf(screen, 0, 0), BeatOf(screen, 2, 0));
+        var marked = screen.Selection.Items.ToList();
+        PlayToBarTwoAndPause(screen, transport);
+        Assert.Equal(marked, screen.Selection.Items);
+    }
+
+    [Fact]
+    public void Stop_GoesBackToTheClickedNoteAndKeepsIt()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectNote(BeatOf(screen, 0, 0).Notes[0]);
+        transport.Begin();
+        transport.Tick(2000 + 1000 + 10);
+
+        transport.Stop();
+
+        Assert.Single(screen.Selection.Items);
+        Assert.Equal(0, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void TheApp_LetsGoOnlyWhereThePersonEndsTheSound()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+
+        Assert.Contains("screen?.LetGoOfOneBeatElsewhere();", AppSource.Method(editor, "private void PauseByPerson("));
+        Assert.Contains("if (!ShowsRoll)", AppSource.Method(editor, "private void PauseByPerson("));
+        Assert.Contains("PauseByPerson();", AppSource.Method(editor, "private void PlayPause("));
+        Assert.Contains("PauseByPerson();", AppSource.Method(editor, "public void PauseWhenHidden("));
+        Assert.Contains("PauseByPerson();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.PianoRoll.cs"), "public void StopAllSound("));
+        Assert.DoesNotContain("LetGoOfOneBeat", AppSource.Method(editor, "private void EndSound("));
+    }
 }

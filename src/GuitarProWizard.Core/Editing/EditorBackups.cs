@@ -11,7 +11,7 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>Which song a backup copy belongs to. A saved song is told by its path; a new song that has no file yet by an id the Editor made up. Name is for the question.</summary>
-public sealed record BackupInfo(string SongPath, string NewSongId, string Name);
+public sealed record BackupInfo(string SongPath, string NewSongId, string Name, FileStamp? Stamp = null);
 
 /// <summary>The newest backup copy of one song: the song it belongs to and the file that holds the copy.</summary>
 public sealed record Backup(BackupInfo Info, string FilePath);
@@ -258,7 +258,9 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             return;
         }
 
-        var newInfo = new BackupInfo(newPath, "", Path.GetFileName(newPath));
+        // The renamed file is the same file, so what it looked like when it was read goes with it.
+        var stamp = ReadInfo(Path.Combine(folder, oldBase + InfoEnding))?.Stamp;
+        var newInfo = new BackupInfo(newPath, "", Path.GetFileName(newPath), stamp);
         string newBase = BaseNameOf(newInfo);
         try
         {
@@ -408,7 +410,8 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         NotePerformanceEntry.ApplyTo(backup.FilePath, opened.Song.Score);
         string path = backup.Info.SongPath;
         var place = path.Length == 0 ? SongPlace.New : EditorSongs.PlaceOf(path, songsFolder, saveFolder);
-        return new EditorSongResult(opened.Song with { FilePath = path, Place = place }, "");
+        // The copy's own stamp says nothing about the song's file; the one kept with the copy does.
+        return new EditorSongResult(opened.Song with { FilePath = path, Place = place, Stamp = backup.Info.Stamp }, "");
     }
 
     /// <summary>The start of every file name of the song: its name and a short code of its path, so two songs with one name in two folders never meet.</summary>

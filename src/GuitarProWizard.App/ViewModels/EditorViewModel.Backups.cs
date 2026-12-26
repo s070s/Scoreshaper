@@ -30,7 +30,7 @@ public sealed partial class EditorViewModel
     /// <summary>Says once that backup copies cannot be written.</summary>
     private readonly BackupWarning backupWarning = new();
 
-    private BackupInfo CurrentBackupInfo => new(OpenFilePath, newSongId, EditorSaving.NameOf(OpenFilePath, SongTitle));
+    private BackupInfo CurrentBackupInfo => new(OpenFilePath, newSongId, EditorSaving.NameOf(OpenFilePath, SongTitle), openSong?.Stamp);
 
     /// <summary>Starts the timer for the song that was just opened; the Demo never saves, so it has no timer.</summary>
     private void StartBackups()

@@ -28,23 +28,31 @@ public interface ISaveSteps
 
     (string SongsFolder, string SaveFolder) Folders { get; }
 
-    /// <summary>Writes the song; false when it could not be written (the window says why).</summary>
-    bool Write(string path, bool isCopy);
+    /// <summary>The open song's own file ("" for a new song) and what it looked like when it was read or written.</summary>
+    (string Path, FileStamp? Stamp) OpenFile { get; }
+
+    /// <summary>Writes the song; false when it could not be written (the window says why). <paramref name="isPicked"/>: the file box chose the path.</summary>
+    bool Write(string path, bool isCopy, bool isPicked);
 }
 
 /// <summary>
 /// The order of asking and doing when the Editor saves a song or is about to leave it with changes that are not saved. The words of the
 /// questions are in <see cref="EditorSaving"/>.
 /// </summary>
-public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, bool>? hasRecycleBin = null)
+public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, bool>? hasRecycleBin = null, LatestOpen? openings = null)
 {
+    // A song that is still being read must not take the open song's place while a question about the open one is asked.
+    private readonly LatestOpen songOpenings = openings ?? new LatestOpen();
     private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
 
     /// <summary>
     /// Before the song is left: true when it may go on. Changes that are not saved are asked about: Save (goes on only when the save
     /// worked), Don't save, Cancel. The Demo cannot save, so it only asks whether to lose them.
     /// </summary>
-    public bool ConfirmLeave(bool hasUnsavedChanges, string songPath, string songTitle)
+    public bool ConfirmLeave(bool hasUnsavedChanges, string songPath, string songTitle) =>
+        songOpenings.WhileAsking(() => AskBeforeLeaving(hasUnsavedChanges, songPath, songTitle));
+
+    private bool AskBeforeLeaving(bool hasUnsavedChanges, string songPath, string songTitle)
     {
         if (!hasUnsavedChanges)
         {
@@ -66,7 +74,18 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
     }
 
     /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
-    public bool SaveTo(string path, bool isCopy)
+    public bool SaveTo(string path, bool isCopy) => songOpenings.WhileAsking(() => Save(path, isCopy, isPicked: false));
+
+    /// <summary>Asks for a file, then saves to it.</summary>
+    public bool ChooseFileAndSave(bool isCopy) => songOpenings.WhileAsking(() => PickAndSave(isCopy));
+
+    private bool PickAndSave(bool isCopy)
+    {
+        string? path = steps.PickSavePath(isCopy);
+        return path is not null && Save(path, isCopy, isPicked: true);
+    }
+
+    private bool Save(string path, bool isCopy, bool isPicked)
     {
         if (!steps.SongIsReady())
         {
@@ -75,7 +94,7 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
 
         // FR-O20: the warning line says what the file will not keep, before the questions and the file box.
         string warning = steps.WarnBeforeSave(path);
-        bool isSaved = SaveAfterWarning(path, isCopy);
+        bool isSaved = SaveAfterWarning(path, isCopy, isPicked);
         if (!isSaved && warning.Length > 0)
         {
             // The save was cancelled or refused without a notice of its own: the warning no longer applies.
@@ -85,35 +104,52 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
         return isSaved;
     }
 
-    /// <summary>Asks for a file, then saves to it.</summary>
-    public bool ChooseFileAndSave(bool isCopy)
+    private bool SaveAfterWarning(string path, bool isCopy, bool isPicked)
     {
-        string? path = steps.PickSavePath(isCopy);
-        return path is not null && SaveTo(path, isCopy);
-    }
-
-    private bool SaveAfterWarning(string path, bool isCopy)
-    {
-        switch (EditorSaving.StepFor(path, isDemo))
+        // Only a plain Save of the song to its own file asks about a file that is gone.
+        string ownPath = isCopy || isPicked ? "" : steps.OpenFile.Path;
+        switch (EditorSaving.StepFor(path, isDemo, ownPath))
         {
             case SaveStep.Blocked:
                 return false;
             case SaveStep.ChooseFile:
-                return ChooseFileAndSave(isCopy);
+                return PickAndSave(isCopy);
             case SaveStep.AskSaveOver:
-                return AskAndSaveOver(path, isCopy);
+                return AskAndSaveOver(path, isCopy, isPicked);
+            case SaveStep.AskSaveAgain:
+                return AskAndSaveAgain(path, isCopy);
             default:
-                return steps.Write(path, isCopy);
+                return steps.Write(path, isCopy, isPicked);
         }
     }
 
-    private bool AskAndSaveOver(string path, bool isCopy)
+    private bool AskAndSaveAgain(string path, bool isCopy)
+    {
+        var answer = steps.AskThreeWay(EditorSaving.GoneQuestion(path), "Save it here again", "Save as a new song");
+        if (answer == ThreeWayChoice.Cancel)
+        {
+            return false;
+        }
+
+        return answer == ThreeWayChoice.Second ? PickAndSave(isCopy) : steps.Write(path, isCopy, isPicked: false);
+    }
+
+    /// <summary>When another program saved the open song's own file since it was read: the time of that change, else null.</summary>
+    private DateTime? ChangedOutsideAt(string path)
+    {
+        var (ownPath, stamp) = steps.OpenFile;
+        bool isOwnFile = ownPath.Length > 0 && SongFiles.SamePath(ownPath, path);
+        return isOwnFile && stamp is not null && stamp.IsChanged(path) ? File.GetLastWriteTime(path) : null;
+    }
+
+    private bool AskAndSaveOver(string path, bool isCopy, bool isPicked)
     {
         var (songsFolder, saveFolder) = steps.Folders;
         // The old file is looked through now, so a file this app wrote itself gives no warning the second time.
         string lost = GuitarProFileLosses.Sentence(path);
-        string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), driveHasRecycleBin(path), lost);
-        var answers = EditorSaving.AnswersFor(lost);
+        DateTime? changedAt = ChangedOutsideAt(path);
+        string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), driveHasRecycleBin(path), lost, changedAt);
+        var answers = EditorSaving.AnswersFor(lost, changedAt is not null);
         var answer = steps.AskThreeWay(question, answers.First, answers.Second);
         if (answer == ThreeWayChoice.Cancel)
         {
@@ -121,6 +157,6 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
         }
 
         var newSongAnswer = answers.IsNewSongFirst ? ThreeWayChoice.First : ThreeWayChoice.Second;
-        return answer == newSongAnswer ? ChooseFileAndSave(isCopy) : steps.Write(path, isCopy);
+        return answer == newSongAnswer ? PickAndSave(isCopy) : steps.Write(path, isCopy, isPicked);
     }
 }

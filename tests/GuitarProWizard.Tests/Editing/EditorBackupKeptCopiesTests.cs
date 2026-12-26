@@ -137,7 +137,7 @@ public class EditorBackupKeptCopiesTests
         Crashed(folder, 1);
         File.WriteAllText(InfoOf(folder).SongPath, "song");
 
-        var outcome = Actions(folder, new Questions(newName[..^3])).Rename(InfoOf(folder).SongPath, "");
+        var outcome = Actions(folder, new Questions(newName[..^3])).Rename(InfoOf(folder).SongPath, () => "");
 
         Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
         var offer = Assert.Single(Window(folder).LeftOver());
@@ -172,7 +172,7 @@ public class EditorBackupKeptCopiesTests
         File.WriteAllText(InfoOf(folder, "Other.gp").SongPath, "other");
         var questions = new Questions("Other");
 
-        Actions(folder, questions).Rename(InfoOf(folder).SongPath, "");
+        Actions(folder, questions).Rename(InfoOf(folder).SongPath, () => "");
 
         var offer = Assert.Single(Window(folder).LeftOver());
         Assert.EndsWith(".000001.gp", offer.FilePath);
@@ -190,7 +190,7 @@ public class EditorBackupKeptCopiesTests
         File.WriteAllText(InfoOf(folder).SongPath, "song");
         var questions = new Questions("Song");
 
-        Actions(folder, questions).Delete(InfoOf(folder).SongPath, "");
+        Actions(folder, questions).Delete(InfoOf(folder).SongPath, () => "");
 
         Assert.Equal(isWaiting, Assert.Single(questions.Asked).Contains("They are deleted for good.", StringComparison.Ordinal));
         Assert.Empty(Window(folder).LeftOver());

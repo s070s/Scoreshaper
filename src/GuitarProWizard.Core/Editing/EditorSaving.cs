@@ -1,5 +1,7 @@
+using System.Globalization;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -17,7 +19,13 @@ public enum SaveStep
 
     /// <summary>Nothing is there: the song can be written.</summary>
     Write,
+
+    /// <summary>The open song's own file is not in its folder any more: ask before a new one is made.</summary>
+    AskSaveAgain,
 }
+
+/// <summary>The saved line of the notice, and the folder its Open folder button shows ("" for no button).</summary>
+public sealed record SavedPlace(string Line, string Folder);
 
 /// <summary>The two buttons of the save-over question besides Cancel, and which of them means a new song.</summary>
 public sealed record SaveOverAnswers(string First, string Second, bool IsNewSongFirst);
@@ -37,8 +45,11 @@ public static class EditorSaving
     private const string CopyWord = " copy";
     private const string UnnamedSong = "Untitled";
 
-    /// <summary>The step for saving to this path (the song's own file, or the one chosen in Save as).</summary>
-    public static SaveStep StepFor(string targetPath, bool isDemo)
+    /// <summary>
+    /// The step for saving to this path (the song's own file, or the one chosen in Save as). <paramref name="openSongPath"/> is the open
+    /// song's own file for a plain Save, else "".
+    /// </summary>
+    public static SaveStep StepFor(string targetPath, bool isDemo, string openSongPath = "")
     {
         if (isDemo)
         {
@@ -50,15 +61,38 @@ public static class EditorSaving
             return SaveStep.ChooseFile;
         }
 
-        return File.Exists(targetPath) ? SaveStep.AskSaveOver : SaveStep.Write;
+        if (File.Exists(targetPath))
+        {
+            return SaveStep.AskSaveOver;
+        }
+
+        return IsGoneFromItsFolder(targetPath, openSongPath) ? SaveStep.AskSaveAgain : SaveStep.Write;
+    }
+
+    /// <summary>A missing folder or drive is not asked about: the save says that the folder is not there.</summary>
+    private static bool IsGoneFromItsFolder(string targetPath, string openSongPath) =>
+        openSongPath.Length > 0 && SongFiles.SamePath(openSongPath, targetPath) && Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(targetPath)));
+
+    /// <summary>"Idea.gp is not in its folder any more." with what saving it here again does.</summary>
+    public static string GoneQuestion(string targetPath)
+    {
+        string name = Path.GetFileName(targetPath);
+        return $"{name} is not in its folder any more. It was renamed, moved or deleted after you opened it. If you save it here again, a new {name} is made; a renamed or moved file stays as it is.";
     }
 
     /// <summary>
     /// "Save over Test Track 03.gp?" with where the song is and what happens to the old version (for good on a drive without a Recycle Bin),
-    /// then what the old file holds that cannot be kept (<see cref="GuitarProFileLosses"/>), when there is something.
+    /// then what the old file holds that cannot be kept (<see cref="GuitarProFileLosses"/>), when there is something. With
+    /// <paramref name="changedOutsideAt"/> the question says instead that the file was changed after the song was opened.
     /// </summary>
-    public static string SaveOverQuestion(string targetPath, string songsFolder, string saveFolder, bool hasRecycleBin, string lostSentence = "")
+    public static string SaveOverQuestion(string targetPath, string songsFolder, string saveFolder, bool hasRecycleBin, string lostSentence = "",
+        DateTime? changedOutsideAt = null)
     {
+        if (changedOutsideAt is { } changedAt)
+        {
+            return ChangedOutsideQuestion(targetPath, changedAt, hasRecycleBin, lostSentence);
+        }
+
         string where = EditorSongs.PlaceOf(targetPath, songsFolder, saveFolder) switch
         {
             SongPlace.SongsFolder => "your songs folder",
@@ -69,6 +103,13 @@ public static class EditorSaving
             ? "The old version goes to the Recycle Bin, so you can get it back from there."
             : "This drive has no Recycle Bin, so the old version is deleted for good.";
         return $"Save over {Path.GetFileName(targetPath)}?\n\nThis song is in {where}. {fate} {lostSentence}".TrimEnd();
+    }
+
+    private static string ChangedOutsideQuestion(string targetPath, DateTime changedAt, bool hasRecycleBin, string lostSentence)
+    {
+        string fate = hasRecycleBin ? "goes to the Recycle Bin" : "is deleted for good";
+        string when = changedAt.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture);
+        return $"{Path.GetFileName(targetPath)} was changed by another program or another computer after you opened it ({when}). If you save over it, that newer version {fate}. {lostSentence}".TrimEnd();
     }
 
     /// <summary>"Save changes to Test Track 03.gp?"; the Demo cannot save, so it only says the changes are lost.</summary>
@@ -109,16 +150,55 @@ public static class EditorSaving
         return chosenPath + SaveEndings[index];
     }
 
-    /// <summary>"Saved Test Track 03.gp." or, for a copy, "Saved a copy as Test Track 03 copy.gp.".</summary>
-    public static string SavedLine(string path, bool isCopy) =>
-        isCopy ? $"Saved a copy as {Path.GetFileName(path)}." : $"Saved {Path.GetFileName(path)}.";
+    /// <summary>
+    /// "Saved Test Track 03.gp." or, for a copy, "Saved a copy as Test Track 03 copy.gp."; when the file box chose the place, the folder is
+    /// named too.
+    /// </summary>
+    public static string SavedLine(string path, bool isCopy, bool isPicked = false)
+    {
+        string saved = isCopy ? $"Saved a copy as {Path.GetFileName(path)}" : $"Saved {Path.GetFileName(path)}";
+        return isPicked ? $"{saved} in {FolderNameOf(path)}." : $"{saved}.";
+    }
 
-    /// <summary>When something cannot be kept, a new song is the first and so the suggested button.</summary>
-    public static SaveOverAnswers AnswersFor(string lostSentence)
+    private static string FolderNameOf(string path)
+    {
+        string folder = Path.GetDirectoryName(path) ?? "";
+        string name = Path.GetFileName(folder);
+        // A drive has no name of its own, so it stands as it is (E:\).
+        return name.Length > 0 ? name : folder;
+    }
+
+    /// <summary>The one builder of the saved line after a save in the Editor, with what it says about an older file that stays.</summary>
+    public static SavedPlace Saved(string openedPath, string path, bool isCopy, bool isPicked, string songsFolder, string saveFolder)
+    {
+        string line = SavedLine(path, isCopy, isPicked);
+        if (!isCopy && LeavesOlderSong(openedPath, path, songsFolder, saveFolder))
+        {
+            line += $" The old {Path.GetFileName(openedPath)} is still in your songs folder and counts as a song of its own. To keep only the new one, delete the old one in the files panel.";
+        }
+
+        return new SavedPlace(line, isPicked ? Path.GetDirectoryName(path) ?? "" : "");
+    }
+
+    /// <summary>The song came from a file of another kind that runs read, and both files are in the songs folder, so a run takes both.</summary>
+    private static bool LeavesOlderSong(string openedPath, string path, string songsFolder, string saveFolder)
+    {
+        string openedEnding = Path.GetExtension(openedPath);
+        bool isOtherKind = InputFileTypes.All.Contains(openedEnding, StringComparer.OrdinalIgnoreCase)
+            && !openedEnding.Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase)
+            && !openedEnding.Equals(Path.GetExtension(path), StringComparison.OrdinalIgnoreCase);
+        return isOtherKind && File.Exists(openedPath)
+            && EditorSongs.PlaceOf(openedPath, songsFolder, saveFolder) == SongPlace.SongsFolder
+            && EditorSongs.PlaceOf(path, songsFolder, saveFolder) == SongPlace.SongsFolder;
+    }
+
+    /// <summary>When something cannot be kept or the file was changed outside, a new song is the first and so the suggested button.</summary>
+    public static SaveOverAnswers AnswersFor(string lostSentence, bool isChangedOutside = false)
     {
         const string SaveOver = "Save over it";
         const string NewSong = "Save as a new song";
-        return lostSentence.Length > 0 ? new(NewSong, SaveOver, IsNewSongFirst: true) : new(SaveOver, NewSong, IsNewSongFirst: false);
+        bool isNewSongFirst = lostSentence.Length > 0 || isChangedOutside;
+        return isNewSongFirst ? new(NewSong, SaveOver, IsNewSongFirst: true) : new(SaveOver, NewSong, IsNewSongFirst: false);
     }
 
     /// <summary>For a Guitar Pro save under a new name: what the file the song was opened from holds and the new one does not, else "".</summary>
@@ -131,9 +211,9 @@ public static class EditorSaving
     }
 
     /// <summary>The saved line, then what was rounded and what the new file does not hold.</summary>
-    public static string SavedNotice(string path, bool isCopy, string roundingWarning, string lostSentence)
+    public static string SavedNotice(string savedLine, string roundingWarning, string lostSentence)
     {
-        string[] sentences = [SavedLine(path, isCopy), roundingWarning, lostSentence];
+        string[] sentences = [savedLine, roundingWarning, lostSentence];
         return string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
     }
 

@@ -289,7 +289,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
         var files = new SongFiles(path => { File.Delete(path); return ""; }, _ => true, false);
         var actions = new EditorFileActions(new AnsweringQuestions(), files, _ => true, false, backups);
 
-        var outcome = actions.Delete(songFile, "");
+        var outcome = actions.Delete(songFile, () => "");
 
         Assert.Equal(FileOutcomeKind.Deleted, outcome.Kind);
         Assert.Empty(backups.LeftOver());
@@ -306,7 +306,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
         var files = new SongFiles(path => { File.Delete(path); return ""; }, _ => true, false);
         var actions = new EditorFileActions(new AnsweringQuestions("Renamed"), files, _ => true, false, backups);
 
-        var outcome = actions.Rename(songFile, "");
+        var outcome = actions.Rename(songFile, () => "");
 
         Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
         Assert.False(File.Exists(songFile));
@@ -486,5 +486,30 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.StartsWith("The backup copy could not be written: ", problem);
         Assert.EndsWith("Save the song now.", problem);
         Assert.NotNull(backups.LastError);
+    }
+
+    [Fact]
+    public void Restore_ACopyKeepsTheStampOfTheSongsFile_AlsoAfterARename()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var stamp = FileStamp.Of([1, 2, 3], new DateTime(2026, 12, 23, 14, 5, 0, DateTimeKind.Utc));
+        var info = Saved(folder.Path) with { Stamp = stamp };
+        Assert.Equal("", backups.Write(info, Song()));
+        Assert.Equal(stamp, EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, "").Song!.Stamp);
+
+        backups.MoveTo(info.SongPath, Path.Combine(folder.Path, "Renamed.gp"));
+
+        Assert.Equal(stamp, backups.LeftOver().Single().Info.Stamp);
+    }
+
+    [Fact]
+    public void Restore_ACopyWithoutAStamp_HasNone()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        Assert.Equal("", backups.Write(Saved(folder.Path), Song()));
+
+        Assert.Null(EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, "").Song!.Stamp);
     }
 }

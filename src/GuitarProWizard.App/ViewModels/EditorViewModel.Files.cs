@@ -17,6 +17,9 @@ public sealed partial class EditorViewModel
     /// <summary>Rename and Delete of a song of the files panel; the Demo has neither.</summary>
     public static bool CanChangeFiles => !ProductInfo.IsDemo;
 
+    /// <summary>The Rename and Delete lines and icons of a row are grey while a song is read, too.</summary>
+    public bool CanChangeFilesNow => CanChangeFiles && !IsOpening;
+
     [RelayCommand(CanExecute = nameof(CanChangeOpenFile))]
     private void RenameSong() => RenameFile(openSong!.FilePath);
 
@@ -35,9 +38,9 @@ public sealed partial class EditorViewModel
         }
     }
 
-    public void RenameFile(string path) => ChangeFile(path, actions => actions.Rename(path, OpenFilePath));
+    public void RenameFile(string path) => ChangeFile(path, actions => actions.Rename(path, () => OpenFilePath));
 
-    public void DeleteFile(string path) => ChangeFile(path, actions => actions.Delete(path, OpenFilePath));
+    public void DeleteFile(string path) => ChangeFile(path, actions => actions.Delete(path, () => OpenFilePath));
 
     /// <summary>Opens Explorer with the song selected.</summary>
     public void ShowInFolder(string path)
@@ -78,6 +81,13 @@ public sealed partial class EditorViewModel
     /// <summary>Asks and does the change; the Recent and Pinned lists follow it, and the open song is closed (deleted), kept under its new name (renamed) or opened again (replaced).</summary>
     private void ChangeFile(string path, Func<EditorFileActions, FileOutcome> change)
     {
+        // The song being read may be the one to change, or take the open song's place under the question.
+        if (IsOpening)
+        {
+            ShowSaveNotice("Wait until the song is open.", NoticeKind.Info);
+            return;
+        }
+
         var outcome = change(new EditorFileActions(new WindowQuestions(ConfirmLeave), backups: backups));
         if (outcome.Kind == FileOutcomeKind.Unchanged)
         {

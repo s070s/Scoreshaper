@@ -10,15 +10,20 @@ public class EditorFileActionsTests
     {
         public List<string> Asked { get; } = [];
 
+        /// <summary>What happens while a question is open.</summary>
+        public Action WhileOpen { get; init; } = () => { };
+
         public string? AskName(string question, string currentName, Func<string, string> check)
         {
             Asked.Add(question);
+            WhileOpen();
             return name;
         }
 
         public bool Confirm(string question, string actionText)
         {
             Asked.Add(question);
+            WhileOpen();
             return confirms;
         }
 
@@ -63,7 +68,7 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "old.gp");
         var questions = new FakeQuestions(name: "new");
 
-        var outcome = Actions(questions, []).Rename(path, "");
+        var outcome = Actions(questions, []).Rename(path, () => "");
 
         string expected = Path.Combine(folder.Path, "new.gp");
         Assert.Equal((FileOutcomeKind.Renamed, expected, false), (outcome.Kind, outcome.NewPath, outcome.OpenSongAffected));
@@ -84,9 +89,9 @@ public class EditorFileActionsTests
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "old.gp");
 
-        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: null), []).Rename(path, "").Kind);
-        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: "old"), []).Rename(path, "").Kind);
-        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: "old.gp"), []).Rename(path, "").Kind);
+        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: null), []).Rename(path, () => "").Kind);
+        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: "old"), []).Rename(path, () => "").Kind);
+        Assert.Equal(FileOutcomeKind.Unchanged, Actions(new FakeQuestions(name: "old.gp"), []).Rename(path, () => "").Kind);
         Assert.Equal([path], Directory.GetFiles(folder.Path));
     }
 
@@ -99,7 +104,7 @@ public class EditorFileActionsTests
         var moved = new List<string>();
         var declined = new FakeQuestions(name: "b", confirms: false);
 
-        var outcome = Actions(declined, moved).Rename(path, "");
+        var outcome = Actions(declined, moved).Rename(path, () => "");
 
         Assert.Equal(FileOutcomeKind.Unchanged, outcome.Kind);
         Assert.Contains(declined.Asked, question => question.StartsWith("Replace b.gp?", StringComparison.Ordinal));
@@ -116,7 +121,7 @@ public class EditorFileActionsTests
         string other = SongFile(folder, "b.gp", "other");
         var moved = new List<string>();
 
-        var outcome = Actions(new FakeQuestions(name: "b"), moved).Rename(path, "");
+        var outcome = Actions(new FakeQuestions(name: "b"), moved).Rename(path, () => "");
 
         Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
         Assert.Equal([other], moved);
@@ -131,7 +136,7 @@ public class EditorFileActionsTests
         string other = SongFile(folder, "b.gp", "other");
         var questions = new FakeQuestions(name: "b");
 
-        var outcome = Actions(questions, [], hasRecycleBin: false).Rename(path, "");
+        var outcome = Actions(questions, [], hasRecycleBin: false).Rename(path, () => "");
 
         Assert.Equal(FileOutcomeKind.Renamed, outcome.Kind);
         Assert.Contains(questions.Asked, question => question.Contains("for good", StringComparison.Ordinal));
@@ -145,7 +150,7 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         var questions = new FakeQuestions(name: "b", leaves: false);
 
-        var renamed = Actions(questions, []).Rename(path, path);
+        var renamed = Actions(questions, []).Rename(path, () => path);
 
         Assert.Equal((FileOutcomeKind.Renamed, true), (renamed.Kind, renamed.OpenSongAffected));
         Assert.True(renamed.OpenSongRenamed);
@@ -159,7 +164,7 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         string open = SongFile(folder, "b.gp");
 
-        var kept = Actions(new FakeQuestions(name: "b", leaves: false), []).Rename(path, open);
+        var kept = Actions(new FakeQuestions(name: "b", leaves: false), []).Rename(path, () => open);
 
         Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
         Assert.True(File.Exists(path));
@@ -172,7 +177,7 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         string open = SongFile(folder, "b.gp");
 
-        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, open);
+        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, () => open);
 
         Assert.True(outcome.OpenSongAffected);
         Assert.False(outcome.OpenSongRenamed);
@@ -183,7 +188,7 @@ public class EditorFileActionsTests
     {
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
-        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, path);
+        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, () => path);
         var editor = new EditorSettings();
         RollSongViews.Remember(editor, path, MusicViewKind.Split);
 
@@ -201,14 +206,14 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         var audio = new BackingAudioStore(folder.Path);
         audio.Save(path, @"C:\Music\band.mp3", 1);
-        var renamed = Actions(new FakeQuestions(name: "b"), []).Rename(path, "");
+        var renamed = Actions(new FakeQuestions(name: "b"), []).Rename(path, () => "");
 
         EditorFileActions.UpdateLists(new EditorSettings(), path, renamed, folder.Path);
 
         Assert.Null(audio.Load(path));
         Assert.NotNull(audio.Load(renamed.NewPath));
 
-        var deleted = Actions(new FakeQuestions(), []).Delete(renamed.NewPath, "");
+        var deleted = Actions(new FakeQuestions(), []).Delete(renamed.NewPath, () => "");
         EditorFileActions.UpdateLists(new EditorSettings(), renamed.NewPath, deleted, folder.Path);
 
         Assert.Null(audio.Load(renamed.NewPath));
@@ -221,7 +226,7 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         string open = SongFile(folder, "b.gp");
 
-        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, open);
+        var outcome = Actions(new FakeQuestions(name: "b"), []).Rename(path, () => open);
 
         Assert.True(outcome.OpenSongAffected);
     }
@@ -232,9 +237,9 @@ public class EditorFileActionsTests
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
 
-        var bad = Actions(new FakeQuestions(name: "a:b"), []).Rename(path, "");
+        var bad = Actions(new FakeQuestions(name: "a:b"), []).Rename(path, () => "");
         using var locked = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        var busy = Actions(new FakeQuestions(name: "c"), []).Rename(path, "");
+        var busy = Actions(new FakeQuestions(name: "c"), []).Rename(path, () => "");
 
         Assert.Equal(FileOutcomeKind.Failed, bad.Kind);
         Assert.Contains("these characters", bad.Message);
@@ -250,7 +255,7 @@ public class EditorFileActionsTests
         var moved = new List<string>();
         var questions = new FakeQuestions();
 
-        var outcome = Actions(questions, moved).Delete(path, "");
+        var outcome = Actions(questions, moved).Delete(path, () => "");
 
         Assert.Equal((FileOutcomeKind.Deleted, false), (outcome.Kind, outcome.OpenSongAffected));
         Assert.StartsWith("Move a.gp to the Recycle Bin?", questions.Asked[0]);
@@ -270,9 +275,9 @@ public class EditorFileActionsTests
         string path = SongFile(folder, "a.gp");
         var moved = new List<string>();
 
-        var cancelled = Actions(new FakeQuestions(confirms: false), moved).Delete(path, path);
-        var kept = Actions(new FakeQuestions(leaves: false), moved).Delete(path, path);
-        var opened = Actions(new FakeQuestions(), moved).Delete(path, path);
+        var cancelled = Actions(new FakeQuestions(confirms: false), moved).Delete(path, () => path);
+        var kept = Actions(new FakeQuestions(leaves: false), moved).Delete(path, () => path);
+        var opened = Actions(new FakeQuestions(), moved).Delete(path, () => path);
 
         Assert.Equal(FileOutcomeKind.Unchanged, cancelled.Kind);
         Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
@@ -288,11 +293,11 @@ public class EditorFileActionsTests
         var moved = new List<string>();
         var no = new FakeQuestions(confirms: false);
 
-        Assert.Equal(FileOutcomeKind.Unchanged, Actions(no, moved, hasRecycleBin: false).Delete(path, "").Kind);
+        Assert.Equal(FileOutcomeKind.Unchanged, Actions(no, moved, hasRecycleBin: false).Delete(path, () => "").Kind);
         Assert.True(File.Exists(path));
         Assert.Contains("for good", no.Asked[0]);
         Assert.Equal("Delete for good", EditorFileActions.DeleteButtonText(hasBin: false));
-        Assert.Equal(FileOutcomeKind.Deleted, Actions(new FakeQuestions(), moved, hasRecycleBin: false).Delete(path, "").Kind);
+        Assert.Equal(FileOutcomeKind.Deleted, Actions(new FakeQuestions(), moved, hasRecycleBin: false).Delete(path, () => "").Kind);
         Assert.False(File.Exists(path));
         Assert.Empty(moved);
     }
@@ -305,8 +310,8 @@ public class EditorFileActionsTests
         var questions = new FakeQuestions(name: "b");
         var actions = Actions(questions, [], isDemo: true);
 
-        Assert.Equal(FileOutcomeKind.Failed, actions.Rename(path, "").Kind);
-        Assert.Equal(FileOutcomeKind.Failed, actions.Delete(path, "").Kind);
+        Assert.Equal(FileOutcomeKind.Failed, actions.Rename(path, () => "").Kind);
+        Assert.Equal(FileOutcomeKind.Failed, actions.Delete(path, () => "").Kind);
         Assert.Empty(questions.Asked);
         Assert.Equal([path], Directory.GetFiles(folder.Path));
     }
@@ -318,8 +323,52 @@ public class EditorFileActionsTests
         string path = Path.Combine(folder.Path, "gone.gp");
         var questions = new FakeQuestions(name: "b");
 
-        Assert.Equal(SongFiles.MissingFileMessage, Actions(questions, []).Rename(path, "").Message);
-        Assert.Equal(SongFiles.MissingFileMessage, Actions(questions, []).Delete(path, "").Message);
+        Assert.Equal(SongFiles.MissingFileMessage, Actions(questions, []).Rename(path, () => "").Message);
+        Assert.Equal(SongFiles.MissingFileMessage, Actions(questions, []).Delete(path, () => "").Message);
         Assert.Empty(questions.Asked);
+    }
+
+    // A song that was still being read can arrive under a question that was open already (R5-F10-003).
+    [Theory]
+    [InlineData("a.gp", "b.gp", false)]
+    [InlineData("b.gp", "a.gp", true)]
+    public void Rename_AsksForTheOpenSongAfterTheQuestion(string openBefore, string openAfter, bool renamesTheOpenSong)
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        string open = Path.Combine(folder.Path, openBefore);
+        var questions = new FakeQuestions(name: "c") { WhileOpen = () => open = Path.Combine(folder.Path, openAfter) };
+
+        var outcome = Actions(questions, []).Rename(path, () => open);
+
+        Assert.Equal(renamesTheOpenSong, outcome.OpenSongRenamed);
+        Assert.Equal(renamesTheOpenSong, outcome.OpenSongAffected);
+    }
+
+    [Fact]
+    public void Delete_AsksForTheOpenSongAfterTheQuestion()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        string open = "";
+        var questions = new FakeQuestions { WhileOpen = () => open = path };
+
+        var outcome = Actions(questions, []).Delete(path, () => open);
+
+        Assert.True(outcome.OpenSongAffected);
+        Assert.Contains("leave", questions.Asked);
+    }
+
+    [Fact]
+    public void TheApp_ChangesNoFileWhileASongIsRead()
+    {
+        string files = AppSource.File("ViewModels", "EditorViewModel.Files.cs");
+        string change = AppSource.Method(files, "private void ChangeFile(");
+
+        Assert.Contains("if (IsOpening)", change);
+        Assert.Contains("Wait until the song is open.", change);
+        Assert.Contains("CanChangeFiles && !IsOpening", files);
+        Assert.Contains("Model?.CanChangeFilesNow == true", AppSource.File("EditorView.xaml.cs"));
+        Assert.Contains("Tag=\"ChangesFile\"", AppSource.File("EditorView.xaml"));
     }
 }
