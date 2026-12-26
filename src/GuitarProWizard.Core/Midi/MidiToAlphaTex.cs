@@ -27,7 +27,7 @@ public static class MidiToAlphaTex
     public static string Write(MidiSong song, List<string> warnings) => Write(song, warnings, out _);
 
     /// <summary>Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.</summary>
-    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written)
+    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null)
     {
         var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
         if (parts.Count == 0)
@@ -50,7 +50,7 @@ public static class MidiToAlphaTex
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
-            var track = AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings);
+            var track = AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings, singleLine);
             WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
             written.Add(track);
         }
@@ -58,10 +58,11 @@ public static class MidiToAlphaTex
         return text.ToString();
     }
 
-    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings)
+    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
+        SingleLine? singleLine)
     {
         var grid = RhythmGrid.Build(bars, part, ticksPerQuarter);
-        var voices = VoiceBuilder.Build(part, grid, warnings);
+        var voices = VoiceBuilder.Build(part, grid, warnings, singleLine);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
         var barsLeftOut = new SortedSet<int>();

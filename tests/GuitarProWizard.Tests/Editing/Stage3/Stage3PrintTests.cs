@@ -165,4 +165,24 @@ public sealed class Stage3PrintTests : IDisposable
         Assert.False(nothingSaved.UsesBarRange);
         Assert.Equal(["All tracks"], EditorPrint.Recall(EditorPrint.Remember(new PrintRequest([null], ExportRange.Selection)), score).PartNames);
     }
+
+    private const double A4Width = 595.28;
+    private const double A4Height = 841.89;
+
+    [Theory]
+    [InlineData(A4Width, A4Height, 1.0)]
+    [InlineData(595.0, 841.0, 1.0)] // A4 as a printer reports it
+    [InlineData(841.89, 1190.55, 1.0)] // A3: never larger
+    [InlineData(A4Height, A4Width, 0.707)] // A4 turned to Landscape
+    [InlineData(612.0, 792.0, 0.941)] // Letter
+    [InlineData(0.0, 0.0, 1.0)] // a printer that names no paper
+    public void PlaceOnPaper_KeepsFullSizeOrMakesThePageSmaller_AndCentresIt(double paperWidth, double paperHeight, double scale)
+    {
+        var (x, y, width, height) = PrintPageRange.PlaceOnPaper(A4Width, A4Height, paperWidth, paperHeight);
+
+        Assert.Equal(scale, width / A4Width, 3);
+        Assert.Equal(scale, height / A4Height, 3);
+        Assert.Equal((paperWidth > 0 ? paperWidth : A4Width) / 2, x + (width / 2), 2);
+        Assert.Equal((paperHeight > 0 ? paperHeight : A4Height) / 2, y + (height / 2), 2);
+    }
 }

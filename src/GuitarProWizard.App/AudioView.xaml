@@ -248,7 +248,7 @@
           <Button DockPanel.Dock="Left" Content="Start over" Command="{Binding Audio.StartOverCommand}" AutomationProperties.Name="Start over" ToolTip="Nothing is saved" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Later" Command="{Binding Audio.LaterCommand}" Margin="0,0,8,0" AutomationProperties.Name="Later" />
-            <Button Style="{StaticResource AccentButtonStyle}" Content="Check the notes" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="Check the notes" />
+            <Button Style="{StaticResource AccentButtonStyle}" Content="{Binding Audio.OpenButtonText}" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="{Binding Audio.OpenButtonText}" />
           </StackPanel>
         </DockPanel>
         <Grid DockPanel.Dock="Top">
@@ -266,19 +266,19 @@
             </Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}">
               <StackPanel AutomationProperties.Name="Notes found">
-                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesFound}" />
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.NotesFound}" />
                 <TextBlock Style="{StaticResource LargeNumberLabel}" Text="{Binding Audio.Result.FoundLabel}" />
               </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes sure">
-                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesSure}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.NotesSure}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
                 <TextBlock Style="{StaticResource LargeNumberLabel}" Text="sure: both checks agree" />
               </StackPanel>
             </Border>
             <Border Grid.Column="4" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes to check">
-                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.Result.NotesToCheck}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.NotesToCheck}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                 <TextBlock Style="{StaticResource LargeNumberLabel}" Text="to check in the Editor" />
               </StackPanel>
             </Border>
@@ -297,7 +297,7 @@
               </ListBox>
               <StackPanel>
                 <TextBlock Text="{Binding Audio.TempoLine}" />
-                <TextBlock Style="{StaticResource Caption}" Text="Sounds twice as fast or slow? Change it before you check the notes." />
+                <TextBlock Style="{StaticResource Caption}" Text="Sounds twice as fast or slow? Change it before you go on." />
                 <TextBlock Text="{Binding Audio.TempoNote}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                            Visibility="{Binding Audio.HasTempoNote, Converter={StaticResource ShowWhenTrue}}" />
               </StackPanel>
@@ -310,7 +310,7 @@
                        IsEnabled="{Binding Audio.TempoIdle}" VerticalAlignment="Center" AutomationProperties.Name="Time signature" />
               <StackPanel>
                 <TextBlock Text="{Binding Audio.TimeSignatureLine}" />
-                <TextBlock Style="{StaticResource Caption}" Text="The bars follow it. Change it before you check the notes if another one of these fits." TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Caption}" Text="The bars follow it. Change it before you go on if another one of these fits." TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Audio.TimeSignatureNote}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCautionBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                            Visibility="{Binding Audio.HasTimeSignatureNote, Converter={StaticResource ShowWhenTrue}}" />
               </StackPanel>

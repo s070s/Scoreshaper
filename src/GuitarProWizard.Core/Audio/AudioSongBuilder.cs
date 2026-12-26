@@ -47,6 +47,9 @@ public static class AudioSongBuilder
     // 4 of the 24 steps of a quarter note) of its time: that is the note it was rounded to.
     private const int MatchToleranceTicks = SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter / 2 + 1;
 
+    // A note of a single line can stand one place (at most a triplet step) from the one it was rounded to.
+    private const int MovedToleranceTicks = MatchToleranceTicks + (SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter);
+
     public static AudioSong Build(AudioJobResult result, AudioKind kind)
     {
         if (result.Notes.Count == 0)
@@ -56,9 +59,11 @@ public static class AudioSongBuilder
 
         var timeline = AudioTimeline.Build(result, result.Notes.Max(note => note.EndSeconds));
         byte[] midi = AudioMidiWriter.ToBytes(result, kind, timeline);
-        var score = MidiImporter.ToScore(midi, []);
+        // These kinds play one note at a time, so two notes never stand on one place.
+        var singleLine = kind is AudioKind.Guitar or AudioKind.Bass or AudioKind.Voice ? new SingleLine() : null;
+        var score = MidiImporter.ToScore(midi, [], singleLine);
         var songNotes = SongNotes(score);
-        var marks = MarkNotes(result, timeline, songNotes);
+        var marks = MarkNotes(result, timeline, songNotes, singleLine);
         // Only chords and piano: their finder is the one that measures how strongly each note was played.
         if (kind is AudioKind.Chords or AudioKind.Piano)
         {
@@ -66,7 +71,9 @@ public static class AudioSongBuilder
         }
 
         Prove(score, kind);
-        return new AudioSong(score, marks.Marks, KeyFinder.Find(score), LeftOutSentence(kind, marks.Unmatched));
+        string[] sentences = [LeftOutSentence(kind, marks.Unmatched), NoRoomSentence(singleLine?.LeftOut.Count ?? 0)];
+        string leftOut = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
+        return new AudioSong(score, marks.Marks, KeyFinder.Find(score), leftOut);
     }
 
     /// <summary>A note of the built song with its place; the first note of a tie only (a tied note is the same sound).</summary>
@@ -103,17 +110,29 @@ public static class AudioSongBuilder
     /// <summary>
     /// Each found note goes to the song note of its pitch nearest to its time, within the rounding. Found notes that round to the
     /// same song note merge into one mark: unsure when any of them was, heard as what the first unsure one was heard as.
-    /// Found notes with no song note are returned as unmatched. Velocities has the strongest velocity found for each song note.
+    /// Found notes with no song note are returned as unmatched (those that had no room in a single line are counted apart, not here).
+    /// Velocities has the strongest velocity found for each song note.
     /// </summary>
-    private static (List<NoteMark> Marks, int Unmatched, Dictionary<Note, int> Velocities) MarkNotes(AudioJobResult result, AudioTimeline timeline, List<SongNote> songNotes)
+    private static (List<NoteMark> Marks, int Unmatched, Dictionary<Note, int> Velocities) MarkNotes(AudioJobResult result, AudioTimeline timeline, List<SongNote> songNotes,
+        SingleLine? singleLine)
     {
         var foundBySongNote = new Dictionary<SongNote, List<FoundNote>>();
         int unmatched = 0;
         foreach (var found in result.Notes)
         {
-            long tick = timeline.ToTick(found.StartSeconds) * SongTicksPerQuarter / AudioTimeline.TicksPerQuarter;
-            var songNote = songNotes.Where(candidate => candidate.Pitch == found.Pitch && Math.Abs(candidate.AbsoluteTick - tick) <= MatchToleranceTicks)
-                .MinBy(candidate => Math.Abs(candidate.AbsoluteTick - tick));
+            long midiTick = timeline.ToTick(found.StartSeconds);
+            if (singleLine?.LeftOut.Any(note => note.Pitch == found.Pitch && note.StartTick == midiTick) == true)
+            {
+                continue;
+            }
+
+            long tick = midiTick * SongTicksPerQuarter / AudioTimeline.TicksPerQuarter;
+            var songNote = Nearest(songNotes, found.Pitch, tick, MatchToleranceTicks);
+            if (songNote is null && singleLine is not null)
+            {
+                songNote = Nearest(songNotes, found.Pitch, tick, MovedToleranceTicks);
+            }
+
             if (songNote is null)
             {
                 unmatched++;
@@ -134,6 +153,17 @@ public static class AudioSongBuilder
         var velocities = foundBySongNote.ToDictionary(pair => pair.Key.Note, pair => pair.Value.Max(note => note.Velocity));
         return (marks, unmatched, velocities);
     }
+
+    private static SongNote? Nearest(List<SongNote> songNotes, int pitch, long tick, int toleranceTicks) =>
+        songNotes.Where(candidate => candidate.Pitch == pitch && Math.Abs(candidate.AbsoluteTick - tick) <= toleranceTicks)
+            .MinBy(candidate => Math.Abs(candidate.AbsoluteTick - tick));
+
+    private static string NoRoomSentence(int count) => count switch
+    {
+        0 => "",
+        1 => "1 very short note had no room beside its neighbour and was left out.",
+        _ => $"{count} very short notes had no room beside their neighbour and were left out.",
+    };
 
     // Each beat gets the loudness of its loudest note, so one dynamic mark stands for the chord.
     private static void SetDynamics(Track track, Dictionary<Note, int> velocities)

@@ -469,12 +469,12 @@ public sealed class AudioResultScreenTests : IDisposable
     // --- SS-AU2-BT-TEMPO: the unsure and unknown lines ---
 
     [Fact]
-    public void TempoNote_IsEmptyWhenSure_AndSaysTheFindersDisagreeWhenUnsure()
+    public void TempoNote_IsEmptyWhenSure_AndAsksToCheckWhenUnsure()
     {
         Assert.Equal("", ScreenIn(4, 4).TempoNote);
         var unsure = ScreenIn(4, 4, tempoUnsure: true);
 
-        Assert.Equal("The two ways of finding the tempo disagree, so check it. Half or Double may be the right one.", unsure.TempoNote);
+        Assert.Equal("ScoreShaper is not sure of this tempo, so check it. Half or Double may be the right one.", unsure.TempoNote);
         Assert.True(unsure.HasTempoNote);
         Assert.False(unsure.TempoIsUnknown);
         Assert.Equal("120 BPM", unsure.TempoText);
@@ -704,5 +704,76 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("", screen.TimeSignatureNote);
         Assert.False(screen.HasTimeSignatureNote);
+    }
+
+    // --- the title, the button and the three numbers follow what there is to check ---
+
+    private const string SavedWhere = " saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken).";
+
+    [Fact]
+    public void TitleAndButton_AskToCheckTheNotes_WhenSomeAreUnsure()
+    {
+        var screen = Screen();
+
+        Assert.Equal(("Riff take 2 is ready to check", "Check the notes"), (screen.Title, screen.OpenButtonText));
+    }
+
+    [Theory]
+    [InlineData(AudioKind.Drums, 36, 38)]
+    [InlineData(AudioKind.Guitar, 52, 55)]
+    public void TitleButtonAndSaveLine_OfferTheEditor_WhenThereIsNothingToCheck(AudioKind kind, int first, int second)
+    {
+        var screen = ScreenOf(kind, (first, true), (second, true));
+
+        Assert.Equal(("Riff take 2 is ready", "Open in the Editor"), (screen.Title, screen.OpenButtonText));
+        Assert.Equal($"Later or Open in the Editor{SavedWhere}", screen.SaveLine);
+    }
+
+    [Fact]
+    public void Numbers_FollowHalf()
+    {
+        // 50 ms apart: two 32nd notes at 120 bpm, one at 60.
+        var notes = new[]
+        {
+            new FoundNote(52, 1.0, 1.4, Sure: true, 52, AfterBend: false),
+            new FoundNote(52, 1.05, 1.4, Sure: false, 52, AfterBend: false),
+            new FoundNote(55, 2.0, 2.4, Sure: true, 55, AfterBend: false),
+        };
+        var job = new AudioJobResult(notes, Beats(16, FoundBeat), 120,
+            new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
+        var screen = new AudioResultScreen(job, AudioKind.Chords, "C:\\music\\Riff take 2.wav");
+        Assert.Equal((3, 2, 1), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
+
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Half));
+
+        Assert.Equal((2, 1, 1), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
+    }
+
+    private static string AppFile(params string[] path)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "GuitarProWizard.sln")))
+        {
+            folder = folder.Parent;
+        }
+
+        Assert.NotNull(folder);
+        return File.ReadAllText(Path.Combine([folder.FullName, "src", "GuitarProWizard.App", .. path]));
+    }
+
+    [Fact]
+    public void ResultPage_AnnouncesAndBindsTheNumbersTheTitleAndTheButton()
+    {
+        string code = AppFile("ViewModels", "AudioViewModel.Result.cs");
+        int from = code.IndexOf("private void ShowChoices()", StringComparison.Ordinal);
+        string showChoices = code[from..code.IndexOf("[RelayCommand]", from, StringComparison.Ordinal)];
+        string xaml = AppFile("AudioView.xaml");
+        string[] names = ["NotesFound", "NotesSure", "NotesToCheck", "ResultTitle", "OpenButtonText"];
+
+        foreach (string name in names)
+        {
+            Assert.Contains($"OnPropertyChanged(nameof({name}));", showChoices, StringComparison.Ordinal);
+            Assert.Contains($"{{Binding Audio.{name}}}", xaml, StringComparison.Ordinal);
+        }
     }
 }

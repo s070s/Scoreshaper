@@ -58,6 +58,8 @@ internal static class SoundDevice
     /// <summary>The person changed the choice in Settings: Windows' sound is used at once when no song plays (the sampled one is let go); the sampled one loads at the next Play.</summary>
     public static void ChoiceChanged()
     {
+        // A load that runs for another choice is withdrawn also while a song plays; the output of that song stays.
+        Parts.Value.Sampled.Want(ChoiceOf());
         if (!Engine.IsPlaying && ChoiceOf().Engine == SoundEngine.Windows)
         {
             Parts.Value.Sampled.UseWindows();

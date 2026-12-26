@@ -11,10 +11,10 @@ public static class MidiImporter
     public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes) || FileSignatures.IsRiffMidi(bytes);
 
     /// <summary>Converts a MIDI file to a finished alphaTab song. Anything changed or left out is added to warnings.</summary>
-    public static Score ToScore(byte[] midiBytes, List<string> warnings)
+    public static Score ToScore(byte[] midiBytes, List<string> warnings, SingleLine? singleLine = null)
     {
         var song = MidiFileReader.Read(midiBytes, warnings);
-        string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written);
+        string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written, singleLine);
         var score = ScoreReader.ImportAlphaTex(alphaTex);
         MidiNoteValues.Attach(score, song, written);
         AddTempoChanges(score, song);

@@ -14,9 +14,6 @@ public sealed partial class AudioViewModel
     private AudioResultScreen? result;
 
     [ObservableProperty]
-    private string resultTitle = "";
-
-    [ObservableProperty]
     private string tookText = "";
 
     /// <summary>One plain sentence on screen 10 when the song could not be written; "" otherwise.</summary>
@@ -39,6 +36,16 @@ public sealed partial class AudioViewModel
     public bool HasSaveProblem => SaveProblem.Length > 0;
 
     public bool HasSavedNotice => SavedNotice.Length > 0;
+
+    public string ResultTitle => Result?.Title ?? "";
+
+    public string OpenButtonText => Result?.OpenButtonText ?? AudioResultScreen.CheckButton;
+
+    public int NotesFound => Result?.NotesFound ?? 0;
+
+    public int NotesSure => Result?.NotesSure ?? 0;
+
+    public int NotesToCheck => Result?.NotesToCheck ?? 0;
 
     /// <summary>The sentence about notes left out of the song, shown under the three numbers; "" when none were.</summary>
     public string LeftOutNotice => Result?.LeftOutNotice ?? "";
@@ -170,7 +177,6 @@ public sealed partial class AudioViewModel
     private void ShowResult(AudioResultScreen screenResult, TimeSpan took)
     {
         Result = screenResult;
-        ResultTitle = $"{Path.GetFileNameWithoutExtension(SoundFilePath)} is ready to check";
         TookText = $"Took {Math.Round(took.TotalSeconds)} s";
         SaveProblem = "";
         // The list itself is announced once per result: replacing it while a choice is being made would break the choice.
@@ -180,6 +186,12 @@ public sealed partial class AudioViewModel
 
     private void ShowChoices()
     {
+        // Half, Double and the time signature build the song again, so its counts, title and button can change.
+        OnPropertyChanged(nameof(ResultTitle));
+        OnPropertyChanged(nameof(OpenButtonText));
+        OnPropertyChanged(nameof(NotesFound));
+        OnPropertyChanged(nameof(NotesSure));
+        OnPropertyChanged(nameof(NotesToCheck));
         OnPropertyChanged(nameof(TempoLine));
         OnPropertyChanged(nameof(FoundTempoNumber));
         OnPropertyChanged(nameof(TempoNote));

@@ -289,7 +289,9 @@ public static class Dialogs
             var chosen = dialog.PageRangeSelection == PageRangeSelection.UserPages
                 ? job.WithPages(dialog.PageRange.PageFrom, dialog.PageRange.PageTo)
                 : job;
-            dialog.PrintDocument(new PrintedPages(chosen).DocumentPaginator, chosen.Title);
+            // The printable area is the whole chosen paper, already turned for Landscape.
+            var pages = new PrintedPages(chosen, dialog.PrintableAreaWidth, dialog.PrintableAreaHeight);
+            dialog.PrintDocument(pages.DocumentPaginator, chosen.Title);
             return true;
         }
         catch (PrintingCanceledException)

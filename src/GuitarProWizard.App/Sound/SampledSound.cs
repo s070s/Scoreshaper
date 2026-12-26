@@ -9,7 +9,7 @@ namespace GuitarProWizard.App.Sound;
 /// Loads the sampled sound when it is first needed (the first Play, or the first key on a MIDI keyboard) on a pool thread, so the window never waits for the
 /// bank, and keeps it for the next plays. When the bank or the speakers cannot be used, Windows' sound stays in use and a plain sentence says so once.
 /// </summary>
-internal sealed class SampledSound(SwitchedOutput output) : IDisposable
+internal sealed class SampledSound : IDisposable
 {
     public const string LoadingSentence = "Loading sounds…";
 
@@ -19,10 +19,17 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
     public static readonly string BuiltInBankPath = Path.Combine(AppContext.BaseDirectory, "Sounds", "GeneralUser-GS.sf2");
 
     private readonly object gate = new();
+    private readonly SwitchedOutput output;
+    private readonly BankLoads loads;
     private SampledOutput? sampled;
     private string? loadedKey;
     private readonly SampledSoundFailures failures = new();
-    private Task? loading;
+
+    public SampledSound(SwitchedOutput output)
+    {
+        this.output = output;
+        loads = new BankLoads(gate, Open, sentence => Notice?.Invoke(sentence), LoadingSentence);
+    }
 
     /// <summary>Raised on any thread with a sentence for the person ("Loading sounds…", or why Windows' sound plays); "" when the loading note is done.</summary>
     public event Action<string>? Notice;
@@ -66,6 +73,8 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
                 return null;
             }
 
+            loads.Want(key);
+
             // Other speakers were chosen in Windows: the output is opened again, between two plays or after a pause, so nothing is cut off.
             if (sampled is not null && (asker == SoundAsker.Play || sampled.IsAsleep) && !SoundDevice.IsPlaying && SampledSoundFailures.IsOtherDevice(sampled.DeviceId, SampledOutput.DefaultDeviceId()))
             {
@@ -79,27 +88,25 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
                 return null;
             }
 
-            if (loading is not null)
-            {
-                return loading;
-            }
-
-            if (!failures.MayLoad(key, asker))
+            // A load that runs goes on to this bank when it is done; with none running, failed speakers may not be tried again.
+            if (!loads.IsLoading && !failures.MayLoad(key, asker))
             {
                 return null;
             }
 
-            Notice?.Invoke(LoadingSentence);
-            loading = Task.Run(() => Load(key));
-            return loading;
+            return loads.Load(key);
         }
     }
+
+    /// <summary>The choice in Settings changed: a load that runs for another choice is not put in use.</summary>
+    public void Want(SoundSettings choice) => loads.Want(choice.Engine == SoundEngine.Windows ? null : choice.BankPath);
 
     /// <summary>The person chose Windows' sound: it is used at once and the sampled sound's memory is given back.</summary>
     public void UseWindows()
     {
         lock (gate)
         {
+            loads.Want(null);
             output.UseWindows();
             DisposeSampled();
             failures.Clear();
@@ -108,7 +115,8 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
 
     public void Dispose() => UseWindows();
 
-    private void Load(string key)
+    // The slow part, on a pool thread; what it gives back is used only when this bank is still wanted.
+    private OpenedBank Open(string key)
     {
         string path = key.Length == 0 ? BuiltInBankPath : key;
         SampledOutput? opened = null;
@@ -121,31 +129,34 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
             opened = TryOpen(bank);
         }
 
-        lock (gate)
+        return new OpenedBank(() => PutInUse(key, opened, isBankRead, sentence), () => opened?.Dispose());
+    }
+
+    // Returns the sentence that replaces "Loading sounds…"; an empty one takes that note away.
+    private string PutInUse(string key, SampledOutput? opened, bool isBankRead, string problem)
+    {
+        if (opened is null)
         {
-            loading = null;
-            if (opened is null && isBankRead)
+            if (isBankRead)
             {
                 failures.SpeakersFailed(key);
             }
-            else if (opened is null)
+            else
             {
                 failures.BankUnreadable(key);
             }
-            else
-            {
-                SampledOutput? replaced = sampled;
-                sampled = opened;
-                loadedKey = key;
-                failures.Clear();
-                opened.Failed += OnFailed;
-                output.UseSampled(opened.Synth);
-                replaced?.Dispose();
-            }
+
+            return problem;
         }
 
-        // The sentence replaces "Loading sounds…"; an empty one takes that note away.
-        Notice?.Invoke(opened is null ? sentence : "");
+        SampledOutput? replaced = sampled;
+        sampled = opened;
+        loadedKey = key;
+        failures.Clear();
+        opened.Failed += OnFailed;
+        output.UseSampled(opened.Synth);
+        replaced?.Dispose();
+        return "";
     }
 
     private static SoundFont? TryLoadBank(string path)

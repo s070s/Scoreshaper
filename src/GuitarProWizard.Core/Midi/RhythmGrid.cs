@@ -106,6 +106,14 @@ public sealed class RhythmGrid
         return step + (triplet ? TripletStep : StraightStep);
     }
 
+    /// <summary>The grid point before a grid point; below 0 for the first one.</summary>
+    public int PreviousStep(int step)
+    {
+        int index = WindowIndexAt(step - 1);
+        bool triplet = index >= 0 && windows[index].IsTriplet;
+        return step - (triplet ? TripletStep : StraightStep);
+    }
+
     /// <summary>
     /// Written lengths for the time from start to end (both on the grid), in order. Straight beats in a row are written
     /// together (a half note stays a half note); a triplet beat is written on its own, so every triplet group is complete.

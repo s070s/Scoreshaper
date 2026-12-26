@@ -30,6 +30,7 @@ public sealed record AudioTimeSignature(int Beats, int Unit)
 public sealed class AudioResultScreen
 {
     public const string CheckButton = "Check the notes";
+    public const string OpenButton = "Open in the Editor";
     public const string LaterButton = "Later";
     public const string BringInAnotherButton = "Bring in another";
 
@@ -84,6 +85,14 @@ public sealed class AudioResultScreen
     /// <summary>The sure and to-check cards show for notes only (Drums gives one count).</summary>
     public bool ShowsCheckCards => !IsDrums;
 
+    // A drum hit has no second method to check it, and a song can come out with no unsure note.
+    private bool HasNothingToCheck => IsDrums || NotesToCheck == 0;
+
+    public string Title => $"{Path.GetFileNameWithoutExtension(soundFilePath)} is ready{(HasNothingToCheck ? "" : " to check")}";
+
+    /// <summary>The text of the button that opens the song.</summary>
+    public string OpenButtonText => HasNothingToCheck ? OpenButton : CheckButton;
+
     /// <summary>The line under the number of the first card.</summary>
     public string FoundLabel => IsDrums ? "drum hits found" : "notes found";
 
@@ -118,7 +127,7 @@ public sealed class AudioResultScreen
         ? "No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong."
         : string.Join(" ", new[] { UnsureTempoNote, hasFilledBeats ? FilledBeatsNote : "" }.Where(note => note.Length > 0));
 
-    private string UnsureTempoNote => job.TempoUnsure ? "The two ways of finding the tempo disagree, so check it. Half or Double may be the right one." : "";
+    private string UnsureTempoNote => job.TempoUnsure ? "ScoreShaper is not sure of this tempo, so check it. Half or Double may be the right one." : "";
 
     public bool HasTempoNote => TempoNote.Length > 0;
 
@@ -306,8 +315,8 @@ public sealed class AudioResultScreen
         get
         {
             string name = Path.GetFileNameWithoutExtension(soundFilePath);
-            string where = $"Later or {CheckButton} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
-            return NotesToCheck == 0
+            string where = $"Later or {OpenButtonText} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
+            return HasNothingToCheck
                 ? where
                 : $"{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked.";
         }

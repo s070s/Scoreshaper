@@ -184,8 +184,17 @@ public sealed class BeatTrackerTests
 
         Assert.Equal(90, found.Tempos.Found.BeatsPerMinute, precision: 6);
         Assert.Equal(40, found.Tempos.Found.BeatSeconds.Count);
-        Assert.False(found.Unsure);
+        Assert.True(found.Unsure);
         Assert.Equal((4, 4, null), (found.TimeSignatureBeats, found.TimeSignatureUnit, found.FirstBarStartSeconds));
+    }
+
+    [Fact]
+    public void Find_BeatThisFindsNoBeatAndTheTrackerOnlyOne_IsUnknown()
+    {
+        TempoFinding found = BeatThisTempo.Find([], [], BeatTracker.Describe([0.5], 100));
+
+        Assert.Equal((120.0, true), (found.Tempos.Found.BeatsPerMinute, found.Unsure));
+        Assert.Empty(found.Tempos.Found.BeatSeconds);
     }
 
     [Fact]

@@ -21,6 +21,12 @@ public sealed class Chord
     public FretPlace?[] Places { get; set; } = [];
 }
 
+/// <summary>Tells the import that a part plays one note at a time. The notes that had no room beside their neighbour are added to it.</summary>
+public sealed class SingleLine
+{
+    public List<MidiNote> LeftOut { get; } = [];
+}
+
 /// <summary>
 /// Turns a track's notes into voices: each voice is a row of chords that never overlap. Overlapping notes go to another
 /// voice, up to the four voices a bar can hold.
@@ -31,8 +37,13 @@ public static class VoiceBuilder
     // A drum hit is written until the next hit, but never longer than a quarter note.
     private const int LongestDrumHit = BarLayout.StepsPerQuarter;
 
-    public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings)
+    public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings, SingleLine? singleLine = null)
     {
+        if (singleLine is not null && !part.IsDrums)
+        {
+            return [LineChords(part, grid, singleLine)];
+        }
+
         var chords = part.IsDrums ? DrumChords(part, grid) : PitchedChords(part, grid);
         // Counted before the voices are filled, where chords can be joined.
         WarnAboutNotesLeftOut(part, chords.Sum(chord => chord.NotesLeftOut), warnings);
@@ -67,6 +78,77 @@ public static class VoiceBuilder
             .OrderBy(chord => chord.Start)
             .ThenByDescending(chord => chord.Pitches.Max())
             .ToList();
+    }
+
+    private sealed record PlacedNote(int Start, int End, MidiNote Source)
+    {
+        public long PlayedTicks => Source.EndTick - Source.StartTick;
+    }
+
+    // One voice: the notes keep the order they were played in, each gets its own place and ends where the next one starts.
+    private static List<Chord> LineChords(MidiPart part, RhythmGrid grid, SingleLine singleLine)
+    {
+        var rounded = part.Notes.OrderBy(note => note.StartTick).Select(note => Place(note, grid.ToStep(note.StartTick), grid)).ToList();
+        var roundedStarts = rounded.Select(note => note.Start).ToHashSet();
+        var line = new List<PlacedNote>();
+        foreach (var note in rounded)
+        {
+            AddToLine(line, note, roundedStarts, grid, singleLine);
+        }
+
+        return line.Select((note, index) =>
+        {
+            int nextStart = index + 1 < line.Count ? line[index + 1].Start : int.MaxValue;
+            return MakeChord(note.Start, Math.Min(note.End, nextStart), [note.Source]);
+        }).ToList();
+    }
+
+    private static PlacedNote Place(MidiNote source, int start, RhythmGrid grid) =>
+        new(start, Math.Max(grid.NextStep(start), grid.ToStep(source.EndTick)), source);
+
+    private static void AddToLine(List<PlacedNote> line, PlacedNote note, HashSet<int> roundedStarts, RhythmGrid grid, SingleLine singleLine)
+    {
+        // The note before may have been moved a place on, past the place this one rounds to.
+        if (line.Count == 0 || note.Start > line[^1].Start)
+        {
+            line.Add(note);
+            return;
+        }
+
+        var before = line[^1];
+        // The same pitch on the same place is one note found twice: it stays one note, the louder and longer of the two.
+        if (note.Source.Pitch == before.Source.Pitch)
+        {
+            var louder = note.Source.Velocity > before.Source.Velocity ? note.Source : before.Source;
+            line[^1] = new PlacedNote(before.Start, Math.Max(before.End, note.End), louder);
+            return;
+        }
+
+        int back = grid.PreviousStep(before.Start);
+        bool isBackFree = back >= 0 && (line.Count == 1 || line[^2].Start < back);
+        if (isBackFree)
+        {
+            line[^1] = Place(before.Source, back, grid);
+            line.Add(Place(note.Source, before.Start, grid));
+            return;
+        }
+
+        // Only one place on from where the note itself rounds to, and only when no other note rounds to it.
+        int on = grid.NextStep(before.Start);
+        if (on == grid.NextStep(note.Start) && !roundedStarts.Contains(on))
+        {
+            line.Add(Place(note.Source, on, grid));
+            return;
+        }
+
+        if (note.PlayedTicks < before.PlayedTicks)
+        {
+            singleLine.LeftOut.Add(note.Source);
+            return;
+        }
+
+        singleLine.LeftOut.Add(before.Source);
+        line[^1] = Place(note.Source, before.Start, grid);
     }
 
     private static List<Chord> DrumChords(MidiPart part, RhythmGrid grid)

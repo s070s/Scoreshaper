@@ -573,4 +573,66 @@ public sealed class AudioSongBuilderTests
         var voices = ScoreFacts.AllNotes(song.Score).Select(note => (int)note.Beat.Voice.Index).Distinct();
         Assert.Equal([0], voices);
     }
+
+    private const double SlowBeat = 0.75; // 80 bpm: a 32nd note is 0.094 s
+
+    private static AudioJobResult SlowResult(params FoundNote[] notes)
+    {
+        var tempo = new TempoChoice(80, Beats(16, SlowBeat));
+        return new AudioJobResult(notes, Beats(16, SlowBeat), 80, tempo, tempo);
+    }
+
+    private static FoundNote Found(int pitch, double start, double end) => new(pitch, start, end, Sure: true, pitch, AfterBend: false);
+
+    private static List<(int Pitch, double Tick, int Voice)> Places(AlphaTab.Model.Score score) =>
+        ScoreFacts.AllNotes(score).Where(note => !note.IsTieDestination)
+            .Select(note => (Pitch: (int)note.RealValue, Tick: note.Beat.AbsolutePlaybackStart, Voice: (int)note.Beat.Voice.Index))
+            .OrderBy(place => place.Tick).ThenBy(place => place.Pitch)
+            .ToList();
+
+    [Theory]
+    [InlineData(76, 74, 3.0, 3720)] // on the first beat of bar 2: the ornament goes before the bar line
+    [InlineData(72, 74, 3.0, 3720)] // the ornament from below
+    [InlineData(76, 74, 1.5, 1800)] // inside a bar
+    [InlineData(76, 74, 0.0, 0)] // on the first beat of the song: the main note goes a place on
+    public void Build_OrnamentAndMainNoteThatRoundToOnePlace_StandOneAfterTheOtherInOneVoice(int ornament, int main, double beat, double ornamentTick)
+    {
+        var result = SlowResult(Found(ornament, Math.Max(0, beat - 0.03), beat + 0.04), Found(main, beat + 0.04, beat + 0.74));
+
+        var song = AudioSongBuilder.Build(result, AudioKind.Voice);
+
+        Assert.Equal([(ornament, ornamentTick, 0), (main, ornamentTick + 120, 0)], Places(song.Score));
+        Assert.Equal(2, song.Marks.Count);
+        Assert.Contains(song.Marks, mark => mark.Pitch == ornament);
+        Assert.Contains(song.Marks, mark => mark.Pitch == main);
+        Assert.Equal("", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_QuickNotesWithNoRoomBesideTheirNeighbours_AreLeftOutAndCountedApartFromTheRange()
+    {
+        var result = SlowResult(Found(67, 1.406, 1.46), Found(76, 1.47, 1.49), Found(77, 1.49, 1.52), Found(74, 1.52, 1.59), Found(72, 1.594, 2.2), Found(110, 3.0, 3.5));
+
+        var song = AudioSongBuilder.Build(result, AudioKind.Guitar);
+
+        Assert.Equal([(67, 1800.0, 0), (74, 1920.0, 0), (72, 2040.0, 0)], Places(song.Score));
+        Assert.Equal(3, song.Marks.Count);
+        Assert.Equal("1 note outside the guitar's range was left out. 2 very short notes had no room beside their neighbour and were left out.", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_OrnamentAsChordsOrAsAMidiFile_KeepsBothNotesOnOnePlace()
+    {
+        var result = SlowResult(Found(76, 2.97, 3.04), Found(74, 3.04, 3.70));
+        byte[] midi = AudioMidiWriter.ToBytes(result, AudioKind.Guitar, AudioTimeline.Build(result, 3.70));
+
+        var chords = Places(AudioSongBuilder.Build(result, AudioKind.Chords).Score);
+        var imported = Places(MidiImporter.ToScore(midi, []));
+
+        foreach (var places in new[] { chords, imported })
+        {
+            Assert.Equal([3840.0, 3840.0], places.Select(place => place.Tick));
+            Assert.Equal([0, 1], places.Select(place => place.Voice).Order());
+        }
+    }
 }

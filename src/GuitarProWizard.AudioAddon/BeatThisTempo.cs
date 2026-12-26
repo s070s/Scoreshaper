@@ -14,7 +14,7 @@ public sealed record TempoFinding(BeatResult Tempos, int TimeSignatureBeats, int
 /// <summary>
 /// beat_this is the main tempo finder: its beats give the tempo (60 / the median gap, as the research did) and its downbeats the bar length.
 /// The librosa-style <see cref="BeatTracker"/> is the second opinion (a difference of more than 4 % makes the tempo unsure) and the fallback
-/// when beat_this finds no beat; with no beat at all the tempo is 120 and unknown. A tempo outside 40 to 300 is written as its half or double
+/// (also unsure) when beat_this finds no beat; with no beat at all the tempo is 120 and unknown. A tempo outside 40 to 300 is written as its half or double
 /// that lies inside (the screen still offers Half and Double).
 /// </summary>
 public static class BeatThisTempo
@@ -72,7 +72,9 @@ public static class BeatThisTempo
 
         bool beatThisFound = beats.Length >= 2;
         BeatResult first = beatThisFound ? BeatTracker.Describe(beats, 0) : stageOne;
-        if (!(first.Found.BeatsPerMinute > 0))
+        // The older tracker can guess a tempo with no beat behind it; such a tempo is unknown.
+        bool noBeat = !beatThisFound && stageOne.Found.BeatSeconds.Count < 2;
+        if (noBeat || !(first.Found.BeatsPerMinute > 0))
         {
             return Unknown();
         }
@@ -84,7 +86,7 @@ public static class BeatThisTempo
         if (!beatThisFound || moved)
         {
             // Bars are counted in beat_this's beats: with another beat list (or one thinned to fit the range) they say nothing.
-            return new TempoFinding(inRange, FourBeatBar, QuarterUnit, Unsure: disagree || moved, TimeSignatureMixed: false, FirstBarStartSeconds: null);
+            return new TempoFinding(inRange, FourBeatBar, QuarterUnit, Unsure: disagree || moved || !beatThisFound, TimeSignatureMixed: false, FirstBarStartSeconds: null);
         }
 
         (int beatsInBar, int unit, bool mixed, double? firstBar, int commonBarBeats, double? barsShift) = FindTimeSignature(beats, downbeats);
