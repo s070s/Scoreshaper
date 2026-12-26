@@ -168,6 +168,30 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             AddLog($"Could not save the settings: {exception.Message}");
+            ShowSettingsNotSaved(exception);
+        }
+    }
+
+    /// <summary>The red notice about settings that could not be saved; null until it happens, and it is shown only that once.</summary>
+    private NoticeItem? settingsNotSaved;
+
+    private void ShowSettingsNotSaved(Exception error)
+    {
+        if (settingsNotSaved is not null)
+        {
+            return;
+        }
+
+        settingsNotSaved = new NoticeItem(ErrorText.Describe(error, "Could not save the settings"), NoticeKind.Error);
+        RunNotices.Insert(0, settingsNotSaved);
+    }
+
+    /// <summary>Shows a red notice on top of the ones on screen; the same sentence is not shown twice.</summary>
+    private void ShowProblemNotice(string text)
+    {
+        if (!RunNotices.Any(notice => notice.Text == text))
+        {
+            RunNotices.Insert(0, new NoticeItem(text, NoticeKind.Error));
         }
     }
 
@@ -242,7 +266,7 @@ public sealed partial class MainViewModel : ObservableObject
         presetSettings.MidiInput = Settings.CurrentSettings.MidiInput;
         presetSettings.Sound = Settings.CurrentSettings.Sound;
         // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
-        PersonalSettings.CopyInto(presetSettings, Settings.CurrentSettings);
+        PersonalSettings.CopyInto(presetSettings, Settings.CurrentSettings, presetName);
         presetSettings.PresetName = presetName;
 
         isChangingQuietly = true;
@@ -427,7 +451,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (!IsKeptAcrossPresets(eventArgs.PropertyName))
+        bool isKeptPaper = eventArgs.PropertyName == nameof(SettingsViewModel.SheetPaper) && PersonalSettings.PaperChangeKeepsPreset(SelectedPreset);
+        if (!IsKeptAcrossPresets(eventArgs.PropertyName) && !isKeptPaper)
         {
             MarkAsCustom();
             SavedPresetNote = "";
@@ -547,6 +572,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(WatchButtonHint));
         ProblemsAreHidden = !IsSettingsOpen && listedProblems.Count > 0;
         SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
+        seenFolders.Saw(Directory.Exists(FolderPaths.Clean(current.Input.InputFolder)), SaveFolderExists);
         ShowStepStates(current, stoppingProblems);
         CountSongs(current);
     }
@@ -621,6 +647,7 @@ public sealed partial class MainViewModel : ObservableObject
             // The folder went away after the buttons last looked.
             SaveFolderExists = false;
             AddLog("The save folder does not exist.");
+            ShowProblemNotice("The save folder does not exist.");
             return;
         }
 
@@ -628,6 +655,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (problem.Length > 0)
         {
             AddLog(problem);
+            ShowProblemNotice(problem);
         }
     }
 
@@ -643,6 +671,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             AddLog($"Could not clean everything (a file may be open in another program, or a folder may be locked): {error.Message}");
+            ShowProblemNotice(ErrorText.Describe(error, "Could not clean everything"));
         }
     }
 
@@ -662,7 +691,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (plan.Files.Count == 0 && !plan.HasReports)
         {
-            string kept = plan.KeptCount > 0 ? $"\n\n{plan.KeptText()}" : "";
+            string kept = plan.LeftText().Length > 0 ? $"\n\n{plan.LeftText()}" : "";
             Dialogs.ShowMessage($"There are no results to delete in the save folder.{kept}");
             return;
         }

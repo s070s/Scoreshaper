@@ -83,13 +83,15 @@ public sealed partial class MainViewModel
     /// <summary>A finished Preview or Process ticks its step; the first finished Process run that made parts gets the green notice, once.</summary>
     private void RecordFinishedRun(BatchResult result, bool isCatalogRun)
     {
-        bool isPreview = DoneLabel == ReadyWord;
+        // "Move chosen songs" after a Preview leaves the page a plan, but it wrote files: that is a Process.
+        int partsWritten = SecondPass.PartsMade(result, countPlanned: false);
+        bool isPreview = DoneLabel == ReadyWord && partsWritten == 0;
         if (result.Files.Count > 0 && !result.WasCancelled)
         {
             MarkStarted(isPreview ? GetStartedStep.Preview : GetStartedStep.Process);
         }
 
-        int partsMade = isCatalogRun ? 0 : PartsMade(result);
+        int partsMade = isCatalogRun ? 0 : partsWritten;
         if (!GetStartedList.ShouldShowFirstRunNotice(Settings.CurrentSettings, isPreview, result.WasCancelled, partsMade))
         {
             return;

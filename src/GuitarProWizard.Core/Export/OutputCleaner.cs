@@ -22,6 +22,9 @@ public sealed class CleanPlan
     /// <summary>Guitar Pro, MIDI, PDF, MusicXML and text files that stay: no report names them, or they were changed later.</summary>
     public int KeptCount { get; set; }
 
+    /// <summary>Folders inside the save folder that could not be opened; nothing in them is planned.</summary>
+    public List<string> UnreadableFolders { get; } = [];
+
     /// <summary>Every file that will be moved: the planned files and the report files.</summary>
     public int TotalFiles => Files.Count + ReportFiles.Count;
 
@@ -40,7 +43,7 @@ public sealed class CleanPlan
     {
         string reportsText = HasReports ? " and the reports" : "";
         string what = Files.Count == 0 ? "the reports" : $"{FilesText()}{reportsText}";
-        string kept = KeptCount > 0 ? $"{KeptText()}\n\n" : "";
+        string kept = LeftText().Length > 0 ? $"{LeftText()}\n\n" : "";
         if (!HasRecycleBin)
         {
             return $"Delete {what} for good?\n\nThe save folder is on a drive with no Recycle Bin (a network drive, a USB stick or a memory card), " +
@@ -48,6 +51,25 @@ public sealed class CleanPlan
         }
 
         return $"Move {what} to the Recycle Bin?\n\n{Folder}\n\n{kept}Other files in that folder are kept. You can bring the moved files back from the Recycle Bin.";
+    }
+
+    /// <summary>What stays and why: the kept files and the folders that could not be opened; "" when nothing.</summary>
+    public string LeftText() => string.Join("\n\n", new[] { KeptText(), UnreadableText() }.Where(text => text.Length > 0));
+
+    private string UnreadableText()
+    {
+        const int MostNamed = 3;
+        if (UnreadableFolders.Count == 0)
+        {
+            return "";
+        }
+
+        string names = string.Join(", ", UnreadableFolders.Take(MostNamed).Select(folder => Path.GetRelativePath(Folder, folder)));
+        string more = UnreadableFolders.Count > MostNamed ? $" and {UnreadableFolders.Count - MostNamed} more" : "";
+        string start = UnreadableFolders.Count == 1
+            ? "1 folder could not be opened, so nothing in it is removed"
+            : $"{UnreadableFolders.Count} folders could not be opened, so nothing in them is removed";
+        return $"{start}: {names}{more}.";
     }
 
     /// <summary>How many files stay and why; "" when none.</summary>
@@ -131,7 +153,9 @@ public static class OutputCleaner
         [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, MusicXmlWriter.Extension, TextTabWriter.Extension];
 
     /// <param name="cancellationToken">Stops the look through the folder; it then throws OperationCanceledException.</param>
-    public static CleanPlan Plan(string outputFolder, string inputFolder, CancellationToken cancellationToken = default)
+    /// <param name="filesIn">The files directly in one folder. Null = the disk (tests pass their own, to make a folder that cannot be opened).</param>
+    public static CleanPlan Plan(
+        string outputFolder, string inputFolder, Func<string, string[]>? filesIn = null, CancellationToken cancellationToken = default)
     {
         var plan = new CleanPlan { Folder = outputFolder };
         plan.Problem = FindProblem(outputFolder, inputFolder);
@@ -142,13 +166,41 @@ public static class OutputCleaner
 
         plan.HasRecycleBin = RecycleBin.HasRecycleBin(outputFolder);
         var saved = SavedResults.Read(outputFolder, cancellationToken);
-        foreach (string file in Directory.EnumerateFiles(outputFolder, "*", SearchOption.AllDirectories))
+        var folders = new Stack<string>([outputFolder]);
+        while (folders.TryPop(out string? folder))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            AddToPlan(plan, saved, file);
+            AddFolderToPlan(plan, saved, folder, filesIn ?? Directory.GetFiles, folders);
         }
 
         return plan;
+    }
+
+    /// <summary>A folder that cannot be opened is left out and named, so one locked folder does not stop the whole clean-up.</summary>
+    private static void AddFolderToPlan(CleanPlan plan, SavedResults saved, string folder, Func<string, string[]> filesIn, Stack<string> folders)
+    {
+        string[] files;
+        string[] subfolders;
+        try
+        {
+            files = filesIn(folder);
+            subfolders = Directory.GetDirectories(folder);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            plan.UnreadableFolders.Add(folder);
+            return;
+        }
+
+        foreach (string file in files)
+        {
+            AddToPlan(plan, saved, file);
+        }
+
+        foreach (string subfolder in subfolders)
+        {
+            folders.Push(subfolder);
+        }
     }
 
     private static void AddToPlan(CleanPlan plan, SavedResults saved, string file)
@@ -416,7 +468,8 @@ public static class OutputCleaner
         List<string> folders;
         try
         {
-            folders = Directory.EnumerateDirectories(outputFolder, "*", SearchOption.AllDirectories)
+            var everyFolder = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = true };
+            folders = Directory.EnumerateDirectories(outputFolder, "*", everyFolder)
                 .OrderByDescending(folder => folder.Length).ToList();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -14,9 +14,23 @@ public static class PersonalSettings
     public static bool DoesNotChangeRunOutput(string? propertyName) =>
         propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright" or "VelocityStep" or "ReopenLastSong";
 
-    /// <summary>Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current settings.</summary>
-    public static void CopyInto(WizardSettings preset, WizardSettings current)
+    /// <summary>
+    /// True when a change of the paper size leaves the chosen preset as it is: the paper belongs to the printer, so a ready preset keeps the
+    /// present one. A preset the person saved brings its own paper.
+    /// </summary>
+    public static bool PaperChangeKeepsPreset(string? presetName) => presetName is not null && BuiltInPresets.Exists(presetName);
+
+    /// <summary>
+    /// Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current
+    /// settings; a ready preset keeps the paper size too.
+    /// </summary>
+    public static void CopyInto(WizardSettings preset, WizardSettings current, string presetName)
     {
+        if (PaperChangeKeepsPreset(presetName))
+        {
+            preset.Sheets.Paper = current.Sheets.Paper;
+        }
+
         preset.Output.BackupMinutes = current.Output.BackupMinutes;
         preset.Output.DragGapBars = current.Output.DragGapBars;
         preset.Run.ParallelFiles = current.Run.ParallelFiles;

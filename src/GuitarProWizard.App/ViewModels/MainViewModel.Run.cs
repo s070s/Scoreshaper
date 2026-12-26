@@ -482,7 +482,7 @@ public sealed partial class MainViewModel
         CurrentFile = outputFolder;
         try
         {
-            CleanPlan plan = await Task.Run(() => OutputCleaner.Plan(outputFolder, inputFolder, stopCounting.Token));
+            CleanPlan plan = await Task.Run(() => OutputCleaner.Plan(outputFolder, inputFolder, cancellationToken: stopCounting.Token));
             return stopCounting.IsCancellationRequested ? null : plan;
         }
         catch (OperationCanceledException)
@@ -698,6 +698,8 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Taken before anything changes: a run that cannot start gives this page back.
+        PageBeforeRun before = RememberPage();
         if (onlyFiles == null)
         {
             // A new full run starts the key view over; only the second pass keeps the moved songs on it.
@@ -716,6 +718,7 @@ public sealed partial class MainViewModel
         }
 
         bool isCatalogRun = !previewOnly && runSettings.Output.Format == OutputFormat.CatalogOnly;
+        bool hadSaidSettingsNotSaved = settingsNotSaved is not null;
         SaveLastSettings();
         // The second pass only runs some songs; the other songs still waiting for a key keep their rows (PrepareForRun clears them).
         keptWaitingRows = onlyFiles == null ? [] : KeyChoiceRows.Where(row => !row.IsMoved).ToList();
@@ -734,6 +737,7 @@ public sealed partial class MainViewModel
         RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
         using IDisposable? sizeGuardScope = sizeGuard?.Use();
         using IDisposable recycleQuestionScope = NewRecycleBinQuestion().Use();
+        bool isResultShown = false;
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
@@ -743,24 +747,31 @@ public sealed partial class MainViewModel
                 result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
             }
 
-            if (onlyFiles != null)
+            bool isSecondPass = onlyFiles != null;
+            if (isSecondPass)
             {
-                MergeWithLastRun(result);
+                SecondPass.Merge(result, lastFiles);
+                // Songs of a Preview that were not moved are still only planned, so the page stays a plan.
+                DoneLabel = result.Files.Any(SecondPass.IsOnlyPlanned) ? ReadyWord : DoneWord;
             }
 
             lastFiles = result.Files;
             if (!previewOnly)
             {
-                RememberSavedFiles(result.Files, isWholeFolder: onlyFiles == null);
+                RememberSavedFiles(result.Files.Where(file => !SecondPass.IsOnlyPlanned(file)).ToList(), isWholeFolder: !isSecondPass);
             }
 
-            ShowResult(result, isCatalogRun);
+            ShowResult(result, isCatalogRun, isSecondPass);
+            isResultShown = true;
+            // The songs that were not moved still have the settings they had.
+            ResultsAreStale = isSecondPass && before.ResultsAreStale;
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
             RememberSpeed(result, previewOnly);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
             AddLog("Stopped.");
+            ShowStoppedRun(exception, before, isResultShown);
         }
         catch (Exception exception)
         {
@@ -771,6 +782,8 @@ public sealed partial class MainViewModel
             {
                 AddLog($"The details are saved in {logPath}");
             }
+
+            ShowStoppedRun(exception, before, isResultShown);
         }
         finally
         {
@@ -778,8 +791,73 @@ public sealed partial class MainViewModel
             IsRunning = false;
             IsStopping = false;
             ShowExpectedTime();
+            // The run cleared the notices; one that first appeared when it started is put back.
+            if (!hadSaidSettingsNotSaved && settingsNotSaved is { } notSaved && !RunNotices.Contains(notSaved))
+            {
+                RunNotices.Insert(0, notSaved);
+            }
+
+            _ = LookAtFoldersAgainAsync();
             ReleaseRunMemory();
         }
+    }
+
+    /// <summary>What the page showed before a run, to show it again when the run has no result.</summary>
+    private sealed record PageBeforeRun(
+        ObservableCollection<ResultRow> Results, List<KeyChoiceRow> KeyRows, List<NoticeItem> Notices, List<(string File, string Key)> MovedKeys,
+        IReadOnlyList<ReasonChip> SkippedChips, string PlanText, string DoneLabel, bool ResultsAreStale, bool FoundNoSongs,
+        (int Successful, int Failed, int Skipped, int Check, int Unchanged, int SheetsMissing, int Stopped) Counts,
+        (string SaveFolder, WizardSettings Settings, DateTime StartedUtc) Run);
+
+    private PageBeforeRun RememberPage() => new(
+        Results, [.. KeyChoiceRows], [.. RunNotices], [.. movedKeyChoices], [.. SkippedChips], PlanText, DoneLabel, ResultsAreStale, FoundNoSongs,
+        (SuccessfulCount, FailedCount, SkippedCount, CheckCount, UnchangedCount, SheetsMissingCount, StoppedCount),
+        (resultsSaveFolder, resultsSettings, resultsStartedUtc));
+
+    private void ShowStoppedRun(Exception problem, PageBeforeRun before, bool isResultShown)
+    {
+        var page = StoppedRunPage.For(problem, SuccessfulCount + FailedCount + SkippedCount, before.Results, before.KeyRows);
+        // A problem after the result is on screen only needs its notice.
+        if (!isResultShown)
+        {
+            ShowPageAgain(before, page);
+        }
+
+        if (page.Notice.Length > 0)
+        {
+            ShowProblemNotice(page.Notice);
+        }
+    }
+
+    private void ShowPageAgain(PageBeforeRun before, StoppedRun<ResultRow, KeyChoiceRow> page)
+    {
+        (resultsSaveFolder, resultsSettings, resultsStartedUtc) = before.Run;
+        movedKeyChoices.Clear();
+        movedKeyChoices.AddRange(before.MovedKeys);
+        keptWaitingRows = [];
+        waitingRows.Clear();
+        Results = before.Results;
+        KeyChoiceRows.Clear();
+        foreach (KeyChoiceRow row in page.WaitingKeys)
+        {
+            KeyChoiceRows.Add(row);
+        }
+
+        OnPropertyChanged(nameof(HasKeyChoices));
+        OnPropertyChanged(nameof(MoveChosenSongsHint));
+        MoveChosenSongsCommand.NotifyCanExecuteChanged();
+        SetRunNotices(before.Notices);
+        PlanText = before.PlanText;
+        DoneLabel = before.DoneLabel;
+        ResultsAreStale = before.ResultsAreStale;
+        FoundNoSongs = before.FoundNoSongs;
+        (SuccessfulCount, FailedCount, SkippedCount, CheckCount, UnchangedCount, SheetsMissingCount, StoppedCount) = before.Counts;
+        SkippedChips = [.. before.SkippedChips];
+        FilesText = page.CardText;
+        TimeText = page.TimeText;
+        CurrentFile = "";
+        ProgressPercent = 0;
+        EmptyResultsText = page.Notice.Length > 0 ? page.Notice : FirstRunText;
     }
 
     /// <summary>
@@ -905,41 +983,20 @@ public sealed partial class MainViewModel
         savedFiles = [.. kept, .. runFiles];
     }
 
-    /// <summary>A run of only some songs (the second pass of "Move to key") replaces just those songs' rows.</summary>
-    private void MergeWithLastRun(BatchResult result)
-    {
-        // The run's own "songs could not be made" sentence counts only its songs; it is made again from the merged songs below.
-        string runFailedNotice = result.FailedNotice();
-        var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
-            .Concat(result.Files)
-            .OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        result.Successful = result.Files.Count(file => file.Status == FileStatus.Success);
-        result.Failed = result.Files.Count(file => file.Status == FileStatus.Failed);
-        result.Skipped = result.Files.Count(file => file.Status == FileStatus.Skipped);
-        result.Cancelled = result.Files.Count(file => file.Status == FileStatus.Cancelled);
-        if (runFailedNotice.Length > 0)
-        {
-            result.Notices.Remove(runFailedNotice);
-            result.NoticeActions.Remove(runFailedNotice);
-        }
-
-        string mergedFailedNotice = result.FailedNotice();
-        if (mergedFailedNotice.Length > 0)
-        {
-            result.Notices.Insert(0, mergedFailedNotice);
-            result.NoticeActions[mergedFailedNotice] = NoticeAction.ShowFailed;
-        }
-    }
-
-    private void ShowResult(BatchResult result, bool isCatalogRun)
+    private void ShowResult(BatchResult result, bool isCatalogRun, bool isSecondPass)
     {
         // Songs that could not be made come first, so they are never below the fold.
         Results = new ObservableCollection<ResultRow>(ReportRows.FailedFirst(result.Files).SelectMany(ResultRow.FromFileReport));
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
-        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(PartsMade(result), finished, result.Files.Count, result.Skipped);
+        int partsMade = SecondPass.PartsMade(result, countPlanned: !isSecondPass || DoneLabel == ReadyWord);
+        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(partsMade, finished, result.Files.Count, result.Skipped);
+        int songsPlanned = result.Files.Count(SecondPass.IsOnlyPlanned);
+        if (isSecondPass && songsPlanned > 0)
+        {
+            FilesText = SecondPass.CardText(result.Successful, songsPlanned);
+        }
+
         FoundNoSongs = result.Files.Count == 0;
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
@@ -1082,10 +1139,6 @@ public sealed partial class MainViewModel
     private void ShowDetails() => Dialogs.ShowDetails(this);
 
     private const string NoSongsFoundText = "No songs found";
-
-    /// <summary>Parts that were made (or, after a Preview, would be made); skipped and failed parts are not counted.</summary>
-    private static int PartsMade(BatchResult result) =>
-        result.Files.Sum(file => file.Parts.Count(part => part.Status is FileStatus.Success or FileStatus.Pending));
 
     /// <summary>The run's notices; a Preview of some songs starts with the sentence that says nothing was written.</summary>
     private IEnumerable<string> NoticesOf(BatchResult result) =>

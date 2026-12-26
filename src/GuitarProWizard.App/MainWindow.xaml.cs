@@ -97,6 +97,8 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);
         PartStrip.SeekRequested += viewModel.SeekPreview;
         Closed += (_, _) => viewModel.Dispose();
+        // A drive may have been connected, or songs copied in, while another window was in front.
+        Activated += (_, _) => viewModel.WindowActivated();
         ContentRendered += OnFirstRendered;
     }
 

@@ -59,6 +59,21 @@ public sealed class OutputCleanerTests : IDisposable
         paths.Select(RemoveFile).FirstOrDefault(problem => problem.Length > 0) ?? "";
 
     [Fact]
+    public void Plan_AFolderThatCannotBeOpened_IsNamedAndTheOtherFilesArePlanned()
+    {
+        string locked = Path.Combine(output, "Song", "Guitars");
+
+        var plan = OutputCleaner.Plan(output, input, filesIn: folder =>
+            folder == locked ? throw new UnauthorizedAccessException() : Directory.GetFiles(folder));
+
+        Assert.Equal("", plan.Problem);
+        Assert.Equal(2, plan.Files.Count);
+        Assert.Equal([locked], plan.UnreadableFolders);
+        string guitars = Path.Combine("Song", "Guitars");
+        Assert.Contains($"1 folder could not be opened, so nothing in it is removed: {guitars}.", plan.Question());
+    }
+
+    [Fact]
     public void Clean_MovesOutputsReportsAndEmptyFolders_KeepsOtherFiles()
     {
         var plan = OutputCleaner.Plan(output, input);

@@ -245,6 +245,9 @@ public static class BuiltInPresets
 
     public static bool Exists(string name) => PresetChanges.ContainsKey(name);
 
+    /// <summary>True for a ready preset that keeps the silent bars at the start and end of a song.</summary>
+    internal static bool KeepsSilentEnds(string name) => Exists(name) && !Create(name).Split.LeaveOutEmptyBars;
+
     /// <summary>True for an old name whose preset had a setting the renamed preset does not have, so saved values under it are not that preset.</summary>
     public static bool KeepsOldSettings(string name) => OldNameChanges.ContainsKey(name);
 
@@ -343,6 +346,9 @@ public static class BuiltInPresets
         settings.Split.Method = SplitMethod.WholeSong;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
         settings.Output.Format = format;
+        // A whole song comes out whole: silent bars at its start and end stay. A file without any note is still not written.
+        settings.Split.LeaveOutEmptyBars = false;
+        settings.Split.LeaveOutSilentParts = true;
     }
 
     /// <summary>Whole song with only these tracks; songs without them are skipped, not failed.</summary>

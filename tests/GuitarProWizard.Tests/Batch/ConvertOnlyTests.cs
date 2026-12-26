@@ -56,6 +56,8 @@ public sealed class ConvertOnlyTests : IDisposable
 
         Assert.Equal(SplitMethod.WholeSong, settings.Split.Method);
         Assert.False(settings.Split.WriteOutRepeats);
+        Assert.False(settings.Split.LeaveOutEmptyBars);
+        Assert.True(settings.Split.LeaveOutSilentParts);
         Assert.Equal(DuplicateRemovalMode.Off, settings.Duplicates.Mode);
         Assert.Equal(defaults.Pitch.Mode, settings.Pitch.Mode);
         Assert.Equal(defaults.Pitch.Retune, settings.Pitch.Retune);

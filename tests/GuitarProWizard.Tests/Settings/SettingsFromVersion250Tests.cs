@@ -198,6 +198,13 @@ public sealed class SettingsFromVersion250Tests
             Assert.Equal(expectedName, loaded.PresetName);
             Assert.True(BuiltInPresets.Exists(loaded.PresetName), $"\"{oldName}\" opened as \"{loaded.PresetName}\", which is not a built-in preset.");
             oldFile["PresetName"] = expectedName;
+            // The whole-song presets cut silent bars off before; these two switches change on purpose.
+            if (BuiltInPresets.KeepsSilentEnds(expectedName))
+            {
+                oldFile["Split"]!["LeaveOutEmptyBars"] = false;
+                oldFile["Split"]!["LeaveOutSilentParts"] = true;
+            }
+
             Assert.Empty(ValuesLostBySaving(oldFile, loaded));
             Assert.Equal(["settings.json"], Directory.GetFiles(temp.Path).Select(Path.GetFileName));
         }

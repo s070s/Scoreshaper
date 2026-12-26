@@ -58,6 +58,22 @@ public sealed partial class BatchProcessor
         return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession, writeFile).Run(cancellationToken));
     }
 
+    /// <summary>
+    /// The size of a song for the time estimate. A song that cannot be read any more (deleted right after the search) counts as 0, so the
+    /// run goes on and only that song gets a failed row.
+    /// </summary>
+    internal static long SizeOf(string file)
+    {
+        try
+        {
+            return new FileInfo(file).Length;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>State of one run; all counters change under one lock.</summary>
     private sealed partial class BatchRun
     {
@@ -133,7 +149,7 @@ public sealed partial class BatchProcessor
             }
 
             log.Write($"Found {files.Count} song files.");
-            var sizes = TimeEstimator.WorkPerFile(files.Select(file => new FileInfo(file).Length).ToList());
+            var sizes = TimeEstimator.WorkPerFile(files.Select(SizeOf).ToList());
             estimator = new TimeEstimator(sizes.Sum(), clock);
             reports = files.Select(file => new FileReport
             {

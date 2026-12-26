@@ -289,6 +289,13 @@ public sealed class SettingsStore
             settings.Split.MinimumBarsPerPart = 1;
         }
 
+        // The whole-song presets cut silent bars off the start and end before. A value changed by hand made the name "Custom".
+        if (BuiltInPresets.KeepsSilentEnds(BuiltInPresets.RenamedTo(presetName) ?? presetName) && settings.Split is { LeaveOutEmptyBars: true })
+        {
+            settings.Split.LeaveOutEmptyBars = false;
+            settings.Split.LeaveOutSilentParts = true;
+        }
+
         if (BuiltInPresets.KeepsOldSettings(presetName))
         {
             // The saved values differ from the merged preset, and values that differ from a preset show as Custom.

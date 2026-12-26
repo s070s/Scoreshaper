@@ -521,6 +521,47 @@ public sealed partial class MainViewModel
         }
     }
 
+    private readonly SeenFolders seenFolders = new();
+
+    /// <summary>The window is the active one again: folders and songs may have come or gone outside the app meanwhile.</summary>
+    public void WindowActivated()
+    {
+        if (SelectedArea == AppArea.Start)
+        {
+            _ = LookAtFoldersAgainAsync();
+        }
+    }
+
+    private async Task LookAtFoldersAgainAsync()
+    {
+        if (SelectedArea != AppArea.Start || IsRunning || IsWatching)
+        {
+            return;
+        }
+
+        string songsFolder = FolderPaths.Clean(Settings.InputFolder);
+        string saveFolder = FolderPaths.Clean(Settings.OutputFolder);
+        // Off the window's thread: a network drive that is away can take seconds to answer.
+        (bool songsFolderExists, bool saveFolderExists) = await Task.Run(() => (Directory.Exists(songsFolder), Directory.Exists(saveFolder)));
+        if (IsRunning || IsWatching)
+        {
+            return;
+        }
+
+        if (seenFolders.HasChanged(songsFolderExists, saveFolderExists))
+        {
+            // The same folders are counted again, because what is in them may be another thing now.
+            songCountKey = "";
+            CheckSettings();
+            return;
+        }
+
+        if (seenFolders.MayCountAgain())
+        {
+            CountSongsAgain();
+        }
+    }
+
     private void CountSongsAgain()
     {
         WizardSettings current = Settings.ToSettings();
