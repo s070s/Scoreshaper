@@ -10,12 +10,20 @@ namespace GuitarProWizard.Tests.Editing;
 [Collection(AlphaTabCollection.Name)]
 public class PedalSaveTests
 {
+    private const int Bar = 3840;
+
     // Pedal 1 from bar 1 to beat 3 of bar 2, pedal 2 from beat 4 of bar 2 to its end.
     private static readonly List<(long Start, long? End)> BothPedals = [(0, 5760), (6720, 7680)];
 
     private static EditorScreen Open(Score score) => new(new EditorSong(score, "", SongPlace.New, [], []));
 
     private static EditorScreen Piano() => Open(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Keys\" \\instrument 0 :4 c4 d4 e4 f4 | c4 d4 e4 f4 | c4 d4 e4 f4 |"));
+
+    private static EditorScreen SixBarsOfPiano() =>
+        Open(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Keys\" \\instrument 0 :4 " + string.Concat(Enumerable.Repeat("c4 d4 e4 f4 | ", 6))));
+
+    private static void ShortenANoteOfBarTwo(EditorScreen screen) =>
+        Assert.True(screen.Apply(new SetLengthCommand([new BeatPosition(0, 0, 1, 0, 0)], Duration.Eighth)).Success);
 
     private static void SetPedal(EditorScreen screen, long start, long end) => Assert.True(screen.Apply(new SustainPedalCommand(0, 0, start, end, isOn: true)).Success);
 
@@ -95,6 +103,52 @@ public class PedalSaveTests
 
         Assert.Empty(Spans(screen.Score));
         Assert.All(screen.Score.Tracks[0].Staves[0].Bars, bar => Assert.Empty(bar.SustainPedals));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void AfterAPedalIsTakenBack_ALaterOneIsOneStretchWithItsEnd()
+    {
+        var screen = SixBarsOfPiano();
+        SetPedal(screen, 0, 4 * Bar);
+        ShortenANoteOfBarTwo(screen);
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+
+        SetPedal(screen, 5 * Bar, 6 * Bar);
+
+        Assert.Equal([(5L * Bar, (long?)(6 * Bar))], Spans(screen.Score));
+    }
+
+    [Fact]
+    public void RedoOfThePedalAndTheEditUnderIt_GivesTheFourBarsAgain()
+    {
+        var screen = SixBarsOfPiano();
+        SetPedal(screen, 0, 4 * Bar);
+        ShortenANoteOfBarTwo(screen);
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+
+        Assert.True(screen.Redo().Success);
+        Assert.True(screen.Redo().Success);
+
+        Assert.Equal([(0L, (long?)(4 * Bar))], Spans(screen.Score));
+    }
+
+    [Fact]
+    public void ARecordedTakeWithALongPedal_LeavesNoPedalWhenItIsTakenBackAfterAnotherEdit()
+    {
+        var screen = SixBarsOfPiano();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var take = new RollTake(0, 3 * Bar, [new RecordedNote(60, 96, 0, Bar, 0, Bar)], [new RecordedPedal(0, 3 * Bar)]);
+        Assert.True(screen.Apply(new RollRecordTakeCommand(0, 0, 0, take, 240)).Success);
+        Assert.Equal([(0L, (long?)(3 * Bar))], Spans(screen.Score));
+        Assert.True(screen.Apply(new SetLengthCommand([new BeatPosition(0, 0, 3, 0, 0)], Duration.Eighth)).Success);
+
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Empty(Spans(screen.Score));
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
