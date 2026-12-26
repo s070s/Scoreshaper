@@ -267,6 +267,7 @@ Editing
 - Deleting, cutting or silencing a note takes its grace note or flam with it.
 - A dotted slash shows its dot beside the slash, and hidden notes leave no brackets, bends or fingering around it.
 - Slashes on a track that shows only the tab no longer empty the page; the fret numbers stay and Make slashes says why.
+- The Jump window says that the player goes back once.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -696,6 +697,9 @@ Sound
 - The Tuner can be aimed at a string by clicking its button, shows the whole distance, and no longer advises tightening towards the wrong string.
 - A held note that becomes a note of its own keeps the loudness of the note it was held from.
 - Humanize, Randomize and Change durations no longer turn grace notes into a click.
+- Bars marked "repeat the previous bar" now play with the same swing, timing, loudness, lengths and crescendos as the bar they repeat.
+- Vibrato now waits for a slide in and stops at a slide off, and the whammy bar is also heard on bent notes.
+- A held bend no longer drops to a wrong pitch when it shakes or slides.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
