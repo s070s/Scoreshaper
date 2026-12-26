@@ -363,6 +363,8 @@ Files
 - A recording that starts on its first beat gets no empty bar in front.
 - Export and New part keep the notes to check; MIDI, MusicXML and paste say when notes are still unchecked.
 - Saving as MIDI names what the file does not hold.
+- The tempo filter, the catalogue and {bpm} use the tempo the song plays the longest.
+- Where several tracks change the tempo in one bar, the app shows the tempo you hear.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -419,6 +421,10 @@ Sound
 - ScoreShaper's own sound comes back at the next Play after the speakers failed, and follows the speakers you choose in Windows.
 - Slow fades and fades of all tracks in Guitar Pro 3 to 5 songs are now heard and written to MIDI and audio files.
 - Tapped and artificial harmonics of old Guitar Pro songs have the right pitch.
+- Song from a recording: Half keeps the beats on which the bars start.
+- Song from a recording: choosing another time signature keeps the length of the bars.
+- The line about uneven bars no longer calls 4/4 the most common when it is not, and goes away once you choose.
+- Delete note removes an unsure note together with everything held from it.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
