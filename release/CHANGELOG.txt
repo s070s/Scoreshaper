@@ -191,6 +191,7 @@ Editing
 - Your own keys for Open song, Save, Select all, Copy, Cut, Paste and Zoom now work.
 - Repeat last tool works on the cursor's bar and ignores tools that changed nothing.
 - Deleting bars or making parts keeps the sustain pedal right in the bars that stay.
+- The colours of voices 2 to 4 are now easy to read in both the light and the dark look.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -383,6 +384,8 @@ Files
 - Notes that need no action no longer mark a song "Done, check".
 - New part no longer carries over marks or slides from notes you left out.
 - A second sustain pedal in the same bar is no longer lost on saving.
+- A song made from audio is saved in the songs folder chosen at the time you save.
+- Print and Export show their progress and can be cancelled.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -444,6 +447,9 @@ Sound
 - The line about uneven bars no longer calls 4/4 the most common when it is not, and goes away once you choose.
 - Delete note removes an unsure note together with everything held from it.
 - The speed trainer repeats the loop or the selection, not the rest of the song.
+- After 30 quiet seconds ScoreShaper lets go of the speakers, so the PC can go to sleep.
+- The Audio Add-on now says when the Microsoft Visual C++ package is missing or too old.
+- Notes of a recording that are played after a short rest are no longer written twice.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
