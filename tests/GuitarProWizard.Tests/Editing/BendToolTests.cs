@@ -205,7 +205,7 @@ public class BendToolTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Contains("Skipped 1 beat on a drum track: bar 1 beat 1.", result.Message);
+        Assert.Contains("Skipped 1 beat on a drum track: bar 1, beat 1.", result.Message);
         var drum = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
         Assert.Empty(NotePerformances.Get(drum)?.Wheel ?? []);
         var midi = MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)));

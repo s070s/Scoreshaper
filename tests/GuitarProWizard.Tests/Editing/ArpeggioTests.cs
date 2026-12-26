@@ -102,7 +102,7 @@ public class ArpeggioTests
 
         Assert.True(result.Success);
         Assert.Contains("Skipped 1 beat", result.Message, StringComparison.Ordinal);
-        Assert.Contains("bar 1 beat 3", result.Message, StringComparison.Ordinal);
+        Assert.Contains("bar 1, beat 3", result.Message, StringComparison.Ordinal);
         Assert.Contains("Left 1 beat that is not a chord", result.Message, StringComparison.Ordinal);
     }
 

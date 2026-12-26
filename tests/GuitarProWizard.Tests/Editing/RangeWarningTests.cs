@@ -36,7 +36,7 @@ public sealed class RangeWarningTests
         var result = Transpose().Run(screen, Octaves(2));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Warning: 4 notes are outside the range of Guitar (E2 to C4): bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4.", result.Message);
+        Assert.Equal("Warning: 4 notes are outside the range of Guitar (E2 to C4): bar 1, beat 1; bar 1, beat 2; bar 1, beat 3; bar 1, beat 4.", result.Message);
         Assert.Equal(2, screen.History.UndoSteps);
 
         var inside = Transpose().Run(screen, Octaves(-2));
@@ -52,7 +52,7 @@ public sealed class RangeWarningTests
         Assert.Equal("", Transpose().Run(screen, Octaves(1)).Message);
 
         var narrowed = screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 56)));
-        Assert.Equal("Warning: 3 notes are outside the range of Guitar (E2 to G#3): bar 1 beat 2, bar 1 beat 3, bar 1 beat 4.", narrowed.Message);
+        Assert.Equal("Warning: 3 notes are outside the range of Guitar (E2 to G#3): bar 1, beat 2; bar 1, beat 3; bar 1, beat 4.", narrowed.Message);
 
         screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
         Assert.Equal("", Transpose().Run(screen, ToolValues.Defaults(Transpose().Fields).With("octaves", "0").With("semitones", "1")).Message);
@@ -67,7 +67,7 @@ public sealed class RangeWarningTests
         var result = screen.Finish(screen.Entry.TypeFret(9));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1 beat 1.", result.Message);
+        Assert.Equal("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1, beat 1.", result.Message);
     }
 
     [Fact]
@@ -79,8 +79,8 @@ public sealed class RangeWarningTests
         // Bar 1 holds notes above A2 already; the first edit names only the note it adds, the second (in bar 2) only its own.
         var first = screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 0), 6, 9));
         var second = screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 6, 9));
-        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1 beat 1", first.Message);
-        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 2 beat 1", second.Message);
+        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 1, beat 1", first.Message);
+        Assert.StartsWith("Warning: 1 note is outside the range of Guitar (E2 to A2): bar 2, beat 1", second.Message);
 
         // After an undo the next edit works out which notes are outside from the song again, and gives the same answer as before.
         screen.Undo();

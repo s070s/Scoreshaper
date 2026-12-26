@@ -127,47 +127,28 @@ public static class SongCheck
         return new SongCheckProblem(kind, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)beat.Voice.Index, detail);
     }
 
-    // ----- Tuplets: a run of beats of one tuplet must fill whole groups -----
+    // ----- Tuplets: the beats of each tuplet group must fill it -----
 
     private static List<SongCheckProblem> Tuplets(Score score)
     {
         var problems = new List<SongCheckProblem>();
-        foreach (var voice in VoicesOf(score))
+        foreach (var group in VoicesOf(score).SelectMany(voice => TupletGroups.Of(voice.Beats.Where(beat => !beat.IsEmpty))))
         {
-            var run = new List<Beat>();
-            foreach (var beat in voice.Beats.Append(null))
+            // A grace note takes no time of its own, so it is not one of the group's notes.
+            var counted = group.Where(beat => beat.GraceType == GraceType.None).ToList();
+            if (!TupletGroups.IsComplete(counted))
             {
-                if (beat is not null && !beat.IsEmpty && VoiceFlow.IsTuplet(beat) && (run.Count == 0 || VoiceFlow.IsSameTuplet(run[0], beat)))
-                {
-                    run.Add(beat);
-                    continue;
-                }
-
-                if (run.Count > 0 && !IsWholeGroups(run))
-                {
-                    problems.Add(At(SongCheckKind.Tuplet, run[0], $"{run.Count} beats of a {run[0].TupletNumerator}:{run[0].TupletDenominator} tuplet do not fill it"));
-                }
-
-                run.Clear();
-                if (beat is not null && !beat.IsEmpty && VoiceFlow.IsTuplet(beat))
-                {
-                    run.Add(beat);
-                }
+                problems.Add(At(SongCheckKind.Tuplet, counted[0], TupletDetail(counted)));
             }
         }
 
         return problems;
     }
 
-    /// <summary>A tuplet group takes the time of "denominator" of its shortest written notes, so the run must be a whole number of such groups.</summary>
-    private static bool IsWholeGroups(List<Beat> run)
+    private static string TupletDetail(List<Beat> group)
     {
-        double written = run.Min(beat => beat.PlaybackDuration * beat.TupletNumerator / beat.TupletDenominator);
-        double group = written * run[0].TupletDenominator;
-        double total = run.Sum(beat => beat.PlaybackDuration);
-        double rest = total % group;
-        double slack = run.Count + 1;
-        return rest <= slack || group - rest <= slack;
+        string tuplet = $"a {group[0].TupletNumerator}:{group[0].TupletDenominator} tuplet";
+        return group.Count == 1 ? $"1 beat of {tuplet} does not fill it" : $"{group.Count} beats of {tuplet} do not fill it";
     }
 
     // ----- Hammer-ons -----

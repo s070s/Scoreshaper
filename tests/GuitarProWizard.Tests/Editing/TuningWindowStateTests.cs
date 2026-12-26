@@ -140,7 +140,7 @@ public class TuningWindowStateTests
         var refused = fewer.Apply(screen, null);
 
         Assert.False(refused.Success);
-        Assert.Equal("1 note is on a string the new tuning does not have (bar 1 beat 4).", refused.Message);
+        Assert.Equal("1 note is on a string the new tuning does not have (bar 1, beat 4).", refused.Message);
         Assert.Equal(0, screen.History.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
@@ -261,7 +261,7 @@ public class TuningWindowStateTests
             return true;
         });
 
-        Assert.Equal("2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Keep the frets instead?", asked);
+        Assert.Equal("2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). Keep the frets instead?", asked);
         Assert.True(result.Success, result.Message);
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal(6, screen.Score.Tracks[0].Staves[0].Tuning.Count);

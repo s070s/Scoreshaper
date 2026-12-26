@@ -127,11 +127,16 @@ public static class SwingMarks
 /// notation stays as it is, so pitch, string and rhythm never change and no beat can be skipped. The note remembers the delay
 /// (<see cref="NotePerformance.SwingTicks"/>), from which <see cref="SwingMarks"/> works out the triplet feel a Guitar Pro save carries. A second Apply
 /// swing first takes off what the note carries, so the amount set is the amount heard (50 takes the swing away). Notes shorter than the unit, in a tuplet or off the pair
-/// grid are left alone. Undo puts every note's earlier values back.
+/// grid are left alone. A triplet-feel sign on a bar it works on is first turned into such delays in every track and voice, so it is not counted twice.
+/// Undo puts every note's earlier values and the signs back.
 /// </summary>
 public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int amount) : IEditCommand
 {
+    private const int TripletEighthDelay = 160;
+    private const int DottedEighthDelay = 240;
+
     private readonly PerformanceChanges changes = new();
+    private readonly List<(MasterBar Bar, TripletFeel Feel)> clearedSigns = [];
 
     public string Description => "Apply swing";
 
@@ -151,16 +156,63 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         int unitTicks = unit == SwingUnit.Eighth ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
         int delay = SwingMarks.DelayTicks(unitTicks, amount);
         changes.Clear();
+        clearedSigns.Clear();
         var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
+        var signedBars = offBeat.Select(note => note.Beat.Voice.Bar.MasterBar).Where(bar => bar.TripletFeel != TripletFeel.NoTripletFeel).Distinct().ToList();
+        signedBars.ForEach(bar => TurnSignIntoDelays(score, bar));
         foreach (var beatNotes in offBeat.GroupBy(note => note.Beat))
         {
             SwingBeat([.. beatNotes], delay);
         }
 
-        return changes.Any ? EditResult.Done(changes.Bars) : EditResult.Refused("No selected note is an off-beat note that swings with this amount.");
+        if (!changes.Any)
+        {
+            RestoreSigns();
+            return EditResult.Refused("No selected note is an off-beat note that swings with this amount.");
+        }
+
+        var changedBars = changes.Bars.Concat(clearedSigns.Select(sign => (int)sign.Bar.Index)).Distinct().Order().ToList();
+        return EditResult.Done(changedBars);
     }
 
-    public void Undo(Score score) => changes.Undo();
+    public void Undo(Score score)
+    {
+        changes.Undo();
+        RestoreSigns();
+    }
+
+    private void RestoreSigns() => clearedSigns.ForEach(sign => sign.Bar.TripletFeel = sign.Feel);
+
+    /// <summary>Gives the notes the sign moves the delay it plays, and takes the sign off the bar.</summary>
+    private void TurnSignIntoDelays(Score score, MasterBar masterBar)
+    {
+        var (unitTicks, delay) = PlayOf(masterBar.TripletFeel);
+        clearedSigns.Add((masterBar, masterBar.TripletFeel));
+        masterBar.TripletFeel = TripletFeel.NoTripletFeel;
+        var voices = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars[(int)masterBar.Index].Voices);
+        foreach (var note in voices.SelectMany(voice => MovedBySign(voice, unitTicks)).SelectMany(beat => beat.Notes))
+        {
+            var now = NotePerformances.Get(note) ?? new NotePerformance();
+            changes.Write(note, now with { OffsetTicks = now.OffsetTicks + delay, SwingTicks = now.SwingTicks + delay });
+        }
+    }
+
+    /// <summary>The unit of a sign and how much later (less than 0: earlier) it plays the second note of each pair.</summary>
+    private static (int UnitTicks, int Delay) PlayOf(TripletFeel feel) => feel switch
+    {
+        TripletFeel.Triplet8th => (SwingMarks.EighthTicks, TripletEighthDelay),
+        TripletFeel.Dotted8th => (SwingMarks.EighthTicks, DottedEighthDelay),
+        TripletFeel.Scottish8th => (SwingMarks.EighthTicks, -DottedEighthDelay),
+        TripletFeel.Triplet16th => (SwingMarks.SixteenthTicks, TripletEighthDelay / 2),
+        TripletFeel.Dotted16th => (SwingMarks.SixteenthTicks, DottedEighthDelay / 2),
+        _ => (SwingMarks.SixteenthTicks, -DottedEighthDelay / 2),
+    };
+
+    /// <summary>The beats alphaTab moves for a sign: the second of two beats exactly as long as the unit, the first of them on the pair grid.</summary>
+    private static IEnumerable<Beat> MovedBySign(Voice voice, int unitTicks) => voice.Beats.Zip(voice.Beats.Skip(1))
+        .Where(pair => pair.First.PlaybackDuration == unitTicks && pair.Second.PlaybackDuration == unitTicks
+            && pair.First.PlaybackStart % (unitTicks * 2) == 0 && pair.Second.PlaybackStart == pair.First.PlaybackStart + unitTicks)
+        .Select(pair => pair.Second);
 
     /// <summary>Swings the notes of one beat. Its grace notes move by as much as the first of them, so they keep their distance.</summary>
     private void SwingBeat(List<Note> notes, int delay)

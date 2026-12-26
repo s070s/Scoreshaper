@@ -34,16 +34,61 @@ public class SkipRulesTests
     [Fact]
     public void Sentence_GivesOneSentenceAndFixPerReason_NamingAtMostFivePlaces()
     {
-        var beats = Beats(":16 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 |");
+        var beats = Beats(":4 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 |");
         var report = new SkipReport();
         beats.Take(7).ToList().ForEach(beat => report.Add(beat, SkipReason.NoPlayablePlace));
         report.Add(beats[8], SkipReason.Tied);
 
         Assert.Equal(
-            "Skipped 1 beat with a tied note: bar 1 beat 9. Select both notes of the tie, or untie them first (L). "
-            + "Skipped 7 beats with a note that cannot be played there: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4, bar 1 beat 5 and 2 more. "
+            "Skipped 1 beat with a tied note: bar 1, beat 9. Select both notes of the tie, or untie them first (L). "
+            + "Skipped 7 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 2; bar 1, beat 3; bar 1, beat 4; bar 1, beat 5 and 2 more. "
             + "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
             report.Sentence());
         Assert.Equal("", new SkipReport().Sentence());
+    }
+
+    private static string SentenceFor(params Beat[] skipped)
+    {
+        var report = new SkipReport();
+        foreach (var beat in skipped)
+        {
+            report.Add(beat, SkipReason.Tied);
+        }
+
+        return report.Sentence();
+    }
+
+    [Fact]
+    public void Sentence_CountsBeatsAsTheStatusLineDoes_AndNamesASharedBeatOnce()
+    {
+        var eighths = Beats(":8 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 |");
+
+        Assert.Contains("tied note: bar 1, beat 3. Select", SentenceFor(eighths[4]), StringComparison.Ordinal);
+        Assert.Contains("Skipped 2 beats with a tied note: bar 1, beat 3. Select", SentenceFor(eighths[4], eighths[5]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sentence_CountsTwoBeatsInSixEight()
+    {
+        var beats = Beats("\\ts 6 8 . :8 3.6 3.6 3.6 3.6 3.6 3.6 |");
+
+        Assert.Contains("bar 1, beat 2. Select", SentenceFor(beats[4]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sentence_NamesTheSecondVoice()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" \\voice :4 3.6 3.6 3.6 3.6 | \\voice :4 5.5 5.5 5.5 5.5 |");
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[2];
+
+        Assert.Contains("bar 1, beat 3, voice 2. Select", SentenceFor(beat), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sentence_CountsTheBeatRightAfterASeptuplet()
+    {
+        var beats = Beats(":16 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} :4 3.6 3.6 3.6 |");
+
+        Assert.Contains("bar 1, beat 2. Select", SentenceFor(beats[7]), StringComparison.Ordinal);
     }
 }

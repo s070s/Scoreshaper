@@ -273,7 +273,7 @@ public class LengthAuditTests
 
             Assert.False(result.Success, way.Name);
             Assert.Equal(
-                "Skipped 3 beats of a tuplet: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3. Take the tuplet off first to change these lengths (the tuplet button again).",
+                "Skipped 3 beats of a tuplet: bar 1, beat 1. Take the tuplet off first to change these lengths (the tuplet button again).",
                 result.Message);
             Assert.Equal(before, Dump(screen.Score));
         }

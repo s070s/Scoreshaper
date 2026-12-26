@@ -32,7 +32,6 @@ public static class EditorSongs
     private const int DefaultBeats = 4;
     private const int DefaultUnit = 4;
     public const double DefaultTempo = 120;
-    private const string NotMidi = "This is not a MIDI file. Choose a .mid file.";
     private const int MostWarningsNamed = 3;
     private const string KeepTheMidiFile = "Save it under another name to keep the original file.";
 
@@ -208,28 +207,6 @@ public static class EditorSongs
         }
     }
 
-    /// <summary>Adds the tracks of a MIDI file after the tracks of the song, as one undo step.</summary>
-    public static EditResult AddMidiTracks(EditHistory history, string midiPath)
-    {
-        Score midi;
-        try
-        {
-            byte[] bytes = ScoreReader.ReadSongFile(midiPath);
-            if (!MidiImporter.IsMidi(bytes))
-            {
-                return EditResult.Refused(NotMidi);
-            }
-
-            midi = MidiImporter.ToScore(bytes, []);
-        }
-        catch (Exception error)
-        {
-            return EditResult.Refused(ReadFailures.Describe(error, midiPath));
-        }
-
-        return history.Do(new AddMidiTracksCommand(midi));
-    }
-
     internal static SongPlace PlaceOf(string path, string songsFolder, string saveFolder)
     {
         if (IsInside(path, saveFolder))
@@ -241,133 +218,4 @@ public static class EditorSongs
     }
 
     private static bool IsInside(string path, string folder) => SourceScanner.IsSameOrInside(path, folder);
-}
-
-/// <summary>
-/// Adds the tracks of a MIDI file (read as a song) after the song's tracks, from bar 1. The shorter side gets empty bars.
-/// Refused when the time signatures or tempos of the two differ, because the new tracks would not line up with the song.
-/// </summary>
-public sealed class AddMidiTracksCommand(Score midi) : IEditCommand
-{
-    private const string NoChannels = "There are too many tracks for one MIDI file (16 at most): delete a track first.";
-
-    private List<Track> added = [];
-    private InsertBarsCommand? insertedBars;
-
-    public string Description => "Add MIDI tracks";
-
-    public EditResult Apply(Score score)
-    {
-        string problem = Mismatch(score);
-        if (problem.Length > 0)
-        {
-            return EditResult.Refused(problem);
-        }
-
-        added = [];
-        insertedBars = null;
-        int missing = midi.MasterBars.Count - score.MasterBars.Count;
-        if (missing != 0)
-        {
-            // The shorter side gets empty bars with the time signature of its last bar, which Mismatch proved is the right one.
-            var shorter = missing > 0 ? score : midi;
-            var inserting = new InsertBarsCommand(shorter.MasterBars.Count, Math.Abs(missing));
-            var result = inserting.Apply(shorter);
-            if (!result.Success)
-            {
-                return result;
-            }
-
-            insertedBars = missing > 0 ? inserting : null;
-        }
-
-        NumberIdsAfter(score);
-        foreach (var track in midi.Tracks.ToList())
-        {
-            bool isDrums = track.Staves.Any(staff => staff.IsPercussion);
-            var channels = TrackLayout.FreeChannels(score);
-            if (!isDrums && channels is null)
-            {
-                Undo(score);
-                return EditResult.Refused(NoChannels);
-            }
-
-            if (!isDrums)
-            {
-                track.PlaybackInfo.PrimaryChannel = channels!.Value.Primary;
-                track.PlaybackInfo.SecondaryChannel = channels.Value.Secondary;
-            }
-
-            score.AddTrack(track);
-            added.Add(track);
-        }
-
-        BarLayout.Relink(score);
-        BarRules.Finish(added.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
-        return EditResult.Done(Enumerable.Range(0, score.MasterBars.Count).ToList());
-    }
-
-    public void Undo(Score score)
-    {
-        // The tracks go first: taking bars away from the song would take them from the new tracks too.
-        TrackLayout.SetOrder(score, score.Tracks.Where(track => !added.Contains(track)));
-        insertedBars?.Undo(score);
-    }
-
-    /// <summary>"" when the time signatures and tempos agree; the longer side's extra bars are compared with the shorter side's last bar.</summary>
-    private string Mismatch(Score song)
-    {
-        for (int index = 0; index < Math.Max(song.MasterBars.Count, midi.MasterBars.Count); index++)
-        {
-            var songBar = song.MasterBars[Math.Min(index, song.MasterBars.Count - 1)];
-            var midiBar = midi.MasterBars[Math.Min(index, midi.MasterBars.Count - 1)];
-            if (songBar.TimeSignatureNumerator != midiBar.TimeSignatureNumerator || songBar.TimeSignatureDenominator != midiBar.TimeSignatureDenominator)
-            {
-                return $"Bar {index + 1} is {songBar.TimeSignatureNumerator}/{songBar.TimeSignatureDenominator} in the song but {midiBar.TimeSignatureNumerator}/{midiBar.TimeSignatureDenominator} in the MIDI file. Make them the same first.";
-            }
-        }
-
-        int shared = Math.Min(song.MasterBars.Count, midi.MasterBars.Count);
-        var songTempos = TempoMarks(song);
-        var midiTempos = TempoMarks(midi);
-        bool sameTempos = songTempos.Where(mark => mark.Bar < shared).SequenceEqual(midiTempos.Where(mark => mark.Bar < shared));
-        // Tempo marks of the MIDI file's extra bars would be lost, so they must say what the song's last tempo already says.
-        bool extraMarksAgree = midiTempos.Where(mark => mark.Bar >= shared).All(mark => mark.Value == songTempos[^1].Value);
-        return sameTempos && extraMarksAgree ? "" : "The tempo of the MIDI file is not the tempo of the song. Make them the same first.";
-    }
-
-    /// <summary>Every tempo mark as (bar, place in the bar, beats per minute); the song's start tempo stands for a first bar without a mark.</summary>
-    private static List<(int Bar, double Ratio, double Value)> TempoMarks(Score score)
-    {
-        var marks = score.MasterBars
-            .SelectMany(masterBar => masterBar.TempoAutomations.Select(mark => (Bar: (int)masterBar.Index, Ratio: Math.Round(mark.RatioPosition, 4), mark.Value))).ToList();
-        if (!marks.Any(mark => mark.Bar == 0 && mark.Ratio == 0))
-        {
-            marks.Insert(0, (0, 0, score.Tempo));
-        }
-
-        return marks;
-    }
-
-    /// <summary>The new tracks' bars, voices, beats and notes get the ids after the song's own (the saved file needs every id once).</summary>
-    private void NumberIdsAfter(Score score)
-    {
-        double nextBar = ScoreFacts.AllBars(score).Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
-        double nextVoice = ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
-        double nextBeat = ScoreFacts.AllBeats(score).Select(beat => beat.Id).DefaultIfEmpty(-1).Max() + 1;
-        double nextNote = ScoreFacts.AllNotes(score).Select(note => note.Id).DefaultIfEmpty(-1).Max() + 1;
-        foreach (var bar in midi.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
-        {
-            bar.Id = nextBar++;
-            foreach (var voice in bar.Voices)
-            {
-                voice.Id = nextVoice++;
-                foreach (var beat in voice.Beats)
-                {
-                    beat.Id = nextBeat++;
-                    beat.Notes.ToList().ForEach(note => note.Id = nextNote++);
-                }
-            }
-        }
-    }
 }

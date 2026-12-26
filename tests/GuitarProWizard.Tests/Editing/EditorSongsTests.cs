@@ -14,9 +14,6 @@ public class EditorSongsTests
 {
     private const string Header = "\\title \"T\" . ";
     private const string SongBars = "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
-    private const string OneMidiBar = "\\track \"M\" :4 7.6 7.6 7.6 7.6 | ";
-    private const string ThreeMidiBars = "\\track \"M\" :4 7.6 7.6 7.6 7.6 | 9.6 9.6 9.6 9.6 | 7.6 7.6 7.6 7.6 | ";
-    private const string TwoMidiTracks = "\\track \"M\" :4 7.6 7.6 7.6 7.6 | \\track \"N\" :4 5.6 5.6 5.6 5.6 | ";
     private const int ElectricBass = 33;
 
     private const string MusicXml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"3.1\"><part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list>" +
@@ -180,89 +177,6 @@ public class EditorSongsTests
         Assert.Equal(other, Path.GetDirectoryName(EditorSongs.Open(Write(folder, "other/c.gp", bytes), songs, saves).Song!.FilePath));
     }
 
-    [Fact]
-    public void AddMidiTracks_AddsTheTracksAfterTheSongsAndPadsTheShorterSide()
-    {
-        using var folder = new TempFolder("midi");
-        string path = Write(folder, "extra.mid", MidiWriter.ToBytes(TestSongs.FromAlphaTex(Header + TwoMidiTracks)));
-        var song = TestSongs.FromAlphaTex(Header + SongBars);
-        var history = new EditHistory(song);
-        var before = EditTestHelper.SavedContent(song);
-
-        Assert.True(EditorSongs.AddMidiTracks(history, path).Success);
-
-        var reopened = Reopened(song);
-        Assert.Equal(3, reopened.Tracks.Count);
-        Assert.Equal(2, reopened.MasterBars.Count);
-        Assert.Equal(8 + 4 + 4, ScoreFacts.CountNotes(reopened));
-        Assert.Equal("A", reopened.Tracks[0].Name);
-        Assert.Empty(BarRules.FindLengthProblems(reopened));
-        Assert.Equal(reopened.Tracks.Count, reopened.Tracks.Select(track => track.PlaybackInfo.PrimaryChannel).Distinct().Count());
-
-        history.Undo();
-        Assert.Equal(before, EditTestHelper.SavedContent(song));
-    }
-
-    [Fact]
-    public void AddMidiTracks_KeepsTheExactMidiValuesOfTheAddedNotes_AndUndoTakesThemAway()
-    {
-        const int quietVelocity = 40;
-        using var folder = new TempFolder("midi");
-        var source = TestSongs.FromAlphaTex(Header + OneMidiBar);
-        NotePerformances.Set(ScoreFacts.AllNotes(source).First(), new NotePerformance(Velocity: quietVelocity));
-        string path = Write(folder, "values.mid", MidiWriter.ToBytes(source));
-        var song = TestSongs.FromAlphaTex(Header + SongBars);
-        var history = new EditHistory(song);
-
-        Assert.True(EditorSongs.AddMidiTracks(history, path).Success);
-
-        var addedNotes = song.Tracks[1].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
-        Assert.Equal(quietVelocity, NotePerformances.Get(addedNotes[0])!.Velocity);
-
-        history.Undo();
-        Assert.Single(song.Tracks);
-        Assert.All(ScoreFacts.AllNotes(song), note => Assert.Null(NotePerformances.Get(note)));
-    }
-
-    [Fact]
-    public void AddMidiTracks_AddsBarsToTheSongWhenTheMidiFileIsLonger()
-    {
-        using var folder = new TempFolder("midilong");
-        string path = Write(folder, "long.mid", MidiWriter.ToBytes(TestSongs.FromAlphaTex(Header + ThreeMidiBars)));
-        var song = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | ");
-        var history = new EditHistory(song);
-        var before = EditTestHelper.SavedContent(song);
-
-        Assert.True(EditorSongs.AddMidiTracks(history, path).Success);
-
-        var reopened = Reopened(song);
-        Assert.Equal(3, reopened.MasterBars.Count);
-        Assert.Equal(4 + 12, ScoreFacts.CountNotes(reopened));
-        Assert.Empty(BarRules.FindLengthProblems(reopened));
-
-        history.Undo();
-        Assert.Equal(before, EditTestHelper.SavedContent(song));
-    }
-
-    [Fact]
-    public void AddMidiTracks_IsRefusedWhenTheTimeSignatureOrTempoDiffers()
-    {
-        using var folder = new TempFolder("midibad");
-        string threeFour = Write(folder, "three.mid", MidiWriter.ToBytes(TestSongs.FromAlphaTex("\\title \"T\" . \\ts 3 4 . " + OneMidiBar)));
-        string fast = Write(folder, "fast.mid", MidiWriter.ToBytes(TestSongs.FromAlphaTex("\\title \"T\" \\tempo 200 . " + OneMidiBar)));
-        var song = TestSongs.FromAlphaTex(Header + SongBars);
-        var before = EditTestHelper.SavedContent(song);
-        var history = new EditHistory(song);
-
-        var timeResult = EditorSongs.AddMidiTracks(history, threeFour);
-        var tempoResult = EditorSongs.AddMidiTracks(history, fast);
-
-        Assert.Equal("Bar 1 is 4/4 in the song but 3/4 in the MIDI file. Make them the same first.", timeResult.Message);
-        Assert.Equal("The tempo of the MIDI file is not the tempo of the song. Make them the same first.", tempoResult.Message);
-        Assert.Equal(0, history.UndoSteps);
-        Assert.Equal(before, EditTestHelper.SavedContent(song));
-    }
-
     private const string SaveUnderAnotherName = " Save it under another name to keep the original file.";
 
     private static byte[] CutOffMidi()
@@ -394,17 +308,5 @@ public class EditorSongsTests
         Assert.StartsWith("This MIDI file ends early (", read.Warning, StringComparison.Ordinal);
         Assert.Equal($"Added 3 notes from cut.mid. {read.Warning}", line);
         Assert.Equal("Added 1 note from cut.mid.", RollMidiImport.AddedLine(1, path, ""));
-    }
-
-    [Fact]
-    public void AddMidiTracks_GivesAPlainSentenceForAFileThatIsNotMidi()
-    {
-        using var folder = new TempFolder("notmidi");
-        string path = Write(folder, "song.mid", System.Text.Encoding.UTF8.GetBytes("just some words"));
-
-        var result = EditorSongs.AddMidiTracks(new EditHistory(TestSongs.FromAlphaTex(Header + SongBars)), path);
-
-        Assert.False(result.Success);
-        Assert.Equal("This is not a MIDI file. Choose a .mid file.", result.Message);
     }
 }

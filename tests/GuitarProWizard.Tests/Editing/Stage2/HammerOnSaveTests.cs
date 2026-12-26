@@ -37,7 +37,7 @@ public class HammerOnSaveTests
         Assert.Equal(hammers, Hammers(TestSongs.RoundTrip(score)));
     }
 
-    private const string TooFar = "Skipped 1 beat whose next note on the same string is too far on for a hammer-on or pull-off in a Guitar Pro file: bar 1 beat 4.";
+    private const string TooFar = "Skipped 1 beat whose next note on the same string is too far on for a hammer-on or pull-off in a Guitar Pro file: bar 1, beat 4.";
 
     private static RollTechniqueCommand HammerOnLastBeat() => new([new SelectedItem(Beat(0, 3), null)], RollTechnique.HammerOnPullOff, true);
 

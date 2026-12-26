@@ -93,7 +93,7 @@ public partial class MainWindow : Window
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
         GettingStartedBody.SizeChanged += (_, _) => QueueFitCompactPage();
-        closeGuard = new EditorCloseGuard(() => this.viewModel.Editor.ConfirmLeave());
+        closeGuard = new EditorCloseGuard(() => this.viewModel.Editor.CommitPendingInput?.Invoke(), () => this.viewModel.Editor.ConfirmLeave());
         Closing += OnClosing;
         Application.Current.SessionEnding += OnSessionEnding;
         StateChanged += (_, _) => viewModel.SetWindowMinimised(WindowState == WindowState.Minimized);

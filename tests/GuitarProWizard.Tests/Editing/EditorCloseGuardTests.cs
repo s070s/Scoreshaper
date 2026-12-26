@@ -12,12 +12,22 @@ public sealed class EditorCloseGuardTests
     private readonly EditHistory history = new(TestSongs.FromAlphaTex(":4 0.6 0.6 0.6 0.6 |"));
     private int questions;
     private bool answer = true;
+    private bool isStillTyped;
 
-    private EditorCloseGuard Guard() => new(() =>
+    private EditorCloseGuard Guard() => new(TakeTypedValue, () =>
     {
         questions++;
         return answer;
     });
+
+    private void TakeTypedValue()
+    {
+        if (isStillTyped)
+        {
+            history.Do(new SmallChange());
+            isStillTyped = false;
+        }
+    }
 
     private sealed class SmallChange : IEditCommand
     {
@@ -50,6 +60,18 @@ public sealed class EditorCloseGuardTests
         answer = false;
 
         Assert.False(guard.ConfirmClose(isWaitingForRun: true, isRecording: false));
+        Assert.Equal(2, questions);
+    }
+
+    [Fact]
+    public void AValueStillTypedWhenTheWaitingCloseComes_IsTakenInAndAskedAbout()
+    {
+        var guard = Guard();
+        guard.ConfirmClose(isWaitingForRun: false, isRecording: false);
+        isStillTyped = true;
+
+        guard.ConfirmClose(isWaitingForRun: true, isRecording: false);
+
         Assert.Equal(2, questions);
     }
 

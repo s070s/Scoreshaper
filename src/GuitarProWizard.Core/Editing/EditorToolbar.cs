@@ -371,6 +371,22 @@ public sealed class EditorToolbar(EditorScreen screen)
         return (int)(start / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
     }
 
+    /// <summary>The words a message names a beat by: "bar 1, beat 3", with the voice when it is not voice 1.</summary>
+    internal static string PlaceWords(Beat beat)
+    {
+        string voice = beat.Voice.Index == 0 ? "" : $", voice {beat.Voice.Index + 1}";
+        return $"bar {beat.Voice.Bar.Index + 1}, beat {BeatNumber(beat)}{voice}";
+    }
+
+    /// <summary>The places of the beats, each named once, at most <paramref name="most"/> of them and then "and 5 more".</summary>
+    internal static string PlaceList(IEnumerable<Beat> beats, int most)
+    {
+        var places = beats.Select(PlaceWords).Distinct().ToList();
+        // A semicolon between the places: each place has a comma of its own.
+        string listed = string.Join("; ", places.Take(most));
+        return places.Count > most ? $"{listed} and {places.Count - most} more" : listed;
+    }
+
     /// <summary>"String 3, fret 7" as Guitar Pro numbers strings (1 = highest); the fret only when the cursor is on a note.</summary>
     private string StringAndFret()
     {

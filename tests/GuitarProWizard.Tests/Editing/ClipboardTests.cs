@@ -49,6 +49,103 @@ public class ClipboardTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
+    private const string SwingSentence = "The copied bars and these bars do not have the same swing sign, so the pasted music now plays with the swing of these bars.";
+    private const string RepeatSentence = "The repeat signs and endings of the copied bars were not pasted, so this part plays once.";
+    private const string TwoTracksOfTwoBars = "\\title \"T\" . " + TrackA + TrackB;
+
+    private static Score WithSwing(TripletFeel first, TripletFeel second)
+    {
+        var score = TestSongs.FromAlphaTex(TwoTracksOfTwoBars);
+        score.MasterBars[0].TripletFeel = first;
+        score.MasterBars[1].TripletFeel = second;
+        return score;
+    }
+
+    private static (EditResult Result, Score Score) PasteBars(Score from, Score into, List<SelectedItem> items, int atBar)
+    {
+        var copied = ClipboardContent.Copy(from, items, out string problem);
+        Assert.Equal("", problem);
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, atBar, 0, 0)).Apply(into);
+        Assert.True(result.Success, result.Message);
+        return (result, into);
+    }
+
+    private static List<TripletFeel> Feels(Score score) => [.. score.MasterBars.Select(bar => bar.TripletFeel)];
+
+    [Theory]
+    [InlineData(TripletFeel.Triplet8th, TripletFeel.NoTripletFeel)]
+    [InlineData(TripletFeel.NoTripletFeel, TripletFeel.Triplet8th)]
+    public void Paste_PastTheEnd_GivesNewBarsTheSwingSignOfTheCopiedBar_AndUndoTakesThemAway(TripletFeel copied, TripletFeel there)
+    {
+        var target = WithSwing(there, there);
+        var content = ClipboardContent.Copy(WithSwing(copied, copied), WholeBar(0, 0, 4), out _)!;
+        var command = new PasteCommand(content, new BeatPosition(0, 0, 2, 0, 0));
+        var before = EditTestHelper.SavedContent(target);
+
+        var result = command.Apply(target);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([there, there, copied], Feels(target));
+        command.Undo(target);
+        Assert.Equal(before, EditTestHelper.SavedContent(target));
+    }
+
+    [Fact]
+    public void Paste_OverBarsWithAnotherSwingSign_KeepsTheirsAndSaysSo()
+    {
+        var (result, target) = PasteBars(WithSwing(TripletFeel.Triplet8th, TripletFeel.Triplet8th),
+            WithSwing(TripletFeel.NoTripletFeel, TripletFeel.NoTripletFeel), WholeBar(0, 0, 4), 1);
+
+        Assert.Equal(SwingSentence, result.Message);
+        Assert.Equal([TripletFeel.NoTripletFeel, TripletFeel.NoTripletFeel], Feels(target));
+    }
+
+    [Fact]
+    public void Paste_WithTheSameSwingSign_OrOnlySomeBeatsOfABar_SaysNothing()
+    {
+        var swung = WithSwing(TripletFeel.Triplet8th, TripletFeel.Triplet8th);
+        var straight = WithSwing(TripletFeel.NoTripletFeel, TripletFeel.NoTripletFeel);
+
+        Assert.Equal("", PasteBars(swung, WithSwing(TripletFeel.Triplet8th, TripletFeel.Triplet8th), WholeBar(0, 0, 4), 1).Result.Message);
+        Assert.Equal("", PasteBars(swung, straight, WholeBar(0, 0, 2), 1).Result.Message);
+    }
+
+    private static Score Repeated()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTracksOfTwoBars);
+        score.MasterBars[0].IsRepeatStart = true;
+        score.MasterBars[0].AlternateEndings = 1;
+        score.MasterBars[0].RepeatCount = 2;
+        score.MasterBars[1].AlternateEndings = 2;
+        return score;
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public void Paste_OfBarsWithRepeatSignsAndEndings_SaysThatTheSignsDidNotComeAlong(int trackCount, bool isSameSong)
+    {
+        var from = Repeated();
+        var into = isSameSong ? from : TestSongs.FromAlphaTex(TwoTracksOfTwoBars);
+        var items = Enumerable.Range(0, trackCount).SelectMany(track => Enumerable.Range(0, 2).SelectMany(bar => WholeBar(track, bar, 4))).ToList();
+
+        var (result, target) = PasteBars(from, into, items, 2);
+
+        Assert.Equal(RepeatSentence, result.Message);
+        Assert.All(target.MasterBars.Skip(2), bar => Assert.False(bar.IsRepeatStart || bar.IsRepeatEnd || bar.AlternateEndings != 0));
+    }
+
+    [Fact]
+    public void Paste_OfBarsWithoutSigns_OrOnlySomeBeats_SaysNothingAboutRepeats()
+    {
+        var plain = TestSongs.FromAlphaTex(TwoTracksOfTwoBars);
+
+        Assert.Equal("", PasteBars(plain, TestSongs.FromAlphaTex(TwoTracksOfTwoBars), WholeBar(0, 0, 4), 1).Result.Message);
+        Assert.Equal("", PasteBars(Repeated(), TestSongs.FromAlphaTex(TwoTracksOfTwoBars), WholeBar(0, 0, 2), 1).Result.Message);
+    }
+
     [Fact]
     public void Paste_InOneTrack_KeepsNotesAndLengthsOverTheBeatsItCovers()
     {

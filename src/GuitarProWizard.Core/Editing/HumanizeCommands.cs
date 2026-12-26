@@ -61,7 +61,8 @@ internal sealed class PerformanceChanges
 
     public void Undo()
     {
-        foreach (var (note, before) in changed)
+        // Latest first: a note written twice gets its oldest values back.
+        foreach (var (note, before) in Enumerable.Reverse(changed))
         {
             NotePerformances.Set(note, before);
         }

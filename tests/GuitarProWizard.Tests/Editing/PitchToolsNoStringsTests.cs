@@ -141,7 +141,7 @@ public class PitchToolsNoStringsTests
         EditTestHelper.AssertUndoAndRedo(score, new TransposeNotesCommand(FourBeats(), 2));
         var half = new TransposeNotesCommand([FourBeats()[0], FourBeats()[2]], 2).Apply(score);
 
-        Assert.Equal("Skipped 1 beat with a tied note: bar 1 beat 1. Select both notes of the tie, or untie them first (L).", half.Message);
+        Assert.Equal("Skipped 1 beat with a tied note: bar 1, beat 1. Select both notes of the tie, or untie them first (L).", half.Message);
         Assert.Equal("60 60 66 67", Pitches(score));
     }
 
@@ -160,7 +160,7 @@ public class PitchToolsNoStringsTests
         var onto = new RemapPitchesCommand(chord, Table("D4>F#4")).Apply(score);
         Assert.False(onto.Success);
         Assert.Equal(
-            "Skipped 1 beat where two notes would get the same pitch: bar 1 beat 1. A track without strings has each pitch once in a chord: choose another setting, or select only one of the two notes.",
+            "Skipped 1 beat where two notes would get the same pitch: bar 1, beat 1. A track without strings has each pitch once in a chord: choose another setting, or select only one of the two notes.",
             onto.Message);
         Assert.Equal("62+62+66 - - -", Pitches(score));
     }
@@ -189,6 +189,6 @@ public class PitchToolsNoStringsTests
 
         string preview = Preview(EditorAction.Transpose, screen, ("semitones", "-1"));
 
-        Assert.StartsWith("3 notes move 1 semitone down. Skipped 1 beat with a note that cannot be played there: bar 1 beat 1.", preview);
+        Assert.StartsWith("3 notes move 1 semitone down. Skipped 1 beat with a note that cannot be played there: bar 1, beat 1.", preview);
     }
 }

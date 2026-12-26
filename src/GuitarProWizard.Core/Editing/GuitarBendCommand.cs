@@ -104,7 +104,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         var tooShort = beats.FirstOrDefault(beat => beat.Duration > Duration.Sixteenth);
         if (tooShort is not null)
         {
-            return $"A bend needs a note of 1/16 or longer; the note in bar {tooShort.Voice.Bar.Index + 1} beat {tooShort.Index + 1} is a 1/{(int)tooShort.Duration} note.";
+            return $"A bend needs a note of 1/16 or longer; the note in {EditorToolbar.PlaceWords(tooShort)} is a 1/{(int)tooShort.Duration} note.";
         }
 
         if (settings.Kind is not { IsContinuation: false })

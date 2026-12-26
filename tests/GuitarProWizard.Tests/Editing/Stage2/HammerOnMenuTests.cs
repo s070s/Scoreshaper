@@ -76,7 +76,7 @@ public class HammerOnMenuTests
         var result = Run(screen);
 
         Assert.False(result.Success);
-        Assert.Contains("bar 1 beat 1", result.Message);
+        Assert.Contains("bar 1, beat 1", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
 }

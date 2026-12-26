@@ -62,7 +62,7 @@ public class HiHatStateTests
         var result = command.Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Contains("bar 1 beat 1", result.Message);
+        Assert.Contains("bar 1, beat 1", result.Message);
         Assert.Equal(PedalSound, MusicReader.SoundingPitch(NoteAt(score, 0, 0)));
         Assert.Equal("HalfOpen", StateText(NoteAt(score, 0, 1)));
     }

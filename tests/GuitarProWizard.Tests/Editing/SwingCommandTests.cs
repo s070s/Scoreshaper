@@ -459,4 +459,98 @@ public class SwingCommandTests
 
         Assert.Equal([0, 0, 0, 0, 0], Offsets(score));
     }
+
+    // ----- A swing sign on the bar, as a reopened Guitar Pro song has it -----
+
+    private static List<long[]> NoteStarts(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetTrackChunks()
+            .Select(chunk => chunk.GetTimedEvents().Where(timed => timed.Event is NoteOnEvent).Select(timed => timed.Time).Order().ToArray())
+            .Where(starts => starts.Length > 0)];
+
+    private static Score Reopened(string song)
+    {
+        using var folder = new TempFolder("swingreopen");
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.True(Swing(SwingUnit.Eighth, 66).Apply(score).Success);
+        Assert.True(SwingSecondTrack(66).Apply(score).Success);
+        string path = Path.Combine(folder.Path, "swung.gp");
+        Assert.Equal("", SaveAs(score, path, out _));
+        var reopened = ScoreReader.LoadFile(path);
+        Assert.Equal(TripletFeel.Triplet8th, reopened.MasterBars[0].TripletFeel);
+        return reopened;
+    }
+
+    [Theory]
+    [InlineData(50, 480)]
+    [InlineData(60, 576)]
+    public void Swing_OfAReopenedSong_ReplacesTheSignForTheSelectedNotes_AndTheOtherTrackStaysAsHeard(int amount, long offBeat)
+    {
+        var score = Reopened(TwoTracks);
+
+        var result = Swing(SwingUnit.Eighth, amount).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var starts = NoteStarts(score);
+        Assert.Equal([offBeat, 960 + offBeat], [starts[0][1], starts[0][3]]);
+        Assert.Equal([640L, 1600], [starts[1][1], starts[1][3]]);
+        Assert.Equal(TripletFeel.NoTripletFeel, score.MasterBars[0].TripletFeel);
+    }
+
+    [Fact]
+    public void Swing_OfAReopenedSong_UndoBringsTheSignAndTheStartsBack()
+    {
+        var score = Reopened(TwoTracks);
+        var before = NoteStarts(score);
+        var command = Swing(SwingUnit.Eighth, 50);
+        Assert.True(command.Apply(score).Success);
+
+        command.Undo(score);
+
+        Assert.Equal(TripletFeel.Triplet8th, score.MasterBars[0].TripletFeel);
+        Assert.Equal(before, NoteStarts(score));
+    }
+
+    [Fact]
+    public void Swing_OverASign_LeavesAQuarterOnTheOffBeatWhereItWas()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :8 0.6 :4 2.6 :8 3.6 5.6 0.6 :4 2.6 |");
+        score.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+
+        Assert.True(Swing(SwingUnit.Eighth, 60, 6).Apply(score).Success);
+
+        // The quarter starts at 480 and takes the new amount only, as a selected off-beat note.
+        Assert.Equal([0L, 576], NoteStarts(score)[0].Take(2));
+        var untouched = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :8 0.6 :4 2.6 :8 3.6 5.6 0.6 :4 2.6 |");
+        untouched.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+        Assert.True(new SwingCommand([new SelectedItem(NoteCommandTests.Beat(0, 4), null)], SwingUnit.Eighth, 60).Apply(untouched).Success);
+        Assert.Equal(480L, NoteStarts(untouched)[0][1]);
+        Assert.Equal(TripletFeel.NoTripletFeel, untouched.MasterBars[0].TripletFeel);
+    }
+
+    [Theory]
+    [InlineData(TripletFeel.Scottish8th, 240)]
+    [InlineData(TripletFeel.Dotted8th, 720)]
+    public void Swing_OverAScottishOrDottedSign_KeepsTheOtherTrackAsTheSignPlayedIt(TripletFeel sign, long offBeat)
+    {
+        var score = TestSongs.FromAlphaTex(TwoTracks);
+        score.MasterBars[0].TripletFeel = sign;
+
+        Assert.True(Swing(SwingUnit.Eighth, 50).Apply(score).Success);
+
+        Assert.Equal(480, NoteStarts(score)[0][1]);
+        Assert.Equal(offBeat, NoteStarts(score)[1][1]);
+    }
+
+    [Fact]
+    public void Swing_OfTheOtherUnitThanTheSign_DoesNotCountAnythingTwice()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :8 0.6 2.6 :16 3.6 5.6 0.6 2.6 :2 3.6 |");
+        score.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+
+        Assert.True(Swing(SwingUnit.Sixteenth, 60, 7).Apply(score).Success);
+
+        Assert.Equal(TripletFeel.NoTripletFeel, score.MasterBars[0].TripletFeel);
+        Assert.Equal([0L, 640, 960, 1248, 1440, 1728, 1920], NoteStarts(score)[0]);
+    }
+
 }

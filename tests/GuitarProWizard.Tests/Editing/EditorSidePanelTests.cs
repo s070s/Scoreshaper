@@ -259,7 +259,7 @@ public class EditorSidePanelTests
         }, askCapo: _ => TuningKeep.Sound);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Keep the frets instead?", asked);
+        Assert.Equal("2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). Keep the frets instead?", asked);
         Assert.Equal("5", panel.Value(PanelField.Capo));
         Assert.Equal(1, screen.History.UndoSteps);
     }

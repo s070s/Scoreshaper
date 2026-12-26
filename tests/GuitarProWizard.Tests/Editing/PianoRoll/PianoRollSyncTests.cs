@@ -166,8 +166,8 @@ public class PianoRollSyncTests
         var fromRoll = rig.Run(new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(2 * BarTicks, Quarter, Quarter, 80)], "Add note", 240));
         var fromScore = rig.Screen.Apply(new TransposeSelectionCommand(selection.Items, 40));
 
-        Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 3 beat 1.", fromRoll.Message);
-        Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 1 beat 1.", fromScore.Message);
+        Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 3, beat 1.", fromRoll.Message);
+        Assert.StartsWith("Warning: 1 note is outside the range of A (E2 to C4): bar 1, beat 1.", fromScore.Message);
     }
 
     [Fact]

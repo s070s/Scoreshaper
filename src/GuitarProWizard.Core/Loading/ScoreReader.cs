@@ -168,6 +168,8 @@ public static class ScoreReader
             MusicXmlInstrumentFixer.Fix(score, bytes);
             // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
             VoicelessBarFixer.Fix(score);
+            // After the repairs of the note lengths, which give a short bar its length.
+            LaterPickupFixer.Fix(score);
             DrumKitFixer.Fix(score);
             // After the drum repair, which takes the strings off drum staves.
             StaffLinesFixer.Fix(score);

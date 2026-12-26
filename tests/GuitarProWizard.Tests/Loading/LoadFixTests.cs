@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 using Melanchall.DryWetMidi.Interaction;
 using Melanchall.DryWetMidi.Core;
@@ -847,4 +848,52 @@ public sealed class LoadFixTests
         Assert.Contains("pitches", GuitarProWizard.Core.Validation.OutputValidator.CheckGuitarPro(bytes, expected));
         Assert.Equal("", GuitarProWizard.Core.Validation.OutputValidator.CheckGuitarPro(bytes, expected with { PitchSum = pitchSum }));
     }
+
+    private const string Quarter = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>3</duration><voice>1</voice><type>quarter</type></note>";
+    private const string TripletEighth = "<note><pitch><step>D</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>eighth</type>" +
+        "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification></note>";
+
+    /// <summary>A pickup, a full bar, the short bar in the middle and a full bar, in 4/4.</summary>
+    private static byte[] WithShortBarInTheMiddle(string shortBar)
+    {
+        const string attributes = "<attributes><divisions>3</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>";
+        string full = string.Concat(Enumerable.Repeat(Quarter, 4));
+        return System.Text.Encoding.UTF8.GetBytes(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
+            "<part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list><part id=\"P1\">" +
+            $"<measure number=\"0\" implicit=\"yes\">{attributes}{Quarter}</measure><measure number=\"1\">{full}</measure>" +
+            $"<measure number=\"2\" implicit=\"yes\">{shortBar}</measure><measure number=\"3\">{full}</measure></part></score-partwise>");
+    }
+
+    private static List<int> BarStarts(Score score) => [.. score.MasterBars.Select(bar => (int)bar.Start)];
+
+    [Fact]
+    public void MusicXml_AShortBarInTheMiddle_KeepsItsLengthInTheSavedFileAndInARun()
+    {
+        var warnings = new List<string>();
+
+        var score = SongProcessor.ReadScore(WithShortBarInTheMiddle(Quarter), warnings, out _);
+        var saved = ScoreReader.Load(TestSongs.ToGuitarProBytes(score));
+
+        List<int> expected = [0, 960, 4800, 5760];
+        Assert.Equal(expected, BarStarts(score));
+        Assert.Equal(expected, BarStarts(saved));
+        Assert.True(score.MasterBars[0].IsAnacrusis);
+        Assert.False(score.MasterBars[2].IsAnacrusis);
+        Assert.Equal(4, (int)score.MasterBars[3].TimeSignatureNumerator);
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public void MusicXml_AShortBarNoTimeSignatureCanShow_BecomesAFullBar_AndSaysSo()
+    {
+        var warnings = new List<string>();
+
+        var score = SongProcessor.ReadScore(WithShortBarInTheMiddle(TripletEighth), warnings, out _);
+
+        Assert.False(score.MasterBars[2].IsAnacrusis);
+        Assert.Equal([0, 960, 4800, 8640], BarStarts(score));
+        Assert.Contains(warnings, warning => warning.StartsWith("Bar 3 is shorter than its time signature", StringComparison.Ordinal));
+    }
+
 }

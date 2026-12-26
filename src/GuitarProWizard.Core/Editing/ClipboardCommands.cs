@@ -39,15 +39,16 @@ internal sealed record ClipGroup(int TrackOffset, int Staff, int Voice, int BarO
     public bool IsSilent => Beats.Count == 0;
 }
 
-/// <summary>A bar that was copied whole: its time signature and the tempo marks that stand in it.</summary>
-internal sealed record ClipBar(int Beats, int Unit, bool IsCommon, List<Automation> Tempos)
+/// <summary>A bar that was copied whole: its time signature, swing sign and tempo marks, and whether it has repeat signs or an ending.</summary>
+internal sealed record ClipBar(int Beats, int Unit, bool IsCommon, List<Automation> Tempos, TripletFeel Feel, bool HasRepeatSigns)
 {
     public int Ticks => Beats * BeatChunker.TicksPerWhole / Unit;
 
     public string Signature => $"{Beats}/{Unit}";
 
     public static ClipBar Of(MasterBar bar) => new(
-        (int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator, bar.TimeSignatureCommon, bar.TempoAutomations.Select(Copy).ToList());
+        (int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator, bar.TimeSignatureCommon, bar.TempoAutomations.Select(Copy).ToList(),
+        bar.TripletFeel, bar.IsRepeatStart || bar.IsRepeatEnd || bar.AlternateEndings != 0);
 
     public static Automation Copy(Automation mark) => new()
     {
@@ -349,6 +350,7 @@ public sealed class ClipboardContent
 public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, DrumPiece? piece = null, int? chosenVoice = null) : IEditCommand
 {
     private const double TickTolerance = 1;
+    private const string RepeatsNotPasted = "The repeat signs and endings of the copied bars were not pasted, so this part plays once.";
 
     private sealed record Target(ClipGroup Group, Voice Voice, int Start);
 
@@ -401,6 +403,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         // Said before bars are added: these have the signature of the copy.
         string shorterBars = ShorterBarsSentence(score);
+        string otherSwing = OtherSwingSentence(score);
         int missingBars = cursor.Bar + content.BarCount - score.MasterBars.Count;
         if (missingBars > 0)
         {
@@ -466,7 +469,9 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         PasteTempos(score);
         var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
-        string message = string.Join(" ", new[] { boxes, handLosses.Sentence(), shorterBars }.Where(part => part.Length > 0));
+        // Repeat signs hold for all tracks, so they are never pasted.
+        string repeats = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
+        string message = string.Join(" ", new[] { boxes, handLosses.Sentence(), shorterBars, otherSwing, repeats }.Where(part => part.Length > 0));
         return new EditResult(true, message, barsChanged);
     }
 
@@ -509,7 +514,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return "";
     }
 
-    /// <summary>The bars the paste added get the time signature of the copied bar, and rests of that length.</summary>
+    /// <summary>"" or the warning that a copied bar has another swing sign than the bar it goes into; that one stays, as it holds for all tracks.</summary>
+    private string OtherSwingSentence(Score score) => IntoOldBars(score).Any(entry => entry.Copied.Feel != entry.Target.TripletFeel)
+        ? "The copied bars and these bars do not have the same swing sign, so the pasted music now plays with the swing of these bars."
+        : "";
+
+    /// <summary>The bars the paste added get the time signature and swing sign of the copied bar, and rests of that length.</summary>
     private void GiveCopiedSignatures(Score score, int firstAdded)
     {
         var changed = new List<MasterBar>();
@@ -524,6 +534,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             masterBar.TimeSignatureNumerator = copied.Beats;
             masterBar.TimeSignatureDenominator = copied.Unit;
             masterBar.TimeSignatureCommon = copied.IsCommon;
+            masterBar.TripletFeel = copied.Feel;
             changed.Add(masterBar);
         }
 

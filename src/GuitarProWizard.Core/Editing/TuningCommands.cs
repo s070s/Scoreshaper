@@ -189,12 +189,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     /// <summary>"1 note is", "3 notes are".</summary>
     private static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
-    /// <summary>The places of the notes as "bar 2 beat 3, bar 4 beat 1", at most <see cref="MostPlacesListed"/>, then "and 5 more".</summary>
-    internal static string PlacesOf(IReadOnlyList<Note> notes)
-    {
-        var places = notes.Take(MostPlacesListed).Select(note => $"bar {note.Beat.Voice.Bar.Index + 1} beat {note.Beat.Index + 1}").ToList();
-        return notes.Count > MostPlacesListed ? $"{string.Join(", ", places)} and {notes.Count - MostPlacesListed} more" : string.Join(", ", places);
-    }
+    /// <summary>The places of the notes as "bar 2, beat 3; bar 4, beat 1", at most <see cref="MostPlacesListed"/>, then "and 5 more".</summary>
+    internal static string PlacesOf(IReadOnlyList<Note> notes) => EditorToolbar.PlaceList(notes.Select(note => note.Beat), MostPlacesListed);
 
     /// <summary>Where every note goes to keep its sound, or null when a note cannot be placed.</summary>
     private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName, int shift)

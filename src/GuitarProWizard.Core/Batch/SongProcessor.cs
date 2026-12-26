@@ -608,6 +608,7 @@ public sealed partial class SongProcessor
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
+        warnings.AddRange(LaterPickupFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
         if (warnsOfNoteRange)
         {

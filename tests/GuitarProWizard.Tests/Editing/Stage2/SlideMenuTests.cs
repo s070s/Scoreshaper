@@ -80,7 +80,7 @@ public class SlideMenuTests
 
         var refused = Run(screen, "slide-shift");
         Assert.False(refused.Success);
-        Assert.Contains("bar 1 beat 4", refused.Message);
+        Assert.Contains("bar 1, beat 4", refused.Message);
         Assert.True(Run(screen, "slide-out-down").Success);
     }
 

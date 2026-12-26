@@ -209,7 +209,7 @@ public class PianoRollOperationsTests
         var guitarResult = RollOperations.SetPitch(guitar, ModelOf(guitar), PickAll(guitar), NoStringCanPlay);
 
         Assert.Contains("on a drum track", drumResult.Refusal);
-        Assert.Contains("Skipped 1 beat with a note that cannot be played there: bar 1 beat 1", guitarResult.Refusal);
+        Assert.Contains("Skipped 1 beat with a note that cannot be played there: bar 1, beat 1", guitarResult.Refusal);
         Assert.StartsWith("A pitch must be 0 to 127", RollOperations.SetPitch(guitar, ModelOf(guitar), PickAll(guitar), 128).Refusal);
     }
 
@@ -261,7 +261,7 @@ public class PianoRollOperationsTests
         var result = RollOperations.SplitAtGrid(score, ModelOf(score), PickAll(score), 60);
 
         Assert.True(result.IsRefused);
-        Assert.Contains("Skipped 3 beats of a tuplet: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3", result.Refusal);
+        Assert.Contains("Skipped 3 beats of a tuplet: bar 1, beat 1", result.Refusal);
     }
 
     // ----- Legato -----

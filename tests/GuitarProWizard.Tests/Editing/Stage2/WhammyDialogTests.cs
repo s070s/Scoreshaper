@@ -200,7 +200,7 @@ public class WhammyDialogTests
         var afterDip = new WhammyCommand([Beat(GuitarTrack, 1, 0)], new WhammySettings(WhammyKind.Continue, 0)).Apply(score);
 
         Assert.False(plain.Success);
-        Assert.Contains("bar 2 beat 1", plain.Message);
+        Assert.Contains("bar 2, beat 1", plain.Message);
         Assert.Contains("continue", plain.Message);
         Assert.False(afterDip.Success);
         Assert.Equal("none", Curve(BeatOf(score, 1, 0)));

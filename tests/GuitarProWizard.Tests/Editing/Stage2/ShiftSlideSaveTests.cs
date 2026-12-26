@@ -48,7 +48,7 @@ public class ShiftSlideSaveTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("S,S,S,-,-,-,-,-", Slides(score));
-        Assert.Contains("bar 1 beat 4", result.Message);
+        Assert.Contains("bar 1, beat 4", result.Message);
         Assert.Equal("S,S,S,-,-,-,-,-", Slides(TestSongs.RoundTrip(score)));
     }
 }

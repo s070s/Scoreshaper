@@ -33,7 +33,7 @@ public class GuitarBendDetailTests
         Assert.True(sixteenth.Success, sixteenth.Message);
         Assert.False(thirtySecond.Success);
         Assert.Contains("1/32", thirtySecond.Message);
-        Assert.Contains("bar 1 beat 5", thirtySecond.Message);
+        Assert.Contains("bar 1, beat 2", thirtySecond.Message);
         Assert.Equal("none", BendOf(BeatAt(score, 4).Notes[0]));
     }
 

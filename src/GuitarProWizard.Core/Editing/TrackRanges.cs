@@ -222,10 +222,9 @@ public static class TrackRanges
 
         var sentences = added.GroupBy(note => note.Beat.Voice.Bar.Staff.Track).Select(group =>
         {
-            var places = group.Take(MostPlacesListed).Select(note => $"bar {note.Beat.Voice.Bar.Index + 1} beat {note.Beat.Index + 1}").ToList();
-            string more = group.Count() > MostPlacesListed ? $" and {group.Count() - MostPlacesListed} more" : "";
+            string places = EditorToolbar.PlaceList(group.Select(note => note.Beat), MostPlacesListed);
             string noun = group.Count() == 1 ? "1 note is" : $"{group.Count()} notes are";
-            return $"{noun} outside the range of {group.Key.Name} ({Of(group.Key)!.Words}): {string.Join(", ", places)}{more}.";
+            return $"{noun} outside the range of {group.Key.Name} ({Of(group.Key)!.Words}): {places}.";
         });
         return $"Warning: {string.Join(" ", sentences)}";
     }

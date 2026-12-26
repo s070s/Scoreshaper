@@ -129,7 +129,7 @@ public sealed class TuningToolTests : IDisposable
         var refused = TuningTool.Run(screen, Values(tuning: "A2 D3 G3 C4 E4 A4"));
 
         Assert.False(refused.Success);
-        Assert.Equal("2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Nothing was changed; choose Keep the frets to write them anyway.", refused.Message);
+        Assert.Equal("2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). Nothing was changed; choose Keep the frets to write them anyway.", refused.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
 

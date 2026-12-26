@@ -189,6 +189,44 @@ public sealed class SongCheckTests
         Assert.Contains("3:2 tuplet", problem.Detail);
     }
 
+    private static string Triplet(string graceAt, string kind)
+    {
+        var notes = new List<string> { "5.6 {tu 3}", "7.6 {tu 3}", "8.6 {tu 3}" };
+        var after = new List<string> { ":4 3.6", "3.6" };
+        string grace = $":8 4.6 {{gr {kind}}}";
+        var beats = notes.Select(note => $":8 {note}").Concat(after).ToList();
+        beats.Insert(int.Parse(graceAt, System.Globalization.CultureInfo.InvariantCulture), grace);
+        return Header + ":4 3.6 " + string.Join(" ", beats) + " |";
+    }
+
+    [Theory]
+    [InlineData("0", "ob")]
+    [InlineData("1", "ob")]
+    [InlineData("2", "ob")]
+    [InlineData("3", "ob")]
+    [InlineData("0", "bb")]
+    [InlineData("1", "bb")]
+    [InlineData("2", "bb")]
+    [InlineData("3", "bb")]
+    public void CompleteTuplet_WithAGraceNoteInOrAfterIt_IsNotListed(string graceAt, string kind)
+    {
+        var score = TestSongs.FromAlphaTex(Triplet(graceAt, kind));
+
+        Assert.DoesNotContain(SongCheck.Run(score), problem => problem.Kind == SongCheckKind.Tuplet);
+    }
+
+    [Theory]
+    [InlineData(":4 3.6 :8 5.6 {tu 3} 4.6 {gr} 7.6 {tu 3} :4 8.6 3.6 3.6 |", "2 beats of a 3:2 tuplet do not fill it")]
+    [InlineData(":4 3.6 :8 5.6 {tu 3} :4 8.6 3.6 3.6 |", "1 beat of a 3:2 tuplet does not fill it")]
+    public void IncompleteTuplet_IsListedOnceWithItsCount(string bar, string detail)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bar);
+
+        var problem = Assert.Single(SongCheck.Run(score), item => item.Kind == SongCheckKind.Tuplet);
+
+        Assert.Equal(detail, problem.Detail);
+    }
+
     [Theory]
     [InlineData(":4 5.6 {h} 7.6 3.6 3.6 |", 0)]
     [InlineData(":4 7.6 {h} 5.6 3.6 3.6 |", 0)]

@@ -86,7 +86,7 @@ public class GuitarBendMenuTests
         var onPlain = new GuitarBendCommand(Beats(GuitarTrack, 2), new GuitarBendSettings(GuitarBendKind.Hold, 0)).Apply(score);
 
         Assert.False(onTied.Success);
-        Assert.Contains("bar 1 beat 2", onTied.Message);
+        Assert.Contains("bar 1, beat 2", onTied.Message);
         Assert.False(onPlain.Success);
         Assert.Equal("none,none,none,none", Bends(score));
     }
@@ -103,7 +103,7 @@ public class GuitarBendMenuTests
         Assert.Contains("first", onTied.Message);
         Assert.True(onFirst.Success, onFirst.Message);
         Assert.Equal("0:0 15:4 peak 4,none,none,none", Bends(score));
-        Assert.Contains("bar 1 beat 2", onFirst.Message);
+        Assert.Contains("bar 1, beat 2", onFirst.Message);
     }
 
     [Theory]

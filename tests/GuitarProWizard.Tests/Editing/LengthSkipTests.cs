@@ -23,7 +23,7 @@ public class LengthSkipTests
         var result = new ScaleLengthsCommand(all, false).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 3 beats of a tuplet: bar 3 beat 1, bar 3 beat 2, bar 3 beat 3. " + TupletFix, result.Message);
+        Assert.Equal("Skipped 3 beats of a tuplet: bar 3, beat 1. " + TupletFix, result.Message);
         var bars = score.Tracks[0].Staves[0].Bars;
         Assert.Equal(Duration.Half, bars[0].Voices[0].Beats[0].Duration);
         Assert.Equal(Duration.Eighth, bars[2].Voices[0].Beats[0].Duration);
@@ -38,14 +38,14 @@ public class LengthSkipTests
         var result = new ScaleLengthsCommand(At(0, 1), false).Apply(score);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 1 beat already at the shortest or longest length: bar 1 beat 3. A length goes from a 1/1 note to a 1/64 note.", result.Message);
+        Assert.Equal("Skipped 1 beat already at the shortest or longest length: bar 1, beat 1. A length goes from a 1/1 note to a 1/64 note.", result.Message);
         Assert.Equal(Duration.Sixteenth, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
     }
 
     [Fact]
     public void EveryBeatLeftOut_IsRefusedWithTheReport()
     {
-        AssertRefused(Song(Triplet), new ScaleLengthsCommand(At(0, 1, 2), false), "Skipped 3 beats of a tuplet: bar 1 beat 1, bar 1 beat 2, bar 1 beat 3. " + TupletFix);
+        AssertRefused(Song(Triplet), new ScaleLengthsCommand(At(0, 1, 2), false), "Skipped 3 beats of a tuplet: bar 1, beat 1. " + TupletFix);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class LengthSkipTests
         const string song = "0.6.4 2.6.4 3.6.8{tu 3} 5.6.8{tu 3} 7.6.8{tu 3} 8.6.4 | r.1 |";
         var result = new ScaleLengthsCommand(At(0, 1, 2, 3, 4, 5), true).Apply(TestSongs.FromAlphaTex(Song(song)));
 
-        Assert.StartsWith("Skipped 3 beats of a tuplet: bar 2 beat 1", result.Message);
+        Assert.StartsWith("Skipped 3 beats of a tuplet: bar 2, beat 1", result.Message);
         AssertProven(Song(song), () => new ScaleLengthsCommand(At(0, 1, 2, 3, 4, 5), true), "0.6.2 2.6.2 | 3.6.8{tu 3} 5.6.8{tu 3} 7.6.8{tu 3} 8.6.2 r.4 |");
     }
 

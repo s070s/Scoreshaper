@@ -128,10 +128,9 @@ public sealed class SkipReport
 
     private static string GroupSentence(SkipReason reason, List<Beat> beats)
     {
-        var named = beats.Take(MostPlacesNamed).Select(beat => $"bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}").ToList();
-        string more = beats.Count > MostPlacesNamed ? $" and {beats.Count - MostPlacesNamed} more" : "";
+        string places = EditorToolbar.PlaceList(beats, MostPlacesNamed);
         string what = beats.Count == 1 ? "1 beat" : $"{beats.Count} beats";
-        return $"Skipped {what} {SkipRules.WhatOf(reason)}: {string.Join(", ", named)}{more}. {SkipRules.FixFor(reason)}";
+        return $"Skipped {what} {SkipRules.WhatOf(reason)}: {places}. {SkipRules.FixFor(reason)}";
     }
 }
 

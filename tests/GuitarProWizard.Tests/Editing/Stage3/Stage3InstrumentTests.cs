@@ -81,7 +81,7 @@ public class Stage3InstrumentTests
         var result = ChangeInstrumentTool.Run(screen, ToolValues.Defaults(ChangeInstrumentTool.Fields).With("instrument", "Ukulele"));
 
         Assert.False(result.Success);
-        Assert.Equal("4 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2, bar 1 beat 3, bar 1 beat 4). Nothing was changed.", result.Message);
+        Assert.Equal("4 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2; bar 1, beat 3; bar 1, beat 4). Nothing was changed.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
     }

@@ -86,7 +86,7 @@ public class NoteMarkCommandTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("-,p,-,-", Palms(score));
-        Assert.StartsWith("Skipped 2 beats on a drum track: bar 1 beat 1, bar 1 beat 3.", result.Message);
+        Assert.StartsWith("Skipped 2 beats on a drum track: bar 1, beat 1; bar 1, beat 3.", result.Message);
         Assert.False(NoteAt(score, DrumTrack, 0).IsPalmMute);
         history.Undo();
         Assert.Equal("-,-,-,-", Palms(score));

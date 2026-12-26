@@ -68,7 +68,7 @@ public class HarmonicDialogTests
         var result = new HarmonicCommand(Beats(GuitarTrack, 2), HarmonicType.Artificial, 11).Apply(Make());
 
         Assert.False(result.Success);
-        Assert.Contains("bar 1 beat 3", result.Message);
+        Assert.Contains("bar 1, beat 3", result.Message);
     }
 
     [Fact]

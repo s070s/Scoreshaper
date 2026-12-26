@@ -18,7 +18,6 @@ public class UndoTests(ITestOutputHelper output)
     private const string TrackC = "\\track \"C\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string ThreeTracks = Header + TrackA + TrackB + TrackC;
     private const string CurveSong = Header + "\\track \"A\" :4 0.6{b (0 4)} 2.6 3.6{v} 0.6 | 5.6 5.6 5.6 5.6 | ";
-    private const string MidiTracks = Header + "\\track \"M\" :4 7.6 7.6 7.6 7.6 | r r r r | r r r r | r r r r | ";
     private const string DrumSong = Header + "\\track \"D\" \\instrument percussion :4 r 42 38 42 |";
     private const string KeysSong = Header + "\\track \"K\" \\instrument 0 :4 c4 d4 e4 f4 |";
     private const string GuitarAndEmptyTrack = Header + TrackA + "\\track \"E\" :4 r r r r | r r r r | r r r r | r r r r | ";
@@ -175,7 +174,6 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new SetWrittenPitchCommand(1, 2)),
         OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
         OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
-        OnThreeTracks(() => new AddMidiTracksCommand(TestSongs.FromAlphaTex(MidiTracks))),
         OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new SlurStepCommand(DeleteBeatsCommand.LeaveRests([Beat(0, 3)])),
             score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsLegatoOrigin = true),
