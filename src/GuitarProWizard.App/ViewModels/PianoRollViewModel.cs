@@ -589,6 +589,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             Model!, View, colours, selection, GridStep.ExactTicks, marks, IsDrumTrack, TrackRanges.Of(track), dynamics, lanePreview.Count > 0 ? lanePreview : null, CurrentScaleView(), StringsOfTrack(ModelTrack),
             otherTracks, TimeSelection, editorSettings().RollShowDegrees, PitchLabelShift(), RollHands.IsKeyboard(track), PedalSpans())
         {
+            Tool = Tool,
             ColourMode = NoteColourMode,
             ColourVoices = editorSettings().ColourVoices,
             TrackColour = TrackColours.Of(track) is { } trackColour ? RollTrackColours.Of(trackColour, colours) : null,

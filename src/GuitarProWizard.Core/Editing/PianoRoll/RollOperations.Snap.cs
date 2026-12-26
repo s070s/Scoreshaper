@@ -26,15 +26,18 @@ public static partial class RollOperations
             return RollOperationResult.Refused("No note is outside the scale, so nothing was changed.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, [.. snapPitches.Keys], model, (beat, note) => ReasonNotToSetPitch(beat, note, snapPitches[note.Item]) ?? ReasonNoFreeString(beat, note, snapPitches[note.Item], staff));
+        var chosen = RollOperationSupport.Choose(
+            score, [.. snapPitches.Keys], model,
+            (beat, note) => ReasonNotToSetPitch(beat, note, snapPitches[note.Item]) ?? ReasonNoFreeString(beat, note, snapPitches[note.Item], staff), keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
         var removals = chosen.Notes.Select(note => note.Item).ToList();
+        var strings = RollGestures.KeptStrings([.. chosen.Notes.Select(note => (note, snapPitches[note.Item]))], model.HighestFret);
         var changes = chosen.Notes
-            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, snapPitches[note.Item], note.Item, SnappedString(note, chosen.Notes, snapPitches, staff), WrittenStart: note.WrittenStart))
+            .Select((note, index) => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, snapPitches[note.Item], note.Item, strings[index], WrittenStart: note.WrittenStart))
             .ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Snap notes to the scale");
     }
@@ -91,23 +94,13 @@ public static partial class RollOperations
             return RollOperationResult.Refused("No note is outside the scale, so nothing was deleted.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, outsideItems, model);
+        var chosen = RollOperationSupport.Choose(score, outsideItems, model, keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
         return RollOperationSupport.Make(model, chosen, [.. chosen.Notes.Select(note => note.Item)], [], "Delete notes outside the scale");
-    }
-
-    /// <summary>
-    /// The string a snapped note keeps (null = the fret choice picks the nearest fret): its own string while the new fret fits the staff (the capo leaves fewer frets).
-    /// When one note of a chord needs the fret choice, every snapped note of that chord gets it, so the choice can share the strings among them.
-    /// </summary>
-    private static int? SnappedString(RollNote note, IReadOnlyList<RollNote> snapping, Dictionary<SelectedItem, int> snapPitches, Staff staff)
-    {
-        bool isChordChosenTogether = snapping.Any(other => other.WrittenStart == note.WrittenStart && !KeepsString(other, snapPitches[other.Item], staff));
-        return isChordChosenTogether || !KeepsString(note, snapPitches[note.Item], staff) ? null : note.StringNumber;
     }
 
     private static bool KeepsString(RollNote note, int newPitch, Staff staff)

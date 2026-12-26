@@ -345,6 +345,27 @@ public class PianoRollSyncTests
     // ----- The shared selection (BR-GA26, FR-T04, T05, T10, T11) -----
 
     [Fact]
+    public void RollItems_OfTenThousandSelectedNotes_IsQuick_InOrder_AndKeptUntilTheSelectionChanges()
+    {
+        const int bars = 320;
+        var bar = string.Join(" ", Enumerable.Repeat("(0.6 2.5)", 16));
+        using var rig = new Rig("\\track \"A\" :16 " + string.Join(" | ", Enumerable.Repeat(bar, bars)) + " |");
+        var notes = rig.Screen.Score.Tracks[0].Staves[0].Bars.SelectMany(one => one.Voices[0].Beats).SelectMany(beat => beat.Notes).ToList();
+        rig.Screen.Selection.SelectNotes(notes);
+        _ = rig.Model;
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var first = rig.Sync.RollItems();
+        watch.Stop();
+
+        Assert.Equal(rig.Screen.Selection.Items, first);
+        Assert.True(watch.ElapsedMilliseconds < 200, $"{watch.ElapsedMilliseconds} ms");
+        Assert.Same(first, rig.Sync.RollItems());
+        rig.Screen.Selection.SelectNote(notes[0]);
+        Assert.Single(rig.Sync.RollItems());
+    }
+
+    [Fact]
     public void ANoteSelectedInTheScore_IsTheSameNoteInTheRoll_AndBack()
     {
         using var rig = new Rig();

@@ -152,6 +152,8 @@ public static class RollKeyEdits
         }
 
         var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones, context.DrumRows)).ToList();
+        var strings = RollGestures.KeptStrings([.. notes.Zip(additions, (note, moved) => (note, moved.Pitch))], model.HighestFret);
+        additions = additions.Select((moved, index) => moved with { StringNumber = strings[index] }).ToList();
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
         return new RollKeyEdit(command, "", AreaOf(additions, context.DrumRows), additions[0].Pitch);
     }
@@ -227,7 +229,7 @@ public static class RollKeyEdits
     private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones, RollDrumRows? drumRows)
     {
         int pitch = drumRows is null ? note.Pitch + semitones : drumRows.SoundAtSlot((drumRows.SlotOf(note.Pitch) ?? 0) + semitones) ?? note.Pitch;
-        return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, RollGestures.StringFor(note, pitch), WrittenStart: note.WrittenStart + ticks);
+        return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, WrittenStart: note.WrittenStart + ticks);
     }
 
     private static RollChangeCommand NewCommand(RollKeyContext context, IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description) =>

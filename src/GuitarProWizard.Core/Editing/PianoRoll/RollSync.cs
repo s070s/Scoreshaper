@@ -102,6 +102,10 @@ public sealed class RollSync : IDisposable
     /// </summary>
     public bool FollowsActiveVoice { get; set; }
 
+    // The roll's notes of the selection last asked about; null after the song was read again.
+    private IReadOnlyList<SelectedItem>? mappedSelection;
+    private IReadOnlyList<SelectedItem> mappedItems = [];
+
     public int VoiceIndex => FollowsActiveVoice ? screen.Cursor.ActiveVoice : voiceIndex;
 
     /// <summary>The bar change of the last <see cref="Run"/> (null when that run did not insert or delete bars): the App maps the time selection with <see cref="KeepTimeRange"/>.</summary>
@@ -187,6 +191,17 @@ public sealed class RollSync : IDisposable
 
     /// <summary>Reads the edited track if it is stale, and brings the faint notes of the other tracks in step with what that read did (and with the shown tracks).</summary>
     private RollRefresh ReadIfStale()
+    {
+        var read = ReadWhatIsStale();
+        if (read.Kind != RollRefreshKind.Unchanged)
+        {
+            mappedSelection = null;
+        }
+
+        return read;
+    }
+
+    private RollRefresh ReadWhatIsStale()
     {
         if (FollowsActiveVoice)
         {
@@ -350,13 +365,26 @@ public sealed class RollSync : IDisposable
     /// The Editor's selection as the roll's notes (FR-T04, FR-T05): a selected whole beat stands for each note of the beat, a note of a tie chain for the chain's first
     /// note. Items of other tracks and staves are left out. Notes of other voices are in it (the roll draws them faintly); the roll's edits ignore them.
     /// </summary>
-    public IReadOnlyList<SelectedItem> RollItems() => RollItems(screen.Selection.Items);
+    public IReadOnlyList<SelectedItem> RollItems()
+    {
+        CatchUp();
+        // The answer is kept until the song or the selection changes: it is asked for at every scroll step and mouse move.
+        var selected = screen.Selection.Items;
+        if (!ReferenceEquals(selected, mappedSelection))
+        {
+            mappedItems = RollItems(selected);
+            mappedSelection = selected;
+        }
+
+        return mappedItems;
+    }
 
     /// <summary>The roll's notes that these Editor items stand for (see <see cref="RollItems()"/>).</summary>
     public IReadOnlyList<SelectedItem> RollItems(IEnumerable<SelectedItem> items)
     {
         CatchUp();
         var found = new List<SelectedItem>();
+        var seen = new HashSet<SelectedItem>();
         if (model is null)
         {
             return found;
@@ -370,7 +398,7 @@ public sealed class RollSync : IDisposable
             {
                 var chainFirst = note.IsTieDestination ? SkipRules.FirstOfTie(note) : note;
                 var rollNote = model.Find(new SelectedItem(BeatPosition.Of(chainFirst.Beat), Selection.NoteKey(chainFirst)));
-                if (rollNote is not null && !found.Contains(rollNote.Item))
+                if (rollNote is not null && seen.Add(rollNote.Item))
                 {
                     found.Add(rollNote.Item);
                 }
@@ -388,13 +416,14 @@ public sealed class RollSync : IDisposable
     {
         CatchUp();
         var items = new List<SelectedItem>();
+        var seen = new HashSet<SelectedItem>();
         foreach (var rollItem in rollItems)
         {
             var note = FindNote(rollItem) is null ? null : NoteAtItem(rollItem);
             for (var piece = note; piece is not null; piece = piece.TieDestination)
             {
                 var item = new SelectedItem(BeatPosition.Of(piece.Beat), Selection.NoteKey(piece));
-                if (!items.Contains(item))
+                if (seen.Add(item))
                 {
                     items.Add(item);
                 }

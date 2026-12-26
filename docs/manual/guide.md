@@ -1879,11 +1879,13 @@ arrows of the time selection do the same.
 - Notes drawn, moved and resized on a tuplet step are written as that tuplet in the score. A single note of a tuplet length is written
   inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
 - A note that is a tuplet follows the grid it is moved or resized on: a triplet note moved on a straight grid becomes a straight note.
-  The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet.
+  The other notes of its tuplet stay as they were, with a tuplet rest where it was. Changing only the pitch keeps the tuplet: **Set pitch**,
+  **Flip upside down**, moves within a scale, **Snap to scale** and **Delete notes off the scale** take tuplet notes too.
 - Texts, chord names, lyrics and sound changes stay at their time when notes move. A dead slap (a beat that sounds without notes) stays
   too, until a note covers it.
 - When you move or copy **all** notes of a tuplet group by whole beats (drag, arrow keys, **Duplicate after** or **before**, the repeat
-  button), the group moves with them and stays the same tuplet. A copy tool still leaves a single tuplet note out and names it.
+  button), the group moves with them and stays the same tuplet. **Move to track** and **Copy to tracks** take whole groups too.
+  A copy tool still leaves a single tuplet note out and names it.
 - A held note keeps its length when you only change its pitch, string or fret, and when you move or paste it together with the notes
   above it. A note you draw, or move onto another one, still shortens the earlier note.
 - A grace note, or a tuplet that is not whole groups, only stops the changes that would write its own bar again (time and length).

@@ -72,6 +72,8 @@ public sealed record RollVibratoSettings(BendShape Shape = BendShape.Sine, int D
 /// </summary>
 public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVibratoSettings settings, RollCurveLimit limit) : RollCurveCommand(items)
 {
+    private const int LeastJumpShare = 4;
+
     public override string Description => "Add vibrato";
 
     protected override string NothingChangesSentence => "The selected notes are too short for a vibrato, or have this vibrato already.";
@@ -97,37 +99,109 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
     }
 
     /// <summary>
-    /// The bend under a swing: a swing goes as far above the bend as below it, so the bend is the middle of each neighbouring peak and trough. It starts
-    /// where the curve starts (a swing starts on the bend) and ends at the middle of the last pair. Empty when the curve has fewer than two turning points.
+    /// The bend under a swing, read where the swing itself crosses it: once in each swing, on the way from a trough up to the next peak. It does not matter
+    /// whether the bend limit cut the peaks. It starts where the curve starts (a swing starts on the bend) and holds its last height to the end. Empty when
+    /// the curve has fewer than two turning points.
     /// </summary>
     internal static List<PitchWheelPoint> BendUnderSwing(IReadOnlyList<PitchWheelPoint> swing)
     {
-        var turns = new List<PitchWheelPoint>();
-        for (int index = 1; index < swing.Count - 1; index++)
-        {
-            long before = swing[index].Value - swing[index - 1].Value;
-            long after = swing[index + 1].Value - swing[index].Value;
-            if (before * after < 0)
-            {
-                turns.Add(swing[index]);
-            }
-        }
-
-        var bend = new List<PitchWheelPoint>();
-        for (int index = 1; index < turns.Count; index++)
-        {
-            bend.Add(new PitchWheelPoint((turns[index - 1].Tick + turns[index].Tick) / 2, (turns[index - 1].Value + turns[index].Value) / 2));
-        }
-
-        if (bend.Count == 0)
+        var turns = TurningPoints(swing);
+        if (turns.Count < 2)
         {
             return [];
         }
 
+        var bend = SquareCentres(swing);
+        if (bend.Count == 0)
+        {
+            bend = CrossingsOnTheWayUp(swing, turns);
+        }
+
+        bend.RemoveAll(point => point.Tick <= swing[0].Tick);
         bend.Insert(0, swing[0]);
         bend.Add(new PitchWheelPoint(swing[^1].Tick, bend[^1].Value));
         return bend;
     }
+
+    /// <summary>One turning point of a curve: the middle of a flat stretch, its height, and whether it is a peak or a trough.</summary>
+    private readonly record struct Turn(int Tick, int Value, bool IsPeak);
+
+    private static List<Turn> TurningPoints(IReadOnlyList<PitchWheelPoint> curve)
+    {
+        var turns = new List<Turn>();
+        int first = 0;
+        for (int last = 0; last < curve.Count - 1; last++)
+        {
+            int value = curve[last].Value;
+            if (curve[last + 1].Value == value)
+            {
+                continue;
+            }
+
+            int from = first;
+            first = last + 1;
+            if (from == 0)
+            {
+                continue;
+            }
+
+            bool isPeak = curve[from - 1].Value < value && curve[last + 1].Value < value;
+            bool isTrough = curve[from - 1].Value > value && curve[last + 1].Value > value;
+            if (isPeak || isTrough)
+            {
+                turns.Add(new Turn((curve[from].Tick + curve[last].Tick) / 2, value, isPeak));
+            }
+        }
+
+        return turns;
+    }
+
+    /// <summary>A square swing jumps over the bend and has a point on it: one tick after the lower level and one tick before the upper one.</summary>
+    private static List<PitchWheelPoint> SquareCentres(IReadOnlyList<PitchWheelPoint> swing)
+    {
+        // A smooth swing hardly moves in two ticks; a square jumps by much of the curve's height.
+        int leastJump = (swing.Max(point => point.Value) - swing.Min(point => point.Value)) / LeastJumpShare;
+        var centres = new List<PitchWheelPoint>();
+        for (int index = 1; index < swing.Count - 1; index++)
+        {
+            var (before, point, after) = (swing[index - 1], swing[index], swing[index + 1]);
+            bool isOneTickApart = point.Tick - before.Tick == 1 && after.Tick - point.Tick == 1;
+            bool isOnTheWayUp = before.Value <= point.Value && point.Value <= after.Value && after.Value - before.Value > leastJump;
+            if (isOneTickApart && isOnTheWayUp)
+            {
+                centres.Add(point);
+            }
+        }
+
+        return centres;
+    }
+
+    /// <summary>
+    /// The point nearest to the middle tick of each trough and the peak after it (a fading swing moves its turns, so the middle can fall just past the crossing). A square written without centre points jumps there, so its bend is
+    /// the middle of the two heights.
+    /// </summary>
+    private static List<PitchWheelPoint> CrossingsOnTheWayUp(IReadOnlyList<PitchWheelPoint> swing, List<Turn> turns)
+    {
+        var crossings = new List<PitchWheelPoint>();
+        for (int index = 1; index < turns.Count; index++)
+        {
+            var (trough, peak) = (turns[index - 1], turns[index]);
+            if (trough.IsPeak || !peak.IsPeak)
+            {
+                continue;
+            }
+
+            int middle = (trough.Tick + peak.Tick) / 2;
+            bool jumps = JumpsBetween(swing, trough, peak);
+            crossings.Add(jumps ? new PitchWheelPoint(middle, (trough.Value + peak.Value) / 2) : swing.OrderBy(point => Math.Abs(point.Tick - middle)).First());
+        }
+
+        return crossings;
+    }
+
+    private static bool JumpsBetween(IReadOnlyList<PitchWheelPoint> swing, Turn trough, Turn peak) =>
+        swing.Zip(swing.Skip(1)).Any(step => step.First.Tick >= trough.Tick && step.Second.Tick <= peak.Tick
+            && step.Second.Tick - step.First.Tick == 1 && step.Second.Value - step.First.Value > (peak.Value - trough.Value) / 2);
 }
 
 /// <summary>What <see cref="RollCurveClearCommand"/> takes off the selected notes.</summary>

@@ -79,7 +79,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"A pitch must be 0 to {HighestPitch}: {pitch} is not.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, pitch));
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, pitch), keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);

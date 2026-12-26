@@ -24,6 +24,9 @@ public readonly record struct RecordedNote(int Pitch, int Velocity, long ExactSt
     /// <summary>How far light tidying moved the exact start: the key went down at <see cref="ExactStartTick"/> plus this.</summary>
     public int TidiedTicks { get; init; }
 
+    /// <summary>Set for a hit played just before a jump: the first tick of the run it was meant for, where it stays written.</summary>
+    internal long? RunStartTick { get; init; }
+
     /// <summary>How much longer the exact note is than the written one, in ticks (negative when shorter).</summary>
     public int LengthOffsetTicks => ExactLengthTicks - WrittenLengthTicks;
 }
@@ -76,6 +79,9 @@ public sealed class RollTakeRecorder
     private double playStartMilliseconds;
 
     private readonly record struct HeldNote(double On, int Velocity);
+
+    /// <summary>A note of the take with the run it was meant for (0 is the first).</summary>
+    private readonly record struct TakenNote(RecordedNote Note, int Round);
 
     public bool IsRecording { get; private set; }
 
@@ -155,8 +161,12 @@ public sealed class RollTakeRecorder
         PedalUp(clockMilliseconds);
         IsRecording = false;
         var runs = RunsUntil(clockMilliseconds);
-        var notes = SeparateSharedPlaces([.. NotesOf(runs)]).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
-        var pedals = finishedPedals.Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
+        var taken = finishedNotes.Select(finished => TakeNote(finished, runs)).OfType<TakenNote>().ToList();
+        var playedBars = taken.SelectMany(BarsPlayedBy).ToHashSet();
+        var kept = taken.Where(entry => !IsPlayedAgain(entry.Note.WrittenStartTick, entry.Round, runs, playedBars)).Select(entry => entry.Note);
+        var notes = SeparateSharedPlaces([.. kept]).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
+        var pedals = finishedPedals.Where(pedal => !IsPlayedAgain(ExactTick(pedal.Down), PassOf(pedal.Down, runs), runs, playedBars))
+            .Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
         var spans = playOrder is null ? null : RollPlayOrder.SpansOf(runs);
         return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals, spans);
     }
@@ -166,25 +176,93 @@ public sealed class RollTakeRecorder
         playOrder?.RunsBetween(playStartMilliseconds, SongMilliseconds(stopClockMilliseconds)) ?? [];
 
     /// <summary>
-    /// The notes of the take as written. When the song played a written bar twice during the take (a repeat), the later pass replaces the earlier one in that
-    /// bar: a note of an earlier pass whose start lies in a stretch that a later pass played again is left out (BR-GH22).
+    /// The note of a finished key press and the run it was meant for; null when it has no length. A hit just before a jump that rounds up to the end of its
+    /// run is meant for the first beat played next, not for the next bar on paper.
     /// </summary>
-    private IEnumerable<RecordedNote> NotesOf(IReadOnlyList<RollPlayedRun> runs)
+    private TakenNote? TakeNote((double On, double Off, int Pitch, int Velocity) finished, IReadOnlyList<RollPlayedRun> runs)
     {
-        foreach (var finished in finishedNotes)
+        int round = PassOf(finished.On, runs);
+        if (IsMeantForTheNextRun(ExactTick(finished.On), round, runs))
         {
-            if (ToRecordedNote(finished) is not { } note)
-            {
-                continue;
-            }
-
-            int pass = PassOf(finished.On, runs);
-            bool isPlayedAgain = runs.Skip(pass + 1).Any(later => note.ExactStartTick >= later.FromTick && note.ExactStartTick < later.UntilTick);
-            if (!isPlayedAgain)
-            {
-                yield return note;
-            }
+            return NoteOfTheNextRun(finished, round, runs) is { } moved ? new TakenNote(moved, round + 1) : null;
         }
+
+        return ToRecordedNote(finished) is { } note ? new TakenNote(note, round) : null;
+    }
+
+    private bool IsMeantForTheNextRun(long pressedTick, int round, IReadOnlyList<RollPlayedRun> runs) =>
+        round + 1 < runs.Count && pressedTick <= runs[round].UntilTick && SnapStart(pressedTick, stepTicks) >= runs[round].UntilTick;
+
+    /// <summary>The note on the first tick of the next run; its exact start keeps the time the hit came early.</summary>
+    private RecordedNote? NoteOfTheNextRun((double On, double Off, int Pitch, int Velocity) finished, int round, IReadOnlyList<RollPlayedRun> runs)
+    {
+        long pressedTick = ExactTick(finished.On);
+        int playedLength = (int)LengthAlongRuns(pressedTick, finished.Off, round, runs);
+        if (playedLength <= 0)
+        {
+            return null;
+        }
+
+        long runStart = runs[round + 1].FromTick;
+        long playedStart = Math.Max(0, runStart - (runs[round].UntilTick - pressedTick));
+        return NoteOnStep(finished.Pitch, finished.Velocity, playedStart, playedLength, stepTicks, runStart);
+    }
+
+    /// <summary>The time from the press to the release in ticks, counted along the runs the song played in between.</summary>
+    private long LengthAlongRuns(long pressedTick, double offClock, int round, IReadOnlyList<RollPlayedRun> runs)
+    {
+        long releasedTick = ExactTick(offClock);
+        int lastRound = PassOf(offClock, runs);
+        if (lastRound == round)
+        {
+            return releasedTick - pressedTick;
+        }
+
+        long between = runs.Skip(round + 1).Take(lastRound - round - 1).Sum(run => run.UntilTick - run.FromTick);
+        return runs[round].UntilTick - pressedTick + between + (releasedTick - runs[lastRound].FromTick);
+    }
+
+    /// <summary>The written bars a note was played in: the one it starts in, and each one it is held into by a grid step or more.</summary>
+    private IEnumerable<(int Round, long Bar)> BarsPlayedBy(TakenNote taken)
+    {
+        long bar = BarNumberOf(taken.Note.WrittenStartTick);
+        yield return (taken.Round, bar);
+        long end = taken.Note.WrittenStartTick + taken.Note.WrittenLengthTicks;
+        while (tempo.Bars is { BarCount: > 0 } && end - BarStartOf(bar + 1) >= stepTicks)
+        {
+            bar++;
+            yield return (taken.Round, bar);
+        }
+    }
+
+    /// <summary>
+    /// When the song played a written bar twice (a repeat), the last time something was played in that bar counts (BR-GH22): what an earlier round has there is
+    /// left out. A bar in which the later round has nothing keeps the earlier round.
+    /// </summary>
+    private bool IsPlayedAgain(long tick, int round, IReadOnlyList<RollPlayedRun> runs, HashSet<(int Round, long Bar)> playedBars)
+    {
+        long bar = BarNumberOf(tick);
+        return Enumerable.Range(round + 1, Math.Max(0, runs.Count - round - 1))
+            .Any(later => tick >= runs[later].FromTick && tick < runs[later].UntilTick && playedBars.Contains((later, bar)));
+    }
+
+    /// <summary>The bar of a tick, counting on past the last bar in bars of its length; 0 for a tempo map made by hand, which knows no bars.</summary>
+    private long BarNumberOf(long tick)
+    {
+        if (tempo.Bars is not { BarCount: > 0 } bars)
+        {
+            return 0;
+        }
+
+        long lastBarTicks = bars.BarEnd(bars.BarCount - 1) - bars.BarStart(bars.BarCount - 1);
+        return tick < bars.SongEnd ? bars.BarAt(tick) : bars.BarCount + ((tick - bars.SongEnd) / lastBarTicks);
+    }
+
+    private long BarStartOf(long number)
+    {
+        var bars = tempo.Bars!;
+        long lastBarTicks = bars.BarEnd(bars.BarCount - 1) - bars.BarStart(bars.BarCount - 1);
+        return number < bars.BarCount ? bars.BarStart((int)number) : bars.SongEnd + ((number - bars.BarCount) * lastBarTicks);
     }
 
     /// <summary>The index of the run that was sounding at the clock time (the last run that had begun).</summary>
@@ -299,15 +377,15 @@ public sealed class RollTakeRecorder
         return NoteOnStep(note.Pitch, note.Velocity, exactStart, exactLength, stepTicks);
     }
 
-    /// <summary>The note written on the grid of this step.</summary>
-    private RecordedNote NoteOnStep(int pitch, int velocity, long playedStart, int playedLength, double step)
+    /// <summary>The note written on the grid of this step; a note moved to the next run stays written at <paramref name="runStartTick"/>.</summary>
+    private RecordedNote NoteOnStep(int pitch, int velocity, long playedStart, int playedLength, double step, long? runStartTick = null)
     {
-        long writtenStart = SnapStart(playedStart, step);
+        long writtenStart = runStartTick ?? SnapStart(playedStart, step);
         // The length is a whole number of steps, at least one, wherever the note starts.
         int writtenLength = (int)Math.Round(Math.Max(step, RollGrid.SnapDelta(playedLength, step)));
         bool tidyStart = tidying == RollTidying.Light && Math.Abs(playedStart - writtenStart) * CloseFraction <= step;
         long exactStart = tidyStart ? writtenStart : playedStart;
-        return new RecordedNote(pitch, velocity, exactStart, playedLength, writtenStart, writtenLength) { TidiedTicks = (int)(playedStart - exactStart) };
+        return new RecordedNote(pitch, velocity, exactStart, playedLength, writtenStart, writtenLength) { TidiedTicks = (int)(playedStart - exactStart), RunStartTick = runStartTick };
     }
 
     /// <summary>
@@ -328,7 +406,7 @@ public sealed class RollTakeRecorder
             foreach (int index in shared)
             {
                 var note = notes[index];
-                notes[index] = NoteOnStep(note.Pitch, note.Velocity, note.ExactStartTick + note.TidiedTicks, note.ExactLengthTicks, step);
+                notes[index] = NoteOnStep(note.Pitch, note.Velocity, note.ExactStartTick + note.TidiedTicks, note.ExactLengthTicks, step, note.RunStartTick);
             }
         }
 

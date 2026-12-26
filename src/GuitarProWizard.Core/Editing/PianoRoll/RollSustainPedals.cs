@@ -166,7 +166,20 @@ public sealed class SustainPedalCommand(int trackIndex, int staffIndex, long sta
         int barIndex = time.BarAt(startsBar ? tick : tick - 1);
         var bar = staff.Bars[barIndex];
         Save(bar);
-        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = type, RatioPosition = RollSustainPedals.RatioOf(tick, barIndex, time) });
+        var added = new SustainPedalMarker { Bar = bar, PedalType = type, RatioPosition = RollSustainPedals.RatioOf(tick, barIndex, time) };
+        // A file is read with the marks of a bar in time order; a mark behind a later one would be lost.
+        bar.SustainPedals.Insert(bar.SustainPedals.Count(mark => ComesBefore(mark, added)), added);
+    }
+
+    /// <summary>At one place the pedal goes up before it goes down again.</summary>
+    private static bool ComesBefore(SustainPedalMarker mark, SustainPedalMarker added)
+    {
+        if (mark.RatioPosition != added.RatioPosition)
+        {
+            return mark.RatioPosition < added.RatioPosition;
+        }
+
+        return mark.PedalType == SustainPedalMarkerType.Up || added.PedalType == SustainPedalMarkerType.Down;
     }
 
     /// <summary>Remembers the bar's marks before the first change to it, for Undo.</summary>

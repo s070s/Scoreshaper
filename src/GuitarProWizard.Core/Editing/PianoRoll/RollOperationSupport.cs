@@ -120,7 +120,8 @@ internal static class RollOperationSupport
     /// <paramref name="extraReason"/> adds reasons of one operation (a drum track for Set pitch).
     /// </summary>
     public static ChosenNotes Choose(
-        Score score, IReadOnlyCollection<SelectedItem> selection, RollModel model, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false)
+        Score score, IReadOnlyCollection<SelectedItem> selection, RollModel model, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false,
+        bool keepsTupletNotes = false)
     {
         var selected = SelectedNotes(score, model, selection);
         if (selected.Count == 0)
@@ -128,12 +129,16 @@ internal static class RollOperationSupport
             return new ChosenNotes([], new SkipReport(), NoneSelected);
         }
 
-        return SplitSkipped(score, selected, extraReason, keepsWholeTuplets);
+        return SplitSkipped(score, selected, extraReason, keepsWholeTuplets, keepsTupletNotes);
     }
 
-    /// <summary><paramref name="keepsWholeTuplets"/> (the copy tools) keeps the notes of a tuplet group that are all among the candidates.</summary>
+    /// <summary>
+    /// <paramref name="keepsWholeTuplets"/> (the copy tools) keeps the notes of a tuplet group that are all among the candidates;
+    /// <paramref name="keepsTupletNotes"/> (the tools that do not change the time) keeps every tuplet note.
+    /// </summary>
     public static ChosenNotes SplitSkipped(
-        Score score, IEnumerable<RollNote> candidates, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false)
+        Score score, IEnumerable<RollNote> candidates, Func<Beat, RollNote, SkipReason?>? extraReason = null, bool keepsWholeTuplets = false,
+        bool keepsTupletNotes = false)
     {
         var items = keepsWholeTuplets ? candidates.Select(note => note.Item).ToHashSet() : [];
         var kept = new List<RollNote>();
@@ -143,7 +148,7 @@ internal static class RollOperationSupport
         foreach (var note in all)
         {
             var beat = Selection.Find(score, note.Position);
-            bool isInPartOfATuplet = note.InTuplet && !(keepsWholeTuplets && beat is not null && RollTupletMoves.IsWholeGroupChosen(beat, items));
+            bool isInPartOfATuplet = note.InTuplet && !keepsTupletNotes && !(keepsWholeTuplets && beat is not null && RollTupletMoves.IsWholeGroupChosen(beat, items));
             var reason = note.IsGrace ? SkipReason.Grace : isInPartOfATuplet ? SkipReason.Tuplet : (SkipReason?)null;
             reason ??= beat is null ? null : extraReason?.Invoke(beat, note);
             if (reason is null)

@@ -114,13 +114,13 @@ public static partial class RollOperations
             return new CopyResult(null, problem);
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return new CopyResult(null, chosen.Refusal);
         }
 
-        var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
+        var clipboard = CopyWithTupletGroups(score, model, chosen.Notes);
         var additions = new List<RollChangeCommand>();
         var tracks = new List<int>();
         var pitches = new List<IReadOnlyList<int>>();
@@ -161,13 +161,13 @@ public static partial class RollOperations
             return new MoveResult(null, problem);
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model);
+        var chosen = RollOperationSupport.Choose(score, selection, model, keepsWholeTuplets: true);
         if (chosen.Refusal.Length > 0)
         {
             return new MoveResult(null, chosen.Refusal);
         }
 
-        var clipboard = Copy(score, model, [.. chosen.Notes.Select(note => note.Item)]);
+        var clipboard = CopyWithTupletGroups(score, model, chosen.Notes);
         var target = RollModel.Build(score, targetTrack, 0, model.EditedVoice);
         var pasted = PasteAt(target, clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
         if (pasted.Command is null && !pasted.IsAllThere)

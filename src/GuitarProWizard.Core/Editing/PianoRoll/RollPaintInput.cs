@@ -127,6 +127,9 @@ public sealed record RollPaintInput(
     bool ShowsHands = false,
     IReadOnlyList<RollPedalSpan>? Pedals = null)
 {
+    /// <summary>The tool of the roll: it decides whether one selected note shows the repeat button.</summary>
+    public RollTool Tool { get; init; } = RollTool.Select;
+
     /// <summary>What decides the colour of the note bars (FR-K24, FR-Q02); the velocity as before unless the view says otherwise.</summary>
     public RollNoteColourMode ColourMode { get; init; } = RollNoteColourMode.Velocity;
 

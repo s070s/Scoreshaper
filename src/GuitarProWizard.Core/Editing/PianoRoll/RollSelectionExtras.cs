@@ -110,6 +110,7 @@ public static class RollSelectionExtras
     public const double HandleGrab = 6;
     public const double RepeatGap = 8;
     public const double RepeatSize = 18;
+    private const double ButtonClearance = 2;
     public const double ArrowWidth = 12;
     public const double ClearWidth = 14;
     public const double ClearGap = 2;
@@ -180,6 +181,57 @@ public static class RollSelectionExtras
         new(box.Right + RepeatGap, box.MiddleY - (RepeatSize / 2), box.Right + RepeatGap + RepeatSize, box.MiddleY + (RepeatSize / 2));
 
     public static bool IsOnRepeatButton(RollScreenRect box, double x, double y) => RepeatButtonArea(box).Contains(x, y);
+
+    /// <summary>
+    /// Where the repeat button is drawn and hit, or null for none. One selected note shows it with the Select tool only, so it is never in the way while
+    /// drawing. It stands right of the box, else just above or below it, wherever no note is drawn.
+    /// </summary>
+    public static RollScreenRect? RepeatButtonFor(RollModel model, RollViewport view, IReadOnlyList<RollNote> selected, RollTool tool)
+    {
+        bool isLoneNoteWhileDrawing = selected.Count < FewestNotesForHandles && tool != RollTool.Select;
+        if (selected.Count == 0 || isLoneNoteWhileDrawing)
+        {
+            return null;
+        }
+
+        var box = AreaOf(view, RollNoteBox.Of(selected)!);
+        var places = PlacesAboveAndBelow(box).Where(place => IsInGrid(view, place)).Prepend(RepeatButtonArea(box));
+        return places.FirstOrDefault(place => IsFree(model, view, place));
+    }
+
+    /// <summary>A press with Ctrl or Shift belongs to the selection, never to the button.</summary>
+    public static bool TakesPress(RollScreenRect? button, double x, double y, RollModifiers modifiers) =>
+        button is not null && (modifiers & (RollModifiers.Ctrl | RollModifiers.Shift)) == 0 && button.Contains(x, y);
+
+    /// <summary>Above and below the right end of the box, then above and below its left end.</summary>
+    private static IEnumerable<RollScreenRect> PlacesAboveAndBelow(RollScreenRect box)
+    {
+        double[] lefts = [box.Right - RepeatSize, box.Left];
+        double[] tops = [box.Top - ButtonClearance - RepeatSize, box.Bottom + ButtonClearance];
+        return lefts.SelectMany(left => tops.Select(top => new RollScreenRect(left, top, left + RepeatSize, top + RepeatSize)));
+    }
+
+    private static bool IsInGrid(RollViewport view, RollScreenRect place) =>
+        place.Top >= RollViewport.RulerHeight && place.Bottom <= (view.LaneHeight > 0 ? view.LaneTop : view.Height) && place.Left >= RollViewport.KeyColumnWidth;
+
+    private static bool IsFree(RollModel model, RollViewport view, RollScreenRect place)
+    {
+        long fromTick = view.TickAt(place.Left - RollHitTest.MinNoteWidth);
+        long toTick = view.TickAt(place.Right) + 1;
+        return !model.NotesIn(fromTick, toTick, 0, RollViewport.MaxPitch).Any(note => IsDrawnUnder(view, note, place));
+    }
+
+    private static bool IsDrawnUnder(RollViewport view, RollNote note, RollScreenRect place)
+    {
+        if (view.ValueOf(note.Pitch) < 0)
+        {
+            return false;
+        }
+
+        double left = RollHitTest.DrawnLeft(view, note);
+        double top = view.YOf(note.Pitch);
+        return left < place.Right && left + RollHitTest.DrawnWidth(view, note) > place.Left && top < place.Bottom && top + view.RowHeight > place.Top;
+    }
 
     /// <summary>
     /// The box after the handle was dragged to the tick and pitch under the mouse: the edges the handle holds move, the others stay. The box never gets

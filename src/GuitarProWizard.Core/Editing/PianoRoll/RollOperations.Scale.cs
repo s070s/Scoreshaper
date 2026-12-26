@@ -15,7 +15,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Choose how far to move the notes.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, MovedPitch(note.Pitch, semitones, scaleLock)));
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, MovedPitch(note.Pitch, semitones, scaleLock)), keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -34,8 +34,9 @@ public static partial class RollOperations
         }
 
         var removals = changing.Select(note => note.Item).ToList();
+        var strings = RollGestures.KeptStrings([.. changing.Select(note => (note, MovedPitch(note.Pitch, semitones, scaleLock)))], model.HighestFret);
         var changes = changing
-            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, MovedPitch(note.Pitch, semitones, scaleLock), note.Item, WrittenStart: note.WrittenStart))
+            .Select((note, index) => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, MovedPitch(note.Pitch, semitones, scaleLock), note.Item, strings[index], WrittenStart: note.WrittenStart))
             .ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Move notes");
     }
@@ -53,7 +54,7 @@ public static partial class RollOperations
         }
 
         int mirrorSum = selected.Min(note => note.Pitch) + selected.Max(note => note.Pitch);
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, mirrorSum - note.Pitch));
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, mirrorSum - note.Pitch), keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
@@ -66,8 +67,9 @@ public static partial class RollOperations
         }
 
         var removals = changing.Select(note => note.Item).ToList();
+        var strings = RollGestures.KeptStrings([.. changing.Select(note => (note, mirrorSum - note.Pitch))], model.HighestFret);
         var changes = changing
-            .Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, mirrorSum - note.Pitch, note.Item, FlippedString(note, mirrorSum - note.Pitch, changing), WrittenStart: note.WrittenStart))
+            .Select((note, index) => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, mirrorSum - note.Pitch, note.Item, strings[index], WrittenStart: note.WrittenStart))
             .ToList();
         return RollOperationSupport.Make(model, chosen, removals, changes, "Flip upside down");
     }
@@ -97,7 +99,8 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        var changes = chosen.Notes.Select(note => StretchedBoxNote(note, map, chosen.Notes)).ToList();
+        var strings = RollGestures.KeptStrings([.. chosen.Notes.Select(note => (note, map.Pitch(note.Pitch)))], model.HighestFret);
+        var changes = chosen.Notes.Select((note, index) => StretchedBoxNote(note, map, strings[index])).ToList();
         if (changes.Any(change => change.Pitch is < 0 or > HighestPitch))
         {
             return RollOperationResult.Refused($"A note would leave the range of pitches (0 to {HighestPitch}), so nothing was changed.");
@@ -121,30 +124,12 @@ public static partial class RollOperations
     private static SkipReason? ReasonNotToStretch(Beat beat, RollNote note, int newPitch) =>
         newPitch == note.Pitch && !beat.Voice.Bar.Staff.IsPercussion ? null : ReasonNotToSetPitch(beat, note, newPitch);
 
-    private static RollNoteChange StretchedBoxNote(RollNote note, RollBoxMap map, IReadOnlyList<RollNote> stretching)
+    private static RollNoteChange StretchedBoxNote(RollNote note, RollBoxMap map, int? keptString)
     {
         int pitch = map.Pitch(note.Pitch);
         int writtenTicks = map.Ticks(note.WrittenTicks);
         int soundTicks = map.Ticks(note.SoundTicks);
-        return new RollNoteChange(map.Tick(note.Start), writtenTicks, soundTicks, pitch, note.Item, StretchedString(note, pitch, map, stretching), WrittenStart: map.Tick(note.WrittenStart));
-    }
-
-    /// <summary>The string a stretched note keeps (null = the fret choice picks the nearest fret). One note of a chord that needs the fret choice gives it to the whole chord, so the choice can share the strings.</summary>
-    private static int? StretchedString(RollNote note, int newPitch, RollBoxMap map, IReadOnlyList<RollNote> stretching)
-    {
-        bool isChordChosenTogether = stretching.Any(other => other.WrittenStart == note.WrittenStart && RollGestures.StringFor(other, map.Pitch(other.Pitch)) is null);
-        return isChordChosenTogether ? null : RollGestures.StringFor(note, newPitch);
-    }
-
-    /// <summary>
-    /// The string a flipped note keeps (null = the fret choice picks the nearest fret). When one note of a chord needs the fret choice, every note of that chord
-    /// gets it, so the choice can share the strings among them (two notes that swap pitches would otherwise want the same string).
-    /// </summary>
-    private static int? FlippedString(RollNote note, int newPitch, List<RollNote> flipping)
-    {
-        int mirrorSum = note.Pitch + newPitch;
-        bool isChordChosenTogether = flipping.Any(other => other.WrittenStart == note.WrittenStart && RollGestures.StringFor(other, mirrorSum - other.Pitch) is null);
-        return isChordChosenTogether ? null : RollGestures.StringFor(note, newPitch);
+        return new RollNoteChange(map.Tick(note.Start), writtenTicks, soundTicks, pitch, note.Item, keptString, WrittenStart: map.Tick(note.WrittenStart));
     }
 
     private static int MovedPitch(int pitch, int semitones, RollScale? scaleLock)

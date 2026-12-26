@@ -174,7 +174,9 @@ public static class BendCurve
         {
             BendShape.Sine => SineBreakpoints(cycle, both),
             BendShape.Triangle => both ? [(0, 0), (cycle / 4, 1), (cycle * 3 / 4, -1)] : [(0, 0), (half, 1)],
-            BendShape.Square => [(0, 1), (half - 1, 1), (half, both ? -1 : 0), (cycle - 1, both ? -1 : 0)],
+            // In both directions the jump goes over the note's own pitch: one point there marks where the bend under a vibrato is.
+            BendShape.Square when both => [(0, 0), (1, 1), (half - 1, 1), (half, -1), (cycle - 1, -1)],
+            BendShape.Square => [(0, 1), (half - 1, 1), (half, 0), (cycle - 1, 0)],
             BendShape.Saw => both ? [(0, 0), (half - 1, 1), (half, -1), (cycle - 1, 0)] : [(0, 0), (cycle - 1, 1)],
             _ => EnvelopeBreakpoints(settings),
         };

@@ -170,20 +170,31 @@ public sealed partial class RollGestures
             return isCopy || IsDrumHitToggle() ? null : ClickResult();
         }
 
-        var additions = movingNotes.Select(MovedNote).ToList();
+        var strings = KeptStrings([.. movingNotes.Select(note => (note, MovedPitch(note, movePitch)))], Model.HighestFret);
+        var additions = movingNotes.Select((note, index) => MovedNote(note, strings[index])).ToList();
         var removals = isCopy ? [] : movingNotes.Select(note => note.Item).ToList();
         return Edit(removals, additions, isCopy ? "Copy notes" : "Move notes");
     }
 
-    /// <summary>The note after the move; it keeps its string when the new pitch fits on it, else the fret choice picks one.</summary>
-    private RollNoteChange MovedNote(RollNote note)
+    /// <summary>The note after the move, on the string it keeps (null = the fret choice picks one).</summary>
+    private RollNoteChange MovedNote(RollNote note, int? keptString)
     {
         int pitch = MovedPitch(note, movePitch);
-        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, StringFor(note, pitch), WrittenStart: note.WrittenStart + moveTicks);
+        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, keptString, WrittenStart: note.WrittenStart + moveTicks);
     }
 
-    /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it (0 to 24), else null and the fret choice picks one.</summary>
-    internal static int? StringFor(RollNote note, int newPitch)
+    /// <summary>
+    /// The string each moved note keeps, in the order given (null = the fret choice picks one). When one note of a chord needs the fret choice, every moved
+    /// note of that chord gets it, so the choice can share the strings among them.
+    /// </summary>
+    internal static int?[] KeptStrings(IReadOnlyList<(RollNote Note, int NewPitch)> moved, int highestFret)
+    {
+        var chosenTogether = moved.Where(entry => StringFor(entry.Note, entry.NewPitch, highestFret) is null).Select(entry => entry.Note.WrittenStart).ToHashSet();
+        return [.. moved.Select(entry => chosenTogether.Contains(entry.Note.WrittenStart) ? null : StringFor(entry.Note, entry.NewPitch, highestFret))];
+    }
+
+    /// <summary>The string a moved note keeps: its own when the new pitch is a fret of it, else null.</summary>
+    private static int? StringFor(RollNote note, int newPitch, int highestFret)
     {
         if (note.StringNumber is null || note.Fret is null)
         {
@@ -192,7 +203,7 @@ public sealed partial class RollGestures
 
         int openStringPitch = note.Pitch - note.Fret.Value;
         int newFret = newPitch - openStringPitch;
-        return newFret is >= 0 and <= MaxFret ? note.StringNumber : null;
+        return newFret >= 0 && newFret <= highestFret ? note.StringNumber : null;
     }
 
     private RollAction? ResizeResult()

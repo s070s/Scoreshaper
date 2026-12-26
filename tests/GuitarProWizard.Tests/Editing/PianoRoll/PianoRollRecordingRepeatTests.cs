@@ -431,4 +431,199 @@ public class PianoRollRecordingRepeatTests
         Assert.Equal(0, run.FromTick);
         Assert.InRange(run.UntilTick, (2 * BarTicks) + Quarter - 2, (2 * BarTicks) + Quarter + 2);
     }
+
+    // ----- A later round counts bar by bar, and only where something was played -----
+
+    private static RollTempoMap BarsOf(Score score) => RollTempoMap.From(score, RollTimeMap.From(score));
+
+    /// <summary>A take from a written bar with the song's own bars, so the recorder knows where each one ends.</summary>
+    private static RollRecordingSession StartedWithBars(EditorScreen screen, RollPlayOrder order, int startBar, double startMilliseconds)
+    {
+        var session = new RollRecordingSession();
+        session.Start(
+            BarsOf(screen.Score), startBar * BarTicks, startMilliseconds, startMilliseconds, startMilliseconds - ClockBeforeSongTime, 100, Target, 0, RollTidying.Off, order);
+        return session;
+    }
+
+    [Theory]
+    [InlineData(8000)]
+    [InlineData(10000)]
+    public void ABarPlayedTwice_SilentTheSecondTime_KeepsTheFirstPass_HoweverLateTheStop(double stopMilliseconds)
+    {
+        var (order, _) = PlayOrderOf(EmptyBars, out var screen);
+        var session = StartedWithBars(screen, order, startBar: 1, BarMilliseconds);
+        Play(session, PassOnePitch, BarMilliseconds + QuarterMilliseconds);
+
+        var result = session.Stop(Clock(stopMilliseconds));
+
+        Assert.Equal(1, result.NoteCount);
+        Assert.Equal([(BarTicks + Quarter, PassOnePitch)], WrittenBy(result, EmptyBars));
+    }
+
+    [Fact]
+    public void RoundTwoPlayingOnlyTheSecondBar_KeepsTheFirstBarOfRoundOne()
+    {
+        var (order, _) = PlayOrderOf(EmptyBars, out var screen);
+        var session = StartedWithBars(screen, order, startBar: 1, BarMilliseconds);
+        Play(session, PassOnePitch, BarMilliseconds + QuarterMilliseconds);
+        Play(session, OtherBarPitch, (2 * BarMilliseconds) + QuarterMilliseconds);
+        Play(session, PassTwoPitch, (4 * BarMilliseconds) + QuarterMilliseconds);
+
+        var result = session.Stop(Clock(5 * BarMilliseconds));
+
+        Assert.Equal(2, result.NoteCount);
+        Assert.Equal([(BarTicks + Quarter, PassOnePitch), ((2L * BarTicks) + Quarter, PassTwoPitch)], WrittenBy(result, EmptyBars));
+    }
+
+    [Fact]
+    public void ANoteOfRoundTwoHeldIntoTheNextBar_ReplacesThatBarToo()
+    {
+        var (order, _) = PlayOrderOf(EmptyBars, out var screen);
+        var session = StartedWithBars(screen, order, startBar: 1, BarMilliseconds);
+        Play(session, PassOnePitch, BarMilliseconds + QuarterMilliseconds);
+        Play(session, OtherBarPitch, (2 * BarMilliseconds) + QuarterMilliseconds);
+        session.Feed(MidiInputEvent.NoteOn(PassTwoPitch, 90, Clock(7000)));
+        session.Feed(MidiInputEvent.NoteOff(PassTwoPitch, Clock(8500)));
+
+        var result = session.Stop(Clock(5 * BarMilliseconds));
+
+        Assert.Equal([(BarTicks + (2 * Quarter), PassTwoPitch)], WrittenBy(result, EmptyBars));
+    }
+
+    [Fact]
+    public void ThreeRoundsWithTheMiddleOneSilent_KeepTheLastRound()
+    {
+        const string threeTimes = "\\tempo 120 . \\ro \\rc 3 :4 r r r r |";
+        var (order, _) = PlayOrderOf(threeTimes, out var screen);
+        var session = StartedWithBars(screen, order, startBar: 0, startMilliseconds: 0);
+        Play(session, PassOnePitch, QuarterMilliseconds);
+        Play(session, PassTwoPitch, (2 * BarMilliseconds) + QuarterMilliseconds);
+
+        var result = session.Stop(Clock(3 * BarMilliseconds));
+
+        Assert.Equal(1, result.NoteCount);
+        Assert.Equal([((long)Quarter, PassTwoPitch)], WrittenBy(result, threeTimes));
+    }
+
+    [Fact]
+    public void ThePedalOfRoundOne_GoesWithItsBarWhenRoundTwoPlaysThere()
+    {
+        var (order, _) = PlayOrderOf(EmptyBars, out var screen);
+        var recorder = new RollTakeRecorder();
+        recorder.Start(BarsOf(screen.Score), BarTicks, Clock(BarMilliseconds), Step, 0, RollTidying.Off, order, BarMilliseconds);
+        recorder.Feed(MidiInputEvent.SustainOn(Clock(2500)));
+        recorder.Feed(MidiInputEvent.SustainOff(Clock(3000)));
+        recorder.Feed(MidiInputEvent.SustainOn(Clock(4500)));
+        recorder.Feed(MidiInputEvent.SustainOff(Clock(5000)));
+        recorder.Feed(MidiInputEvent.NoteOn(PassTwoPitch, 90, Clock(6500)));
+        recorder.Feed(MidiInputEvent.NoteOff(PassTwoPitch, Clock(7000)));
+
+        var take = recorder.Stop(Clock(5 * BarMilliseconds));
+
+        Assert.Equal(2L * BarTicks + Quarter, Assert.Single(take.Pedals).StartTick);
+    }
+
+    // ----- A hit just before a jump belongs to the beat that is played next -----
+
+    private const int EarlyPitch = 36;
+
+    private static RollTake TakeFromTheStart(
+        string song, RollTidying tidying, double stopMilliseconds, params (double Down, double Up, int Velocity)[] hits)
+    {
+        var (order, _) = PlayOrderOf(song, out var screen);
+        var recorder = new RollTakeRecorder();
+        recorder.Start(BarsOf(screen.Score), 0, Clock(0), Step, 0, tidying, order, 0);
+        foreach (var (down, up, velocity) in hits)
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(EarlyPitch, velocity, Clock(down)));
+            recorder.Feed(MidiInputEvent.NoteOff(EarlyPitch, Clock(up)));
+        }
+
+        return recorder.Stop(Clock(stopMilliseconds));
+    }
+
+    private static List<(long Start, int Velocity)> Places(RollTake take) => [.. take.Notes.Select(note => (note.WrittenStartTick, note.Velocity))];
+
+    [Theory]
+    [InlineData(5985, 6100, 7000)]
+    [InlineData(5975, 5998, 7000)]
+    [InlineData(5985, 6100, 6110)]
+    public void AHitJustBeforeTheJump_IsOnTheFirstBeatOfTheRepeatedBar_AndReplacesTheEarlyHitOfRoundOne(double down, double up, double stop)
+    {
+        var take = TakeFromTheStart(EmptyBars, RollTidying.Light, stop, (1985, 2100, 90), (down, up, 110));
+
+        Assert.Equal([((long)BarTicks, 110)], Places(take));
+    }
+
+    [Fact]
+    public void AHitJustBeforeTheJump_WithTidyOff_KeepsItsEarlyStart()
+    {
+        var take = TakeFromTheStart(EmptyBars, RollTidying.Off, 7000, (5985, 6100, 110));
+
+        var note = Assert.Single(take.Notes);
+        Assert.Equal(((long)BarTicks, BarTicks - 29L), (note.WrittenStartTick, note.ExactStartTick));
+    }
+
+    [Fact]
+    public void WithTwoEndings_EachEarlyHitIsOnItsOwnEnding()
+    {
+        const string endings = "\\tempo 120 . \\ro :4 r r r r | \\ae 1 \\rc 2 r r r r | \\ae 2 r r r r |";
+
+        var take = TakeFromTheStart(endings, RollTidying.Light, 7000, (2005, 2100, 90), (5985, 6015, 100));
+
+        Assert.Equal([((long)BarTicks, 90), (2L * BarTicks, 100)], Places(take));
+    }
+
+    [Fact]
+    public void ABarRepeatedThreeTimes_KeepsTheFirstBeatOfTheLastRound_AndNoStartIsBelowZero()
+    {
+        const string threeTimes = "\\tempo 120 . \\ro \\rc 3 :4 r r r r |";
+
+        var take = TakeFromTheStart(threeTimes, RollTidying.Off, 4500, (1985, 2100, 70), (3985, 4100, 80));
+
+        Assert.Equal([(0L, 80)], Places(take));
+        Assert.All(take.Notes, note => Assert.True(note.ExactStartTick >= 0));
+    }
+
+    [Theory]
+    [InlineData(5750, 7000, 2 * BarTicks + 7 * Quarter / 2)]
+    [InlineData(5970, 5999, 3 * BarTicks)]
+    public void AHitThatRoundsDown_OrWithNoJumpBehindIt_StaysWhereItWas(double down, double stop, long writtenStart)
+    {
+        var take = TakeFromTheStart(EmptyBars, RollTidying.Off, stop, (down, down + 25, 90));
+
+        Assert.Equal([(writtenStart, 90)], Places(take));
+    }
+
+    [Theory]
+    [InlineData(Direction.JumpDaCapoAlCoda, false)]
+    [InlineData(Direction.JumpDalSegnoAlCoda, true)]
+    public void AtADaCapoOrDalSegnoAndAtTheCoda_AnEarlyHitIsOnTheBeatPlayedNext(Direction jumpBack, bool hasSegno)
+    {
+        var bars = string.Join(" | ", Enumerable.Repeat(":4 r r r r", 6));
+        var score = TestSongs.FromAlphaTex($"\\tempo 120 . {bars} |");
+        score.MasterBars[1].AddDirection(Direction.JumpDaCoda);
+        score.MasterBars[3].AddDirection(jumpBack);
+        score.MasterBars[4].AddDirection(Direction.TargetCoda);
+        if (hasSegno)
+        {
+            score.MasterBars[1].AddDirection(Direction.TargetSegno);
+        }
+
+        var (order, playback) = PlayOrderOf(score, out var screen);
+        var played = playback.PlayedBars();
+        var recorder = new RollTakeRecorder();
+        recorder.Start(BarsOf(screen.Score), 0, Clock(0), Step, 0, RollTidying.Light, order, 0);
+        int afterTheCoda = hasSegno ? 5 : 6;
+        foreach (double jump in new[] { played[4].StartMilliseconds, played[afterTheCoda].StartMilliseconds })
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(EarlyPitch, 90, Clock(jump - 15)));
+            recorder.Feed(MidiInputEvent.NoteOff(EarlyPitch, Clock(jump + 100)));
+        }
+
+        var take = recorder.Stop(Clock(played[afterTheCoda].StartMilliseconds + 500));
+
+        long backTo = hasSegno ? BarTicks : 0;
+        Assert.Equal([(backTo, 90), (4L * BarTicks, 90)], Places(take));
+    }
 }

@@ -202,6 +202,9 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(IsStampTool));
         OnPropertyChanged(nameof(IsCutTool));
         OnPropertyChanged(nameof(IsBrushTool));
+        // The repeat button depends on the tool.
+        needsPaint = true;
+        Repaint();
     }
 
     // ----- Mouse -----

@@ -40,6 +40,9 @@ public sealed record RollNoteChange(
 
     internal CopySource? CopiedFrom { get; init; }
 
+    /// <summary>The tuplet group a pasted note brings along.</summary>
+    internal TupletCell? Cell { get; init; }
+
     /// <summary>For a part of a cut note, how many ticks after the note's start it begins: its curve is the old one from there on.</summary>
     internal int CurveFrom { get; init; }
 }
@@ -537,6 +540,7 @@ public sealed class RollChangeCommand(
             Pieces = change.Pieces,
             BeatEffects = change.BeatEffects,
             CopiedFrom = change.CopiedFrom,
+            Cell = change.Cell,
         };
         if (change.Velocity is { } exact)
         {

@@ -18,12 +18,22 @@ public sealed record RollClipboardNote(long Offset, int WrittenTicks, int SoundT
     internal BeatEffects? BeatEffects { get; init; }
 
     internal CopySource? CopiedFrom { get; init; }
+
+    /// <summary>The tuplet group the note is copied with, kept only for a paste at the same place (move and copy to tracks).</summary>
+    internal TupletCell? Cell { get; init; }
 }
 
 public static partial class RollOperations
 {
     /// <summary>Copy (FR-E11): the selected notes of the edited voice with their offsets from the earliest start; empty when no note is selected.</summary>
-    public static IReadOnlyList<RollClipboardNote> Copy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
+    public static IReadOnlyList<RollClipboardNote> Copy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection) =>
+        CopyNotes(score, model, selection, keepsTupletGroups: false);
+
+    /// <summary>The copy of whole tuplet groups with their notes, to be written at the same time in another track.</summary>
+    private static List<RollClipboardNote> CopyWithTupletGroups(Score score, RollModel model, IReadOnlyList<RollNote> notes) =>
+        CopyNotes(score, model, [.. notes.Select(note => note.Item)], keepsTupletGroups: true);
+
+    private static List<RollClipboardNote> CopyNotes(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, bool keepsTupletGroups)
     {
         var notes = RollOperationSupport.SelectedNotes(score, model, selection);
         if (notes.Count == 0)
@@ -42,10 +52,18 @@ public static partial class RollOperations
                 continue;
             }
 
-            copied.Add(CopyOf(first, note, note.Start - earliest));
+            var cell = keepsTupletGroups && note.InTuplet ? TupletGroupOf(first.Beat, model.Time.BarStart(note.Position.Bar)) : null;
+            copied.Add(CopyOf(first, note, note.Start - earliest) with { Cell = cell });
         }
 
         return copied;
+    }
+
+    /// <summary>The tuplet group of the beat, at its place in the song; null when the beat is in no whole group.</summary>
+    private static TupletCell? TupletGroupOf(Beat beat, long barStart)
+    {
+        var cells = TupletCells.Read(beat.Voice.Beats.Select(other => (other, (long)other.DisplayStart)), out _);
+        return cells.TryGetValue(beat, out var cell) ? cell with { Start = barStart + cell.Start } : null;
     }
 
     /// <summary>The copy of one note: the tied pieces come without their tuplet group, which belongs to the place they were read at.</summary>
@@ -183,5 +201,6 @@ public static partial class RollOperations
             Pieces = note.Pieces,
             BeatEffects = note.BeatEffects,
             CopiedFrom = note.CopiedFrom,
+            Cell = note.Cell,
         };
 }

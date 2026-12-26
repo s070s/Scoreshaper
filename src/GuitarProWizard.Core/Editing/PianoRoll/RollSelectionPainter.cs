@@ -35,7 +35,11 @@ internal static class RollSelectionPainter
             PaintHandles(canvas, area, input, paint);
         }
 
-        PaintRepeatButton(canvas, RollSelectionExtras.RepeatButtonArea(area), input, paint);
+        var selected = RollSelectionExtras.NotesOf(input.Model, input.Selected);
+        if (RollSelectionExtras.RepeatButtonFor(input.Model, input.View, selected, input.Tool) is { } button)
+        {
+            PaintRepeatButton(canvas, button, input, paint);
+        }
     }
 
     /// <summary>The amber line above each selected note that a drag pulls up to add vibrato (FR-G01); none on a drum staff.</summary>

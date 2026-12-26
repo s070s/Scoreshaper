@@ -813,4 +813,71 @@ public sealed class PianoRollCurveCommandTests : IDisposable
 
         Assert.Equal(1920, RollCurves.Of(Notes(screen)[0])!.Points[^1].Tick);
     }
+
+    // ----- A vibrato on a bend keeps the bend, also at the bend limit and as a square wave -----
+
+    private static double AverageAfter(BendShape shape, VibratoFade fade, int bend, params int[] depths)
+    {
+        var screen = OpenSelected(OneNote, 0);
+        if (bend != 0)
+        {
+            SetWheel(Notes(screen)[0], (0, bend), (Quarter, bend));
+        }
+
+        foreach (int depth in depths)
+        {
+            var settings = new RollVibratoSettings(shape, depth, 4, fade);
+            new RollVibratoCommand(ItemsOf(screen, 0), settings, RollCurveLimit.Guitar).Apply(screen.Score);
+        }
+
+        var wheel = NotePerformances.Get(Notes(screen)[0])!.Wheel!;
+        return Enumerable.Range(0, Quarter).Average(tick => RollCurves.ValueAt(wheel, tick));
+    }
+
+    public static TheoryData<BendShape, VibratoFade, int> SwungBends()
+    {
+        var cases = new TheoryData<BendShape, VibratoFade, int>();
+        foreach (var shape in new[] { BendShape.Sine, BendShape.Triangle, BendShape.Square, BendShape.Saw })
+        {
+            foreach (var fade in Enum.GetValues<VibratoFade>())
+            {
+                foreach (int bend in new[] { 0, 2 * Semitone / 2, 7 * Semitone / 4, 2 * Semitone })
+                {
+                    cases.Add(shape, fade, bend);
+                }
+            }
+        }
+
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(SwungBends))]
+    public void Vibrato_PressedAgain_KeepsTheHeightOfTheBend(BendShape shape, VibratoFade fade, int bend)
+    {
+        double once = AverageAfter(shape, fade, bend, 50);
+        double afterAWholeTone = AverageAfter(shape, fade, bend, 200, 50);
+        double threeTimes = AverageAfter(shape, fade, bend, 50, 50, 50);
+
+        double tenCents = Semitone / 10.0;
+        double allowed = shape == BendShape.Sine && fade != VibratoFade.None ? 2.5 * tenCents : tenCents;
+        Assert.InRange(afterAWholeTone, once - allowed, once + allowed);
+        Assert.InRange(threeTimes, once - allowed, once + allowed);
+    }
+
+    [Fact]
+    public void Vibrato_PressedTwiceOnARisingBend_KeepsItsRise()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (Quarter, Semitone));
+        for (int press = 0; press < 2; press++)
+        {
+            new RollVibratoCommand(ItemsOf(screen, 0), RollVibratoSettings.Default, RollCurveLimit.Guitar).Apply(screen.Score);
+        }
+
+        var wheel = NotePerformances.Get(Notes(screen)[0])!.Wheel!;
+        double start = Enumerable.Range(0, Quarter / 4).Average(tick => RollCurves.ValueAt(wheel, tick));
+        double end = Enumerable.Range(3 * Quarter / 4, Quarter / 4).Average(tick => RollCurves.ValueAt(wheel, tick));
+        Assert.True(end - start > Semitone / 2, $"{start} to {end}");
+    }
 }

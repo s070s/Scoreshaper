@@ -28,6 +28,9 @@ public sealed class RollModel
 
     public RollTimeMap Time { get; private set; }
 
+    /// <summary>The highest fret of the staff (the capo takes frets away).</summary>
+    internal int HighestFret { get; private set; }
+
     public int TrackIndex => trackIndex;
 
     public int StaffIndex => staffIndex;
@@ -147,6 +150,7 @@ public sealed class RollModel
         reachByBar = new long[Time.BarCount];
         var staff = StaffOf(score);
         Writing = StaffPitch.WritingOf(staff);
+        HighestFret = BarRules.HighestFret(staff);
         for (int bar = 0; bar < Time.BarCount; bar++)
         {
             ReadBar(staff, bar);

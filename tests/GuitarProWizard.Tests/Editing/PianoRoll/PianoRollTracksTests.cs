@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Loading;
 using SkiaSharp;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
@@ -524,6 +525,25 @@ public class PianoRollTracksTests
     }
 
     // ----- Sustain pedal (FR-S01, FR-S02) -----
+
+    [Fact]
+    public void SustainPedal_SetBeforeAnEarlierStretch_KeepsAllMarksInTimeOrder_AlsoAfterSaveAndOpen()
+    {
+        var screen = Open(Keys);
+        screen.RollView = new FakeRoll(new RollTimeRange(3 * Quarter, 5 * Quarter));
+        Assert.True(Run(screen, "set-sustain-pedal").Success);
+        var before = Content(screen);
+        screen.RollView = new FakeRoll(new RollTimeRange(0, Quarter));
+
+        Assert.True(Run(screen, "set-sustain-pedal").Success);
+
+        Assert.Equal([0.0, 0.25, 0.75], Pedals(screen).Select(mark => mark.RatioPosition));
+        var reopened = ScoreCopier.LoadBytes(ScoreCopier.SnapshotBytes(screen.Score));
+        Assert.Equal(3, reopened.Tracks[0].Staves[0].Bars[0].SustainPedals.Count);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
 
     private static List<SustainPedalMarker> Pedals(EditorScreen screen, int bar = 0) => screen.Score.Tracks[0].Staves[0].Bars[bar].SustainPedals.ToList();
 

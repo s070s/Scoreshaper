@@ -47,7 +47,7 @@ public sealed partial class PianoRollViewModel
 
         var area = RollSelectionExtras.AreaOf(View, chrome.Box);
         var handle = chrome.HasHandles ? RollSelectionExtras.HandleAt(area, x, y) : null;
-        if (handle is null && !RollSelectionExtras.IsOnRepeatButton(area, x, y))
+        if (handle is null && !RollSelectionExtras.TakesPress(RepeatButton(selected), x, y, lastModifiers))
         {
             return false;
         }
@@ -230,8 +230,11 @@ public sealed partial class PianoRollViewModel
             return CursorOfHandle(handle);
         }
 
-        return RollSelectionExtras.IsOnRepeatButton(area, x, y) ? Cursors.Hand : null;
+        return RollSelectionExtras.TakesPress(RepeatButton(SelectedNotes()), x, y, lastModifiers) ? Cursors.Hand : null;
     }
+
+    private RollScreenRect? RepeatButton(IEnumerable<SelectedItem> selected) =>
+        RollSelectionExtras.RepeatButtonFor(Model!, View, RollSelectionExtras.NotesOf(Model!, selected), Tool);
 
     private static Cursor CursorOfHandle(RollBoxHandle handle) => handle switch
     {

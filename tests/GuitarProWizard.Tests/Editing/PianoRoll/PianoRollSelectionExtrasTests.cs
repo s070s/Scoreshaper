@@ -10,6 +10,7 @@ public class PianoRollSelectionExtrasTests
 {
     private const int Quarter = 960;
     private const int BarTicks = 3840;
+    private const int Eighth = 480;
     private const double Close = 8;
     private const double RulerRowMiddle = RollViewport.SectionRowHeight + 6;
 
@@ -495,5 +496,48 @@ public class PianoRollSelectionExtrasTests
 
         var clear = RollSelectionExtras.TimeHandleArea(view, selection, RollTimeHandle.Clear);
         Assert.True(HasColourNear(marked, clear.Left, clear.MiddleY, colours.Selected), "No outline of the x.");
+    }
+
+    // ----- The repeat button never takes a click meant for a note -----
+
+    [Fact]
+    public void RepeatButton_ForOneNoteWhileDrawing_IsNotThere_AndWithTheSelectToolStandsRightOfTheBox()
+    {
+        var screen = Open(":8 0.6 r r r r r r r |");
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var note = Sorted(model);
+
+        Assert.Null(RollSelectionExtras.RepeatButtonFor(model, view, note, RollTool.Pencil));
+        var button = RollSelectionExtras.RepeatButtonFor(model, view, note, RollTool.Select);
+        Assert.Equal(RollSelectionExtras.RepeatButtonArea(RollSelectionExtras.AreaOf(view, RollNoteBox.Of(note)!)), button);
+    }
+
+    [Fact]
+    public void RepeatButton_WithANoteRightOfTheBox_MovesAboveOrBelow_SoThatNoteCanBeClicked()
+    {
+        var screen = Open(":8 0.6 0.6 r r r r r r |");
+        var model = ModelOf(screen.Score);
+        var view = ViewOf(model);
+        var notes = Sorted(model);
+        double middleOfSecond = view.XOf(Eighth + (Eighth / 2));
+        double rowMiddle = view.YOf(notes[1].Pitch) + (view.RowHeight / 2);
+
+        var button = RollSelectionExtras.RepeatButtonFor(model, view, [notes[0]], RollTool.Select);
+
+        Assert.NotNull(button);
+        Assert.False(button.Contains(middleOfSecond, rowMiddle));
+        Assert.True(button.Bottom <= view.YOf(notes[0].Pitch) || button.Top >= view.YOf(notes[0].Pitch) + view.RowHeight);
+    }
+
+    [Theory]
+    [InlineData(RollModifiers.None, true)]
+    [InlineData(RollModifiers.Ctrl, false)]
+    [InlineData(RollModifiers.Shift, false)]
+    public void RepeatButton_NeverTakesAPressWithCtrlOrShift(RollModifiers modifiers, bool isTaken)
+    {
+        var button = new RollScreenRect(10, 10, 28, 28);
+
+        Assert.Equal(isTaken, RollSelectionExtras.TakesPress(button, 15, 15, modifiers));
     }
 }
