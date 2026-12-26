@@ -439,6 +439,7 @@ Files
 - Selecting several parts no longer leaves joined MIDI files behind; the file is written when you drag or copy, and sets from different songs get different names.
 - The quick start says to extract the whole folder, so that the sounds are found.
 - A value still being typed when you close the window or open another song is no longer lost.
+- Export as audio says that the added audio file is not in the sound file.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -515,6 +516,9 @@ Sound
 - A knock or a pulled plug no longer melts softly repeated notes into long ones.
 - Each press of an arrow key on a volume or pan slider changes the level.
 - Recording a part again replaces its sustain pedal too.
+- When the PC goes to sleep while a song plays or records, it stops at the place reached; a recording no longer removes the notes after it.
+- Switching the metronome while a song plays no longer drops a note or leaves one sounding.
+- A long added audio file takes less memory while it is read, and one too large for the PC is refused.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
