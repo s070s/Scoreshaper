@@ -4,6 +4,14 @@ using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Tests.Loading;
 
+/// <summary>The quiet region belongs to the whole program, so these tests run alone: a big song opened beside them would start or end one.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public class QuietRegionCollection
+{
+    public const string Name = "Quiet region";
+}
+
+[Collection(QuietRegionCollection.Name)]
 public class BigLoadMemoryTests
 {
     private const int BigXmlBytes = 5 * 1024 * 1024;
@@ -83,7 +91,7 @@ public class BigLoadMemoryTests
     [Fact]
     public void TrySet_WhileARegionIsActive_ReturnsFalseAndDoesNotThrow()
     {
-        // The tests running beside this one can use the region up at any moment, which ends it: such a try says nothing and is made again.
+        // A thread of the test program can use the region up at any moment, which ends it: such a try says nothing and is made again.
         const int mostTries = 50;
         for (int attempt = 0; attempt < mostTries; attempt++)
         {

@@ -632,7 +632,7 @@ public static class EditorKeys
     /// The A-G row: a letter writes that note, but only on a track that cannot have tab (<see cref="EditorScreen.LettersWriteNotes"/>, a piano). It is not in <see cref="All"/>, so the person
     /// cannot rebind it and it never clashes with a plain letter key (B is Guitar bend on a guitar); <see cref="FindInScore"/> and the shortcuts window add it.
     /// </summary>
-    public static readonly EditorKey NoteLetterRow = new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff, on a track without strings such as piano");
+    public static readonly EditorKey NoteLetterRow = new("A-G", false, false, EditorAction.Letter, NotesGroup, "Note on the staff, as the staff shows it, on a track without strings such as piano");
 
     /// <summary>
     /// <see cref="Find"/> for a key pressed in the score. On a track where letters write notes (<paramref name="lettersWriteNotes"/>) A to G with no Ctrl and no Alt (Shift is free) give
