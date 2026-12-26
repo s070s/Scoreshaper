@@ -188,6 +188,9 @@ Editing
 - Low and high tunings and low-voiced instruments are no longer flagged or refused as out of range.
 - Undo of Delete track keeps the changes you made to parts since.
 - Far jumps and scrolling up in long songs no longer freeze the page view.
+- Your own keys for Open song, Save, Select all, Copy, Cut, Paste and Zoom now work.
+- Repeat last tool works on the cursor's bar and ignores tools that changed nothing.
+- Deleting bars or making parts keeps the sustain pedal right in the bars that stay.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -266,6 +269,7 @@ Piano roll
 - Bars with triplets of mixed lengths can be edited.
 - Every piece of a cut note keeps its part of the bend.
 - Move to track says when a harmonic became a plain note.
+- Tap tempo goes to the bar where you began to tap, and one tap counts as that bar's beat.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -377,6 +381,8 @@ Files
 - A wrong number in a greyed box or in an Editor setting no longer stops a run.
 - "Practice parts between repeat signs" gives every repeated block its own part.
 - Notes that need no action no longer mark a song "Done, check".
+- New part no longer carries over marks or slides from notes you left out.
+- A second sustain pedal in the same bar is no longer lost on saving.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -437,6 +443,7 @@ Sound
 - Song from a recording: choosing another time signature keeps the length of the bars.
 - The line about uneven bars no longer calls 4/4 the most common when it is not, and goes away once you choose.
 - Delete note removes an unsure note together with everything held from it.
+- The speed trainer repeats the loop or the selection, not the rest of the song.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
