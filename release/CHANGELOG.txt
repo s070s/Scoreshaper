@@ -557,6 +557,13 @@ Sound
 - ScoreShaper says when it is not sure of a tempo, also when only one way of finding it worked.
 - The result page's numbers follow Half and Double, and with nothing to check it offers Open in the Editor.
 - A sound chosen while the sounds are loading is no longer overruled by that load.
+- Export as audio: separate track files keep the mix's balance, a sound file ends with a short fade, and tracks without notes get no file that holds only the metronome.
+- Export as audio: a failed export no longer locks its window, a half-made one says how many files were made, and a song that is too long says so.
+- An unplugged microphone or lost speakers are said, and a silent microphone only shows a hint while the Tuner keeps listening.
+- Mute and volume of an added audio file end with the song, and a moved file keeps its start when it is picked again.
+- The page with the found notes says which start to use when the recording is added to the song.
+- The metronome sound "Wood block" is now called "Claves", which is what it plays.
+- An unexpected failure of the Audio Add-on writes a problem log, and too little memory at its start is said.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
