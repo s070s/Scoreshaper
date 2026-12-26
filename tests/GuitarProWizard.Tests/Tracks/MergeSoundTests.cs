@@ -108,7 +108,7 @@ public sealed class MergeSoundTests
     [Fact]
     public void Merge_FourPlayingVoices_StillMerge_AndTheWarningNamesTheBarWhoseTextWasLeftOut()
     {
-        string[] parts = [.. Enumerable.Range(1, 4).Select(number => $"\\track \"G{number}\" :1 0.6 |"), "\\track \"G5\" :1 r |"];
+        string[] parts = [.. Enumerable.Range(1, 4).Select(number => $"\\track \"G{number}\" :1 {number}.6 |"), "\\track \"G5\" :1 r |"];
         var score = TrackSongs.Build(parts);
         FirstBeat(score, 4, 0).Text = "Solo";
 

@@ -21,7 +21,8 @@ public static class LooseJoins
 
     /// <summary>
     /// <paramref name="joins"/> are the notes with a mark and the note each has to lead to now (the written copy of the old one). A note that leads
-    /// elsewhere loses mark and link; when the first note was taken out, the note that stays forgets it. Gives back how many marks were taken off.
+    /// elsewhere, or to a note that was taken out, loses mark and link; when the first note was taken out, the note that stays forgets it. Gives back
+    /// how many marks were taken off.
     /// </summary>
     public static int TakeOff(IEnumerable<(Note From, Note To)> joins)
     {
@@ -34,7 +35,8 @@ public static class LooseJoins
                 continue;
             }
 
-            if (from.IsHammerPullOrigin && from.HammerPullDestination != to)
+            bool isGone = !to.Beat.Notes.Contains(to);
+            if (from.IsHammerPullOrigin && (isGone || from.HammerPullDestination != to))
             {
                 Forget(from, from.HammerPullDestination);
                 from.IsHammerPullOrigin = false;
@@ -42,7 +44,7 @@ public static class LooseJoins
                 count++;
             }
 
-            if (IsSlide(from) && from.SlideTarget != to)
+            if (IsSlide(from) && (isGone || from.SlideTarget != to))
             {
                 Forget(from, from.SlideTarget);
                 from.SlideOutType = SlideOutType.None;

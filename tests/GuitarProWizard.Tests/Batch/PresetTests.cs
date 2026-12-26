@@ -277,6 +277,7 @@ public sealed class PresetTests : IDisposable
     [Theory]
     [InlineData("Songs retuned to standard tuning", LowNoteSentence)]
     [InlineData("Songs retuned to Drop D", LowNoteSentence)]
+    [InlineData("Guitar tracks merged into one track", "A song whose guitars need more than four voices in a bar, or do not fit on the first guitar's strings, fails.")]
     [InlineData("Songs moved to C Major", "A song with a guitar or bass note that cannot be played after the move fails.")]
     [InlineData("Practice parts of 1 beat", BeatHeldSentence)]
     [InlineData("Practice parts of 1 beat", BeatLeftOverSentence)]

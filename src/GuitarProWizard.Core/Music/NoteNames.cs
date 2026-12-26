@@ -11,11 +11,17 @@ public static class NoteNames
 
     private static readonly Dictionary<char, int> LetterSemitones = new()
     {
-        ['C'] = 0, ['D'] = 2, ['E'] = 4, ['F'] = 5, ['G'] = 7, ['A'] = 9, ['B'] = 11,
+        ['C'] = 0,
+        ['D'] = 2,
+        ['E'] = 4,
+        ['F'] = 5,
+        ['G'] = 7,
+        ['A'] = 9,
+        ['B'] = 11,
     };
 
     // Letter, optional sharp/flat, octave (may be negative: C-1 = 0).
-    private static readonly Regex NotePattern = new(@"^([A-Ga-g])([#b]?)(-?\d{1,2})$", RegexOptions.CultureInvariant);
+    private static readonly Regex NotePattern = new(@"^([A-Ga-g])([#b]?)(-?[0-9]{1,2})$", RegexOptions.CultureInvariant);
 
     public static bool TryParse(string? text, out int midiPitch)
     {

@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -11,6 +12,7 @@ namespace GuitarProWizard.Core.Tracks;
 /// Merge: matching tracks become one track at the first track's place. Every voice with notes (from every staff
 /// of every matching track) becomes its own voice in the first track's first staff, at most 4 per bar.
 /// A source voice keeps its voice slot from bar to bar, because alphaTab finds a tie's start in the same slot.
+/// A voice that plays what an earlier one plays is left out (see <see cref="EqualVoices"/>).
 /// Notes from a different tuning or instrument type are re-fretted for the first track. The merged track plays the first
 /// track's sound, volume and pan. A voice without notes stays when it has a text, a chord name or lyrics and the bar has room.
 /// </summary>
@@ -41,6 +43,8 @@ internal sealed class MergeOperation : ITrackOperation
         var sourceTracks = selectedInOrder.Select(index => copiedScore.Tracks[index]).ToList();
         var sourceStaves = sourceTracks.SelectMany(track => track.Staves).ToList();
         SimileWriter.WriteOutForMerge(sourceStaves);
+        // Before the refretter reads the notes: a voice that is left out needs no string.
+        var equalVoiceSentences = EqualVoices.LeaveOut(sourceStaves, score.MasterBars.Count);
         var refretter = new NoteRefretter(sourceStaves, sourceTracks[0].Staves[0]);
         var barsWithoutRoom = new List<int>();
         var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, refretter, barsWithoutRoom);
@@ -50,7 +54,7 @@ internal sealed class MergeOperation : ITrackOperation
             warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: a text, chord name or lyrics on a rest found no free voice and was left out in {BarRanges.Describe(barsWithoutRoom)}.");
         }
 
-        warnings.AddRange(refretter.Sentences().Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
+        warnings.AddRange(equalVoiceSentences.Concat(refretter.Sentences()).Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
             KeptTracks.MarkTrack(mergedTrack);
@@ -58,7 +62,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         if (!string.IsNullOrWhiteSpace(settings.NewName))
         {
-            mergedTrack.Name = settings.NewName.Trim();
+            TrackLayout.SetName(mergedTrack, settings.NewName.Trim());
         }
 
         var tracks = new List<Track>();

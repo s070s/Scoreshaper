@@ -228,6 +228,50 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal("Lead, Lead (copy)", part.Tracks);
     }
 
+    [Theory]
+    [InlineData("\"Drums\", \"Electric Bass (finger)\"", "Guitar,Bass,Drums",
+        "Keep tracks: no track here is called \"Electric Bass (finger)\". Saved: Drums. Left out: Guitar, Bass.")]
+    [InlineData("\"Drums\", \"Flute\", \"Oboe\"", "Bass,Drums", "Keep tracks: no track here is called \"Flute\" or \"Oboe\". Saved: Drums. Left out: Bass.")]
+    [InlineData("\"Drums\", \"Bass\", \"Flute\"", "Bass,Drums", "")]
+    [InlineData("\"Drums\", \"Bass\"", "Guitar,Bass,Drums", "")]
+    [InlineData("Guitars, Bass", "Guitar,Drums", "")]
+    public async Task KeepTracks_ANameThatFindsNoTrack_GetsANoteWhenTracksAreLeftOut(string rule, string trackNames, string note)
+    {
+        var report = await RunKeepTracks(rule, trackNames);
+
+        Assert.Equal(FileStatus.Success, report.Parts.Single().Status);
+        Assert.Equal(note, string.Join(" ", report.Warnings.Where(warning => warning.StartsWith("Keep tracks:", StringComparison.Ordinal))));
+    }
+
+    [Fact]
+    public async Task KeepTracks_NoNameFindsATrack_SkipsTheSongWithTheReason()
+    {
+        var report = await RunKeepTracks("\"Flute\"", "Bass,Drums");
+
+        Assert.Equal(FileStatus.Skipped, report.Status);
+        Assert.Equal("No track matches the \"Keep tracks\" rule, so there is nothing to save.", report.Reason);
+        Assert.DoesNotContain(report.Warnings, warning => warning.StartsWith("Keep tracks:", StringComparison.Ordinal));
+    }
+
+    /// <summary>Runs one song with these tracks (names with commas between them) under the Keep tracks rule.</summary>
+    private async Task<FileReport> RunKeepTracks(string rule, string trackNames)
+    {
+        string songFolder = Path.Combine(root, "kept");
+        Directory.CreateDirectory(songFolder);
+        var parts = trackNames.Split(',').Select(name => name == "Drums"
+            ? $"\\track \"{name}\" \\instrument percussion :1 36 |"
+            : $"\\track \"{name}\" \\instrument {(name == "Bass" ? 33 : 25)} :1 0.4 |");
+        var song = Tracks.TrackSongs.Build([.. parts]);
+        File.WriteAllBytes(Path.Combine(songFolder, "song.gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songFolder;
+        settings.Tracks.KeepTracks = rule;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        return result.Files.Single();
+    }
+
     [Fact]
     public async Task AfterSplitOperationThatLeavesNoTracks_SkipsLikeBeforeSplit()
     {

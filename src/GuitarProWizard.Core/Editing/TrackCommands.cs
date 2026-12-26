@@ -137,6 +137,46 @@ internal static class TrackLayout
     private const int MostShortNameLetters = 10;
     private const string Ellipsis = "...";
 
+    /// <summary>A track is renamed with both names: the short one is what stands in front of the staves.</summary>
+    public static void SetName(Track track, string name)
+    {
+        track.Name = name;
+        track.ShortName = ShortNameOf(name);
+    }
+
+    /// <summary>
+    /// Gives the tracks that one change made short names that differ: where two would look the same, or one like that of another
+    /// track, they become the start of the name and a number ("Electric 1", "Electric 2"), counted in track order.
+    /// </summary>
+    public static void TellShortNamesApart(IReadOnlyList<Track> made, IEnumerable<Track> allTracks)
+    {
+        var otherNames = allTracks.Except(made).Select(track => track.ShortName).ToHashSet();
+        var alike = made.GroupBy(track => track.ShortName)
+            .Where(group => group.Count() > 1 || otherNames.Contains(group.Key))
+            .SelectMany(group => group)
+            .ToHashSet();
+        var takenNames = made.Where(track => !alike.Contains(track)).Select(track => track.ShortName).Concat(otherNames).ToHashSet();
+        foreach (var track in made.Where(alike.Contains))
+        {
+            int number = 1;
+            while (!takenNames.Add(NumberedShortName(track.Name, number)))
+            {
+                number++;
+            }
+
+            track.ShortName = NumberedShortName(track.Name, number);
+        }
+    }
+
+    private static string NumberedShortName(string name, int number)
+    {
+        // What the change added in brackets and an old number at the end go: the new number takes their place.
+        string start = name.Split(" (")[0].TrimEnd("0123456789 ".ToCharArray());
+        string ending = $" {number}";
+        int room = MostShortNameLetters - ending.Length;
+        return (start.Length > room ? start[..room].TrimEnd() : start) + ending;
+    }
+
     /// <summary>An empty bar with the key of the same bar in the first track and one voice (rests are added by the caller), with these ids.</summary>
     internal static Bar NewBar(Score score, int barIndex, InstrumentFamily family, double barId, double voiceId)
     {
@@ -310,8 +350,12 @@ public sealed class SetTrackNameCommand(int trackIndex, string name, string shor
 
         var track = score.Tracks[trackIndex];
         (oldName, oldShortName) = (track.Name, track.ShortName);
-        track.Name = name.Trim();
-        track.ShortName = string.IsNullOrWhiteSpace(shortName) ? TrackLayout.ShortNameOf(track.Name) : shortName.Trim();
+        TrackLayout.SetName(track, name.Trim());
+        if (!string.IsNullOrWhiteSpace(shortName))
+        {
+            track.ShortName = shortName.Trim();
+        }
+
         return EditResult.Done([]);
     }
 

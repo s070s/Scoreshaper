@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
@@ -19,11 +20,22 @@ internal sealed class RenameOperation : ITrackOperation
     public void Apply(Score score, TrackOperationSettings settings, List<string> warnings)
     {
         var selected = TrackListEditor.SelectTracks(score, settings, warnings);
-        foreach (int index in selected)
+        var renamed = new List<Track>();
+        foreach (int index in selected.Order())
         {
             var track = score.Tracks[index];
             string name = track.Name ?? "";
-            track.Name = name.Replace(settings.ReplaceText, settings.WithText ?? "", StringComparison.OrdinalIgnoreCase);
+            string newName = name.Replace(settings.ReplaceText, settings.WithText ?? "", StringComparison.OrdinalIgnoreCase);
+            // A track the text is not in keeps its own short name.
+            if (newName == name)
+            {
+                continue;
+            }
+
+            TrackLayout.SetName(track, newName);
+            renamed.Add(track);
         }
+
+        TrackLayout.TellShortNamesApart(renamed, score.Tracks);
     }
 }

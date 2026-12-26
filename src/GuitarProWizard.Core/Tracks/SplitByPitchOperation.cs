@@ -1,4 +1,6 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -37,6 +39,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
         // One full-score copy per range gives each range its own independent track copies.
         var copiedScores = ranges.Select(_ => ScoreCopier.DeepCopy(score)).ToList();
         var tracks = new List<Track>();
+        var made = new List<Track>();
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             if (!selected.Contains(trackIndex))
@@ -54,9 +57,11 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             }
 
             var rangeTracks = new List<Track>();
+            int droppedJoins = 0;
             for (int rangeIndex = 0; rangeIndex < ranges.Count; rangeIndex++)
             {
-                var rangeTrack = BuildRangeTrack(copiedScores[rangeIndex].Tracks[trackIndex], ranges, rangeIndex, baseNames[trackIndex]);
+                var rangeTrack = copiedScores[rangeIndex].Tracks[trackIndex];
+                droppedJoins += BuildRangeTrack(rangeTrack, ranges, rangeIndex, baseNames[trackIndex]);
                 if (HasNotes(rangeTrack))
                 {
                     rangeTracks.Add(rangeTrack);
@@ -67,8 +72,14 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             }
 
             tracks.AddRange(rangeTracks);
+            made.AddRange(rangeTracks);
+            if (droppedJoins > 0)
+            {
+                warnings.Add($"{TrackOperationNames.Of(settings.Kind)}: \"{baseNames[trackIndex]}\": {LooseJoins.Sentence(droppedJoins)}");
+            }
         }
 
+        TrackLayout.TellShortNamesApart(made, tracks);
         TrackListEditor.SetTracks(score, tracks, settings.Kind);
     }
 
@@ -94,16 +105,25 @@ internal sealed class SplitByPitchOperation : ITrackOperation
 
     private static bool HasNotes(Track track) => Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Count > 0);
 
-    private static Track BuildRangeTrack(Track track, List<PitchRange> ranges, int rangeIndex, string baseName)
+    /// <summary>Leaves the notes of one range on the track and gives back how many hammer-ons and slides lost their next note.</summary>
+    private static int BuildRangeTrack(Track track, List<PitchRange> ranges, int rangeIndex, string baseName)
     {
         string name = track.Name ?? "";
+        // Read before any note goes: a hammer-on or slide may lead to a note of another range.
+        var joins = Building.ScoreFacts.AllBeats(track)
+            .SelectMany(beat => beat.Notes)
+            .Where(note => LooseJoins.TargetOf(note) is not null)
+            .Select(note => (From: note, To: LooseJoins.TargetOf(note)!))
+            .ToList();
         foreach (var beat in Building.ScoreFacts.AllBeats(track))
         {
             KeepNotesInRange(beat, ranges, rangeIndex, name);
         }
 
-        track.Name = $"{baseName} ({ranges[rangeIndex].Label})";
-        return track;
+        // Before the song is finished again: alphaTab would join a mark without its link to the next note on the string.
+        int droppedJoins = LooseJoins.TakeOff(joins);
+        TrackLayout.SetName(track, $"{baseName} ({ranges[rangeIndex].Label})");
+        return droppedJoins;
     }
 
     private static void KeepNotesInRange(Beat beat, List<PitchRange> ranges, int rangeIndex, string trackName)

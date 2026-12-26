@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -40,16 +41,28 @@ internal sealed class DuplicateOperation : ITrackOperation
 
         var baseNames = TrackListEditor.BaseNames(score, selected, settings.Kind, warnings);
         var tracks = new List<Track>();
+        var copies = new List<Track>();
         for (int index = 0; index < score.Tracks.Count; index++)
         {
-            tracks.Add(score.Tracks[index]);
-            if (selected.Contains(index))
+            var track = score.Tracks[index];
+            tracks.Add(track);
+            if (!selected.Contains(index))
             {
-                score.Tracks[index].Name = baseNames[index];
-                tracks.AddRange(CopiesOf(copiedScores, index, baseNames[index]));
+                continue;
             }
+
+            // The original is renamed only when it had to be numbered; else it keeps its own short name.
+            if (track.Name != baseNames[index])
+            {
+                TrackLayout.SetName(track, baseNames[index]);
+            }
+
+            var copiesOfTrack = CopiesOf(copiedScores, index, baseNames[index]).ToList();
+            tracks.AddRange(copiesOfTrack);
+            copies.AddRange(copiesOfTrack);
         }
 
+        TrackLayout.TellShortNamesApart(copies, tracks);
         TrackListEditor.SetTracks(score, tracks, settings.Kind);
     }
 
@@ -58,7 +71,7 @@ internal sealed class DuplicateOperation : ITrackOperation
         for (int copyIndex = 0; copyIndex < copiedScores.Count; copyIndex++)
         {
             var copy = copiedScores[copyIndex].Tracks[trackIndex];
-            copy.Name = copiedScores.Count > 1 ? $"{baseName} (copy {copyIndex + 1})" : $"{baseName} (copy)";
+            TrackLayout.SetName(copy, copiedScores.Count > 1 ? $"{baseName} (copy {copyIndex + 1})" : $"{baseName} (copy)");
             yield return copy;
         }
     }

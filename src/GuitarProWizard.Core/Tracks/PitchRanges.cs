@@ -13,7 +13,7 @@ public static class PitchRanges
 
     // "low-high" or open-ended "low-"; note names may hold a minus octave (C-1), so the regex finds the dash.
     private static readonly Regex RangePattern = new(
-        @"^([A-Ga-g][#b]?-?\d{1,2})\s*-\s*([A-Ga-g][#b]?-?\d{1,2})?$", RegexOptions.CultureInvariant);
+        @"^([A-Ga-g][#b]?-?[0-9]{1,2})\s*-\s*([A-Ga-g][#b]?-?[0-9]{1,2})?$", RegexOptions.CultureInvariant);
 
     public static bool TryParse(string text, out List<PitchRange> ranges, out string error)
     {

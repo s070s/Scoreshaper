@@ -1,5 +1,7 @@
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Tests.Tracks;
@@ -35,6 +37,24 @@ public class MusicNamingTests
     public void InvalidNoteNamesFail(string? text)
     {
         Assert.False(NoteNames.TryParse(text, out _));
+    }
+
+    // A Persian, an Arabic, a Thai and a full-width 2.
+    [Theory]
+    [InlineData("\u06F2")]
+    [InlineData("\u0662")]
+    [InlineData("\u0E52")]
+    [InlineData("\uFF12")]
+    public void DigitsOfOtherScripts_AreNotNotes(string digit)
+    {
+        var settings = new WizardSettings();
+        settings.Pitch.Retune = RetuneTarget.Custom;
+        settings.Pitch.CustomTuning = $"D{digit} A2 D3 G3 B3 E4";
+
+        Assert.False(NoteNames.TryParse($"D{digit}", out _));
+        Assert.False(Tunings.TryParseCustom(settings.Pitch.CustomTuning, out _, out _));
+        Assert.False(PitchRanges.TryParse($"C{digit}-B4, C5-", out _, out _));
+        Assert.Contains(SettingsValidator.Validate(settings), problem => problem.Field == "Pitch.CustomTuning");
     }
 
     [Theory]

@@ -59,7 +59,7 @@ public static class TextTabReader
     private static readonly (int Eighths, int Duration, bool Dotted)[] Lengths = [(8, 1, false), (6, 2, true), (4, 2, false), (3, 4, true), (2, 4, false), (1, 8, false)];
 
     private static readonly Regex TabLine = new(@"^\s*(?<label>[A-Ha-h][#b]?)?\s*(?<body>\|[-0-9xhpbr/\\~()| ]*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex NumberLine = new(@"^\s*\d+(\s+\d+)*\s*$", RegexOptions.CultureInvariant);
+    private static readonly Regex NumberLine = new(@"^\s*[0-9]+(\s+[0-9]+)*\s*$", RegexOptions.CultureInvariant);
     // "x4" says to play something four times; a dead note has no digit behind it.
     private static readonly Regex RepeatSign = new(@"x\d+", RegexOptions.CultureInvariant);
 

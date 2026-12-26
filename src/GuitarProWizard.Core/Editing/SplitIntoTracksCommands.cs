@@ -19,8 +19,7 @@ internal static class TrackSplitting
         }
 
         var copy = score.Tracks[trackIndex + 1];
-        copy.Name = $"{score.Tracks[trackIndex].Name} {suffix}";
-        copy.ShortName = TrackLayout.ShortNameOf(copy.Name);
+        TrackLayout.SetName(copy, $"{score.Tracks[trackIndex].Name} {suffix}");
         return duplicate;
     }
 

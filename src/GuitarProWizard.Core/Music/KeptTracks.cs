@@ -40,6 +40,25 @@ public static class KeptTracks
         Mark(copy, kept);
     }
 
+    /// <summary>
+    /// The note for a song in which a quoted name of the rule found no track while tracks are left out; nothing when every
+    /// track is saved or none is (the song is skipped then, with its own reason).
+    /// </summary>
+    public static IEnumerable<string> NotFoundNotes(Score score, TrackRule rule)
+    {
+        var missing = rule.NamesWithoutTrack(score);
+        var kept = rule.Select(score).ToHashSet();
+        if (missing.Count == 0 || kept.Count == 0 || kept.Count == score.Tracks.Count)
+        {
+            yield break;
+        }
+
+        string names = string.Join(" or ", missing.Select(name => $"\"{name}\""));
+        var saved = score.Tracks.Where((_, index) => kept.Contains(index)).Select(track => track.Name);
+        var leftOut = score.Tracks.Where((_, index) => !kept.Contains(index)).Select(track => track.Name);
+        yield return $"Keep tracks: no track here is called {names}. Saved: {string.Join(", ", saved)}. Left out: {string.Join(", ", leftOut)}.";
+    }
+
     /// <summary>0-based indexes of the kept tracks in score order: the marked ones when the score was marked, otherwise the ones the rule matches.</summary>
     public static IReadOnlyList<int> Select(Score score, TrackRule rule)
     {

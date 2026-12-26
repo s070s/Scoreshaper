@@ -474,7 +474,7 @@
                   <TextBlock Margin="0,6,0,0">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
-                        <Setter Property="Text" Value="Ticking writes the rule below with the track names, so it applies by name to every song (by track numbers when names cannot say it)." />
+                        <Setter Property="Text" Value="Ticking writes the rule below with the track names, so it applies by name to every song (by track numbers when names cannot say it). A name in quotes takes every track whose name contains it: &quot;Guitar&quot; also takes Rhythm Guitar. When your songs name their tracks differently, type the families instead, for example Bass, Drums." />
                         <Style.Triggers>
                           <DataTrigger Binding="{Binding Settings.Songs.HasSongTracks}" Value="False">
                             <Setter Property="Text" Value="The rule below then applies by track name or number to every song." />

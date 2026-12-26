@@ -2,6 +2,8 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Tracks;
+using Melanchall.DryWetMidi.Core;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
 namespace GuitarProWizard.Tests.Tracks;
 
@@ -263,7 +265,8 @@ public class TrackOperationTests
     [Fact]
     public void MergeMoreThanFourVoicesFails()
     {
-        var score = TrackSongs.ManyGuitars(5);
+        // Five different voices: equal ones would be written once.
+        var score = TrackSongs.Build([.. Enumerable.Range(1, 5).Select(number => $"\\track \"G{number}\" :4 {number}.6 r r r |")]);
         var operation = new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" };
 
         var error = Assert.Throws<TrackOperationException>(() => Run(score, operation));
@@ -460,6 +463,168 @@ public class TrackOperationTests
     public void ValidateAcceptsDefaults(TrackOperationKind kind)
     {
         Assert.Equal("", TrackOperationRunner.Validate(new TrackOperationSettings { Kind = kind }));
+    }
+
+    private static string Guitar(string name, string bars) => $"\\track \"{name}\" :4 {bars} |";
+
+    private static IReadOnlyList<string> Merge(Score score) => Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All" });
+
+    private static int VoicesWithNotes(Bar bar) => bar.Voices.Count(voice => voice.Beats.Any(beat => beat.Notes.Count > 0));
+
+    [Fact]
+    public void Merge_TwoEqualGuitars_WritesTheVoiceOnce_AndSaysSo()
+    {
+        const string Bars = "0.6 2.6 3.6 3.6 | -.6 r r r";
+        var score = TrackSongs.Build(Guitar("Guitar 1", Bars), Guitar("Guitar 2", Bars));
+
+        var warnings = Merge(score);
+
+        Assert.Equal(["Merge: Guitar 2 plays the same as Guitar 1 in 2 bars, which are written once."], warnings);
+        Assert.All(score.Tracks[0].Staves[0].Bars, bar => Assert.Equal(1, VoicesWithNotes(bar)));
+        Assert.Equal(5, TrackSongs.NoteCount(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void Merge_FiveGuitarsOfWhichThreeAreEqual_Fits()
+    {
+        var score = TrackSongs.Build(
+            Guitar("G1", "0.6 r r r"), Guitar("G2", "0.6 r r r"), Guitar("G3", "0.6 r r r"), Guitar("G4", "2.6 r r r"), Guitar("G5", "3.6 r r r"));
+
+        var warnings = Merge(score);
+
+        Assert.Equal(3, VoicesWithNotes(Assert.Single(score.Tracks).Staves[0].Bars[0]));
+        Assert.Equal(
+            ["Merge: G2 plays the same as G1 in 1 bar, which is written once.", "Merge: G3 plays the same as G1 in 1 bar, which is written once."],
+            warnings);
+    }
+
+    [Fact]
+    public void Merge_TheSameNotesWithABendInOne_StayTwoVoices()
+    {
+        var score = TrackSongs.Build(Guitar("A", "5.3 r r r"), Guitar("B", "5.3{b (0 4)} r r r"));
+
+        var warnings = Merge(score);
+
+        Assert.Empty(warnings);
+        Assert.Equal(2, VoicesWithNotes(Assert.Single(score.Tracks).Staves[0].Bars[0]));
+    }
+
+    [Theory]
+    [InlineData("r r r 5.3", "-.3 r r r", "-.3 r 7.3 r")]
+    [InlineData("r r r 5.3{sl}", "7.3 r r r", "7.3 r 5.3 r")]
+    [InlineData("r r r 5.3{h}", "7.3 r r r", "7.3 r 5.3 r")]
+    public void Merge_ALinkOverTheBarLineIntoADifferentBar_KeepsBothEnds(string firstBar, string secondBar, string otherSecondBar)
+    {
+        var score = TrackSongs.Build(Guitar("A", $"{firstBar} | {secondBar}"), Guitar("B", $"{firstBar} | {otherSecondBar}"));
+        var expected = Links(score.Tracks[0]).Concat(Links(score.Tracks[1])).Order().ToList();
+
+        var warnings = Merge(score);
+
+        Assert.Empty(warnings);
+        Assert.Equal(expected, Links(Assert.Single(score.Tracks)).Order());
+        Assert.Equal(expected, Links(TrackSongs.RoundTrip(score).Tracks[0]).Order());
+    }
+
+    private static IReadOnlyList<string> Split(Score score, OperationTiming when) => TrackOperationRunner.Apply(
+        score, [new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "All", SplitNote = "C4", When = when }], when);
+
+    /// <summary>For each MIDI track with notes, in song order: its note numbers and whether the pitch wheel goes down on it.</summary>
+    private static List<(string Notes, bool GlidesDown)> MidiNotes(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks()
+            .Where(chunk => chunk.Events.OfType<NoteOnEvent>().Any())
+            .Select(chunk => (
+                string.Join(" ", chunk.Events.OfType<NoteOnEvent>().Where(on => on.Velocity > 0).Select(on => (int)on.NoteNumber)),
+                chunk.Events.OfType<PitchBendEvent>().Any(bend => bend.PitchValue < MiddleOfTheWheel)))];
+
+    private const int MiddleOfTheWheel = 8192;
+
+    [Theory]
+    [InlineData(OperationTiming.BeforeSplit)]
+    [InlineData(OperationTiming.AfterSplit)]
+    public void Split_ALegatoSlideOverTheSplit_StrikesTheLowNotes_AndGlidesBetweenThem(OperationTiming when)
+    {
+        // C4 slides to B3, which slides on to A3.
+        var score = TrackSongs.Build(Guitar("Guitar", "5.3{sl} 4.3{sl} 2.3 r"));
+
+        var warnings = Split(score, when);
+
+        // A3 is not struck again: B3 glides into it.
+        Assert.Equal([("59", true), ("60", false)], MidiNotes(score));
+        Assert.Equal(["Split by pitch: \"Guitar\": Dropped 1 slide or hammer-on that lost its next note."], warnings);
+    }
+
+    [Theory]
+    [InlineData(OperationTiming.BeforeSplit)]
+    [InlineData(OperationTiming.AfterSplit)]
+    public void Split_AHammerOnOverTheSplit_LeavesNoMarkInTheSavedFile(OperationTiming when)
+    {
+        // C4 hammers to B3; D4 is the next high note on the string.
+        var score = TrackSongs.Build(Guitar("Guitar", "5.3{h} 4.3 7.3 r"));
+
+        var warnings = Split(score, when);
+
+        var notes = TrackSongs.RoundTrip(score).Tracks.SelectMany(TrackSongs.Notes).ToList();
+        Assert.Equal(3, notes.Count);
+        Assert.All(notes, note => Assert.False(note.IsHammerPullOrigin || note.HammerPullOrigin is not null));
+        Assert.Single(warnings);
+    }
+
+    [Fact]
+    public void Split_ASlideInsideOneRange_IsUnchanged()
+    {
+        var score = TrackSongs.Build(Guitar("Guitar", "5.3{sl} 7.3 0.6 r"));
+
+        var warnings = Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Empty(warnings);
+        var high = TrackSongs.Notes(TrackSongs.RoundTrip(score).Tracks[1]).ToList();
+        Assert.Equal(SlideOutType.Legato, high[0].SlideOutType);
+        Assert.Same(high[0], high[1].SlideOrigin);
+    }
+
+    private static string[] ShortNames(Score score) => [.. score.Tracks.Select(track => track.ShortName)];
+
+    [Fact]
+    public void Rename_TheShortNameFollows_AndATrackThatIsNotHitKeepsItsOwn()
+    {
+        var score = TrackSongs.TwoGuitars();
+        score.Tracks[0].ShortName = "Own";
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Rename, Rule = "All", ReplaceText = "Rhythm Guitar", WithText = "Lead" });
+
+        Assert.Equal(["Own", "Lead"], ShortNames(score));
+    }
+
+    [Fact]
+    public void MergeWithANewName_TheShortNameFollows()
+    {
+        var score = TrackSongs.TwoGuitars();
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "All", NewName = "Lead" });
+
+        Assert.Equal(["Lead"], ShortNames(score));
+    }
+
+    [Fact]
+    public void Copy_GivesShortNamesThatDiffer_AndTheOriginalKeepsItsOwn()
+    {
+        var score = TrackSongs.Build(Guitar("Guitar", "0.6 r r r"), Guitar("Electric Guitar", "2.6 r r r"));
+        string original = score.Tracks[1].ShortName;
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "All", Copies = 2 });
+
+        Assert.Equal(["Guitar", "Guitar 1", "Guitar 2", original, "Electric 1", "Electric 2"], ShortNames(score));
+    }
+
+    [Fact]
+    public void SplitByPitch_GivesShortNamesThatDiffer()
+    {
+        var score = TrackSongs.Build(Guitar("Bass", "0.6 5.3 r r"), Guitar("Electric Guitar", "0.6 5.3 r r"));
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "All", SplitNote = "C4" });
+
+        // "Bass (Low)" fits in 10 letters; the longer names are cut and numbered where two would look the same.
+        Assert.Equal(["Bass (Low)", "Bass (H...", "Electric 1", "Electric 2"], ShortNames(score));
     }
 
     private const string EmptyGuitar = "\\track \"A\" :1 r | r | r | r |";

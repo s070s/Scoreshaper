@@ -100,6 +100,36 @@ public class TrackRuleBuilderTests
         }
     }
 
+    /// <summary>Guitar 1 to Guitar 14, then "Guitar 1 (left)".</summary>
+    private static Score ManyNumberedGuitars() => TrackSongs.Build(
+        [.. Enumerable.Range(1, 14).Select(number => $"Guitar {number}").Append("Guitar 1 (left)").Select(name => $"\\track \"{name}\" :4 0.6 r r r |")]);
+
+    [Fact]
+    public void RuleFromTickingGuitar1_TakesNoGuitar10To14InAnotherSong()
+    {
+        string rule = TrackRuleBuilder.FromTicked([true, false, false], ["Guitar 1", "Guitar 2", "Bass"])!;
+
+        Assert.Equal("\"Guitar 1\"", rule);
+        Assert.Equal([0, 14], TrackRule.Parse(rule).Select(ManyNumberedGuitars()));
+    }
+
+    [Fact]
+    public void FromTicked_Guitar1BesideGuitar10_IsWrittenAsItsName() =>
+        Assert.Equal("\"Guitar 1\"", TrackRuleBuilder.FromTicked([true, false], ["Guitar 1", "Guitar 10"]));
+
+    [Theory]
+    [InlineData("\"2 String\"", "12 String", false)]
+    [InlineData("\"2 String\"", "Bass 2 String", true)]
+    [InlineData("\"Guitar 1\"", "Guitar 12 and Guitar 1", true)]
+    [InlineData("\"Lead\"", "Lead Guitar", true)]
+    [InlineData("\"Bass\"", "Bass Guitar", true)]
+    public void QuotedName_NeverCutsANumberInTwo(string rule, string trackName, bool isTaken)
+    {
+        var score = TrackSongs.Build($"\\track \"{trackName}\" :4 0.6 r r r |");
+
+        Assert.Equal(isTaken, TrackRule.Parse(rule).Matches(score.Tracks[0]));
+    }
+
     [Fact]
     public void TypedRuleThatIsNotValid_LeavesTheBoxesAlone() =>
         Assert.Null(TrackRuleBuilder.TickedBy("Guitars,", TrackSongs.GuitarBassDrums()));

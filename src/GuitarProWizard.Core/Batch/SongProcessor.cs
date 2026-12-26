@@ -416,6 +416,8 @@ public sealed partial class SongProcessor
             song = new LoadedSong(written.Source, written.Score, written.OriginalBars);
         }
 
+        // Here the tracks still have the names they were loaded with, which the Keep tracks rule names.
+        report.Warnings.AddRange(KeptTracks.NotFoundNotes(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks)));
         return ApplyBeforeSplitOperations(report, song);
     }
 

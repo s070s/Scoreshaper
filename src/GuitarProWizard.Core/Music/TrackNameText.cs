@@ -13,9 +13,27 @@ public static class TrackNameText
     private const char QuestionMark = '?';
     private const int LastPlainLetter = 127;
 
-    /// <summary>True when the quoted text is in the track name (any case).</summary>
-    public static bool IsIn(string quotedText, string trackName) =>
-        Fits(quotedText, trackName, (name, text) => name.Contains(text, StringComparison.OrdinalIgnoreCase));
+    /// <summary>True when the quoted text is in the track name (any case) without cutting a number in two: "Guitar 1" is not in "Guitar 10".</summary>
+    public static bool IsIn(string quotedText, string trackName) => Fits(quotedText, trackName, HoldsWholeNumbers);
+
+    private static bool HoldsWholeNumbers(string name, string text)
+    {
+        int start = name.IndexOf(text, StringComparison.OrdinalIgnoreCase);
+        while (start >= 0)
+        {
+            int end = start + text.Length;
+            bool cutsAtStart = start > 0 && char.IsDigit(text[0]) && char.IsDigit(name[start - 1]);
+            bool cutsAtEnd = end < name.Length && char.IsDigit(text[^1]) && char.IsDigit(name[end]);
+            if (!cutsAtStart && !cutsAtEnd)
+            {
+                return true;
+            }
+
+            start = name.IndexOf(text, start + 1, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
+    }
 
     /// <summary>True when the written name is the track name (any case).</summary>
     public static bool IsSame(string writtenName, string trackName) =>

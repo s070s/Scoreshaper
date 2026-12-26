@@ -86,6 +86,10 @@ public sealed class TrackRule
         return families.Count > 0 && families.Contains(InstrumentFamilies.Of(track));
     }
 
+    /// <summary>The quoted names that are in no track name of the score.</summary>
+    public IReadOnlyList<string> NamesWithoutTrack(Score score) =>
+        nameTexts.Where(nameText => !score.Tracks.Any(track => TrackNameText.IsIn(nameText, track.Name ?? ""))).ToList();
+
     /// <summary>0-based indexes of matching tracks, in score order.</summary>
     public IReadOnlyList<int> Select(Score score)
     {
