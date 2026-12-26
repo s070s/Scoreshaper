@@ -525,6 +525,12 @@ Files
 - In deep folders the long names (song, artist and so on) are shortened first, so every file keeps its track and part number.
 - Watching a folder no longer takes over the files of another song when their report is gone.
 - The Demo Preview shows how many parts the songs past the limit would have, and counts only the files the Demo would make.
+- Music that repeats is left out also when only a piece of an earlier passage comes back; practice parts of such songs get fewer or other numbers.
+- With Every N beats, the notes count left-out pieces and name their bars and beats, and Look for repeats in compares the tracks you chose.
+- Below 100% alike, every bar of a repeat has to match by itself.
+- By repeats keeps the music before and after a left-out repeat in separate parts.
+- Section B is the same music on every instrument's sheet, and the presets with one set of files per family leave out parts without a note.
+- The catalogue page sorts from the keyboard and says how many songs a search leaves.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
