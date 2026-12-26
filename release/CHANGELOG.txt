@@ -538,6 +538,11 @@ Files
 - By repeats keeps the music before and after a left-out repeat in separate parts.
 - Section B is the same music on every instrument's sheet, and the presets with one set of files per family leave out parts without a note.
 - The catalogue page sorts from the keyboard and says how many songs a search leaves.
+- A tiny made-up or broken file is called damaged at once instead of stopping ScoreShaper or filling the memory.
+- Names and titles of MusicXML songs have normal spaces, so track rules and file names match.
+- MusicXML songs with hidden notes convert and save, and the hidden notes are shown.
+- MIDI files with switch keys below C0 open, with a warning naming the notes left out.
+- MIDI tracks named drums, bass or guitar open as such, even when the file sets no instrument.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -638,6 +643,8 @@ Sound
 - Whammy bar dives of Guitar Pro 3 songs are shown, played and saved, and their finger vibrato is no longer played as a much wider whammy bar vibrato.
 - A tempo change on the very first beat of an old Guitar Pro song is played and saved.
 - The ride bell of Guitar Pro 6 songs is no longer played as the second ride cymbal.
+- Arpeggios of Guitar Pro songs play string by string, and very short strummed notes no longer keep sounding.
+- Trills of Guitar Pro songs play at their own speed and keep it when saved.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
