@@ -1830,6 +1830,7 @@ the other way round. Nothing changes in a song file until you save.
 - **Ctrl** and the mouse wheel zoom in time, **Alt** and the mouse wheel zoom the rows, the mouse wheel scrolls up and down,
   **Shift** and the mouse wheel scrolls sideways, and **Z** zooms so that the selected notes, else all the notes of the track, fit. Drag with the
   middle mouse button to move the view. On a touchpad, swipe with two fingers to move the view and pinch to zoom.
+  **Taller rows** and **Lower rows** (**Tools**, **Piano roll view**) zoom the rows without the wheel.
 - The roll scrolls a little past the last bar, so there is room to draw after the end of the song (see **Draw, move, resize and erase notes**).
 
 ![The piano roll in the split view: the score on top and the roll under it](images/guide-2.10.0-roll-split.png)
@@ -1939,7 +1940,7 @@ With the roll in front, these keys work on the selected notes (the full list is 
 
 **Velocity lane** (in the tool bar and in the **View** menu) shows a bar under each note: the higher the bar, the louder the
 note. Drag a bar to change it, draw a line across several bars to give them a ramp, or drag across bars to give them all
-one value. The height of the lane is kept. A new note takes the loudness of the last note you touched.
+one value. Drag the upper edge of the lane to change its height, or use **Taller velocity lane** and **Lower velocity lane** (**Tools**, **Piano roll view**). The height of the lane is kept. A new note takes the loudness of the last note you touched.
 
 - **Lane shows** (**Tools**, **Piano roll view**, or the roll's menu, **Lane shows**) switches the lane between the velocities and
   the **Dynamics** the score writes (ppp to fff): a bar for every beat at the height of its dynamics, with the letters where the dynamics change.
@@ -1989,6 +1990,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
 - Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
   The selection has an arrow at each end: drag an arrow to change the stretch, and click the **x** after it to clear it.
+  Without dragging, **Time selection starts here** and **Time selection ends here** (**Tools**, **Piano roll view**) set it from the beat of the cursor; with only one of them, the stretch is that beat.
 - A change or Undo while a stretch or selected notes play starts that stretch again, from the play line when it is inside it and else from its start.
 - **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F9** loops the selection or the whole
   song, as in the score.
@@ -2260,8 +2262,8 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   a beat that is not a quarter; when you stop for a moment the tempo of the bar where you began to tap is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
 - **Piano roll view**: **Piano roll help**, **Open in piano roll**, **Hide empty rows**, **Likeliest keys**, **Fold to scale**, **Curve points**,
-  **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**
-  and **Side buttons**. The **Piano roll view** and **Piano roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
+  **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**,
+  **Side buttons**, **Time selection starts here**, **Time selection ends here**, **Taller rows**, **Lower rows**, **Taller velocity lane** and **Lower velocity lane**. The **Piano roll view** and **Piano roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
   sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
   and **Loop** (**F9**) on a song without notes loops its first 4 bars.
   While the score shows, these tools say **Show the piano roll first (F3).**; only **Colour notes by**, **Lane shows**, **Written pitch rows** and **Side buttons** are kept and apply when the roll is shown.

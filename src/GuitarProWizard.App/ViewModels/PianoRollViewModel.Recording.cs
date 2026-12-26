@@ -128,7 +128,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var step = GridStep;
-        return new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, SnapsToGrid ? step.Tuplet : default, screen.Score.Tracks[ModelTrack]);
+        return new RollRecordingTarget(ModelTrack, StaffIndex, EditedVoice, step.Ticks, step.Tuplet, screen.Score.Tracks[ModelTrack]);
     }
 
     /// <summary>The person pressed Record again: the song stops, which ends the take (FR-N27); a take that is still open when nothing played is ended here.</summary>

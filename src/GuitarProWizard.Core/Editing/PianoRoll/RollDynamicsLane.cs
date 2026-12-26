@@ -44,7 +44,7 @@ public static class RollDynamicsLane
 
     /// <summary>
     /// The written dynamics of every beat that has a note, in the edited voice of the model's staff, in time order. The song starts at f (alphaTab's
-    /// default), so the first beat is a change only when it differs from that, as in <see cref="RollDynamicsMark.From"/>.
+    /// default), so the first beat is a change only when it differs from that. <see cref="RollDynamicsMark.From"/> is made of the changes.
     /// </summary>
     public static IReadOnlyList<RollDynamicsBeat> Beats(Score score, RollModel model)
     {

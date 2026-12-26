@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// the one existing warning. The written notes, the tied chains over bar lines, the empty bars added at the end of a take that runs past the song and the
 /// strings of a guitar or bass (the fret choice, FR-N19, BR-GH19) all come from <see cref="RollChangeCommand"/>; a note that no string can play refuses the
 /// whole take, as it does for any note of the roll. On a drum track a key is the General MIDI drum sound of a row of the roll (BR-GH20); keys without a row
-/// are left out and <see cref="Notice"/> says so. On a keyboard track the sustain pedal of the take is written as the roll's own pedal marks; the other
+/// are left out and <see cref="Notice"/> says so. A note the bar's triplet-feel sign moves gets that much less timing of its own, so it sounds as played. On a keyboard track the sustain pedal of the take is written as the roll's own pedal marks; the other
 /// tracks keep no pedal. The take replaces the old pedal of the recorded time too, unless it has no press and another voice
 /// of the staff has notes there. A take without notes is refused, so it leaves no undo step.
 /// </summary>
@@ -27,6 +27,7 @@ public sealed class RollRecordTakeCommand(
 
     private RollChangeCommand? notes;
     private readonly List<SustainPedalCommand> pedals = [];
+    private readonly PerformanceChanges swung = new();
 
     public string Description => "Record a take";
 
@@ -50,6 +51,7 @@ public sealed class RollRecordTakeCommand(
     {
         notes = null;
         pedals.Clear();
+        swung.Clear();
         Notice = "";
         var staff = score.Tracks.ElementAtOrDefault(trackIndex)?.Staves.ElementAtOrDefault(staffIndex);
         if (staff is null)
@@ -78,6 +80,7 @@ public sealed class RollRecordTakeCommand(
         }
 
         notes = command;
+        TakeOffSignDelays(score, playable);
         var changedBars = result.ChangedBars.ToHashSet();
         string pedalNotice = WritePedals(score, staff, changedBars);
         Notice = string.Join(" ", new[] { command.Notice, DrumNotice(leftOut), pedalNotice }.Where(text => text.Length > 0));
@@ -93,6 +96,8 @@ public sealed class RollRecordTakeCommand(
         }
 
         pedals.Clear();
+        swung.Undo();
+        swung.Clear();
         notes?.Undo(score);
         notes = null;
     }
@@ -131,6 +136,48 @@ public sealed class RollRecordTakeCommand(
         {
             PlayedEndTick = note.ExactStartTick + note.TidiedTicks + note.ExactLengthTicks,
         };
+    }
+
+    /// <summary>
+    /// A triplet-feel sign plays the second note of a pair later (or earlier) than it is written. The take was played along with that, so the delay comes off
+    /// the note's own timing; only the written bar shows which beats make a pair. Light tidying snaps to the swung place, where such a note is heard.
+    /// </summary>
+    private void TakeOffSignDelays(Score score, List<RecordedNote> played)
+    {
+        if (score.MasterBars.All(bar => bar.TripletFeel == TripletFeel.NoTripletFeel))
+        {
+            return;
+        }
+
+        var written = RollKeyEdits.EditedNotes(RollModel.Build(score, trackIndex, staffIndex, voiceIndex)).ToLookup(note => (note.WrittenStart, note.Pitch), note => note.Item);
+        foreach (var taken in played)
+        {
+            var items = written[(taken.WrittenStartTick, taken.Pitch)].ToList();
+            if (VelocityNotes.Collect(score, items, out var found).Length == 0)
+            {
+                found.ForEach(note => TakeOffSignDelay(note, taken));
+            }
+        }
+    }
+
+    private void TakeOffSignDelay(Note note, RecordedNote taken)
+    {
+        var sign = note.Beat.Voice.Bar.MasterBar.TripletFeel;
+        if (sign == TripletFeel.NoTripletFeel)
+        {
+            return;
+        }
+
+        var (unitTicks, delay) = SwingCommand.PlayOf(sign);
+        if (!SwingCommand.MovedBySign(note.Beat.Voice, unitTicks).Contains(note.Beat))
+        {
+            return;
+        }
+
+        long playedStart = taken.ExactStartTick + taken.TidiedTicks;
+        int fromSwungPlace = (int)(playedStart - (taken.WrittenStartTick + delay));
+        int offset = Math.Abs(fromSwungPlace) <= take.TidyReachTicks ? 0 : fromSwungPlace;
+        swung.Write(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { OffsetTicks = offset });
     }
 
     /// <summary>

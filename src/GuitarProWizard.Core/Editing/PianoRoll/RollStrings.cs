@@ -170,16 +170,23 @@ public static class RollStrings
             targets[note] = targetOf(note)!.Value;
         }
 
-        string clash = FindClash(model, notes, targets, strings);
+        // A note that is on its string already stays as it is; it still takes its string in the clash check.
+        var moved = notes.Where(note => note.StringNumber != targets[note]).ToList();
+        if (moved.Count == 0)
+        {
+            return RollKeyEdit.Refused($"The selected notes are on string {strings.DisplayNumber(targets[notes[0]])} already.");
+        }
+
+        string clash = FindClash(model, moved, targets, strings);
         if (clash.Length > 0)
         {
             return RollKeyEdit.Refused(clash);
         }
 
-        var additions = notes.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, targets[note], WrittenStart: note.WrittenStart)).ToList();
-        var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, description);
-        var area = new RollArea(notes.Min(note => note.Start), notes.Max(note => note.Start + note.SoundTicks), notes.Min(note => note.Pitch), notes.Max(note => note.Pitch));
-        return new RollKeyEdit(command, "", area, notes[0].Pitch);
+        var additions = moved.Select(note => new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, targets[note], WrittenStart: note.WrittenStart)).ToList();
+        var command = NewCommand(context, moved.Select(note => note.Item).ToList(), additions, description);
+        var area = new RollArea(moved.Min(note => note.Start), moved.Max(note => note.Start + note.SoundTicks), moved.Min(note => note.Pitch), moved.Max(note => note.Pitch));
+        return new RollKeyEdit(command, "", area, moved[0].Pitch);
     }
 
     private static string WhyNotMovable(RollNote note, RollStringView strings, int? target)

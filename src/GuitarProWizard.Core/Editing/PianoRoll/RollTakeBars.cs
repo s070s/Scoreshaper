@@ -30,7 +30,7 @@ public sealed class RollTakeBars
             .Select(pedal => pedal with { StartTick = Moved(pedal.StartTick, score)!.Value }).ToList();
         var spans = take.PlayedSpans?.Select(span => new RollTickSpan(Start(span.FromTick, score), End(span.UntilTick, score)))
             .Where(span => span.UntilTick > span.FromTick).ToList();
-        return new RollTake(Start(take.StartTick, score), End(take.EndTick, score), notes, pedals, spans);
+        return new RollTake(Start(take.StartTick, score), End(take.EndTick, score), notes, pedals, spans) { TidyReachTicks = take.TidyReachTicks };
     }
 
     private RecordedNote? MovedNote(RecordedNote note, Score score)

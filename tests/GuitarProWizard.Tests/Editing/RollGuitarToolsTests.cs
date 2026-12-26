@@ -462,4 +462,92 @@ public sealed class RollGuitarToolsTests
         Assert.Contains("Skipped", result.Message);
         Assert.Equal([false, false], HammerMarks(screen));
     }
+
+    [Fact]
+    public void MoveToString_ToTheStringTheNoteIsOn_SaysSoAndAddsNoUndoStep()
+    {
+        var screen = Open(NoteOnAString);
+        SelectFirstNote(screen);
+        var fields = EditorTools.Registry.ForId("move-to-string")!.Fields;
+        Assert.True(Run(screen, "move-to-string", ToolValues.Defaults(fields).With("string", "4")).Success);
+        SelectFirstNote(screen);
+
+        var again = Run(screen, "move-to-string", ToolValues.Defaults(fields).With("string", "4"));
+
+        Assert.False(again.Success);
+        Assert.Equal("The selected notes are on string 4 already.", again.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void MoveToString_OfTwoNotesWithOneThereAlready_MovesOnlyTheOther()
+    {
+        // The A on string 3 (fret 2) stays; the same A on string 4 (fret 7) a beat later moves to string 3.
+        var screen = Open(":4 2.3 7.4 r r |");
+        var voice = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0];
+        var stays = voice.Beats[0].Notes[0];
+        screen.Selection.SelectNotes([stays, voice.Beats[1].Notes[0]]);
+        var fields = EditorTools.Registry.ForId("move-to-string")!.Fields;
+
+        var result = Run(screen, "move-to-string", ToolValues.Defaults(fields).With("string", "3"));
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Same(stays, beats[0].Notes[0]);
+        Assert.Equal(2, beats[1].Notes[0].Fret);
+    }
+
+    // ----- Time selection and heights without the mouse (R5-U09-004) -----
+
+    [Theory]
+    [InlineData("time-selection-starts-here", "time start")]
+    [InlineData("time-selection-ends-here", "time end")]
+    [InlineData("taller-rows", "rows taller")]
+    [InlineData("lower-rows", "rows lower")]
+    [InlineData("taller-velocity-lane", "lane taller")]
+    [InlineData("lower-velocity-lane", "lane lower")]
+    public void ATimeOrHeightTool_AsksTheRoll_AndChangesNoMusic(string toolId, string expectedCall)
+    {
+        var screen = Open(NoteOnAString);
+        var roll = new HeightRoll();
+        screen.RollView = roll;
+
+        var result = Run(screen, toolId);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expectedCall, roll.Call);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    /// <summary>A roll that says what it was asked for.</summary>
+    private sealed class HeightRoll : IRollViewHost
+    {
+        public string Call { get; private set; } = "";
+
+        public EditResult SetTimeSelectionEnd(bool isStart) => Asked(isStart ? "time start" : "time end");
+
+        public EditResult ChangeRowHeight(bool isTaller) => Asked(isTaller ? "rows taller" : "rows lower");
+
+        public EditResult ChangeLaneHeight(bool isTaller) => Asked(isTaller ? "lane taller" : "lane lower");
+
+        public EditResult LoopTimeSelection() => EditResult.Done([]);
+
+        public EditResult ClearLoop() => EditResult.Done([]);
+
+        public EditResult StopAllSound() => EditResult.Done([]);
+
+        public EditResult ToggleHideEmptyDrumRows() => EditResult.Done([]);
+
+        public EditResult ShowKeyGuesses() => EditResult.Done([]);
+
+        public EditResult ShowOutOfScaleList() => EditResult.Done([]);
+
+        public EditResult ToggleFoldToScale() => EditResult.Done([]);
+
+        private EditResult Asked(string call)
+        {
+            Call = call;
+            return EditResult.Done([]);
+        }
+    }
 }

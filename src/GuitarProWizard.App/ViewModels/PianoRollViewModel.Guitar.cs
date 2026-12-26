@@ -12,6 +12,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class PianoRollViewModel : IRollViewHost
 {
     private const string NoTimeSelection = RollOperations.NoTimeSelection;
+    private const double LaneHeightStep = 24;
     private const string NoLoop = "There is no loop to clear.";
     private const string NotADrumTrack = "The track in the roll is not a drum track.";
     private const string NoRollShown = RollViewTools.ShowRollFirst;
@@ -105,6 +106,61 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         }
 
         ClearLoop();
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.SetTimeSelectionEnd(bool isStart)
+    {
+        if (Model is null || !isShown)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        long from = CursorTick();
+        long beatTicks = (long)Math.Round(screen!.Cursor.CurrentBeat?.DisplayDuration ?? 0);
+        if (beatTicks <= 0)
+        {
+            return EditResult.Refused("Put the cursor on a beat first.");
+        }
+
+        var range = RollLoopRules.WithEnd(TimeSelection, new RollTimeRange(from, from + beatTicks), isStart);
+        // No notes stay selected, so the arrow keys go on moving the cursor to the other end.
+        host.ClearSelectionFromRoll();
+        SetTimeSelection(range);
+        host.ShowNotice($"Time selection: {Model.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}");
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.ChangeRowHeight(bool isTaller)
+    {
+        if (Model is null || !isShown)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        double middle = (RollViewport.RulerHeight + View.LaneTop) / 2;
+        View.ZoomPitchAt(middle, isTaller ? MiddleZoomFactor : 1 / MiddleZoomFactor);
+        ScrolledByHand();
+        RememberZoom();
+        Repaint();
+        return EditResult.Done([]);
+    }
+
+    EditResult IRollViewHost.ChangeLaneHeight(bool isTaller)
+    {
+        if (Model is null || !isShown)
+        {
+            return EditResult.Refused(NoRollShown);
+        }
+
+        double height = editorSettings().RollLaneHeight;
+        if (height <= 0)
+        {
+            return EditResult.Refused("Show the velocity lane first.");
+        }
+
+        ResizeLane(height + (isTaller ? LaneHeightStep : -LaneHeightStep));
+        saveSettings();
         return EditResult.Done([]);
     }
 

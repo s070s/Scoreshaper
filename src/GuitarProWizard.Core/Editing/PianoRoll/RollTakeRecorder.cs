@@ -42,7 +42,11 @@ public readonly record struct RollLiveNote(int Pitch, int Velocity, long StartTi
 /// take played, without overlaps, when the song plays its bars in another order than written (repeats); null means the one stretch from the start to the end tick.
 /// </summary>
 public sealed record RollTake(
-    long StartTick, long EndTick, IReadOnlyList<RecordedNote> Notes, IReadOnlyList<RecordedPedal> Pedals, IReadOnlyList<RollTickSpan>? PlayedSpans = null);
+    long StartTick, long EndTick, IReadOnlyList<RecordedNote> Notes, IReadOnlyList<RecordedPedal> Pedals, IReadOnlyList<RollTickSpan>? PlayedSpans = null)
+{
+    /// <summary>How close to its place a start must be for light tidying to move it there; 0 when tidying is off.</summary>
+    internal int TidyReachTicks { get; init; }
+}
 
 /// <summary>
 /// Records a take from MIDI input events (FR-N06, N08, N09, N25, N26, N27, N32; BR-GH12, 15, 16, 17). It has no device and no song: the caller gives the
@@ -168,10 +172,12 @@ public sealed class RollTakeRecorder
         var playedBars = taken.SelectMany(BarsPlayedBy).ToHashSet();
         var kept = taken.Where(entry => !IsPlayedAgain(entry.Note.WrittenStartTick, entry.Round, runs, playedBars)).Select(entry => entry.Note);
         var notes = SeparateSharedPlaces([.. kept]).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
-        var pedals = finishedPedals.Where(pedal => !IsPlayedAgain(ExactTick(pedal.Down), PassOf(pedal.Down, runs), runs, playedBars))
-            .Select(ToRecordedPedal).OfType<RecordedPedal>().ToList();
+        var pedals = finishedPedals.SelectMany(pedal => PressesPerRun(pedal, runs))
+            .Where(press => !IsPlayedAgain(press.Pedal.StartTick, press.Round, runs, playedBars))
+            .Select(press => press.Pedal).ToList();
         var spans = playOrder is null ? null : RollPlayOrder.SpansOf(runs);
-        return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals, spans);
+        int tidyReach = tidying == RollTidying.Light ? (int)(stepTicks / CloseFraction) : 0;
+        return new RollTake(startTick, ExactTick(clockMilliseconds), notes, pedals, spans) { TidyReachTicks = tidyReach };
     }
 
     /// <summary>The unbroken stretches of written ticks the take played, in play order; empty when the song is taken in its written order.</summary>
@@ -190,7 +196,7 @@ public sealed class RollTakeRecorder
             return NoteOfTheNextRun(finished, round, runs) is { } moved ? new TakenNote(moved, round + 1) : null;
         }
 
-        return ToRecordedNote(finished) is { } note ? new TakenNote(note, round) : null;
+        return ToRecordedNote(finished, round, runs) is { } note ? new TakenNote(note, round) : null;
     }
 
     private bool IsMeantForTheNextRun(long pressedTick, int round, IReadOnlyList<RollPlayedRun> runs) =>
@@ -211,7 +217,9 @@ public sealed class RollTakeRecorder
         return NoteOnStep(finished.Pitch, finished.Velocity, playedStart, playedLength, stepTicks, runStart);
     }
 
-    /// <summary>The time from the press to the release in ticks, counted along the runs the song played in between.</summary>
+    /// <summary>
+    /// The time from the press of a hit meant for the next run to its release, in ticks. A release after a further jump ends the note where that run ends.
+    /// </summary>
     private long LengthAlongRuns(long pressedTick, double offClock, int round, IReadOnlyList<RollPlayedRun> runs)
     {
         long releasedTick = ExactTick(offClock);
@@ -221,8 +229,9 @@ public sealed class RollTakeRecorder
             return releasedTick - pressedTick;
         }
 
-        long between = runs.Skip(round + 1).Take(lastRound - round - 1).Sum(run => run.UntilTick - run.FromTick);
-        return runs[round].UntilTick - pressedTick + between + (releasedTick - runs[lastRound].FromTick);
+        var next = runs[round + 1];
+        long inNextRun = lastRound == round + 1 ? releasedTick - next.FromTick : next.UntilTick - next.FromTick;
+        return runs[round].UntilTick - pressedTick + inNextRun;
     }
 
     /// <summary>The written bars a note was played in: the one it starts in, and each one it is held into by a grid step or more.</summary>
@@ -400,10 +409,11 @@ public sealed class RollTakeRecorder
         pedalDownAt = null;
     }
 
-    private RecordedNote? ToRecordedNote((double On, double Off, int Pitch, int Velocity) note)
+    /// <summary>A key still down when the song jumps ends where the run of its press ends: the bars between were not played.</summary>
+    private RecordedNote? ToRecordedNote((double On, double Off, int Pitch, int Velocity) note, int round, IReadOnlyList<RollPlayedRun> runs)
     {
         long exactStart = ExactTick(note.On);
-        long exactEnd = ExactTick(note.Off);
+        long exactEnd = PassOf(note.Off, runs) == round ? ExactTick(note.Off) : runs[round].UntilTick;
         int exactLength = HitLength((int)(exactEnd - exactStart));
         if (exactLength <= 0)
         {
@@ -449,11 +459,20 @@ public sealed class RollTakeRecorder
         return [.. notes.GroupBy(note => (note.Pitch, note.WrittenStartTick)).Select(place => place.MaxBy(note => note.Velocity))];
     }
 
-    private RecordedPedal? ToRecordedPedal((double Down, double Up) pedal)
+    /// <summary>The pedal as one press for each run it was down in, with that run: across a jump it does not cover the bars that were skipped.</summary>
+    private IEnumerable<(RecordedPedal Pedal, int Round)> PressesPerRun((double Down, double Up) pedal, IReadOnlyList<RollPlayedRun> runs)
     {
-        long start = ExactTick(pedal.Down);
-        int length = (int)(ExactTick(pedal.Up) - start);
-        return length > 0 ? new RecordedPedal(start, length) : null;
+        int first = PassOf(pedal.Down, runs);
+        int last = PassOf(pedal.Up, runs);
+        for (int round = first; round <= last; round++)
+        {
+            long start = round == first ? ExactTick(pedal.Down) : runs[round].FromTick;
+            long end = round == last ? ExactTick(pedal.Up) : runs[round].UntilTick;
+            if (end > start)
+            {
+                yield return (new RecordedPedal(start, (int)(end - start)), round);
+            }
+        }
     }
 
     /// <summary>The song tick of a device clock time: the time since the take began, moved by the offset, never before the take start.</summary>

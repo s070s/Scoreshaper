@@ -382,15 +382,15 @@ public class PianoRollScaleAndChordTests
     [Fact]
     public void ChordNames_TriadSeventhInversionAndFlatKey()
     {
-        Assert.Equal("C", RollChordNames.NameOf([60, 64, 67]));
-        Assert.Equal("Cm", RollChordNames.NameOf([60, 63, 67]));
-        Assert.Equal("C7", RollChordNames.NameOf([60, 64, 67, 70]));
-        Assert.Equal("Cmaj7", RollChordNames.NameOf([48, 64, 67, 71]));
-        Assert.Equal("C/E", RollChordNames.NameOf([64, 67, 72]));
+        Assert.Equal("C", RollChordNames.NameOf([60, 64, 67], 0));
+        Assert.Equal("Cm", RollChordNames.NameOf([60, 63, 67], 0));
+        Assert.Equal("C7", RollChordNames.NameOf([60, 64, 67, 70], 0));
+        Assert.Equal("Cmaj7", RollChordNames.NameOf([48, 64, 67, 71], 0));
+        Assert.Equal("C/E", RollChordNames.NameOf([64, 67, 72], 0));
         Assert.Equal("Bb", RollChordNames.NameOf([58, 62, 65], -2));
         Assert.Equal("A#", RollChordNames.NameOf([58, 62, 65], 0));
-        Assert.Equal("", RollChordNames.NameOf([60]));
-        Assert.Equal("", RollChordNames.NameOf([60, 61, 62, 63]));
+        Assert.Equal("", RollChordNames.NameOf([60], 0));
+        Assert.Equal("", RollChordNames.NameOf([60, 61, 62, 63], 0));
     }
 
     [Fact]
@@ -398,10 +398,10 @@ public class PianoRollScaleAndChordTests
     {
         var rig = new Rig(CMajorChord);
 
-        Assert.Equal("C", RollChordNames.NameAt(rig.Model, 100));
-        Assert.Equal("", RollChordNames.NameAt(rig.Model, 2 * Quarter));
-        Assert.Equal("C", RollChordNames.NameOfSelection(rig.Model, rig.AllNotes().Select(note => note.Item)));
-        Assert.Equal("", RollChordNames.NameOfSelection(rig.Model, rig.AllNotes().Take(1).Select(note => note.Item)));
+        Assert.Equal("C", RollChordNames.NameAt(rig.Model, 100, 0));
+        Assert.Equal("", RollChordNames.NameAt(rig.Model, 2 * Quarter, 0));
+        Assert.Equal("C", RollChordNames.NameOfSelection(rig.Model, rig.AllNotes().Select(note => note.Item), 0));
+        Assert.Equal("", RollChordNames.NameOfSelection(rig.Model, rig.AllNotes().Take(1).Select(note => note.Item), 0));
     }
 
     // ----- Scale lock and a move in time only -----

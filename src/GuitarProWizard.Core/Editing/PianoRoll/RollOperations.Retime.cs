@@ -252,7 +252,9 @@ public static partial class RollOperations
         long writtenStart = first + (long)Math.Round((note.WrittenStart - first) * factor);
         int writtenTicks = Math.Max(1, (int)Math.Round(note.WrittenTicks * factor));
         int soundTicks = Math.Max(1, (int)Math.Round(note.SoundTicks * factor));
-        return new RollNoteChange(writtenStart + (note.Start - note.WrittenStart), writtenTicks, soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
+        // The note's shift against its written place is a time too, so it stretches with the rest.
+        long shift = (long)Math.Round((note.Start - note.WrittenStart) * factor);
+        return new RollNoteChange(writtenStart + shift, writtenTicks, soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
     }
 
     /// <summary>Where the nudged notes are written, by their old written start.</summary>

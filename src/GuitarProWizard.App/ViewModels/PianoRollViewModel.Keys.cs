@@ -151,7 +151,7 @@ public sealed partial class PianoRollViewModel
     private RollKeyContext KeyContext()
     {
         var step = GridStep;
-        return new RollKeyContext(ModelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, SnapsToGrid ? step.Tuplet : default, View.DrumRows);
+        return new RollKeyContext(ModelTrack, StaffIndex, EditedVoice, IsDrumTrack, step.Ticks, step.Tuplet, View.DrumRows);
     }
 
     // ----- Tools -----

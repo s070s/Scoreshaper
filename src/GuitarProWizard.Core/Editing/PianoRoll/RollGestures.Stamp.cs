@@ -144,7 +144,15 @@ public sealed partial class RollGestures
         long start = SnapTick(hit.Tick, roundToNearest: false);
         int ticks = NewNoteTicks;
         var ghosts = notes.Select(note => new RollGhost(start, ticks, note.Pitch, false)).ToList();
-        string name = RollChordNames.NameOf(notes.Select(note => note.Pitch));
+        string name = RollChordNames.NameOf(notes.Select(note => note.Pitch), KeySignatureAt(start));
         return idle with { Ghosts = ghosts, Status = $"{name} {Model.Time.BarBeatText(start)}".Trim() };
+    }
+
+    /// <summary>The key signature of the bar at the tick, which spells the chord names with sharps or flats; none without the song of the stamp.</summary>
+    private int KeySignatureAt(long tick)
+    {
+        var bars = StampStaff?.Track.Score.MasterBars;
+        int bar = Model.Time.BarAt(tick);
+        return bars is not null && bar >= 0 && bar < bars.Count ? (int)bars[bar].KeySignature : 0;
     }
 }

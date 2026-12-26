@@ -289,6 +289,24 @@ public class PianoRollPlacingStampTests
         Assert.Equal([36, 48, 52, 55], rig.Gestures.Feedback.Ghosts.Select(ghost => ghost.Pitch).Order());
     }
 
+    [Theory]
+    [InlineData(-3, "Eb ")]
+    [InlineData(0, "D# ")]
+    public void StampHover_NamesTheChordAsTheKeyOfTheBarSpellsIt(int key, string name)
+    {
+        var rig = new Rig(Empty, RollTool.Stamp);
+        var staff = rig.Screen.Score.Tracks[0].Staves[0];
+        foreach (var bar in staff.Bars)
+        {
+            bar.KeySignature = (AlphaTab.Model.KeySignature)key;
+        }
+
+        rig.Gestures.StampStaff = staff;
+        rig.Gestures.Move(rig.X(0), rig.Y(63), RollModifiers.None);
+
+        Assert.StartsWith(name, rig.Gestures.Feedback.Status, StringComparison.Ordinal);
+    }
+
     // ----- FR-B21 and FR-B33: hear before placing, the preview switch -----
 
     [Fact]

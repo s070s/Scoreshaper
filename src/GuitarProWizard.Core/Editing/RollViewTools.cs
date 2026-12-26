@@ -15,6 +15,15 @@ public interface IRollViewHost
     /// <summary>Takes the loop away (FR-M07).</summary>
     EditResult ClearLoop();
 
+    /// <summary>Starts or ends the time selection at the beat of the cursor (the end takes the beat in) and selects no notes; the ruler's drag without a mouse.</summary>
+    EditResult SetTimeSelectionEnd(bool isStart) => EditResult.Refused("The piano roll cannot select time here.");
+
+    /// <summary>Makes the rows of the roll taller or lower.</summary>
+    EditResult ChangeRowHeight(bool isTaller) => EditResult.Refused("The piano roll cannot change its rows here.");
+
+    /// <summary>Makes the velocity lane taller or lower.</summary>
+    EditResult ChangeLaneHeight(bool isTaller) => EditResult.Refused("The piano roll cannot change its lane here.");
+
     /// <summary>Stops every hanging note at once (FR-M16).</summary>
     EditResult StopAllSound();
 
@@ -140,6 +149,18 @@ public static class RollViewTools
     public static EditResult LoopTimeSelection(EditorScreen screen, ToolValues values) => Run(screen, host => host.LoopTimeSelection());
 
     public static EditResult ClearLoop(EditorScreen screen, ToolValues values) => Run(screen, host => host.ClearLoop());
+
+    public static EditResult TimeSelectionStartsHere(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetTimeSelectionEnd(isStart: true));
+
+    public static EditResult TimeSelectionEndsHere(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetTimeSelectionEnd(isStart: false));
+
+    public static EditResult TallerRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ChangeRowHeight(isTaller: true));
+
+    public static EditResult LowerRows(EditorScreen screen, ToolValues values) => Run(screen, host => host.ChangeRowHeight(isTaller: false));
+
+    public static EditResult TallerVelocityLane(EditorScreen screen, ToolValues values) => Run(screen, host => host.ChangeLaneHeight(isTaller: true));
+
+    public static EditResult LowerVelocityLane(EditorScreen screen, ToolValues values) => Run(screen, host => host.ChangeLaneHeight(isTaller: false));
 
     public static EditResult StopAllSound(EditorScreen screen, ToolValues values) => Run(screen, host => host.StopAllSound());
 

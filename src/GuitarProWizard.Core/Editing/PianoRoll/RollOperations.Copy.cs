@@ -10,7 +10,7 @@ public static partial class RollOperations
     /// <summary>The sentence of every roll tool that needs notes and has none selected (the roll's own one source).</summary>
     public const string NoneSelected = RollOperationSupport.NoneSelected;
 
-    public const string NoTimeSelection = "Select a stretch of time on the ruler first.";
+    public const string NoTimeSelection = "Select a stretch of time first. Drag along the ruler, or use Time selection starts here and ends here.";
 
     /// <summary>
     /// Duplicate before (FR-E10): copies of the selected notes before the selection, the originals kept. A selection that starts on a bar line goes back

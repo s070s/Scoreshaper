@@ -926,6 +926,48 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
         })
+        .RegisterRoll(new EditorTool("time-selection-starts-here", "Time selection starts here", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TimeSelectionStartsHere, "Start the time selection at the cursor's beat, without dragging on the ruler"),
+            RollViewTools.TimeSelectionStartsHere)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
+        .RegisterRoll(new EditorTool("time-selection-ends-here", "Time selection ends here", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TimeSelectionEndsHere, "End the time selection after the cursor's beat, without dragging on the ruler"),
+            RollViewTools.TimeSelectionEndsHere)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
+        .RegisterRoll(new EditorTool("taller-rows", "Taller rows", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TallerRows, "Make the rows of the piano roll taller"),
+            RollViewTools.TallerRows)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
+        .RegisterRoll(new EditorTool("lower-rows", "Lower rows", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.LowerRows, "Make the rows of the piano roll lower"),
+            RollViewTools.LowerRows)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
+        .RegisterRoll(new EditorTool("taller-velocity-lane", "Taller velocity lane", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.TallerVelocityLane, "Make the velocity lane taller"),
+            RollViewTools.TallerVelocityLane)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
+        .RegisterRoll(new EditorTool("lower-velocity-lane", "Lower velocity lane", RollViewTools.ViewGroup,
+            RollNoKey(EditorAction.LowerVelocityLane, "Make the velocity lane lower"),
+            RollViewTools.LowerVelocityLane)
+        {
+            Needs = ToolNeeds.Song,
+            NoTrial = true,
+        })
         .RegisterRoll(new EditorTool("stop-all-sound", "Stop all sound", RollViewTools.PlaybackGroup,
             RollNoKey(EditorAction.StopAllSound, "Stop every hanging note at once"),
             RollViewTools.StopAllSound)

@@ -807,4 +807,31 @@ public class PianoRollGuitarTests
         Assert.Equal("0:0 60:4", BendOf(pieces[0]));
         Assert.All(pieces.Skip(1), piece => Assert.Equal("0:4 60:4", BendOf(piece)));
     }
+
+    // ----- Tie to next in uneven groups (R5-F01-005) -----
+
+    [Fact]
+    public void TieToNext_TiesEveryNeighbourPairOfA7In4AndA9In8Group()
+    {
+        string seven = string.Concat(Enumerable.Repeat("0.6{tu 7} ", 7));
+        string nine = string.Concat(Enumerable.Repeat("0.6{tu 9} ", 9));
+        var screen = Guitar($":16 {seven}{nine}:4 r |");
+        var notes = RollKeyEdits.EditedNotes(ModelOf(screen)).OrderBy(note => note.Start).ToList();
+        Assert.Equal(16, notes.Count);
+
+        var refused = Enumerable.Range(0, notes.Count - 1)
+            .Where(index => RollTies.TieToNext(screen.Score, ModelOf(screen), [notes[index].Item]).Command is null);
+
+        Assert.Empty(refused);
+    }
+
+    [Fact]
+    public void TieToNext_DoesNotReachANoteA64thLater()
+    {
+        var screen = Guitar(":16 0.6 r.64 0.6.16 r.64 r.8 r.4 r.4 |");
+
+        var edit = RollTies.TieToNext(screen.Score, ModelOf(screen), [Item(0, 0)]);
+
+        Assert.Null(edit.Command);
+    }
 }

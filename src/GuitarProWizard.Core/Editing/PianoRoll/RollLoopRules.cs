@@ -77,6 +77,21 @@ public static class RollLoopRules
     /// </summary>
     internal static long PlaceOf(RollNote note) => Math.Max(note.WrittenStart, note.Start);
 
+    /// <summary>
+    /// The time selection after "starts here" or "ends here" on a beat: the other end stays while it is on the far side of the beat, else the
+    /// stretch is the beat alone. The end takes the beat in.
+    /// </summary>
+    public static RollTimeRange WithEnd(RollTimeRange? now, RollTimeRange beat, bool isStart)
+    {
+        var range = now?.Normalized();
+        if (isStart)
+        {
+            return range is not null && range.End > beat.Start ? new RollTimeRange(beat.Start, range.End) : beat;
+        }
+
+        return range is not null && range.Start < beat.End ? new RollTimeRange(range.Start, beat.End) : beat;
+    }
+
     /// <summary>The notes of the edited voice that start inside the time selection (FR-D07); faint notes of other voices are left out.</summary>
     public static IReadOnlyList<SelectedItem> NotesIn(RollModel model, RollTimeRange selection)
     {

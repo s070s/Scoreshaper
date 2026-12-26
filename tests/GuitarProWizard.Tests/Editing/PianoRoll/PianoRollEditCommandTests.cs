@@ -371,6 +371,23 @@ public class PianoRollEditCommandTests
         Assert.Equal($"0+{Eighth}:40 {Eighth}+{Eighth}:42 {2 * Eighth}+{Eighth}:45 {3 * Eighth}+{Eighth}:40", Text(screen.Score));
     }
 
+    [Theory]
+    [InlineData(60, 120, "0 20 40")]
+    [InlineData(120, 60, "0 80 160")]
+    public void StretchToTempo_StretchesTheTimingShiftsToo(int songTempo, int sourceTempo, string shifts)
+    {
+        var screen = Open(":4 (0.6 2.5 2.4) r r r |", tempo: songTempo);
+        var chord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes.OrderBy(note => note.RealValue).ToList();
+        NotePerformances.Set(chord[1], new NotePerformance(OffsetTicks: 40));
+        NotePerformances.Set(chord[2], new NotePerformance(OffsetTicks: 80));
+
+        AssertDone(screen, RollOperations.StretchToTempo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), sourceTempo));
+
+        var notes = Sorted(ModelOf(screen.Score));
+        Assert.Equal(shifts, string.Join(" ", notes.Select(note => note.Start - note.WrittenStart).Order()));
+        Assert.Single(notes.Select(note => note.Position).Distinct());
+    }
+
     [Fact]
     public void StretchToTempo_CountsFromTheFirstSelectedNote_AndLeavesTheOthers()
     {

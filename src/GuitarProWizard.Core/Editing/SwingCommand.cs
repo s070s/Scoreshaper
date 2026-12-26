@@ -198,7 +198,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
     }
 
     /// <summary>The unit of a sign and how much later (less than 0: earlier) it plays the second note of each pair.</summary>
-    private static (int UnitTicks, int Delay) PlayOf(TripletFeel feel) => feel switch
+    internal static (int UnitTicks, int Delay) PlayOf(TripletFeel feel) => feel switch
     {
         TripletFeel.Triplet8th => (SwingMarks.EighthTicks, TripletEighthDelay),
         TripletFeel.Dotted8th => (SwingMarks.EighthTicks, DottedEighthDelay),
@@ -209,7 +209,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
     };
 
     /// <summary>The beats alphaTab moves for a sign: the second of two beats exactly as long as the unit, the first of them on the pair grid.</summary>
-    private static IEnumerable<Beat> MovedBySign(Voice voice, int unitTicks) => voice.Beats.Zip(voice.Beats.Skip(1))
+    internal static IEnumerable<Beat> MovedBySign(Voice voice, int unitTicks) => voice.Beats.Zip(voice.Beats.Skip(1))
         .Where(pair => pair.First.PlaybackDuration == unitTicks && pair.Second.PlaybackDuration == unitTicks
             && pair.First.PlaybackStart % (unitTicks * 2) == 0 && pair.Second.PlaybackStart == pair.First.PlaybackStart + unitTicks)
         .Select(pair => pair.Second);

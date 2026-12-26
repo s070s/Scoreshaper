@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 public static class RollChordNames
 {
     /// <summary>The chord name of the pitches, or "" when they are fewer than two notes or no known chord. <paramref name="keySignature"/> is the key's sharps (+) or flats (-).</summary>
-    public static string NameOf(IEnumerable<int> pitches, int keySignature = 0)
+    public static string NameOf(IEnumerable<int> pitches, int keySignature)
     {
         var list = pitches.ToList();
         var classes = list.Select(pitch => KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave)).Distinct().ToList();
@@ -37,11 +37,11 @@ public static class RollChordNames
     }
 
     /// <summary>The name of the chord sounding at the tick, from the edited voice's notes (FR-I12: the play line or the mouse position).</summary>
-    public static string NameAt(RollModel model, long tick, int keySignature = 0) =>
+    public static string NameAt(RollModel model, long tick, int keySignature) =>
         NameOf(model.NotesIn(tick, tick + 1, 0, int.MaxValue).Where(note => !note.IsFaint).Select(note => note.Pitch), keySignature);
 
     /// <summary>The name of the chord the selected notes play (FR-I13).</summary>
-    public static string NameOfSelection(RollModel model, IEnumerable<SelectedItem> selection, int keySignature = 0) =>
+    public static string NameOfSelection(RollModel model, IEnumerable<SelectedItem> selection, int keySignature) =>
         NameOf(selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Select(note => note.Pitch), keySignature);
 
     /// <summary>The pitch classes of the chord type on the root, as a bit set.</summary>

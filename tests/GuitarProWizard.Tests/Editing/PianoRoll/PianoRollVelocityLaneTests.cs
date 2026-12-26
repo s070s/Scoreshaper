@@ -323,6 +323,21 @@ public class PianoRollVelocityLaneTests
     }
 
     [Fact]
+    public void DynamicsMarks_LeaveOutRests()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 {dy mf} r 2.6 {dy mf} r | r r r r |");
+        // As an old Guitar Pro file is read: a rest keeps the default f.
+        foreach (var rest in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => beat.IsRest))
+        {
+            rest.Dynamics = DynamicValue.F;
+        }
+
+        var marks = RollDynamicsMark.From(score, RollModel.Build(score, 0, 0));
+
+        Assert.Equal([(0L, 79)], marks.Select(mark => (mark.Tick, mark.Velocity)));
+    }
+
+    [Fact]
     public void DynamicsMarks_AreReadWhereTheWrittenDynamicsChange()
     {
         var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 {dy pp} 2.6 3.6 {dy ff} 0.6 | r r r r |");

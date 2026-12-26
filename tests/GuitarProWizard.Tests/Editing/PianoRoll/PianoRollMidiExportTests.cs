@@ -187,7 +187,7 @@ public class PianoRollMidiExportTests
         var part = RollMidiExport.Build(rig.Score, [], empty, 0, Options(RollMidiExportRange.TimeSelection), out string problem);
 
         Assert.Null(part);
-        Assert.Equal("Select a stretch of time on the ruler first.", problem);
+        Assert.Equal("Select a stretch of time first. Drag along the ruler, or use Time selection starts here and ends here.", problem);
     }
 
     [Fact]

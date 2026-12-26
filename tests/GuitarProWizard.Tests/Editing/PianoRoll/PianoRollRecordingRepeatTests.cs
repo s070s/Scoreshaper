@@ -201,7 +201,7 @@ public class PianoRollRecordingRepeatTests
     }
 
     [Fact]
-    public void AKeyHeldAcrossTheJumpBack_IsLeftOutOfTheTake()
+    public void AKeyHeldAcrossTheJumpBack_EndsAtTheRepeatSign()
     {
         var (order, _) = PlayOrderOf(EmptyBars, out _);
         var session = Started(order, startBar: 2, startMilliseconds: 2 * BarMilliseconds);
@@ -211,9 +211,49 @@ public class PianoRollRecordingRepeatTests
 
         var result = session.Stop(Clock((3 * BarMilliseconds) + (3 * QuarterMilliseconds)));
 
-        // The held key starts in the last beat of a bar and ends in the second pass of the earlier bar: it has no length in the written order.
-        Assert.Equal(1, result.NoteCount);
-        Assert.Equal([(BarTicks + (2 * Quarter), PassTwoPitch)], WrittenBy(result, EmptyBars));
+        Assert.Equal(2, result.NoteCount);
+        var held = result.Command!.Take.Notes.Single(note => note.Pitch == PassOnePitch);
+        Assert.Equal(((3L * BarTicks) - Quarter, Quarter), (held.ExactStartTick, held.ExactLengthTicks));
+    }
+
+    // Bars 1 to 3 repeat, bar 3 is the first ending and bar 4 the second: played 1, 2, 3, 1, 2, 4.
+    private const string TwoEndings = "\\tempo 120 . \\ro :4 r r r r | r r r r | \\ae 1 \\rc 2 r r r r | \\ae 2 r r r r |";
+
+    // Beat 4 of bar 2 in the second pass, and 400 ms into bar 4.
+    private const double BeforeTheJump = (4 * BarMilliseconds) + (3 * QuarterMilliseconds);
+    private const double AfterTheJump = (5 * BarMilliseconds) + 400;
+
+    [Fact]
+    public void AKeyHeldOverASkippedEnding_EndsWhereItsBarsEnd()
+    {
+        var (order, _) = PlayOrderOf(TwoEndings, out _);
+        var session = Started(order, startBar: 0, startMilliseconds: 0);
+        session.Feed(MidiInputEvent.NoteOn(PassOnePitch, 90, Clock(BeforeTheJump)));
+        session.Feed(MidiInputEvent.NoteOff(PassOnePitch, Clock(AfterTheJump)));
+
+        var result = session.Stop(Clock(AfterTheJump + QuarterMilliseconds));
+
+        var held = Assert.Single(result.Command!.Take.Notes);
+        Assert.Equal((6720L, 960), (held.ExactStartTick, held.ExactLengthTicks));
+    }
+
+    [Fact]
+    public void APedalHeldOverASkippedEnding_IsOnePressBeforeItAndOneAfterIt()
+    {
+        var (order, _) = PlayOrderOf(TwoEndings, out _);
+        var session = Started(order, startBar: 0, startMilliseconds: 0);
+        // Bar 3, the first ending, is played once with a press of its own.
+        session.Feed(MidiInputEvent.SustainOn(Clock((2 * BarMilliseconds) + QuarterMilliseconds)));
+        session.Feed(MidiInputEvent.SustainOff(Clock((2 * BarMilliseconds) + (2 * QuarterMilliseconds))));
+        Play(session, PassOnePitch, BarMilliseconds);
+        session.Feed(MidiInputEvent.SustainOn(Clock(BeforeTheJump)));
+        session.Feed(MidiInputEvent.SustainOff(Clock(AfterTheJump)));
+
+        var result = session.Stop(Clock(AfterTheJump + QuarterMilliseconds));
+
+        Assert.Equal(
+            [new RecordedPedal(8640, 960), new RecordedPedal(6720, 960), new RecordedPedal(11520, 768)],
+            result.Command!.Take.Pedals);
     }
 
     [Fact]

@@ -135,6 +135,9 @@ public static class RollTies
 {
     private const string NothingSelected = RollOperationSupport.NoneSelected;
 
+    // The written starts in 7:4 and 9:8 groups are rounded to whole ticks, so the next note may start a tick or two beside the end of this one.
+    private const int TieGapToleranceTicks = 2;
+
     /// <summary>
     /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. Only the strings of the found notes are tied: the other
     /// notes of the next beat stay as they are.
@@ -152,7 +155,9 @@ public static class RollTies
         foreach (var note in notes)
         {
             long end = note.WrittenStart + note.WrittenTicks;
-            var next = candidates.FirstOrDefault(other => other.WrittenStart == end && other.Pitch == note.Pitch && other.StringNumber == note.StringNumber);
+            var next = candidates
+                .Where(other => other.Pitch == note.Pitch && other.StringNumber == note.StringNumber && Math.Abs(other.WrittenStart - end) <= TieGapToleranceTicks)
+                .MinBy(other => Math.Abs(other.WrittenStart - end));
             if (next is null)
             {
                 return RollInPlaceEdit.Refused($"The note {NoteNames.ToName(note.Pitch)} has no note of the same pitch right after it to tie to.");

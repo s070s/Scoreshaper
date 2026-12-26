@@ -1,5 +1,9 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Playback;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -429,5 +433,114 @@ public class PianoRollRecordTakeTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([LowE + 8], PitchesWrittenAt(screen, 2 * Quarter));
+    }
+
+    // ----- A swing sign on the bar (R12-N12-001): the take was played along with the swung song -----
+
+    private const int EighthStep = 480;
+
+    /// <summary>A take of one key pressed at each tick and held as long as given, at 120 beats per minute (a quarter note is 500 ms).</summary>
+    private static RollTake Played(int gridStep, RollTidying tidying, int heldTicks, params long[] pressedTicks)
+    {
+        const double MillisecondsPerTick = 500.0 / Quarter;
+        var recorder = new RollTakeRecorder();
+        recorder.Start(RollTempoMap.Steady(120), 0, 0, gridStep, 0, tidying);
+        foreach (long tick in pressedTicks)
+        {
+            recorder.Feed(MidiInputEvent.NoteOn(LowE + 12, Velocity, tick * MillisecondsPerTick));
+            recorder.Feed(MidiInputEvent.NoteOff(LowE + 12, (tick + heldTicks) * MillisecondsPerTick));
+        }
+
+        return recorder.Stop(Bar * MillisecondsPerTick);
+    }
+
+    /// <summary>Records into a song with this sign on its first bar and reads the note starts of the MIDI file.</summary>
+    private static long[] SoundingStarts(TripletFeel sign, int gridStep, RollTake take)
+    {
+        var screen = Open(TwoEmptyBars);
+        screen.Score.MasterBars[0].TripletFeel = sign;
+        var result = screen.Apply(new RollRecordTakeCommand(0, 0, 0, take, gridStep));
+        Assert.True(result.Success, result.Message);
+        using var bytes = new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(screen.Score));
+        return [.. MidiFile.Read(bytes).GetTrackChunks()
+            .SelectMany(chunk => chunk.GetTimedEvents())
+            .Where(timed => timed.Event is NoteOnEvent)
+            .Select(timed => timed.Time)
+            .Order()];
+    }
+
+    [Theory]
+    [InlineData(TripletFeel.Triplet8th, EighthStep, EighthStep, 576)]
+    [InlineData(TripletFeel.Triplet8th, Step, EighthStep, 576)]
+    [InlineData(TripletFeel.Triplet8th, EighthStep, EighthStep, 640)]
+    [InlineData(TripletFeel.Triplet8th, Step, EighthStep, 640)]
+    [InlineData(TripletFeel.Triplet16th, Step, Step, 320)]
+    [InlineData(TripletFeel.Scottish8th, EighthStep, EighthStep, 260)]
+    public void ASwungNote_SoundsWhereItWasPlayed_InABarWithASwingSign(TripletFeel sign, int gridStep, int unit, long played)
+    {
+        var take = Played(gridStep, RollTidying.Off, unit, 0, played);
+
+        Assert.Equal([0L, played], SoundingStarts(sign, gridStep, take));
+    }
+
+    [Theory]
+    [InlineData(EighthStep, 576)]
+    [InlineData(Step, 590)]
+    public void LightTidying_MovesANoteCloseToTheSwungPlaceOntoIt(int gridStep, long played)
+    {
+        var take = Played(gridStep, RollTidying.Light, EighthStep, 0, played);
+
+        Assert.Equal([0L, 640], SoundingStarts(TripletFeel.Triplet8th, gridStep, take));
+    }
+
+    [Theory]
+    [InlineData(TripletFeel.Triplet8th, Quarter)]
+    [InlineData(TripletFeel.NoTripletFeel, EighthStep)]
+    public void ANoteTheSignDoesNotMove_SoundsWhereItWasPlayed(TripletFeel sign, int heldTicks)
+    {
+        var take = Played(EighthStep, RollTidying.Off, heldTicks, 0, 576);
+
+        Assert.Equal([0L, 576], SoundingStarts(sign, EighthStep, take));
+    }
+
+    [Fact]
+    public void ATakeInASwungBar_UndoesToTheSongAsItWas()
+    {
+        var screen = Open(TwoEmptyBars);
+        screen.Score.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(screen.Apply(Command(Played(Step, RollTidying.Off, EighthStep, 0, 640))).Success);
+        screen.Undo();
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    // ----- A triplet grid (R16-T11-002) -----
+
+    [Fact]
+    public void ATakeOnATripletGrid_IsOneTripletGroupWithoutATimingShift()
+    {
+        const int TripletStep = 320;
+        var screen = Open(TwoEmptyBars);
+        var take = Played(TripletStep, RollTidying.Light, TripletStep, 0, TripletStep, 2 * TripletStep);
+
+        Assert.True(screen.Apply(new RollRecordTakeCommand(0, 0, 0, take, TripletStep, new GridTuplet(3, 2))).Success);
+
+        var notes = Written(screen);
+        Assert.Equal([(0L, 0L), (320L, 320L), (640L, 640L)], notes.Select(note => (note.Start, note.WrittenStart)));
+        Assert.All(notes, note => Assert.True(note.InTuplet));
+    }
+
+    /// <summary>The keyboard, the pads and Record hand the triplet of the grid on, also while Snap is off.</summary>
+    [Theory]
+    [InlineData("PianoRollViewModel.Keys.cs")]
+    [InlineData("PianoRollViewModel.Recording.cs")]
+    public void TheTripletOfTheGrid_IsHandedOnWithSnapOffToo(string fileName)
+    {
+        string source = AppSource.File("ViewModels", fileName);
+
+        Assert.Contains("step.Tuplet", source);
+        Assert.DoesNotContain("SnapsToGrid ? step.Tuplet", source);
     }
 }

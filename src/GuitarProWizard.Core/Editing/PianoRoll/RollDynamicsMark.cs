@@ -13,34 +13,9 @@ public sealed record RollDynamicsMark(long Tick, int Velocity)
     public static int VelocityOf(DynamicValue dynamics) => PppVelocity + ((int)dynamics * VelocityStep);
 
     /// <summary>
-    /// The marks of the edited voice of the model's staff, in time order: one where the beats' dynamics differ from the beat before
-    /// (the song starts at f, alphaTab's default, so a song without marks has none).
+    /// The marks of the edited voice of the model's staff, in time order: one where a beat with notes differs in dynamics from the one before
+    /// (the song starts at f, alphaTab's default, so a song without marks has none). Rests show no mark, so they do not count.
     /// </summary>
-    public static IReadOnlyList<RollDynamicsMark> From(Score score, RollModel model)
-    {
-        var marks = new List<RollDynamicsMark>();
-        var staff = score.Tracks[model.TrackIndex].Staves[model.StaffIndex];
-        var previous = DynamicValue.F;
-        for (int bar = 0; bar < staff.Bars.Count && bar < model.Time.BarCount; bar++)
-        {
-            var voices = staff.Bars[bar].Voices;
-            if (model.EditedVoice >= voices.Count)
-            {
-                continue;
-            }
-
-            foreach (var beat in voices[model.EditedVoice].Beats)
-            {
-                if (beat.Dynamics == previous)
-                {
-                    continue;
-                }
-
-                previous = beat.Dynamics;
-                marks.Add(new RollDynamicsMark(model.Time.BarStart(bar) + (long)Math.Round(beat.DisplayStart), VelocityOf(previous)));
-            }
-        }
-
-        return marks;
-    }
+    public static IReadOnlyList<RollDynamicsMark> From(Score score, RollModel model) =>
+        [.. RollDynamicsLane.Beats(score, model).Where(beat => beat.IsChange).Select(beat => new RollDynamicsMark(beat.Tick, VelocityOf(beat.Dynamics)))];
 }

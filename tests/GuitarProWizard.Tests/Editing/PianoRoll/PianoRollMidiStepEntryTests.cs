@@ -200,4 +200,22 @@ public class PianoRollMidiStepEntryTests
         Assert.Equal("C", held.ChordName([E4, G4]));
         Assert.Equal("Bb", new RollHeldKeys().ChordName([58, D4, 65], keySignature: -2));
     }
+
+    [Fact]
+    public void StepEntry_OnATripletGrid_WritesOneTripletGroup()
+    {
+        const int TripletStep = 320;
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Empty), "", SongPlace.New, [], []));
+        var context = new RollKeyContext(0, 0, 0, false, TripletStep, new GridTuplet(3, 2));
+
+        for (int step = 0; step < 3; step++)
+        {
+            var edit = RollStepEntry.EnterChord(RollModel.Build(screen.Score, 0, 0), context, step * TripletStep, [new PlayedKey(C4, 90)]);
+            Assert.True(screen.Apply(Assert.IsType<RollChangeCommand>(edit.Command)).Success);
+        }
+
+        var notes = RollKeyEdits.EditedNotes(RollModel.Build(screen.Score, 0, 0)).ToList();
+        Assert.Equal([(0L, 0L), (320L, 320L), (640L, 640L)], notes.Select(note => (note.Start, note.WrittenStart)));
+        Assert.All(notes, note => Assert.True(note.InTuplet));
+    }
 }

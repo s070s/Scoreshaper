@@ -281,4 +281,21 @@ public class PianoRollRulerTests
 
         Assert.Empty(items);
     }
+
+    [Fact]
+    public void TimeSelectionStartsAndEndsHere_MakeTheStretchFromTheFirstBeatThroughTheLast()
+    {
+        const long Beat = 960;
+        const long Bar = 4 * Beat;
+        var startsAtBar2 = RollLoopRules.WithEnd(null, new RollTimeRange(Bar, Bar + Beat), isStart: true);
+        var lastBeatOfBar4 = new RollTimeRange((4 * Bar) - Beat, 4 * Bar);
+
+        var stretch = RollLoopRules.WithEnd(startsAtBar2, lastBeatOfBar4, isStart: false);
+
+        Assert.Equal(new RollTimeRange(Bar, Bar + Beat), startsAtBar2);
+        Assert.Equal(new RollTimeRange(Bar, 4 * Bar), stretch);
+        Assert.Equal(new RollTimeRange(2 * Bar, 4 * Bar), RollLoopRules.WithEnd(stretch, new RollTimeRange(2 * Bar, (2 * Bar) + Beat), isStart: true));
+        // An end before the start there is begins a new stretch of that beat alone.
+        Assert.Equal(new RollTimeRange(0, Beat), RollLoopRules.WithEnd(stretch, new RollTimeRange(0, Beat), isStart: false));
+    }
 }
