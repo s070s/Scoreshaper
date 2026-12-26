@@ -168,6 +168,12 @@ Editing
 - Chord names such as C6/9 and CmMaj7 now move with Transpose and Move to key.
 - A note moved to another pitch is spelled by the key again, and Undo gives its old sign back.
 - In a song without notes, "Song key" is the key you chose for it.
+- Tools that work on bars now refuse when a bar between the selected ones is not selected, and Clean up and Delete empty rests reach every selected track.
+- Fix all in the Song check fixes every bar it can and says in the list why one was left.
+- Bars with septuplets and other uneven tuplets count as full when you change lengths.
+- Pasted bars bring their time signature and tempo mark, and the message says when the bar lengths differ.
+- Refret and moving by semitones keep hammer-ons, pull-offs and slides on one string, or say what was lost.
+- Refret finds places for open strings played together.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -369,6 +375,7 @@ Sound
 - The Tuner hears strings down to 20 Hz, such as those of a low bass, and names a string that is too low to hear.
 - Check again reads every file of the Audio Add-on, and a missing file is named instead of an error box.
 - An Audio Add-on unzipped one folder too deep is recognised, and the page says what to do.
+- A sound, volume or pan change stays at its time when you clear, lengthen, reverse, displace or split.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
