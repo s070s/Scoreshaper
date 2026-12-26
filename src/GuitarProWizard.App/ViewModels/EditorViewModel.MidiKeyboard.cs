@@ -228,7 +228,7 @@ public sealed partial class EditorViewModel
         KeptTake.Clear();
         scoreTake.Start(
             RollTempoMap.From(screen.Score, RollTimeMap.From(screen.Score)), play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent,
-            target, settings.RecordOffsetMilliseconds, settings.RecordTidying, play.PlayOrder);
+            target, settings.RecordOffsetMilliseconds, settings.RecordTidying, play.PlayOrder, play.PlaceBeforeSleep);
         PianoRoll.ShowTakeState();
         midiKeys.Reset();
         isHeldChordShown = false;

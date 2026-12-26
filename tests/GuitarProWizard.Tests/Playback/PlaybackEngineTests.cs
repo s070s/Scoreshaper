@@ -79,10 +79,12 @@ public class PlaybackEngineTests
     {
         public int Count { get; private set; }
 
+        public double MillisecondsPerMessage { get; set; } = millisecondsPerMessage;
+
         public void Send(int message)
         {
             Count++;
-            clock.Milliseconds += millisecondsPerMessage;
+            clock.Milliseconds += MillisecondsPerMessage;
         }
     }
 
@@ -247,6 +249,179 @@ public class PlaybackEngineTests
     {
         clock.Milliseconds = milliseconds;
         engine.Pump();
+    }
+
+    private const double EightHours = 8 * 60 * 60 * 1000;
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void APumpAfterTheSleepOfThePc_EndsThePlayAtThePlaceReached(bool loops, bool hasTrainer)
+    {
+        var (engine, clock, output) = NewEngine();
+        int finished = 0;
+        engine.Finished += () => finished++;
+        if (loops)
+        {
+            engine.SetLoop(0, 1000);
+        }
+
+        engine.SetSpeedTrainer(hasTrainer ? new SpeedTrainer(100, 150) : null);
+        engine.Play(Song(60, 62, 64, 65), 0);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 600);
+        output.Take();
+
+        PumpAt(engine, clock, 1010 + 600 + EightHours);
+
+        Assert.Equal(1, finished);
+        Assert.False(engine.IsPlaying);
+        Assert.True(engine.StoppedAfterSleep);
+        Assert.Equal(600, engine.Position, 3);
+        Assert.Equal(600, engine.PlaceBeforeSleep!.Value, 3);
+        var sent = output.Take();
+        Assert.Contains("off 62", sent);
+        Assert.DoesNotContain(sent, word => word.StartsWith("on ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGapOfOneSecond_PlaysOn()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60, 62, 64, 65), 0);
+        PumpAt(engine, clock, 1010);
+
+        PumpAt(engine, clock, 2010);
+
+        Assert.True(engine.IsPlaying);
+        Assert.False(engine.StoppedAfterSleep);
+        Assert.Null(engine.PlaceBeforeSleep);
+    }
+
+    [Fact]
+    public void APlayLongAfterTheLastOne_PlaysNormally()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        engine.Stop();
+        output.Take();
+        clock.Milliseconds += 10 * 60 * 1000;
+
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, clock.Milliseconds + PlaybackEngine.LeadMilliseconds);
+
+        Assert.True(engine.IsPlaying);
+        Assert.Contains("on 60", output.Take());
+    }
+
+    [Fact]
+    public void APumpThatItselfTakesSixSeconds_DoesNotEndThePlay()
+    {
+        var clock = new HandClock { Milliseconds = 1000 };
+        var output = new SlowOutput(clock, 0);
+        var engine = new PlaybackEngine(output, clock);
+        engine.Play(Song(60, 62, 64, 65), 0, endOfMusic: 60_000);
+        output.MillisecondsPerMessage = 6000;
+        PumpAt(engine, clock, 1010);
+        output.MillisecondsPerMessage = 0;
+
+        PumpAt(engine, clock, clock.Milliseconds + 1);
+
+        Assert.True(engine.IsPlaying);
+        Assert.False(engine.StoppedAfterSleep);
+    }
+
+    [Fact]
+    public void ASleepInTheCountIn_EndsThePlayBeforeTheSongStarted()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60, 62), 0, countIn: ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4)));
+        PumpAt(engine, clock, 1010);
+
+        PumpAt(engine, clock, 1010 + EightHours);
+
+        Assert.False(engine.IsPlaying);
+        Assert.True(engine.PlaceBeforeSleep < 0);
+        Assert.Equal(0, engine.Position, 3);
+    }
+
+    [Fact]
+    public void AStopAfterASleep_BeforeTheNextPump_KeepsThePlaceReached()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.Play(Song(60, 62, 64, 65), 0);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 600);
+        clock.Milliseconds += EightHours;
+
+        engine.Stop();
+
+        Assert.True(engine.StoppedAfterSleep);
+        Assert.Equal(600, engine.Position, 3);
+    }
+
+    [Fact]
+    public void ChangingTheTimeline_FirstSendsWhatBecameDueSinceTheLastPump()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 398);
+        output.Take();
+        clock.Milliseconds = 1010 + 403;
+
+        engine.ChangeTimeline(Song(60, 62));
+
+        Assert.Equal(["off 60"], output.Take());
+        PumpAt(engine, clock, 1010 + 500);
+        Assert.Equal(["on 62"], output.Take());
+    }
+
+    [Fact]
+    public void ChangingTheTimelineAtTheTimeOfAMessage_SendsItOnce()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 450);
+        output.Take();
+        clock.Milliseconds = 1010 + 500;
+
+        engine.ChangeTimeline(Song(60, 62));
+        engine.Pump();
+
+        Assert.Equal(["on 62"], output.Take());
+    }
+
+    [Fact]
+    public void ChangingTheTimelinePastTheEndOfALoop_SendsNothingOfWhatLiesBehindIt()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.SetLoop(0, 500);
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1010);
+        PumpAt(engine, clock, 1010 + 450);
+        output.Take();
+        clock.Milliseconds = 1010 + 505;
+
+        engine.ChangeTimeline(Song(60, 62));
+
+        Assert.DoesNotContain("on 62", output.Take());
+    }
+
+    [Fact]
+    public void ChangingTheTimelineDuringTheCountIn_KeepsANoteAHairBeforeTheStart()
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.Play(Song(60, 62), 500.0004, countIn: ClickTrack.CountInFor(new PlayedBar(0, 2000, 4, 4)));
+        PumpAt(engine, clock, 1010);
+
+        engine.ChangeTimeline(Song(60, 62));
+        PumpEvery10(engine, clock, 1010 + 2100);
+
+        Assert.Single(output.Take(), "on 62");
     }
 
     [Fact]

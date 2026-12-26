@@ -233,9 +233,10 @@ public static class Dialogs
     /// The Export as audio window (File menu): <paramref name="prepare"/> asks where to save and builds the files when Export… is pressed (null items: stay in the window, with the problem
     /// shown when it is not empty). Returns what the export did, or null after Cancel.
     /// </summary>
-    public static AudioExportResult? AskAudioExport(bool hasSelection, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
+    public static AudioExportResult? AskAudioExport(
+        bool hasSelection, bool hasAddedAudio, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
     {
-        var window = new AudioExportWindow(hasSelection, bankPath, prepare) { Owner = CurrentOwner() };
+        var window = new AudioExportWindow(hasSelection, hasAddedAudio, bankPath, prepare) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Result : null;
     }
 

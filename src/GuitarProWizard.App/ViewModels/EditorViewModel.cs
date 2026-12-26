@@ -2733,7 +2733,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void OnSoundFinished(string problem)
     {
-        EndSound(backToStart: true);
+        // After a sleep of the PC the cursor stays where playing stopped, as with Pause.
+        if (problem == PlaybackEngine.AsleepSentence)
+        {
+            PauseByPerson();
+        }
+        else
+        {
+            EndSound(backToStart: true);
+        }
+
         Message = problem;
     }
 

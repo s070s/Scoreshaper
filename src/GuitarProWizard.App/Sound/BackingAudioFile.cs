@@ -17,12 +17,14 @@ public sealed class BackingAudioData
 {
     public const int Channels = 2;
 
-    public BackingAudioData(string path, short[] samples, int sampleRate)
+    /// <summary>Only the first <paramref name="sampleCount"/> samples are the file's; what is behind them is spare room.</summary>
+    public BackingAudioData(string path, short[] samples, int sampleCount, int sampleRate)
     {
         Path = path;
         Samples = samples;
         SampleRate = sampleRate;
-        Peaks = BackingWaveform.Peaks(samples, Channels, sampleRate);
+        Frames = sampleCount / Channels;
+        Peaks = BackingWaveform.Peaks(samples.AsSpan(0, sampleCount), Channels, sampleRate);
     }
 
     public string Path { get; }
@@ -35,7 +37,7 @@ public sealed class BackingAudioData
     /// <summary>The waveform: the loudest sample of every 20 ms (<see cref="BackingWaveform.BinsPerSecond"/>), 0 to 1.</summary>
     public IReadOnlyList<float> Peaks { get; }
 
-    public long Frames => Samples.Length / Channels;
+    public long Frames { get; }
 
     public double Seconds => (double)Frames / SampleRate;
 }
@@ -85,13 +87,13 @@ public static class BackingAudioFile
         using MediaFoundationReader reader = Open(path);
         try
         {
-            short[] samples = Decode(reader, sampleRate, cancellation);
-            if (samples.Length == 0)
+            BackingAudioSamples samples = Decode(path, reader, sampleRate, cancellation);
+            if (samples.Count == 0)
             {
                 throw new InvalidDataException(AudioFailures.Damaged);
             }
 
-            return new BackingAudioData(path, samples, sampleRate);
+            return new BackingAudioData(path, samples.Array, samples.Count, sampleRate);
         }
         catch (COMException)
         {
@@ -122,7 +124,38 @@ public static class BackingAudioFile
         }
     }
 
-    private static short[] Decode(MediaFoundationReader reader, int sampleRate, CancellationToken cancellation)
+    private static BackingAudioSamples Decode(string path, MediaFoundationReader reader, int sampleRate, CancellationToken cancellation)
+    {
+        long most = BackingAudioRoom.MostSamples(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+        long claimed = BackingAudioRoom.SamplesOf(reader.TotalTime, sampleRate);
+        long room = BackingAudioRoom.SamplesToKeep(claimed, most, () => CountSamples(path, sampleRate, most, cancellation));
+        var samples = new BackingAudioSamples(room, sampleRate, most);
+        foreach (var (left, right) in ReadFrames(reader, sampleRate, cancellation))
+        {
+            samples.Add(ToSample(left), ToSample(right));
+        }
+
+        return samples;
+    }
+
+    // Reads a file once without keeping anything, and no further than just past the limit.
+    private static long CountSamples(string path, int sampleRate, long most, CancellationToken cancellation)
+    {
+        using MediaFoundationReader reader = Open(path);
+        long count = 0;
+        foreach (var _ in ReadFrames(reader, sampleRate, cancellation))
+        {
+            count += BackingAudioData.Channels;
+            if (count > most)
+            {
+                break;
+            }
+        }
+
+        return count;
+    }
+
+    private static IEnumerable<(float Left, float Right)> ReadFrames(MediaFoundationReader reader, int sampleRate, CancellationToken cancellation)
     {
         ISampleProvider source = reader.ToSampleProvider();
         if (source.WaveFormat.SampleRate != sampleRate)
@@ -132,7 +165,6 @@ public static class BackingAudioFile
 
         int channels = source.WaveFormat.Channels;
         var buffer = new float[FramesPerRead * channels];
-        var samples = new List<short>();
         int count;
         while ((count = source.Read(buffer)) > 0)
         {
@@ -141,12 +173,9 @@ public static class BackingAudioFile
             {
                 // A mono file sounds on both sides; more than two channels: the first two.
                 float right = channels > 1 ? buffer[frame + 1] : buffer[frame];
-                samples.Add(ToSample(buffer[frame]));
-                samples.Add(ToSample(right));
+                yield return (buffer[frame], right);
             }
         }
-
-        return [.. samples];
     }
 
     private static short ToSample(float value) => (short)Math.Clamp((int)MathF.Round(value * FullScale), -short.MaxValue, short.MaxValue);

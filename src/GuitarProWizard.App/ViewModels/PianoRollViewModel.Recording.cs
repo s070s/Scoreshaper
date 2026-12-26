@@ -103,7 +103,7 @@ public sealed partial class PianoRollViewModel
         host.KeptTake.Clear();
         recording.Start(
             tempoMap, play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent, target, settings.RecordOffsetMilliseconds, settings.RecordTidying,
-            play.PlayOrder);
+            play.PlayOrder, play.PlaceBeforeSleep);
         midiEntry.Reset();
         chordTimer.Stop();
         MidiInputHub.DeviceLost += OnDeviceLostWhileRecording;

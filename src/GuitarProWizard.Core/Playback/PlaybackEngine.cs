@@ -40,8 +40,9 @@ public interface IPlaybackClock
 /// Plays a <see cref="SoundTimeline"/> to a sound output by the clock. Nothing is played on its own: <see cref="Pump"/>
 /// sends what is due, and the app's sound thread calls it every millisecond or so. Playing from the middle first resets
 /// the channels and sends the settings of that place (the chase); the clock starts a short lead after they are sent, so the first notes
-/// are not crowded with them. A pump that comes very late (the PC was busy or asleep) skips the notes that are too
-/// old instead of playing them all at once. The song ends 1.5 seconds after the end of its music (the last bar, not only the last note), so the last notes ring out.
+/// are not crowded with them. A pump that comes late (the PC was busy) skips the notes that are too old instead of playing them all at once; one that comes
+/// more than <see cref="SleepGapMilliseconds"/> late (the PC was asleep) stops the play at the place it had reached.
+/// The song ends 1.5 seconds after the end of its music (the last bar, not only the last note), so the last notes ring out.
 /// Every method may be called from any thread.
 /// </summary>
 public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
@@ -63,6 +64,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     /// <summary>A loop shorter than this would go round more often than the sound thread looks; it is played once instead.</summary>
     public const double ShortestLoopMilliseconds = 50;
+
+    /// <summary>A pump that starts this long after the one before it ended means the PC was asleep.</summary>
+    public const double SleepGapMilliseconds = 5000;
+
+    public const string AsleepSentence = "The PC was asleep, so playing stopped here. Press Play to go on.";
 
     private const int ChannelCount = 16;
     private const int ResetAllControllers = 121;
@@ -100,6 +106,23 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private int seenOpened;
     private double? closedSince;
     private bool hasLostOutput;
+    private double lastPumpEnd;
+    private double reachedPlace;
+
+    /// <summary>True when the play since the last <see cref="Play"/> was ended because the PC was asleep.</summary>
+    public bool StoppedAfterSleep { get; private set; }
+
+    /// <summary>The song time reached before the PC slept, where a recording has to end; null while the PC has not slept since the last <see cref="Play"/>.</summary>
+    public double? PlaceBeforeSleep
+    {
+        get
+        {
+            lock (gate)
+            {
+                return StoppedAfterSleep || HasSlept() ? reachedPlace : null;
+            }
+        }
+    }
 
     /// <summary>How the notes went out since the last Play: for the sound log.</summary>
     public PlayReport Report
@@ -136,7 +159,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             {
                 if (IsPlaying)
                 {
-                    lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
+                    lastPosition = HeardPlace();
                 }
 
                 return lastPosition;
@@ -187,6 +210,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             endAt = EndOf(song);
             isAtEnd = false;
             IsPlaying = true;
+            StoppedAfterSleep = false;
             double start = Math.Clamp(from, 0, endAt);
             StartAt(start, null);
             if (countIn is not null)
@@ -194,8 +218,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
                 countInClicks = countIn.Clicks;
                 countInStart = start - countIn.LengthMilliseconds;
                 songStart = countInStart;
+                reachedPlace = countInStart;
                 // The count-in clicks on the drum channel, which the song itself may not use.
                 SendFullDrumVolume();
+                // The first message may have had to open the output: that time is no sleep.
+                lastPumpEnd = clock.Milliseconds;
             }
         }
     }
@@ -224,16 +251,35 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lock (gate)
         {
             double songTime = IsPlaying ? SongTimeAt(clock.Milliseconds) : 0;
+            if (IsPlaying && !HasSlept())
+            {
+                SendDueBeforeChange(songTime);
+            }
+
             timeline = song;
             drumPanChunk = song.Drums.PanChunk(silentChunks);
             endAt = EndOf(song);
-            next = song.IndexAt(Math.Max(songTime, floor));
+            // What is before the present time has been sent. Before the start, a note a hair before it still belongs to it, as in StartAt.
+            next = song.IndexAt(Math.Max(songTime, floor - EdgeToleranceMilliseconds));
             if (IsPlaying && song.Drums.HasNotes)
             {
                 // The clicks may just have been switched on in a song without drums.
                 SendFullDrumVolume();
             }
         }
+    }
+
+    // What became due since the last pump is still sent from the old song, or a note is missed or left sounding. A message exactly at this time is
+    // left for the new song, and the end of a loop is left to the next pump, which jumps back.
+    private void SendDueBeforeChange(double songTime)
+    {
+        double limit = Math.Min(songTime, endAt);
+        if (loop is { } range)
+        {
+            limit = Math.Min(limit, range.End);
+        }
+
+        SendUpTo(limit, songTime - LateLimitMilliseconds, includesLimit: false, noteOnsBefore: NoteOnsBefore());
     }
 
     /// <summary>
@@ -336,7 +382,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         {
             if (IsPlaying)
             {
-                lastPosition = Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
+                StoppedAfterSleep = HasSlept();
+                lastPosition = HeardPlace();
             }
 
             IsPlaying = false;
@@ -411,6 +458,8 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         lock (gate)
         {
             hasFinished = PumpDue();
+            // Read after the sending: the time a pump takes itself (opening the speakers) is no sleep.
+            lastPumpEnd = clock.Milliseconds;
             hasLost = hasLostOutput;
             hasLostOutput = false;
         }
@@ -432,6 +481,13 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         if (!IsPlaying || timeline is null)
         {
             return false;
+        }
+
+        if (HasSlept())
+        {
+            // Nothing of the hours in between is played: the sounding notes end and the place stays.
+            Stop();
+            return true;
         }
 
         double now = clock.Milliseconds;
@@ -461,6 +517,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
 
         SendUpTo(Math.Min(songTime, endAt), songTime - LateLimitMilliseconds, noteOnsBefore: NoteOnsBefore());
+        reachedPlace = Math.Min(songTime, endAt);
         if (songTime < endAt)
         {
             return false;
@@ -591,6 +648,11 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
     private double SongTimeAt(double clockMilliseconds) => songStart + ((clockMilliseconds - clockStart) * speed);
 
+    private bool HasSlept() => IsPlaying && clock.Milliseconds - lastPumpEnd > SleepGapMilliseconds;
+
+    // After a sleep the clock has run on without any music, so the place reached stands.
+    private double HeardPlace() => Math.Clamp(HasSlept() ? reachedPlace : SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
+
     /// <summary>
     /// Sets the channels for the place and starts the clock there. The clock starts one lead after the settings are sent (when <paramref name="clockMilliseconds"/> is null),
     /// so a long chase never makes the first notes late; a settings message the device already holds is not sent again.
@@ -616,6 +678,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         (floor, lastPosition) = (from, from);
         countInClicks = [];
         countInNext = 0;
+        (reachedPlace, lastPumpEnd) = (from, clock.Milliseconds);
     }
 
     /// <summary>

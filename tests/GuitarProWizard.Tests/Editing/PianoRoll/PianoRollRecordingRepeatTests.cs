@@ -38,12 +38,89 @@ public class PianoRollRecordingRepeatTests
     }
 
     /// <summary>A take that starts at the written bar <paramref name="startBar"/>, heard at the song time <paramref name="startMilliseconds"/>; the clock reads that time minus 1000.</summary>
-    private static RollRecordingSession Started(RollPlayOrder order, int startBar, double startMilliseconds)
+    private static RollRecordingSession Started(RollPlayOrder? order, int startBar, double startMilliseconds, Func<double?>? sleptAt = null)
     {
         var session = new RollRecordingSession();
         session.Start(
-            RollTempoMap.Steady(120), startBar * BarTicks, startMilliseconds, startMilliseconds, startMilliseconds - ClockBeforeSongTime, 100, Target, 0, RollTidying.Off, order);
+            RollTempoMap.Steady(120), startBar * BarTicks, startMilliseconds, startMilliseconds, startMilliseconds - ClockBeforeSongTime, 100, Target, 0, RollTidying.Off, order, sleptAt);
         return session;
+    }
+
+    private const double EightHours = 8 * 60 * 60 * 1000;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATakeEndedAfterASleepOfThePc_LeavesEveryNoteAfterThePlaceReached(bool hasRepeats)
+    {
+        var (order, _) = PlayOrderOf(BarsWithNotes, out _);
+        double placeReached = BarMilliseconds + (2 * QuarterMilliseconds);
+        var session = Started(hasRepeats ? order : null, startBar: 0, startMilliseconds: 0, () => placeReached);
+        Play(session, PassOnePitch, QuarterMilliseconds);
+        // Held over the sleep: it ends at the place reached. The key after it is not taken.
+        session.Feed(MidiInputEvent.NoteOn(OtherBarPitch, 90, Clock(BarMilliseconds)));
+        Play(session, PassTwoPitch, 3 * BarMilliseconds);
+
+        var result = session.Stop(Clock(EightHours));
+
+        Assert.StartsWith("The PC was asleep, so recording stopped.", result.Message, StringComparison.Ordinal);
+        Assert.Equal(2, result.NoteCount);
+        Assert.Equal(
+            [(Quarter, PassOnePitch), (BarTicks, OtherBarPitch), (2L * BarTicks, 43), (3L * BarTicks, 44)],
+            WrittenBy(result, BarsWithNotes));
+        Assert.Equal(Quarter * 2, result.Command!.Take.Notes[1].ExactLengthTicks);
+    }
+
+    [Fact]
+    public void ASleepInTheCountIn_GivesAnEmptyTake()
+    {
+        var session = Started(null, startBar: 0, startMilliseconds: 0, () => -QuarterMilliseconds);
+        Play(session, PassOnePitch, 3 * BarMilliseconds);
+
+        var result = session.Stop(Clock(EightHours));
+
+        Assert.Null(result.Command);
+        Assert.StartsWith("The PC was asleep, so recording stopped. Nothing was played", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKeyboardLostFirstAfterASleep_EndsTheTakeAtThePlaceTheEngineReached()
+    {
+        var clock = new HandClock();
+        var engine = new PlaybackEngine(new NoSound(), clock);
+        engine.Play(SoundTimeline.From(OneLongNote()), 0, endOfMusic: 20_000);
+        clock.Milliseconds = PlaybackEngine.LeadMilliseconds + (2 * QuarterMilliseconds);
+        engine.Pump();
+        var session = Started(null, startBar: 0, startMilliseconds: 0, () => engine.PlaceBeforeSleep);
+        Play(session, PassOnePitch, 0);
+        clock.Milliseconds += EightHours;
+
+        var result = session.Stop(Clock(clock.Milliseconds), "MIDI keyboard Keys was unplugged.");
+
+        Assert.Equal("The PC was asleep, so recording stopped. MIDI keyboard Keys was unplugged.", result.Message);
+        Assert.Equal([(0L, PassOnePitch), (BarTicks, 42), (2L * BarTicks, 43), (3L * BarTicks, 44)], WrittenBy(result, BarsWithNotes));
+    }
+
+    private sealed class HandClock : IPlaybackClock
+    {
+        public double Milliseconds { get; set; }
+    }
+
+    private sealed class NoSound : ISoundOutput
+    {
+        public void Send(int message)
+        {
+        }
+    }
+
+    private static byte[] OneLongNote()
+    {
+        var chunk = new Melanchall.DryWetMidi.Core.TrackChunk(
+            new Melanchall.DryWetMidi.Core.NoteOnEvent((Melanchall.DryWetMidi.Common.SevenBitNumber)60, (Melanchall.DryWetMidi.Common.SevenBitNumber)100),
+            new Melanchall.DryWetMidi.Core.NoteOffEvent((Melanchall.DryWetMidi.Common.SevenBitNumber)60, (Melanchall.DryWetMidi.Common.SevenBitNumber)0) { DeltaTime = 960 });
+        using var stream = new MemoryStream();
+        new Melanchall.DryWetMidi.Core.MidiFile(chunk).Write(stream);
+        return stream.ToArray();
     }
 
     private static double Clock(double songMilliseconds) => songMilliseconds - ClockBeforeSongTime;

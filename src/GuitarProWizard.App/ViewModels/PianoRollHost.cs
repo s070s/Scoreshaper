@@ -163,7 +163,8 @@ public interface IPianoRollHost
 /// the start during a count-in) and the play speed in percent. The roll pairs the heard time with the device clock to know when the first beat comes.
 /// <paramref name="PlayOrder"/> is how the song plays its bars (repeats), so a take lands in the written bars that sounded.
 /// </summary>
-public sealed record RollRecordingPlay(long StartTick, double StartMilliseconds, double HeardMilliseconds, int SpeedPercent, RollPlayOrder? PlayOrder = null);
+public sealed record RollRecordingPlay(
+    long StartTick, double StartMilliseconds, double HeardMilliseconds, int SpeedPercent, RollPlayOrder? PlayOrder = null, Func<double?>? PlaceBeforeSleep = null);
 
 /// <summary>
 /// One line of a menu of the roll: either a line of the Editor's own menu (<paramref name="Editor"/>, run by the Editor), or the roll's own line

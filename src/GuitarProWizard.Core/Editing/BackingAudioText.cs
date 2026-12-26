@@ -25,6 +25,9 @@ public static class BackingAudioText
     public static string NotFound(string fileName) =>
         $"The audio file {fileName} was not found, so the song plays without it. Choose Play, {EditorMenuBar.AddAudioLine} to pick it again.";
 
+    /// <summary>The line of the Export as audio window: said only while an audio file is added.</summary>
+    public static string ExportNote(bool hasAddedAudio) => hasAddedAudio ? "The added audio file is not in the sound file." : "";
+
     public static string Reading(string fileName) => $"Reading {fileName}…";
 
     public static string Added(string fileName) => $"{fileName} plays along with the song, after the count-in. The speed is 100% while it is on.";

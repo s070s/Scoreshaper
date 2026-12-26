@@ -67,6 +67,7 @@ public sealed class RollRecordingSession
     public const double EarlyWindowMilliseconds = 50;
 
     private const string NothingPlayed = "Nothing was played, so the song stays as it is.";
+    private const string SleptSentence = "The PC was asleep, so recording stopped.";
 
     private readonly RollTakeRecorder recorder = new();
     private RollRecordingTarget target;
@@ -74,6 +75,8 @@ public sealed class RollRecordingSession
     private double startClock;
     private double speedFactor = 1;
     private int offsetMilliseconds;
+    private double startSongMilliseconds;
+    private Func<double?>? placeBeforeSleep;
 
     public bool IsRecording => recorder.IsRecording;
 
@@ -82,11 +85,14 @@ public sealed class RollRecordingSession
     /// <paramref name="heardSongMilliseconds"/> the song time heard when the device clock read <paramref name="clockMilliseconds"/> (before the start while a count-in
     /// runs), so the clock time of the first beat is known. Starting again drops the take that ran. <paramref name="playOrder"/> is how the song plays its bars when
     /// that is not the written order (repeats): every note then lands in the written bar that was sounding; null takes the written order.
+    /// <paramref name="sleptAt"/> answers with the song time reached before the PC slept (<see cref="PlaybackEngine.PlaceBeforeSleep"/>), null while it has not.
     /// </summary>
     public void Start(
         RollTempoMap tempoMap, long startTick, double startSongMilliseconds, double heardSongMilliseconds, double clockMilliseconds, int speedPercent,
-        RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying, RollPlayOrder? playOrder = null)
+        RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying, RollPlayOrder? playOrder = null, Func<double?>? sleptAt = null)
     {
+        this.startSongMilliseconds = startSongMilliseconds;
+        placeBeforeSleep = sleptAt;
         speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
         startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
         target = recordingTarget;
@@ -111,11 +117,23 @@ public sealed class RollRecordingSession
             return;
         }
 
-        recorder.Feed(input with { Milliseconds = SongClock(input.Milliseconds) });
+        double at = SongClock(input.Milliseconds);
+        if (SleepEnd() is { } end && at > end)
+        {
+            // Played after the place reached before the sleep: no new note, and a key still held ends there.
+            if (goesDown)
+            {
+                return;
+            }
+
+            at = end;
+        }
+
+        recorder.Feed(input with { Milliseconds = at });
     }
 
     /// <summary>The notes played so far, for drawing them (FR-N16).</summary>
-    public IReadOnlyList<RollLiveNote> LiveNotes(double clockMilliseconds) => recorder.LiveNotes(SongClock(clockMilliseconds));
+    public IReadOnlyList<RollLiveNote> LiveNotes(double clockMilliseconds) => recorder.LiveNotes(EndOfTake(clockMilliseconds));
 
     /// <summary>
     /// Ends the take at the clock time (held keys end there, FR-N27). <paramref name="reason"/> is why it ended when that was not the person's own stop (a keyboard
@@ -128,7 +146,12 @@ public sealed class RollRecordingSession
             return new RollRecordingResult(null, "");
         }
 
-        var take = recorder.Stop(SongClock(clockMilliseconds));
+        if (SleepEnd() is not null)
+        {
+            reason = reason.Length == 0 ? SleptSentence : Joined(SleptSentence, reason);
+        }
+
+        var take = recorder.Stop(EndOfTake(clockMilliseconds));
         if (take.Notes.Count == 0)
         {
             return new RollRecordingResult(null, Joined(reason, NothingPlayed));
@@ -143,6 +166,16 @@ public sealed class RollRecordingSession
 
     /// <summary>A device clock time as the clock the recorder counts in: the time since the first beat, stretched by the play speed.</summary>
     private double SongClock(double clockMilliseconds) => startClock + ((clockMilliseconds - startClock) * speedFactor);
+
+    /// <summary>
+    /// Where the take ends, for every way of ending it: the clock time now, or after a sleep of the PC the place the song had reached. Only the song time
+    /// comes from the player: its clock and the keyboard's have different zero points.
+    /// </summary>
+    private double EndOfTake(double clockMilliseconds) => SleepEnd() ?? SongClock(clockMilliseconds);
+
+    // The place before the sleep as the clock the recorder counts in; the recorder adds the timing offset again.
+    private double? SleepEnd() =>
+        placeBeforeSleep?.Invoke() is { } place ? startClock + (place - startSongMilliseconds) - (offsetMilliseconds * speedFactor) : null;
 
     private static string Joined(string first, string second) => first.Length == 0 ? second : $"{first} {second}";
 }

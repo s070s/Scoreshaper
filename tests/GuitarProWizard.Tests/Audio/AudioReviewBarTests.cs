@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests.Audio;
 
@@ -84,6 +85,64 @@ public sealed class AudioReviewBarTests : IDisposable
         Assert.StartsWith("Heard as one drum sound", AudioReviewText.HeardLine(piano), StringComparison.Ordinal);
         Assert.Contains("chords and tempo come from the models", AudioReviewText.BarExplanation, StringComparison.Ordinal);
         Assert.DoesNotContain('_', AudioReviewText.BarExplanation);
+    }
+
+    // A bass with G1 in voice 1 and F1 in voice 2 at one place, both on the lowest string.
+    private const string TwoNotesOnOneString = "\\title \"T\" . \\track \"B\" \\tuning G2 D2 A1 E1 :4 3.4 r r r | r.1 | \\voice 1.4.4 r r r | r.1 |";
+
+    private static Note FirstNote(Score score, int voice) => UnsureSongs.NoteAt(score, 0, 0, voice: voice);
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, 1)]
+    public void Delete_TakesTheMarkedOneOfTwoNotesOnOneString_AndUndoBringsItBack(int markedVoice, int otherVoice)
+    {
+        var score = TestSongs.FromAlphaTex(TwoNotesOnOneString);
+        var marked = FirstNote(score, markedVoice);
+        var other = FirstNote(score, otherVoice);
+        Assert.Equal((int)marked.String, (int)other.String);
+        var screen = UnsureSongs.Open(score, marked);
+        var before = EditTestHelper.SavedContent(score);
+        var mark = screen.Review!.UnsureNotes[0];
+        Assert.Same(marked, AudioReview.FindNote(score, mark));
+        var markedBeat = marked.Beat;
+
+        var result = screen.Review.Delete(mark);
+        Assert.True(result.Success, result.Message);
+        screen.Finish(result);
+
+        Assert.Empty(markedBeat.Notes);
+        Assert.Same(other, FirstNote(score, otherVoice));
+        screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal([mark], screen.Review.UnsureNotes);
+    }
+
+    [Fact]
+    public void Overlay_OutlinesTheMarkedOneOfTwoNotesOnOneString()
+    {
+        var score = TestSongs.FromAlphaTex(TwoNotesOnOneString);
+        var marked = FirstNote(score, 1);
+        var screen = DrawnScreen(score, new AudioCheck(Checked: false, [UnsureSongs.MarkOf(marked)]));
+
+        var shapes = EditorOverlay.Build(screen, unsure: screen.Review!.UnsureNotes);
+
+        var box = Assert.Single(shapes, shape => shape.Kind == OverlayKind.UnsureTabNote);
+        var spot = screen.Placed.SelectMany(placed => placed.Line.Notes.Where(note => note.Kind == StaffKind.Tab && ReferenceEquals(note.Note, marked)).Select(note => (placed, note))).Single();
+        Assert.Equal(spot.placed.Y + (spot.note.Box.Y * screen.DrawScale), box.Y, 0);
+        Assert.Equal(spot.placed.X + (spot.note.Box.X * screen.DrawScale), box.X, 0);
+    }
+
+    [Fact]
+    public void FindNote_StillFindsAMarkedNoteWhoseFretWasChanged()
+    {
+        var score = TestSongs.FromAlphaTex(TwoNotesOnOneString);
+        var marked = FirstNote(score, 0);
+        var mark = UnsureSongs.MarkOf(marked);
+
+        marked.Fret = 5;
+
+        Assert.Same(marked, AudioReview.FindNote(score, mark));
     }
 
     [Fact]

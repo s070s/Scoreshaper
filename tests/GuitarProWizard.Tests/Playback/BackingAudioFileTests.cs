@@ -1,5 +1,6 @@
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Playback;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -55,6 +56,29 @@ public sealed class BackingAudioFileTests : IDisposable
         var data = BackingAudioFile.Load(MakeWav(2), SourceRate);
 
         Assert.Equal((long)(ToneSeconds * SourceRate), data.Frames);
+    }
+
+    [Fact]
+    public void AShortFile_IsReadIntoOneArray_WithTheSamplesAndPeaksOfTheFile()
+    {
+        string path = MakeWav(2);
+        var expected = new List<short>();
+        using (var reader = new MediaFoundationReader(path))
+        {
+            var source = reader.ToSampleProvider();
+            var buffer = new float[8192];
+            int count;
+            while ((count = source.Read(buffer)) > 0)
+            {
+                expected.AddRange(buffer.Take(count).Select(value => (short)MathF.Round(value * short.MaxValue)));
+            }
+        }
+
+        var data = BackingAudioFile.Load(path, SourceRate);
+
+        Assert.Equal(expected.Count, data.Frames * BackingAudioData.Channels);
+        Assert.Equal(expected, data.Samples.Take(expected.Count));
+        Assert.Equal(BackingWaveform.Peaks(expected.ToArray(), BackingAudioData.Channels, SourceRate), data.Peaks);
     }
 
     [Fact]

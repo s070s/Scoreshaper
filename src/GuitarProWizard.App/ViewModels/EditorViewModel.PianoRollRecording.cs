@@ -139,7 +139,7 @@ public sealed partial class EditorViewModel
         }
 
         player.SetRunsUntilStopped(true);
-        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent, transport.PlayOrderForTake()), "");
+        return (new RollRecordingPlay(startTick, startMilliseconds, heard, PlaySpeedPercent, transport.PlayOrderForTake(), () => SoundDevice.Engine.PlaceBeforeSleep), "");
     }
 
     private void StartPlayAtCursor()

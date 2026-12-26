@@ -31,7 +31,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>False for a player of single notes (the Editor's typed notes, the Tuning window): its plays are not worth a line in sound.log.</summary>
     public bool LogsPlays { get; init; } = true;
 
-    /// <summary>Raised when the sound ended by itself or was taken by another player (""), or could not be played (a plain sentence).</summary>
+    /// <summary>Raised when the sound ended by itself or was taken by another player (""), or could not be played or was stopped by a sleep of the PC (a plain sentence).</summary>
     public event Action<string>? Finished;
 
     /// <summary>How much later the play line is drawn than the notes are sent (the sound reaches the ears late); also while playing.</summary>
@@ -260,7 +260,7 @@ public sealed class SongPlayer : IDisposable
         if (state.HasStarted && !SoundDevice.Engine.IsPlaying)
         {
             WriteSoundLog();
-            Finished?.Invoke("");
+            Finished?.Invoke(SoundDevice.Engine.StoppedAfterSleep ? PlaybackEngine.AsleepSentence : "");
         }
     });
 

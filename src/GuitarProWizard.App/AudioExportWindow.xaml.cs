@@ -19,12 +19,14 @@ public partial class AudioExportWindow : Window
     /// <summary>What the export did (read after the window closed with Export).</summary>
     public AudioExportResult Result { get; private set; } = new([], "", false);
 
-    public AudioExportWindow(bool hasSelection, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
+    public AudioExportWindow(bool hasSelection, bool hasAddedAudio, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
     {
         this.bankPath = bankPath;
         this.prepare = prepare;
         InitializeComponent();
         SelectedBarsButton.IsEnabled = hasSelection;
+        AddedAudioText.Text = BackingAudioText.ExportNote(hasAddedAudio);
+        AddedAudioText.Visibility = hasAddedAudio ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private bool IsRunning => stopExport is not null;
