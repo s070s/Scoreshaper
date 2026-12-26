@@ -223,6 +223,8 @@ Editing
 - Help texts about the Demo limit, the sound of Play, printing parts and new drum tracks are corrected.
 - Selecting or mirroring from the selected note takes the one that starts first, also with several tracks or voices.
 - The guide is corrected on the range of bends, the technique groups for drums, your own keys, ghost notes and the names of the settings pages.
+- The cursor is no longer left in a hidden track: the track is shown again, or the cursor moves to one that shows.
+- A screen reader says how a note is played, with its fingers, barre, text and chord name.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -579,6 +581,8 @@ Sound
 - When no notes or no drum hits are found, the message says to try another file.
 - A recording of guitar chords gives a track called "Guitar (from audio)".
 - A note to check says truly why it is unsure, and the check bar of the Demo no longer tells you to save.
+- A track whose first beat has another sound than its listed one is shown, played and exported with that sound.
+- Parts, New part, Export selection, speed-up files and restored backups keep the volume and pan changes of the song.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
