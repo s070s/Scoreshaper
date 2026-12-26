@@ -698,4 +698,24 @@ public class PianoRollDrumTests
         Assert.Equal([Kick, Snare], rows.Rows.Select(row => row.Sound));
         Assert.Equal(editedVoice == 0 ? Snare : Kick, Assert.Single(rows.Rows, row => row.HasHits).Sound);
     }
+
+    [Fact]
+    public async Task Paint_FromAPickupWithoutBeats_IntoBar2_Ends_AndPaintsOnlyBar2()
+    {
+        var rig = new Rig(Header + "\\track \"Drums\" \\instrument percussion \\ac :4 38 | r r r r | r r r r |");
+        rig.Staff.Bars[0].Voices[0].Beats.Clear();
+        rig.Reload();
+        Assert.Equal(rig.Model.Time.BarStart(0), rig.Model.Time.BarEnd(0));
+        long secondBar = rig.Model.Time.BarStart(1);
+
+        // The walk over the grid once never ended here: the wait ends the test instead.
+        var drag = Task.Run(() => rig.Drag(rig.X(0), rig.Y(Snare), rig.X(secondBar + Eighth), rig.Y(Snare)));
+        var action = await drag.WaitAsync(TimeSpan.FromSeconds(5));
+
+        rig.Apply(action);
+        // Writing the hits sets the bar starts again: the second bar now starts where the empty pickup did.
+        long start = rig.Model.Time.BarStart(1);
+        Assert.Empty(rig.Model.NotesInBar(0));
+        Assert.Equal($"{start}:38 {start + Eighth}:38", rig.Hits());
+    }
 }

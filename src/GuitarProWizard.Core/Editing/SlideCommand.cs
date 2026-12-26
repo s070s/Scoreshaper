@@ -35,13 +35,14 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool isPlayable = notes.All(note => note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))));
+        bool isPlayable = notes.All(note =>
+            note.Beat.Voice.Bar.Staff.IsStringed && (!NeedsTarget || GuitarProLinks.Keeps(StruckFrom(note), Note.NextNoteOnSameLine(StruckFrom(note)))));
         if (!isPlayable)
         {
             return EffectPlan.Skip;
         }
 
-        return notes.All(HasKind) ? EffectPlan.Already : EffectPlan.Write;
+        return notes.All(HasSlideOnTie) ? EffectPlan.Already : EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
@@ -51,20 +52,49 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
             return SkipRules.PitchReasonFor(beat);
         }
 
-        return notes.Any(note => Note.NextNoteOnSameLine(note) is null) ? SkipReason.NoNoteAfter : SkipReason.SlideTooFar;
+        return notes.Any(note => Note.NextNoteOnSameLine(StruckFrom(note)) is null) ? SkipReason.NoNoteAfter : SkipReason.SlideTooFar;
     }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
         foreach (var note in notes)
         {
-            Write(note);
+            WriteOnTie(note);
             if (kind != SlideKind.None)
             {
-                BendSlideExclusion.ClearBend(note); // a bend and a slide exclude each other: the one set second replaces the first
+                BendSlideExclusion.ClearBend(StruckFrom(note)); // a bend and a slide exclude each other: the one set second replaces the first
             }
         }
     }
+
+    /// <summary>
+    /// A slide to the next note leaves from the last part of a tie, so a mark another part has goes. Taking the slides off looks at every part.
+    /// </summary>
+    private void WriteOnTie(Note note)
+    {
+        if (kind == SlideKind.None)
+        {
+            SkipRules.TieOf(note).ForEach(Write);
+            return;
+        }
+
+        var target = StruckFrom(note);
+        if (NeedsTarget)
+        {
+            SkipRules.TieOf(note).Where(part => part != target && part.SlideOutType != SlideOutType.None).ToList().ForEach(RemoveSlideOut);
+        }
+
+        Write(target);
+    }
+
+    private static void RemoveSlideOut(Note note)
+    {
+        Unlink(note);
+        note.SlideOutType = SlideOutType.None;
+    }
+
+    /// <summary>The written note a slide to the next note starts on: the last of a tie, because the next note is struck after the whole tie.</summary>
+    private Note StruckFrom(Note note) => NeedsTarget ? SkipRules.TieOf(note)[^1] : note;
 
     public override EditResult Apply(Score score)
     {
@@ -77,11 +107,22 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
     {
         // The notes a slide links to hold the way back (SlideOrigin), so they go back with the note on an undo.
         // The exact curve a slide takes off is on the first note of a tie.
-        var linked = notes.SelectMany(note => new[] { note.SlideTarget, NeedsTarget ? Note.NextNoteOnSameLine(note) : null, SkipRules.FirstOfTie(note) });
+        // Every part of a tie can be written or lose its mark.
+        var linked = notes.SelectMany(note => SkipRules.TieOf(note)
+            .SelectMany(part => new[] { part, part.SlideTarget })
+            .Append(NeedsTarget ? Note.NextNoteOnSameLine(StruckFrom(note)) : null));
         return linked.OfType<Note>().Select(target => target.Beat);
     }
 
     private bool NeedsTarget => kind is SlideKind.Shift or SlideKind.Legato;
+
+    /// <summary>A slide to the next note counts on any part of a tie; "no slide" needs every part without one.</summary>
+    private bool HasSlideOnTie(Note note) => kind switch
+    {
+        SlideKind.None => SkipRules.TieOf(note).All(HasKind),
+        SlideKind.Shift or SlideKind.Legato => SkipRules.TieOf(note).Any(HasKind),
+        _ => HasKind(note),
+    };
 
     private bool HasKind(Note note) => kind switch
     {

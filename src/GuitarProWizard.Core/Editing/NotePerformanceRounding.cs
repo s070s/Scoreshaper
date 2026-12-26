@@ -200,9 +200,14 @@ internal sealed class NotePerformanceRounding
         if (RollCurves.Swings(points))
         {
             counts.Wheel++;
-            var oldVibrato = note.Vibrato;
-            note.Vibrato = points.Max(point => Math.Abs(point.Value)) <= SlightVibratoPeak ? VibratoType.Slight : VibratoType.Wide;
-            undo.Add(() => note.Vibrato = oldVibrato);
+            var under = RollCurves.BendUnderVibrato(points);
+            RoundSwing(note, RollCurves.SwingOver(points, under));
+            // A file holds a bend and a vibrato on one note, so the bend under the swing is written too.
+            if (BendPointsOf(under, noteTicks) is { Count: > 0 } underBend)
+            {
+                SetBend(note, underBend);
+            }
+
             return;
         }
 
@@ -214,6 +219,19 @@ internal sealed class NotePerformanceRounding
         }
 
         counts.Wheel++;
+        SetBend(note, bend);
+    }
+
+    /// <summary>The swing becomes a vibrato mark, slight or wide by how far it swings.</summary>
+    private void RoundSwing(Note note, IReadOnlyList<PitchWheelPoint> swing)
+    {
+        var oldVibrato = note.Vibrato;
+        note.Vibrato = swing.Max(point => Math.Abs(point.Value)) <= SlightVibratoPeak ? VibratoType.Slight : VibratoType.Wide;
+        undo.Add(() => note.Vibrato = oldVibrato);
+    }
+
+    private void SetBend(Note note, List<BendPoint> bend)
+    {
         var (oldType, oldStyle, oldPoints) = (note.BendType, note.BendStyle, note.BendPoints);
         note.BendType = BendType.Custom;
         note.BendStyle = BendStyle.Default;

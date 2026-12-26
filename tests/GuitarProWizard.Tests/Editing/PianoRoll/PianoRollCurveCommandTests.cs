@@ -201,6 +201,119 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// Each shape with a ramp of a semitone, a full bend and a dive: the shape, the height and the ticks of the rise. The bend under a swing is read where
+    /// the swing crosses it, so the two big ones rise slower than the swing falls.
+    /// </summary>
+    public static TheoryData<BendShape, int, int> BentVibratos()
+    {
+        var data = new TheoryData<BendShape, int, int>();
+        foreach (var shape in new[] { BendShape.Sine, BendShape.Triangle, BendShape.Square, BendShape.Saw })
+        {
+            data.Add(shape, Semitone, 240);
+            data.Add(shape, 2 * Semitone, 480);
+            data.Add(shape, -Semitone, 480);
+        }
+
+        return data;
+    }
+
+    /// <summary>A note that ramps to the height, with a drawn vibrato of the shape on top.</summary>
+    private static EditorScreen OpenBentVibrato(BendShape shape, int top, int rise)
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (rise, top), (Quarter, top));
+        var vibrato = new RollVibratoCommand(ItemsOf(screen, 0), new RollVibratoSettings(shape), new RollCurveLimit(4, 4));
+        Assert.True(vibrato.Apply(screen.Score).Success);
+        screen.Selection.SelectNotes(Notes(screen));
+        return screen;
+    }
+
+    // A saw jumps at the swing's end, so the bend read under it can be a few wheel units off: nothing that is heard.
+    private const int Unheard = 8;
+
+    private static void AssertBendWithTop(Note note, int top)
+    {
+        var points = RollCurves.PointsOf(note);
+        int reached = top > 0 ? points.Max(point => point.Value) : points.Min(point => point.Value);
+        Assert.InRange(reached, top - Unheard, top + Unheard);
+        Assert.InRange(points[^1].Value, top - Unheard, top + Unheard);
+        Assert.NotEqual(RollCurveKind.Vibrato, RollCurves.KindOf(points));
+    }
+
+    private static void AssertPlainVibrato(Note note, BendShape shape)
+    {
+        var wheel = NotePerformances.Get(note)!.Wheel;
+        var wave = new RollVibratoSettings(shape).Wave(Quarter);
+        Assert.All(wave, point => Assert.InRange(RollCurves.ValueAt(wheel, point.Tick), point.Value - Unheard, point.Value + Unheard));
+    }
+
+    [Theory]
+    [MemberData(nameof(BentVibratos))]
+    public void DeleteVibrato_OnABentNote_LeavesTheBend(BendShape shape, int top, int rise)
+    {
+        var screen = OpenBentVibrato(shape, top, rise);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.DeleteVibrato), () => AssertBendWithTop(Notes(screen)[0], top));
+    }
+
+    [Theory]
+    [MemberData(nameof(BentVibratos))]
+    public void RemoveBends_OnABentNoteWithVibrato_LeavesThePlainVibrato(BendShape shape, int top, int rise)
+    {
+        var screen = OpenBentVibrato(shape, top, rise);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () => AssertPlainVibrato(Notes(screen)[0], shape));
+    }
+
+    [Theory]
+    [MemberData(nameof(BentVibratos))]
+    public void GuitarProSave_OfABentNoteWithVibrato_KeepsTheBend_AndASlightVibrato(BendShape shape, int top, int rise)
+    {
+        var screen = OpenBentVibrato(shape, top, rise);
+
+        NotePerformanceRounding.Apply(screen.Score);
+        var reopened = TestSongs.RoundTrip(screen.Score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+
+        Assert.Equal(VibratoType.Slight, reopened.Vibrato);
+        // A Guitar Pro bend cannot go below the note, so a dive is left out.
+        double highest = (reopened.BendPoints ?? []).Select(point => point.Value).DefaultIfEmpty(0).Max();
+        Assert.Equal(Math.Max(0, top) / (Semitone / 2), highest);
+    }
+
+    [Theory]
+    [InlineData(VibratoType.None)]
+    [InlineData(VibratoType.Slight)]
+    public void VibratoButton_OnABentNoteWithVibrato_KeepsTheBend(VibratoType target)
+    {
+        var screen = OpenBentVibrato(BendShape.Sine, Semitone, 240);
+        var command = new VibratoMarkCommand(ItemsOf(screen, 0), target);
+
+        RunAndUndo(screen, () => screen.Apply(command), () =>
+        {
+            Assert.Equal(target, Notes(screen)[0].Vibrato);
+            AssertBendWithTop(Notes(screen)[0], Semitone);
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_OnAPlainVibrato_SaysThereIsNoBend()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        NotePerformances.Set(Notes(screen)[0], new NotePerformance(PitchWheel: RollVibratoSettings.Default.Wave(Quarter)));
+
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.RemoveBends), "The selected notes have no bend.");
+    }
+
+    [Fact]
+    public void DeleteVibrato_OfAnOlderSquareVibrato_ThatStartsOnItsPeak_LeavesNoBend()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, 256), (119, 256), (120, -256), (239, -256), (240, 256), (359, 256), (360, -256), (479, -256), (480, 0));
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.DeleteVibrato), () => Assert.Null(RollCurves.Of(Notes(screen)[0])));
+    }
+
     [Fact]
     public void Vibrato_OnABentNote_KeepsTheBendHeight_AndAddsTheSwing_InsideTheLimit()
     {

@@ -27,15 +27,36 @@ public static partial class RollOperations
 {
     /// <summary>Copy (FR-E11): the selected notes of the edited voice with their offsets from the earliest start; empty when no note is selected.</summary>
     public static IReadOnlyList<RollClipboardNote> Copy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection) =>
-        CopyNotes(score, model, selection, keepsTupletGroups: false);
+        Copy(score, model, selection, out _);
+
+    /// <summary>
+    /// The copy, and the sentence about the grace notes it leaves out ("" when there are none): a grace note takes no written time, so it could not be pasted.
+    /// </summary>
+    public static IReadOnlyList<RollClipboardNote> Copy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, out string skipped)
+    {
+        var selected = RollOperationSupport.SelectedNotes(score, model, selection);
+        skipped = GraceNotesSentence(score, selected);
+        return CopyNotes(score, model, [.. selected.Where(note => !note.IsGrace)], keepsTupletGroups: false);
+    }
+
+    private static string GraceNotesSentence(Score score, IEnumerable<RollNote> notes)
+    {
+        var report = new SkipReport();
+        var graceBeats = notes.Where(note => note.IsGrace).Select(note => Selection.Find(score, note.Position)).OfType<Beat>().Distinct();
+        foreach (var beat in graceBeats)
+        {
+            report.Add(beat, SkipReason.Grace);
+        }
+
+        return report.Sentence();
+    }
 
     /// <summary>The copy of whole tuplet groups with their notes, to be written at the same time in another track.</summary>
     private static List<RollClipboardNote> CopyWithTupletGroups(Score score, RollModel model, IReadOnlyList<RollNote> notes) =>
-        CopyNotes(score, model, [.. notes.Select(note => note.Item)], keepsTupletGroups: true);
+        CopyNotes(score, model, notes, keepsTupletGroups: true);
 
-    private static List<RollClipboardNote> CopyNotes(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, bool keepsTupletGroups)
+    private static List<RollClipboardNote> CopyNotes(Score score, RollModel model, IReadOnlyList<RollNote> notes, bool keepsTupletGroups)
     {
-        var notes = RollOperationSupport.SelectedNotes(score, model, selection);
         if (notes.Count == 0)
         {
             return [];

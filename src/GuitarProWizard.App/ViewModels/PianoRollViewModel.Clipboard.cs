@@ -48,10 +48,11 @@ public sealed partial class PianoRollViewModel
         }
 
         var selected = SelectedNotes();
-        var copied = RollOperations.Copy(screen.Score, Model, selected);
+        var copied = RollOperations.Copy(screen.Score, Model, selected, out string skipped);
         if (copied.Count == 0)
         {
-            host.ShowMessage(NoNotesSelected);
+            // Only grace notes selected: both clipboards stay as they are.
+            host.ShowMessage(skipped.Length > 0 ? skipped : NoNotesSelected);
             return true;
         }
 
@@ -65,6 +66,11 @@ public sealed partial class PianoRollViewModel
 
         host.EditorClipboard = scoreCopy ?? host.EditorClipboard;
         editorCopyOfRoll = host.EditorClipboard;
+        if (skipped.Length > 0)
+        {
+            host.ShowMessage(skipped);
+        }
+
         return true;
     }
 

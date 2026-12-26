@@ -78,7 +78,12 @@ public static partial class RollOperations
     /// Exact timing nudge (FR-E22): the selected notes move by an exact number of ticks (a part of the note, see <see cref="RollNudgePart"/>). The result
     /// is not rounded to the grid: the note's own timing offset keeps it (MIDI only; a Guitar Pro save rounds it and warns).
     /// </summary>
-    public static RollOperationResult NudgeBy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long ticks, RollNudgePart part)
+    public static RollOperationResult NudgeBy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long ticks, RollNudgePart part) =>
+        Nudge(score, model, selection, ticks, part, writtenMove: null);
+
+    /// <summary>The nudge; <paramref name="writtenMove"/> is how far the written starts move when the caller knows it (an exact place), else null.</summary>
+    private static RollOperationResult Nudge(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long ticks, RollNudgePart part, long? writtenMove)
     {
         if (ticks == 0)
         {
@@ -91,10 +96,11 @@ public static partial class RollOperations
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
+        var writtenStarts = NudgedWrittenStarts(chosen.Notes, ticks, part, writtenMove);
         var changes = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            var moved = NudgedNote(note, ticks, part);
+            var moved = NudgedNote(note, ticks, part, writtenStarts[note.WrittenStart]);
             if (moved is null)
             {
                 return RollOperationResult.Refused("A note would become too short to write, so nothing was changed. Move less, or move the whole note.");
@@ -139,7 +145,10 @@ public static partial class RollOperations
             return RollOperationResult.Refused("The notes are at that place already.");
         }
 
-        return NudgeBy(score, model, selection, tick - reference, part);
+        // A place on the 64th grid can be written as it is: the earliest note goes there, and the others keep their written distance to it.
+        bool isWritablePlace = part != RollNudgePart.EndOnly && On64th(tick) == tick;
+        long? writtenMove = isWritablePlace ? tick - selected.MinBy(note => note.Start)!.WrittenStart : null;
+        return Nudge(score, model, selection, tick - reference, part, writtenMove);
     }
 
     /// <summary>How many ticks a number of milliseconds is at a tempo (beats per minute, a quarter note a beat); rounded to a whole tick.</summary>
@@ -245,23 +254,37 @@ public static partial class RollOperations
         return new RollNoteChange(writtenStart + (note.Start - note.WrittenStart), writtenTicks, soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
     }
 
-    /// <summary>The note nudged by ticks, or null when its length would drop under one tick.</summary>
-    private static RollNoteChange? NudgedNote(RollNote note, long ticks, RollNudgePart part)
+    /// <summary>Where the nudged notes are written, by their old written start.</summary>
+    private static Dictionary<long, long> NudgedWrittenStarts(IReadOnlyList<RollNote> notes, long ticks, RollNudgePart part, long? writtenMove)
+    {
+        if (part != RollNudgePart.EndOnly && writtenMove is null)
+        {
+            return RollOperationSupport.MovedWrittenStarts(notes, ticks);
+        }
+
+        long move = part == RollNudgePart.EndOnly ? 0 : writtenMove!.Value;
+        return notes.Select(note => note.WrittenStart).Distinct().ToDictionary(start => start, start => start + move);
+    }
+
+    /// <summary>The note nudged by ticks and written at the given start, or null when its length would drop under one tick.</summary>
+    private static RollNoteChange? NudgedNote(RollNote note, long ticks, RollNudgePart part, long writtenStart)
     {
         long startMove = part == RollNudgePart.EndOnly ? 0 : ticks;
-        long lengthChange = part switch
+        long soundChange = part switch
         {
             RollNudgePart.StartOnly => -ticks,
             RollNudgePart.EndOnly => ticks,
             _ => 0,
         };
-        long writtenTicks = note.WrittenTicks + lengthChange;
-        long soundTicks = note.SoundTicks + lengthChange;
+        // When only the start moves, the written end stays where it was.
+        long writtenChange = part == RollNudgePart.StartOnly ? note.WrittenStart - writtenStart : soundChange;
+        long writtenTicks = note.WrittenTicks + writtenChange;
+        long soundTicks = note.SoundTicks + soundChange;
         if (writtenTicks < 1 || soundTicks < 1)
         {
             return null;
         }
 
-        return new RollNoteChange(note.Start + startMove, (int)writtenTicks, (int)soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: note.WrittenStart + startMove);
+        return new RollNoteChange(note.Start + startMove, (int)writtenTicks, (int)soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
     }
 }

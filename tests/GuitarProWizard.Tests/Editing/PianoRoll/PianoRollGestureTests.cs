@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -61,6 +62,12 @@ public class PianoRollGestureTests
             Gestures.Move(toX, toY, modifiers);
             Gestures.Release(toX, toY);
             return Gestures.Finished;
+        }
+
+        public void Reread()
+        {
+            Model = RollModel.Build(Screen.Score, 0, 0);
+            Gestures.Model = Model;
         }
 
         /// <summary>Applies the finished edit to the song and reads the model again; returns the edit.</summary>
@@ -676,5 +683,29 @@ public class PianoRollGestureTests
         rig.Apply(rig.Click(100, 60));
 
         Assert.Equal("110+480:60", rig.Notes());
+    }
+
+    [Theory]
+    [InlineData(50, -50)]
+    [InlineData(-40, 40)]
+    public void Select_DragWithSnappingOff_BackOntoTheBeat_LeavesTheNoteWrittenThere(int offset, int move)
+    {
+        var rig = new Rig("\\title \"T\" . :4 r 0.6 r r |", RollTool.Select);
+        NotePerformances.Set(ScoreFacts.AllNotes(rig.Screen.Score).Single(), new NotePerformance(OffsetTicks: offset));
+        rig.Reread();
+        rig.Gestures.Snaps = false;
+        // A move shorter than a quarter of the grid step keeps the start: a 1/32 grid lets these few ticks through.
+        rig.Gestures.GridStepTicks = 120;
+        // Wide enough that a move of a few ticks is a drag and no click.
+        rig.View.BeatWidth = 384;
+        // The low E's row is inside the view.
+        rig.View.TopPitch = 50;
+        double grab = rig.X(Quarter + offset + 400);
+        double released = grab + rig.View.XOf(move) - rig.View.XOf(0);
+
+        rig.Apply(rig.Drag(grab, rig.Y(40), released, rig.Y(40)));
+
+        var note = rig.Model.NotesInBar(0).Single();
+        Assert.Equal((Quarter, Quarter), (note.WrittenStart, note.Start));
     }
 }

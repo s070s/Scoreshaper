@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
@@ -258,5 +259,43 @@ public class SlideCommandTests
         Assert.Same(target, origin.SlideTarget);
         Assert.Same(origin, target.SlideOrigin);
         Assert.Equal(SlideOutType.Legato, origin.SlideOutType);
+    }
+
+    // ----- Slides over a tie -----
+
+    private const string HeldThenHigher = "5.3.4 -.3.4 7.3.4 r.4 |";
+
+    private static List<SlideOutType> SlideOuts(Score score) =>
+        [.. Enumerable.Range(0, 3).Select(beat => NoteAt(score, 0, beat).SlideOutType)];
+
+    [Theory]
+    [InlineData(SlideKind.Legato, SlideOutType.Legato, 0)]
+    [InlineData(SlideKind.Legato, SlideOutType.Legato, 1)]
+    [InlineData(SlideKind.Shift, SlideOutType.Shift, 0)]
+    public void Run_SlidesFromTheLastPartOfAHeldNote_AndNoneTakesItOffFromEitherPart(SlideKind kind, SlideOutType outType, int selected)
+    {
+        var score = TestSongs.FromAlphaTex(Song(HeldThenHigher));
+        EditTestHelper.AssertUndoRestoresBytes(score, Slide(kind, (0, selected)));
+
+        var result = Slide(kind, (0, selected)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([SlideOutType.None, outType, SlideOutType.None], SlideOuts(score));
+        Assert.Same(NoteAt(score, 0, 2), NoteAt(score, 0, 1).SlideTarget);
+        Assert.Equal(outType, RollModel.Build(score, 0, 0).NotesInBar(0)[0].SlideOut);
+        Assert.True(Slide(SlideKind.None, (0, 1 - selected)).Apply(score).Success);
+        Assert.Equal([SlideOutType.None, SlideOutType.None, SlideOutType.None], SlideOuts(score));
+    }
+
+    [Fact]
+    public void Run_TakesOffASlideAFileHasOnTheFirstPart()
+    {
+        var score = TestSongs.FromAlphaTex(Song(HeldThenHigher));
+        NoteAt(score, 0, 0).SlideOutType = SlideOutType.Legato;
+
+        var result = Slide(SlideKind.None, (0, 1)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([SlideOutType.None, SlideOutType.None, SlideOutType.None], SlideOuts(score));
     }
 }

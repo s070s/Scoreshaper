@@ -42,13 +42,13 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note)));
+        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || GuitarProLinks.Keeps(LastOf(note), Note.NextNoteOnSameLine(LastOf(note))));
         if (!canTake)
         {
             return EffectPlan.Skip;
         }
 
-        return notes.SelectMany(PartsOf).All(note => Has(note) == isOn) ? EffectPlan.Already : EffectPlan.Write;
+        return IsAlready(notes) ? EffectPlan.Already : EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
@@ -58,7 +58,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
             return SkipRules.PitchReasonFor(beat);
         }
 
-        return notes.Any(note => Note.NextNoteOnSameLine(note) is null) ? SkipReason.NoNoteToHammerTo : SkipReason.HammerTooFar;
+        return notes.Any(note => Note.NextNoteOnSameLine(LastOf(note)) is null) ? SkipReason.NoNoteToHammerTo : SkipReason.HammerTooFar;
     }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
@@ -77,11 +77,19 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
         notes.SelectMany(PartsOf)
-            .SelectMany(note => new[] { note, note.HammerPullDestination, NeedsTarget ? Note.NextNoteOnSameLine(note) : null })
+            .SelectMany(note => new[] { note, note.HammerPullDestination, NeedsTarget ? Note.NextNoteOnSameLine(LastOf(note)) : null })
             .OfType<Note>().Select(target => target.Beat);
 
-    /// <summary>A tied note is one note in the roll, so palm mute, let ring and dead note are on all its written parts; a hammer-on is not.</summary>
-    private IEnumerable<Note> PartsOf(Note note) => technique == RollTechnique.HammerOnPullOff ? [note] : SkipRules.TieOf(note);
+    /// <summary>A tied note is one note in the roll, so a technique is looked for and taken off on all its written parts.</summary>
+    private static IEnumerable<Note> PartsOf(Note note) => SkipRules.TieOf(note);
+
+    /// <summary>The part a hammer-on leaves from: the next note is struck after the whole tie.</summary>
+    private static Note LastOf(Note note) => SkipRules.TieOf(note)[^1];
+
+    /// <summary>A hammer-on counts when any part has it (old files have it on the first one); the other techniques are on every part.</summary>
+    private bool IsAlready(IReadOnlyList<Note> notes) => technique == RollTechnique.HammerOnPullOff
+        ? notes.All(note => PartsOf(note).Any(Has) == isOn)
+        : notes.SelectMany(PartsOf).All(note => Has(note) == isOn);
 
     /// <summary>Only turning a hammer-on on needs the note after it.</summary>
     private bool NeedsTarget => technique == RollTechnique.HammerOnPullOff && isOn;
@@ -106,7 +114,8 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
                 }
 
                 note.HammerPullDestination = null;
-                note.IsHammerPullOrigin = isOn;
+                // Only the last part of a tie carries the mark.
+                note.IsHammerPullOrigin = isOn && note.TieDestination is null;
                 break;
             case RollTechnique.PalmMute:
                 note.IsPalmMute = isOn;

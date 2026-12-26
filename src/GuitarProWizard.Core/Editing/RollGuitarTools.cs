@@ -84,9 +84,8 @@ public static class RollGuitarTools
 
         var notes = isHammerOn ? NotesWithANextSelectedOneOnTheirString(marked.Notes) : marked.Notes;
         // A note whose next one is too far on never gets a hammer-on, so it does not keep the second press from taking the marks off.
-        var takers = notes.Where(note => !isHammerOn || Has(note, technique) || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))).ToList();
-        // A tied note has the mark only when each of its written parts has it, so a half marked one gets it everywhere first.
-        bool isOn = takers.Count == 0 || !takers.SelectMany(note => isHammerOn ? [note] : SkipRules.TieOf(note)).All(note => Has(note, technique));
+        var takers = notes.Where(note => !isHammerOn || HasOnTie(note, technique) || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))).ToList();
+        bool isOn = takers.Count == 0 || !takers.All(note => HasOnTie(note, technique));
         return marked.Apply(screen, new RollTechniqueCommand(MarkedNotes.ItemsOf(notes), technique, isOn));
     }
 
@@ -102,6 +101,14 @@ public static class RollGuitarTools
             return inTimeOrder.Count == 1 ? inTimeOrder : inTimeOrder[..^1];
         }),
     ];
+
+    /// <summary>
+    /// A tied note has a mark only when each of its written parts has it, so a half marked one gets it everywhere first. A hammer-on is on one part
+    /// only (the last, in old files often the first), so any part counts.
+    /// </summary>
+    private static bool HasOnTie(Note note, RollTechnique technique) => technique == RollTechnique.HammerOnPullOff
+        ? SkipRules.TieOf(note).Any(part => Has(part, technique))
+        : SkipRules.TieOf(note).All(part => Has(part, technique));
 
     private static bool Has(Note note, RollTechnique technique) => technique switch
     {

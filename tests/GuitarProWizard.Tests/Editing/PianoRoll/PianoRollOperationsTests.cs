@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -609,5 +610,106 @@ public class PianoRollOperationsTests
 
         Assert.Empty(RollOperations.Copy(score, ModelOf(score), []));
         Assert.StartsWith("Nothing to paste", RollOperations.PasteAt(ModelOf(score), [], 0).Refusal);
+    }
+
+    // ----- Copy with grace notes, and split of humanized notes -----
+
+    [Theory]
+    [InlineData(":4 0.6 2.6{gr} 3.6 5.6 7.6 | r.1 |")]
+    [InlineData(":4 2.6{gr} 0.6 3.6 5.6 7.6 | r.1 |")]
+    [InlineData("\\track \"Drums\" \\instrument percussion :4 38{gr} 36 38 42 36 | r.1 |")]
+    public void Copy_LeavesOutGraceNotes_NamesThem_AndPastesAllTheOthers(string alphaTex)
+    {
+        var screen = Open(alphaTex);
+        var written = Sorted(ModelOf(screen.Score)).Where(note => !note.IsGrace).Select(note => (note.WrittenStart, note.Pitch)).ToList();
+
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), out string skipped);
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks));
+
+        Assert.Contains("with a grace note", skipped);
+        var pasted = Sorted(ModelOf(screen.Score)).Where(note => note.WrittenStart >= BarTicks).Select(note => (note.WrittenStart - BarTicks, note.Pitch));
+        Assert.Equal(written, pasted);
+    }
+
+    [Fact]
+    public void Copy_OfABarWithAGraceNoteAndATriplet_CopiesTheTripletNotes()
+    {
+        var screen = Open(":4 2.6{gr} 0.6 :8 3.6{tu 3} 5.6{tu 3} 7.6{tu 3} :4 r r | r.1 |");
+
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), out string skipped);
+
+        Assert.Contains("with a grace note", skipped);
+        Assert.Equal([0L, 960L, 1280L, 1600L], clipboard.Select(note => note.Offset));
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks, stepTicks: 320, tripletGrid: GridTuplet.Triplet));
+        var pasted = Sorted(ModelOf(screen.Score)).Where(note => note.WrittenStart >= BarTicks).Select(note => note.WrittenStart - BarTicks);
+        Assert.Equal([0L, 960L, 1280L, 1600L], pasted);
+    }
+
+    [Fact]
+    public void Copy_OfOnlyAGraceNote_GivesNothing_AndSaysSo()
+    {
+        var screen = Open(":4 2.6{gr} 0.6 r r r |");
+        var grace = Sorted(ModelOf(screen.Score)).Where(note => note.IsGrace).Select(note => note.Item).ToList();
+
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), grace, out string skipped);
+
+        Assert.Empty(clipboard);
+        Assert.Contains("with a grace note", skipped);
+    }
+
+    /// <summary>A song whose first notes sound off their written place: the start is moved by the offset and the end by the end offset.</summary>
+    private static EditorScreen Humanized(string alphaTex, params (int Start, int End)[] offsets)
+    {
+        var screen = Open(alphaTex);
+        var notes = ScoreFacts.AllNotes(screen.Score).ToList();
+        for (int index = 0; index < offsets.Length; index++)
+        {
+            var (start, end) = offsets[index];
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: start, LengthTicks: Quarter - start + end));
+        }
+
+        return screen;
+    }
+
+    /// <summary>Every note as "written start+written length:pitch", in time order.</summary>
+    private static string Written(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.WrittenStart}+{note.WrittenTicks}:{note.Pitch}"));
+
+    [Theory]
+    [InlineData(-10, 0)]
+    [InlineData(10, 0)]
+    [InlineData(0, -10)]
+    [InlineData(0, 10)]
+    public void SplitAtGrid_OfAQuarterALittleOff_GivesTwoEighths_WithANoteOrARestAfter(int start, int end)
+    {
+        var withNote = Humanized(":4 r r 0.6 2.6 |", (start, end));
+        var withRest = Humanized(":4 r r 0.6 r |", (start, end));
+
+        AssertDone(withNote, RollOperations.SplitAtGrid(withNote.Score, ModelOf(withNote.Score), Pick(withNote.Score, 0), Eighth));
+        AssertDone(withRest, RollOperations.SplitAtGrid(withRest.Score, ModelOf(withRest.Score), PickAll(withRest.Score), Eighth));
+
+        Assert.Equal("1920+480:40 2400+480:40 2880+960:42", Written(withNote.Score));
+        Assert.Equal("1920+480:40 2400+480:40", Written(withRest.Score));
+    }
+
+    [Fact]
+    public void SplitAtGrid_OfFourHumanizedQuarters_GivesEightEighths()
+    {
+        var screen = Humanized(":4 0.6 0.6 0.6 0.6 |", (0, -10), (-10, 10), (10, -10), (-8, 0));
+
+        AssertDone(screen, RollOperations.SplitAtGrid(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Eighth));
+
+        Assert.Equal(string.Join(" ", Enumerable.Range(0, 8).Select(part => $"{part * Eighth}+{Eighth}:40")), Written(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(0)]
+    public void Chop_InTwo_OfAQuarter_WritesTwoEighths(int late)
+    {
+        var screen = Humanized(":4 r 0.6 r r |", (late, late));
+
+        AssertDone(screen, RollOperations.Chop(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 2));
+
+        Assert.Equal("960+480:40 1440+480:40", Written(screen.Score));
     }
 }

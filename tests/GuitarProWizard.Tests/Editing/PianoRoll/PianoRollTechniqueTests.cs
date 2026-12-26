@@ -495,6 +495,54 @@ public sealed class PianoRollTechniqueTests
         Assert.Equal(0, DifferingPixelsAbove(narrowFrame, narrowFrame, narrowView, narrowNote));
     }
 
+    // ----- A held note leads on from its last part (R17-W01-001) -----
+
+    /// <summary>Fret 7 held over three bars, then the fret on beat 1 of the fourth; the mark is on the last part.</summary>
+    private static (EditorScreen Screen, RollModel Model, RollViewport View) HeldOverThreeBars(int nextFret, Action<Note> mark)
+    {
+        var screen = Open($":1 7.3 | -.3 | -.3 | {nextFret}.3 |");
+        var parts = screen.Score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].Beats[0].Notes[0]).ToList();
+        mark(parts[2]);
+        screen.Score.Finish(new AlphaTab.Settings());
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var view = NewView(model);
+        view.SetSong(model.Time);
+        view.BeatWidth = 40;
+        return (screen, model, view);
+    }
+
+    [Fact]
+    public void Paint_APullOffFromALaterPartOfAHeldNote_HasAP_NotAnH()
+    {
+        var lower = HeldOverThreeBars(5, part => part.IsHammerPullOrigin = true);
+        var higher = HeldOverThreeBars(9, part => part.IsHammerPullOrigin = true);
+        var held = lower.Model.NotesInBar(0)[0];
+
+        using var pull = Render(lower.Screen, lower.Model, lower.View);
+        using var hammer = Render(higher.Screen, higher.Model, higher.View);
+
+        Assert.True(DifferingPixelsAbove(pull, hammer, lower.View, held) > 0, "Expected a P for the lower fret and an H for the higher one.");
+    }
+
+    [Fact]
+    public void Paint_ASlideUpFromALaterPartOfAHeldNote_HasALineThatGoesUp()
+    {
+        var plain = HeldOverThreeBars(9, _ => { });
+        var slide = HeldOverThreeBars(9, part => part.SlideOutType = SlideOutType.Shift);
+        var held = slide.Model.NotesInBar(0)[0];
+
+        using var without = Render(plain.Screen, plain.Model, plain.View);
+        using var drawn = Render(slide.Screen, slide.Model, slide.View);
+
+        int left = (int)slide.View.XOf(held.Start + held.SoundTicks) + 2;
+        int middle = (int)(slide.View.YOf(held.Pitch) + (slide.View.RowHeight / 2));
+        var changed = Enumerable.Range(left, 6)
+            .SelectMany(x => Enumerable.Range(middle - 10, 21).Where(y => without.GetPixel(x, y) != drawn.GetPixel(x, y)))
+            .ToList();
+        Assert.NotEmpty(changed);
+        Assert.True(changed.Average() < middle, "Expected the line above the middle of the row.");
+    }
+
     // ----- Painting helpers -----
 
     private static RollViewport NewView(RollModel model)

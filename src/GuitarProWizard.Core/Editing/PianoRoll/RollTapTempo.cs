@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 public sealed class RollTapTempo
 {
-    public const double ForgetAfterMilliseconds = 2000;
+    public const double ForgetAfterMilliseconds = 3000;
 
     /// <summary>The shortest wait before the tapped tempo is set.</summary>
     public const double LeastSettleMilliseconds = 1200;
@@ -60,6 +60,30 @@ public sealed class RollTapTempo
         double tempo = Math.Round(MillisecondsPerMinute / averageGap * firstBeatTicks / QuarterTicks, Decimals);
         return Math.Clamp(tempo, TempoCommand.LowestTempo, TempoCommand.HighestTempo);
     }
+
+    /// <summary>The words shown while the taps go on; a tapped beat that is not a quarter is named, so nobody has to guess what a tap stood for.</summary>
+    public string NoticeOf(double tempo)
+    {
+        if (firstBeatTicks == QuarterTicks)
+        {
+            return $"Tap tempo: {tempo} BPM. Stop tapping to set it.";
+        }
+
+        double beats = Math.Round(tempo * QuarterTicks / firstBeatTicks, Decimals);
+        return $"Tap tempo: {beats} {BeatName(firstBeatTicks)} a minute ({tempo} BPM). Stop tapping to set it.";
+    }
+
+    private static string BeatName(int ticks) => ticks switch
+    {
+        3840 => "whole notes",
+        2880 => "dotted half notes",
+        1920 => "half notes",
+        1440 => "dotted quarters",
+        720 => "dotted eighth notes",
+        480 => "eighth notes",
+        240 => "sixteenth notes",
+        _ => "beats",
+    };
 
     /// <summary>
     /// How long to wait after the last tap before the tapping counts as over: a gap clearly longer than the beat just tapped (1.5 beats), at least

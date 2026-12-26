@@ -60,9 +60,35 @@ public sealed partial class RollGestures
         long tick = from;
         while (tick <= to)
         {
-            yield return tick;
-            tick = RollGrid.StepFrom(time, tick, ExactStepTicks, 1);
+            long next = RollGrid.StepFrom(time, tick, ExactStepTicks, 1);
+            if (next > tick)
+            {
+                yield return tick;
+                tick = next;
+                continue;
+            }
+
+            // A bar without a length (an emptied pickup) takes no hit and has no next grid line: go on in the next bar.
+            if (StartOfBarAfter(time, tick) is not { } later)
+            {
+                yield break;
+            }
+
+            tick = later;
         }
+    }
+
+    private static long? StartOfBarAfter(RollTimeMap time, long tick)
+    {
+        for (int bar = 0; bar < time.BarCount; bar++)
+        {
+            if (time.BarStart(bar) > tick)
+            {
+                return time.BarStart(bar);
+            }
+        }
+
+        return null;
     }
 
     private RollEdit? PaintResult()

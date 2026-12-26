@@ -171,16 +171,22 @@ public sealed partial class RollGestures
         }
 
         var strings = KeptStrings([.. movingNotes.Select(note => (note, MovedPitch(note, movePitch)))], Model.HighestFret);
-        var additions = movingNotes.Select((note, index) => MovedNote(note, strings[index])).ToList();
+        var writtenStarts = WrittenStartsAfterMove();
+        var additions = movingNotes.Select((note, index) => MovedNote(note, strings[index], writtenStarts[note.WrittenStart])).ToList();
         var removals = isCopy ? [] : movingNotes.Select(note => note.Item).ToList();
         return Edit(removals, additions, isCopy ? "Copy notes" : "Move notes");
     }
 
+    /// <summary>Where the moved notes are written, by their old written start. With snapping off a late note can be dragged back onto its beat.</summary>
+    private Dictionary<long, long> WrittenStartsAfterMove() => SnapsNow
+        ? movingNotes.Select(note => note.WrittenStart).Distinct().ToDictionary(start => start, start => start + moveTicks)
+        : RollOperationSupport.MovedWrittenStarts([.. movingNotes], moveTicks);
+
     /// <summary>The note after the move, on the string it keeps (null = the fret choice picks one).</summary>
-    private RollNoteChange MovedNote(RollNote note, int? keptString)
+    private RollNoteChange MovedNote(RollNote note, int? keptString, long writtenStart)
     {
         int pitch = MovedPitch(note, movePitch);
-        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, keptString, WrittenStart: note.WrittenStart + moveTicks);
+        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, keptString, WrittenStart: writtenStart);
     }
 
     /// <summary>

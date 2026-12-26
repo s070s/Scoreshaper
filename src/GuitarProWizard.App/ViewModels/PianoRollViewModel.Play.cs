@@ -326,7 +326,7 @@ public sealed partial class PianoRollViewModel
         }
 
         tappedTempo = tempo;
-        host.ShowNotice($"Tap tempo: {tempo} BPM. Stop tapping to set it.");
+        host.ShowNotice(tapTempo.NoticeOf(tempo));
         tapSettleTimer ??= new DispatcherTimer();
         tapSettleTimer.Interval = TimeSpan.FromMilliseconds(tapTempo.SettleAfterMilliseconds);
         tapSettleTimer.Tick -= SetTappedTempo;

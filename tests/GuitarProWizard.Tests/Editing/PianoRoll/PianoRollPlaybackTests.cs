@@ -190,7 +190,8 @@ public class PianoRollPlaybackTests : IDisposable
     [Theory]
     [InlineData(500, 1200)]
     [InlineData(1000, 1500)]
-    [InlineData(1500, 2000)]
+    [InlineData(1500, 2250)]
+    [InlineData(2500, 3000)]
     public void Settle_WaitsMoreThanOneBeatOfSilence_AtLeast1200AndAtMostTheForgetTime(double gapMilliseconds, double expected)
     {
         var tap = new RollTapTempo();
@@ -372,5 +373,37 @@ public class PianoRollPlaybackTests : IDisposable
         public EditResult ShowOutOfScaleList() => EditResult.Done([]);
 
         public EditResult ToggleFoldToScale() => EditResult.Done([]);
+    }
+
+    [Theory]
+    [InlineData(6, 8, 1000, 90, "Tap tempo: 60 dotted quarters a minute (90 BPM). Stop tapping to set it.")]
+    [InlineData(12, 8, 1000, 90, "Tap tempo: 60 dotted quarters a minute (90 BPM). Stop tapping to set it.")]
+    [InlineData(2, 2, 750, 160, "Tap tempo: 80 half notes a minute (160 BPM). Stop tapping to set it.")]
+    [InlineData(7, 8, 250, 120, "Tap tempo: 240 eighth notes a minute (120 BPM). Stop tapping to set it.")]
+    [InlineData(3, 8, 500, 60, "Tap tempo: 120 eighth notes a minute (60 BPM). Stop tapping to set it.")]
+    [InlineData(4, 4, 500, 120, "Tap tempo: 120 BPM. Stop tapping to set it.")]
+    [InlineData(4, 4, 2500, 24, "Tap tempo: 24 BPM. Stop tapping to set it.")]
+    public void Tap_CountsTheFeltBeatOfTheMeter_AndNamesItWhenItIsNoQuarter(int numerator, int denominator, int gap, double expected, string notice)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\ts {numerator} {denominator} r |");
+        int beatTicks = RollModel.Build(score, 0, 0).Time.BeatTicks(0);
+        var tap = new RollTapTempo();
+        tap.Tap(0, bar: 0, beatTicks);
+
+        double? tempo = tap.Tap(gap, bar: 0, beatTicks);
+
+        Assert.Equal(expected, tempo);
+        Assert.Equal(notice, tap.NoticeOf(tempo!.Value));
+    }
+
+    [Fact]
+    public void Tap_ThatBeginsInSixEightAndEndsInFourFour_NamesTheBeatOfTheFirstBar()
+    {
+        var tap = new RollTapTempo();
+        tap.Tap(0, bar: 0, beatTicks: 1440);
+
+        double? tempo = tap.Tap(1000, bar: 1, beatTicks: 960);
+
+        Assert.Equal("Tap tempo: 60 dotted quarters a minute (90 BPM). Stop tapping to set it.", tap.NoticeOf(tempo!.Value));
     }
 }

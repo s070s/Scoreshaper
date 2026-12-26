@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -387,5 +388,78 @@ public sealed class RollGuitarToolsTests
             Calls.Add(call);
             return Refusal.Length == 0 ? EditResult.Done([]) : EditResult.Refused(Refusal);
         }
+    }
+
+    // ----- Hammer-on over a tie -----
+
+    private const string HeldThenHigher = ":4 5.3 -.3 7.3 r |";
+
+    private static List<Beat> BeatsOf(EditorScreen screen) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)];
+
+    private static List<bool> HammerMarks(EditorScreen screen) =>
+        [.. BeatsOf(screen).Where(beat => beat.Notes.Count > 0).Select(beat => beat.Notes[0].IsHammerPullOrigin)];
+
+    private static EditResult HammerOn(EditorScreen screen, int beat)
+    {
+        screen.Selection.SelectNote(BeatsOf(screen)[beat].Notes[0]);
+        return Run(screen, "hammer-pull-off");
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void HammerOn_OnAHeldNote_GoesOnItsLastPart_AndComesOffFromEitherPart(int first, int second)
+    {
+        var screen = Open(HeldThenHigher);
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var on = HammerOn(screen, first);
+
+        Assert.True(on.Success, on.Message);
+        Assert.Equal([false, true, false], HammerMarks(screen));
+        Assert.Same(BeatsOf(screen)[2].Notes[0], BeatsOf(screen)[1].Notes[0].HammerPullDestination);
+        Assert.True(NotesOf(screen)[0].IsHammerPullOrigin);
+        var off = HammerOn(screen, second);
+        Assert.True(off.Success, off.Message);
+        Assert.Equal([false, false, false], HammerMarks(screen));
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void HammerOn_ThatAFileHasOnTheFirstPart_ShowsInTheRoll_AndIsTakenOff()
+    {
+        var screen = Open(":4 5.3{h} -.3 7.3 r |");
+        Assert.True(NotesOf(screen)[0].IsHammerPullOrigin);
+
+        var result = HammerOn(screen, 1);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([false, false, false], HammerMarks(screen));
+    }
+
+    [Fact]
+    public void HammerOn_OnATieOverTheBarLine_LeadsFromTheLastPart()
+    {
+        var screen = Open(":4 r r r 5.3 | -.3 7.3 r r |");
+
+        var result = HammerOn(screen, 3);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([false, true, false], HammerMarks(screen));
+    }
+
+    [Fact]
+    public void HammerOn_OnAHeldNoteWithNoNoteAfterIt_IsSkippedAndNamed()
+    {
+        var screen = Open(":4 5.3 -.3 r r | r.1 |");
+
+        var result = HammerOn(screen, 0);
+
+        Assert.False(result.Success);
+        Assert.Contains("Skipped", result.Message);
+        Assert.Equal([false, false], HammerMarks(screen));
     }
 }

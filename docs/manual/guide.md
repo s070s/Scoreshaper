@@ -1348,7 +1348,7 @@ pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a 
 - **Velocity** becomes the nearest dynamic (ppp to fff).
 - **Timing shifts** (Humanize, Quantize, Randomize, Swing) are dropped.
 - A **sound length** longer than the written note becomes Let ring; a shorter one is dropped.
-- A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways. A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**
+- A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways (a vibrato on a bent note keeps the bend too). A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**
 - A **keyswitch** is dropped. (A technique mark such as palm mute stays.)
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
 - A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
@@ -2160,6 +2160,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
+  On a tied note the mark goes on the last tied part, and so do a shift and a legato slide.
 - **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes. When another fret of the string rings the same pitch as a
   harmonic (the 12th, 7th, 5th or 4th fret), the note moves there and keeps its pitch. Otherwise the harmonic is set on the fret where the note is, as in
   Guitar Pro, and it sounds higher. A fret where nothing rings is skipped and named. To take a harmonic off, choose **Natural harmonic** again, **No harmonic**
@@ -2193,7 +2194,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   **Alt+click** a note to add a point; it lies on the curve as it is, also beyond the bend limit, so nothing sounds different until you drag it. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
 - A note that you make shorter keeps the start of its curve, up to its new end. Each part of a cut note keeps its own part of the curve.
-- **Remove bends** makes the selected notes straight again (a vibrato stays); **Make note plain** drops every curve
+- **Remove bends** makes the selected notes straight again (a vibrato stays, also one on a bent note); **Make note plain** drops every curve
   of the notes, a vibrato too. **Copy curve** copies the curve of one note and pastes it, stretched to each note's length, onto the
   selected notes. **Ramp note** (**R**) adds a semitone glide at the start or the end of the notes (the settings **Where** and
   **Shape** are kept). **Bend preset** gives the notes a preset saved with the Bend and vibrato tool; you pick its name from a list of the saved ones. **Tension curve**
@@ -2201,7 +2202,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   (**Pitch bend**) and **Find a tool**, one undo step each, and greyed out on a drum track. A curve that only goes below the note (a ramp, a slide down) is kept by a **.mid** save; a **.gp** save drops it (**Ramp note** and **Tension curve** make such curves).
 - **Vibrato**: select a note and pull the amber line above it up with the **Select** tool (**Draw vibrato by pulling up**): the higher you pull, the
   deeper the vibrato. **L** (**Vibrato quick key**) adds vibrato with the last settings; **Shift+L** (**Vibrato settings**) chooses the shape (a sine
-  at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes. While
+  at first), the depth (a quarter tone), the speed (4 swings in a beat) and the fade, and keeps them. **Delete vibrato** takes it off the notes; a bend under it stays. While
   the roll has the keyboard, **R** and **L** are these tools, not **Rest** and **Tie**. A curve that goes up, down and up and then stays there
   is a bend, not a vibrato.
 - A Guitar Pro save keeps a curve as a bend or a vibrato and rounds it to what Guitar Pro can hold; it warns once, as for the other exact values.
@@ -2247,8 +2248,9 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Selection**: **Select note underneath**.
 - **Piano roll playback**: **Loop selection**, **Clear the loop**, **Stop all sound**, **Play from bar** (type a bar number and the sound
   starts at its first beat; with a loop on, a bar behind the loop plays to the end of the song without it), **Metronome volume** (0 to 100% of the usual click, for
-  the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap to
-  the beat, and when you stop for a moment the tempo of the bar where you began to tap is set from your taps, as one undo step), **Keyboard piano**,
+  the metronome and the count-in; a change while playing is heard at once), **Tap tempo** (key **T**, also the **Tap** button next to the tempo: tap
+  the beat you feel, a dotted quarter in 6/8, 9/8 and 12/8, a half note in 2/2 and the lower number of the time signature in all others; the notice names
+  a beat that is not a quarter; when you stop for a moment the tempo of the bar where you began to tap is set from your taps, as one undo step), **Keyboard piano**,
   **Keyboard entry** and **Computer keyboard velocity**.
 - **Piano roll view**: **Piano roll help**, **Open in piano roll**, **Hide empty rows**, **Likeliest keys**, **Fold to scale**, **Curve points**,
   **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**
@@ -2264,7 +2266,7 @@ and **Compress/expand velocity**, and the others under **Score tools**) work on 
 
 **Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste the selected notes with ScoreShaper's own copy buffer. Notes keep their
 techniques and exact values, also the marks of their beat (tapping, tremolo picking, slap, pop, pick strokes, the whammy bar and so on) and
-the bends of their tied parts, and you can paste into another song. Pasted notes go where the cursor is, in time.
+the bends of their tied parts, and you can paste into another song. Pasted notes go where the cursor is, in time. Grace notes are not copied, and the status line says so.
 
 Pasted into a track of another kind, a note is written anew for it. Guitar and bass notes keep their sounding pitch on a piano. On a drum track a
 note becomes the drum with the same number, and the paste is refused, naming the number, when the kit has no such drum. Drum hits keep their drums

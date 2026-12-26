@@ -372,8 +372,10 @@ internal static class RollNotePainter
             return null;
         }
 
-        int lastBar = Math.Min(note.Position.Bar + 1, input.Model.Time.BarCount - 1);
-        return Enumerable.Range(note.Position.Bar, lastBar - note.Position.Bar + 1)
+        // A held note leads on from its last written part, which can be bars after the one it starts in.
+        int firstBar = Math.Max(note.Position.Bar, note.LastPartBar);
+        int lastBar = Math.Min(firstBar + 1, input.Model.Time.BarCount - 1);
+        return Enumerable.Range(firstBar, lastBar - firstBar + 1)
             .SelectMany(input.Model.NotesInBar)
             .Where(other => !other.IsFaint && other.StringNumber == note.StringNumber && other.Start > note.Start)
             .MinBy(other => other.Start);

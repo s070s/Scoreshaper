@@ -67,7 +67,7 @@ internal sealed class CurveChanges
             return true;
         }
 
-        var under = bendUnder ?? RollVibratoCommand.BendUnderSwing(next.Wheel);
+        var under = bendUnder ?? RollCurves.BendUnderSwing(next.Wheel);
         if (under.All(point => Math.Abs(point.Value) <= EighthToneWheel))
         {
             MatchBend(note, []);

@@ -165,6 +165,33 @@ internal static class RollOperationSupport
         return new ChosenNotes(kept, report, refusal) { Selected = all };
     }
 
+    /// <summary>
+    /// Where moved notes are written, by their old written start: the notes of one beat take the same place, decided by the one with the smallest offset.
+    /// </summary>
+    public static Dictionary<long, long> MovedWrittenStarts(IReadOnlyList<RollNote> notes, long move)
+    {
+        var places = new Dictionary<long, long>();
+        foreach (var beat in notes.GroupBy(note => note.WrittenStart))
+        {
+            var nearest = beat.MinBy(note => Math.Abs(note.Start - note.WrittenStart))!;
+            places[beat.Key] = MovedWrittenStart(nearest, move);
+        }
+
+        return places;
+    }
+
+    /// <summary>
+    /// A note that sounds a little early or late is written on the beat already: its written start stays when it is at least as near to the new sound as
+    /// the moved one (rounded to a 64th, as the layout writes it).
+    /// </summary>
+    private static long MovedWrittenStart(RollNote note, long move)
+    {
+        long sound = note.Start + move;
+        long moved = note.WrittenStart + move;
+        bool isWrittenPlaceNearer = Math.Abs(sound - note.WrittenStart) <= Math.Abs(sound - RollOperations.On64th(moved));
+        return isWrittenPlaceNearer ? note.WrittenStart : moved;
+    }
+
     /// <summary>The first tick at or after the tick that lies on a grid line of its bar, never past the bar's end.</summary>
     public static long RoundUpToGrid(RollTimeMap time, long tick, double stepTicks)
     {

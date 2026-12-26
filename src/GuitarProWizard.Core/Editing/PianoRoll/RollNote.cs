@@ -48,6 +48,9 @@ public sealed record RollNote(
     /// <summary>Let ring (FR-Q13), shown as "LR".</summary>
     public bool IsLetRing { get; init; }
 
+    /// <summary>The bar of the last written part of the note, where a hammer-on or slide leaves from.</summary>
+    public int LastPartBar { get; init; }
+
     /// <summary>The note starts a hammer-on or pull-off to the next note on its string (FR-Q09), shown as "H".</summary>
     public bool IsHammerPullOrigin { get; init; }
 
@@ -89,6 +92,9 @@ public sealed record RollNote(
         bool isGrace = beat.GraceType != GraceType.None;
         int soundTicks = isGrace ? (int)Math.Round(beat.PlaybackDuration) : NoteLength.SoundTicks(note);
         long soundStart = isGrace ? GraceStart(beat, barStart) : writtenStart + (performance?.OffsetTicks ?? 0);
+        // A hammer-on or slide of a tied note is on its last part (old files often have it on the first).
+        var parts = note.TieDestination is null ? [note] : SkipRules.TieOf(note);
+        var slidingOut = parts.LastOrDefault(part => part.SlideOutType != SlideOutType.None);
         return new RollNote(
             position,
             Selection.NoteKey(note),
@@ -113,10 +119,11 @@ public sealed record RollNote(
         {
             IsPalmMute = note.IsPalmMute,
             IsLetRing = note.IsLetRing,
-            IsHammerPullOrigin = note.IsHammerPullOrigin,
+            IsHammerPullOrigin = parts.Any(part => part.IsHammerPullOrigin),
             IsHammerPullDestination = note.HammerPullOrigin is not null,
             SlideIn = note.SlideInType,
-            SlideOut = note.SlideOutType,
+            SlideOut = slidingOut?.SlideOutType ?? SlideOutType.None,
+            LastPartBar = (int)parts[^1].Beat.Voice.Bar.Index,
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
             Curve = RollCurves.Of(note),
             Marks = RollMarks.Of(note),

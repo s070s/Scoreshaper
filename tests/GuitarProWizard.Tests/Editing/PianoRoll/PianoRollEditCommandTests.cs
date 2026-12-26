@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -788,5 +789,96 @@ public class PianoRollEditCommandTests
         public EditResult ToggleFoldToScale() => EditResult.Done([]);
 
         public EditResult ToggleCurvePoints() => EditResult.Done([]);
+    }
+
+    // ----- A note that sounds a little early or late -----
+
+    /// <summary>Gives the notes of the song, in time order, these timing offsets.</summary>
+    private static EditorScreen OpenWithOffsets(string alphaTex, params int[] offsets)
+    {
+        var screen = Open(alphaTex);
+        var notes = ScoreFacts.AllNotes(screen.Score).ToList();
+        for (int index = 0; index < offsets.Length; index++)
+        {
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: offsets[index]));
+        }
+
+        return screen;
+    }
+
+    /// <summary>Every note as "written start/sounding start", in time order.</summary>
+    private static string Places(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.WrittenStart}/{note.Start}"));
+
+    private static void AssertNudged(EditorScreen screen, RollOperationResult result, string expected)
+    {
+        Assert.False(result.IsRefused, result.Refusal);
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+        AssertDone(screen, result);
+        Assert.Equal(expected, Places(screen.Score));
+    }
+
+    private static RollOperationResult Nudge(EditorScreen screen, long ticks, RollNudgePart part = RollNudgePart.WholeNote) =>
+        RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), ticks, part);
+
+    private static RollOperationResult SendTo(EditorScreen screen, long tick) =>
+        RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), tick, RollNudgePart.WholeNote);
+
+    [Theory]
+    [InlineData(":4 r 0.6 r r |", 50, -50, "960/960")]
+    [InlineData(":4 0.6 r r r |", 50, -50, "0/0")]
+    [InlineData(":4 r 0.6 r r |", -40, 40, "960/960")]
+    [InlineData(":4 r 0.6 r r |", 40, -40, "960/960")]
+    public void NudgeBy_ThatTakesAnOffsetBack_LeavesTheNoteWrittenOnItsBeat(string alphaTex, int offset, int ticks, string expected)
+    {
+        var screen = OpenWithOffsets(alphaTex, offset);
+
+        AssertNudged(screen, Nudge(screen, ticks), expected);
+
+        Assert.Equal(0, NotePerformances.Get(FirstNote(screen.Score))?.OffsetTicks ?? 0);
+    }
+
+    [Fact]
+    public void NudgeBy_OfASwungNoteByAQuarter_KeepsItsSwingAsAnOffset()
+    {
+        var screen = OpenWithOffsets(":4 r 0.6 r r |", 153);
+
+        AssertNudged(screen, Nudge(screen, Quarter), $"{2 * Quarter}/{(2 * Quarter) + 153}");
+    }
+
+    [Fact]
+    public void NudgeBy_OfAStrummedChord_KeepsItOneBeat()
+    {
+        var screen = OpenWithOffsets(":4 r (0.6 0.5 0.4) r r |", 0, 10, 20);
+
+        AssertNudged(screen, Nudge(screen, 20), "960/980 960/990 960/1000");
+    }
+
+    [Fact]
+    public void NudgeBy_OfOnlyTheStart_KeepsTheWrittenEnd()
+    {
+        var screen = OpenWithOffsets(":4 r 0.6 r r |", 50);
+
+        AssertNudged(screen, Nudge(screen, -50, RollNudgePart.StartOnly), "960/960");
+
+        Assert.Equal(Quarter, Sorted(ModelOf(screen.Score))[0].WrittenTicks);
+    }
+
+    [Theory]
+    [InlineData(":4 r r r r | 0.6 r r r |", new[] { 40 }, "4800/4800")]
+    [InlineData(":4 r r r r | 0.6 2.6 r r |", new[] { 40, 0 }, "4800/4800 5760/5720")]
+    [InlineData(":4 r r r r | (0.6 0.5) r r r |", new[] { 0, 40 }, "4800/4800 4800/4840")]
+    public void NudgeTo_APlaceOnTheGrid_WritesTheEarliestNoteThere_AndKeepsTheWrittenDistances(string alphaTex, int[] offsets, string expected)
+    {
+        var screen = OpenWithOffsets(alphaTex, offsets);
+
+        AssertNudged(screen, SendTo(screen, 4800), expected);
+    }
+
+    [Fact]
+    public void NudgeTo_APlaceOffTheGrid_OfASwungNote_KeepsItsOffset()
+    {
+        var screen = OpenWithOffsets(":4 r 0.6 r r |", 153);
+
+        AssertNudged(screen, SendTo(screen, 2080), "1920/2080");
     }
 }
