@@ -324,6 +324,10 @@ Files
 - A drum name, tempo word or text with &, < or a hidden control letter no longer makes a Guitar Pro file that other programs cannot read.
 - A drive chosen as save folder works for dragging parts, and the Start page says when a folder could not be opened.
 - MusicXML songs keep the bass of slash chords, and their chord names move with Transpose.
+- Exporting single parts is no longer refused for a jump fault the opened song already had.
+- A Guitar Pro save now says when volume and pan changes inside the song are left out, and keeps a change on the first beat.
+- A clarinet, saxophone or trumpet as first track no longer gives the other tracks a wrong key after saving and opening.
+- In MusicXML songs, loudness, octave lines, hairpins and slash signs stay on their own part and staff.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -376,6 +380,7 @@ Sound
 - Check again reads every file of the Audio Add-on, and a missing file is named instead of an error box.
 - An Audio Add-on unzipped one folder too deep is recognised, and the page says what to do.
 - A sound, volume or pan change stays at its time when you clear, lengthen, reverse, displace or split.
+- Bends, slides and whammy moves now move with a note whose playing start is moved.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
