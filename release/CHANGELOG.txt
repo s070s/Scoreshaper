@@ -251,6 +251,9 @@ Editing
 - The pitch tools and Refret leave dead notes (x) where they are, and dead notes no longer hold a chord back.
 - Remap pitches, Rim shot and Hi-hat state change drums that are written twice.
 - One staff works again on tracks with grace notes.
+- A harmonic on a fret you can play is no longer marked as out of range.
+- With a voice chosen that the bar does not have, keys no longer change voice 1.
+- The Windows Magnifier follows the cursor in the score and the piano roll.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -375,6 +378,8 @@ Piano roll
 - With Keyboard piano on, Shift with plus or minus moves the octave.
 - Groove and Remove duplicates with nothing selected work on every voice and staff of the track.
 - Dropping or merging a MIDI file says how many notes were added, or why none were.
+- Notes, chords, drum hits and pastes made with the cursor behind the last note go into a new bar.
+- Tempo changes inside a bar show at their places, and the Tempo box, counter and tools use the tempo you hear there.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -665,6 +670,7 @@ Sound
 - Trills of Guitar Pro songs play at their own speed and keep it when saved.
 - The screen stays on while a song plays, and the PC does not go to sleep by itself during a run or Find the notes.
 - A new sound for a two-staff track is played, also in songs already saved with doubled sound marks.
+- The Tuner can be aimed at a string by clicking its button, shows the whole distance, and no longer advises tightening towards the wrong string.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
