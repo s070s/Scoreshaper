@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Pitch;
 using static GuitarProWizard.Core.Loading.MusicXmlFile;
 
 namespace GuitarProWizard.Core.Loading;
@@ -16,7 +17,10 @@ public static class MusicXmlNoteFixer
     private const string StepNames = "C.D.EF.G.A.B";
 
     /// <summary>What the file says about one note. Pitches are MIDI numbers: as written in the file, and as they sound after the part's transposition.</summary>
-    private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret);
+    private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic);
+
+    // The highest place above a held fret that has a harmonic.
+    private const int HighestHarmonicPlace = 24;
 
     /// <summary><paramref name="musicXml"/> is the file's XML, null when it cannot be read: then only the strings are repaired.</summary>
     public static void Fix(Score score, byte[] fileBytes, XDocument? musicXml)
@@ -39,6 +43,8 @@ public static class MusicXmlNoteFixer
             var facts = notes.Zip(fileNotes).ToDictionary(pair => pair.First, pair => pair.Second);
             MarkHammerOnsAndPullOffs(facts);
             LinkTies(notes, facts);
+            // After the ties, which give a held note its fret.
+            MarkHarmonics(facts);
         }
 
         score.Finish(ScoreReader.CreateAlphaTabSettings());
@@ -66,6 +72,48 @@ public static class MusicXmlNoteFixer
         {
             note.IsHammerPullOrigin = fact.StartsHammerOrPull && note.IsStringed;
         }
+    }
+
+    /// <summary>
+    /// alphaTab passes over the harmonic mark and plays the fret, not the pitch the file gives. The value of the harmonic is the one that gives that pitch;
+    /// without such a value the note stays as it is.
+    /// </summary>
+    private static void MarkHarmonics(Dictionary<Note, FileNote> facts)
+    {
+        foreach (var (note, fact) in facts)
+        {
+            if (fact.Harmonic == HarmonicType.None || fact.Fret is null || !note.IsStringed)
+            {
+                continue;
+            }
+
+            bool isNatural = fact.Harmonic == HarmonicType.Natural;
+            double open = note.StringTuning - note.Beat.Voice.Bar.Staff.TranspositionPitch;
+            double above = fact.Sounding - open - (isNatural ? 0 : note.Fret);
+            var values = HarmonicValuesFor(above);
+            if (values.Count == 0)
+            {
+                continue;
+            }
+
+            // A natural harmonic is named by the place nearest to its fret; an artificial one by the lowest place above it.
+            note.HarmonicType = fact.Harmonic;
+            note.HarmonicValue = isNatural ? values.MinBy(value => Math.Abs(value - note.Fret)) : values.Min();
+        }
+    }
+
+    private static List<double> HarmonicValuesFor(double semitonesAbove)
+    {
+        var values = new List<double>();
+        for (int place = 1; place <= HighestHarmonicPlace; place++)
+        {
+            if (HarmonicPitches.TryValueOfPlace(place, out double value) && HarmonicPitches.Above(value) == semitonesAbove)
+            {
+                values.Add(value);
+            }
+        }
+
+        return values;
     }
 
     /// <summary>Takes off the reader's ties and links each note the file holds, in the order of the music, so a start is right before the note after it is looked at.</summary>
@@ -210,7 +258,13 @@ public static class MusicXmlNoteFixer
         var ties = notations.SelectMany(notation => Named(notation.Elements(), "tied")).Select(tie => tie.Attribute("type")?.Value).ToList();
         bool startsHammerOrPull = technical.Exists(mark => mark.Name.LocalName is "hammer-on" or "pull-off" && mark.Attribute("type")?.Value == "start");
         int? fret = int.TryParse(Named(technical, "fret").FirstOrDefault()?.Value, out int number) ? number : null;
-        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, written + (pitch is null ? 0 : transposition), fret);
+        var harmonic = technical.Find(mark => mark.Name.LocalName == "harmonic");
+        var kind = harmonic is null ? HarmonicType.None
+            : Child(harmonic, "natural") is not null ? HarmonicType.Natural
+            : Child(harmonic, "artificial") is not null ? HarmonicType.Artificial
+            : HarmonicType.None;
+        int sounding = written + (pitch is null ? 0 : transposition);
+        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind);
     }
 
     private static int PitchNumber(XElement pitch, string stepName, string octaveName)

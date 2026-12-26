@@ -44,6 +44,39 @@ public static class BeatLengthFixer
         score.Finish(ScoreReader.CreateAlphaTabSettings());
     }
 
+    /// <summary>
+    /// Splits a finished beat at the places (ticks from its start, in rising order) and returns the beat that starts at each place; null when the beat cannot be
+    /// split there, as inside a triplet. The caller finishes the song again.
+    /// </summary>
+    internal static List<Beat>? Cut(Beat beat, IReadOnlyList<double> places)
+    {
+        double[] ends = [.. places, beat.DisplayDuration];
+        var parts = ends.Select((end, index) => LengthsFor(end - (index == 0 ? 0 : ends[index - 1]))).ToList();
+        if (beat.HasTuplet || parts.Exists(part => part.Count == 0 || part.Exists(length => length.TupletNumerator != 1)))
+        {
+            return null;
+        }
+
+        var voice = beat.Voice;
+        var beats = voice.Beats.ToList();
+        int position = beats.IndexOf(beat);
+        var lengths = parts.SelectMany(part => part).ToList();
+        var pieces = beat.Notes.Count == 0 ? SplitPause(beat, lengths) : SplitNotes(beat, lengths);
+        beats.RemoveAt(position);
+        beats.InsertRange(position, pieces);
+        ReplaceBeats(voice, beats);
+
+        var starts = new List<Beat>();
+        int first = 0;
+        foreach (var part in parts.SkipLast(1))
+        {
+            first += part.Count;
+            starts.Add(pieces[first]);
+        }
+
+        return starts;
+    }
+
     private static void FixVoice(Voice voice)
     {
         var beats = voice.Beats.ToList();
@@ -53,9 +86,13 @@ public static class BeatLengthFixer
             beats.RemoveAll(IsRoundingRest);
         }
 
-        var pieces = beats.SelectMany(PiecesOf).ToList();
+        ReplaceBeats(voice, beats.SelectMany(PiecesOf).ToList());
+    }
+
+    private static void ReplaceBeats(Voice voice, List<Beat> beats)
+    {
         voice.Beats.Clear();
-        foreach (var piece in pieces)
+        foreach (var piece in beats)
         {
             // alphaTab links the beats again while it finishes; an old link could point at a beat that is gone.
             piece.PreviousBeat = null;

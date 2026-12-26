@@ -146,8 +146,10 @@ public static class MusicXmlLoudnessFixer
     /// <summary>Walks the staff's beats in song order and gives each what is in force at its place.</summary>
     private static void Apply(Staff staff, int staffNumber, Marks marks)
     {
-        var loudness = new Queue<Loudness>(marks.Loudness.Where(mark => mark.Staff == EveryStaff || mark.Staff == staffNumber).OrderBy(mark => mark.Place));
-        var lines = new Queue<LineMark>(marks.Lines.Where(mark => mark.Staff == EveryStaff || mark.Staff == staffNumber).OrderBy(mark => mark.Place));
+        // A part with one staff takes every mark: two linked staves of the file may have become this one.
+        bool Counts(int markStaff) => staff.Track.Staves.Count == 1 || markStaff == EveryStaff || markStaff == staffNumber;
+        var loudness = new Queue<Loudness>(marks.Loudness.Where(mark => Counts(mark.Staff)).OrderBy(mark => mark.Place));
+        var lines = new Queue<LineMark>(marks.Lines.Where(mark => Counts(mark.Staff)).OrderBy(mark => mark.Place));
         var open = new Dictionary<string, LineMark>();
         var current = DynamicValue.F;
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).GroupBy(PlaceOf).OrderBy(group => group.Key);

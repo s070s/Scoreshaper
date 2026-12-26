@@ -54,7 +54,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
 
         WriteNumber("duration", slot.Duration);
-        var ties = (Stops: PlayedTies.IsHeldFromBefore(slot.WrittenBar, note), Starts: PlayedTies.IsHeldIntoNext(slot.WrittenBar, note));
+        var ties = (Stops: PlayedTies.IsHeldFromBefore(slot.WrittenBar, note) && IsWritten(note.TieOrigin),
+            Starts: PlayedTies.IsHeldIntoNext(slot.WrittenBar, note) && IsWritten(note.TieDestination));
         WriteTies(ties);
         if (note.IsPercussion)
         {
@@ -218,10 +219,16 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         writer.WriteEndElement();
     }
 
-    /// <summary>A slide between two notes of the file: a grace note is not written, and an end without its other end would join another slide.</summary>
+    /// <summary>
+    /// A grace note is not written, so a slide, hammer-on, pull-off or tie to or from one would have only one of its two ends in the file.
+    /// Without a note there is nothing to leave out.
+    /// </summary>
+    private static bool IsWritten(Note? note) => note is null || note.Beat.GraceType == GraceType.None;
+
+    /// <summary>A slide between two notes of the file; an end without its other end would join another slide.</summary>
     private static bool IsSlideStart(Note note) =>
         note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato && note.SlideTarget is { } target
-        && note.Beat.GraceType == GraceType.None && target.Beat.GraceType == GraceType.None;
+        && IsWritten(note) && IsWritten(target);
 
     /// <summary>The number that joins the two ends of a slide, hammer-on or pull-off: the string of the note it starts on (without strings, its place in the chord).</summary>
     private static int MarkNumberOf(Note start) => start.IsStringed ? (int)start.String : start.Beat.Notes.IndexOf(start) + 1;
@@ -256,13 +263,12 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             marks.Add(() => WriteNumber("fret", (int)sounding.Fret));
         }
 
-        // A grace note is not written, so a mark to or from one would have only one of its two ends.
-        if (note.HammerPullOrigin is { } origin && origin.Beat.GraceType == GraceType.None)
+        if (note.HammerPullOrigin is { } origin && IsWritten(origin))
         {
             marks.Add(() => WriteHammerOrPull(HammerPullName(origin, note), "stop", MarkNumberOf(origin)));
         }
 
-        if (note.IsHammerPullOrigin && note.HammerPullDestination is { } target && target.Beat.GraceType == GraceType.None)
+        if (note.IsHammerPullOrigin && note.HammerPullDestination is { } target && IsWritten(target))
         {
             marks.Add(() => WriteHammerOrPull(HammerPullName(note, target), "start", MarkNumberOf(note)));
         }

@@ -119,8 +119,12 @@ public static class ScoreReader
             using (BigLoadMemory.StartFor(bytes))
             {
                 // alphaTab cuts the middle points of a bend while it reads, so their places are moved to the start or end before.
-                score = ScoreLoader.LoadScoreFromBytes(MusicXmlHarmonyFixer.Fix(BendPlaceFixer.Fix(bytes)), CreateAlphaTabSettings());
+                // MusicXML: words that a jump sign says are taken out, and cue notes become rests, whose time alphaTab keeps.
+                byte[] named = MusicXmlHarmonyFixer.Fix(BendPlaceFixer.Fix(bytes));
+                var (readable, cueNotes) = MusicXmlCueFixer.Fix(MusicXmlJumpFixer.RemoveSignWords(named));
+                score = ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings());
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
+                MusicXmlCueFixer.Warn(score, cueNotes);
             }
 
             // Old Guitar Pro files: right after the reading, on the song with the right letters.
@@ -164,6 +168,7 @@ public static class ScoreReader
             {
                 // Before the note repair, which finishes the song again and so links the pedal marks.
                 MusicXmlPedalFixer.Fix(score, musicXml);
+                MusicXmlJumpFixer.Fix(score, musicXml);
                 MusicXmlHarmonyFixer.ReplaceSigns(score);
             }
 
@@ -176,9 +181,18 @@ public static class ScoreReader
             }
 
             MusicXmlVoiceFixer.Fix(score, bytes);
+            if (musicXml is not null)
+            {
+                // After the ties are linked, which a muted note follows.
+                MusicXmlMutedFixer.Fix(score);
+            }
+
             BeatLengthFixer.Fix(score);
             if (musicXml is not null)
             {
+                // Before the chord names are placed, which need the staves that stay.
+                MusicXmlLinkedStaffFixer.Fix(score);
+                MusicXmlChordPlaceFixer.Fix(score, bytes);
                 // Before the sound of a part is chosen by the words of its name.
                 MusicXmlSpaceFixer.Fix(score);
             }

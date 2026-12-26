@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using AlphaTab.Model;
@@ -71,13 +70,7 @@ internal static partial class MusicXmlHarmonyFixer
         }
 
         elements.SelectMany(ChordsOf).ToList().ForEach(Rewrite);
-        using var output = new MemoryStream();
-        using (var writer = new StreamWriter(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
-        {
-            document!.Save(writer, SaveOptions.DisableFormatting);
-        }
-
-        return output.ToArray();
+        return ToBytes(document!);
     }
 
     /// <summary>A guard for the kind texts of a file: the two signs for diminished chords, which no chord tool reads, become words.</summary>

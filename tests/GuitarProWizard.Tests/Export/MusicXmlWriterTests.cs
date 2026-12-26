@@ -17,7 +17,7 @@ namespace GuitarProWizard.Tests.Export;
 
 /// <summary>
 /// The MusicXML writer. Every song is written, read again with alphaTab's own MusicXML reader (the one the app opens .musicxml files with) and compared note by note: bar, place,
-/// length, dots, tuplet, pitch, string, fret and tie. The only losses allowed are the ones alphaTab's reader makes itself: a harmonic is not read, a hammer-on or pull-off is read as a mark on both its notes, a bend is read with evenly spaced points, and a slide into or out of a single note is not written (it is named in the notice). The tests below leave out exactly these.
+/// length, dots, tuplet, pitch, string, fret and tie. The only losses allowed are the ones alphaTab's reader makes itself: a hammer-on or pull-off is read as a mark on both its notes, a bend is read with evenly spaced points, and a slide into or out of a single note is not written (it is named in the notice). The tests below leave out exactly these.
 /// </summary>
 [Collection(AlphaTabCollection.Name)]
 public sealed class MusicXmlWriterTests : IDisposable
@@ -610,15 +610,57 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Equal(["bend-alter2", "bend-alter2 release", "bend-alter2 pre-bend", "bend-alter1"], bends);
     }
 
+    /// <summary>The kind, value and pitch of each harmonic, with its string and fret.</summary>
+    private static List<string> Harmonics(Score score) => score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+        .SelectMany(beat => beat.Notes)
+        .Select(note => $"{note.HarmonicType} {(note.HarmonicType == HarmonicType.None ? 0 : note.HarmonicValue)} {(int)note.RealValue} s{(int)note.String}f{(int)note.Fret}")
+        .ToList();
+
+    [Theory]
+    [InlineData(0, HarmonicType.Natural, 5, 5)]
+    [InlineData(0, HarmonicType.Natural, 7, 7)]
+    [InlineData(0, HarmonicType.Natural, 12, 12)]
+    [InlineData(0, HarmonicType.Artificial, 5, 12)]
+    [InlineData(2, HarmonicType.Natural, 7, 7)]
+    public void Harmonics_ReadBackWithTheSamePitchStringFretAndKind(int capo, HarmonicType kind, int fret, int value)
+    {
+        var score = Song($":4 {fret}.6 {fret}.5 {fret}.4 0.6 |");
+        score.Tracks[0].Staves[0].Capo = capo;
+        foreach (var note in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Take(3).SelectMany(beat => beat.Notes))
+        {
+            note.HarmonicType = kind;
+            note.HarmonicValue = value;
+        }
+
+        var read = ThroughMusicXml(score);
+
+        Assert.Equal(Harmonics(score), Harmonics(read));
+    }
+
     [Fact]
-    public void Harmonic_IsWrittenAsATechnicalMark_AlphaTabDoesNotReadItBack()
+    public void GraceNotes_LeaveNoHalfOfASlideHammerOnOrTie()
+    {
+        var score = Song(":4 5.6{ss} 7.6 9.6{gr ss} 9.6 5.5 | 5.5{gr h} 7.5 7.4{gr} -.4 5.6 5.6 |");
+
+        var xml = Xml(score);
+
+        Assert.Equal(["start", "stop"], xml.Descendants("slide").Select(slide => slide.Attribute("type")!.Value));
+        Assert.Empty(xml.Descendants("hammer-on"));
+        Assert.Empty(xml.Descendants("tie"));
+        Assert.Empty(xml.Descendants("tied"));
+        var first = ThroughMusicXml(score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Equal(7, (int)first.SlideTarget!.Fret);
+    }
+
+    [Fact]
+    public void Harmonic_IsWrittenAsATechnicalMark_AndReadBack()
     {
         var score = Song(":4 12.6{nh} 7.6{ah} 5.6 5.6 |");
 
         var harmonics = Xml(score).Descendants("harmonic").Select(harmonic => harmonic.Elements().Single().Name.LocalName);
 
         Assert.Equal(["natural", "artificial"], harmonics);
-        Assert.Equal(Beats(score).Count, Beats(ThroughMusicXml(score)).Count);
+        Assert.Equal(Beats(score), Beats(ThroughMusicXml(score)));
         Assert.Empty(Written(score).Notices);
     }
 

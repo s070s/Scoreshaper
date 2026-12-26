@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -34,6 +35,18 @@ public static class MusicXmlFile
             // alphaTab read the file, so it is a song; only the repairs that need the XML are skipped.
             return null;
         }
+    }
+
+    /// <summary>The XML as the bytes of a plain MusicXML file, for a repair that changes the file before alphaTab reads it.</summary>
+    public static byte[] ToBytes(XDocument document)
+    {
+        using var output = new MemoryStream();
+        using (var writer = new StreamWriter(output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
+        {
+            document.Save(writer, SaveOptions.DisableFormatting);
+        }
+
+        return output.ToArray();
     }
 
     private static XDocument Read(byte[] fileBytes)
