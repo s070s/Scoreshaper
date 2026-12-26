@@ -232,7 +232,7 @@ public sealed class RseMixTests
     }
 
     /// <summary>A "BCFS" file with one entry, score.gpif: blocks of 4,096 bytes, the first one empty, then the entry's head, then its bytes.</summary>
-    private static byte[] ContainerOf(byte[] scoreText)
+    internal static byte[] ContainerOf(byte[] scoreText)
     {
         const int Block = 4096;
         int contentBlocks = (scoreText.Length + Block - 1) / Block;
@@ -250,7 +250,7 @@ public sealed class RseMixTests
     }
 
     /// <summary>The same as a "BCFZ" file, packed with "new bytes" pieces only.</summary>
-    private static byte[] Compressed(byte[] container)
+    internal static byte[] Compressed(byte[] container)
     {
         var packed = new List<byte>();
         int pending = 0;

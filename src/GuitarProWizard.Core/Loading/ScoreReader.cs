@@ -111,6 +111,8 @@ public static class ScoreReader
 
     private static Score Import(byte[] bytes, int pcCodePage)
     {
+        // Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
+        bytes = MusicXmlTextFixer.Fix(bytes);
         lock (ImportLock)
         {
             Score score;
@@ -135,6 +137,7 @@ public static class ScoreReader
             OldLyricsFixer.Fix(score, bytes);
             if (oldSong is not null)
             {
+                OldBeatMarkFixer.Fix(oldSong);
                 OldTempoFixer.Fix(score, oldSong);
                 // Before the drum repair, which would make a drum of the note.
                 OldMutedGraceFixer.Fix(oldSong);
@@ -170,7 +173,7 @@ public static class ScoreReader
             VoicelessBarFixer.Fix(score);
             // After the repairs of the note lengths, which give a short bar its length.
             LaterPickupFixer.Fix(score);
-            DrumKitFixer.Fix(score);
+            DrumKitFixer.Fix(score, bytes);
             // After the drum repair, which takes the strings off drum staves.
             StaffLinesFixer.Fix(score);
             ChannelFixer.Fix(score);

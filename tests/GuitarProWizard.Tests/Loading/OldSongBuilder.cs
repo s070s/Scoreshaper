@@ -18,6 +18,9 @@ internal sealed record TestNote(int Line, byte Fret)
     public byte[]? Harmonic { get; init; }
     public (int Offset, int Value)[] Bend { get; init; } = [];
 
+    /// <summary>The vibrato mark of the note, which versions 4 and 5 have.</summary>
+    public bool HasVibrato { get; init; }
+
     /// <summary>Tremolo picking, slide and trill: marks whose bytes only have to be passed over.</summary>
     public bool HasOtherEffects { get; init; }
 }
@@ -46,6 +49,9 @@ internal sealed record TestBeat
 
     /// <summary>A whammy bar dive of version 3, or (with any number) a whammy bar curve of the later versions.</summary>
     public int? Dive { get; init; }
+
+    /// <summary>Version 3: 1 tapping, 2 slapping, 3 popping; 0 for none.</summary>
+    public byte TapKind { get; init; }
 
     public static TestBeat Tempo(int tempo) => new() { Mix = new TestMix(Tempo: tempo) };
 }
@@ -252,7 +258,7 @@ internal sealed class OldSongBuilder
     private void WriteBeat(BinaryWriter writer, TestBeat beat)
     {
         bool isRest = beat.Notes.Length == 0;
-        bool hasEffects = beat.VibratoBits != 0 || beat.Dive is not null;
+        bool hasEffects = beat.VibratoBits != 0 || beat.Dive is not null || beat.TapKind != 0;
         int flags = (beat.Tuplet != 0 ? 0x20 : 0) | (isRest ? 0x40 : 0) | (beat.ChordShown is not null ? 0x02 : 0) | (beat.Text is not null ? 0x04 : 0)
             | (hasEffects ? 0x08 : 0) | (beat.Mix is not null ? 0x10 : 0);
         writer.Write((byte)flags);
@@ -327,10 +333,18 @@ internal sealed class OldSongBuilder
     private void WriteBeatEffects(BinaryWriter writer, TestBeat beat)
     {
         bool isDive = beat.Dive is not null;
-        writer.Write((byte)(beat.VibratoBits | (isDive && Version < 400 ? 0x20 : 0)));
+        bool hasTapOrDive = (isDive || beat.TapKind != 0) && Version < 400;
+        writer.Write((byte)(beat.VibratoBits | (hasTapOrDive ? 0x20 : 0)));
         if (Version >= 400)
         {
             writer.Write((byte)(isDive ? 0x04 : 0));
+        }
+
+        if (beat.TapKind != 0 && Version < 400)
+        {
+            writer.Write(beat.TapKind);
+            writer.Write(0);
+            return;
         }
 
         if (!isDive)
@@ -411,7 +425,7 @@ internal sealed class OldSongBuilder
 
     private void WriteNote(BinaryWriter writer, TestNote note)
     {
-        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects;
+        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato;
         int flags = 0x20 | (note.HasAccent ? 0x40 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
         writer.Write((byte)flags);
         writer.Write((byte)1); // a normal note
@@ -437,7 +451,7 @@ internal sealed class OldSongBuilder
         writer.Write((byte)((note.Bend.Length > 0 ? 0x01 : 0) | (note.Grace is not null ? 0x10 : 0)));
         if (Version >= 400)
         {
-            writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0)));
+            writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0) | (note.HasVibrato ? 0x40 : 0)));
         }
 
         if (note.Bend.Length > 0)

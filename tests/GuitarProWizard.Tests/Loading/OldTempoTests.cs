@@ -114,6 +114,55 @@ public sealed class OldTempoTests
         Assert.Equal([(0.0, 90), (0.25, 100)], Marks(score, 1));
     }
 
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    [InlineData(500)]
+    [InlineData(510)]
+    public void ASongWithoutAChangeOnTheFirstBeat_HasOneMarkWithItsStartTempoAndWords(int version)
+    {
+        var song = new OldSongBuilder { Version = version, TempoWords = "Moderate" };
+
+        var score = ScoreReader.Load(song.Build(Bar(Rest), Bar(Rest)));
+
+        Assert.Equal([(0.0, 120)], Marks(score, 0));
+        // Only version 5 has words for the start tempo.
+        Assert.Equal(version >= 500 ? "Moderate" : "", score.TempoLabel);
+    }
+
+    /// <summary>A number of -1 beats for the last second voice: alphaTab still opens the song, the byte reader does not follow it.</summary>
+    private static byte[] NotFollowed(byte[] versionFiveSong)
+    {
+        versionFiveSong.AsSpan(versionFiveSong.Length - 4).Fill(0xFF);
+        return versionFiveSong;
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(510)]
+    public void AChangeOnTheFirstBeat_OfASongTheByteReaderCannotFollow_IsPlayedAndSaved(int version)
+    {
+        var song = new OldSongBuilder { Version = version, TempoWords = "Moderate" };
+
+        var score = ScoreReader.Load(NotFollowed(song.Build(Bar(Beats(140)), Bar(Rest))));
+
+        Assert.Equal([(0.0, 140)], Marks(score, 0));
+        Assert.Equal("Moderate", score.TempoLabel);
+        Assert.Equal(140, TempoAt(score, 0));
+        Assert.Equal(140, TempoAt(score, TicksPerBar));
+        Assert.Equal([(0.0, 140)], Marks(TestSongs.RoundTrip(score), 0));
+    }
+
+    [Fact]
+    public void TwoTempiAtOnePlace_OfASongTheByteReaderCannotFollow_LeaveTheLast()
+    {
+        var song = new OldSongBuilder { Tracks = [new TestTrack("One"), new TestTrack("Two")] };
+
+        var score = ScoreReader.Load(NotFollowed(song.Build([[Rest], [Rest]], [Beats(90), Beats(100)])));
+
+        Assert.Equal([(0.0, 100)], Marks(score, 1));
+    }
+
     [Fact]
     public void ASongTheByteReaderCannotFollow_KeepsTheMarksOfAlphaTab()
     {

@@ -22,6 +22,19 @@ public static class OldTextCodePage
     /// <summary>The name alphaTab's reader needs for a code page.</summary>
     public static string NameOf(int codePage) => Encoding.GetEncoding(codePage).WebName;
 
+    /// <summary>The alphabet of this name, the Windows ones included; null when .NET knows none by it.</summary>
+    public static Encoding? Named(string name)
+    {
+        try
+        {
+            return Encoding.GetEncoding(name);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>UTF-8 cannot be the alphabet of an old file, so a PC that uses it reads such a file as Western.</summary>
     public static int ToTryFirst(int pcCodePage) => pcCodePage == Utf8 ? Western : pcCodePage;
 

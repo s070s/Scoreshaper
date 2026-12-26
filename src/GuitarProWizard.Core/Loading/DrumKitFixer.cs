@@ -16,6 +16,10 @@ public static class DrumKitFixer
 
     private const int DrumChannel = 9;
 
+    // The drum numbers of the bell of the ride cymbal and of the second ride cymbal's bell.
+    private const int RideBell = 53;
+    private const int SecondRideBell = 127;
+
     // alphaTab gives entry k of an old file's (.gp3, .gp4, .gp5) channel table the first channel 2 x k, so the file's channel 10
     // arrives as first channel 18 and second channel 9. A lower first channel with a second of 9 is a normal fifth track.
     private const int FirstChannelOfOldChannelTen = 18;
@@ -57,8 +61,15 @@ public static class DrumKitFixer
     /// <summary>The number of drums in alphaTab's standard list (for the check that it was found).</summary>
     public static int StandardKitSize => StandardKit.Value.Count;
 
-    public static void Fix(Score score)
+    /// <param name="fileBytes">The file the song was read from; null for a song that needs no repair of a file kind.</param>
+    public static void Fix(Score score, byte[]? fileBytes = null)
     {
+        // Before a kit is given, while the notes still hold the drum numbers.
+        if (fileBytes is not null && (FileSignatures.IsPackedGpx(fileBytes) || FileSignatures.StartsWith(fileBytes, "BCFS")))
+        {
+            GiveRideBellsTheirNumber(score);
+        }
+
         foreach (var track in score.Tracks.Where(IsUnmarkedDrumTrack))
         {
             MakeDrumTrack(track);
@@ -77,6 +88,18 @@ public static class DrumKitFixer
             }
 
             TieHitsToTheirOwnDrum(track);
+        }
+    }
+
+    // alphaTab's table for Guitar Pro 6 gives the bell of its one ride cymbal the number of the second ride cymbal's bell.
+    private static void GiveRideBellsTheirNumber(Score score)
+    {
+        var hits = score.Tracks.Where(track => track.PercussionArticulations.Count == 0)
+            .SelectMany(DrumStaffBeats).SelectMany(beat => beat.Notes)
+            .Where(note => note.PercussionArticulation == SecondRideBell);
+        foreach (var note in hits)
+        {
+            note.PercussionArticulation = RideBell;
         }
     }
 

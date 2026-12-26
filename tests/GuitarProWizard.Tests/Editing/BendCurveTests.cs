@@ -10,7 +10,7 @@ namespace GuitarProWizard.Tests.Editing;
 public class BendCurveTests
 {
     private const int Quarter = 960;
-    private const int Semitone = BendCurve.WheelPerSemitone;
+    internal const int Semitone = BendCurve.WheelPerSemitone;
     private const int Centre = 8192;
     private const string OneQuarter = "\\title \"T\" . \\track \"A\" :4 5.6 r r r |";
     private const string QuarterTiedToAWhole = "\\title \"T\" . \\track \"A\" :4 r r r 5.6 | -.6.1 |";

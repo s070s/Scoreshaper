@@ -701,16 +701,34 @@ public sealed class LoadFixTests
         Assert.Equal(16, FirstNote(TestSongs.RoundTrip(score)).HarmonicValue, 3);
     }
 
-    [Fact]
-    public void AHarmonic_ArtificialInAVersionThreeSong_IsAnOctaveUp()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(7)]
+    [InlineData(9)]
+    public void AHarmonic_ArtificialInAVersionThreeSong_IsAnOctaveUp_AlsoAfterASave(byte fret)
     {
         // Version 3 marks it in the beat effects.
         const byte ArtificialBit = 0x08;
-        var beat = new TestBeat { VibratoBits = ArtificialBit, Notes = [new TestNote(2, 5)] };
+        var beat = new TestBeat { VibratoBits = ArtificialBit, Notes = [new TestNote(2, fret)] };
         var score = ScoreReader.Load(new OldSongBuilder { Version = 300 }.Build([[beat]]));
 
-        Assert.Equal(AlphaTab.Model.HarmonicType.Artificial, FirstNote(score).HarmonicType);
-        Assert.Equal(12, FirstNote(score).HarmonicValue, 3);
+        var note = FirstNote(score);
+        Assert.Equal(AlphaTab.Model.HarmonicType.Artificial, note.HarmonicType);
+        Assert.Equal(12, note.HarmonicValue, 3);
+        Assert.Equal(12, (int)(note.RealValue - note.RealValueWithoutHarmonic));
+        Assert.Equal(12, FirstNote(TestSongs.RoundTrip(score)).HarmonicValue, 3);
+    }
+
+    [Fact]
+    public void AHarmonic_NaturalInAVersionThreeSong_KeepsItsFret()
+    {
+        const byte NaturalBit = 0x04;
+        var beat = new TestBeat { VibratoBits = NaturalBit, Notes = [new TestNote(2, 5)] };
+
+        var score = ScoreReader.Load(new OldSongBuilder { Version = 300 }.Build([[beat]]));
+
+        Assert.Equal(AlphaTab.Model.HarmonicType.Natural, FirstNote(score).HarmonicType);
+        Assert.Equal(5, FirstNote(score).HarmonicValue, 3);
     }
 
     [Theory]
