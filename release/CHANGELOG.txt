@@ -265,6 +265,8 @@ Editing
 - A new bend or slide on a held note also updates the bend on its held parts.
 - Voice tools no longer leave half a tie behind, and a note held over several bars stays with its start.
 - Deleting, cutting or silencing a note takes its grace note or flam with it.
+- A dotted slash shows its dot beside the slash, and hidden notes leave no brackets, bends or fingering around it.
+- Slashes on a track that shows only the tab no longer empty the page; the fret numbers stay and Make slashes says why.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -586,6 +588,7 @@ Files
 - A notice says how many second-voice notes a text tab could not hold, and in which bar the first one is.
 - A text tab holds every tab staff of a track, each under its own heading.
 - A song opened from a phone or a zip program is marked as a temporary copy, and Save asks where to keep it.
+- The command line leaves exact copies in place unless you add --move-copies.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -729,6 +732,9 @@ Results
 - With "Which repeats = Last" and "How alike" below 100%, a part is left out only when it is that much like the part that stays.
 - Preview, family folders and "Also across songs" take track changes made after the split into account.
 - After the split, "#2" in a track change no longer also hits a copied, merged or split track.
+- A long rest that ends a repeat played three or more times now shows the right number (for example x4) instead of x0.
+- With Note size Large the music is never drawn smaller than with Normal.
+- Skipped songs are counted under their real reason, there is a new label "Left out by a filter", and the catalogue always says why.
 
 Windows
 - Windows contrast themes keep their colours in the app.
