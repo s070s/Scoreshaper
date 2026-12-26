@@ -26,6 +26,8 @@ public class MidiImporterPerformanceTests
             Velocity = (SevenBitNumber)note.Velocity,
             Channel = (FourBitNumber)channel,
         }).ToTrackChunk();
+        // With an instrument set, or a warning would say that the file names none.
+        chunk.Events.Insert(0, new ProgramChangeEvent((SevenBitNumber)0) { Channel = (FourBitNumber)channel });
         using var stream = new MemoryStream();
         new MidiFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) }.Write(stream);
         return stream.ToArray();

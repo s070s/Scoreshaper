@@ -489,6 +489,144 @@ public class MidiImportTests
     }
 
     [Fact]
+    public void Import_NotesBelowC0_AreLeftOutWithOneWarning_AlsoABlackKey()
+    {
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(NamedNotes("Lead", 0, 0, 1, 60), warnings);
+
+        Assert.Equal([60], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal(
+            "Lead: 2 notes below C0 were left out of bar 1. No instrument plays there; sound libraries use these keys as switches.",
+            Assert.Single(warnings, warning => warning.Contains("below C0", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Import_NotesBelowC0OnAGuitar_DoNotChangeItsTuning_AndTheHighestAndLowestNotesStay()
+    {
+        var guitar = NoteChunk("Guitar", channel: 0, program: 27, (0, Quarter, 6), (Quarter, 2 * Quarter, 40));
+        var piano = NoteChunk("Piano", channel: 1, program: 0, (0, Quarter, 12), (Quarter, 2 * Quarter, 127));
+        var file = new MidiFile(guitar, piano) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+
+        var score = SavedAndReloaded(BytesOf(file), []);
+
+        Assert.Equal([64, 59, 55, 50, 45, 40], score.Tracks[0].Staves[0].Tuning.Select(pitch => (int)pitch));
+        Assert.Equal([40], TrackSongs.SortedPitches(score.Tracks[0]));
+        Assert.Equal([12, 127], TrackSongs.SortedPitches(score.Tracks[1]));
+    }
+
+    [Fact]
+    public void Import_ADrumPartKeepsItsOwnRuleForLowNotes()
+    {
+        var warnings = new List<string>();
+
+        _ = SavedAndReloaded(NamedNotes("Kit", 9, 4, 36), warnings);
+
+        Assert.Contains("Kit: 1 note could not be written (drum sounds the program does not know) and was left out of bar 1.", warnings);
+        Assert.DoesNotContain(warnings, warning => warning.Contains("below C0", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Import_APartWithOnlyNotesBelowC0_IsLeftOutAsAWhole()
+    {
+        var switches = NoteChunk("Switches", channel: 0, program: 27, (0, Quarter, 0));
+        var piano = NoteChunk("Piano", channel: 1, program: 0, (0, Quarter, 60));
+        var file = new MidiFile(switches, piano) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(BytesOf(file), warnings);
+
+        Assert.Equal("Piano", Assert.Single(score.Tracks).Name);
+        Assert.Single(warnings, warning => warning.StartsWith("Switches: 1 note below C0 ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Import_AFileWithOnlyNotesBelowC0_SaysSo()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => MidiImporter.ToScore(NamedNotes("Switches", 0, 0), []));
+
+        Assert.Equal("This MIDI file has only notes below C0, where no instrument plays.", error.Message);
+    }
+
+    [Fact]
+    public void Import_TracksWithoutAnInstrument_GetItFromTheirNames()
+    {
+        var guitar = NamedChunk("Guitar", 0, 52);
+        var bass = NamedChunk("Bass", 1, 33);
+        var drums = NamedChunk("Drums", 2, 36);
+        var file = new MidiFile(guitar, bass, drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(BytesOf(file), warnings);
+
+        Assert.Equal(6, score.Tracks[0].Staves[0].Tuning.Count);
+        Assert.Equal(4, score.Tracks[1].Staves[0].Tuning.Count);
+        Assert.True(score.Tracks[2].IsPercussion);
+        Assert.DoesNotContain(warnings, warning => warning.StartsWith("The file does not say", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Import_ABassDrumTrackWithoutAnInstrument_IsADrumPart()
+    {
+        var score = SavedAndReloaded(NamedNotes("Bass Drum", 0, 36), []);
+
+        Assert.True(score.Tracks[0].IsPercussion);
+    }
+
+    [Theory]
+    [InlineData("Bass Clarinet")]
+    [InlineData("Bass Voice")]
+    [InlineData("Track 1")]
+    [InlineData("Steel Drum")]
+    public void Import_ATrackWhoseNameDecidesNothing_StaysAPiano_AndIsNamedInAWarning(string name)
+    {
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(NamedNotes(name, 0, 48), warnings);
+
+        Assert.Empty(score.Tracks[0].Staves[0].Tuning);
+        Assert.False(score.Tracks[0].IsPercussion);
+        Assert.Equal($"The file does not say which instrument {name} is, so it is written as piano notes without a tab.", Assert.Single(warnings));
+    }
+
+    [Fact]
+    public void Import_SeveralTracksWithoutAnInstrument_AreNamedInOneWarning()
+    {
+        var file = new MidiFile(NamedChunk("Track 1", 0, 48), NamedChunk("Track 2", 1, 50)) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        var warnings = new List<string>();
+
+        _ = SavedAndReloaded(BytesOf(file), warnings);
+
+        Assert.Equal("The file does not say which instrument Track 1 and Track 2 are, so they are written as piano notes without a tab.", Assert.Single(warnings));
+    }
+
+    [Fact]
+    public void Import_ATrackNamedBassWithAPianoSound_StaysAPiano()
+    {
+        var file = new MidiFile(NoteChunk("Bass", channel: 0, program: 0, (0, Quarter, 33))) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+
+        var score = SavedAndReloaded(BytesOf(file), []);
+
+        Assert.Empty(score.Tracks[0].Staves[0].Tuning);
+    }
+
+    /// <summary>A track with a name and no instrument, its notes one quarter note after the other.</summary>
+    private static TrackChunk NamedChunk(string name, int channel, params int[] pitches)
+    {
+        var events = new List<(long Tick, MidiEvent Event)> { (0, new SequenceTrackNameEvent(name)) };
+        for (int index = 0; index < pitches.Length; index++)
+        {
+            events.AddRange(MidiTestFiles.NoteEvents(index * Quarter, (index + 1) * Quarter, pitches[index], channel));
+        }
+
+        return Chunk([.. events]);
+    }
+
+    private static byte[] NamedNotes(string name, int channel, params int[] pitches) =>
+        // One track is written as one track, or the name would go to a track of its own.
+        MidiTestFiles.BytesOf(NamedChunk(name, channel, pitches));
+
+    [Fact]
     public void IsMidi_LooksAtTheFileStartNotTheName()
     {
         Assert.True(MidiImporter.IsMidi(BandMidi()));

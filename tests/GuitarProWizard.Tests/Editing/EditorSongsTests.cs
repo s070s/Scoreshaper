@@ -182,7 +182,8 @@ public class EditorSongsTests
     private static byte[] CutOffMidi()
     {
         var notes = Enumerable.Range(0, 16).SelectMany(index => MidiTestFiles.NoteEvents(index * MidiTestFiles.Quarter, (index + 1) * MidiTestFiles.Quarter, 60));
-        byte[] whole = MidiTestFiles.BytesOf(MidiTestFiles.Chunk(notes));
+        // With an instrument set, or a warning would say that the file names none.
+        byte[] whole = MidiTestFiles.BytesOf(MidiTestFiles.Chunk([MidiTestFiles.ProgramAt(0, 0), .. notes]));
         return whole[..^30];
     }
 

@@ -28,6 +28,9 @@ public sealed class MidiPart
 
     public bool IsDrums { get; init; }
 
+    /// <summary>Neither the file nor the track name says which instrument plays: the part is a piano for want of anything better.</summary>
+    public bool HasUnknownInstrument { get; init; }
+
     public List<MidiNote> Notes { get; } = [];
 
     /// <summary>The changes after the first note, sorted by tick.</summary>

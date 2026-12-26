@@ -14,8 +14,11 @@ public sealed record WrittenTrack(List<List<Chord>> Voices, bool IsDrums, bool I
 public static class MidiToAlphaTex
 {
     // General MIDI drum sounds alphaTab can write (Acoustic Bass Drum to Open Triangle).
-    private const int LowestDrumSound = 35;
-    private const int HighestDrumSound = 81;
+    internal const int LowestDrumSound = 35;
+    internal const int HighestDrumSound = 81;
+
+    // C0. The keys below it play no note on any instrument (sound libraries switch the playing style with them), and alphaTex cannot write them.
+    private const int LowestPlayedPitch = 12;
     private const int StartHandPosition = 3;
     // Notes that start no further apart than this are meant as one chord (a strum, uneven playing).
     private const int StrumMilliseconds = 15;
@@ -29,10 +32,14 @@ public static class MidiToAlphaTex
     /// <summary>Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.</summary>
     public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null)
     {
+        // Before the parts are counted and the end of the song is worked out.
+        bool hasSwitchKeys = LeaveOutSwitchKeys(song, warnings);
         var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
         if (parts.Count == 0)
         {
-            throw new InvalidDataException("This MIDI file has no notes.");
+            throw new InvalidDataException(hasSwitchKeys
+                ? "This MIDI file has only notes below C0, where no instrument plays."
+                : "This MIDI file has no notes.");
         }
 
         int endStep = BarLayout.StepAtOrAfter(parts.SelectMany(part => part.Notes).Max(note => note.EndTick), song.TicksPerQuarter);
@@ -56,6 +63,38 @@ public static class MidiToAlphaTex
         }
 
         return text.ToString();
+    }
+
+    /// <summary>Takes the notes below C0 out of every pitched part, with a warning for each; true when there were any.</summary>
+    private static bool LeaveOutSwitchKeys(MidiSong song, List<string> warnings)
+    {
+        var parts = song.Parts.Where(part => !part.IsDrums && part.Notes.Exists(IsSwitchKey)).ToList();
+        if (parts.Count == 0)
+        {
+            return false;
+        }
+
+        // Bars up to the last switch key, only to number them; what the layout warns about is said for the song itself.
+        long lastStart = parts.SelectMany(part => part.Notes).Max(note => note.StartTick);
+        var bars = BarLayout.Build(song, BarLayout.StepAtOrAfter(lastStart, song.TicksPerQuarter) + 1, []);
+        foreach (var part in parts)
+        {
+            WarnAboutSwitchKeys(part, song.TicksPerQuarter, bars, warnings);
+            part.Notes.RemoveAll(IsSwitchKey);
+        }
+
+        return true;
+    }
+
+    private static bool IsSwitchKey(MidiNote note) => note.Pitch < LowestPlayedPitch;
+
+    private static void WarnAboutSwitchKeys(MidiPart part, int ticksPerQuarter, List<BarSlot> bars, List<string> warnings)
+    {
+        var keys = part.Notes.Where(IsSwitchKey).ToList();
+        var barsLeftOut = new SortedSet<int>(keys.Select(note => BarAt(bars, (int)(note.StartTick * BarLayout.StepsPerQuarter / ticksPerQuarter))));
+        string notes = keys.Count == 1 ? "1 note below C0 was" : $"{keys.Count} notes below C0 were";
+        warnings.Add($"{part.Name}: {notes} left out of {BarRanges.Describe([.. barsLeftOut])}. "
+            + "No instrument plays there; sound libraries use these keys as switches.");
     }
 
     private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,

@@ -24,7 +24,7 @@ public sealed class MidiLeftOutImportTests
     {
         var chunk = Chunk(
         [
-            (0, new LyricEvent("la")), (0, new MarkerEvent("Chorus")), Control(0, 32, 1), Control(0, 64, 127),
+            (0, new LyricEvent("la")), (0, new MarkerEvent("Chorus")), ProgramAt(0, 0), Control(0, 32, 1), Control(0, 64, 127),
             .. NoteEvents(0, Bar, 57), Control(Quarter, 7, 50), Control(Quarter, 11, 90),
         ]);
 
@@ -36,7 +36,7 @@ public sealed class MidiLeftOutImportTests
     {
         var chunk = Chunk(
         [
-            Control(0, 0, 0), Control(0, 32, 0), Control(0, 7, 100), Control(0, 10, 64), Control(0, 11, 127), Control(0, 64, 0),
+            ProgramAt(0, 0), Control(0, 0, 0), Control(0, 32, 0), Control(0, 7, 100), Control(0, 10, 64), Control(0, 11, 127), Control(0, 64, 0),
             .. NoteEvents(0, Bar, 57), Control(Quarter, 7, 100),
         ]);
 

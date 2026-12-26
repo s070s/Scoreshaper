@@ -623,6 +623,7 @@ public sealed partial class SongProcessor
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
         warnings.AddRange(LaterPickupFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
+        warnings.AddRange(HiddenNoteFixer.WarningsFor(score));
         if (warnsOfNoteRange)
         {
             warnings.AddRange(OutputValidator.NoteRangeWarnings(score));

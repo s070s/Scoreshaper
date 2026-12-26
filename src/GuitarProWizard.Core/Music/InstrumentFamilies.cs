@@ -33,6 +33,14 @@ public static class InstrumentFamilies
     // On a choir or voice sound this word names a keyboard sound, as an instrument name does.
     private static readonly string[] ChoirWords = ["choir"];
 
+    // Winds whose name may hold "bass" ("Bass Clarinet"): a file without instrument numbers gives no tab for them.
+    private static readonly string[] WindNameParts = ["clarinet", "trombone", "sax", "flute", "tuba", "bassoon"];
+
+    private static readonly string[] DrumWords = ["drum", "drums", "percussion", "perc"];
+
+    // A tuned instrument, not a drum kit.
+    private const string SteelDrum = "steel drum";
+
     // General MIDI 1 to 8 are the pianos and 17 to 24 the organs (numbered from 0 here).
     private const int LastPianoProgram = 7;
     private const int FirstOrganProgram = 16;
@@ -198,8 +206,15 @@ public static class InstrumentFamilies
     /// <summary>All family names joined with commas, for error messages.</summary>
     public static string NameList() => string.Join(", ", Enum.GetNames<InstrumentFamily>());
 
+    /// <summary>True when the name says that the track is sung or played on a wind instrument.</summary>
+    internal static bool NamesSingerOrWind(string name) =>
+        NameHas(name, VocalNameParts, VocalNameWords) || NameHas(name, [], ChoirWords) || NameHas(name, WindNameParts, []);
+
+    /// <summary>True when the name is that of a drum or percussion track.</summary>
+    internal static bool NamesDrums(string name) => NameHas(name, [], DrumWords) && !name.Contains(SteelDrum, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The family a track name names ("Bass Guitar" is Bass), or null when it names no instrument clearly.</summary>
-    private static InstrumentFamily? FamilyNamedBy(string name)
+    internal static InstrumentFamily? FamilyNamedBy(string name)
     {
         // "bass" is a whole word only: "Bassoon" and "Contrabassoon" are winds.
         if (NameHas(name, [], ["bass", "basses"]))

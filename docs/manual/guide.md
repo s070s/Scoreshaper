@@ -257,6 +257,8 @@ strings together with a transpose, so every note keeps its string and fret.
 
 MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning, more strings or a
 lower tuning when the music goes lower), the timing is rounded to clean note values, and channel 10 becomes drums.
+When the file sets no instrument for a track, its name decides: drums, a bass or a guitar. Other such tracks are
+written as piano notes without a tab, and a warning names them.
 The key signatures, later changes of instrument and the pitch wheel (bends, with the bend range the file sets) are
 kept. A Guitar Pro file that a run on the Process page writes holds no pitch-wheel curves; open the MIDI file in the
 **Editor** and save it there to have them as bends. A warning names what is not taken over when the file has it: the
@@ -1354,12 +1356,13 @@ pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a 
 - A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways (a vibrato on a bent note keeps the bend too). A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**
 - A **keyswitch** is dropped. (A technique mark such as palm mute stays.)
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
-- A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
 - A **bend in the fast style** comes back as a normal bend, and a **drum roll in the buzz style** as a normal roll.
 - A **loudness** softer than ppp or louder than fff becomes ppp or fff; an accent mark such as sf, sfz or fp counts for its own note, which becomes f (sfp: p). A **tremolo** or roll with other than 1, 2 or 3 strokes gets 3. This also holds for a run and for the copies made inside the app.
 - **Text on an empty beat**, and a **chord name on an empty beat or on a chord box with no fret**, are left out (the warning names the bars). Text and chord names on a beat with notes or a written rest are kept.
 - A **jump** that cannot be played (see **Song structure and information** under **Tracks, bars and repeats**) refuses the save; a broken jump the song already had when you opened it only adds a line to the warning.
 - **Volume and pan changes** inside a song (a solo that gets louder, a fade-in) are left out, and the warning says on how many tracks. A change on the very first beat is kept as the track's own volume or pan.
+
+A **trill** keeps its mark, its second note and its speed (1/8, 1/16, 1/32 or 1/64).
 
 A file **made in Guitar Pro** can hold things the Editor does not show, and a save cannot keep them: Guitar Pro's own realistic
 **sounds** and **effects** (the tracks then play with MIDI sounds), **volume and pan changes** along the song, an **audio track** that

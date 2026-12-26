@@ -12,13 +12,13 @@ internal static class ScoreText
 {
     private const string ZipEntryName = "Content/score.gpif";
     private const string ContainerFileName = "score.gpif";
-    private const int MarkLength = 4; // "BCFS" or "BCFZ"
-    private const int BlockLength = 4096;
-    private const int FileEntry = 2;
+    internal const int MarkLength = 4; // "BCFS" or "BCFZ"
+    internal const int BlockLength = 4096;
+    internal const int FileEntry = 2;
     private const int NameOffset = 4;
     private const int NameLength = 127;
-    private const int SizeOffset = 0x8C;
-    private const int BlockListOffset = 0x94;
+    internal const int SizeOffset = 0x8C;
+    internal const int BlockListOffset = 0x94;
 
     /// <summary>The text, or null for any other kind of file and for one that cannot be read this way.</summary>
     public static string? Of(byte[] fileBytes)
@@ -58,7 +58,7 @@ internal static class ScoreText
     }
 
     /// <summary><paramref name="container"/> starts with its mark; the blocks are counted from the byte after it.</summary>
-    private static string? TextOfContainer(byte[] container)
+    internal static string? TextOfContainer(byte[] container)
     {
         var data = container.AsSpan(Math.Min(MarkLength, container.Length));
         for (int at = BlockLength; at + BlockListOffset <= data.Length; at += BlockLength)

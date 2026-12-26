@@ -39,7 +39,7 @@ public class TrillCommandTests
         Assert.Equal(LowEString + FretFive, note.RealValue);
     }
 
-    // alphaTab's Guitar Pro writer saves the trill mark and its second note but not its speed (a reopened song plays sixteenths); the MIDI save keeps the speed.
+    // The speed, which alphaTab's Guitar Pro writer and reader pass over, is in PlayingTimeTests.
     [Fact]
     public void Run_SavesInGuitarProWithTheMarkAndTheMidiFile_AndUndoRestoresTheFile()
     {
@@ -55,10 +55,11 @@ public class TrillCommandTests
     }
 
     [Theory]
-    [InlineData(Duration.ThirtySecond, "gp", 1)]
+    [InlineData(Duration.OneHundredTwentyEighth, "gp", 1)]
+    [InlineData(Duration.ThirtySecond, "gp", 0)]
     [InlineData(Duration.Sixteenth, "gp", 0)]
-    [InlineData(Duration.ThirtySecond, "mid", 0)]
-    public void Run_GuitarProSaveWarnsOnceWhenATrillSpeedIsLost_NotForSixteenthsOrMidi(Duration speed, string extension, int warnings)
+    [InlineData(Duration.OneHundredTwentyEighth, "mid", 0)]
+    public void Run_GuitarProSaveWarnsOnceWhenATrillSpeedIsLost_NotForKeptSpeedsOrMidi(Duration speed, string extension, int warnings)
     {
         using var folder = new TempFolder("trillwarn");
         var score = TestSongs.FromAlphaTex(Song(Notes));

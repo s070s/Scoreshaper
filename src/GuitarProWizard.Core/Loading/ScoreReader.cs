@@ -155,6 +155,9 @@ public static class ScoreReader
                 SoundChangePlaces.Fix(score);
             }
 
+            // The arpeggio times and trill speeds, while every beat and note still stands where the score text has it.
+            GpifPlayingTimesFixer.Fix(score, scoreText);
+
             // The XML of a MusicXML file, read once for the repairs below; null for any other file.
             var musicXml = MusicXmlFile.TryRead(bytes);
             if (musicXml is not null)
@@ -166,8 +169,20 @@ public static class ScoreReader
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.
             MusicXmlNoteFixer.Fix(score, bytes, musicXml);
+            if (musicXml is not null)
+            {
+                // Before the unused voices are left out: a voice of hidden notes is used.
+                HiddenNoteFixer.Fix(score);
+            }
+
             MusicXmlVoiceFixer.Fix(score, bytes);
             BeatLengthFixer.Fix(score);
+            if (musicXml is not null)
+            {
+                // Before the sound of a part is chosen by the words of its name.
+                MusicXmlSpaceFixer.Fix(score);
+            }
+
             MusicXmlInstrumentFixer.Fix(score, bytes);
             // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
             VoicelessBarFixer.Fix(score);

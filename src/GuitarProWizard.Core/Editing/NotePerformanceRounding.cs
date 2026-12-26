@@ -15,7 +15,7 @@ namespace GuitarProWizard.Core.Editing;
 /// - timing offset: dropped; a keyswitch: dropped;
 /// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
 /// - swing (<see cref="SwingMarks"/>): the bar gets the nearest triplet-feel mark (straight, triplet or dotted).
-/// - trill speed: Guitar Pro's file writer (alphaTab) keeps the trill mark but not its speed, so a trill faster than a sixteenth plays as one when reopened (nothing is changed, only named);
+/// - trill speed: a Guitar Pro file keeps the trill mark and a speed of an eighth to a sixty-fourth note; a trill of another speed plays in sixteenths when reopened (nothing is changed, only named);
 /// <see cref="Warning"/> says which of these happened, in one sentence ("" when no note had values).
 /// </summary>
 internal sealed class NotePerformanceRounding
@@ -102,10 +102,10 @@ internal sealed class NotePerformanceRounding
         return TupletTime.MissingBeforeBar(bar) % (unit * 2) == unit;
     }
 
-    /// <summary>A trill whose speed is not the sixteenth Guitar Pro reads back loses its speed in the file; it is counted for the warning.</summary>
+    /// <summary>A trill whose speed a Guitar Pro file does not keep loses it in the file; it is counted for the warning.</summary>
     private void CountTrillSpeeds(Score score)
     {
-        counts.TrillSpeed += ScoreFacts.AllNotes(score).Count(note => note.IsTrill && note.TrillSpeed != Duration.Sixteenth);
+        counts.TrillSpeed += ScoreFacts.AllNotes(score).Count(note => note.IsTrill && !Export.GpifPlayingTimes.Keeps(note.TrillSpeed));
     }
 
     /// <summary>Puts every changed field back.</summary>

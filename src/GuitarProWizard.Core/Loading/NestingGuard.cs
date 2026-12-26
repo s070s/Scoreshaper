@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 
@@ -6,7 +7,8 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>
 /// alphaTab reads XML (Guitar Pro 6-8 and MusicXML) by calling itself once per nesting level, so a damaged file that
 /// nests very deeply ends the whole program with a stack overflow, which no error handling can catch. alphaTab also keeps
-/// every unpacked entry of a zip in memory. Both kinds of file are refused before alphaTab reads them.
+/// every unpacked entry of a zip in memory. Both kinds of file are refused before alphaTab reads them, and so are made-up
+/// block lists of a .gpx (<see cref="GpxBlockGuard"/>) and counts that no song has (<see cref="XmlCountLimits"/>).
 /// </summary>
 public static class NestingGuard
 {
@@ -23,6 +25,7 @@ public static class NestingGuard
     private const int Utf32LittleEndian = 12000;
     // The length of "FICHIER GUITAR PRO ", which alphaTab's reader for Guitar Pro 3 to 5 asks for.
     private const int OldGuitarProMarkLength = 19;
+    private const string PartConfigurationName = "PartConfiguration";
     private static readonly string TooDeepMessage = ReadFailures.DamagedBecause("it is nested too deeply to be read safely");
 
     public static void Check(byte[] bytes) => Check(bytes, LargestUnpackedZip);
@@ -41,14 +44,31 @@ public static class NestingGuard
 
         if (FileSignatures.IsPackedGpx(bytes))
         {
-            CheckXmlText(UnpackGpx(bytes), isContainer: true);
+            CheckContainer(UnpackGpx(bytes));
+            return;
+        }
+
+        if (FileSignatures.StartsWith(bytes, "BCFS"))
+        {
+            CheckContainer(bytes);
             return;
         }
 
         // alphaTab reads everything else as one XML text in the end, whatever it starts with, a zip that does not start with an entry too.
         if (!FileSignatures.StartsWith(bytes, ZipContent.EntryMark))
         {
-            CheckXmlText(bytes, isContainer: FileSignatures.StartsWith(bytes, "BCFS"));
+            CheckXmlText(bytes, isContainer: false);
+        }
+    }
+
+    private static void CheckContainer(byte[] container)
+    {
+        CheckXmlText(container, isContainer: true);
+        GpxBlockGuard.Check(container);
+        // The counts are looked for in the song's text alone: the other files of the container are no XML that could be followed.
+        if (ScoreText.TextOfContainer(container) is { } scoreText)
+        {
+            CheckXmlText(new StringReader(scoreText), isContainer: false);
         }
     }
 
@@ -89,11 +109,52 @@ public static class NestingGuard
         {
             CheckXmlText(new StreamReader(content, Encoding.UTF8), isContainer: false);
         }
+        else if (part.Name.Split('/')[^1] == PartConfigurationName)
+        {
+            CheckPartConfiguration(content);
+        }
         else
         {
             // Audio and images are not read as text, only counted.
             content.CopyTo(Stream.Null);
         }
+    }
+
+    /// <summary>
+    /// The entry PartConfiguration of a .gp: the number of views, then for each view one byte, the number of its track groups and one byte for each.
+    /// alphaTab makes as many as the numbers say, also past the end of the entry.
+    /// </summary>
+    private static void CheckPartConfiguration(Stream content)
+    {
+        using var copy = new MemoryStream();
+        content.CopyTo(copy);
+        byte[] data = copy.ToArray();
+        int at = 0;
+        int views = ReadCount(data, ref at);
+        for (int view = 0; view < views; view++)
+        {
+            at++;
+            int groups = ReadCount(data, ref at);
+            at += groups;
+        }
+    }
+
+    /// <summary>The number at this place; 0 behind the end, where alphaTab reads a number below zero.</summary>
+    private static int ReadCount(byte[] data, ref int at)
+    {
+        if (at + sizeof(int) > data.Length)
+        {
+            return 0;
+        }
+
+        int count = BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(at));
+        at += sizeof(int);
+        if (count > data.Length - at)
+        {
+            throw new InvalidDataException(ReadFailures.Damaged);
+        }
+
+        return Math.Max(0, count);
     }
 
     private static string ReadContainer(Stream content)
@@ -125,6 +186,7 @@ public static class NestingGuard
     {
         var block = new char[ReadBlockCharacters];
         var tags = new XmlTagDepth(countsSkippedTags: isContainer);
+        var counts = isContainer ? null : new XmlCountLimits();
         int count;
         while ((count = reader.Read(block, 0, block.Length)) > 0)
         {
@@ -134,6 +196,8 @@ public static class NestingGuard
                 {
                     throw new InvalidDataException(TooDeepMessage);
                 }
+
+                counts?.Read(current, tags.IsInTag, tags.IsInEndTag);
             }
         }
 

@@ -62,6 +62,7 @@ public static class MidiFileReader
         var file = ReadFile(bytes, pcCodePage);
         var song = SongOf(file);
         MidiLeftOut.Warn(InTimeOrder(file.GetTrackChunks()), warnings);
+        WarnAboutUnknownInstruments(song, warnings);
         if (cutShort != null)
         {
             bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);
@@ -267,6 +268,13 @@ public static class MidiFileReader
                 .GroupBy(note => keyOfChannel[note.Channel])
                 .ToList();
             string chunkName = TrackName(chunk);
+            bool hasUnknownInstrument = keyOfChannel.Count == 1 && LeavesInstrumentOpen(notes[0].Channel, allEvents);
+            if (hasUnknownInstrument && KeyNamedBy(chunkName, notes) is { } named)
+            {
+                instruments = notes.GroupBy(_ => named).ToList();
+                hasUnknownInstrument = false;
+            }
+
             foreach (var instrumentNotes in instruments)
             {
                 int firstChannel = instrumentNotes.Min(note => note.Channel) + 1;
@@ -275,6 +283,7 @@ public static class MidiFileReader
                     Name = PartName(chunkName, chunkIndex, instrumentNotes.Key, instruments.Count > 1, firstChannel, song.Parts),
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
+                    HasUnknownInstrument = hasUnknownInstrument,
                 };
                 part.Notes.AddRange(instrumentNotes.Select(note => NoteOf(note, part.IsDrums, wheel)));
                 if (!part.IsDrums)
@@ -289,11 +298,55 @@ public static class MidiFileReader
         }
     }
 
+    private static bool LeavesInstrumentOpen(int channel, List<TimedEvent> allEvents) =>
+        channel != DrumChannel && MidiInstruments.ChangesOf(allEvents, channel).Count == 0;
+
+    /// <summary>The instrument the track name names, for a channel that sets none; null when the name names none that can be told.</summary>
+    private static InstrumentKey? KeyNamedBy(string name, List<Melanchall.DryWetMidi.Interaction.Note> notes)
+    {
+        if (InstrumentFamilies.NamesSingerOrWind(name))
+        {
+            return null;
+        }
+
+        // Before the bass, because of "Bass Drum".
+        if (InstrumentFamilies.NamesDrums(name))
+        {
+            int drumSounds = notes.Count(note => note.NoteNumber >= MidiToAlphaTex.LowestDrumSound && note.NoteNumber <= MidiToAlphaTex.HighestDrumSound);
+            return drumSounds >= notes.Count * SmallestDrumShare ? new InstrumentKey(true, DefaultProgram, JoinedChannels) : null;
+        }
+
+        int? program = InstrumentFamilies.FamilyNamedBy(name) switch
+        {
+            InstrumentFamily.Bass => FingeredBassProgram,
+            InstrumentFamily.Guitars => Editing.AddTrackChoices.DefaultProgram,
+            _ => null,
+        };
+        return program is { } found ? new InstrumentKey(false, found, JoinedChannels) : null;
+    }
+
+    private static void WarnAboutUnknownInstruments(MidiSong song, List<string> warnings)
+    {
+        var names = song.Parts.Where(part => part.HasUnknownInstrument && part.Notes.Count > 0).Select(part => part.Name).ToList();
+        if (names.Count == 0)
+        {
+            return;
+        }
+
+        string which = names.Count == 1 ? names[0] : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+        string rest = names.Count == 1 ? "is, so it is" : "are, so they are";
+        warnings.Add($"The file does not say which instrument {which} {rest} written as piano notes without a tab.");
+    }
+
     /// <summary>Channel = JoinedChannels when channels that set this instrument are one part.</summary>
     private readonly record struct InstrumentKey(bool IsDrums, int Program, int Channel);
 
     private const int JoinedChannels = -1;
     private const int DefaultProgram = 0;
+    private const int FingeredBassProgram = 33;
+
+    // A track named for drums is one when at least this share of its notes are drum sounds.
+    private const double SmallestDrumShare = 0.9;
 
     private static MidiNote NoteOf(Melanchall.DryWetMidi.Interaction.Note note, bool isDrums, MidiWheel wheel)
     {

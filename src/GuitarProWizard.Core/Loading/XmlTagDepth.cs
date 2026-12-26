@@ -21,6 +21,11 @@ internal sealed class XmlTagDepth(bool countsSkippedTags)
     private int brackets;
     private int depth;
 
+    /// <summary>Whether the last sign read belongs to an opening tag, between its "<" and ">".</summary>
+    public bool IsInTag => place is Place.Tag or Place.BeforeValue or Place.Value;
+
+    public bool IsInEndTag => place == Place.EndTag;
+
     public int Read(char current)
     {
         if (countsSkippedTags && place != Place.AfterLessThan && previous == '<' && IsNameCharacter(current))
