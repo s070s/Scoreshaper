@@ -235,6 +235,7 @@ Editing
 - Split into voices leaves a held note where it is when it is tied into a chord with a new note.
 - Soloize, Split into voices and Remove overlap no longer treat following notes as overlapping after a grace note or in uneven tuplets.
 - Retrograde over whammy bar notes in a row no longer ends in the box for unexpected problems.
+- After a jump from Song check or Pick status, choosing a track and its Mute line work on the chosen track.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -353,6 +354,12 @@ Piano roll
 - A bar with 128th notes is no longer turned into chords, a whole-beat mark that Remove vibrato cannot take off is named, and a pedal held in the count-in is recorded.
 - The Select switch works in the piano roll too, and Enter selects the note at the cursor.
 - A very short first note that sounds early is found by all tools, and Ramp note a second time says that the note has this ramp already.
+- A right-click on a note puts the cursor on it and keeps it there while the menu is open, also during playback.
+- During playback the page no longer turns while you drag or hold the mouse button.
+- Moving through the song, Undo and Redo bring the place into view in the piano roll.
+- With Keyboard piano on, Shift with plus or minus moves the octave.
+- Groove and Remove duplicates with nothing selected work on every voice and staff of the track.
+- Dropping or merging a MIDI file says how many notes were added, or why none were.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
