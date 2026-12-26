@@ -178,7 +178,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         track.Staves.Remove(second);
         AddVoiceCommand.Finish(firstBars);
         // Only where a whole-bar rest took notes: another odd bar was so before and is no reason to refuse.
-        string barProblem = BarRules.Check(wholeRestBars, mergedInto.PickupTicks);
+        string barProblem = BarRules.Check(wholeRestBars, mergedInto.PickupTicks, mergedInto.Faults);
         if (barProblem.Length > 0)
         {
             Undo(track.Score);

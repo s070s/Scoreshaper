@@ -191,10 +191,10 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         heldChanges.Place(isBehindLongNotes: true);
         heldFermatas.Place();
         BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars, snapshot.PickupTicks);
+        string barProblem = BarRules.Check(bars, snapshot.PickupTicks, snapshot.Faults);
         if (barProblem.Length > 0)
         {
-            var refusedBar = bars.First(bar => BarRules.Check([bar], snapshot.PickupTicks).Length > 0);
+            var refusedBar = bars.First(bar => BarRules.Check([bar], snapshot.PickupTicks, snapshot.Faults).Length > 0);
             string refusal = BarRefusal(refusedBar, barProblem);
             Undo(score);
             // The undo put copies of the beats back, so they are looked up again. Rests alone never push music.

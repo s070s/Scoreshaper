@@ -139,7 +139,7 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
     private EditResult Finish(Score score, SkipReport skipped)
     {
         BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars);
+        string barProblem = BarRules.Check(bars, before: snapshot!.Faults);
         if (barProblem.Length > 0)
         {
             Undo(score);

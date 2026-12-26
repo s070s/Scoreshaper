@@ -187,8 +187,11 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         double total = lengths.Sum();
         int beats = Enumerable.Range(firstBar, lengths.Count).Sum(index => (int)masterBars[index].TimeSignatureNumerator);
         var ids = new IdSource(score);
+        var faults = BarFaults.Of(BarLayout.Neighbourhood(score, firstBar, lastBar - firstBar + 1));
         foreach (var staff in BarLayout.StavesOf(score))
         {
+            // Only the last of the joined bars may be too long, and the joined bar stays as much too long as that one was.
+            faults.TakeOver(staff.Bars[lastBar], staff.Bars[firstBar]);
             JoinStaff(staff, lengths, total, ids);
         }
 
@@ -198,7 +201,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         joined.TimeSignatureCommon = false;
         BarLayout.Settle(score, firstBar, 0);
         var bars = BarLayout.Neighbourhood(score, firstBar, 1);
-        string lengthProblem = BarRules.Check(bars);
+        string lengthProblem = BarRules.Check(bars, before: faults);
         if (lengthProblem.Length > 0)
         {
             Undo(score);
@@ -263,7 +266,8 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
                 {
                     double missing = MissingTicks(voice);
                     string where = $"Bar {bar.Index + 1} of {staff.Track.Name}";
-                    if (missing < -BarRules.TickTolerance)
+                    // The last part may stay too long: no music comes after it that would move.
+                    if (bar.Index < lastBar && missing < -BarRules.TickTolerance)
                     {
                         return $"{where} is longer than its time signature: shorten it first.";
                     }
@@ -529,6 +533,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         heldIntoNext = BarLayout.StavesOf(score)
             .SelectMany(staff => staff.Bars.ElementAtOrDefault(position.Bar + 1)?.Voices ?? Enumerable.Empty<Voice>())
             .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination).ToList();
+        var faults = BarFaults.Of(BarLayout.Neighbourhood(score, position.Bar, 1));
         var insert = new InsertBarsCommand(position.Bar + 1, 1) { LeavesTiesToCaller = true };
         var made = insert.Apply(score);
         if (!made.Success)
@@ -548,6 +553,8 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         foreach (var staff in BarLayout.StavesOf(score))
         {
             SplitStaff(staff, cut, barTicks, ids);
+            // What was too long at the end of the bar is now too long at the end of the second one.
+            faults.TakeOver(staff.Bars[position.Bar], staff.Bars[position.Bar + 1]);
         }
 
         SplitMasterBar(masterBar, second, cut, barTicks, signature!.Value);
@@ -555,7 +562,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         // Once, with the music in both halves: the ties into the bar behind them are linked with the right beat before them.
         BarLayout.Settle(score, position.Bar, 2);
         var bars = BarLayout.Neighbourhood(score, position.Bar, 2);
-        string lengthProblem = BarRules.Check(bars);
+        string lengthProblem = BarRules.Check(bars, before: faults);
         if (lengthProblem.Length > 0)
         {
             Undo(score);

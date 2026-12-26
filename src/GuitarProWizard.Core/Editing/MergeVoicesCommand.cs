@@ -49,7 +49,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
 
         AddVoiceCommand.Finish(bars);
         // Only where a whole-bar rest took notes: another odd bar was so before and is no reason to refuse.
-        string barProblem = BarRules.Check(wholeRestBars, snapshot.PickupTicks);
+        string barProblem = BarRules.Check(wholeRestBars, snapshot.PickupTicks, snapshot.Faults);
         if (barProblem.Length > 0)
         {
             Undo(score);

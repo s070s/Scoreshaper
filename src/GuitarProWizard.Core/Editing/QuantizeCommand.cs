@@ -201,7 +201,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         }
 
         BarRules.Finish(movedBars);
-        string problem = BarRules.Check(movedBars);
+        string problem = BarRules.Check(movedBars, before: snapshot.Faults);
         if (problem.Length > 0)
         {
             RestoreWrittenBeats();

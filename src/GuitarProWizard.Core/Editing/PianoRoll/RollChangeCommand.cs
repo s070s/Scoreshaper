@@ -265,7 +265,7 @@ public sealed class RollChangeCommand(
         int fingersLost = TakeOffFingers(score, items);
         BarRules.Finish(bars);
         // The bars beside the written ones are read for ties only, so an old fault in one of them is no reason to refuse.
-        problem = BarRules.Check(bars.Where(bar => written.ChangedBars.Contains((int)bar.Index)));
+        problem = BarRules.Check(bars.Where(bar => written.ChangedBars.Contains((int)bar.Index)), before: snapshot.Faults);
         if (problem.Length > 0)
         {
             UndoNotes(score);

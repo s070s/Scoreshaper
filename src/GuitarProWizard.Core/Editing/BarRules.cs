@@ -11,7 +11,94 @@ public sealed record BarLengthProblem(int TrackIndex, int StaffIndex, int BarInd
     public bool IsTooLong => ActualTicks > ExpectedTicks;
 }
 
-/// <summary>What a bar must be after every edit: not longer than its time signature, every note playable.</summary>
+/// <summary>
+/// How odd bars were before a change: an opened song can hold a voice that is too long or a fret that is too high, and a command may leave that
+/// as it was. <see cref="BeatSnapshot.Take"/> keeps one for its bars; a command that calls <see cref="BarRules.Check"/> takes its own before the change.
+/// </summary>
+public sealed class BarFaults
+{
+    private readonly Dictionary<Voice, double> excess = [];
+    private readonly Dictionary<Staff, (double Lowest, double Highest)> frets = [];
+    private readonly HashSet<(double NoteId, double Fret)> unplayable = [];
+
+    private BarFaults()
+    {
+    }
+
+    internal static BarFaults Of(IEnumerable<Bar> bars)
+    {
+        var faults = new BarFaults();
+        foreach (var bar in bars.Distinct())
+        {
+            double length = BarRules.LengthOf(bar.MasterBar);
+            foreach (var voice in bar.Voices)
+            {
+                faults.Allow(voice, BarRules.WrittenLength(voice) - length);
+            }
+
+            if (bar.Staff.IsStringed && !bar.Staff.IsPercussion)
+            {
+                faults.Remember(bar);
+            }
+        }
+
+        return faults;
+    }
+
+    /// <summary>How many ticks the voice was too long; 0 for a voice that was not, and for a new one.</summary>
+    internal double ExcessOf(Voice voice) => excess.GetValueOrDefault(voice);
+
+    /// <summary>The voice may be so many ticks longer than its bar: it now holds the music of a voice that was.</summary>
+    internal void Allow(Voice voice, double ticks) => excess[voice] = Math.Max(ticks, 0);
+
+    /// <summary>The voices of <paramref name="target"/> now hold the music of the voices of <paramref name="source"/>, also what was too long there.</summary>
+    internal void TakeOver(Bar source, Bar target)
+    {
+        for (int index = 0; index < Math.Min(source.Voices.Count, target.Voices.Count); index++)
+        {
+            Allow(target.Voices[index], ExcessOf(source.Voices[index]));
+        }
+
+        if (frets.TryGetValue(source.Staff, out var range))
+        {
+            Widen(target.Staff, range.Lowest, range.Highest);
+        }
+    }
+
+    /// <summary>The frets of notes that are copied into the staff are allowed there too.</summary>
+    internal void AllowFrets(Staff staff, IEnumerable<Note> notes)
+    {
+        foreach (var note in notes)
+        {
+            Widen(staff, note.Fret, note.Fret);
+        }
+    }
+
+    /// <summary>This very note had this fret, which cannot be played, before the change.</summary>
+    internal bool HadNote(Note note) => unplayable.Contains((note.Id, note.Fret));
+
+    /// <summary>The staff had a fret this high (or this low) before the change; for commands that copy notes and choose no fret.</summary>
+    internal bool HadFretLike(Staff staff, double fret) =>
+        frets.TryGetValue(staff, out var range) && fret >= range.Lowest && fret <= range.Highest;
+
+    private void Remember(Bar bar)
+    {
+        var notes = bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+        AllowFrets(bar.Staff, notes);
+        foreach (var note in notes.Where(note => note.Fret < 0 || note.Fret > BarRules.HighestFret(bar.Staff)))
+        {
+            unplayable.Add((note.Id, note.Fret));
+        }
+    }
+
+    private void Widen(Staff staff, double lowest, double highest)
+    {
+        var range = frets.GetValueOrDefault(staff, (Lowest: lowest, Highest: highest));
+        frets[staff] = (Math.Min(range.Lowest, lowest), Math.Max(range.Highest, highest));
+    }
+}
+
+/// <summary>What a bar must be after every edit: not longer than its time signature, every note playable (or no worse than before, <see cref="BarFaults"/>).</summary>
 public static class BarRules
 {
     // alphaTab counts time in ticks as whole numbers held in doubles; one tick of slack covers rounding in tuplets.
@@ -302,7 +389,8 @@ public static class BarRules
     {
         var bars = snapshot.Bars;
         var retied = Finish(bars);
-        string problem = Check(bars, snapshot.PickupTicks);
+        // A command that ends here keeps its notes, so only the very notes that were unplayable before are let through.
+        string problem = FirstProblem(bars, snapshot.PickupTicks, snapshot.Faults, keepsNotes: true);
         if (problem.Length == 0)
         {
             return EditResult.Done([.. snapshot.BarIndexes.Concat(retied.Select(bar => (int)bar.Index)).Distinct().Order()]);
@@ -316,15 +404,19 @@ public static class BarRules
     /// <summary>
     /// "" when every bar is fine, else one plain sentence about the first problem. <paramref name="pickupTicks"/> is the length the pickup bar had before the change:
     /// a pickup is as long as its notes, so without it a longer note would make the bar longer instead of being too much for it.
+    /// With <paramref name="before"/> a voice may stay as long as it was, and a fret may be as high as the highest the staff had.
     /// </summary>
-    public static string Check(IEnumerable<Bar> bars, double? pickupTicks = null)
+    public static string Check(IEnumerable<Bar> bars, double? pickupTicks = null, BarFaults? before = null) =>
+        FirstProblem(bars, pickupTicks, before, keepsNotes: false);
+
+    private static string FirstProblem(IEnumerable<Bar> bars, double? pickupTicks, BarFaults? before, bool keepsNotes)
     {
         foreach (var bar in bars)
         {
-            string problem = CheckLength(bar, pickupTicks);
+            string problem = CheckLength(bar, pickupTicks, before);
             if (problem.Length == 0)
             {
-                problem = CheckNotes(bar);
+                problem = CheckNotes(bar, before, keepsNotes);
             }
 
             if (problem.Length > 0)
@@ -407,19 +499,21 @@ public static class BarRules
         }
     }
 
-    private static string CheckLength(Bar bar, double? pickupTicks)
+    private static string CheckLength(Bar bar, double? pickupTicks, BarFaults? before)
     {
-        bool tooLong = LengthProblems(bar, pickupTicks).Any(problem => problem.IsTooLong);
+        bool tooLong = LengthProblems(bar, pickupTicks).Any(problem =>
+            problem.ActualTicks - problem.ExpectedTicks - (before?.ExcessOf(bar.Voices[problem.VoiceIndex]) ?? 0) > TickTolerance);
         return tooLong ? $"Bar {bar.Index + 1} is full: shorten a note first." : "";
     }
 
-    private static string CheckNotes(Bar bar)
+    private static string CheckNotes(Bar bar, BarFaults? before, bool keepsNotes)
     {
         var staff = bar.Staff;
         var notes = bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion);
         foreach (var note in notes)
         {
-            string problem = NoteProblem(note, staff);
+            bool wasSo = before is not null && (keepsNotes ? before.HadNote(note) : before.HadFretLike(staff, note.Fret));
+            string problem = NoteProblem(note, staff, wasSo);
             if (problem.Length > 0)
             {
                 return $"Bar {bar.Index + 1}: {problem}";
@@ -429,7 +523,7 @@ public static class BarRules
         return "";
     }
 
-    private static string NoteProblem(Note note, Staff staff)
+    private static string NoteProblem(Note note, Staff staff, bool fretWasSo)
     {
         if (!staff.IsStringed)
         {
@@ -443,7 +537,7 @@ public static class BarRules
         }
 
         int highestFret = HighestFret(staff);
-        if (note.Fret < 0 || note.Fret > highestFret)
+        if (!fretWasSo && (note.Fret < 0 || note.Fret > highestFret))
         {
             return $"fret {note.Fret} cannot be played; frets go from 0 to {highestFret}.";
         }

@@ -57,6 +57,13 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
 
         addedVoices = ensured;
         changedBars = worked;
+        var faults = BarFaults.Of(worked);
+        var lengths = LengthsAfter(worked, from, to);
+        foreach (var (voice, length) in lengths)
+        {
+            faults.Allow(voice, length - BarRules.LengthOf(voice.Bar.MasterBar));
+        }
+
         saved.AddRange(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }).Select(voice => (voice, VoiceSlots.Beats(voice))));
         automations = VoiceSlots.CaptureAutomations(worked);
         var oldStart = VoiceSlots.StartBeat(worked);
@@ -73,10 +80,10 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
 
         VoiceSlots.HandOverStart(oldStart, worked);
         AddVoiceCommand.Finish(worked);
-        string wrong = BarRules.Check(worked);
+        string wrong = BarRules.Check(worked, before: faults);
         if (wrong.Length == 0)
         {
-            wrong = VoiceSlots.CheckLengths(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }));
+            wrong = VoiceSlots.CheckLengths(lengths);
         }
 
         if (wrong.Length > 0)
@@ -97,6 +104,20 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         ties = null;
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
+    }
+
+    /// <summary>How long both voices of each bar must be afterwards: a copied or swapped voice is as long as its source was.</summary>
+    private Dictionary<Voice, double> LengthsAfter(List<Bar> bars, int from, int to)
+    {
+        var lengths = new Dictionary<Voice, double>();
+        foreach (var bar in bars)
+        {
+            double source = BarRules.WrittenLength(bar.Voices[from]);
+            lengths[bar.Voices[from]] = swap ? BarRules.WrittenLength(bar.Voices[to]) : source;
+            lengths[bar.Voices[to]] = source;
+        }
+
+        return lengths;
     }
 
     private string CheckChoice()

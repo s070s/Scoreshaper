@@ -76,7 +76,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
 
         Write(plans);
         BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars);
+        string barProblem = BarRules.Check(bars, before: snapshot!.Faults);
         if (barProblem.Length > 0)
         {
             Undo(score);

@@ -363,6 +363,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private readonly List<(Staff Staff, string Id)> addedChords = [];
     private int boxesNotKept;
     private readonly List<int> plainedHarmonicBars = [];
+    private readonly List<string> droppedMarks = [];
     private HandLosses handLosses = new();
 
     /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
@@ -384,6 +385,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         addedChords.Clear();
         boxesNotKept = 0;
         plainedHarmonicBars.Clear();
+        droppedMarks.Clear();
         handLosses = new HandLosses();
         standIns = new BarRebuild();
         standInBars.Clear();
@@ -445,13 +447,19 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
+        // Frets copied as they are, from strings that may hold one above the limit already.
+        foreach (var group in content.Groups.Where(group => !group.IsSilent))
+        {
+            snapshot.Faults.AllowFrets(StaffFor(score, group), group.Beats.SelectMany(clip => clip.Copy.Notes));
+        }
+
         covered.ForEach(TieRelease.Release);
         heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, ids, piece, addedChords, handLosses, ref boxesNotKept, plainedHarmonicBars);
+            problem = Write(target, pasted, ids, piece, addedChords, handLosses, ref boxesNotKept, plainedHarmonicBars, droppedMarks);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -460,7 +468,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         BarRules.Finish(bars);
         problem = CheckPitches(pasted);
-        problem = problem.Length > 0 ? problem : BarRules.Check(bars, snapshot.PickupTicks);
+        problem = problem.Length > 0 ? problem : BarRules.Check(bars, snapshot.PickupTicks, snapshot.Faults);
         if (problem.Length > 0)
         {
             return Fail(score, problem);
@@ -474,7 +482,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
         string repeats = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
-        string message = string.Join(" ", new[] { boxes, harmonics, handLosses.Sentence(), shorterBars, otherSwing, repeats }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, harmonics, DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeats }.Where(part => part.Length > 0));
         return new EditResult(true, message, barsChanged);
     }
 
@@ -673,7 +681,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
     private int TargetVoice(ClipGroup group) => content.IsFromOneVoice ? chosenVoice ?? cursor.Voice : group.Voice;
 
-    /// <summary>"" when every copied track and staff has a track and staff of the same kind to go into.</summary>
+    /// <summary>"" when every copied track and staff has a track and staff to go into.</summary>
     private string CheckTracks(Score score)
     {
         foreach (var group in content.Groups)
@@ -697,11 +705,6 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 return $"Track {trackIndex + 1} has only one staff, but the copied music needs two staves, so nothing was pasted.";
             }
 
-            bool isDrumInvolved = staff.IsPercussion || group.Source.IsPercussion;
-            if (!isDrumInvolved && staff.IsStringed != group.Source.IsStringed)
-            {
-                return $"Track {trackIndex + 1} is another kind of track than the copied music, so it cannot be pasted there.";
-            }
         }
 
         return "";
@@ -902,7 +905,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords,
-        HandLosses handLosses, ref int boxesNotKept, List<int> plainedHarmonicBars)
+        HandLosses handLosses, ref int boxesNotKept, List<int> plainedHarmonicBars, List<string> droppedMarks)
     {
         var (group, voice, start) = target;
         int barNumber = (int)voice.Bar.Index + 1;
@@ -957,9 +960,16 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             return "";
         }
 
+        // Before the pitches are listed: two notes of one pitch become one there.
+        if (!hasSameStrings && !voice.Bar.Staff.IsStringed)
+        {
+            MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
+            TakeOffStrings(written, droppedMarks);
+        }
+
         pasted.AddRange(written);
         DropLooseTies(written, pasted);
-        if (hasSameStrings)
+        if (hasSameStrings || !voice.Bar.Staff.IsStringed)
         {
             return "";
         }
@@ -1128,7 +1138,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         beat.ChordId = ChordNaming.IdFor(beat, clip.ChordName, addedChords);
-        return clip.Box is null ? 0 : 1;
+        // A track without strings has no boxes to draw, so nothing is said there.
+        return clip.Box is null || !beat.Voice.Bar.Staff.IsStringed ? 0 : 1;
     }
 
     private static string NotKeptSentence(int count) =>
@@ -1145,6 +1156,63 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>A trill's second note is stored as a written pitch, so a staff with another transposition writes it elsewhere to sound the same.</summary>
     private static void MoveSecondNotes(List<(Beat Beat, int[] Pitches)> written, int semitones) =>
         written.SelectMany(entry => entry.Beat.Notes).ToList().ForEach(note => StaffPitch.ShiftTrill(note, semitones));
+
+    /// <summary>
+    /// A track without strings: every note keeps its sounding pitch and loses its string and fret. What only works along a string goes, noted in
+    /// <paramref name="droppedMarks"/>. Two notes of one beat with the same pitch become one, the one that sounds longer.
+    /// </summary>
+    private static void TakeOffStrings(List<(Beat Beat, int[] Pitches)> written, List<string> droppedMarks)
+    {
+        for (int place = 0; place < written.Count; place++)
+        {
+            var (beat, pitches) = written[place];
+            var notes = beat.Notes.Select((note, index) => (Note: note, Pitch: pitches[index])).ToList();
+            var kept = notes.GroupBy(entry => entry.Pitch)
+                .Select(same => same.MaxBy(entry => NotePerformances.Get(entry.Note)?.LengthTicks ?? int.MaxValue))
+                .ToList();
+            notes.ForEach(entry => beat.RemoveNote(entry.Note));
+            foreach (var (note, pitch) in kept)
+            {
+                droppedMarks.AddRange(StringMarksOf(note));
+                StaffPitch.TakeOffStrings(note, beat.Voice.Bar.Staff, pitch);
+                note.SlideInType = SlideInType.None;
+                note.SlideOutType = SlideOutType.None;
+                beat.AddNote(note);
+            }
+
+            NoteCommand.NumberNotes(beat);
+            written[place] = (beat, kept.Select(entry => entry.Pitch).ToArray());
+        }
+    }
+
+    private static IEnumerable<string> StringMarksOf(Note note)
+    {
+        if (!StaffPitch.IsPlain(note))
+        {
+            yield return "harmonic";
+        }
+
+        if (note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None)
+        {
+            yield return "slide";
+        }
+
+        if (note.IsHammerPullOrigin)
+        {
+            yield return "hammer-on or pull-off";
+        }
+    }
+
+    private static string DroppedSentence(List<string> marks)
+    {
+        if (marks.Count == 0)
+        {
+            return "";
+        }
+
+        var counts = marks.GroupBy(mark => mark).Select(same => $"{same.Count()} {same.Key}{(same.Count() == 1 ? "" : "s")}");
+        return $"A track without strings cannot hold them, so these marks were left out: {string.Join(", ", counts)}.";
+    }
 
     private static string PlainedSentence(List<int> bars)
     {
@@ -1187,6 +1255,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 harmonicFrets.TryGetValue(note, out int fret) ? fret : StaffPitch.FretFor(staff, strings[index]!.Value, pitches[index]))).ToList();
             plainedHarmonicBars.AddRange(harmonics.Where(StaffPitch.IsPlain).Select(_ => barNumber));
             NoteCommand.PlaceNotes(beat, moves, losses: handLosses);
+            // A note from a track without strings still has its written pitch, which a note on a string does not keep.
+            foreach (var (note, _, _) in moves)
+            {
+                note.Octave = -1;
+                note.Tone = -1;
+            }
         }
 
         return "";
@@ -1244,7 +1318,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             var note = beat.Notes[index];
             int own = (int)note.String;
             bool IsFree(int number) => !strings.Contains(number) && holdsTrill(index, number);
-            if (own <= staff.Tuning.Count && IsFree(own) && StaffPitch.FretFits(staff, (int)note.Fret) && (int)note.RealValue == pitches[index])
+            // A note from a track without strings has no string of its own.
+            if (own >= 1 && own <= staff.Tuning.Count && IsFree(own) && StaffPitch.FretFits(staff, (int)note.Fret) && (int)note.RealValue == pitches[index])
             {
                 strings[index] = own;
                 harmonicFrets[note] = (int)note.Fret;

@@ -132,10 +132,10 @@ internal static class VoiceSlots
         oldStart.Automations.Clear();
     }
 
-    /// <summary>"" when every voice fills its bar to within a tick, else the sentence for the first that does not (a rest around a tuplet that no written rest can fill).</summary>
-    public static string CheckLengths(IEnumerable<Voice> voices)
+    /// <summary>"" when every voice is as long as expected to within a tick, else the sentence for the first that is not (a rest around a tuplet that no written rest can fill).</summary>
+    public static string CheckLengths(Dictionary<Voice, double> expected)
     {
-        var unfilled = voices.FirstOrDefault(voice => Math.Abs(BarRules.WrittenLength(voice) - BarRules.LengthOf(voice.Bar.MasterBar)) > 1);
+        var unfilled = expected.Keys.FirstOrDefault(voice => Math.Abs(BarRules.WrittenLength(voice) - expected[voice]) > BarRules.TickTolerance);
         return unfilled is null ? "" : $"Bar {unfilled.Bar.Index + 1}: the rests around the notes cannot be written in voice {unfilled.Index + 1}, so nothing was changed.";
     }
 
@@ -278,6 +278,8 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         addedVoices = ensured;
         changedBars = bars;
+        var faults = BarFaults.Of(bars);
+        var lengths = new Dictionary<Voice, double>();
         var plan = new List<(Voice Voice, List<Beat> Beats)>();
         var leftRests = new HashSet<Beat>();
         // A chord of which only some notes leave stays in its voice; a new beat takes those notes to the target voice.
@@ -289,9 +291,13 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             var arriving = sources.Select(source => (Span: VoiceSlots.Span(source), Beat: divided.GetValueOrDefault(source, source))).ToList();
             var whole = sources.Where(source => !divided.ContainsKey(source)).ToList();
             var stays = sources.Select(beat => beat.Voice).Distinct().SelectMany(voice => voice.Beats).Where(beat => !whole.Contains(beat)).ToList();
-            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, sources, stays, ids)));
+            plan.Add((bar.Voices[index], TargetBeats(bar.Voices[index], arriving, sources, stays, ids, out int targetLength)));
+            lengths[bar.Voices[index]] = targetLength;
+            faults.Allow(bar.Voices[index], targetLength - BarRules.LengthOf(bar.MasterBar));
             foreach (var voice in sources.Select(source => source.Voice).Distinct())
             {
+                // A voice that gives notes stays as long as it was.
+                lengths[voice] = BarRules.WrittenLength(voice);
                 plan.Add((voice, SourceBeats(voice, whole, ids, leftRests)));
             }
         }
@@ -311,10 +317,10 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
         VoiceSlots.HandOverStart(oldStart, bars);
         AddVoiceCommand.Finish(bars);
-        string wrong = BarRules.Check(bars);
+        string wrong = BarRules.Check(bars, before: faults);
         if (wrong.Length == 0)
         {
-            wrong = VoiceSlots.CheckLengths(plan.Select(entry => entry.Voice));
+            wrong = VoiceSlots.CheckLengths(lengths);
         }
 
         if (wrong.Length > 0)
@@ -356,8 +362,11 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         NoteCommand.NumberNotes(target);
     }
 
-    /// <summary>The target voice with the arriving beats in their places; the rests they cover give way, the rest of those rests is made again.</summary>
-    private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> sources, List<Beat> stays, IdSource ids)
+    /// <summary>
+    /// The target voice with the arriving beats in their places; the rests they cover give way, the rest of those rests is made again.
+    /// <paramref name="length"/> is the ticks it must then have: the bar's, or more when the music that stays or arrives reaches further.
+    /// </summary>
+    private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> sources, List<Beat> stays, IdSource ids, out int length)
     {
         var kept = target.Beats.Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat))
             .Where(part => !arriving.Any(other => VoiceSlots.Overlap(other.Span, part.Span)));
@@ -386,6 +395,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             position = part.Span.End;
         }
 
+        length = Math.Max(position, barTicks);
         FillUpTo(barTicks);
         return result;
     }

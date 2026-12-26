@@ -151,11 +151,12 @@ internal sealed class VoiceFlow
         changedBeats = BeatSnapshot.Take(ChangedOldBeats());
         heldChanges = HeldChanges.Take(bars);
         heldFermatas = HeldFermatas.Take(bars);
+        var faults = BarFaults.Of(bars);
         Write();
         heldChanges.Place(isBehindLongNotes: true);
         heldFermatas.Place();
         BarRules.Finish(bars);
-        string barProblem = BarRules.Check(bars);
+        string barProblem = BarRules.Check(bars, before: faults);
         if (barProblem.Length > 0)
         {
             Undo(score);

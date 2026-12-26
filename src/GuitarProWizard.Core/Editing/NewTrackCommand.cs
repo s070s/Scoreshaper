@@ -94,15 +94,17 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         // Grouped once: looking through all selected beats for each bar is slow when the whole song is selected.
         var itemsByBar = trackItems.ToLookup(item => item.Position.Bar);
         int lastBar = trackItems.Max(item => item.Position.Bar);
+        var faults = BarFaults.Of(source.Staves[0].Bars);
         for (int barIndex = trackItems.Min(item => item.Position.Bar); barIndex <= lastBar; barIndex++)
         {
+            faults.TakeOver(source.Staves[0].Bars[barIndex], target.Bars[barIndex]);
             bars.Add(target.Bars[barIndex]);
             CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], itemsByBar[barIndex].ToList(), copies, ids);
         }
 
         NoteCommand.RenumberCopiedNotes(copies, ids);
         BarRules.Finish(bars);
-        string problem = BarRules.Check(bars);
+        string problem = BarRules.Check(bars, before: faults);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);

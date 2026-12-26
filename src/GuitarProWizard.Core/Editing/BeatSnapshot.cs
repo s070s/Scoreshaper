@@ -42,6 +42,9 @@ public sealed class BeatSnapshot
     /// <summary>The length of the song's pickup bar when the beats were saved, before the change; null when there is none.</summary>
     public double? PickupTicks { get; private set; }
 
+    /// <summary>What was odd about <see cref="Bars"/> when the beats were saved.</summary>
+    public BarFaults Faults { get; private set; } = null!;
+
     /// <summary>Saves the beats; each must be in a voice of the song.</summary>
     public static BeatSnapshot Take(IEnumerable<Beat> beats)
     {
@@ -57,6 +60,7 @@ public sealed class BeatSnapshot
         }
 
         snapshot.marks = NoteMarks.Take(snapshot.Bars);
+        snapshot.Faults = BarFaults.Of(snapshot.Bars);
         return snapshot;
     }
 

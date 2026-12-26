@@ -505,13 +505,14 @@ public sealed class VoiceLayout
         var oldBeats = voices.Select(voice => voice.Beats.ToList()).ToList();
         var writer = new LayoutWriter(staff, planner.Beats, RhythmCommand.NextBeatId(voices[0])) { KeptPlaces = KeptPlaces };
         var newBeats = changed.Select((bar, index) => writer.BuildBar(bar, voices[index], BeatsByStart(voices[index], bar.Start))).ToList();
+        var before = BarFaults.Of(voices.Select(voice => voice.Bar));
         PutBeats(voices, newBeats);
         NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats), new IdSource(staff.Track.Score));
 
         var barsToFinish = voices.Select(voice => voice.Bar).ToList();
         var linked = RollTechniqueKeeper.Linked(voices);
         BarRules.Finish(barsToFinish);
-        string problem = BarRules.Check(barsToFinish);
+        string problem = BarRules.Check(barsToFinish, before: before);
         if (problem.Length > 0)
         {
             PutBeats(voices, oldBeats);

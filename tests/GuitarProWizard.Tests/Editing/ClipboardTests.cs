@@ -448,4 +448,110 @@ public class ClipboardTests
         Assert.Equal(7, (int)held.Fret);
         Assert.Equal(HarmonicType.Natural, held.HarmonicType);
     }
+
+    // A Guitar Pro file gives a keyboard part guitar strings; alphaTex gives a piano none unless the tuning is named.
+    private const string SixStrings = "\\instrument piano \\tuning E4 B3 G3 D3 A2 E2 ";
+    private const string OnSixStrings = "\\title \"T\" . \\track \"K\" " + SixStrings;
+    private const string NoStrings = "\\title \"T\" . \\track \"P\" \\instrument piano \\tuning piano ";
+    private const string EmptyNoStrings = NoStrings + ":4 r r r r | r r r r |";
+    private const string EmptyGuitar = "\\title \"T\" . :4 r r r r | r r r r |";
+
+    /// <summary>The first bar of the song is copied and pasted at the start of the first bar of the other one.</summary>
+    private static (Score Score, EditResult Result) PasteFirstBar(string from, string into)
+    {
+        var command = PasteOf(from, WholeBar(0, 0, 4), new BeatPosition(0, 0, 0, 0, 0));
+        var score = TestSongs.FromAlphaTex(into);
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(into), PasteOf(from, WholeBar(0, 0, 4), new BeatPosition(0, 0, 0, 0, 0)));
+        return (score, result);
+    }
+
+    private static string PitchesOfFirstBar(Score score, int track = 0) => string.Join(" ",
+        score.Tracks[track].Staves[0].Bars[0].Voices[0].Beats.Select(beat => string.Join("+", beat.Notes.Select(note => (int)note.RealValue).Order())));
+
+    private static Score Reopened(Score score)
+    {
+        var content = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
+        Assert.Equal("", OutputValidator.CheckGuitarPro(GuitarProWriter.ToBytes(score), content, out var reopened));
+        return reopened!;
+    }
+
+    [Theory]
+    [InlineData(":4 3.6 (3.6 2.5) r r |", "43 43+47  ")]
+    [InlineData(":4 (5.6 0.5) r r r |", "45   ")]
+    public void Paste_APartOnStrings_IntoATrackWithoutStrings_AndBack_KeepsThePitches(string bar, string pitches)
+    {
+        var (piano, _) = PasteFirstBar(OnSixStrings + bar, EmptyNoStrings);
+
+        Assert.Equal(pitches, PitchesOfFirstBar(piano));
+        Assert.Equal(pitches, PitchesOfFirstBar(Reopened(piano)));
+        Assert.All(piano.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes), note => Assert.False(note.IsStringed));
+
+        var items = WholeBar(0, 0, 4);
+        var copied = ClipboardContent.Copy(piano, items, out string problem);
+        Assert.Equal("", problem);
+        var guitar = TestSongs.FromAlphaTex(EmptyGuitar);
+        var back = new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)).Apply(guitar);
+        Assert.True(back.Success, back.Message);
+        Assert.Equal(pitches, PitchesOfFirstBar(Reopened(guitar)));
+        Assert.All(guitar.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes), note => Assert.True(note.IsStringed));
+    }
+
+    [Fact]
+    public void Paste_IntoATrackWithoutStrings_NamesWhatOnlyAStringCanDo()
+    {
+        var (piano, result) = PasteFirstBar(OnSixStrings + ":4 12.1{nh} 5.3{h} 7.3{ss} 9.3 |", EmptyNoStrings);
+
+        Assert.Equal("A track without strings cannot hold them, so these marks were left out: 1 harmonic, 1 hammer-on or pull-off, 1 slide.", result.Message);
+        Assert.Equal("76 60 62 64", PitchesOfFirstBar(Reopened(piano)));
+    }
+
+    [Fact]
+    public void Paste_IntoATrackWithoutStrings_KeepsABend()
+    {
+        var (piano, result) = PasteFirstBar(OnSixStrings + ":4 5.2{b (0 4)} r r r |", EmptyNoStrings);
+
+        Assert.Equal("", result.Message);
+        Assert.True(Reopened(piano).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].HasBend);
+    }
+
+    [Fact]
+    public void Paste_AChordWithABox_IntoATrackWithoutStrings_KeepsTheName_AndSaysNothingOfBoxes()
+    {
+        const string song = OnSixStrings + "\\chord (\"C\" 0 1 0 2 3 x) :4 (3.5 2.4){ch \"C\"} r r r |";
+        Assert.NotNull(TestSongs.FromAlphaTex(song).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Chord);
+
+        var (piano, result) = PasteFirstBar(song, EmptyNoStrings);
+
+        Assert.Equal("", result.Message);
+        Assert.Equal("C", piano.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Chord?.Name);
+    }
+
+    [Fact]
+    public void Paste_ANoteTooLowForTheGuitar_IsRefusedAndNamed()
+    {
+        var paste = PasteOf(NoStrings + ":4 C1 r r r |", WholeBar(0, 0, 4), new BeatPosition(0, 0, 0, 0, 0));
+
+        AssertRefusedWith(EmptyGuitar, paste, "Bar 1: the note C1 cannot be played on the strings of this track.");
+    }
+
+    [Fact]
+    public void Paste_AGuitarAndAKeyboardTogether_GoesToEachKindOfTrack()
+    {
+        const string from = "\\title \"T\" . \\track \"G\" :4 3.6 r r r | \\track \"K\" " + SixStrings + ":4 5.6 r r r |";
+        const string into = "\\title \"T\" . \\track \"G\" :4 r r r r | \\track \"P\" \\instrument piano \\tuning piano :4 r r r r |";
+        List<SelectedItem> items = [.. WholeBar(0, 0, 4), .. WholeBar(1, 0, 4)];
+        var copied = ClipboardContent.Copy(TestSongs.FromAlphaTex(from), items, out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(into);
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var reopened = Reopened(score);
+        Assert.Equal("43   ", PitchesOfFirstBar(reopened));
+        Assert.Equal("45   ", PitchesOfFirstBar(reopened, 1));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(into), new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)));
+    }
 }
