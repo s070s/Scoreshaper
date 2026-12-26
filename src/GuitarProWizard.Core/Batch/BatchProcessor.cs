@@ -222,6 +222,8 @@ public sealed partial class BatchProcessor
             register?.MarkWrittenFiles(reports);
             var indexes = Enumerable.Range(0, reports.Length)
                 .Where(index => withoutOriginal.Contains(reports[index]) || HasPartsWithoutAFile(reports[index]))
+                // A song a Preview already marked as past the limit keeps its plan and is not looked at again.
+                .Where(index => !reports[index].Reason.StartsWith(OverTheLimitStart, StringComparison.Ordinal))
                 .OrderBy(index => songRanks[index])
                 .ToList();
             if (indexes.Count == 0)
@@ -521,10 +523,23 @@ public sealed partial class BatchProcessor
                     continue;
                 }
 
-                reports[index].Status = FileStatus.Skipped;
-                reports[index].Reason = OverTheLimitReason(limit);
-                reports[index].Parts = [];
+                LeaveOutOfThePlan(reports[index], OverTheLimitReason(limit));
                 leftOutByLimit++;
+            }
+        }
+
+        /// <summary>The song keeps its parts, so the buyer sees how it would be cut, but none of them is planned or names a file.</summary>
+        private static void LeaveOutOfThePlan(FileReport report, string reason)
+        {
+            report.Status = FileStatus.Skipped;
+            report.Reason = reason;
+            report.SongSheet = "";
+            // A part left out as a repeat keeps its own reason: the full version leaves it out too.
+            foreach (var part in report.Parts.Where(part => part.Status == FileStatus.Pending || part.Reason == PartWriter.ExistsReason))
+            {
+                part.Status = FileStatus.Skipped;
+                part.Reason = reason;
+                part.Outputs.Clear();
             }
         }
 
@@ -838,21 +853,11 @@ public sealed partial class BatchProcessor
                 result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
             }
 
-            // Songs with a part left alone because its files were there: skipped as a whole, or only partly written.
-            // A song whose files the watch folder left alone as the user's own is not told to choose "Overwrite": that would not change it.
-            // Nor is a song that only got its song PDF: the PDF was what was missing.
-            var withExisting = result.Files
-                .Where(file => file.Parts.Any(part => part.Reason == PartWriter.ExistsReason) && UsersFilesLeftAlone(file).Count == 0)
-                .Where(file => !(file.HasNewSongSheet && file.Parts.All(part => part.Status == FileStatus.Skipped)))
-                .ToList();
-            int existing = withExisting.Count;
-            if (existing > 0)
+            result.Files.ForEach(file => file.KeepsUsersFiles = UsersFilesLeftAlone(file).Count > 0);
+            string existingFiles = ExistingFilesSkips.Notice(result.Files);
+            if (existingFiles.Length > 0)
             {
-                string songs = existing == 1 ? "1 song was" : $"{existing} songs were";
-                string howMuch = withExisting.Any(file => file.Status != FileStatus.Skipped) ? " in full or in part" : "";
-                result.AddNotice($"{songs} skipped{howMuch} because their files already exist. To make them again, choose \"Overwrite\" " +
-                    "under If file exists (the gear, All settings, Output page), or use More > Delete results… to move the old results to the Recycle Bin first.",
-                    NoticeAction.RunAgainAndReplace);
+                result.AddNotice(existingFiles, NoticeAction.RunAgainAndReplace);
             }
 
             int addedNothing = result.Files.Count(file =>
@@ -879,8 +884,8 @@ public sealed partial class BatchProcessor
             int waiting = result.SongsNeedingKeyChoice.Count();
             if (waiting > 0)
             {
-                string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally well), so it was not moved. Pick its key"
-                    : $"{waiting} songs have an unclear key (several keys fit equally well), so they were not moved. Pick their keys";
+                string songs = waiting == 1 ? "1 song has an unclear key (several keys fit equally or almost equally well), so it was not moved. Pick its key"
+                    : $"{waiting} songs have an unclear key (several keys fit equally or almost equally well), so they were not moved. Pick their keys";
                 result.AddNotice($"{songs} in the results, then press \"Move chosen songs\".", NoticeAction.ChooseKeys);
             }
 

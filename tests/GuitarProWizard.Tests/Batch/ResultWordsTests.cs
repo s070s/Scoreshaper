@@ -12,6 +12,14 @@ public class ResultWordsTests
     }
 
     [Fact]
+    public void SongRow_OfASongPastTheLimit_NamesItsPartsAndTheLimit()
+    {
+        Assert.Equal("5 parts · Over the Demo limit", ResultWords.SkippedSongParts(5, BatchProcessor.OverTheLimitReason(10)));
+        Assert.Equal($"1 part · {PartWriter.ExistsReason}", ResultWords.SkippedSongParts(1, PartWriter.ExistsReason));
+        Assert.Contains("ResultWords.SkippedSongParts(PartCount, SkipReason)", Editing.AppSource.File("ViewModels", "ResultRow.cs"));
+    }
+
+    [Fact]
     public void SkipKind_TellsTheFourReasonsApart()
     {
         var demo = Skipped($"{BatchProcessor.OverTheLimitStart}: Process saves 10 songs per run.");

@@ -8,6 +8,7 @@ public static class SecondPass
     {
         // The run's own "songs could not be made" sentence counts only its songs; it is made again from the merged songs below.
         string runFailedNotice = result.FailedNotice();
+        string runExistingNotice = ExistingFilesSkips.Notice(result.Files);
         var rerun = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         result.Files = lastFiles.Where(file => !rerun.Contains(file.RelativePath))
             .Concat(result.Files)
@@ -29,6 +30,26 @@ public static class SecondPass
         {
             result.Notices.Insert(0, mergedFailedNotice);
             result.NoticeActions[mergedFailedNotice] = NoticeAction.ShowFailed;
+        }
+
+        CountExistingFilesAgain(result, runExistingNotice);
+    }
+
+    /// <summary>"Run again and replace" takes the songs of the joined list, so its notice counts that list too.</summary>
+    private static void CountExistingFilesAgain(BatchResult result, string runNotice)
+    {
+        int place = result.Notices.IndexOf(runNotice);
+        if (place >= 0)
+        {
+            result.Notices.RemoveAt(place);
+            result.NoticeActions.Remove(runNotice);
+        }
+
+        string mergedNotice = ExistingFilesSkips.Notice(result.Files);
+        if (mergedNotice.Length > 0)
+        {
+            result.Notices.Insert(place >= 0 ? place : result.Notices.Count, mergedNotice);
+            result.NoticeActions[mergedNotice] = NoticeAction.RunAgainAndReplace;
         }
     }
 

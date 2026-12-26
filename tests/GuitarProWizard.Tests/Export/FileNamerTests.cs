@@ -53,6 +53,56 @@ public class FileNamerTests
         Assert.Equal("Joe Satriani", FileNamer.Shorten("Joe Satriani - Mind Storm", 14));
     }
 
+    private const string LongTemplate = "{artist} - {song} - {tuning} - {track} - {part:00}";
+
+    // Room for about 66 letters before ".mid".
+    private static readonly string DeepFolder = Path.Combine(Path.GetTempPath(), new string('f', 179 - Path.GetTempPath().Length));
+
+    private static FileNameValues LongValues(string track, int part) => new()
+    {
+        Artist = new string('a', 30),
+        Song = new string('s', 55),
+        Tuning = "Standard, Standard, Drop D, Standard",
+        Track = track,
+        Part = part,
+    };
+
+    [Fact]
+    public void FitName_ShortensTheLongValuesAndKeepsTrackAndNumber()
+    {
+        var names = new List<string>();
+        foreach (string track in new[] { "Guitar 1", "Guitar 2" })
+        {
+            foreach (int part in new[] { 1, 2 })
+            {
+                string name = FileNamer.FitName(DeepFolder, LongTemplate, LongValues(track, part), ".mid");
+
+                Assert.EndsWith($"{track} - {part:00}", name);
+                Assert.True(Path.Combine(DeepFolder, name + ".mid").Length <= FileNamer.MaxPathLength, name);
+                names.Add(name);
+            }
+        }
+
+        Assert.Equal(4, names.Distinct().Count());
+    }
+
+    [Fact]
+    public void FitName_WithAVeryLongTrackName_KeepsThePartNumber()
+    {
+        string name = FileNamer.FitName(DeepFolder, LongTemplate, LongValues(new string('t', 200), 7), ".mid");
+
+        Assert.EndsWith(" - 07", name);
+        Assert.True(Path.Combine(DeepFolder, name + ".mid").Length <= FileNamer.MaxPathLength, name);
+    }
+
+    [Fact]
+    public void FitName_LeavesANameThatFitsAsItIs()
+    {
+        var values = new FileNameValues { Artist = "Demo Band", Song = "Song", Tuning = "Standard", Track = "Guitar", Part = 1 };
+
+        Assert.Equal("Demo Band - Song - Standard - Guitar - 01", FileNamer.FitName(DeepFolder, LongTemplate, values, ".mid"));
+    }
+
     [Fact]
     public void FitFileName_KeepsFullPathWithinTheLimit()
     {

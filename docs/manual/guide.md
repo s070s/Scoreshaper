@@ -84,7 +84,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
 
 - One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says "Process takes about 2 minutes for 40 songs on this PC", which Preview is faster than, and after a run it uses the speed measured for that preset; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
-  **Show the 5** (the songs that could not be made), **Run again and replace** (files already in the save folder),
+  **Show the 5** (the songs that could not be made), **Run again and replace** (makes again only the songs that were skipped because their files are already in the save folder, and replaces those files),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalog of all songs, no new song files").
   The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
   Same music, Already there, Key unclear, Nothing to save), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
@@ -241,7 +241,7 @@ Similar presets remove the bass or the drums.
 
 1. **All settings** (the gear) → **Pitch** → **Transpose: To key**, choose the key as its root note and **Major** or **Minor** (for example G and Major) and the
    direction (**Nearest**, **Up** or **Down**).
-2. Process. The key is found from the notes played. When several keys fit equally well (common in pentatonic
+2. Process. The key is found from the notes played. When several keys fit equally or almost equally well (common in pentatonic
    riffs), the song is not moved but listed with all fitting keys. A notice above the results says so; press its button **Choose keys**, pick each song's key and press **Move chosen songs**.
 
 A song where any note cannot be played after the move (below the lowest string or above fret 24) fails with the

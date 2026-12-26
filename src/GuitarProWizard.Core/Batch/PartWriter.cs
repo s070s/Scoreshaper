@@ -79,6 +79,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         bool hasAfterSplit = settings.Tracks.Operations.Any(operation => operation.When == OperationTiming.AfterSplit);
         if (hasAfterSplit)
         {
+            SongFamilies.Remember(score, trackFamilies ?? []);
             report.Warnings.AddRange(TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit));
             report.Tracks = string.Join(", ", score.Tracks.Select(track => track.Name));
             // Track operations change the tracks and notes on purpose; the plan is now the changed score.

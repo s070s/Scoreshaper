@@ -295,7 +295,7 @@ public sealed class AudioResultScreen
         }
 
         var names = Suggestion.Candidates.Select(KeyPhrase).ToList();
-        return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} equally";
+        return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} equally or almost equally well";
     }
 
     /// <summary>Takes the key the user chose ("E Minor", or the older "G/Em"); false when the text is no key.</summary>

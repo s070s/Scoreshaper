@@ -105,6 +105,87 @@ public sealed class RunNameTests : IDisposable
         Assert.Equal(2, SongFilesWritten().Length);
     }
 
+    /// <summary>Two-bar parts named by the song's title alone, so two versions of one riff get the same names.</summary>
+    private WizardSettings VersionSettings(ExistingFileMode mode)
+    {
+        var settings = Settings(mode);
+        settings.Split.BarsPerPart = 2;
+        settings.Split.MinimumBarsPerPart = 1;
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = "{title} - {part:00}";
+        return settings;
+    }
+
+    [Fact]
+    public async Task LongSongNameInADeepFolder_EveryPartKeepsItsNumber()
+    {
+        AddSong(new string('n', 60), 1, 2, 3, 4);
+        var settings = VersionSettings(ExistingFileMode.Overwrite);
+        settings.Output.FileNameTemplate = "{song} - {part:00}";
+        settings.Output.OutputFolder = LongPaths.FolderOfLength(temp.Path, 200);
+
+        await Run(settings);
+
+        var names = Directory.GetFiles(settings.Output.OutputFolder, "*.gp").Order(StringComparer.OrdinalIgnoreCase)
+            .Select(path => Path.GetFileNameWithoutExtension(path)).ToList();
+        Assert.Equal(2, names.Count);
+        Assert.EndsWith(" - 01", names[0]);
+        Assert.EndsWith(" - 02", names[1]);
+    }
+
+    [Theory]
+    [InlineData("a", "b", false)]
+    [InlineData("b", "a", false)]
+    [InlineData("a", "b", true)]
+    public async Task ALaterVersionOfASong_WithSkip_IsSavedWholeAndAThirdRunWritesNothing(string first, string later, bool onlyTheLater)
+    {
+        AddSong(first, 1, 2, 3, 4);
+        var settings = VersionSettings(ExistingFileMode.Skip);
+        await Run(settings);
+        AddSong(later, 5, 6, 7, 8, 9, 10);
+
+        await Run(settings, onlyTheLater ? [later + ".gp"] : null);
+        string[] second = SongFilesWritten();
+        await Run(settings);
+
+        // The two names the first version has get a number; the third part's name is free.
+        Assert.Equal(5, second.Length);
+        Assert.Equal(2, second.Count(path => path.EndsWith(" (2).gp", StringComparison.Ordinal)));
+        Assert.Equal(second, SongFilesWritten());
+    }
+
+    [Fact]
+    public async Task ARenamedSong_WithSkip_MakesNoNewFile()
+    {
+        AddSong("a", 1, 2, 3, 4);
+        var settings = VersionSettings(ExistingFileMode.Skip);
+        await Run(settings);
+        string[] first = SongFilesWritten();
+        File.Move(Path.Combine(input, "a.gp"), Path.Combine(input, "renamed.gp"));
+
+        await Run(settings);
+
+        Assert.Equal(first, SongFilesWritten());
+    }
+
+    [Fact]
+    public async Task ALaterVersionOfASong_WithSkip_CountsForTheLargeRunQuestion()
+    {
+        AddSong("a", 1, 2, 3, 4);
+        var settings = VersionSettings(ExistingFileMode.Skip);
+        await Run(settings);
+        AddSong("b", 5, 6, 7, 8);
+        int questions = 0;
+        var guard = new RunSizeGuard(1, _ => { questions++; return true; }, () => { });
+
+        using (guard.Use())
+        {
+            await Run(settings);
+        }
+
+        Assert.Equal(1, questions);
+    }
+
     [Fact]
     public async Task Skip_WritesAZeroFilledPartAgain_AndLeavesAFileWithOtherContent()
     {

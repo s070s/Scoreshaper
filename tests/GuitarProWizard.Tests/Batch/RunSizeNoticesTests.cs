@@ -86,12 +86,17 @@ public sealed class RunSizeNoticesTests
     [Fact]
     public void FileCountLine_InTheDemoCountsOnlyTheFirstSongsByNameAndSaysAbout()
     {
-        var songs = SongNames.Select(name => { var song = Song(PlannedPart(2)); song.RelativePath = name; return song; }).ToList();
-        var preview = new BatchResult { Files = songs };
+        // The first song by name was filtered out, and the Preview marked the last one as past the limit: it keeps its parts, skipped.
+        var filtered = new FileReport { RelativePath = SongNames[1], Status = FileStatus.Skipped };
+        var planned = new[] { SongNames[2], SongNames[0] }.Select(name => { var song = Song(PlannedPart(2)); song.RelativePath = name; return song; }).ToList();
+        var marked = Song(new PartReport { Status = FileStatus.Skipped, Reason = BatchProcessor.OverTheLimitReason(2) });
+        marked.RelativePath = "d.gp";
+        marked.Status = FileStatus.Skipped;
+        var preview = new BatchResult { Files = [filtered, .. planned, marked] };
 
-        Assert.Equal(4, RunSizeNotices.CountFilesToWrite(preview, songLimit: 2));
+        Assert.Equal(4, RunSizeNotices.CountFilesToWrite(preview));
         Assert.Equal("Process will write about 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview, songLimit: 2));
-        Assert.Equal("Process will write 6 files (3 songs, 3 parts).", RunSizeNotices.FileCountLine(preview));
+        Assert.Equal("Process will write 4 files (2 songs, 2 parts).", RunSizeNotices.FileCountLine(preview));
     }
 
     [Fact]

@@ -179,8 +179,11 @@ public sealed class FileReport
     /// <summary>What the pitch change did, such as "Guitar: Standard → Drop D".</summary>
     public List<string> Changes { get; set; } = [];
 
-    /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally well).</summary>
+    /// <summary>True when "Move to key" waits for a key to be picked (several keys fit equally or almost equally well).</summary>
     public bool NeedsKeyChoice { get; set; }
+
+    /// <summary>True when a watch batch left files of this song alone because they are the user's own.</summary>
+    public bool KeepsUsersFiles { get; set; }
 
     /// <summary>With one file set per track: the name of every track of the song, else empty.</summary>
     public IReadOnlyList<string> TrackNames { get; set; } = [];

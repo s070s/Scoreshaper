@@ -4,8 +4,8 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Pitch;
 
 /// <summary>
-/// The key found from the notes. Candidates are the keys that hold the most note time (several when they tie).
-/// Key is set only when the result is certain: one best key. A tie is always listed and never guessed.
+/// The key found from the notes. Candidates are the keys that hold the most note time, the best first (several when they tie or
+/// almost tie). Key is set only when the result is certain: one best key. A tie or near tie is always listed and never guessed.
 /// </summary>
 public sealed class KeyResult
 {
@@ -31,7 +31,9 @@ public sealed class KeyResult
 
     public string CoverageText => HasNotes ? $"{Math.Round(Coverage * 100)}%" : "";
 
-    /// <summary>"fits C/Am, F/Dm and G/Em equally" for a tie, "fits all 12 keys equally" when every key fits, else "".</summary>
+    private const string FitEnding = "equally or almost equally well";
+
+    /// <summary>"fits C/Am, F/Dm and G/Em equally or almost equally well" for a tie, "fits all 12 keys …" when every key fits, else "".</summary>
     public string FitText
     {
         get
@@ -43,11 +45,11 @@ public sealed class KeyResult
 
             if (Candidates.Count == KeyNames.KeyCount)
             {
-                return $"fits all {KeyNames.KeyCount} keys equally";
+                return $"fits all {KeyNames.KeyCount} keys {FitEnding}";
             }
 
             var names = Candidates.Select(candidate => candidate.Text).ToList();
-            return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} equally";
+            return $"fits {string.Join(", ", names.Take(names.Count - 1))} and {names[^1]} {FitEnding}";
         }
     }
 }
@@ -66,6 +68,9 @@ public static class KeyFinder
 
     private const int NoSignature = 0;
 
+    // A key this close behind the best one (a share of all note time) is as likely: one short note would decide between them.
+    private const double NearTieShare = 0.005;
+
     public static KeyResult Find(Score score)
     {
         long[] timePerPitchClass = PitchClassTime(score);
@@ -82,7 +87,11 @@ public static class KeyFinder
         }
 
         long best = timeInKey.Max();
-        var bestClasses = Enumerable.Range(0, KeyNames.KeyCount).Where(keyClass => timeInKey[keyClass] == best).ToList();
+        // A stable sort: keys with the same time stay in key order.
+        var bestClasses = Enumerable.Range(0, KeyNames.KeyCount)
+            .Where(keyClass => best - timeInKey[keyClass] < totalTime * NearTieShare)
+            .OrderByDescending(keyClass => timeInKey[keyClass])
+            .ToList();
         int fileSignature = MainSignature(score);
         var candidates = bestClasses.Select(keyClass => SpelledKey(keyClass, fileSignature)).ToList();
         return new KeyResult

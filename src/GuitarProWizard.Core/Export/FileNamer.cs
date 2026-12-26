@@ -23,6 +23,8 @@ public sealed class FileNameValues
     public string Tuning { get; set; } = "";
     public int Bpm { get; set; }
     public int Level { get; set; }
+
+    internal FileNameValues Copy() => (FileNameValues)MemberwiseClone();
 }
 
 /// <summary>The name one output of a run has; IsSkipped = the file that is there is left alone.</summary>
@@ -127,13 +129,74 @@ public static partial class FileNamer
     /// </summary>
     public static string FitFileName(string folder, string fileName, string extension)
     {
-        int room = MaxPathLength - Path.GetFullPath(folder).Length - 1 - extension.Length;
+        int room = RoomFor(folder, extension);
         if (fileName.Length <= room || room < MinimumFileNameLength)
         {
             return fileName;
         }
 
         return Shorten(fileName, room);
+    }
+
+    private static int RoomFor(string folder, string extension) => MaxPathLength - Path.GetFullPath(folder).Length - 1 - extension.Length;
+
+    /// <summary>
+    /// The filled template, fitted into the folder like <see cref="FitFileName"/>. The long text values are shortened first, so the
+    /// numbers that tell the files apart stay; then the track's name, which has no limit of its own; the end is cut only after that.
+    /// </summary>
+    public static string FitName(string folder, string template, FileNameValues values, string ending)
+    {
+        int room = RoomFor(folder, ending);
+        string name = Render(template, values);
+        if (name.Length <= room || room < MinimumFileNameLength)
+        {
+            return name;
+        }
+
+        var shortened = values.Copy();
+        var longValuesUsed = LongValues.Where(value => HasVariable(template, value.Variable)).ToList();
+        ShortenUntilFits(template, shortened, longValuesUsed, room);
+        ShortenUntilFits(template, shortened, [TrackValue], room);
+        return FitFileName(folder, Render(template, shortened), ending);
+    }
+
+    /// <summary>A text value of the template that may be shortened.</summary>
+    private sealed record TextValue(string Variable, Func<FileNameValues, string> Read, Action<FileNameValues, string> Write);
+
+    private static readonly TextValue[] LongValues =
+    [
+        new("tuning", values => values.Tuning, (values, text) => values.Tuning = text),
+        new("section", values => values.Section, (values, text) => values.Section = text),
+        new("album", values => values.Album, (values, text) => values.Album = text),
+        new("artist", values => values.Artist, (values, text) => values.Artist = text),
+        new("title", values => values.Title, (values, text) => values.Title = text),
+        new("song", values => values.Song, (values, text) => values.Song = text),
+    ];
+
+    private static readonly TextValue TrackValue = new("track", values => values.Track, (values, text) => values.Track = text);
+
+    // A value is not shortened below this many letters, so a section such as "Part 100" keeps its number.
+    private const int ShortestValueLength = 8;
+
+    /// <summary>Shortens the longest of the values again and again until the name fits or all of them are short.</summary>
+    private static void ShortenUntilFits(string template, FileNameValues values, IReadOnlyList<TextValue> texts, int room)
+    {
+        int excess = Render(template, values).Length - room;
+        while (excess > 0 && texts.Count > 0)
+        {
+            var longest = texts.MaxBy(text => text.Read(values).Length)!;
+            string value = longest.Read(values);
+            if (value.Length <= ShortestValueLength)
+            {
+                return;
+            }
+
+            // Down to the next longest at most, so the long values end up about equally long.
+            int nextLength = texts.Where(text => text != longest).Select(text => text.Read(values).Length).Append(ShortestValueLength).Max();
+            int cut = Math.Max(1, Math.Min(excess, value.Length - nextLength));
+            longest.Write(values, Shorten(value, value.Length - cut));
+            excess = Render(template, values).Length - room;
+        }
     }
 
     private static string ReplaceInvalidCharacters(string name)

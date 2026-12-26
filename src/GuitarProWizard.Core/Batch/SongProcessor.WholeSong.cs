@@ -63,11 +63,14 @@ public sealed partial class SongProcessor
         }
 
         var allBars = AllBars(song.Score);
+        // Before the build, which drops the lyrics a singer is partly known by.
+        var families = keptTracks.Select(index => InstrumentFamilies.Of(song.Score.Tracks[index])).ToList();
         var built = ScoreBuilder.Build(song.Pool, allBars, keptTracks, settings.Keep, settings.Split.WriteOutRepeats);
         var score = built.Score;
         var expected = new ExpectedContent(allBars.Count, keptTracks.Count, song.Pool.CountNotes(allBars, keptTracks) + built.NotesWrittenOut);
         if (settings.Tracks.Operations.Any(operation => operation.When == OperationTiming.AfterSplit))
         {
+            SongFamilies.Remember(score, families);
             TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit);
             expected = new ExpectedContent(allBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
         }

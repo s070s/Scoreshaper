@@ -977,7 +977,7 @@
                     <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Content="&#xE72B;" Width="32" Height="32" Margin="0,0,8,0"
                             AutomationProperties.Name="Back to the results" Command="{Binding CloseKeysViewCommand}" ToolTip="Back to the results." />
                     <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
-                               Text="These songs fit several keys equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in is one you picked earlier." />
+                               Text="These songs fit several keys equally or almost equally well, so they were not moved. Pick each song's key, then press Move chosen songs. A key that is already filled in is one you picked earlier." />
                   </DockPanel>
                   <Button DockPanel.Dock="Bottom" Content="Move chosen songs" HorizontalAlignment="Left" Margin="0,8,0,0"
                           Command="{Binding MoveChosenSongsCommand}"

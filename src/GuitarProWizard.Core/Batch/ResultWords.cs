@@ -25,6 +25,14 @@ public static class ResultWords
 
     public static string Parts(int count) => Counts.Of(count, "part");
 
+    /// <summary>The words on the row of a skipped song that has parts: "5 parts · Over the Demo limit".</summary>
+    public static string SkippedSongParts(int count, string reason)
+    {
+        bool isOverTheLimit = reason.StartsWith(BatchProcessor.OverTheLimitStart, StringComparison.Ordinal);
+        string shortReason = isOverTheLimit ? BatchProcessor.OverTheLimitStart : reason;
+        return $"{Parts(count)} · {shortReason}";
+    }
+
     /// <summary>
     /// The summary line after a run: "60 parts from 12 songs, 3 skipped"; "20 parts from 15 of 40 songs" when the run was
     /// stopped. The skipped count is the one of the Skipped chips, and is left out when no song was skipped.

@@ -490,17 +490,84 @@ public sealed class BatchProcessorTests : IDisposable
         File.Delete(Path.Combine(input, "broken.gp5"));
 
         var result = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+        var unlimited = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
 
         Assert.Equal(12, result.Files.Count);
         Assert.Equal(FileStatus.Success, result.Files.Single(file => file.RelativePath == "g00.gp").Status);
-        foreach (string pastTheLimit in new[] { "song.gp", Path.Combine("sub", "other.gp") })
+        string[] pastSongs = ["song.gp", Path.Combine("sub", "other.gp")];
+        foreach (string pastTheLimit in pastSongs)
         {
             var file = result.Files.Single(file => file.RelativePath == pastTheLimit);
+            var planned = unlimited.Files.Single(file => file.RelativePath == pastTheLimit);
             Assert.Equal(FileStatus.Skipped, file.Status);
             Assert.StartsWith("Over the Demo limit", file.Reason);
+            Assert.Equal(planned.Parts.Select(part => (part.OriginalBars, part.Section)), file.Parts.Select(part => (part.OriginalBars, part.Section)));
+            Assert.All(file.Parts, part => Assert.Equal((FileStatus.Skipped, file.Reason, 0), (part.Status, part.Reason, part.Outputs.Count)));
+            Assert.Equal("", file.SongSheet);
         }
 
+        var past = new BatchResult { Files = [.. result.Files.Where(file => pastSongs.Contains(file.RelativePath))] };
+        Assert.Equal(0, RunSizeNotices.CountFilesToWrite(past));
         Assert.Contains(result.Notices, notice => notice.Contains("Process saves 10 songs per run. Preview shows all", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Preview_WithASongLimit_CountsOnlyTenOfElevenSongsThatExist()
+    {
+        AddGoodSongs("g", 9);
+        File.Delete(Path.Combine(input, "broken.gp5"));
+        await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, CancellationToken.None);
+
+        var preview = await new BatchProcessor(songLimit: 10).RunAsync(SettingsFor("Every 8 bars"), true, null, CancellationToken.None);
+
+        Assert.Contains(preview.Notices, notice => notice.StartsWith("10 songs were skipped because their files already exist", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Preview_WithASongLimit_TheFileCountNamesAllTenReadySongs()
+    {
+        // The first songs by name are too slow for the tempo filter, so they use no place of the limit.
+        for (int index = 0; index < 3; index++)
+        {
+            var slow = TestSongs.FromAlphaTex($"\\title \"Slow\" \\tempo 60 . :4 {index}.6 {index}.6 {index}.6 {index}.6 |");
+            File.WriteAllBytes(Path.Combine(input, $"a{index:00}.gp"), TestSongs.ToGuitarProBytes(slow));
+        }
+
+        AddGoodSongs("g", 10);
+        File.Delete(Path.Combine(input, "broken.gp5"));
+        var settings = SettingsFor("Every 8 bars");
+        settings.Library.MinimumTempo = 100;
+
+        var preview = await new BatchProcessor(songLimit: 10).RunAsync(settings, true, null, CancellationToken.None);
+
+        Assert.Contains("(10 songs,", RunSizeNotices.FileCountLine(preview, 10));
+    }
+
+    [Fact]
+    public async Task RunAgainAndReplace_MakesOnlyTheSongsWhoseFilesWereThere()
+    {
+        var settings = SettingsFor("Every 8 bars");
+        await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        string otherFolder = Path.Combine(output, "sub");
+        Directory.Delete(otherFolder, recursive: true);
+        var second = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        // The second run made these files again, so they are not among the ones that were there.
+        var justMade = Directory.GetFiles(otherFolder, "*", SearchOption.AllDirectories)
+            .ToDictionary(path => path, path => (Bytes: File.ReadAllBytes(path), Time: File.GetLastWriteTimeUtc(path)));
+
+        var songs = ExistingFilesSkips.Songs(second.Files);
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        var third = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None, [.. songs.Select(file => file.RelativePath)]);
+
+        Assert.Equal(["song.gp"], third.Files.Select(file => file.RelativePath));
+        Assert.NotEmpty(justMade);
+        Assert.All(justMade, file =>
+        {
+            Assert.Equal(file.Value.Bytes, File.ReadAllBytes(file.Key));
+            Assert.Equal(file.Value.Time, File.GetLastWriteTimeUtc(file.Key));
+        });
+        Assert.Contains(second.Notices, notice => notice.StartsWith("1 song was skipped because their files already exist", StringComparison.Ordinal));
+        Assert.StartsWith("Make the files of 1 song again?", ExistingFilesSkips.Question(songs.Count));
     }
 
     [Fact]

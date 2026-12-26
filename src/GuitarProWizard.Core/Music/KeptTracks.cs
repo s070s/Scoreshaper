@@ -31,6 +31,8 @@ public static class KeptTracks
     /// <summary>A copy of a score has the same tracks in the same places, so the marks follow.</summary>
     public static void CopyMarks(Score from, Score copy)
     {
+        // Every copy of a score comes through here, so the remembered families follow too.
+        SongFamilies.CopyTo(from, copy);
         if (!MarkedScores.TryGetValue(from, out _))
         {
             return;

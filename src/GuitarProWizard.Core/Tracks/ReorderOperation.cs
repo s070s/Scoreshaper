@@ -46,7 +46,7 @@ internal sealed class ReorderOperation : ITrackOperation
         for (int index = 0; index < score.Tracks.Count; index++)
         {
             var track = score.Tracks[index];
-            bool belongs = selected.Contains(index) && InstrumentFamilies.Of(track) == family;
+            bool belongs = selected.Contains(index) && SongFamilies.Of(track) == family;
             if (belongs && placed.Add(index))
             {
                 tracks.Add(track);

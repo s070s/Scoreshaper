@@ -162,9 +162,42 @@ public sealed class KeyTests
         var all = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 1.6 2.6 3.6 | 4.6 5.6 6.6 7.6 | 8.6 9.6 10.6 11.6 |"));
         var clear = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 | 0.3 2.3 0.2 1.2 |"));
 
-        Assert.Equal("fits C/Am, F/Dm and G/Em equally", three.FitText);
-        Assert.Equal("fits all 12 keys equally", all.FitText);
+        Assert.Equal("fits C/Am, F/Dm and G/Em equally or almost equally well", three.FitText);
+        Assert.Equal("fits all 12 keys equally or almost equally well", all.FitText);
         Assert.Equal("", clear.FitText);
+    }
+
+    /// <summary>Whole notes on C D E G A B, which C/Am and G/Em share, then the bar that decides between the two.</summary>
+    private static KeyResult CloseSong(int sharedBars, string lastBar)
+    {
+        string[] shared = [":1 3.5", ":1 5.5", ":1 7.5", ":1 10.5", ":1 12.5", ":1 14.5"];
+        var bars = Enumerable.Range(0, sharedBars).Select(bar => shared[bar % shared.Length]);
+        return KeyFinder.Find(TestSongs.FromAlphaTex($"\\title \"T\" . {string.Join(" | ", bars)} | {lastBar} |"));
+    }
+
+    [Fact]
+    public void Find_AKeyBehindByATenthOfAPercent_IsListedAfterTheBestOne()
+    {
+        // One sixteenth of F# among 66 whole notes: C/Am is 0.1 percent behind G/Em.
+        var key = CloseSong(66, ":16 2.6 r r r r r r r r r r r r r r r");
+
+        Assert.True(key.IsUnclear);
+        Assert.Equal("G/Em | C/Am", key.Text);
+        Assert.Equal("fits G/Em and C/Am equally or almost equally well", key.FitText);
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = "D/Bm" };
+        var planned = PitchPlanner.Plan(TestSongs.FromAlphaTex("\\title \"T\" . r |"), key, settings, "");
+        Assert.Contains("Key unclear", planned.NeedsKeyChoice);
+        Assert.Equal(0, planned.Plan.Semitones);
+    }
+
+    [Fact]
+    public void Find_AKeyBehindByOnePercent_IsNotListed()
+    {
+        // One whole note of F# after 99 others: G/Em is 1 percent ahead.
+        var key = CloseSong(99, ":1 2.6");
+
+        Assert.False(key.IsUnclear);
+        Assert.Equal("G/Em", key.Text);
     }
 
     [Fact]

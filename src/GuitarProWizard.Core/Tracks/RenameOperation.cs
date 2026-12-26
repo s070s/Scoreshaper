@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
@@ -33,6 +34,8 @@ internal sealed class RenameOperation : ITrackOperation
             }
 
             TrackLayout.SetName(track, newName);
+            // The new name may say another instrument, so it decides again.
+            SongFamilies.Forget(track);
             renamed.Add(track);
         }
 

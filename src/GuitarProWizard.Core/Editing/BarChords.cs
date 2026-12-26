@@ -53,7 +53,7 @@ public static partial class BarChords
 
     private static ChordSpec? ParseName(string? name)
     {
-        var match = NamePattern().Match((name ?? "").Trim());
+        var match = NamePattern().Match(ChordNames.WithTypedSigns((name ?? "").Trim()));
         if (!match.Success || !TryPitchClass(match.Groups[1].Value, out int root))
         {
             return null;
@@ -72,7 +72,7 @@ public static partial class BarChords
 
     private static ChordSpec? ParseRoman(string? name, int keyClass, IReadOnlyList<int> degreeSteps)
     {
-        var match = RomanPattern().Match((name ?? "").Trim());
+        var match = RomanPattern().Match(ChordNames.WithTypedSigns((name ?? "").Trim()));
         if (!match.Success)
         {
             return null;
@@ -108,7 +108,7 @@ public static partial class BarChords
     /// <summary>A typed chord word as its parts (<see cref="ChordToken"/>), or null when it is not a chord ScoreShaper knows.</summary>
     internal static ChordToken? TokenOf(string? word)
     {
-        string text = (word ?? "").Trim();
+        string text = ChordNames.WithTypedSigns((word ?? "").Trim());
         if (text == NoChordWord)
         {
             return ChordToken.NoChordToken;
@@ -210,7 +210,7 @@ public static partial class BarChords
     /// <summary>Whether the word is a chord name whose root or bass is written with this sign ('b' or '#').</summary>
     internal static bool HasSign(string word, char sign)
     {
-        var name = NamePattern().Match(word);
+        var name = NamePattern().Match(ChordNames.WithTypedSigns(word));
         return name.Success && (name.Groups[1].Value.EndsWith(sign) || name.Groups[3].Value.EndsWith(sign));
     }
 
@@ -225,7 +225,7 @@ public static partial class BarChords
     internal static string LoweredNumeralNote(Score score, string typed, ScaleChoice key, bool useFlats)
     {
         var scale = NumeralScale(score, key);
-        foreach (string word in typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string word in ChordNames.WithTypedSigns(typed).Split(Separators, StringSplitOptions.RemoveEmptyEntries))
         {
             var match = RomanPattern().Match(word);
             if (!match.Success || match.Groups[1].Value != "b" || ParseIn(word, scale) is not { } chord)

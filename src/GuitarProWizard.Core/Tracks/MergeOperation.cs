@@ -60,6 +60,8 @@ internal sealed class MergeOperation : ITrackOperation
             KeptTracks.MarkTrack(mergedTrack);
         }
 
+        // Several tracks are in one now, so it is judged by itself.
+        SongFamilies.Forget(mergedTrack);
         if (!string.IsNullOrWhiteSpace(settings.NewName))
         {
             TrackLayout.SetName(mergedTrack, settings.NewName.Trim());

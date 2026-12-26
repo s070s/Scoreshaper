@@ -338,6 +338,52 @@ public sealed class WatchBatchTests : IDisposable
     }
 
     [Fact]
+    public async Task WatchBatch_AFileTheSessionRemembersForAnotherSong_IsNotThisSongsName()
+    {
+        var settings = Settings();
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = TitleOnlyTemplate;
+        WriteSong("Song.gp", FirstTab);
+        var session = new WatchSession();
+        session.Seed((await Run(settings)).Files, input, output);
+        string savedPath = SavedSongs().Single();
+        byte[] before = File.ReadAllBytes(savedPath);
+        // No report names the file any more; only the session knows that it is the first song's.
+        Directory.Delete(Path.Combine(output, ReportWriter.ReportsFolderName), recursive: true);
+
+        WriteSong("Other.gp", ChangedTab);
+        WatchBatch.Apply(settings);
+        var result = await Run(settings, ["Other.gp"], session);
+
+        Assert.Equal(FileStatus.Success, result.Files.Single().Status);
+        Assert.Equal(before, File.ReadAllBytes(savedPath));
+        Assert.Equal(2, SavedSongs().Length);
+    }
+
+    [Fact]
+    public async Task WatchBatch_TheSameRiffUnderANewName_LeavesTheFirstSongsFiles()
+    {
+        var settings = Settings();
+        settings.Output.FolderPerSong = false;
+        settings.Output.FileNameTemplate = "{title}";
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        settings.Library.SkipSameMusic = true;
+        var session = new WatchSession();
+        WriteSong("Riff.gp", OtherTab);
+        await Run(settings, ["Riff.gp"], session);
+        var before = SavedSongs().ToDictionary(path => path, File.ReadAllBytes);
+
+        WriteSong("Riff (ver 2).gp", OtherTab);
+        var result = await Run(settings, ["Riff (ver 2).gp"], session);
+
+        var song = result.Files.Single();
+        Assert.Equal(FileStatus.Skipped, song.Status);
+        Assert.Contains(Path.GetFileName(before.Keys.Single()), song.Reason);
+        Assert.Equal(before.Keys, SavedSongs());
+        Assert.All(before, file => Assert.Equal(file.Value, File.ReadAllBytes(file.Key)));
+    }
+
+    [Fact]
     public async Task WatchBatch_OtherSongWithTheSameOutputName_WithAddNumberGetsANumber()
     {
         var settings = Settings();

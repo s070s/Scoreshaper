@@ -1243,16 +1243,19 @@ public sealed partial class MainViewModel
         ChosenChip = ResultChip.Failed;
     }
 
-    /// <summary>"Run again and replace": asks once, then makes the files again with this run's files written over.</summary>
+    /// <summary>"Run again and replace": asks once, then makes the songs that were left alone again with their files written over.</summary>
     [RelayCommand(CanExecute = nameof(CanRunAgain))]
     private Task RunAgainAndReplaceAsync()
     {
-        if (!Dialogs.Ask("Make the files again and replace the ones already in the save folder?", "Replace files"))
+        var songs = ExistingFilesSkips.Songs(lastFiles);
+        // The old files are gone for good, so the button is red.
+        if (songs.Count == 0 || !Dialogs.Ask(ExistingFilesSkips.Question(songs.Count), "Replace files", removesFiles: true))
         {
             return Task.CompletedTask;
         }
 
-        return RunBatchAsync(previewOnly: false, overwriteExisting: true);
+        var onlyFiles = songs.Select(file => file.RelativePath).ToList();
+        return RunBatchAsync(previewOnly: false, onlyFiles, overwriteExisting: true);
     }
 
     [RelayCommand]

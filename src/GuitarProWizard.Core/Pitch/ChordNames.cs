@@ -21,6 +21,12 @@ public static partial class ChordNames
     [GeneratedRegex(@"^([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|alt|omit|no|Maj|Min|Dim|Aug|Sus|Add|m|M|/[#b]?[0-9]+|[0-9#b+\-°øΔ^()o,. ])*)(?:/([A-G])([#b]?))?$")]
     private static partial Regex ChordPattern();
 
+    private const char PrintedFlat = '♭';
+    private const char PrintedSharp = '♯';
+
+    /// <summary>The name with the printed flat and sharp signs as the typed b and #, which the chord patterns know.</summary>
+    internal static string WithTypedSigns(string name) => name.Replace(PrintedFlat, 'b').Replace(PrintedSharp, '#');
+
     /// <param name="useFlats">Spell new notes with flats (true), sharps (false), or like the old name (null).</param>
     public static string Transpose(string? name, int semitones, bool? useFlats)
     {
@@ -29,12 +35,20 @@ public static partial class ChordNames
             return name ?? "";
         }
 
-        var match = ChordPattern().Match(name.Trim());
+        string typed = WithTypedSigns(name);
+        var match = ChordPattern().Match(typed.Trim());
         if (!match.Success)
         {
             return name;
         }
 
+        string moved = Moved(match, semitones, useFlats);
+        // A name that was written with the printed signs keeps them. No chord word holds a "b" or "#" of its own.
+        return typed == name ? moved : moved.Replace('b', PrintedFlat).Replace('#', PrintedSharp);
+    }
+
+    private static string Moved(Match match, int semitones, bool? useFlats)
+    {
         bool flats = useFlats ?? (match.Groups[2].Value == "b" || match.Groups[5].Value == "b");
         string root = MovedNote(match.Groups[1].Value, match.Groups[2].Value, semitones, flats);
         string kind = match.Groups[3].Value;

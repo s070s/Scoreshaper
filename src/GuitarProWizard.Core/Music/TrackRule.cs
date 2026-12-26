@@ -83,7 +83,7 @@ public sealed class TrackRule
             return true;
         }
 
-        return families.Count > 0 && families.Contains(InstrumentFamilies.Of(track));
+        return families.Count > 0 && families.Contains(SongFamilies.Of(track));
     }
 
     /// <summary>The quoted names that are in no track name of the score.</summary>

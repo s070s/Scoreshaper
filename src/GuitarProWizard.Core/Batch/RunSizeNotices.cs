@@ -17,22 +17,21 @@ public static partial class RunSizeNotices
     private static partial Regex LeftOutCutsPattern();
 
     /// <summary>
-    /// The new files a Preview plans: the names Process would use, without the ones that exist and are skipped.
-    /// songLimit = the Demo's songs per run: only the first songs by name are counted (an estimate: the Demo counts saved songs).
+    /// The new files a Preview plans: the names Process would use, without the ones that exist and are skipped. In the Demo the
+    /// Preview has already left the songs past the limit out of the plan.
     /// </summary>
-    public static int CountFilesToWrite(BatchResult preview, int? songLimit = null) =>
-        SongsCounted(preview, songLimit).Sum(PlannedFilesOf);
+    public static int CountFilesToWrite(BatchResult preview) => preview.Files.Sum(PlannedFilesOf);
 
     /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "about" in the Demo; "" when nothing would be written.</summary>
     public static string FileCountLine(BatchResult preview, int? songLimit = null)
     {
-        int files = CountFilesToWrite(preview, songLimit);
+        int files = CountFilesToWrite(preview);
         if (files == 0)
         {
             return "";
         }
 
-        var songsToWrite = SongsCounted(preview, songLimit).Where(file => PlannedFilesOf(file) > 0).ToList();
+        var songsToWrite = preview.Files.Where(file => PlannedFilesOf(file) > 0).ToList();
         int songs = songsToWrite.Count;
         int parts = songsToWrite.Sum(file => file.Parts.Count(part => PlannedFilesOf(part) > 0));
         string about = songLimit == null ? "" : "about ";
@@ -47,11 +46,6 @@ public static partial class RunSizeNotices
 
     public static string StoppedLine(int filesWritten) =>
         $"You stopped the run before it wrote more files: {Count(filesWritten, "file")} {(filesWritten == 1 ? "was" : "were")} written, the rest was not.";
-
-    private static IEnumerable<FileReport> SongsCounted(BatchResult preview, int? songLimit) =>
-        songLimit is int limit
-            ? preview.Files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Take(limit)
-            : preview.Files;
 
     public static string AskText(int fileCount, string saveFolder) =>
         $"This will write {Count(fileCount, "file")} into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";

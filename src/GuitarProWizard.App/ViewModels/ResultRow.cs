@@ -106,9 +106,17 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
                 return Section;
             }
 
-            return PartCount > 0 ? ResultWords.Parts(PartCount) : Notes;
+            if (PartCount == 0)
+            {
+                return Notes;
+            }
+
+            return SkipReason.Length > 0 ? ResultWords.SkippedSongParts(PartCount, SkipReason) : ResultWords.Parts(PartCount);
         }
     }
+
+    /// <summary>On a song row: why the whole song was left out, or "".</summary>
+    public string SkipReason { get; init; } = "";
 
     public string CutReason { get; init; } = "";
     public string Patterns { get; init; } = "";
@@ -247,6 +255,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
             RelativePath = file.RelativePath,
             FileState = file.Status,
             PartCount = partCount,
+            SkipReason = file.Status == FileStatus.Skipped ? file.Reason : "",
             Key = file.KeyText,
             Level = file.LevelText,
             // The song's own PDF (One PDF per song) belongs to no part, so it is named on the song row.

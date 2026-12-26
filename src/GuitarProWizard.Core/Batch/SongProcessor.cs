@@ -1051,7 +1051,7 @@ public sealed partial class SongProcessor
         string template = FileTemplateFor(job.Group.Name, instrument);
         string renderedName = FileNamer.Render(template, values);
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
-        string fittedName = FileNamer.FitFileName(folder, renderedName, nameSuffix + longestExtension);
+        string fittedName = FileNamer.FitName(folder, template, values, nameSuffix + longestExtension);
         bool songNameUsed = settings.Output.FolderPerSong || FileNamer.HasVariable(template, "song");
         bool titleUsed = FileNamer.HasVariable(template, "title") && FileNamer.NeedsShortening(song.Score.Title ?? "");
         bool songNameShortened = songNameUsed && FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(report.SourcePath));
