@@ -531,4 +531,20 @@ public class EditorBackupsTests(ITestOutputHelper output)
 
         Assert.Null(EditorBackups.Restore(backups.LeftOver().Single(), folder.Path, "").Song!.Stamp);
     }
+
+    [Fact]
+    public void LeftOver_OffersAnOlderCopyWhenTheNewestHoldsOnlyZeros()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        backups.Write(saved, Song());
+        backups.Write(saved, Song());
+        File.WriteAllBytes(Copies(folder.Path).Order().Last(), new byte[20_000]);
+
+        var offer = Assert.Single(backups.LeftOver(out var unreadable));
+
+        Assert.EndsWith(".000001.gp", offer.FilePath);
+        Assert.Empty(unreadable);
+    }
 }

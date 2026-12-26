@@ -54,17 +54,17 @@ public static class DiatonicStep
 
     /// <summary>
     /// What a tool pre-selects: the major scale of the song's key (C/Am gives C major, the major key first). A tie
-    /// between keys pre-selects the key the file's signature names, else the first tied key; a song without notes gives
+    /// between keys pre-selects the key the file's signature names, else the one the notes centre on; a song without notes gives
     /// C major. It only fills the dialog: the user's own choice always wins.
     /// </summary>
     public static ScaleChoice DefaultFor(KeyResult found)
     {
-        MusicalKey? key = found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault();
+        MusicalKey? key = found.Key ?? found.FileSignatureKey ?? found.LikeliestKey;
         return new ScaleChoice(ScaleTable.All[MajorScaleIndex], key?.Class ?? 0);
     }
 
     /// <summary>
-    /// The song's key as "Song key" means it: the key the notes suggest (a tie: the one the file's signature names, else the first tied key). A song
+    /// The song's key as "Song key" means it: the key the notes suggest (a tie: the one the file's signature names, else the one the notes centre on). A song
     /// with no sounding note has the key its first bar is written in, which is what the New song window chose.
     /// </summary>
     internal static MusicalKey KeyOfSong(Score score)
@@ -75,7 +75,22 @@ public static class DiatonicStep
             return SongKey.Of(score).Key;
         }
 
-        return found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault() ?? default;
+        return found.Key ?? found.FileSignatureKey ?? WrittenMinorKey(score, found) ?? found.LikeliestKey ?? default;
+    }
+
+    /// <summary>
+    /// A plain signature of C counts as none, but one marked minor was chosen on purpose, so it names A minor. Null when the
+    /// first bar is not written in minor or its key is not among the tied ones.
+    /// </summary>
+    private static MusicalKey? WrittenMinorKey(Score score, KeyResult found)
+    {
+        var written = SongKey.Of(score);
+        if (!written.IsMinor)
+        {
+            return null;
+        }
+
+        return found.Candidates.Cast<MusicalKey?>().FirstOrDefault(candidate => candidate!.Value.Class == written.Key.Class);
     }
 
     /// <summary>

@@ -964,7 +964,7 @@ tools look at the active track.
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
 blues, bebop, symmetric and other scales) and a **Root note** (a black key is one entry under both spellings, such as **A#/Bb**). **Song key** as the scale (the first choice, and the start of
 every **Scale** row) is the scale of the key the notes suggest: major, or natural minor when the song is written in that minor
-key. In a song with no notes yet, **Song key** is the key signature of the first bar. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
+key. In a song with no notes yet, **Song key** is the key signature of the first bar. When several keys fit the notes equally well, the one the notes centre on is taken; choose the root note yourself when it is another. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
 **Custom notes**: twelve buttons, the steps above the root (**1** is the root, **b2** the next semitone, up to **7**); press the
 notes you want. They start as the major scale. The row shows only while **Custom** is the scale.
 
@@ -1023,7 +1023,7 @@ These tools turn a melody round. A chord moves as one unit.
 | Chord library… | no key | Shows the fingerings of a chord on the track's strings. |
 
 - **Find scale of selection…** (**Tools** menu, **Harmony** group; no key) needs selected notes. It tries every scale of the list (with **My scales…**) on all 12
-  roots and lists the **5 best**: first the share of the selected notes that are in the scale ("100% of the notes"), then the scale whose root is the note
+  roots and lists the **5 best**: first the share of the selected notes that are in the scale ("100% of the notes"; a scale with more than seven tones stands lower, because it holds more notes by itself, so a line with a smaller number can stand above one with a larger number), then the scale whose root is the note
   used most, then the scale with fewer tones. A click on a line (or **Enter** on it) closes the window and sets the **Fretboard** pane's **Scale** and root (the pane opens);
   nothing in the song changes and there is no undo step.
 - **Chord library…** (**Tools** menu, **Harmony** group; no key) opens a window that stays open for the next chord: **Root**, **Chord** (the kinds of **Chord builder**) and

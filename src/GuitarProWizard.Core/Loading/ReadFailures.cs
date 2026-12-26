@@ -12,6 +12,8 @@ namespace GuitarProWizard.Core.Loading;
 public static class ReadFailures
 {
     public const string Empty = "This file is empty (0 bytes). Download or export it again.";
+    public const string OnlyZeros = "This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.";
+    public const string OnlyBlanks = "This file is empty. Download or export it again.";
     public const string CutShort = "This file ends too early; it was probably not downloaded completely. Download or export it again.";
     public const string Damaged = "The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
     public const string PasswordProtected = "This file is protected with a password. Remove the password and try again.";
@@ -32,6 +34,40 @@ public static class ReadFailures
     private const int LongestZipEnd = 22 + 65535;
     private const int ZipFlagsOffset = 8;
     private const byte ZipEncryptedFlag = 1;
+
+    private static readonly byte[] Utf8Mark = [0xEF, 0xBB, 0xBF];
+    private static readonly byte[] Utf32BigEndianMark = [0x00, 0x00, 0xFE, 0xFF];
+
+    /// <summary>
+    /// Fails a file that holds no song. The text reader of the file library takes blanks up to the end or to a zero as a song
+    /// without bars, and no kind of song begins like that.
+    /// </summary>
+    public static void CheckHoldsContent(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.IsEmpty)
+        {
+            throw new InvalidDataException(Empty);
+        }
+
+        if (bytes.StartsWith(Utf32BigEndianMark))
+        {
+            return;
+        }
+
+        var text = bytes.StartsWith(Utf8Mark) ? bytes[Utf8Mark.Length..] : bytes;
+        int start = text.IndexOfAnyExcept(" \t\r\n"u8);
+        if (start >= 0 && text[start] != 0)
+        {
+            return;
+        }
+
+        if (bytes.IndexOfAnyExcept((byte)0) < 0)
+        {
+            throw new InvalidDataException(OnlyZeros);
+        }
+
+        throw new InvalidDataException(start < 0 ? OnlyBlanks : NotASong(""));
+    }
 
     public static string DamagedBecause(string why) =>
         $"The file is damaged ({why}) and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";

@@ -167,6 +167,7 @@ public sealed partial class SongProcessor
             var sections = SongPlanner.FindSharedSections(song.Score, song.Pool, groups, settings);
             var jobs = groups.Select(group => new PlannedJob(
                 song, SongPlanner.Plan(song.Score, song.Pool, group, settings, sharedSections: sections))).ToList();
+            jobs.ForEach(planned => ApplyLaterChanges(planned.Song, planned.Job));
             reportProgress(LoadShare + AnalyzeShare);
             PrepareSourceIfBarsRepeat(song, jobs.Select(job => job.Job).ToList());
             WriteJobs(report, jobs, reportProgress, songBook, token);
@@ -321,6 +322,7 @@ public sealed partial class SongProcessor
             var groupSong = CutIntoBeats(report, song, score, groups[index], groups.Count > 1);
             var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings, groupSong.ComparingMusic);
             PrepareSourceIfBarsRepeat(groupSong, [job]);
+            ApplyLaterChanges(groupSong, job);
             int groupIndex = index;
             WriteJobs(report, [new PlannedJob(groupSong, job)], fraction => reportProgress((groupIndex + fraction) / groups.Count), songBook, token);
         }
@@ -685,6 +687,13 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
+        if (job.ChangeProblem.Length > 0)
+        {
+            partReport.Status = job.ChangesLeaveNoTracks ? FileStatus.Skipped : FileStatus.Failed;
+            partReport.Reason = job.ChangeProblem;
+            return partReport;
+        }
+
         string? samePart = SamePartElsewhere(report, partReport, out string savedAs);
         if (samePart != null)
         {
@@ -819,7 +828,7 @@ public sealed partial class SongProcessor
 
         // The names are worked out on a copy of the taken ones, so none is taken before its part is written.
         var taken = CopyOfUsedPaths();
-        foreach (var part in job.Parts.Where(part => !part.IsDropped))
+        foreach (var part in job.Parts.Where(part => !part.IsDropped && job.ChangeProblem.Length == 0))
         {
             var variants = PlanOutputs(report, song, job, part, DescribePart(song, job, part));
             var names = variants.SelectMany(variant =>
@@ -901,7 +910,7 @@ public sealed partial class SongProcessor
             RemovedDuplicates = string.Join("; ", RemovedRepeat.DescribeMerged(removed, bar => song.OriginalBars[bar], song.BarLabels)),
             LeftOutSummary = RemovedRepeat.Summarize(removed, bar => song.OriginalBars[bar], song.BarLabels),
             SameAs = part.SameAs,
-            Tracks = TrackNames(song.Score, job.Group),
+            Tracks = job.ChangedLater is { } changed ? string.Join(", ", changed.Tracks.Select(track => track.Name)) : TrackNames(song.Score, job.Group),
             InstrumentKey = part.InstrumentKey,
             MusicKey = part.MusicKey,
             Warnings = [.. part.Warnings],
@@ -1053,7 +1062,9 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         AddSongValues(values, report);
-        string instrument = PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes);
+        string instrument = job.ChangedLater is { } changed
+            ? PartFingerprint.InstrumentKey(changed, AllTracks(changed))
+            : PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes);
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";

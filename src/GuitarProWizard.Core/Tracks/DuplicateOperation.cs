@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Tracks;
@@ -11,6 +12,9 @@ namespace GuitarProWizard.Core.Tracks;
 /// </summary>
 internal sealed class DuplicateOperation : ITrackOperation
 {
+    /// <summary>A number no "#N" rule can name, so a copy in a part is reached by its name only.</summary>
+    private const int NoSongNumber = 0;
+
     public const int MinimumCopies = 1;
     public const int MaximumCopies = 10;
 
@@ -57,7 +61,7 @@ internal sealed class DuplicateOperation : ITrackOperation
                 TrackLayout.SetName(track, baseNames[index]);
             }
 
-            var copiesOfTrack = CopiesOf(copiedScores, index, baseNames[index]).ToList();
+            var copiesOfTrack = CopiesOf(copiedScores, track, index, baseNames[index]).ToList();
             tracks.AddRange(copiesOfTrack);
             copies.AddRange(copiesOfTrack);
         }
@@ -66,12 +70,18 @@ internal sealed class DuplicateOperation : ITrackOperation
         TrackListEditor.SetTracks(score, tracks, settings.Kind);
     }
 
-    private static IEnumerable<Track> CopiesOf(List<Score> copiedScores, int trackIndex, string baseName)
+    private static IEnumerable<Track> CopiesOf(List<Score> copiedScores, Track original, int trackIndex, string baseName)
     {
         for (int copyIndex = 0; copyIndex < copiedScores.Count; copyIndex++)
         {
             var copy = copiedScores[copyIndex].Tracks[trackIndex];
             TrackLayout.SetName(copy, copiedScores.Count > 1 ? $"{baseName} (copy {copyIndex + 1})" : $"{baseName} (copy)");
+            // In a part the original has its number of the song; the copy must not answer to it too.
+            if (SongTrackNumbers.IsRemembered(original))
+            {
+                SongTrackNumbers.Remember(copy, NoSongNumber);
+            }
+
             yield return copy;
         }
     }

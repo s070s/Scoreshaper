@@ -266,8 +266,11 @@ public static class DuplicateRemover
     private static void MarkSameParts(
         IList<PartPlan> parts, SongAnalysis analysis, PatternMatcher matcher, DuplicateSettings duplicates)
     {
+        // Being alike by a share does not pass on from copy to copy, so each group is formed around the copy that stays:
+        // for Last the parts are read from the end.
+        bool keepsLast = duplicates.Keep == KeepWhichCopies.Last;
         var groups = new List<List<PartPlan>>();
-        foreach (var part in parts)
+        foreach (var part in keepsLast ? parts.Reverse() : parts)
         {
             // Parts that are already dropped or hold no music are never "the same as" another part.
             if (part.IsDropped || part.Bars.All(analysis.AnalysisMusic.IsBarEmpty))
@@ -287,6 +290,12 @@ public static class DuplicateRemover
 
         foreach (var group in groups)
         {
+            if (keepsLast)
+            {
+                // Back into song order.
+                group.Reverse();
+            }
+
             MarkDroppedCopies(group, duplicates);
         }
     }

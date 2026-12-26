@@ -37,7 +37,7 @@ public class HarmonizeToolTests
         SelectBar(screen, 0);
         var values = ToolValues.Defaults(Tool().Fields);
 
-        Assert.Equal("4 beats get a third above.", Tool().Preview!(screen, values));
+        Assert.Equal("4 beats get a third above in C/Am.", Tool().Preview!(screen, values));
         var result = Tool().Run(screen, values);
 
         Assert.True(result.Success, result.Message);
@@ -93,7 +93,7 @@ public class HarmonizeToolTests
         var screen = Open(WithChord);
         SelectBar(screen, 0);
         var values = ToolValues.Defaults(Tool().Fields);
-        Assert.Equal("3 beats get a third above, 1 chord is left as it is.", Tool().Preview!(screen, values));
+        Assert.Equal("3 beats get a third above in G/Em, 1 chord is left as it is.", Tool().Preview!(screen, values));
 
         var rebuild = values.With("chords", "Rebuild them").With("add", "Fifth").With("direction", "Below").With("scale", "Natural Minor").With("root", "A");
         // A fifth below the three low notes is under the open low string, so the run leaves them and the sentence says so.
@@ -129,5 +129,20 @@ public class HarmonizeToolTests
         Assert.True(line.Run!().Success);
         Assert.Equal([43, 47], PitchesOf(BeatOf(screen, 0, 0)));
         Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void SongKey_InARiffThatFitsThreeKeys_IsTheOneItCentresOn_AndThePreviewNamesIt()
+    {
+        // E G A B D: C, D and G hold them all.
+        var screen = Open("\\title \"H\" . :8 7.5 10.5 12.5 14.5 17.5 r r r |");
+        SelectBar(screen, 0);
+        var values = ToolValues.Defaults(Tool().Fields);
+
+        Assert.Equal("5 beats get a third above in G/Em.", Tool().Preview!(screen, values));
+        Assert.True(Tool().Run(screen, values).Success);
+
+        // Over D4 (62) comes F sharp (66), not F.
+        Assert.Equal([62, 66], PitchesOf(BeatOf(screen, 0, 4)));
     }
 }

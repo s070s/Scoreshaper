@@ -341,6 +341,9 @@ public sealed class EditorPage : IDisposable
             hiddenMarks = TempoMarkRoom.HideCrowded(score.MasterBars.Skip(firstBar).Take(barCount));
             int lastBar = Math.Min(firstBar + barCount, score.MasterBars.Count) - 1;
             countRepeatsAsRests = SimileRests.CountAsMusic(BarsIn(firstBar, barCount));
+            // A song can bring its own switches from its file; with the choice off every bar is drawn.
+            style.MultiTrackMultiBarRest = false;
+            style.PerTrackMultiBarRest = null;
             if (openMultiBarRestAt is not null && SimileRests.CanCountAsMusic)
             {
                 style.MultiTrackMultiBarRest = true;

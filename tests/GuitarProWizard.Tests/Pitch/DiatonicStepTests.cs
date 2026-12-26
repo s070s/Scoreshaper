@@ -203,13 +203,44 @@ public sealed class DiatonicStepTests
         }
     }
 
-    [Fact]
-    public void DefaultFor_TiedKeys_PreselectsTheFirstTiedKey()
+    /// <summary>One equal eighth for each fret of the low E string, all moved up by the same number of semitones.</summary>
+    private static KeyResult FoundFor(int[] frets, int moved)
     {
-        // B minor pentatonic ties D/Bm, G/Em and A/F#m; without a file signature the first one is pre-selected.
-        var found = KeyFinder.Find(TestSongs.FromAlphaTex("\\title \"T\" . :4 7.6 10.6 7.5 9.5 | 7.4 9.4 7.3 r |"));
+        string notes = string.Join(" ", frets.Select(fret => $"{fret + moved}.6"));
+        return KeyFinder.Find(TestSongs.FromAlphaTex($"\\title \"T\" . :8 {notes} |"));
+    }
 
-        Assert.Equal(2, DiatonicStep.DefaultFor(found).Root);
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(11)]
+    public void DefaultFor_TiedKeys_PreselectsTheKeyTheNotesCentreOn_AtEveryPitch(int moved)
+    {
+        // E G A B D, A C D E G and G Bb C D F with equal notes: G, C and Bb.
+        Assert.Equal((7 + moved) % 12, DiatonicStep.DefaultFor(FoundFor([0, 3, 5, 7, 10], moved)).Root);
+        Assert.Equal((0 + moved) % 12, DiatonicStep.DefaultFor(FoundFor([5, 8, 10, 12, 3], moved)).Root);
+        Assert.Equal((10 + moved) % 12, DiatonicStep.DefaultFor(FoundFor([3, 6, 8, 10, 13], moved)).Root);
+        // C D E G A B fits the two neighbours C and G equally: the one a fifth lower.
+        Assert.Equal((0 + moved) % 12, DiatonicStep.DefaultFor(FoundFor([8, 10, 12, 3, 5, 7], moved)).Root);
+    }
+
+    [Fact]
+    public void Find_ATie_StillListsEveryTiedKey()
+    {
+        var found = FoundFor([0, 3, 5, 7, 10], 0);
+
+        Assert.Null(found.Key);
+        Assert.Equal("C/Am | D/Bm | G/Em", found.Text);
+        Assert.Equal([0, 2, 7], found.Candidates.Select(candidate => candidate.Class));
     }
 
     [Fact]

@@ -20,6 +20,12 @@ public sealed class KeyResult
     /// </summary>
     public MusicalKey? FileSignatureKey { get; init; }
 
+    /// <summary>
+    /// For a tie: the tied key the notes centre on, which "Song key" takes when nothing else settles it. The key is still
+    /// listed as tied everywhere else.
+    /// </summary>
+    public MusicalKey? LikeliestKey { get; init; }
+
     /// <summary>Share of the note time (0 to 1) that lies on the seven notes of the best key(s).</summary>
     public required double Coverage { get; init; }
 
@@ -71,6 +77,10 @@ public static class KeyFinder
     // A key this close behind the best one (a share of all note time) is as likely: one short note would decide between them.
     private const double NearTieShare = 0.005;
 
+    // The relative minor starts 9 semitones above the major key's first note; a fifth is 7 semitones.
+    private const int RelativeMinorTonic = 9;
+    private const int SemitonesPerFifth = 7;
+
     public static KeyResult Find(Score score)
     {
         long[] timePerPitchClass = PitchClassTime(score);
@@ -99,8 +109,39 @@ public static class KeyFinder
             Candidates = candidates,
             Key = candidates.Count == 1 ? candidates[0] : null,
             FileSignatureKey = candidates.Count == 1 ? null : SignatureKey(candidates, fileSignature),
+            LikeliestKey = Likeliest(candidates, timePerPitchClass),
             Coverage = best / (double)totalTime,
         };
+    }
+
+    /// <summary>
+    /// The tied key with the most time on its first note and on the first note of its relative minor; then the one in the
+    /// middle of the tied keys on the circle of fifths; then, of two neighbours, the one a fifth lower; else the first.
+    /// </summary>
+    private static MusicalKey Likeliest(List<MusicalKey> candidates, long[] timePerPitchClass)
+    {
+        long TonicTime(MusicalKey key) =>
+            timePerPitchClass[key.Class] + timePerPitchClass[KeyNames.Modulo(key.Class + RelativeMinorTonic, MusicLimits.SemitonesPerOctave)];
+        int DistanceToTheOthers(MusicalKey key) => candidates.Sum(other => SquaredFifths(key.Class, other.Class));
+
+        long mostTime = candidates.Max(TonicTime);
+        var centred = candidates.Where(key => TonicTime(key) == mostTime).ToList();
+        int nearest = centred.Min(DistanceToTheOthers);
+        var middle = centred.Where(key => DistanceToTheOthers(key) == nearest).ToList();
+
+        bool Has(int fifths) => middle.Any(key => FifthsPlace(key.Class) == KeyNames.Modulo(fifths, MusicLimits.SemitonesPerOctave));
+        var lower = middle.Where(key => Has(FifthsPlace(key.Class) + 1) && !Has(FifthsPlace(key.Class) - 1)).ToList();
+        return lower.Count > 0 ? lower[0] : middle[0];
+    }
+
+    /// <summary>The key's place on the circle of fifths: C is 0, G is 1, F is 11.</summary>
+    private static int FifthsPlace(int keyClass) => KeyNames.Modulo(keyClass * SemitonesPerFifth, MusicLimits.SemitonesPerOctave);
+
+    private static int SquaredFifths(int first, int second)
+    {
+        int around = KeyNames.Modulo(FifthsPlace(first) - FifthsPlace(second), MusicLimits.SemitonesPerOctave);
+        int fifths = Math.Min(around, MusicLimits.SemitonesPerOctave - around);
+        return fifths * fifths;
     }
 
     /// <summary>The tied key the file's key signature names; null when the file has no real signature (C) or it names none of them.</summary>

@@ -68,7 +68,10 @@ public static class HarmonizeTool
         bool isDyad = kind is not (HarmonyKind.Triad or HarmonyKind.Seventh);
         string direction = isDyad ? (above ? " above" : " below") : "";
         string leftText = left > 0 ? $", {left} {(left == 1 ? "chord is" : "chords are")} left as {(left == 1 ? "it is" : "they are")}" : "";
-        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{leftText}. {skipped}".TrimEnd();
+        // Several keys can fit the notes, so the sentence says which one "Song key" stands for.
+        bool namesKey = harmonized > 0 && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
+        string keyText = namesKey ? $" in {DiatonicStep.KeyOfSong(screen.Score).Text}" : "";
+        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{keyText}{leftText}. {skipped}".TrimEnd();
     }
 
     private static (HarmonyKind Kind, bool Above, bool Rebuild, ScaleChoice Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)

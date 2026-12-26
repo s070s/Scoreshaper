@@ -21,12 +21,18 @@ public sealed record ScaleFit(ScaleChoice Choice, double Share, double RootShare
 
 /// <summary>
 /// Finds the scales that suit some notes (Tools, Harmony, Find scale of selection). Every scale of the catalog (the built-in scales and "My scales", not the chromatic one that
-/// holds every note) is tried on each of the 12 roots. The best fit is the scale with the largest share of the notes inside it; of those, the one whose root is the most-used note;
+/// holds every note) is tried on each of the 12 roots. The best fit is the scale with the largest share of the notes inside it, where a scale with more than seven tones
+/// stands lower, because it holds more notes by itself (so a line with a smaller number can stand above one with a larger number); of those, the one whose root is the most-used note;
 /// of those, the one with fewer notes (the tighter scale); then the catalog's order and the lower root. This one weighs the selected notes themselves, once for each note.
 /// </summary>
 public static class ScaleFinder
 {
     public const int MostFits = 5;
+
+    private const int UsualTones = 7;
+
+    // Each tone above seven costs a twentieth (5 of 100) of the notes: a bigger scale catches passing notes by its size alone.
+    private const int NotesPerExtraToneCost = 20;
 
     /// <summary>The sounding pitches of the selected notes (a drum hit has none), lowest first; none when nothing pitched is selected.</summary>
     public static IReadOnlyList<int> SelectedPitches(EditorScreen screen)
@@ -76,13 +82,21 @@ public static class ScaleFinder
         }
 
         return [.. fits
-            .OrderByDescending(entry => entry.Fit.Share)
+            .OrderByDescending(entry => SortScore(entry.Fit, pitches.Count))
             .ThenByDescending(entry => entry.Fit.RootShare)
             .ThenBy(entry => entry.Fit.Choice.Scale.Intervals.Count)
             .ThenBy(entry => entry.Order)
             .ThenBy(entry => entry.Fit.Choice.Root)
             .Take(count)
             .Select(entry => entry.Fit)];
+    }
+
+    /// <summary>The share of the notes less the cost of the extra tones, in whole numbers so that rounding never decides between two equal lines.</summary>
+    private static int SortScore(ScaleFit fit, int total)
+    {
+        int inside = (int)Math.Round(fit.Share * total);
+        int extraTones = Math.Max(0, fit.Choice.Scale.Intervals.Count - UsualTones);
+        return (NotesPerExtraToneCost * inside) - (extraTones * total);
     }
 
     private static ScaleFit FitOf(Scale scale, int root, int[] timesPlayed, int total)

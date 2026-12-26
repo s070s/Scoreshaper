@@ -344,4 +344,57 @@ public class DuplicateRemoverTests
             "bar 2 (beats 1-2) left out (copy of bar 1 (beats 1-2)); bar 2 (beats 3-4) left out (copy of bar 1 (beats 3-4))",
             HalfBars, new RemovedRepeat([2], [0], ""), new RemovedRepeat([3], [1], ""));
     }
+
+    // One bar each: A = E2 G2 A2 B2, B = A with another first note, C = A with another second note.
+    private const string RiffA = "0.6 3.6 5.6 7.6";
+    private const string RiffB = "1.6 3.6 5.6 7.6";
+    private const string RiffC = "0.6 4.6 5.6 7.6";
+
+    /// <summary>Each letter of <paramref name="riffs"/> is one bar and one part; at 75% A is like B and like C, B is not like C.</summary>
+    private static string SameAsOfParts(string riffs, KeepWhichCopies keep, int copiesToKeep = 1, int similarity = 75)
+    {
+        var bars = riffs.Select(riff => riff == 'A' ? RiffA : riff == 'B' ? RiffB : RiffC);
+        var match = Settings(1, 1);
+        match.SimilarityPercent = similarity;
+        var analysis = Analysis(TestSongs.FromAlphaTex("\\title \"T\" . :4 " + string.Join(" | ", bars) + " |"), match);
+        var parts = Enumerable.Range(0, riffs.Length).Select(bar => new PartPlan { PartNumber = bar + 1, Bars = [bar] }).ToList();
+        var duplicates = new DuplicateSettings { Keep = keep, CopiesToKeep = copiesToKeep };
+
+        DuplicateRemover.RemoveAfterSplitting(parts, analysis, match, duplicates, insideParts: false);
+
+        return string.Join(",", parts.Select(part => part.SameAs.Replace("Part ", "")));
+    }
+
+    [Theory]
+    [InlineData("ABC", 1, "3,,")]
+    [InlineData("ABBC", 1, "4,3,,")]
+    [InlineData("ABBBC", 2, ",3,,,")]
+    public void RemoveAfterSplitting_KeepLastBelowFullSimilarity_LeavesOutOnlyPartsLikeTheOneThatStays(string riffs, int copiesToKeep, string sameAs)
+    {
+        Assert.Equal(sameAs, SameAsOfParts(riffs, KeepWhichCopies.Last, copiesToKeep));
+    }
+
+    [Theory]
+    [InlineData(KeepWhichCopies.First, 75, ",1,1")]
+    [InlineData(KeepWhichCopies.Last, 100, ",,")]
+    public void RemoveAfterSplitting_KeepFirstAndFullSimilarity_StayAsTheyWere(KeepWhichCopies keep, int similarity, string sameAs)
+    {
+        Assert.Equal(sameAs, SameAsOfParts("ABC", keep, similarity: similarity));
+    }
+
+    [Theory]
+    [InlineData("ABC", "1 2")]
+    [InlineData("ABBC", "2 3")]
+    public void RemoveRepeats_KeepLastBelowFullSimilarity_LeavesOutOnlyBarsLikeTheOneThatStays(string riffs, string keptBars)
+    {
+        var bars = riffs.Select(riff => riff == 'A' ? RiffA : riff == 'B' ? RiffB : RiffC);
+        var match = Settings(1, 1);
+        match.SimilarityPercent = 75;
+        var analysis = Analysis(TestSongs.FromAlphaTex("\\title \"T\" . :4 " + string.Join(" | ", bars) + " |"), match);
+
+        var result = DuplicateRemover.RemoveRepeats(
+            Enumerable.Range(0, riffs.Length).ToList(), analysis, match, new DuplicateSettings { Keep = KeepWhichCopies.Last });
+
+        Assert.Equal(keptBars, string.Join(" ", result.KeptBars));
+    }
 }

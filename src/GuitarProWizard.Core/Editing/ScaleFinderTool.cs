@@ -5,7 +5,7 @@ public sealed record ScaleFinderState(IReadOnlyList<ScaleFit> Fits, int NoteCoun
 {
     /// <summary>The sentence above the list.</summary>
     public string Heading =>
-        $"The best {Fits.Count} scales for the {NoteCount} selected {(NoteCount == 1 ? "note" : "notes")}, the share of the notes that are in the scale first. Click one to show it in the Fretboard pane.";
+        $"The best {Fits.Count} scales for the {NoteCount} selected {(NoteCount == 1 ? "note" : "notes")}, the share of the notes that are in the scale first; a scale with more than seven tones stands lower. Click one to show it in the Fretboard pane.";
 }
 
 /// <summary>

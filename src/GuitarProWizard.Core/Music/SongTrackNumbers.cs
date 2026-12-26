@@ -14,4 +14,18 @@ public static class SongTrackNumbers
     public static void Remember(Track track, int songTrackNumber) => Numbers.AddOrUpdate(track, new StrongBox<int>(songTrackNumber));
 
     public static int Of(Track track) => Numbers.TryGetValue(track, out var number) ? number.Value : (int)track.Index + 1;
+
+    public static bool IsRemembered(Track track) => Numbers.TryGetValue(track, out _);
+
+    /// <summary>A copy of a score has the same tracks in the same places, so the remembered numbers follow.</summary>
+    public static void CopyNumbers(Score from, Score copy)
+    {
+        for (int index = 0; index < Math.Min(from.Tracks.Count, copy.Tracks.Count); index++)
+        {
+            if (Numbers.TryGetValue(from.Tracks[index], out var number))
+            {
+                Remember(copy.Tracks[index], number.Value);
+            }
+        }
+    }
 }

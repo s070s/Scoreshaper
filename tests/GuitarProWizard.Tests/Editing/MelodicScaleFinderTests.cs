@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Tests.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -122,5 +123,78 @@ public class MelodicScaleFinderTests
         Assert.False(result.Success);
         Assert.Equal("Select some notes first: the scale is found from them.", result.Message);
         Assert.False(isShown);
+    }
+
+    /// <summary>98 notes of A natural minor, A played most.</summary>
+    private static List<int> ManyNotesOfAMinor()
+    {
+        var pitches = Enumerable.Repeat(57, 26).ToList();
+        foreach (int pitch in new[] { 59, 60, 62, 64, 65, 67 })
+        {
+            pitches.AddRange(Enumerable.Repeat(pitch, 12));
+        }
+
+        return pitches;
+    }
+
+    [Fact]
+    public void AFewPassingNotes_DoNotPutAScaleWithEightTonesFirst()
+    {
+        var pitches = ManyNotesOfAMinor();
+        pitches.AddRange([56, 56]);
+
+        var first = ScaleFinder.Best(pitches)[0];
+
+        Assert.Equal("A Natural Minor", first.Name);
+        Assert.Equal("98%", first.ShareText);
+    }
+
+    [Fact]
+    public void ABebopScale_WithItsExtraToneAsOftenAsTheOthers_IsStillFirst()
+    {
+        int[] pitches = [60, 62, 64, 65, 67, 68, 69, 71, 60];
+
+        Assert.Equal("C Bebop Major", ScaleFinder.Best(pitches)[0].Name);
+    }
+
+    [Fact]
+    public void NotesOfAMinorPentatonic_ListTheFiveLinesAsBefore()
+    {
+        int[] pitches = [57, 60, 62, 64, 67, 57];
+
+        var best = ScaleFinder.Best(pitches);
+
+        Assert.Equal(["A Minor Pentatonic", "A Blues", "A Natural Minor", "A Dorian", "A Phrygian"], best.Select(fit => fit.Name));
+    }
+}
+
+/// <summary>A scale of "My scales" lives in one static place while the program runs, so this runs alone.</summary>
+[Collection(CustomScaleCollection.Name)]
+public sealed class MelodicScaleFinderOwnScaleTests : IDisposable
+{
+    private readonly TempFolder folder = new("elevenscale");
+
+    public void Dispose()
+    {
+        ScaleCatalog.UseCustomScales(null);
+        folder.Dispose();
+    }
+
+    [Fact]
+    public void AnOwnScaleWithElevenTones_DoesNotComeFirst_ForNotesThatFitAMinorButOne()
+    {
+        var store = new CustomScaleStore(folder.Path);
+        Assert.Equal("", store.Save("All but one", CustomScaleStore.MaskOf([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])));
+        ScaleCatalog.UseCustomScales(store);
+        // 98 notes of A natural minor with A played most, and one G sharp.
+        var pitches = Enumerable.Repeat(57, 26).ToList();
+        foreach (int pitch in new[] { 59, 60, 62, 64, 65, 67 })
+        {
+            pitches.AddRange(Enumerable.Repeat(pitch, 12));
+        }
+
+        pitches.Add(56);
+
+        Assert.Equal("A Natural Minor", ScaleFinder.Best(pitches)[0].Name);
     }
 }

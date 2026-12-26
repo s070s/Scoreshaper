@@ -737,4 +737,51 @@ public class TrackOperationTests
 
         Assert.Equal(expected, Places(Assert.Single(score.Tracks)));
     }
+
+    /// <summary>The tracks of a part carry their number of the song, as the part builder remembers it.</summary>
+    private static Score Numbered(Score score, int firstNumber = 1)
+    {
+        for (int index = 0; index < score.Tracks.Count; index++)
+        {
+            Core.Music.SongTrackNumbers.Remember(score.Tracks[index], firstNumber + index);
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void ACopyMadeEarlier_IsNotHitByTheNumberOfAnotherTrack()
+    {
+        var score = Numbered(TrackSongs.GuitarBassDrums());
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Duplicate, Rule = "#1" });
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "#2" });
+
+        Assert.Equal(["Guitar", "Guitar (copy)", "Drums"], TrackSongs.Names(score));
+    }
+
+    [Fact]
+    public void AMergedTrack_KeepsTheNumberOfTheFirstMergedTrack()
+    {
+        var score = Numbered(TrackSongs.Build(
+            TrackSongs.BassTrack + " :4 0.4 3.4 r r |", "\\track \"Guitar\" :4 0.6 r r r |", "\\track \"Rhythm Guitar\" :4 3.5 r r r |"), 2);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Merge, Rule = "#3, #4" });
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "#2" });
+
+        Assert.Equal(["Guitar"], TrackSongs.Names(score));
+    }
+
+    [Theory]
+    [InlineData("#2", "Guitar (Low)|Guitar (High)|Drums")]
+    [InlineData("#1", "Bass|Drums")]
+    public void TheHalvesOfASplitTrack_HaveItsNumber(string removed, string names)
+    {
+        var score = Numbered(TrackSongs.GuitarBassDrums());
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "#1", SplitNote = "C4" });
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = removed });
+
+        Assert.Equal(names.Split('|'), TrackSongs.Names(score));
+    }
 }

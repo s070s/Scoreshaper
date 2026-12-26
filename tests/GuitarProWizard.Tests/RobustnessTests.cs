@@ -315,4 +315,45 @@ public class RobustnessTests
             files.ForEach(file => File.SetAttributes(file, FileAttributes.Normal));
         }
     }
+
+    [Fact]
+    public async Task AFileThatHoldsNoSong_FailsInARunAndInTheEditor()
+    {
+        using var temp = new TempFolder("nothing");
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        const string OnlyZeros = "This file holds no data (only zeros); it was probably not copied or downloaded completely. Download or export it again.";
+        const string NotASong = "This is not a Guitar Pro, MIDI or MusicXML file. Check that it is a song file.";
+        byte[] blanks = Encoding.ASCII.GetBytes(new string(' ', 200) + "\r\n\t");
+        var files = new Dictionary<string, (byte[] Content, string Sentence)>
+        {
+            ["zeros.gp"] = (new byte[20_000], OnlyZeros),
+            ["blanks.gp5"] = (blanks, "This file is empty. Download or export it again."),
+            ["padded.gp"] = ([.. blanks, .. new byte[100]], NotASong),
+            ["audio.gp"] = ([0, 0, 0, 0x18, .. "ftypM4A "u8.ToArray(), .. new byte[100]], NotASong),
+        };
+        foreach (var (name, (content, _)) in files)
+        {
+            File.WriteAllBytes(Path.Combine(input, name), content);
+        }
+
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
+
+        var result = await new BatchProcessor().RunAsync(settings, previewOnly: false, null, CancellationToken.None);
+
+        Assert.Equal(files.Count, result.Failed);
+        foreach (var (name, (_, sentence)) in files)
+        {
+            Assert.Equal(sentence, result.Files.Single(file => file.RelativePath == name).Reason);
+            var opened = GuitarProWizard.Core.Editing.EditorSongs.Open(Path.Combine(input, name), input, temp.Path);
+            Assert.Null(opened.Song);
+            Assert.Equal(sentence, opened.Message);
+        }
+
+        string real = Path.Combine(temp.Path, "real.gp");
+        File.WriteAllText(real, "\r\n  \\title \"T\" . :4 3.6 5.6 7.6 8.6 |");
+        Assert.NotNull(GuitarProWizard.Core.Editing.EditorSongs.Open(real, input, temp.Path).Song);
+    }
 }

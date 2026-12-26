@@ -301,4 +301,15 @@ public class EditorFilesTemplateTests
         Assert.False(EditorMenuBar.IsEnabled(line, ready with { HasSong = false }));
         Assert.Equal(EditorMenuBar.NeedsSongReason, EditorMenuBar.OffReason(line, ready with { HasSong = false }));
     }
+
+    [Fact]
+    public void ATemplateFileThatHoldsOnlyZeros_IsNotListed()
+    {
+        using var folder = new TempFolder("templates-zeros");
+        var store = StoreIn(folder);
+        Directory.CreateDirectory(store.Folder);
+        File.WriteAllBytes(Path.Combine(store.Folder, "Broken.gp"), new byte[20_000]);
+
+        Assert.Empty(store.Own());
+    }
 }

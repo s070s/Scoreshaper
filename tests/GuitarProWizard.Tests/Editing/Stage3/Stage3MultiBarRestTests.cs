@@ -218,4 +218,24 @@ public class Stage3MultiBarRestTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal("", screen.History.UndoText);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void WithMultiBarRestsOff_EveryBarIsDrawn_AlsoForASongSavedWithThemOn(int shownTracks)
+    {
+        string rest = string.Concat(Enumerable.Repeat(EmptyBar + " ", 4));
+        var score = Song($"\\title \"T\" . \\track \"G\" {FullBar} {rest}{FullBar} \\track \"H\" {FullBar} {rest}{FullBar}");
+        var shown = Enumerable.Range(0, shownTracks).ToList();
+        var savedPerTrack = new AlphaTab.Core.EcmaScript.Set<double>([0.0]);
+        score.Stylesheet.MultiTrackMultiBarRest = true;
+        score.Stylesheet.PerTrackMultiBarRest = savedPerTrack;
+        using var page = new EditorPage(score, shown, EditorLayout.Page, PageWidth);
+
+        var lines = page.DrawWindow(0, score.MasterBars.Count);
+
+        Assert.Equal(score.MasterBars.Count, lines.Sum(line => line.Bars.Count));
+        Assert.True(score.Stylesheet.MultiTrackMultiBarRest);
+        Assert.Same(savedPerTrack, score.Stylesheet.PerTrackMultiBarRest);
+    }
 }

@@ -24,6 +24,12 @@ public sealed class SongJob
     /// <summary>Repeats left out of the whole song before splitting.</summary>
     public List<RemovedRepeat> WholeSongRemoved { get; } = [];
     public List<string> Warnings { get; } = [];
+    /// <summary>The group's tracks as the track changes after the split leave them; null when the files are planned without them.</summary>
+    public Score? ChangedLater { get; set; }
+    /// <summary>Why those changes leave no part to write, or "".</summary>
+    public string ChangeProblem { get; set; } = "";
+    /// <summary>True when the changes leave no track, so the parts are skipped; else the problem fails them.</summary>
+    public bool ChangesLeaveNoTracks { get; set; }
 }
 
 /// <summary>A planning rule was broken (bar lost or doubled); the file fails with this reason.</summary>
@@ -128,7 +134,7 @@ public static class SongPlanner
     }
 
     /// <summary>Gives every kept part its instrument and music keys, so the run can find the same part in other songs.</summary>
-    private static void MarkPartMusic(Score score, TrackGroup group, List<PartPlan> parts, MatchSettings match)
+    public static void MarkPartMusic(Score score, TrackGroup group, List<PartPlan> parts, MatchSettings match)
     {
         // Read before any part is built: building moves bars out of the song.
         var music = MusicReader.Read(score, group.TrackIndexes, match.Compare);

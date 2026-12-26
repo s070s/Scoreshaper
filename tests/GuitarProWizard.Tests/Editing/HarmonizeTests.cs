@@ -187,7 +187,7 @@ public class HarmonizeTests
     {
         var screen = Open("\\title \"H\" . :4 5.4 x.4 x.4 7.4 |");
         screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
-        Assert.Equal("2 beats get a third above.", HarmonizeTool.Preview(screen, ToolValues.Defaults(HarmonizeTool.Fields)));
+        Assert.Equal("2 beats get a third above in C/Am.", HarmonizeTool.Preview(screen, ToolValues.Defaults(HarmonizeTool.Fields)));
 
         Assert.True(Run(screen, HarmonyKind.Third).Success);
 

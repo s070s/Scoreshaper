@@ -1028,4 +1028,99 @@ public sealed class BatchProcessorTests : IDisposable
 
         return total;
     }
+
+    private const string LaterGuitar = "\\track \"Guitar\" :4 0.6 12.1 5.3 r |";
+    private const string LaterBass = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 3.4 r r |";
+
+    private static string LaterDrums(string hits) => $"\\track \"Drums\" \\instrument percussion :4 {hits} |";
+
+    /// <summary>Writes one song per list of tracks into its own input folder and gives settings that save each whole.</summary>
+    private WizardSettings LaterChangeSettings(params string[][] songs)
+    {
+        string folder = Path.Combine(root, "later");
+        Directory.CreateDirectory(folder);
+        for (int index = 0; index < songs.Length; index++)
+        {
+            File.WriteAllBytes(Path.Combine(folder, $"song{index}.gp"), TestSongs.ToGuitarProBytes(Tracks.TrackSongs.Build(songs[index])));
+        }
+
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = folder;
+        return settings;
+    }
+
+    private static void AddLaterChange(WizardSettings settings, TrackOperationKind kind, string rule) =>
+        settings.Tracks.Operations.Add(new TrackOperationSettings { Kind = kind, Rule = rule, When = OperationTiming.AfterSplit });
+
+    private static async Task<List<PartReport>> PartsOf(WizardSettings settings, bool previewOnly)
+    {
+        var result = await new BatchProcessor().RunAsync(settings, previewOnly, null, CancellationToken.None);
+        return result.Files.SelectMany(file => file.Parts).ToList();
+    }
+
+    [Fact]
+    public async Task AChangeAfterTheSplit_ThatLeavesAFamilyNoTrack_SkipsItsPartInPreviewAsInProcess()
+    {
+        var settings = LaterChangeSettings([LaterGuitar, LaterBass, LaterDrums("36 38 42 r")]);
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+        AddLaterChange(settings, TrackOperationKind.KeepOnly, "Guitars");
+
+        var preview = await PartsOf(settings, previewOnly: true);
+        var process = await PartsOf(settings, previewOnly: false);
+
+        Assert.Equal([FileStatus.Pending, FileStatus.Skipped, FileStatus.Skipped], preview.Select(part => part.Status));
+        Assert.Equal([FileStatus.Success, FileStatus.Skipped, FileStatus.Skipped], process.Select(part => part.Status));
+        Assert.Equal(process.Select(part => part.Reason), preview.Select(part => part.Reason));
+        Assert.EndsWith("Nothing to save for this part.", preview[1].Reason, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATrackTakenOutAfterTheSplit_DoesNotNameTheFamilyFolder(bool previewOnly)
+    {
+        var settings = LaterChangeSettings([LaterGuitar, LaterDrums("36 38 42 r")]);
+        settings.Output.FolderPerInstrument = true;
+        AddLaterChange(settings, TrackOperationKind.Remove, "Drums");
+
+        var part = Assert.Single(await PartsOf(settings, previewOnly));
+
+        Assert.Equal("Guitar", part.Tracks);
+        string folder = $"{Path.DirectorySeparatorChar}Guitars{Path.DirectorySeparatorChar}";
+        Assert.Contains(folder, Assert.Single(part.Outputs), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AcrossSongs_ComparesTheMusicThatIsLeftAfterTheLaterChanges()
+    {
+        var settings = LaterChangeSettings([LaterGuitar, LaterDrums("36 38 42 r")], [LaterGuitar, LaterDrums("42 36 r 38")]);
+        settings.Duplicates.AcrossSongs = true;
+        AddLaterChange(settings, TrackOperationKind.Remove, "Drums");
+
+        await PartsOf(settings, previewOnly: false);
+
+        Assert.Single(Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALaterChangeThatFailsForOneGroup_LeavesTheOtherGroupsAsTheyAre(bool previewOnly)
+    {
+        var settings = LaterChangeSettings([LaterGuitar, LaterBass]);
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+        // The bass notes lie below the lowest range.
+        settings.Tracks.Operations.Add(new TrackOperationSettings
+        {
+            Kind = TrackOperationKind.SplitByPitch,
+            Rule = "All",
+            PitchRanges = "E2-B3, C4-C7",
+            When = OperationTiming.AfterSplit,
+        });
+
+        var parts = await PartsOf(settings, previewOnly);
+
+        Assert.Equal([previewOnly ? FileStatus.Pending : FileStatus.Success, FileStatus.Failed], parts.Select(part => part.Status));
+        Assert.Contains("outside every note range", parts[1].Reason, StringComparison.Ordinal);
+    }
 }

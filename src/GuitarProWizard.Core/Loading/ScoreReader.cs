@@ -64,6 +64,7 @@ public static class ScoreReader
     /// <summary><paramref name="pcCodePage"/> is the Windows code page for the texts of old Guitar Pro files.</summary>
     public static Score Load(byte[] bytes, int pcCodePage)
     {
+        ReadFailures.CheckHoldsContent(bytes);
         try
         {
             return Import(bytes, pcCodePage);
@@ -371,6 +372,7 @@ public static class ScoreCopier
         // The safe writer: a time limit and a clear reason when alphaTab cannot save the score.
         Score copy = LoadBytes(UnchangedSources.TryGetValue(score, out byte[]? bytes) ? bytes : SnapshotBytes(score));
         Music.KeptTracks.CopyMarks(score, copy);
+        Music.SongTrackNumbers.CopyNumbers(score, copy);
         return copy;
     }
 
