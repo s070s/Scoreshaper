@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Empty space is the editor's own state: a file holds rests there. alphaTab writes each empty beat of a gap inside a voice as a rest of its note value, dots and tuplet (BeatLengthFixer gives the gaps of a loaded file such values), but a voice that is
-/// empty from end to end (a bar whose only rest was deleted) as a voice with no beats, which reopens as empty space. For the write such a voice is marked as
+/// empty from end to end (a bar whose only rest was deleted) as a voice with no beats, which reopens as empty space. For the write such a first voice is marked as
 /// one that has beats (its empty beats are then written as rests of their own lengths) and put back after, so the song in the editor never changes.
 /// The mark is alphaTab's private flag of the voice (its public property only reads it); only that flag changes, never a beat, because a backup is
 /// written on a pool thread while the musician may edit: a beat changed there could be overwritten.
@@ -34,9 +34,9 @@ internal static class EmptySpaceFile
     /// <summary>Sets the voice's mark of holding nothing, for a command that gives a bar its unused voice back.</summary>
     internal static void MarkEmpty(Voice voice, bool isEmpty) => VoiceIsEmpty?.SetValue(voice, isEmpty);
 
-    /// <summary>The voices that are one gap from the bar's start to its end (an unused voice 2 to 4 is shorter, so it stays empty).</summary>
+    /// <summary>The first voices that are one gap from the bar's start to its end. An empty voice 2 to 4 holds nothing, so it stays unused in the file, however long its empty beats are.</summary>
     private static List<Voice> WholeBarGaps(Score score) =>
-        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).Where(IsWholeBarGap).ToList();
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).Where(voice => voice.Index == 0 && IsWholeBarGap(voice)).ToList();
 
     /// <summary>True when the voice is empty space from the bar's start to its end.</summary>
     internal static bool IsWholeBarGap(Voice voice) =>

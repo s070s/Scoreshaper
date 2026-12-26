@@ -30,16 +30,19 @@ public static class TrackRanges
 {
     private const int MostPlacesListed = 5;
 
-    // Default ranges by family: low and high MIDI pitch. Drums have none; "Other" allows everything.
+    private const int HighestFret = 24;
+
+    // The one table of ranges by family (low and high MIDI pitch), for the red notes and for the change of a sound. Each holds every instrument of its family
+    // (voices down to a bass, strings down to the double bass, winds from tuba to piccolo). Drums have none; "Other" allows everything.
     private static readonly Dictionary<InstrumentFamily, PitchRange> FamilyDefaults = new()
     {
         [InstrumentFamily.Guitars] = new(40, 88),
         [InstrumentFamily.Bass] = new(28, 67),
         [InstrumentFamily.Keys] = new(21, 108),
-        [InstrumentFamily.Vocals] = new(48, 84),
-        [InstrumentFamily.Strings] = new(36, 96),
-        [InstrumentFamily.Winds] = new(40, 96),
-        [InstrumentFamily.Synth] = new(24, 108),
+        [InstrumentFamily.Vocals] = new(36, 84),
+        [InstrumentFamily.Strings] = new(28, 103),
+        [InstrumentFamily.Winds] = new(26, 108),
+        [InstrumentFamily.Synth] = new(MusicLimits.LowestMidiNumber, MusicLimits.HighestMidiNumber),
         [InstrumentFamily.Other] = new(MusicLimits.LowestMidiNumber, MusicLimits.HighestMidiNumber),
     };
 
@@ -48,7 +51,7 @@ public static class TrackRanges
         public PitchRange? Value { get; } = value;
     }
 
-    private sealed record DefaultBox((string Name, int Program, int LowestString) Key, PitchRange Range);
+    private sealed record DefaultBox((string Name, int Program, int LowestString, int HighestString) Key, PitchRange Range);
 
     private static readonly ConditionalWeakTable<Track, Box> Table = [];
     private static readonly ConditionalWeakTable<Track, DefaultBox> Defaults = [];
@@ -84,7 +87,21 @@ public static class TrackRanges
     /// <summary>The track's range: its own, else its family's (a stringed track reaches down to its lowest open string); null for a drum track.</summary>
     public static PitchRange? Of(Track track) => Custom(track) ?? DefaultOf(track);
 
-    /// <summary>The default range of the track's instrument family; a stringed track's low end is its lowest open string (with the capo) when that is lower.</summary>
+    /// <summary>The range of a family's instruments, without regard to a track's strings.</summary>
+    internal static PitchRange OfFamily(InstrumentFamily family) => FamilyDefaults.GetValueOrDefault(family, FamilyDefaults[InstrumentFamily.Other]);
+
+    /// <summary>
+    /// The family's range, made wider when the strings reach further: down to the lowest open string (the caller adds the capo) and up to the last fret of
+    /// the highest one. A track without strings gives int.MaxValue and int.MinValue, which change nothing.
+    /// </summary>
+    internal static PitchRange Reaching(PitchRange family, int lowestString, int highestString)
+    {
+        int low = Math.Max(Math.Min(family.Low, lowestString), MusicLimits.LowestMidiNumber);
+        int high = Math.Min(Math.Max(family.High, highestString + HighestFret), MusicLimits.HighestMidiNumber);
+        return new PitchRange(low, high);
+    }
+
+    /// <summary>The default range of the track's instrument family, widened to what a stringed track's strings reach (<see cref="Reaching"/>).</summary>
     public static PitchRange? DefaultOf(Track track)
     {
         if (track.IsPercussion)
@@ -92,17 +109,19 @@ public static class TrackRanges
             return null;
         }
 
-        // Finding the family can read the whole track (a sung line), so it is kept until the track's name, sound or lowest string changes.
+        // Finding the family can read the whole track (a sung line), so it is kept until the track's name, sound, lowest or highest string changes.
         var staff = track.Staves[0];
-        int lowestString = staff.IsStringed && staff.Tuning.Count > 0 ? (int)staff.Tuning.Min() + (int)staff.Capo : int.MaxValue;
-        var key = (track.Name, (int)track.PlaybackInfo.Program, lowestString);
+        bool hasStrings = staff.IsStringed && staff.Tuning.Count > 0;
+        int lowestString = hasStrings ? (int)staff.Tuning.Min() + (int)staff.Capo : int.MaxValue;
+        // Without the capo: it does not make the neck longer.
+        int highestString = hasStrings ? (int)staff.Tuning.Max() : int.MinValue;
+        var key = (track.Name, (int)track.PlaybackInfo.Program, lowestString, highestString);
         if (Defaults.TryGetValue(track, out var known) && known.Key == key)
         {
             return known.Range;
         }
 
-        var family = FamilyDefaults.GetValueOrDefault(InstrumentFamilies.Of(track), FamilyDefaults[InstrumentFamily.Other]);
-        var range = lowestString < family.Low ? family with { Low = Math.Max(lowestString, MusicLimits.LowestMidiNumber) } : family;
+        var range = Reaching(OfFamily(InstrumentFamilies.Of(track)), lowestString, highestString);
         Defaults.Remove(track);
         Defaults.Add(track, new DefaultBox(key, range));
         return range;

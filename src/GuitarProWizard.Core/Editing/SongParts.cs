@@ -159,17 +159,56 @@ public static class SongParts
     internal static IReadOnlyList<(SongPart Part, List<Track> Tracks)> Snapshot(Score score) =>
         [.. Of(score).Select(part => (part, part.Tracks.ToList()))];
 
-    /// <summary>Puts the parts of a <see cref="Snapshot"/> back, in their order, each with the tracks it had.</summary>
-    internal static void Restore(Score score, IReadOnlyList<(SongPart Part, List<Track> Tracks)> snapshot)
+    /// <summary>
+    /// Puts back what taking the <paramref name="returned"/> tracks out of the song took from the parts of a <see cref="Snapshot"/>. Parts are not steps of
+    /// Undo, so parts made, ticked or deleted since stay as they are.
+    /// </summary>
+    internal static void Restore(Score score, IReadOnlyList<(SongPart Part, List<Track> Tracks)> snapshot, IReadOnlyCollection<Track> returned)
     {
         var parts = Table.GetOrCreateValue(score);
-        parts.Clear();
-        foreach (var (part, tracks) in snapshot)
+        for (int place = 0; place < snapshot.Count; place++)
         {
-            part.Tracks.Clear();
-            part.Tracks.AddRange(tracks);
-            parts.Add(part);
+            var (part, tracksThen) = snapshot[place];
+            if (!tracksThen.Any(returned.Contains))
+            {
+                continue;
+            }
+
+            if (!parts.Contains(part))
+            {
+                // A part goes by itself only when its last track goes; one that had other tracks too was deleted by the user.
+                if (!tracksThen.All(returned.Contains))
+                {
+                    continue;
+                }
+
+                part.Name = FreeName(score, part.Name);
+                parts.Insert(Math.Min(place, parts.Count), part);
+            }
+
+            GiveBack(part, tracksThen, returned);
         }
+    }
+
+    private static void GiveBack(SongPart part, List<Track> tracksThen, IReadOnlyCollection<Track> returned)
+    {
+        foreach (var track in tracksThen.Where(track => returned.Contains(track) && !part.Tracks.Contains(track)))
+        {
+            part.Tracks.Insert(Math.Min(tracksThen.IndexOf(track), part.Tracks.Count), track);
+        }
+    }
+
+    /// <summary>The name, or with a number after it when another part took it meanwhile.</summary>
+    private static string FreeName(Score score, string name)
+    {
+        string candidate = name;
+        for (int number = 2; NameProblem(score, candidate).Length > 0; number++)
+        {
+            string ending = $" {number}";
+            candidate = name[..Math.Min(name.Length, MostNameCharacters - ending.Length)] + ending;
+        }
+
+        return candidate;
     }
 
     /// <summary>The Guitar Pro bytes of the song with only the tracks of the part (null is All tracks), and only the bars <paramref name="bars"/> (1-based, first to last; null is every bar): what a print or PDF of the part is made from.</summary>

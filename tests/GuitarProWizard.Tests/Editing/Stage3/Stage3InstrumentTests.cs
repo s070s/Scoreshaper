@@ -173,4 +173,14 @@ public class Stage3InstrumentTests
         Assert.True(screen.Redo().Success);
         Assert.Equal(5, Tunings.LowToHigh(StaffOf(screen.Score)).Length);
     }
+
+    [Fact]
+    public void ANoteTheNewStringsReachAboveTheFamilyRange_IsNoReasonToRefuse()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"H\" . \\track \"G\" \\instrument 25 \\tuning E4 B3 G3 D3 A2 E2 :4 26.1 r r r |");
+
+        var result = new ChangeInstrumentCommand(0, Setup("Ukulele"), false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+    }
 }

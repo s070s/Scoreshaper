@@ -126,4 +126,51 @@ public class EmptySpaceSavingTests
         Assert.Equal([false, true, false, false], emptyBars);
         Assert.Equal(emptyBars, score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0].IsEmpty).ToList());
     }
+
+    /// <summary>Voices 2 to 4 hold only empty beats: four quarters in bar 1 and 3, the one placeholder of a file in the 1/4 bar. Voice 1 of bar 3 is a whole-bar gap.</summary>
+    private static Score SongWithUnusedVoices()
+    {
+        const string unused = " \\voice r.4 r r r | r.4 | r.4 r r r |";
+        var score = TestSongs.FromAlphaTex("\\title \"V\" . :4 0.6 0.6 0.6 0.6 | \\ts 1 4 0.6 | \\ts 4 4 r.1 |" + unused + unused + unused);
+        foreach (var voice in score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices.Skip(1)))
+        {
+            foreach (var beat in voice.Beats)
+            {
+                beat.IsEmpty = true;
+            }
+
+            BarRules.Finish([voice.Bar]);
+        }
+
+        Assert.True(new DeleteSelectionCommand([new SelectedItem(new BeatPosition(0, 0, 2, 0, 0), null)]).Apply(score).Success);
+        return score;
+    }
+
+    private static void AssertUnusedVoicesStayEmpty(Score reopened)
+    {
+        var bars = reopened.Tracks[0].Staves[0].Bars;
+        Assert.All(bars.SelectMany(bar => bar.Voices.Skip(1)).SelectMany(voice => voice.Beats), beat => Assert.True(beat.IsEmpty));
+        Assert.All(bars[2].Voices[0].Beats, beat => Assert.False(beat.IsEmpty));
+    }
+
+    [Fact]
+    public void SaveBackupAndPartExport_LeaveUnusedVoicesEmpty_AndWriteTheGapOfVoice1AsRests()
+    {
+        using var folder = new TempFolder("unused-voices");
+        SongParts.Store = new PartStore(folder.Path);
+        var score = SongWithUnusedVoices();
+        Assert.All(score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices.Skip(1)), voice => Assert.True(BarRebuild.IsUnused(voice)));
+        string path = Path.Combine(folder.Path, "song.gp");
+        string output = Directory.CreateDirectory(Path.Combine(folder.Path, "out")).FullName;
+
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, path));
+        var copy = EditorBackups.MakeCopy(score);
+        var exported = EditorExport.Run(score, [], new ExportRequest(ExportFormat.GuitarPro, output, "Song", [null]), new SheetSettings(), new SongSaver(isDemo: false));
+
+        AssertUnusedVoicesStayEmpty(ScoreReader.LoadFile(path));
+        Assert.Equal("", copy.Problem);
+        AssertUnusedVoicesStayEmpty(ScoreReader.Load(copy.Bytes!));
+        Assert.Equal("", exported.Problem);
+        AssertUnusedVoicesStayEmpty(ScoreReader.LoadFile(Assert.Single(exported.Files)));
+    }
 }

@@ -51,6 +51,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The first bars of the lines of the page layout, in order, from the bar the line breaks were fixed at (bar 1, or the window's start after a new size, zoom or undo); the window starts only at one of them.</summary>
     private readonly List<int> lineStarts = [0];
 
+    // A jump this many drawings past the last known line start is not worth drawing all the bars up to it.
+    private const int FarDrawings = 3;
+
     public EditorScreen(EditorSong song)
     {
         score = song.Score;
@@ -1190,14 +1193,18 @@ public sealed class EditorScreen : IDisposable
         return page;
     }
 
-    /// <summary>The first bar of the line that holds this bar, in the line breaks of the whole song (found by drawing forward from the last known line start, then remembered).</summary>
+    /// <summary>How often bars were drawn only to find where lines start (tests count it: a far jump must not draw the song up to there).</summary>
+    internal int LineProbes { get; private set; }
+
+    /// <summary>
+    /// The first bar of the line that holds this bar, in the line breaks of the whole song (found by drawing forward from the last known line start, then
+    /// remembered). Far from the known starts the line breaks are fixed anew at the bar.
+    /// </summary>
     private int LineStartAtOrBefore(int bar)
     {
         if (bar < lineStarts[0])
         {
-            // Above the place the line breaks were last fixed at: they are found again from bar 1.
-            lineStarts.Clear();
-            lineStarts.Add(0);
+            return LineStartAbove(bar);
         }
 
         if (lineStarts.BinarySearch(bar) >= 0)
@@ -1206,6 +1213,11 @@ public sealed class EditorScreen : IDisposable
         }
 
         var drawing = EnsurePage();
+        if (bar - lineStarts[^1] > FarDrawings * drawing.BarsPerStep)
+        {
+            return FixLineStartsAt(bar);
+        }
+
         while (lineStarts[^1] <= bar)
         {
             bool? foundNewLines = AddLineStartsAfter(drawing, lineStarts[^1]);
@@ -1224,10 +1236,40 @@ public sealed class EditorScreen : IDisposable
         return lineStarts.Last(start => start <= bar);
     }
 
+    /// <summary>
+    /// Above the place the line breaks were last fixed at. One line up is found by drawing from a little before it (so the lines below may break anew by a
+    /// bar or two); anything higher starts a new fixed place at the bar.
+    /// </summary>
+    private int LineStartAbove(int bar)
+    {
+        if (bar < lineStarts[0] - 1)
+        {
+            return FixLineStartsAt(bar);
+        }
+
+        var drawing = EnsurePage();
+        int from = Math.Max(0, bar - (drawing.BarsPerStep / 2));
+        FixLineStartsAt(from);
+        if (AddLineStartsAfter(drawing, from) is null)
+        {
+            return FixLineStartsAt(bar);
+        }
+
+        return lineStarts.Last(start => start <= bar);
+    }
+
+    private int FixLineStartsAt(int bar)
+    {
+        lineStarts.Clear();
+        lineStarts.Add(bar);
+        return bar;
+    }
+
     /// <summary>Draws forward from a known line start and remembers the starts of the lines after it; true when new lines were found, false at the end of the song, null when the bars cannot be drawn.</summary>
     private bool? AddLineStartsAfter(EditorPage drawing, int knownStart)
     {
         List<(int First, int Last)> probed;
+        LineProbes++;
         try
         {
             probed = drawing.ProbeLines(knownStart);

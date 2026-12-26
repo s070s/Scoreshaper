@@ -26,12 +26,12 @@ internal sealed class BarRebuild
     private const double SameLengthTicks = 1;
 
     /// <summary>
-    /// A voice that holds nothing: alphaTab's placeholder beat of a voice that is not used. Empty space is not this: a voice that is one gap from the bar's start to its end
-    /// (a bar whose only rest was deleted) has beats that add up to the bar.
+    /// A voice that holds nothing: alphaTab's placeholder beat of a voice that is not used, and any voice 2 to 4 with only empty beats. Empty space is not this: a first voice
+    /// that is one gap from the bar's start to its end (a bar whose only rest was deleted) has beats that add up to the bar.
     /// </summary>
     public static bool IsUnused(Voice voice) =>
         voice.IsEmpty && voice.Beats.All(beat => beat.IsEmpty)
-        && Math.Abs(voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) - voice.Bar.MasterBar.CalculateDuration()) >= SameLengthTicks;
+        && (voice.Index > 0 || Math.Abs(voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) - voice.Bar.MasterBar.CalculateDuration()) >= SameLengthTicks);
 
     /// <summary>
     /// The empty space that takes the place of the stand-in of an unused voice (<see cref="IsUnused"/>), as long as the bar. Its first beat keeps what the

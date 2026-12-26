@@ -194,4 +194,28 @@ public sealed class Stage3PartsTests : IDisposable
         Assert.True(EditorMenuBar.IsEnabled(choice, state));
         Assert.False(EditorMenuBar.IsEnabled(parts, state with { HasSong = false }));
     }
+
+    [Fact]
+    public void UndoOfDeletingATrack_KeepsThePartsMadeTickedAndDeletedSince_AndPutsTheTrackBackInItsParts()
+    {
+        var screen = Open(Song());
+        Make(screen.Score, "Rhythm", 0, 1);
+        var ticked = Make(screen.Score, "Ticked", 0, 2);
+        var deletedSince = Make(screen.Score, "Deleted since", 0, 1);
+        Make(screen.Score, "Low", 1);
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+        Make(screen.Score, "Solo", 0);
+        Make(screen.Score, "Low", 1);
+        Assert.Equal("", SongParts.SetTrack(ticked, screen.Score.Tracks[0], false));
+        SongParts.Delete(screen.Score, deletedSince);
+        string[] expected = ["Rhythm: Guitar,Bass", "Ticked: Piano", "Solo: Guitar", "Low 2: Bass", "Low: Piano"];
+        string[] Parts() => [.. SongParts.Of(screen.Score).Select(part => $"{part.Name}: {Names(part.Tracks)}")];
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(expected, Parts());
+
+        Assert.True(screen.Redo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(expected, Parts());
+    }
 }

@@ -293,4 +293,15 @@ public class BendCurveTests
             Assert.InRange(curve[^1].Tick, 0, note);
         }
     }
+
+    [Theory]
+    [InlineData(BendShape.Sine, BendDirection.Up)]
+    [InlineData(BendShape.Saw, BendDirection.Up)]
+    [InlineData(BendShape.Square, BendDirection.Both)]
+    public void TheLastRepeat_ComesBackToTheNotesOwnPitch(BendShape shape, BendDirection direction)
+    {
+        var curve = Curve(new BendSettings(direction, 2, 100, shape, 400, 1), 2000);
+
+        Assert.Equal((400, 0), curve[^1]);
+    }
 }

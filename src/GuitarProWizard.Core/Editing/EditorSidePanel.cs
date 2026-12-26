@@ -399,13 +399,16 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused("Choose a sound from the list.");
         }
 
-        bool asks = confirm is not null && !CurrentStaff.IsPercussion && SetInstrumentCommand.HasNotes(CurrentTrack);
+        bool hasNotes = !CurrentStaff.IsPercussion && SetInstrumentCommand.HasNotes(CurrentTrack);
+        bool asks = confirm is not null && hasNotes;
         if (asks && !confirm!(InstrumentQuestion(CurrentTrack.Name, text)))
         {
             return EditResult.Done([]);
         }
 
-        return screen.Apply(new SetInstrumentCommand(screen.Cursor.Track, program));
+        // With notes only the sound changes (as Sound… in the track menu does), whatever the tuning; an empty track takes the new instrument's strings too.
+        int track = screen.Cursor.Track;
+        return screen.Apply(hasNotes ? new ChangeSoundCommand(track, program) : new SetInstrumentCommand(track, program));
     }
 
     /// <summary>The question a new instrument asks for a track with notes: its strings and staff stay, only the sound changes.</summary>

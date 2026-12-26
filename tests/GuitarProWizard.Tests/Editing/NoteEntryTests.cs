@@ -1512,4 +1512,58 @@ public class NoteEntryTests
         Assert.Equal(1, start.Cursor.Beat);
         AssertOneUndoGivesTheSongBack(start, before);
     }
+
+    [Theory]
+    // The first of eight eighths, a dotted eighth, and the second note of a tie: the beat keeps its length and the others stay.
+    [InlineData(":8 0.6 2.6 3.6 0.6 0.6 2.6 3.6 0.6 |", 0, "r8 2/8 3/8 0/8")]
+    [InlineData("0.6.8{d} 2.6.16 3.6.4 0.6.4 0.6.4 |", 0, "r8. 2/16 3/4 0/4")]
+    [InlineData("0.6.8 -.6.8 3.6.4 0.6.4 0.6.4 |", 1, "0/8 r8 3/4 0/4")]
+    public void EnterRest_OnANoteShorterThanTheChosenLength_MakesItARestOfItsOwnLength_InOneUndoStep(string bar, int beat, string expected)
+    {
+        var start = Start("\\title \"T\" . " + bar, beat: beat);
+        var before = EditTestHelper.SavedContent(start.Score);
+
+        var result = start.Entry.EnterRest();
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(expected, string.Join(' ', FirstBar(start.Score)));
+        Assert.Equal(beat + 1, start.Cursor.Beat);
+        Assert.Equal(1, start.History.UndoSteps);
+        Assert.True(start.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void EnterRest_WithAnEighthChosenOnAQuarterNote_WritesAnEighthRest()
+    {
+        var start = Start(Song("0.6 2.6 3.6 0.6 |"));
+        ChooseLengthAtTheEnd(start, Duration.Eighth);
+
+        Assert.True(start.Entry.EnterRest().Success);
+
+        Assert.Equal(["r8", "r8", "2/4", "3/4", "0/4"], FirstBar(start.Score));
+    }
+
+    [Fact]
+    public void EnterRest_OnAnEighthRestBeforeARest_StillBecomesAQuarterRest()
+    {
+        var start = Start("\\title \"T\" . r.8 r.8 0.6.4 0.6.4 0.6.4 |");
+
+        Assert.True(start.Entry.EnterRest().Success);
+
+        Assert.Equal(["r4", "0/4", "0/4", "0/4"], FirstBar(start.Score));
+    }
+
+    [Fact]
+    public void EnterRest_InRhythmMode_OnAShorterNote_IsRefusedAsBefore()
+    {
+        var start = Start("\\title \"T\" . :8 0.6 2.6 3.6 0.6 0.6 2.6 3.6 0.6 |");
+        start.Entry.SetRhythmMode(true);
+        var before = FirstBar(start.Score);
+
+        var result = start.Entry.EnterRest();
+
+        Assert.False(result.Success);
+        Assert.Equal(before, FirstBar(start.Score));
+    }
 }

@@ -513,4 +513,22 @@ public class EditorSidePanelTests
         Assert.True(screen.Undo().Success);
         Assert.Equal("40", panel.Value(PanelField.Velocity));
     }
+
+    [Theory]
+    [InlineData(25, "E4 B3 G3 D3 A2 D2", "0.6", 30)]
+    [InlineData(25, "E4 B3 G3 D3 A2 E2 B1", "0.7", 30)]
+    [InlineData(33, "G2 D2 A1 E1 B0", "0.5", 34)]
+    public void Instrument_OfATrackInALowTuning_TakesAnotherSound_AndUndoBringsTheOldOneBack(int oldProgram, string tuning, string lowNote, int program)
+    {
+        var (screen, panel) = Open($"\\title \"L\" . \\track \"Low\" \\instrument {oldProgram} \\tuning {tuning} :4 {lowNote} r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = panel.Set(PanelField.Instrument, Core.Midi.MidiFileReader.GeneralMidiInstruments[program], confirm: _ => true);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(program, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(oldProgram, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

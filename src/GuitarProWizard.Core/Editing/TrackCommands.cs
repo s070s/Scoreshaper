@@ -20,19 +20,6 @@ internal static class TrackLayout
     internal const int LastChannel = 15;
     private const int OctaveSemitones = MusicLimits.SemitonesPerOctave;
 
-    // The lowest and highest sounding MIDI pitch a player of the family can reach (guitar E2 to E6, bass E1 to G4, ...).
-    private static readonly Dictionary<InstrumentFamily, (int Low, int High)> FamilyRanges = new()
-    {
-        [InstrumentFamily.Guitars] = (40, 88),
-        [InstrumentFamily.Bass] = (28, 67),
-        [InstrumentFamily.Keys] = (21, 108),
-        [InstrumentFamily.Vocals] = (36, 84),
-        [InstrumentFamily.Strings] = (28, 103),
-        [InstrumentFamily.Winds] = (34, 96),
-        [InstrumentFamily.Synth] = (0, 127),
-        [InstrumentFamily.Other] = (0, 127),
-    };
-
     public static string CheckTrack(Score score, int index) => index >= 0 && index < score.Tracks.Count ? "" : NoSuchTrack;
 
     /// <summary>"" for a track that can be changed; drum tracks are only shown.</summary>
@@ -68,16 +55,15 @@ internal static class TrackLayout
         return inFamily ? "" : $"Sound {program} is not a {family} sound.";
     }
 
-    /// <summary>"" when every note of the track is inside the family's range, else the first note that is not.</summary>
-    public static string CheckRange(Track track, InstrumentFamily family)
+    /// <summary>"" when every note of the track is inside the range, else the first note that is not.</summary>
+    public static string CheckRange(Track track, PitchRange range)
     {
-        var (low, high) = FamilyRanges[family];
         foreach (var note in ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes))
         {
             int pitch = (int)note.RealValue;
-            if (pitch < low || pitch > high)
+            if (!range.Contains(pitch))
             {
-                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new sound ({NoteNames.ToName(low)} to {NoteNames.ToName(high)}).";
+                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new sound ({range.Words}).";
             }
         }
 
@@ -245,7 +231,7 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesM
         tracks.Insert(trackIndex, removed!);
         TrackLayout.SetOrder(score, tracks);
         // The window dropped the track from its parts (and deleted a part left empty): they come back with the track.
-        SongParts.Restore(score, partsBefore);
+        SongParts.Restore(score, partsBefore, [removed!]);
     }
 }
 
@@ -343,7 +329,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         {
             var family = InstrumentFamilies.OfProgram(program);
             problem = TrackLayout.CheckSound(family, program);
-            problem = problem.Length > 0 ? problem : TrackLayout.CheckRange(score.Tracks[trackIndex], family);
+            problem = problem.Length > 0 ? problem : TrackLayout.CheckRange(score.Tracks[trackIndex], TrackRanges.OfFamily(family));
         }
 
         if (problem.Length > 0)

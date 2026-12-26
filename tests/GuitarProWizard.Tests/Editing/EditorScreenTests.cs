@@ -1063,4 +1063,33 @@ public class EditorScreenTests(ITestOutputHelper output)
     }
 
     private static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
+
+    [Fact]
+    public void PageView_AFarJumpAndALineUpAfterAnUndo_DoNotDrawTheSongUpToThere_AndNoBarIsSkipped()
+    {
+        using var screen = OpenScreen(Band(1000));
+        using var first = screen.Draw();
+        int probes = screen.LineProbes;
+        screen.Cursor.GoToBar(900);
+        screen.ShowCursor();
+        using var far = screen.Draw();
+        Assert.InRange(screen.LineProbes - probes, 0, 3);
+        Assert.InRange(900, screen.Placed[0].Line.FirstBar, screen.Placed[^1].Line.LastBar);
+
+        Assert.True(screen.Apply(new InsertBarsCommand(900, 1)).Success);
+        Assert.True(screen.Undo().Success);
+        using var undone = screen.Draw();
+        probes = screen.LineProbes;
+        screen.ScrollLines(-1);
+        Assert.InRange(screen.LineProbes - probes, 0, 3);
+
+        for (int line = 0; line < 8; line++)
+        {
+            int below = screen.FirstBar;
+            screen.ScrollLines(-1);
+            using var up = screen.Draw();
+            Assert.True(screen.FirstBar < below);
+            Assert.True(screen.Placed[0].Line.LastBar >= below - 1);
+        }
+    }
 }

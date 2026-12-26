@@ -166,4 +166,52 @@ public sealed class PitchRangeTests : IDisposable
         screen.ActiveTrack = 3;
         Assert.Empty(PitchRangeTool.StartWith(screen));
     }
+
+    [Theory]
+    [InlineData("Bass", 33, "C3 G2 D2 A1 E1 B0")]
+    [InlineData("Mandolin", 25, "E5 A4 D4 G3")]
+    public void AStringedTrackReaches24FretsAboveItsHighestString(string name, int program, string tuning)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"R\" . \\track \"{name}\" \\instrument {program} \\tuning {tuning} :4 24.1 r r r |");
+
+        Assert.Empty(TrackRanges.OutsideNotes(score));
+    }
+
+    [Theory]
+    [InlineData("Vocals", 52, "a2")]
+    [InlineData("Contrabass", 43, "e1")]
+    [InlineData("Tuba", 58, "f1")]
+    public void ALowNoteTheInstrumentCanPlayIsNotOutsideItsRange(string name, int program, string note)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"R\" . \\track \"{name}\" \\instrument {program} :4 {note} r r r |");
+
+        Assert.Empty(TrackRanges.OutsideNotes(score));
+        Assert.True(new SetInstrumentCommand(0, program).Apply(score).Success);
+    }
+
+    [Theory]
+    [InlineData(25)]
+    [InlineData(33)]
+    [InlineData(0)]
+    [InlineData(52)]
+    [InlineData(40)]
+    [InlineData(73)]
+    public void TheRedNotesAndTheSoundChangeUseOneRange(int program)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"R\" . \\track \"T\" \\instrument {program} :4 c0 r r r |");
+        var range = TrackRanges.DefaultOf(score.Tracks[0])!;
+
+        var result = new SetInstrumentCommand(0, program).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains($"({range.Words})", result.Message);
+    }
+
+    [Fact]
+    public void ASynthTrackHasNoLimit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"R\" . \\track \"T\" \\instrument 81 :4 c4 r r r |");
+
+        Assert.Equal(new PitchRange(0, 127), TrackRanges.DefaultOf(score.Tracks[0]));
+    }
 }

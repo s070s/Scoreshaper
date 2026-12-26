@@ -115,6 +115,14 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
 
         var family = InstrumentFamilies.OfProgram(setup.Program);
         problem = TrackLayout.CheckSound(family, setup.Program);
-        return problem.Length > 0 ? problem : TrackLayout.CheckRange(track, family);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        // The range of the new strings: a mandolin, say, reaches higher than a guitar does.
+        int capo = resetCapo ? 0 : (int)track.Staves[0].Capo;
+        var range = TrackRanges.Reaching(TrackRanges.OfFamily(family), setup.LowToHigh.Min() + capo, setup.LowToHigh.Max());
+        return TrackLayout.CheckRange(track, range);
     }
 }

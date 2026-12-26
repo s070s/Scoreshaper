@@ -359,7 +359,17 @@ public sealed class EditorToolbar(EditorScreen screen)
     }
 
     /// <summary>The beat of the bar the beat starts on, counted by the time signature's beat (a quarter in 4/4, a dotted quarter in 6/8: eighth notes give 1, 1, 1, 2, 2, 2).</summary>
-    internal static int BeatNumber(Beat? beat) => beat is null ? 1 : (int)(beat.PlaybackStart / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
+    internal static int BeatNumber(Beat? beat)
+    {
+        if (beat is null)
+        {
+            return 1;
+        }
+
+        // A pickup is the end of a bar. A tuplet group adds fractions of ticks, so half a tick keeps a note on a beat from coming out a hair before it.
+        double start = PianoRoll.TupletTime.StartInMeasure(beat) + 0.5;
+        return (int)(start / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
+    }
 
     /// <summary>"String 3, fret 7" as Guitar Pro numbers strings (1 = highest); the fret only when the cursor is on a note.</summary>
     private string StringAndFret()

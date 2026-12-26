@@ -460,4 +460,49 @@ public class EditorToolbarTests
         Assert.True(toolbar.Tie().Success);
         Assert.Equal([true, true], Ties(screen, 2));
     }
+
+    private static EditorToolbar ToolbarOn(string alphaTex, out EditorScreen screen)
+    {
+        screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return new EditorToolbar(screen);
+    }
+
+    [Theory]
+    [InlineData(7, 4, 16, 1, 2)]
+    [InlineData(9, 8, 16, 1, 3)]
+    [InlineData(11, 8, 16, 1, 3)]
+    [InlineData(13, 8, 16, 1, 3)]
+    [InlineData(7, 4, 16, 2, 3)]
+    [InlineData(3, 2, 8, 1, 2)]
+    public void Status_NamesTheBeatOfTheNoteAfterATupletGroupAsItIsWritten(int notes, int inTimeOf, int length, int groups, int beat)
+    {
+        string tuplets = string.Join(' ', Enumerable.Repeat($"3.6.{length}{{tu {notes} {inTimeOf}}}", notes * groups));
+        var toolbar = ToolbarOn($"\\title \"Tuplets\" . {tuplets} 5.6.4 |", out var screen);
+        for (int step = 0; step < notes * groups; step++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        var status = toolbar.Status();
+
+        Assert.Equal($"Beat {beat}", status.Beat);
+        Assert.Contains($"beat {beat},", status.Spoken);
+    }
+
+    [Fact]
+    public void Status_CountsTheBeatsOfAPickupAsTheEndOfABar()
+    {
+        var toolbar = ToolbarOn("\\title \"Pickup\" . \\ac :8 3.6 3.6 3.6 | :4 3.6 3.6 3.6 3.6 |", out var screen);
+        var beats = new List<string>();
+
+        for (int note = 0; note < 3; note++)
+        {
+            beats.Add(toolbar.Status().Beat);
+            screen.Cursor.NextBeat();
+        }
+
+        Assert.Equal(["Beat 3", "Beat 4", "Beat 4"], beats);
+    }
 }
