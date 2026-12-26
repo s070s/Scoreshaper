@@ -239,8 +239,9 @@ public sealed class EditorPage : IDisposable
         kept.Staves.Select(staff => staff.Bar).SequenceEqual(fresh.Staves.Select(staff => staff.Bar), ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// The sheet's print settings with what the editor shows on top of them: the print settings leave out repeat counts, the text of alternate endings and section names
-    /// (the sheet draws the names itself, which the editor does not) and the score-info texts that make the title frame (the sheet draws its own header), so the editor turns them on.
+    /// The sheet's print settings with what the editor shows on top of them: the print settings leave out section names (the sheet draws the names itself, which the
+    /// editor does not) and the score-info texts that make the title frame (the sheet draws its own header), so the editor turns them on. Repeat counts and the text of
+    /// alternate endings are on in both; they are set here too, so the page never loses them.
     /// </summary>
     public static AlphaTab.Settings ElementSettings()
     {
@@ -306,7 +307,7 @@ public sealed class EditorPage : IDisposable
         var apartBars = new List<MasterBar>();
         var hiddenMarks = new List<Automation>();
         var hiddenBoxes = new List<Chord>();
-        var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
+        var hiddenSigns = new List<Action>();
         var redNumbers = new List<(Bar Bar, BarStyle? Style)>();
         var writtenShifts = new List<(Staff Staff, double Shift)>();
         var writtenKeys = new List<(Bar Bar, KeySignature Key)>();
@@ -367,7 +368,7 @@ public sealed class EditorPage : IDisposable
                 hiddenBoxes = ChordBoxRow.HideUnprinted(ShownTracks());
             }
 
-            hiddenSigns = SlashedBeatSigns.Hide(BarsIn(firstBar, barCount));
+            hiddenSigns = SlashDrawing.Hide(BarsIn(firstBar, barCount));
             redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount));
             MultiBarRestRuns.DrawApart(score, ShownTracks(), apartBars, firstBar, lastBar, openMultiBarRestAt is not null, () => lastDrawnBar + 1, () =>
             {
@@ -394,7 +395,7 @@ public sealed class EditorPage : IDisposable
             MultiBarRestRuns.Rejoin(apartBars);
             TempoMarkRoom.Restore(hiddenMarks);
             ChordBoxRow.Restore(hiddenBoxes);
-            SlashedBeatSigns.Restore(hiddenSigns);
+            SlashDrawing.Restore(hiddenSigns);
             EmptySpaceBarNumbers.Restore(redNumbers);
             writtenShifts.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
             WrittenKeySignature.Restore(writtenKeys);

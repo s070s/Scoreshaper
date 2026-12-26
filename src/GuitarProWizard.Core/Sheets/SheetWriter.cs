@@ -18,11 +18,12 @@ public static class SheetWriter
     private const double LargeStaffMillimetres = 8.5;
 
     /// <summary>
-    /// Music sizes tried, largest first, when lines should hold at least two bars (a share of the chosen note size).
-    /// 0.65 of Normal is a 4.6 mm staff (5.5 mm for Large), about a pocket score; smaller, notes and tab numbers get
-    /// hard to read on a music stand.
+    /// Music sizes tried, largest first, when lines are too full (a share of the chosen note size). 0.65 of Normal is a 4.6 mm staff, about a pocket score;
+    /// smaller, notes and tab numbers get hard to read on a music stand.
     /// </summary>
-    private static readonly double[] SmallerMusicSizes = [0.85, 0.75, 0.65];
+    private static readonly double[] SmallerSizesForNormal = [0.85, 0.75, 0.65];
+    /// <summary>Large never gets a smaller staff than Normal: 0.85 of it is 7.2 mm.</summary>
+    private static readonly double[] SmallerSizesForLarge = [0.85];
     private const int FewestBarsPerLine = 2;
     private const double ChosenMusicSize = 1;
     /// <summary>With alphaTab's stretch force at 0 a bar takes only the least width at which its numbers do not touch.</summary>
@@ -49,6 +50,8 @@ public static class SheetWriter
         double staffMillimetres = sheet.NoteSize == SheetNoteSize.Large ? LargeStaffMillimetres : NormalStaffMillimetres;
         return staffMillimetres * PointsPerMillimetre / SheetRenderer.StaffHeight;
     }
+
+    private static double[] SmallerSizesFor(SheetNoteSize noteSize) => noteSize == SheetNoteSize.Large ? SmallerSizesForLarge : SmallerSizesForNormal;
 
     /// <summary>The tidied, checked and drawn part (used by Make and by previews).</summary>
     public static SheetDrawing Draw(byte[] partGuitarProBytes, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
@@ -167,7 +170,7 @@ public static class SheetWriter
     {
         var best = normal;
         int bestOneBarLines = OneBarLines(normal);
-        foreach (double size in SmallerMusicSizes)
+        foreach (double size in SmallerSizesFor(sheet.NoteSize))
         {
             if (bestOneBarLines == 0)
             {
@@ -201,7 +204,7 @@ public static class SheetWriter
         var groupStarts = GroupStarts(copy, sheet);
         var measuredStarts = new List<int>();
         double size = ChosenMusicSize;
-        foreach (double tried in SmallerMusicSizes.Prepend(ChosenMusicSize))
+        foreach (double tried in SmallerSizesFor(sheet.NoteSize).Prepend(ChosenMusicSize))
         {
             var starts = MeasureLineStarts(source, copy, sheet, width / tried, groupStarts);
             if (starts == null)

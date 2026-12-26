@@ -217,7 +217,8 @@ public static class MultiBarRestRuns
             var masterBar = score.MasterBars[index];
             // The tempo is followed from the first bar of the song, so a mark that only repeats it cuts no rest.
             bool tempoChanged = TempoChanges(masterBar, ref tempo);
-            bool showsSomething = tempoChanged || ShowsItsOwnMarks(masterBar, isFirstDrawn: index == firstBar) || HasWritingOnARest(tracks, index);
+            bool showsSomething = tempoChanged || ShowsItsOwnMarks(masterBar, isFirstDrawn: index == firstBar) || HasWritingOnARest(tracks, index)
+                || EndsACountedRepeat(masterBar);
             if (index >= firstBar && showsSomething && !HasHairpin(tracks, index))
             {
                 alone.Add(index);
@@ -226,6 +227,12 @@ public static class MultiBarRestRuns
 
         return alone;
     }
+
+    /// <summary>
+    /// A repeat end that says how often it plays ("x3"; a repeat that plays twice has no text). alphaTab reads that number from the first bar of a joined rest,
+    /// which would print "x0".
+    /// </summary>
+    private static bool EndsACountedRepeat(MasterBar masterBar) => masterBar.IsRepeatEnd && masterBar.RepeatCount > 2;
 
     /// <summary>A new time signature or swing, a tempo mark with words; on the first drawn bar also any tempo mark or swing sign.</summary>
     private static bool ShowsItsOwnMarks(MasterBar masterBar, bool isFirstDrawn)

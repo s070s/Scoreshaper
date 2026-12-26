@@ -377,11 +377,99 @@ public sealed class LibraryTests
             ExactCopyOf = "a.gp",
             Reason = PartWriter.ExistsReason,
         };
+        existsSkip.Parts.Add(new PartReport { Status = FileStatus.Skipped, Reason = PartWriter.ExistsReason });
 
         CatalogWriter.Write(temp.Path, [existsSkip]);
 
         var lines = File.ReadAllLines(Path.Combine(temp.Path, CatalogWriter.CsvFileName), System.Text.Encoding.UTF8);
-        Assert.Equal("Skipped", CsvCells(lines[1])[CsvCells(lines[0]).IndexOf("Status")]);
+        Assert.Equal("Skipped - already there", CsvCells(lines[1])[CsvCells(lines[0]).IndexOf("Status")]);
+    }
+
+    [Fact]
+    public void Catalog_ASkippedSong_SaysWhyWithTheShortNameOfTheResultsCard()
+    {
+        using var temp = new TempFolder("catalogreasons");
+        FileReport[] skipped =
+        [
+            new() { RelativePath = "a.gp", Status = FileStatus.Skipped, Reason = "Several keys fit.", NeedsKeyChoice = true },
+            new() { RelativePath = "b.gp", Status = FileStatus.Skipped, Reason = $"{BatchProcessor.OverTheLimitStart}: Process saves 10 songs per run." },
+            new() { RelativePath = "c.gp", Status = FileStatus.Skipped, Reason = "No track matches, so there is nothing to save." },
+            new() { RelativePath = "d.gp", Status = FileStatus.Skipped, Reason = $"{GuitarProWizard.Core.Audio.AudioCheckFile.NeedsCheckingStart}." },
+        ];
+
+        CatalogWriter.Write(temp.Path, skipped);
+
+        var lines = File.ReadAllLines(Path.Combine(temp.Path, CatalogWriter.CsvFileName), System.Text.Encoding.UTF8);
+        int status = CsvCells(lines[0]).IndexOf("Status");
+        Assert.Equal(
+            ["Skipped - key unclear", "Skipped - Demo limit", "Skipped - nothing to save", "Skipped - needs checking"],
+            lines.Skip(1).Select(line => CsvCells(line)[status]));
+    }
+
+    [Fact]
+    public void MarkExactCopies_WithoutAQuestion_LeavesTheCopiesInPlace()
+    {
+        using var temp = new TempFolder("recyclenoquestion");
+        var reports = WrittenReports(temp.Path, "Alpha copy.gp", "Alpha.gp");
+        // Held open, so no move can ever reach the real Recycle Bin, also when the rule is broken.
+        using var held = new FileStream(reports[0].SourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var skipped = LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog());
+
+        Assert.Equal([0], skipped);
+        Assert.True(File.Exists(reports[0].SourcePath));
+        Assert.Equal("Exact copy of Alpha.gp; the command line leaves it in place unless --move-copies is given.", reports[0].Reason);
+    }
+
+    [Fact]
+    public void MarkExactCopies_InAPreviewWithoutAQuestion_SaysTheCopiesStay()
+    {
+        using var temp = new TempFolder("recyclepreview");
+        var reports = WrittenReports(temp.Path, "Alpha copy.gp", "Alpha.gp");
+
+        LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: true, new RunLog());
+
+        Assert.Equal("Exact copy of Alpha.gp; the command line leaves it in place unless --move-copies is given.", reports[0].Reason);
+    }
+
+    [Fact]
+    public void MarkExactCopies_WithTheQuestionOfTheMoveOption_MovesTheCopies()
+    {
+        using var temp = new TempFolder("recyclemove");
+        var reports = WrittenReports(temp.Path, "Alpha copy.gp", "Alpha.gp");
+        // Held open: the move is tried and Windows refuses it, so the real Recycle Bin is never touched.
+        using var held = new FileStream(reports[0].SourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        using (new RecycleBinQuestion(_ => true).Use())
+        {
+            LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog());
+        }
+
+        Assert.StartsWith("Exact copy of Alpha.gp; it could not be moved to the Recycle Bin", reports[0].Reason);
+    }
+
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, "1 exact copy stays in place. Add --move-copies to move it to the Recycle Bin.")]
+    [InlineData(2, "2 exact copies stay in place. Add --move-copies to move them to the Recycle Bin.")]
+    public void LeftInPlaceNotice_CountsTheCopiesThatStayed(int copies, string expected)
+    {
+        var kept = new FileReport { Reason = "Same music as a.gp." };
+        var left = Enumerable.Range(0, copies)
+            .Select(_ => new FileReport { Reason = "Exact copy of a.gp; the command line leaves it in place unless --move-copies is given." });
+
+        Assert.Equal(expected, LibraryChecks.LeftInPlaceNotice([kept, .. left]));
+    }
+
+    [Fact]
+    public void TheCommandLine_MovesCopiesOnlyWithItsOption_AndSaysSo()
+    {
+        string program = Editing.AppSource.File("..", "GuitarProWizard.Cli", "Program.cs");
+
+        Assert.Contains("\"--move-copies\"", program);
+        Assert.Contains("new RecycleBinQuestion(_ => true).Use()", program);
+        Assert.Contains("LibraryChecks.LeftInPlaceNotice(result.Files)", program);
+        Assert.Contains("--move-copies", Editing.AppSource.File("..", "..", "README.md"));
     }
 
     [Fact]

@@ -117,6 +117,38 @@ public class Stage3MultiBarRestTests
         Assert.Equal([(1, 2), (3, 4)], Runs(withRepeat));
     }
 
+    // Bar 1 notes, bars 2 to 5 an empty repeated block, bar 6 notes.
+    private static Score RepeatedRest(int times) =>
+        Song($"\\title \"T\" . \\track \"G\" {FullBar} \\ro {EmptyBar} {EmptyBar} {EmptyBar} \\rc {times} {EmptyBar} {FullBar}");
+
+    [Theory]
+    [InlineData(2, 4)]
+    [InlineData(3, 3)]
+    [InlineData(4, 3)]
+    public void ARestThatEndsARepeatWithACount_IsNotJoined(int times, int lastJoinedBar)
+    {
+        Assert.Equal([(1, lastJoinedBar)], Runs(RepeatedRest(times)));
+    }
+
+    [Fact]
+    public void TheDrawnRepeatedRest_SaysHowOftenItPlays_AndTheSongStaysTheSame()
+    {
+        var score = RepeatedRest(4);
+        var before = EditTestHelper.SavedContent(score);
+        score.Stylesheet.MultiTrackMultiBarRest = true;
+        score.Stylesheet.PerTrackMultiBarRest = new AlphaTab.Core.EcmaScript.Set<double>([0]);
+        var apart = MultiBarRestRuns.SetApart(score, Tracks(score), 0, score.MasterBars.Count - 1);
+
+        var texts = Stage3Drawing.Texts(score, useEditorSettings: true);
+        MultiBarRestRuns.Rejoin(apart);
+        score.Stylesheet.MultiTrackMultiBarRest = false;
+        score.Stylesheet.PerTrackMultiBarRest = null;
+
+        Assert.Contains("x4", texts);
+        Assert.DoesNotContain("x0", texts);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
     [Fact]
     public void WithMultiBarRests_AnEmptyRunIsDrawnAsOneBar_TheSongStaysTheSame_AndTheCursorOpensIt()
     {

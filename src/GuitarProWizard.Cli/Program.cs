@@ -6,7 +6,7 @@ namespace GuitarProWizard.Cli;
 
 /// <summary>
 /// Command line: --input &lt;folder&gt; --output &lt;folder&gt; [--preset "&lt;name&gt;"] [--settings &lt;file&gt;] [--dry-run]
-/// [--key "&lt;song&gt;=&lt;key&gt;"]... [--only-chosen-keys]
+/// [--key "&lt;song&gt;=&lt;key&gt;"]... [--only-chosen-keys] [--move-copies]
 /// </summary>
 public static class Program
 {
@@ -75,7 +75,7 @@ public static class Program
         }
 
         var onlyFiles = options.OnlyChosenKeys ? settings.Input.KeyChoices.Select(choice => choice.File).ToList() : null;
-        return await RunAsync(settings, options.DryRun, onlyFiles);
+        return await RunAsync(settings, options.DryRun, onlyFiles, options.MoveCopies);
     }
 
     private static WizardSettings? LoadSettings(CommandLineOptions options, out string error)
@@ -121,7 +121,7 @@ public static class Program
         return settings;
     }
 
-    private static async Task<int> RunAsync(WizardSettings settings, bool dryRun, IReadOnlyCollection<string>? onlyFiles)
+    private static async Task<int> RunAsync(WizardSettings settings, bool dryRun, IReadOnlyCollection<string>? onlyFiles, bool moveCopies)
     {
         using var cancellation = new CancellationTokenSource();
         Console.CancelKeyPress += (_, eventArgs) =>
@@ -132,12 +132,20 @@ public static class Program
         };
 
         var progress = new ConsoleProgress();
+        // Nobody is there to answer the question before copies move, so the option gives the yes; without it they stay.
+        using IDisposable? moveScope = moveCopies ? new RecycleBinQuestion(_ => true).Use() : null;
         var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token, onlyFiles);
         // A dry run writes nothing, so its "successful" songs are only planned.
         string doneWord = dryRun ? "Planned" : "Done";
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         result.Notices.ForEach(Console.WriteLine);
+        string leftInPlace = LibraryChecks.LeftInPlaceNotice(result.Files);
+        if (leftInPlace.Length > 0)
+        {
+            Console.WriteLine(leftInPlace);
+        }
+
         foreach (var file in result.SongsNeedingKeyChoice)
         {
             // To copy: replace <key> by one of the keys that fit; the app never fills in a guess.
@@ -197,7 +205,7 @@ public sealed class CommandLineOptions
 {
     public const string Usage =
         "Usage: ScoreShaper.Cli --input <folder> --output <folder> [--preset \"<name>\"] [--settings <file>] [--dry-run]\n" +
-        "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys]\n" +
+        "       [--key \"<song path in the input folder>=<key like G/Em>\"]... [--only-chosen-keys] [--move-copies]\n" +
         "\n" +
         "Options:\n" +
         "  --input <folder>        the folder with the songs (required)\n" +
@@ -207,6 +215,7 @@ public sealed class CommandLineOptions
         "  --dry-run               show what would be made, write nothing\n" +
         "  --key \"<song>=<key>\"   the key of a song whose key is unclear, like \"Some Song.gp5=G/Em\"; repeat it for more songs\n" +
         "  --only-chosen-keys      process only the songs given a key with --key\n" +
+        "  --move-copies           move exact copies to the Recycle Bin when the settings say so (else they stay and are skipped)\n" +
         "  --help, -h, /?          show this text\n" +
         "\n" +
         "Exit codes: 0 all fine, 1 some files failed, 2 wrong options or settings, 3 stopped with Ctrl+C, 4 an unexpected problem.";
@@ -217,6 +226,7 @@ public sealed class CommandLineOptions
     private const string OptionPrefix = "--";
     private const string DryRunOption = "--dry-run";
     private const string OnlyChosenKeysOption = "--only-chosen-keys";
+    private const string MoveCopiesOption = "--move-copies";
 
     public string Input { get; private set; } = "";
     public string Output { get; private set; } = "";
@@ -225,6 +235,8 @@ public sealed class CommandLineOptions
     public bool DryRun { get; private set; }
     /// <summary>Process only the songs given a key with --key (or in the settings file): the second pass of "Move to key".</summary>
     public bool OnlyChosenKeys { get; private set; }
+    /// <summary>Move exact copies to the Recycle Bin when the settings ask for it; without this they are only skipped.</summary>
+    public bool MoveCopies { get; private set; }
     public List<KeyChoice> KeyChoices { get; } = [];
 
     public static CommandLineOptions? Parse(string[] args, out string error)
@@ -243,6 +255,12 @@ public sealed class CommandLineOptions
             if (name == OnlyChosenKeysOption)
             {
                 options.OnlyChosenKeys = true;
+                continue;
+            }
+
+            if (name == MoveCopiesOption)
+            {
+                options.MoveCopies = true;
                 continue;
             }
 

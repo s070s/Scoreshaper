@@ -1,9 +1,10 @@
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>Why a song was skipped; each reason gets its own chip on the results card.</summary>
-public enum SkipKind { None, DemoLimit, ExactCopy, SameMusic, AlreadyThere, WaitingForKey, NothingToSave, NeedsChecking }
+public enum SkipKind { None, DemoLimit, ExactCopy, SameMusic, AlreadyThere, WaitingForKey, NothingToSave, NeedsChecking, Filter }
 
 /// <summary>Tells the reasons for a skipped song apart, from what the run recorded on the song.</summary>
 public static class SkipKinds
@@ -25,7 +26,8 @@ public static class SkipKinds
             return SkipKind.NeedsChecking;
         }
 
-        if (file.ExactCopyOf.Length > 0)
+        // The reason says why: with "Keep" a song names its original and can still be skipped for another reason.
+        if (file.Reason.StartsWith(LibraryChecks.ExactCopyReasonStart, StringComparison.Ordinal))
         {
             return SkipKind.ExactCopy;
         }
@@ -41,8 +43,26 @@ public static class SkipKinds
             return SkipKind.AlreadyThere;
         }
 
-        return file.NeedsKeyChoice ? SkipKind.WaitingForKey : SkipKind.NothingToSave;
+        if (file.NeedsKeyChoice)
+        {
+            return SkipKind.WaitingForKey;
+        }
+
+        return SongFilter.FilterNameOf(file.Reason).Length > 0 ? SkipKind.Filter : SkipKind.NothingToSave;
     }
+
+    /// <summary>The words of a reason in the catalogue's Status column ("Skipped - already there"); a filter names itself there.</summary>
+    public static string CatalogueWords(SkipKind kind) => kind switch
+    {
+        SkipKind.DemoLimit => "Demo limit",
+        SkipKind.ExactCopy => "exact copy",
+        SkipKind.SameMusic => "same music",
+        SkipKind.AlreadyThere => "already there",
+        SkipKind.WaitingForKey => "key unclear",
+        SkipKind.NothingToSave => "nothing to save",
+        SkipKind.NeedsChecking => "needs checking",
+        _ => "",
+    };
 
     /// <summary>The chip word for a reason.</summary>
     public static string Label(SkipKind kind) => kind switch
@@ -54,6 +74,7 @@ public static class SkipKinds
         SkipKind.WaitingForKey => "Key unclear",
         SkipKind.NothingToSave => "Nothing to save",
         SkipKind.NeedsChecking => "Needs checking",
+        SkipKind.Filter => "Left out by a filter",
         _ => "",
     };
 

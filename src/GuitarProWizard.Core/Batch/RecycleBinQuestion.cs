@@ -2,7 +2,8 @@ namespace GuitarProWizard.Core.Batch;
 
 /// <summary>
 /// The question before Process moves exact copies to the Recycle Bin. The window starts it around the run and the copy
-/// check asks it once, so the batch code needs no extra parameter (the command line has none: it never asks).
+/// check asks it once, so the batch code needs no extra parameter. The command line cannot ask: with --move-copies it starts a question that always says yes,
+/// without it there is none and the copies stay.
 /// </summary>
 public sealed class RecycleBinQuestion
 {

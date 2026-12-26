@@ -93,7 +93,7 @@ public static class SheetRenderer
         var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers);
         var settings = PrintSettings(sheet);
         settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
-        var hiddenSigns = new List<(Note Note, NoteAccidentalMode Mode)>();
+        var hiddenSigns = new List<Action>();
         var hiddenMarks = new List<Automation>();
         var apartBars = new List<MasterBar>();
         var wrappedTexts = new List<(Beat Beat, string Text)>();
@@ -103,7 +103,7 @@ public static class SheetRenderer
         try
         {
             // A slashed beat keeps its notes, and alphaTab would draw their signs over the slash: hidden for the drawing only.
-            hiddenSigns = Editing.SlashedBeatSigns.Hide(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
+            hiddenSigns = Editing.SlashDrawing.Hide(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
             hiddenMarks = Editing.TempoMarkRoom.HideForSheet(score);
             // Before the rests are set apart: a bar that repeats notes is no rest.
             countRepeatsAsRests = Editing.SimileRests.CountAsMusic(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars));
@@ -142,7 +142,7 @@ public static class SheetRenderer
             // The same score is drawn again at smaller sizes: it must still hold the song's choice.
             score.Stylesheet.BarNumberDisplay = stored;
             storedNames.ApplyTo(score);
-            Editing.SlashedBeatSigns.Restore(hiddenSigns);
+            Editing.SlashDrawing.Restore(hiddenSigns);
             Editing.TempoMarkRoom.Restore(hiddenMarks);
             Editing.MultiBarRestRuns.Rejoin(apartBars);
             Editing.WrittenKeySignature.Restore(writtenKeys);

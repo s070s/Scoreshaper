@@ -709,7 +709,7 @@
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetStaves}" />
               </app:SettingRow>
-              <app:SettingRow Title="Note size" Description="Normal fits more bars on a page; Large is easier to read from a music stand."
+              <app:SettingRow Title="Note size" Description="Normal fits more bars on a page; Large is easier to read from a music stand. With Large the music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages."
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetNoteSizes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetNoteSize}" />
               </app:SettingRow>

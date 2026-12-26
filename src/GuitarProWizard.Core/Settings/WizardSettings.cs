@@ -383,8 +383,12 @@ public static class SheetRules
 {
     public const int MostBarsPerLine = 8;
 
-    /// <summary>"Fit at least 2 bars per line" works only while Bars per line is 0 (as many as fit).</summary>
-    public static bool FitTwoBarsApplies(SheetSettings sheets) => sheets.FitTwoBarsPerLine && sheets.BarsPerLine == 0;
+    /// <summary>
+    /// "Fit at least 2 bars per line" works only while Bars per line is 0 (as many as fit) and only with Normal notes: who chooses Large wants big notes,
+    /// also when a busy bar then stands alone on a line.
+    /// </summary>
+    public static bool FitTwoBarsApplies(SheetSettings sheets) =>
+        sheets.FitTwoBarsPerLine && sheets.BarsPerLine == 0 && sheets.NoteSize == SheetNoteSize.Normal;
 }
 
 /// <summary>The songs the Editor opened lately (newest first) and the ones pinned to the top of its Recent list (RecentSongs works on them).</summary>

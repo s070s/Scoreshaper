@@ -54,6 +54,37 @@ public class ResultWordsTests
     }
 
     [Fact]
+    public void SkipKind_AnExactCopySkippedForAnotherReason_IsNamedByThatReason()
+    {
+        var existing = Skipped(PartWriter.ExistsReason, file =>
+        {
+            file.ExactCopyOf = "b.gp";
+            file.Parts.Add(new PartReport { Status = FileStatus.Skipped, Reason = PartWriter.ExistsReason });
+        });
+        var waiting = Skipped("Several keys fit.", file =>
+        {
+            file.ExactCopyOf = "b.gp";
+            file.NeedsKeyChoice = true;
+        });
+
+        Assert.Equal(SkipKind.AlreadyThere, SkipKinds.Of(existing));
+        Assert.Equal(SkipKind.WaitingForKey, SkipKinds.Of(waiting));
+    }
+
+    [Theory]
+    [InlineData("Left out by the tuning filter (tuning: Standard).", "")]
+    [InlineData("Left out by the key filter (key: G/Em).", "")]
+    [InlineData("Left out by the tempo filter (tempo: 90 BPM).", "")]
+    [InlineData("Left out by the level filter (level: 3).", "")]
+    [InlineData("Left out by the level filter (level: 3).", "b.gp")]
+    public void SkipKind_ASongLeftOutByAFilter_HasItsOwnLabel(string reason, string exactCopyOf)
+    {
+        var file = Skipped(reason, song => song.ExactCopyOf = exactCopyOf);
+
+        Assert.Equal("Left out by a filter", SkipKinds.Label(SkipKinds.Of(file)));
+    }
+
+    [Fact]
     public void Count_ListsOnlyReasonsThatHappened_WithSongCounts()
     {
         var files = new List<FileReport>

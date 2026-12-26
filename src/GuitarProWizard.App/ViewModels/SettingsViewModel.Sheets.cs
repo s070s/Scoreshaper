@@ -22,8 +22,8 @@ public sealed partial class SettingsViewModel
     /// <summary>The sheet settings only matter when sheets are made (and songs are written at all).</summary>
     public bool UsesSheets => SettingRules.UsesSheets(MakeSheets, Format);
 
-    /// <summary>Fit at least 2 bars per line is used only while Bars per line is 0.</summary>
-    public bool UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0;
+    /// <summary>Fit at least 2 bars per line is used only with Note size Normal and while Bars per line is 0.</summary>
+    public bool UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0 && SheetNoteSize == SheetNoteSize.Normal;
 
     public bool OnePdfPerSong
     {
@@ -64,7 +64,13 @@ public sealed partial class SettingsViewModel
     public SheetNoteSize SheetNoteSize
     {
         get => settings.Sheets.NoteSize;
-        set => SetProperty(settings.Sheets.NoteSize, value, settings.Sheets, (sheets, newValue) => sheets.NoteSize = newValue);
+        set
+        {
+            if (SetProperty(settings.Sheets.NoteSize, value, settings.Sheets, (sheets, newValue) => sheets.NoteSize = newValue))
+            {
+                OnPropertyChanged(nameof(UsesFitTwoBars));
+            }
+        }
     }
 
     public bool SheetTidyRests

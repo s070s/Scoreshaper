@@ -20,8 +20,28 @@ public static class SlashTool
         (beat, _) => beat.Slashed = true,
         beat => beat.Slashed = false);
 
-    /// <summary>The selected notes' beats are drawn as slashes.</summary>
-    public static EditResult RunMake(EditorScreen screen, ToolValues values) => screen.Apply(new Stage3MarkCommand(screen.Selection.Items, Slash, SlashText));
+    private const string TabOnlySentence = "Slashes are drawn on the standard staff only. This track shows only the tab.";
+
+    /// <summary>The selected notes' beats are drawn as slashes; on a track that shows only the tab the answer says why none is seen.</summary>
+    public static EditResult RunMake(EditorScreen screen, ToolValues values)
+    {
+        bool isTabOnly = IsOnTabOnlyStaff(screen);
+        var result = screen.Apply(new Stage3MarkCommand(screen.Selection.Items, Slash, SlashText));
+        if (!result.Success || !isTabOnly)
+        {
+            return result;
+        }
+
+        string message = result.Message.Length > 0 ? $"{result.Message} {TabOnlySentence}" : TabOnlySentence;
+        return result with { Message = message };
+    }
+
+    private static bool IsOnTabOnlyStaff(EditorScreen screen)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat);
+        return notesByBeat.Keys.Any(beat => SlashDrawing.ShowsOnlyTab(beat.Voice.Bar.Staff));
+    }
 
     /// <summary>The selected notes' beats are drawn as notes again.</summary>
     public static EditResult RunBack(EditorScreen screen, ToolValues values) => screen.Apply(new Stage3MarkCommand(screen.Selection.Items, Slash, null));

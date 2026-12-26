@@ -442,6 +442,23 @@ public class SheetTests
         Assert.Equal(1, drawing.MusicSize);
     }
 
+    [Theory]
+    [InlineData(0, 1.0)]
+    // 0.85 of Large is a 7.2 mm staff, never below the 7.0 mm of Normal.
+    [InlineData(4, 0.85)]
+    public void SheetWriter_LargeNotes_OfADensePart_NeverGetSmallerThanNormalNotes(int barsPerLine, double smallestSize)
+    {
+        byte[] part = GuitarProWriter.ToBytes(DenseBand(3, 8));
+        var large = new SheetSettings { NoteSize = SheetNoteSize.Large, BarsPerLine = barsPerLine };
+        var normal = new SheetSettings { BarsPerLine = barsPerLine };
+
+        var largeDrawing = SheetWriter.Draw(part, large);
+        var normalDrawing = SheetWriter.Draw(part, normal);
+
+        Assert.True(largeDrawing.MusicSize >= smallestSize, $"Large was drawn at {largeDrawing.MusicSize}");
+        Assert.True(SheetWriter.DrawingScale(large) * largeDrawing.MusicSize >= SheetWriter.DrawingScale(normal) * normalDrawing.MusicSize);
+    }
+
     [Fact]
     public void SheetWriter_FitTwoBarsPerLineOnALightPart_GivesTheSamePdf()
     {

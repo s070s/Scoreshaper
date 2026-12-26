@@ -17,6 +17,9 @@ public static class LibraryChecks
     /// <summary>Ends the reason of an exact copy that really went to the Recycle Bin.</summary>
     public const string MovedToRecycleBinEnding = "; moved to the Recycle Bin.";
 
+    /// <summary>Ends the reason of an exact copy that stays because nobody can be asked: the command line without its move option.</summary>
+    public const string LeftInPlaceEnding = "; the command line leaves it in place unless --move-copies is given.";
+
     /// <summary>How the reasons of an exact copy and of a song with the same music begin.</summary>
     public const string ExactCopyReasonStart = "Exact copy of";
     public const string SameMusicReasonStart = "Same music as";
@@ -59,14 +62,36 @@ public static class LibraryChecks
         return skipped;
     }
 
-    /// <summary>Asks before Process moves copies to the Recycle Bin; true when there is nothing to ask (no window, or no copy that can be moved).</summary>
+    /// <summary>The line the command line prints about copies that stayed; "" when none did.</summary>
+    public static string LeftInPlaceNotice(IReadOnlyList<FileReport> files)
+    {
+        int count = files.Count(file => file.Reason.EndsWith(LeftInPlaceEnding, StringComparison.Ordinal));
+        if (count == 0)
+        {
+            return "";
+        }
+
+        string copies = count == 1 ? "1 exact copy stays" : $"{count} exact copies stay";
+        string them = count == 1 ? "it" : "them";
+        return $"{copies} in place. Add --move-copies to move {them} to the Recycle Bin.";
+    }
+
+    /// <summary>
+    /// Asks before Process moves copies to the Recycle Bin; true when there is nothing to ask (no copy that can be moved). Without a question the copies
+    /// stay: nobody said yes.
+    /// </summary>
     private static bool MayMoveCopies(Dictionary<string, string> copies)
     {
         var movable = copies.Where(copy => RecycleBin.HasRecycleBin(copy.Key)).ToList();
-        var question = RecycleBinQuestion.Current;
-        if (movable.Count == 0 || question == null)
+        if (movable.Count == 0)
         {
             return true;
+        }
+
+        var question = RecycleBinQuestion.Current;
+        if (question == null)
+        {
+            return false;
         }
 
         // Only the originals of copies that really can move are named.
@@ -83,14 +108,15 @@ public static class LibraryChecks
             return reason + ".";
         }
 
+        bool canBeAsked = RecycleBinQuestion.Current != null;
         if (previewOnly)
         {
-            return reason + "; Process moves it to the Recycle Bin.";
+            return canBeAsked ? reason + "; Process moves it to the Recycle Bin." : reason + LeftInPlaceEnding;
         }
 
         if (!mayMove)
         {
-            return reason + "; you chose not to move it to the Recycle Bin.";
+            return canBeAsked ? reason + "; you chose not to move it to the Recycle Bin." : reason + LeftInPlaceEnding;
         }
 
         string problem = RecycleBin.Move(report.SourcePath);

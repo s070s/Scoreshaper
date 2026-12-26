@@ -88,7 +88,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
   **Show the 5** (the songs that could not be made), **Run again and replace** (makes again only the songs that were skipped because their files are already in the save folder, and replaces those files),
   **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalog of all songs, no new song files").
   The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
-  Same music, Already there, Key unclear, Nothing to save), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
+  Same music, Already there, Key unclear, Nothing to save, Left out by a filter), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
   all and failed songs are in the **All** and **Failed** chips next to the search box. Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
   the card says "This is the plan. Nothing was written." with a **Process** button next to it. A second **Process** into the same save folder skips songs whose files are
   already there (the chip **Already there**); to make them again choose **Overwrite** under **Output** > **If file
@@ -197,13 +197,14 @@ still writes the report and the riff list for the songs already done.
 2. Process. Next to every part's `.gp` file you get a `.pdf` with notes and tab, a heading (song, part, section,
    bars, key), section names above the lines and page numbers, ready to print for pupils or the music stand.
 3. The look is set under **All settings** → **Notation** → **Printed sheets**:
-   - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand).
+   - **Paper**: A4 or Letter. **Note size**: Normal (more bars per page) or Large (easier to read from a stand). With Large the
+     music is never drawn smaller than Normal, a busy bar may stand alone on a line and the sheets have more pages.
    - **Show**: Notes and tab, Tab only, or Notes only for guitar and bass (keyboards, vocals and drums always show
      notes). With tab only, the rhythm is drawn under the tab.
    - **Bars per line**: 0 lets the layout choose and is best for most songs; 1 to 8 fixes the number (a busy line is drawn smaller, and when that is not enough it gets fewer bars).
-   - **Fit at least 2 bars per line** (on by default): with bars per line 0, a busy part that would get only one bar on a
+   - **Fit at least 2 bars per line** (on by default): with Note size Normal and bars per line 0, a busy part that would get only one bar on a
      line is drawn smaller, so lines hold at least 2 bars (busy songs: 2 bars per line instead of 1, fewer pages). The notes never get smaller than about two thirds of the
-     chosen size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
+     Normal size; a very busy bar may still stand alone. The tuning list and chord boxes keep their normal size.
    - **Simplify rests** (on): rests are written as the fewest rests the beat allows – two 1/16 rests on a beat become
      one 1/8 rest, a dotted rest that hides the beat is split to show it, and an empty bar gets one centred
      whole-bar rest. Rests that carry a fermata, a triplet or a grace note are left as written.
@@ -794,7 +795,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 #### Rhythm and notation
 
-- **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print.
+- **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print. Slashes are drawn on the standard staff only: a track that shows only the tab keeps showing its fret numbers.
 - **Spell sharp** and **Spell flat** (**Note** menu) respell the selected notes, on tracks with and without strings; the sound does not change.
 - **Clean up** (**Bar** menu) sends the beams, stems and spelling of the selected bars of every selected track back to what the page works out by itself, in one undo step; the notes, the timing, the voices and the marks stay. It is meant for a song opened from another format.
 - **Multi-bar rests** (**View** menu) draws two or more empty bars in a row as one number over a thick bar. The bars under the cursor open, and clicking one puts the cursor in it. A rest bar that shows something of its own stays apart, as on the sheets. Only the screen changes; the sheets keep their own setting.
