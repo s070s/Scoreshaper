@@ -243,6 +243,9 @@ Editing
 - Notes can be typed into a bar that holds one whole-bar rest in any time signature.
 - Split bar works on bars with held notes, unless a held note's voice ends before the cut.
 - Deleting the first bar of a longer ending keeps the ending on the bars that remain.
+- Cabasa, Claves, Vibraslap and a drum you name China or Tom High get their button in the Percussion pane.
+- A click on the snare's line of the drum staff means the snare, not the side stick.
+- Under an 8va or 15ma line, a click on the staff, Enter and typed frets write the note you clicked.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -645,6 +648,7 @@ Sound
 - The ride bell of Guitar Pro 6 songs is no longer played as the second ride cymbal.
 - Arpeggios of Guitar Pro songs play string by string, and very short strummed notes no longer keep sounding.
 - Trills of Guitar Pro songs play at their own speed and keep it when saved.
+- The screen stays on while a song plays, and the PC does not go to sleep by itself during a run or Find the notes.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
