@@ -14,7 +14,6 @@ public static class AudioMidiWriter
     private const int PianoProgram = 0; // Acoustic Grand Piano
     private const int VoiceProgram = 54; // Synth Voice
     private const int DrumChannel = 9; // MIDI channel 10, counted from 0
-    private const int NoteVelocity = 90;
     private const int MicrosecondsPerMinute = 60_000_000;
 
     // The notes of one tick are ordered: tempo first, then the notes that end, then the notes that start (a repeated
@@ -59,7 +58,7 @@ public static class AudioMidiWriter
             long start = timeline.ToTick(note.StartSeconds);
             long end = Math.Max(start + 1, timeline.ToTick(note.EndSeconds));
             var pitch = (SevenBitNumber)note.Pitch;
-            noteEvents.Add((start, NoteOnOrder, new NoteOnEvent(pitch, (SevenBitNumber)NoteVelocity) { Channel = (FourBitNumber)channel }));
+            noteEvents.Add((start, NoteOnOrder, new NoteOnEvent(pitch, (SevenBitNumber)note.Velocity) { Channel = (FourBitNumber)channel }));
             noteEvents.Add((end, NoteOffOrder, new NoteOffEvent(pitch, (SevenBitNumber)0) { Channel = (FourBitNumber)channel }));
         }
 

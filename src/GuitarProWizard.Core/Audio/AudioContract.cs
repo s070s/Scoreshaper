@@ -16,7 +16,8 @@ public enum AudioKind
 /// <param name="Sure">False when the add-on is unsure, so the user can check the note.</param>
 /// <param name="HeardAsPitch">What the first method heard, when it differs from <paramref name="Pitch"/> (the same as Pitch otherwise).</param>
 /// <param name="AfterBend">True for a note that follows a bend or slide, which may be an extra note.</param>
-public sealed record FoundNote(int Pitch, double StartSeconds, double EndSeconds, bool Sure, int HeardAsPitch, bool AfterBend);
+/// <param name="Velocity">How strongly the note was played, as a MIDI velocity (1 to 127); 90 where the finder does not measure it.</param>
+public sealed record FoundNote(int Pitch, double StartSeconds, double EndSeconds, bool Sure, int HeardAsPitch, bool AfterBend, int Velocity = 90);
 
 /// <summary>One way to count the beats: its tempo and the beat times in seconds.</summary>
 public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> BeatSeconds);
@@ -31,6 +32,7 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// <param name="FirstBarStartSeconds">Where the first bar starts (the first downbeat); null when no downbeat was found, so the first beat starts the first bar.</param>
 /// <param name="TimeSignatureMixed">True when the bars were not all alike (another of 4/4, 3/4 and 6/8 also showed up).</param>
 /// <param name="CommonBarBeats">The most common number of beats from one downbeat to the next, which the 4/4 chosen when unsure does not say; 4 when no bar was found.</param>
+/// <param name="SourceSampleRate">The sample rate the sound file had, in hertz; 0 when not known.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -42,7 +44,8 @@ public sealed record AudioJobResult(
     bool TempoUnsure = false,
     double? FirstBarStartSeconds = null,
     bool TimeSignatureMixed = false,
-    int CommonBarBeats = 4);
+    int CommonBarBeats = 4,
+    int SourceSampleRate = 0);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames
@@ -116,6 +119,9 @@ public static class AudioFailures
     public const int LowSampleRateHertz = 16000;
 
     private const string DownloadAgainStart = "Download the add-on again";
+
+    /// <summary>True for a known rate below <see cref="LowSampleRateHertz"/>.</summary>
+    public static bool IsLowSampleRate(int sampleRate) => sampleRate > 0 && sampleRate < LowSampleRateHertz;
 
     /// <summary>The note for a file recorded at a low sample rate, such as "recorded at 8 kHz, so high notes may be missing".</summary>
     public static string LowSampleRate(int sampleRate, bool isDrums = false)

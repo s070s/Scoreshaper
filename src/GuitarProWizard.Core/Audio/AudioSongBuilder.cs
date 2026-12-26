@@ -59,6 +59,12 @@ public static class AudioSongBuilder
         var score = MidiImporter.ToScore(midi, []);
         var songNotes = SongNotes(score);
         var marks = MarkNotes(result, timeline, songNotes);
+        // Only chords and piano: their finder is the one that measures how strongly each note was played.
+        if (kind is AudioKind.Chords or AudioKind.Piano)
+        {
+            SetDynamics(score.Tracks[0], marks.Velocities);
+        }
+
         Prove(score, kind);
         return new AudioSong(score, marks.Marks, KeyFinder.Find(score), LeftOutSentence(kind, marks.Unmatched));
     }
@@ -97,9 +103,9 @@ public static class AudioSongBuilder
     /// <summary>
     /// Each found note goes to the song note of its pitch nearest to its time, within the rounding. Found notes that round to the
     /// same song note merge into one mark: unsure when any of them was, heard as what the first unsure one was heard as.
-    /// Found notes with no song note are returned as unmatched.
+    /// Found notes with no song note are returned as unmatched. Velocities has the strongest velocity found for each song note.
     /// </summary>
-    private static (List<NoteMark> Marks, int Unmatched) MarkNotes(AudioJobResult result, AudioTimeline timeline, List<SongNote> songNotes)
+    private static (List<NoteMark> Marks, int Unmatched, Dictionary<Note, int> Velocities) MarkNotes(AudioJobResult result, AudioTimeline timeline, List<SongNote> songNotes)
     {
         var foundBySongNote = new Dictionary<SongNote, List<FoundNote>>();
         int unmatched = 0;
@@ -125,7 +131,48 @@ public static class AudioSongBuilder
 
         var marks = foundBySongNote.Select(pair => MergedMark(pair.Key, pair.Value))
             .OrderBy(mark => mark.Bar).ThenBy(mark => mark.TickInBar).ThenBy(mark => mark.Pitch).ToList();
-        return (marks, unmatched);
+        var velocities = foundBySongNote.ToDictionary(pair => pair.Key.Note, pair => pair.Value.Max(note => note.Velocity));
+        return (marks, unmatched, velocities);
+    }
+
+    // Each beat gets the loudness of its loudest note, so one dynamic mark stands for the chord.
+    private static void SetDynamics(Track track, Dictionary<Note, int> velocities)
+    {
+        var beats = ScoreFacts.AllBeats(track).ToList();
+        foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
+        {
+            int loudest = beat.Notes.Max(note => velocities.GetValueOrDefault(FirstOfTie(note)));
+            if (loudest > 0)
+            {
+                SetLoudness(beat, Editing.NotePerformanceRounding.NearestDynamics(loudest));
+            }
+        }
+
+        // After the notes, so a rest is as loud as the music in front of it and shows no mark of its own.
+        foreach (var rest in beats.Where(beat => beat.Notes.Count == 0))
+        {
+            SetLoudness(rest, Editing.RestLoudness.At(rest.Voice, (int)rest.Index));
+        }
+    }
+
+    private static void SetLoudness(Beat beat, DynamicValue dynamics)
+    {
+        beat.Dynamics = dynamics;
+        foreach (var note in beat.Notes)
+        {
+            note.Dynamics = dynamics;
+        }
+    }
+
+    // A tied note is the same sound as the note it carries on, so it is as loud.
+    private static Note FirstOfTie(Note note)
+    {
+        while (note.IsTieDestination && note.TieOrigin is not null)
+        {
+            note = note.TieOrigin;
+        }
+
+        return note;
     }
 
     private static NoteMark MergedMark(SongNote songNote, List<FoundNote> found)

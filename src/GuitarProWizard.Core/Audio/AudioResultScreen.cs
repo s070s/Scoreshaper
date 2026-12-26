@@ -52,14 +52,14 @@ public sealed class AudioResultScreen
     private AudioSaveResult? written;
 
     /// <summary>Builds the song for the tempo found; throws <see cref="InvalidDataException"/> (one plain sentence) when no song can be made.</summary>
-    public AudioResultScreen(AudioJobResult job, AudioKind kind, string soundFilePath, int? songLimit = null)
+    public AudioResultScreen(AudioJobResult job, AudioKind kind, string soundFilePath)
     {
         // Filled before Half or Double is chosen, so both are counted through the whole song.
         this.job = BeatHoles.Fill(job);
         hasFilledBeats = !ReferenceEquals(this.job, job);
         this.kind = kind;
         this.soundFilePath = soundFilePath;
-        saver = new AudioSongSaver(songLimit);
+        saver = new AudioSongSaver();
         foundSignature = AudioTimeSignature.All.FirstOrDefault(known => known.Beats == job.TimeSignatureBeats && known.Unit == job.TimeSignatureUnit)
             ?? AudioTimeSignature.FourFour;
         signature = foundSignature;
@@ -86,6 +86,21 @@ public sealed class AudioResultScreen
 
     /// <summary>The sentence about found notes that have no place on the instrument and were left out, or "" when none were.</summary>
     public string LeftOutNotice => song.LeftOutNotice;
+
+    /// <summary>The line that says high notes may be missing because of the file's low sample rate, or "" for any other file.</summary>
+    public string LowSampleRateNotice
+    {
+        get
+        {
+            if (!AudioFailures.IsLowSampleRate(job.SourceSampleRate))
+            {
+                return "";
+            }
+
+            string words = AudioFailures.LowSampleRate(job.SourceSampleRate, IsDrums);
+            return $"{char.ToUpperInvariant(words[0])}{words[1..]}.";
+        }
+    }
 
     public AudioTempo Tempo { get; private set; } = AudioTempo.Found;
 

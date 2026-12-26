@@ -1,15 +1,13 @@
 using GuitarProWizard.Core.Audio;
-using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Audio;
 
-/// <summary>SS-AU-SAVE: songs made from audio are saved in "From audio" with their check entry, within the Demo limit.</summary>
+/// <summary>SS-AU-SAVE: songs made from audio are saved in "From audio" with their check entry.</summary>
 public sealed class AudioSongSaverTests : IDisposable
 {
     private const string AudioFolderName = "From audio";
-    private const int DemoLimit = 10;
     private const int UnsureNoteCount = 2;
 
     private readonly TempFolder temp = new("audio-save");
@@ -91,23 +89,6 @@ public sealed class AudioSongSaverTests : IDisposable
 
         Assert.True(AudioCheckFile.Read(result.Path)?.Checked);
         Assert.Equal("", AudioCheckFile.SkipReason(result.Path));
-    }
-
-    [Fact]
-    public void Save_PastTheDemoLimit_GivesTheLimitMessageAndWritesNothing()
-    {
-        var saver = new AudioSongSaver(DemoLimit);
-        for (int number = 1; number <= DemoLimit; number++)
-        {
-            Assert.True(saver.Save(SongWithUnsureNotes(0), $"song {number}.wav", temp.Path).Saved);
-        }
-
-        var eleventh = saver.Save(SongWithUnsureNotes(0), "song 11.wav", temp.Path);
-
-        Assert.False(eleventh.Saved);
-        Assert.Equal(BatchProcessor.OverTheLimitReason(DemoLimit), eleventh.Problem);
-        Assert.False(File.Exists(Path.Combine(AudioFolder, "song 11.gp")));
-        Assert.Equal(DemoLimit, Directory.GetFiles(AudioFolder).Length);
     }
 
     [Fact]

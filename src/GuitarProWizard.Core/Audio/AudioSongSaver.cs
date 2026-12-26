@@ -14,17 +14,13 @@ public sealed record AudioSaveResult(string Path, string Problem)
 
 /// <summary>
 /// Saves the songs of one audio run as .gp files in the "From audio" folder of the songs folder, named after the sound file. The
-/// song and its check entry (the unsure notes) are written in one safe write. The Demo saves at most <see cref="ProductInfo.DemoSongsPerRun"/>
-/// songs per run; a song from audio saved in the Demo cannot be opened for saving in the editor (see <c>EditorSaving</c>).
+/// song and its check entry (the unsure notes) are written in one safe write. A song from audio saved in the Demo cannot be opened
+/// for saving in the editor (see <c>EditorSaving</c>).
 /// </summary>
-/// <param name="songLimit">Songs one run may save; null = the edition's limit (none in the full version).</param>
-public sealed class AudioSongSaver(int? songLimit = null)
+public sealed class AudioSongSaver
 {
-    private readonly int? limit = songLimit ?? ProductInfo.SongsPerRunLimit;
-
     // Shared by the saves of one run, so two sound files with the same name never take the same file name.
     private readonly HashSet<string> usedPaths = new(StringComparer.OrdinalIgnoreCase);
-    private int savedCount;
 
     /// <summary>"" when the songs folder is a full path; else the plain sentence that asks for one (a relative folder would save next to the program).</summary>
     public static string FolderProblem(string songsFolder) =>
@@ -37,11 +33,6 @@ public sealed class AudioSongSaver(int? songLimit = null)
         if (folderProblem.Length > 0)
         {
             return new AudioSaveResult("", folderProblem);
-        }
-
-        if (limit is int songsPerRun && savedCount >= songsPerRun)
-        {
-            return new AudioSaveResult("", BatchProcessor.OverTheLimitReason(songsPerRun));
         }
 
         string folder = Path.Combine(songsFolder, EditorFiles.FromAudioFolder);
@@ -57,7 +48,6 @@ public sealed class AudioSongSaver(int? songLimit = null)
             return new AudioSaveResult("", problem);
         }
 
-        savedCount++;
         return new AudioSaveResult(path, "");
     }
 

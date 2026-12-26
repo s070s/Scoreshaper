@@ -617,6 +617,39 @@ public class PlaybackEngineTests
         Assert.Equal([77, 76, 77, 77], countIn.Clicks.Where(click => click.IsNoteOn).Select(click => (int)click.Data1));
     }
 
+    // Bar 1 and bar 2 of different tempo or meter; the count-in of a start at bar 2 has bar 2's beats.
+    [Theory]
+    [InlineData(4, 4, 1000, 4, 4, 333, 1, 4)]
+    [InlineData(4, 4, 333, 4, 4, 1000, 1, 4)]
+    [InlineData(4, 4, 500, 7, 8, 250, 1, 7)]
+    [InlineData(3, 4, 500, 4, 4, 500, 1, 4)]
+    [InlineData(4, 4, 1000, 4, 4, 333, 2, 8)]
+    public void ACountInAtAChange_CountsTheNewBar(int firstBeats, int firstUnit, double firstBeat, int beats, int unit, double beat, int countInBars, int clicks)
+    {
+        double start = firstBeats * firstBeat;
+        var bars = new[] { new PlayedBar(0, start, firstBeats, firstUnit), new PlayedBar(start, start + (beats * beat), beats, unit) };
+
+        var countIn = ClickTrack.CountInBefore(bars, start, countInBars: countInBars)!;
+
+        var onsets = countIn.Clicks.Where(click => click.IsNoteOn).ToList();
+        Assert.Equal(clicks, onsets.Count);
+        Assert.All(onsets.Select((click, index) => (click.Milliseconds, index)), one => Assert.Equal(one.index * beat, one.Milliseconds, 3));
+        Assert.Equal(76, (int)onsets[0].Data1);
+        Assert.Equal(countInBars * beats * beat, countIn.LengthMilliseconds, 3);
+    }
+
+    [Fact]
+    public void ACountInFromTheMiddleOfTheFirstBarAfterAChange_KeepsItsPartOfTheBar_AndCarriesItsBeatsBack()
+    {
+        var bars = new[] { new PlayedBar(0, 4000, 4, 4), new PlayedBar(4000, 6000, 4, 4) };
+
+        var countIn = ClickTrack.CountInBefore(bars, 4750)!;
+
+        var onsets = countIn.Clicks.Where(click => click.IsNoteOn).ToList();
+        Assert.Equal([250, 750, 1250, 1750], onsets.Select(click => click.Milliseconds));
+        Assert.Equal([77, 77, 76, 77], onsets.Select(click => (int)click.Data1));
+    }
+
     [Fact]
     public void AShortBar_ClicksOnlyItsRealBeats()
     {

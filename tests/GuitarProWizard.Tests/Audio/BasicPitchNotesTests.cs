@@ -163,6 +163,14 @@ public sealed class BasicPitchNotesTests
         Assert.Equal("No notes were found in this sound file. Try another file.", AudioFailures.NoNotes);
     }
 
+    [Fact]
+    public void ToFoundNotes_KeepsTheLoudnessOfEachNote()
+    {
+        BasicPitchNote[] notes = [new(60, 0, 1, Amplitude: 0.8, Velocity: 102), new(64, 0, 1, Amplitude: 0.4, Velocity: 51)];
+
+        Assert.Equal([102, 51], BasicPitchNotes.ToFoundNotes(notes).Select(note => note.Velocity));
+    }
+
     [ModelFact]
     public void TinySound_GivesItsKnownNotes_ThroughTheModel()
     {

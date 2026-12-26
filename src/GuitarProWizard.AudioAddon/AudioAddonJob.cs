@@ -112,11 +112,11 @@ public sealed class AudioAddonJob : IAudioAddon
 
         IReadOnlyList<FoundNote> notes = isDrums
             ? runner.Run(AudioStepNames.DrumHits, () => DrumOnsets.Transcribe(audio.Samples, audio.SampleRate, cancellation), found => Count(found.Count, "drum hit"))
-            : FindMarkedNotes(runner, audio, kind, tempo.Tempos.Found.BeatsPerMinute, cancellation);
+            : FindMarkedNotes(runner, audio, kind, ChordGrouper.QuartersPerMinute(tempo.Tempos.Found.BeatsPerMinute, tempo.TimeSignatureUnit), cancellation);
 
         TempoChoice found = tempo.Tempos.Found;
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats);
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats, audio.SourceSampleRate);
     }
 
     // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.
@@ -129,11 +129,11 @@ public sealed class AudioAddonJob : IAudioAddon
         return BeatThisTempo.Find(frames, stageOne);
     }
 
-    private IReadOnlyList<FoundNote> FindMarkedNotes(StepRunner runner, AudioSamples audio, AudioKind kind, double beatsPerMinute, CancellationToken cancellation)
+    private IReadOnlyList<FoundNote> FindMarkedNotes(StepRunner runner, AudioSamples audio, AudioKind kind, double quartersPerMinute, CancellationToken cancellation)
     {
         using OnnxModel basicPitch = _openBasicPitch();
         return kind is AudioKind.Chords or AudioKind.Piano
-            ? FindChordNotes(runner, audio, basicPitch, kind, beatsPerMinute, cancellation)
+            ? FindChordNotes(runner, audio, basicPitch, kind, quartersPerMinute, cancellation)
             : FindSingleNotes(runner, audio, basicPitch, kind, cancellation);
     }
 
@@ -142,7 +142,7 @@ public sealed class AudioAddonJob : IAudioAddon
     {
         IReadOnlyList<FoundNote> pyinNotes = runner.Run(
             AudioStepNames.Notes,
-            () => NoteCutter.Transcribe(audio.Samples, audio.SampleRate, SearchRange, cancellation),
+            () => HumFilter.Apply(NoteCutter.Transcribe(audio.Samples, audio.SampleRate, SearchRange, cancellation), audio.Samples, audio.SampleRate, kind),
             found => $"{Count(found.Count, "note")} so far");
 
         return runner.Run(
@@ -157,7 +157,7 @@ public sealed class AudioAddonJob : IAudioAddon
     }
 
     // Chords and piano: Basic Pitch finds the notes (every note of its own is unsure until the spectrum method agrees), then they are grouped into chords.
-    private static IReadOnlyList<FoundNote> FindChordNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, double beatsPerMinute, CancellationToken cancellation)
+    private static IReadOnlyList<FoundNote> FindChordNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, double quartersPerMinute, CancellationToken cancellation)
     {
         IReadOnlyList<FoundNote> basicPitchNotes = runner.Run(
             AudioStepNames.Notes,
@@ -170,7 +170,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
         IReadOnlyList<FoundNote> chordNotes = runner.Run(
             AudioStepNames.CrossCheck,
-            () => ChordGrouper.Group(CrossCheck.Mark(basicPitchNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation)), kind, beatsPerMinute),
+            () => ChordGrouper.Group(CrossCheck.Mark(basicPitchNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation)), kind, quartersPerMinute),
             marked => $"{Count(marked.Count, "note")}, {marked.Count(note => !note.Sure)} to check");
         if (chordNotes.Count == 0)
         {
@@ -197,8 +197,7 @@ public sealed class AudioAddonJob : IAudioAddon
     private static string DescribeReading(AudioSamples sound, bool isDrums)
     {
         string length = $"{Math.Round(sound.Seconds)} s of sound";
-        bool isLowRate = sound.SourceSampleRate > 0 && sound.SourceSampleRate < AudioFailures.LowSampleRateHertz;
-        return isLowRate ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
+        return AudioFailures.IsLowSampleRate(sound.SourceSampleRate) ? $"{length}, {AudioFailures.LowSampleRate(sound.SourceSampleRate, isDrums)}" : length;
     }
 
     // "96 BPM, 4/4": the tempo and the time signature, as the progress list shows them.

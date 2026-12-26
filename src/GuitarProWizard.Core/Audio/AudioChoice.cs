@@ -41,20 +41,21 @@ public static class AudioChoice
     /// <summary>The Demo's line instead: the checks cannot be saved in the Demo, so a song with notes to check never enters a run.</summary>
     public const string DemoCheckLine = "Demo: you can check the notes, but saving the checks needs the full version.";
 
+    /// <summary>What the Demo does with sound files, said where no checking follows (Drums).</summary>
+    public const string DemoAudioLine = "The Demo makes songs from audio like the full version, one sound file at a time, without a limit; your checks cannot be saved.";
+
     /// <summary>The line under the choices: checking comes before any run; in the Demo it says the checks cannot be saved.</summary>
     public static string CheckLine { get; } = ProductInfo.IsDemo
         ? DemoCheckLine
         : "You check the notes in the Editor before the song can go into a run.";
 
     /// <summary>The same line for Drums: the hits are not checked, so the song can go into runs straight away.</summary>
-    public static string DrumsCheckLine { get; } = WithDemoLimit("The drum hits are not checked one by one, so the song can go into runs straight away.");
+    public static string DrumsCheckLine { get; } = WithDemoLine("The drum hits are not checked one by one, so the song can go into runs straight away.");
 
     /// <summary>The line under the choices for the card that is chosen.</summary>
     public static string CheckLineFor(bool isDrums) => isDrums ? DrumsCheckLine : CheckLine;
 
-    private static string WithDemoLimit(string sentence) => ProductInfo.SongsPerRunLimit is int limit
-        ? $"{sentence} Demo: up to {limit} songs per run, as with files."
-        : sentence;
+    private static string WithDemoLine(string sentence) => ProductInfo.IsDemo ? $"{sentence} {DemoAudioLine}" : sentence;
 
     /// <summary>True when the path ends in a sound file type the add-on reads (WAV, MP3, FLAC or M4A).</summary>
     public static bool IsSoundFile(string path) =>

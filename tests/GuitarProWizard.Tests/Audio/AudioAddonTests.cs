@@ -343,6 +343,66 @@ public sealed class AudioAddonTests : IDisposable
         Assert.Equal(TimeSpan.Zero, steps[^1].TimeLeft);
     }
 
+    [Fact]
+    public void TheResult_CarriesTheSampleRateOfTheFile()
+    {
+        AudioJobResult result = new AudioAddonJob().Transcribe(MakeClicks(ShortSeconds), AudioKind.Drums, new RecordingProgress([]), CancellationToken.None);
+        AudioJobResult lowRate = new AudioAddonJob().Transcribe(MakeTones(ShortSeconds, 8000), AudioKind.Drums, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.Equal(FileRate, result.SourceSampleRate);
+        Assert.Equal(8000, lowRate.SourceSampleRate);
+    }
+
+    [Fact]
+    public void ASoftMainsHumInThePauses_BecomesNoNote_AndTheTuningStaysStandard()
+    {
+        int[] line = [45, 50, 55, 59, 64, 57, 52, 45];
+        float[] music = Line(line.Select(pitch => (pitch, -12.0)));
+        double humPeak = Math.Pow(10, -50 / 20.0) * Math.Sqrt(2);
+        float[] samples = [.. music.Select((sample, index) => sample + (float)(humPeak * Math.Sin(2 * Math.PI * 50 * index / FileRate)))];
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(WriteWav(samples, FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.All(result.Notes, note => Assert.Contains(note.Pitch, line));
+        var tuning = AudioSongBuilder.Build(result, AudioKind.Guitar).Score.Tracks[0].Staves[0].Tuning;
+        Assert.Equal([64, 59, 55, 50, 45, 40], tuning.Select(pitch => (int)pitch));
+    }
+
+    [Theory]
+    [InlineData(-12)]
+    [InlineData(-36)]
+    public void ALowNoteOfAGuitarTunedDown_Stays_AlsoWhenPlayedSoftly(double lowNoteDecibels)
+    {
+        (int, double)[] line = [(45, -12), (33, lowNoteDecibels), (50, -12), (38, lowNoteDecibels), (55, -12)];
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(WriteWav(Line(line), FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.Contains(result.Notes, note => note.Pitch == 33);
+        Assert.Contains(result.Notes, note => note.Pitch == 38);
+    }
+
+    // Plucked notes (a tone with two overtones that dies away) one after the other, each at its loudness in decibels, then a pause.
+    private static float[] Line(IEnumerable<(int Midi, double Decibels)> notes)
+    {
+        const double pluckSeconds = 0.4;
+        const double pauseSeconds = 2;
+        var samples = new List<float>();
+        foreach (var (midi, decibels) in notes)
+        {
+            double peak = Math.Pow(10, decibels / 20) * Math.Sqrt(2);
+            double hertz = PitchRange.MidiToHertz(midi);
+            samples.AddRange(Enumerable.Range(0, (int)(pluckSeconds * FileRate)).Select(index =>
+            {
+                double phase = 2 * Math.PI * hertz * index / FileRate;
+                double wave = Math.Sin(phase) + (0.5 * Math.Sin(2 * phase)) + (0.25 * Math.Sin(3 * phase));
+                return (float)(peak * wave * Math.Exp(-index / (pluckSeconds * FileRate)));
+            }));
+        }
+
+        samples.AddRange(new float[(int)(pauseSeconds * FileRate)]);
+        return [.. samples];
+    }
+
     // A sequence of notes of a steady pitch each, rising and falling, written as a mono WAV file.
     private string MakeTones(double seconds, int rate)
     {

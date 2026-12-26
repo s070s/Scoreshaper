@@ -55,7 +55,7 @@ public static class BasicPitchNotes
 
     /// <summary>The notes as the cross-check reads them: Basic Pitch alone is never sure of a note.</summary>
     public static IReadOnlyList<FoundNote> ToFoundNotes(IReadOnlyList<BasicPitchNote> notes) =>
-        notes.Select(note => new FoundNote(note.Pitch, note.StartSeconds, note.EndSeconds, Sure: false, HeardAsPitch: note.Pitch, AfterBend: false)).ToList();
+        notes.Select(note => new FoundNote(note.Pitch, note.StartSeconds, note.EndSeconds, Sure: false, HeardAsPitch: note.Pitch, AfterBend: false, note.Velocity)).ToList();
 
     // A start also shows as a sudden rise of a note's strength: the smaller of the rises over 1 and over 2 frames, scaled to the
     // loudest start the model reported, and the larger of that and the model's own start value is used (get_infered_onsets).

@@ -166,6 +166,70 @@ public sealed class ChordGrouperTests
         Assert.Equal([1.5, 1.8], notes.Select(note => note.EndSeconds), new ToleranceComparer());
     }
 
+    [Theory]
+    [InlineData(50, 100)]
+    [InlineData(100, 50)]
+    public void AJoinedNote_KeepsTheLargerLoudness(int first, int second)
+    {
+        var notes = new[] { Note(60, 1.0) with { Velocity = first }, Note(60, 2.2, seconds: 0.3, sure: false) with { Velocity = second } };
+
+        FoundNote joined = Assert.Single(Group(notes, AudioKind.Piano));
+
+        Assert.Equal(100, joined.Velocity);
+    }
+
+    [Fact]
+    public void APitchHeardTwiceInOneChord_IsOneNote()
+    {
+        var notes = new[] { Note(60, 1.00, seconds: 0.5) with { Velocity = 60 }, Note(60, 1.07, seconds: 0.8, sure: false) with { Velocity = 90 } };
+
+        FoundNote only = Assert.Single(Group(notes, AudioKind.Piano, tempo: 90));
+
+        Assert.Equal(1.0, only.StartSeconds, 6);
+        Assert.Equal(1.87, only.EndSeconds, 6);
+        Assert.False(only.Sure);
+        Assert.Equal(90, only.Velocity);
+    }
+
+    [Fact]
+    public void PianoNotesThatEndCloseTogether_EndTogether()
+    {
+        var notes = new[] { Note(60, 0, seconds: 0.90), Note(64, 0, seconds: 1.00), Note(67, 0, seconds: 1.10) };
+
+        List<FoundNote> chord = Group(notes, AudioKind.Piano, tempo: 120);
+
+        Assert.Equal([1.0, 1.0, 1.0], chord.Select(note => note.EndSeconds), new ToleranceComparer());
+    }
+
+    [Fact]
+    public void APianoNoteThatRunsALittleIntoTheNextChord_EndsThere_AndAHeldBassKeepsItsEnd()
+    {
+        var notes = new[]
+        {
+            Note(36, 0, seconds: 3.0), Note(60, 0, seconds: 0.95), Note(64, 0, seconds: 1.15),
+            Note(62, 1.0, seconds: 1.0), Note(65, 1.0, seconds: 1.1), Note(64, 2.0, seconds: 1.0), Note(67, 2.0, seconds: 1.0),
+        };
+
+        List<FoundNote> chords = Group(notes, AudioKind.Piano, tempo: 120);
+
+        Assert.Equal(3.0, chords.Single(note => note.Pitch == 36).EndSeconds, 6);
+        Assert.Equal([1.0, 1.0], chords.Where(note => note.StartSeconds == 0 && note.Pitch != 36).Select(note => note.EndSeconds), new ToleranceComparer());
+        Assert.Equal([2.0, 2.0], chords.Where(note => note.StartSeconds == 1.0).Select(note => note.EndSeconds), new ToleranceComparer());
+    }
+
+    [Theory]
+    [InlineData(180, 8)]
+    [InlineData(90, 4)]
+    public void AStrum_IsOneChord_WhateverNoteTheTempoCounts(double beatsPerMinute, int unit)
+    {
+        var strum = new[] { Note(40, 1.000), Note(47, 1.012), Note(52, 1.024), Note(55, 1.036), Note(59, 1.048), Note(64, 1.060) };
+
+        double quartersPerMinute = ChordGrouper.QuartersPerMinute(beatsPerMinute, unit);
+
+        Assert.Equal(90, quartersPerMinute, 6);
+        Assert.Single(Group(strum, tempo: quartersPerMinute).Select(note => note.StartSeconds).Distinct());
+    }
+
     private sealed class ToleranceComparer : IEqualityComparer<double>
     {
         public bool Equals(double first, double second) => Math.Abs(first - second) < 1e-6;

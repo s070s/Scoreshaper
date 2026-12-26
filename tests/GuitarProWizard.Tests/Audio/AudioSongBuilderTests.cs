@@ -518,4 +518,59 @@ public sealed class AudioSongBuilderTests
         Assert.Equal((0, 480), (AudioTimeline.Build(quarters, 6).PickupBeats, AudioTimeline.Build(quarters, 6).TicksPerBeat));
         Assert.Equal(240, AudioTimeline.Build(eighths, 6).TicksPerBeat);
     }
+
+    // The beats of the song as it reads back from the saved file.
+    private static List<AlphaTab.Model.Beat> SavedBeats(AudioJobResult result, AudioKind kind)
+    {
+        using var temp = new TempFolder("audio-loudness");
+        var saved = new AudioSongSaver().Save(AudioSongBuilder.Build(result, kind), "riff.wav", temp.Path);
+        return ScoreFacts.AllBeats(GuitarProWizard.Core.Loading.ScoreReader.LoadFile(saved.Path).Tracks[0]).ToList();
+    }
+
+    private static readonly int[] ChordPitches = [60, 64, 67];
+
+    private static FoundNote[] Chord(double start, double seconds, int velocity) =>
+        [.. ChordPitches.Select(pitch => new FoundNote(pitch, start, start + seconds, Sure: true, pitch, AfterBend: false, velocity))];
+
+    [Theory]
+    [InlineData(AudioKind.Piano)]
+    [InlineData(AudioKind.Chords)]
+    public void ALoudChordThenASoftOne_AreSavedAsForteThenPiano(AudioKind kind)
+    {
+        // The soft chord is held over the bar line, so it is tied, and rests stand between and after the chords.
+        var beats = SavedBeats(Result([.. Chord(0, 0.5, 102), .. Chord(1.0, 2.0, 51)]), kind);
+
+        var soft = beats.SkipWhile(beat => beat.Notes.Count > 0).SkipWhile(beat => beat.Notes.Count == 0).ToList();
+        Assert.Contains(soft, beat => beat.Notes.Any(note => note.IsTieDestination));
+        Assert.All(soft, beat => Assert.Equal(AlphaTab.Model.DynamicValue.P, beat.Dynamics));
+        Assert.All(beats.Take(beats.Count - soft.Count), beat => Assert.Equal(AlphaTab.Model.DynamicValue.F, beat.Dynamics));
+    }
+
+    [Fact]
+    public void SingleNotes_GetNoLoudnessOfTheirOwn()
+    {
+        var beats = SavedBeats(Result([Note(52, 0) with { Velocity = 51 }, Note(55, 0.5) with { Velocity = 51 }]), AudioKind.Guitar);
+
+        Assert.All(beats, beat => Assert.Equal(AlphaTab.Model.DynamicValue.F, beat.Dynamics));
+    }
+
+    [Fact]
+    public void PianoChordsWithEndsAHairApart_GiveASongWithOneVoice()
+    {
+        var found = new List<FoundNote>();
+        foreach (double start in new[] { 0.0, 1.0 })
+        {
+            found.AddRange([
+                new FoundNote(60, start, start + 0.95, Sure: true, 60, AfterBend: false),
+                new FoundNote(64, start, start + 1.05, Sure: true, 64, AfterBend: false),
+                new FoundNote(67, start, start + 1.15, Sure: true, 67, AfterBend: false),
+            ]);
+        }
+
+        var chords = GuitarProWizard.AudioAddon.ChordGrouper.Group(found, AudioKind.Piano, 120);
+        var song = AudioSongBuilder.Build(Result(chords), AudioKind.Piano);
+
+        var voices = ScoreFacts.AllNotes(song.Score).Select(note => (int)note.Beat.Voice.Index).Distinct();
+        Assert.Equal([0], voices);
+    }
 }

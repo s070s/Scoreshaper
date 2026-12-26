@@ -2337,7 +2337,8 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    - **Chords**: guitar or piano playing chords. Pick **Guitar** or **Piano** under **Instrument**. The notes are found together
      and you check them in the Editor, the same way as single notes. Clean guitar works best; distorted chords find only about a
      third. Guitar chords get strings and frets and have at most six notes; a note with no place on the strings is left out and
-     counted on the result page. Piano is one track in standard notation. No chord names are written.
+     counted on the result page. Piano is one track in standard notation. No chord names are written. Each chord gets the
+     loudness it was played with, as a dynamic mark (**p**, **f** and so on).
    - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
 
    The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
@@ -2414,6 +2415,7 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 ### What it cannot do
 
 - **Full band mixes** are not supported. Use one instrument at a time.
+- **Hum** in the pauses (the mains hum of an electric guitar or a cheap cable) can become low notes. Very soft hum is left out.
 - **Chords** are found less well than single notes, and ScoreShaper makes no claim about how many are right. A recording of
   chords can be refused with a sentence when a bar would hold too many notes; try it again with half of the recording.
 - **Bends, slides and vibrato** become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
@@ -2424,16 +2426,16 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 - **Tempo** can come out at half or double speed, and very fast runs can give a wrong tempo. Use **Half** or **Double**.
 - **Time signatures** other than 4/4, 3/4 and 6/8 are not found; a song that changes its time signature gets one for the whole song.
 - **Long files:** a sound file longer than 10 minutes is refused with a sentence that says to cut it into parts, and a file too big for the
-  PC's memory gets its own sentence. A file recorded at a low sample rate (under 16 kHz) is read, with a note that high notes may be missing.
+  PC's memory gets its own sentence. A file recorded at a low sample rate (under 16 kHz) is read, with a note on the result page that high notes may be missing.
   Other files that cannot be read (damaged, empty or of a kind ScoreShaper does not know) say so in plain words and nothing is saved.
 - **Real recordings score lower** than the generated music we tested with. Expect more notes to check and more mistakes
   among the notes marked sure.
 
 ### Audio in the Demo
 
-The Demo makes songs from audio like the full version, up to 10 songs per run, as with files. In the Demo Editor, checking
-the notes and playing the song work, but saving your changes does not (see **Demo and Full**). To keep your checked notes,
-you need the full version.
+The Demo makes songs from audio like the full version, one sound file at a time, without a limit. In the Demo Editor,
+checking the notes and playing the song work, but your checks cannot be saved (see **Demo and Full**). To keep your checked
+notes, you need the full version.
 
 ## Settings reference
 

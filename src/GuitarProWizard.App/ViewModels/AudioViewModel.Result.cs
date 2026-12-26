@@ -45,6 +45,11 @@ public sealed partial class AudioViewModel
 
     public bool HasLeftOutNotice => LeftOutNotice.Length > 0;
 
+    /// <summary>The line about a low sample rate, shown above the tempo; "" for any other file.</summary>
+    public string LowSampleRateNotice => Result?.LowSampleRateNotice ?? "";
+
+    public bool HasLowSampleRateNotice => LowSampleRateNotice.Length > 0;
+
     public string TempoLine => $"Tempo: {Result?.TempoText}";
 
     public string FoundTempoNumber => Result?.FoundTempoNumber ?? "";
@@ -190,6 +195,8 @@ public sealed partial class AudioViewModel
         OnPropertyChanged(nameof(SaveLine));
         OnPropertyChanged(nameof(LeftOutNotice));
         OnPropertyChanged(nameof(HasLeftOutNotice));
+        OnPropertyChanged(nameof(LowSampleRateNotice));
+        OnPropertyChanged(nameof(HasLowSampleRateNotice));
     }
 
     /// <summary>Writes the song and opens it in the Editor to check the unsure notes.</summary>

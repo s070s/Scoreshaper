@@ -30,7 +30,7 @@ public sealed class AudioResultScreenTests : IDisposable
             new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
     }
 
-    private static AudioResultScreen Screen(int? songLimit = null) => new(Job(), AudioKind.Guitar, "C:\\music\\Riff take 2.wav", songLimit);
+    private static AudioResultScreen Screen() => new(Job(), AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
 
     private static double WrittenTempo(string path) => ScoreReader.LoadFile(path).MasterBars[0].TempoAutomations[0].Value;
 
@@ -279,16 +279,19 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.StartsWith(AudioCheckFile.NeedsCheckingStart, AudioCheckFile.SkipReason(result.Path));
     }
 
-    [Fact]
-    public void Leave_OverTheDemoLimit_IsNotAWriteAndCanBeTriedAgain()
+    [Theory]
+    [InlineData(8000, AudioKind.Guitar, "Recorded at 8 kHz, so high notes may be missing.")]
+    [InlineData(8000, AudioKind.Drums, "Recorded at 8 kHz, so hi-hats cannot be found.")]
+    [InlineData(44100, AudioKind.Guitar, "")]
+    [InlineData(0, AudioKind.Guitar, "")]
+    public void ARecordingAtALowSampleRate_IsToldOnTheResultPage(int sampleRate, AudioKind kind, string notice)
     {
-        var screen = Screen(songLimit: 0);
+        int pitch = kind == AudioKind.Drums ? 36 : 52;
+        var job = Job() with { Notes = [new FoundNote(pitch, 0, NoteSeconds, Sure: true, pitch, AfterBend: false)], SourceSampleRate = sampleRate };
 
-        var result = screen.Leave(temp.Path);
+        var screen = new AudioResultScreen(job, kind, "C:\\music\\memo.wav");
 
-        Assert.False(result.Saved);
-        Assert.NotEqual("", result.Problem);
-        Assert.False(Directory.Exists(Path.Combine(temp.Path, "From audio")));
+        Assert.Equal(notice, screen.LowSampleRateNotice);
     }
 
     [Fact]

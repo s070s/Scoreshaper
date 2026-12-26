@@ -90,6 +90,13 @@ public sealed class AudioChoiceTests
     }
 
     [Fact]
+    public void TheDemosLines_NameNoNumberOfSongs()
+    {
+        Assert.DoesNotContain(AudioChoice.DemoCheckLine + AudioChoice.DemoAudioLine, char.IsDigit);
+        Assert.Contains("without a limit", AudioChoice.DemoAudioLine);
+    }
+
+    [Fact]
     public void CheckLine_ForDrumsSaysTheSongCanGoIntoRunsStraightAway()
     {
         Assert.Contains("straight away", AudioChoice.CheckLineFor(isDrums: true));
