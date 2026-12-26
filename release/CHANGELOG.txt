@@ -236,6 +236,13 @@ Editing
 - Soloize, Split into voices and Remove overlap no longer treat following notes as overlapping after a grace note or in uneven tuplets.
 - Retrograde over whammy bar notes in a row no longer ends in the box for unexpected problems.
 - After a jump from Song check or Pick status, choosing a track and its Mute line work on the chosen track.
+- A flam or grace note is as soft as the note it belongs to.
+- Removing several triplets at once uses the rest behind them and keeps their own rests.
+- In Insert mode, a note too long for its bar is tied over the bar line.
+- Notes added or corrected on a held beat are held along with it.
+- Notes can be typed into a bar that holds one whole-bar rest in any time signature.
+- Split bar works on bars with held notes, unless a held note's voice ends before the cut.
+- Deleting the first bar of a longer ending keeps the ending on the bars that remain.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
