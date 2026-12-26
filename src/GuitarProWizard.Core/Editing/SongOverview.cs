@@ -60,6 +60,7 @@ public sealed class SongOverview(EditorScreen screen)
     private OverviewMarks[] marks = [];
     private List<(int Bar, string Text)> labels = [];
     private OverviewCell? anchor;
+    private bool wasPressedInBand;
     private int builtRevision = -1;
 
     public int TrackCount { get; private set; }
@@ -153,13 +154,27 @@ public sealed class SongOverview(EditorScreen screen)
         return new OverviewCell(track, bar);
     }
 
+    /// <summary>
+    /// The cell a click, a tooltip or a menu at the point means. The band above the rows (the marks and section names) belongs to no track,
+    /// so there it is the bar under the point and the cursor's own track.
+    /// </summary>
+    public OverviewCell? ClickCellAt(double x, double y, double width)
+    {
+        if (CellAt(x, y, width) is not { } cell)
+        {
+            return null;
+        }
+
+        return y < TopHeight ? cell with { Track = CursorTrack } : cell;
+    }
+
     /// <summary>The top of a track's row.</summary>
     public double RowTop(int track) => TopHeight + (track * RowHeight);
 
     /// <summary>The tooltip of the cell under the point: the track, the bar and its changes.</summary>
     public string TipAt(double x, double y, double width)
     {
-        if (CellAt(x, y, width) is not { } cell)
+        if (ClickCellAt(x, y, width) is not { } cell)
         {
             return "";
         }
@@ -175,7 +190,7 @@ public sealed class SongOverview(EditorScreen screen)
             changes.Add("jump");
         }
 
-        string tip = $"{screen.Score.Tracks[cell.Track].Name}, bar {cell.Bar + 1}";
+        string tip = y < TopHeight ? $"Bar {cell.Bar + 1}" : $"{screen.Score.Tracks[cell.Track].Name}, bar {cell.Bar + 1}";
         return changes.Count > 0 ? $"{tip} ({string.Join(", ", changes)})" : tip;
     }
 
@@ -188,12 +203,13 @@ public sealed class SongOverview(EditorScreen screen)
     /// <summary>A click: the cursor goes to the start of the bar in that track and the selection ends. The drag that may follow starts here.</summary>
     public bool Press(double x, double y, double width)
     {
-        if (CellAt(x, y, width) is not { } cell)
+        if (ClickCellAt(x, y, width) is not { } cell)
         {
             return false;
         }
 
         anchor = cell;
+        wasPressedInBand = y < TopHeight;
         screen.Selection.Clear();
         screen.Cursor.GoToBar(cell.Bar, cell.Track);
         RefreshSelection();
@@ -234,6 +250,12 @@ public sealed class SongOverview(EditorScreen screen)
         if (anchor is not { } start || CellAt(x, y, width) is not { } cell)
         {
             return;
+        }
+
+        // A drag along the section names stays in the track of the press; one that began in a row may still reach track 1 from above.
+        if (wasPressedInBand && y < TopHeight)
+        {
+            cell = cell with { Track = start.Track };
         }
 
         if (cell == start)

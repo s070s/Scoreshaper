@@ -162,6 +162,56 @@ public class TrackMixerTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void OneArrowStep_ReachesTheNeighbourLevel_AtEveryOwnVolume(int direction)
+    {
+        const int SliderStep = 5;
+        for (int ownVolume = 1; ownVolume <= 16; ownVolume++)
+        {
+            var score = SongWithOwnVolume(ownVolume);
+            var mixer = new TrackMixer(score);
+            for (int level = 0; level <= 16; level++)
+            {
+                mixer.Restore(0, new TrackLevels(level, 8));
+                int wanted = Math.Clamp(mixer.VolumePercent(0) + (direction * SliderStep), 0, mixer.MaximumVolumePercent(0));
+
+                mixer.SetVolume(0, mixer.KeyStepVolume(0, wanted));
+
+                Assert.Equal((ownVolume, level, Math.Clamp(level + direction, 0, 16)), (ownVolume, level, (int)score.Tracks[0].PlaybackInfo.Volume));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void OneArrowStep_ReachesTheNeighbourLevel_OnThePan(int direction)
+    {
+        const int SliderStep = 5;
+        var score = SongWithOwnVolume(13);
+        var mixer = new TrackMixer(score);
+        for (int level = 0; level <= 16; level++)
+        {
+            mixer.Restore(0, new TrackLevels(13, level));
+            int wanted = Math.Clamp(mixer.Pan(0) + (direction * SliderStep), TrackMixer.LeftPan, TrackMixer.RightPan);
+
+            mixer.SetPan(0, mixer.KeyStepPan(0, wanted));
+
+            Assert.Equal((level, Math.Clamp(level + direction, 0, 16)), (level, (int)score.Tracks[0].PlaybackInfo.Balance));
+        }
+    }
+
+    [Fact]
+    public void TheWindow_UsesTheKeyStep_ForAChangeThatIsNoDrag()
+    {
+        string method = AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), "private void OnTrackLevelChanged(");
+
+        Assert.Contains("KeyStepVolume(", method);
+        Assert.Contains("KeyStepPan(", method);
+    }
+
+    [Theory]
     [InlineData(13, 123)]
     [InlineData(12, 133)]
     [InlineData(5, 320)]

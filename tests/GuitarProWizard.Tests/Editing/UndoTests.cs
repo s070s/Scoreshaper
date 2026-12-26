@@ -321,7 +321,7 @@ public class UndoTests(ITestOutputHelper output)
         On(DrumSong, () => new NewTrackCommand(At(0, 1).Select(position => new SelectedItem(position, null)).ToList())),
         On(DrumSong, () => new AddDrumHitCommand(Beat(0, 0), 42)),
         On(DrumSong, () => new RemoveDrumHitCommand(Beat(0, 1), 42)),
-        On(DrumSong, () => new ReplaceDrumHitCommand(Beat(0, 1), 42, 38)),
+        On(DrumSong, () => new SetDrumCommand([new SelectedItem(Beat(0, 1), null)], 38)),
         On(DrumSong, () => new RemapDrumsCommand(At(0, 1, 2).Select(position => new SelectedItem(position, null)).ToList(), Remap("F#2>D2"))),
         new Case(DrumSong, score => new SetKitMapCommand(0, [.. KitMap.Read(score.Tracks[0]).Select(piece => piece.Sound == 42 ? piece with { Name = "Hat", Head = KitHead.Diamond } : piece)])),
     ];

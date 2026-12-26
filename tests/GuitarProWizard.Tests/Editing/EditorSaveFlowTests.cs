@@ -46,7 +46,14 @@ public sealed class EditorSaveFlowTests : IDisposable
             return PickedPath;
         }
 
-        public bool SongIsReady() => true;
+        /// <summary>A value still being typed, taken into the song.</summary>
+        public Action WhenReady { get; set; } = () => { };
+
+        public bool SongIsReady()
+        {
+            WhenReady();
+            return true;
+        }
 
         public string WarnBeforeSave(string path) => Warning;
 
@@ -80,8 +87,19 @@ public sealed class EditorSaveFlowTests : IDisposable
     {
         var steps = new Steps(temp.Path);
 
-        Assert.True(Flow(steps).ConfirmLeave(hasUnsavedChanges: false, SongFile(), "Old"));
+        Assert.True(Flow(steps).ConfirmLeave(() => false, SongFile(), "Old"));
         Assert.Empty(steps.Done);
+    }
+
+    [Fact]
+    public void Leave_AValueStillBeingTyped_IsTakenIn_BeforeItIsAskedWhetherThereAreChanges()
+    {
+        bool hasChanges = false;
+        var steps = new Steps(temp.Path) { WhenReady = () => hasChanges = true };
+        steps.Answers.Enqueue(ThreeWayChoice.Cancel);
+
+        Assert.False(Flow(steps).ConfirmLeave(() => hasChanges, SongFile(), "Old"));
+        Assert.Equal(["ask Save / Don't save"], steps.Done);
     }
 
     [Theory]
@@ -92,7 +110,7 @@ public sealed class EditorSaveFlowTests : IDisposable
         var steps = new Steps(temp.Path);
         steps.Answers.Enqueue(answer);
 
-        Assert.Equal(mayGoOn, Flow(steps).ConfirmLeave(hasUnsavedChanges: true, SongFile(), "Old"));
+        Assert.Equal(mayGoOn, Flow(steps).ConfirmLeave(() => true, SongFile(), "Old"));
         Assert.Equal(["ask Save / Don't save"], steps.Done);
     }
 
@@ -105,7 +123,7 @@ public sealed class EditorSaveFlowTests : IDisposable
         steps.Answers.Enqueue(ThreeWayChoice.First);
         steps.Answers.Enqueue(ThreeWayChoice.First);
 
-        Assert.Equal(mayGoOn, Flow(steps).ConfirmLeave(hasUnsavedChanges: true, SongFile(), "Old"));
+        Assert.Equal(mayGoOn, Flow(steps).ConfirmLeave(() => true, SongFile(), "Old"));
         Assert.Equal(["ask Save / Don't save", "ask Save over it / Save as a new song", "write Old.gp"], steps.Done);
     }
 
@@ -116,7 +134,7 @@ public sealed class EditorSaveFlowTests : IDisposable
     {
         var steps = new Steps(temp.Path) { DoesLose = doesLose };
 
-        Assert.Equal(mayGoOn, Flow(steps, isDemo: true).ConfirmLeave(hasUnsavedChanges: true, SongFile(), "Old"));
+        Assert.Equal(mayGoOn, Flow(steps, isDemo: true).ConfirmLeave(() => true, SongFile(), "Old"));
         Assert.Equal(["ask Don't save"], steps.Done);
     }
 
@@ -208,7 +226,7 @@ public sealed class EditorSaveFlowTests : IDisposable
         steps.Answers.Enqueue(ThreeWayChoice.First);
         var (openings, queued) = SongBeingRead(steps);
 
-        Assert.True(new EditorSaveFlow(steps, false, _ => true, openings).ConfirmLeave(hasUnsavedChanges: true, SongFile(), "Old"));
+        Assert.True(new EditorSaveFlow(steps, false, _ => true, openings).ConfirmLeave(() => true, SongFile(), "Old"));
         Assert.Equal(["ask Save / Don't save", "ask Save over it / Save as a new song", "write Old.gp"], steps.Done);
         Assert.Single(queued)();
         Assert.Equal("show B", steps.Done[^1]);
@@ -221,7 +239,7 @@ public sealed class EditorSaveFlowTests : IDisposable
         steps.Answers.Enqueue(ThreeWayChoice.Second);
         var (openings, queued) = SongBeingRead(steps);
 
-        Assert.True(new EditorSaveFlow(steps, false, _ => true, openings).ConfirmLeave(hasUnsavedChanges: true, SongFile(), "Old"));
+        Assert.True(new EditorSaveFlow(steps, false, _ => true, openings).ConfirmLeave(() => true, SongFile(), "Old"));
         openings.Begin();
         Assert.Single(queued)();
 

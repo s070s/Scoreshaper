@@ -44,14 +44,22 @@ public sealed class Fretboard
         this.staff = staff;
         StringCount = staff.Tuning.Count;
         HighestFret = BarRules.HighestFret(staff);
+        ShownFrets = Math.Max(HighestFret, PaneShape.HighestUsedFret(staff));
     }
 
     public int StringCount { get; }
 
+    /// <summary>The highest fret a note can be entered on.</summary>
     public int HighestFret { get; }
 
+    /// <summary>The highest fret that is drawn: <see cref="HighestFret"/>, or more when a note of the song lies higher.</summary>
+    public int ShownFrets { get; }
+
     /// <summary>The columns of the grid: the open string and every fret.</summary>
-    public int ColumnCount => HighestFret + 1;
+    public int ColumnCount => ShownFrets + 1;
+
+    /// <summary>The pitch of the lowest open string; on a banjo or a ukulele this is not string 1.</summary>
+    public int LowestOpenPitch => Enumerable.Range(1, StringCount).Min(stringNumber => PitchAt(new FretSpot(stringNumber, 0)));
 
     /// <summary>The fretboard of the staff, or null when the staff has no strings (a drum track or a keyboard track).</summary>
     public static Fretboard? Of(Staff staff) => staff.IsStringed && staff.Tuning.Count > 0 ? new Fretboard(staff) : null;
@@ -81,7 +89,7 @@ public sealed class Fretboard
         var marks = new List<(FretSpot, PaneMark)>();
         for (int stringNumber = 1; stringNumber <= StringCount; stringNumber++)
         {
-            for (int fret = range.First; fret <= Math.Min(range.Last, HighestFret); fret++)
+            for (int fret = range.First; fret <= Math.Min(range.Last, ShownFrets); fret++)
             {
                 var spot = new FretSpot(stringNumber, fret);
                 var mark = highlight.MarkOf(PitchAt(spot));

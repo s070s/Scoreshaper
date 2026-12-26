@@ -290,11 +290,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         int highest = BarRules.HighestFret(CurrentStaff);
         if (!int.TryParse(text, CultureInfo.InvariantCulture, out int fret) || fret < 0 || fret > highest)
         {
-            return EditResult.Refused($"A fret goes from 0 to {highest}.");
+            return EditResult.Refused(FretWords(highest));
         }
 
         return screen.Apply(MoveNoteCommand.ToFret(BeatPosition.Of(note.Beat), (int)note.String, fret));
     }
+
+    /// <summary>Why a fret is not entered; the fretboard pane says it too.</summary>
+    internal static string FretWords(int highest) => $"A fret goes from 0 to {highest}.";
 
     private EditResult SetLength(string text)
     {
@@ -353,7 +356,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return isGood ? screen.Apply(new SetNotePitchCommand(PitchTargets(note), null, octave)) : EditResult.Refused($"An octave goes from {LowestOctave} to {HighestOctave}; middle C is C4.");
     }
 
-    /// <summary>A drum hit becomes a hit of another drum of the kit, in one undo step.</summary>
+    /// <summary>The selected drum hits, or the one under the cursor, get another drum of the kit, in one undo step.</summary>
     private EditResult SetDrum(Note note, string name)
     {
         var piece = DrumKit.PiecesOf(CurrentStaff).FirstOrDefault(candidate => candidate.Name == name);
@@ -363,7 +366,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
 
         var position = BeatPosition.Of(note.Beat);
-        var result = screen.Apply(new ReplaceDrumHitCommand(position, MusicReader.SoundingPitch(note), piece.Sound));
+        var result = screen.Apply(new SetDrumCommand(PitchTargets(note), piece.Sound));
         // The cursor stays on the hit, now of the other drum.
         if (result.Success && Selection.Find(screen.Score, position) is { } beat && DrumHits.Find(beat, piece.Sound) is not null)
         {

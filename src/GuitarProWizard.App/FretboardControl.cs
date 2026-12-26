@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Layout;
 
 namespace GuitarProWizard.App;
 
@@ -26,9 +27,9 @@ public sealed class FretboardControl : FrameworkElement
     public static readonly DependencyProperty FretsProperty = DependencyProperty.Register(
         nameof(Frets), typeof(FretRange), typeof(FretboardControl), new FrameworkPropertyMetadata(FretRange.All, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private const double RowHeight = 22;
+    private const double RowHeight = WindowLayout.FretboardStringRowHeight;
     private const double LabelWidth = 28;
-    private const double NumberRowHeight = 18;
+    private const double NumberRowHeight = WindowLayout.FretboardNumberRowHeight;
     private const double LabelSize = 12;
     private const double NoteRadius = 10;
     private const double NoteThickness = 2;
@@ -37,7 +38,7 @@ public sealed class FretboardControl : FrameworkElement
     private const double NutThickness = 4;
     private const double LineOpacity = 0.6;
     private const double NumberOpacity = 0.7;
-    private static readonly int[] NumberedFrets = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
+    private static readonly int[] NumberedFrets = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24, 27, 30];
 
     /// <summary>A click on the board: the spot it hit.</summary>
     public event Action<FretSpot>? SpotClicked;
@@ -101,7 +102,7 @@ public sealed class FretboardControl : FrameworkElement
         }
 
         drawingContext.PushOpacity(NumberOpacity);
-        foreach (int fret in NumberedFrets.Where(fret => fret <= board.HighestFret))
+        foreach (int fret in NumberedFrets.Where(fret => fret <= board.ShownFrets))
         {
             var (x, _) = board.CentreOf(new FretSpot(1, fret), width, height);
             PaneDrawing.DrawText(drawingContext, this, fret.ToString(CultureInfo.InvariantCulture), ink, LabelSize, new Point(LabelWidth + x, height + (NumberRowHeight / 2)));
@@ -120,7 +121,7 @@ public sealed class FretboardControl : FrameworkElement
         }
 
         double cellWidth = width / board.ColumnCount;
-        for (int fret = 0; fret <= board.HighestFret; fret++)
+        for (int fret = 0; fret <= board.ShownFrets; fret++)
         {
             double x = LabelWidth + ((fret + 1) * cellWidth);
             drawingContext.DrawLine(new Pen(line, fret == 0 ? NutThickness : FretThickness), new Point(x, 0), new Point(x, height));

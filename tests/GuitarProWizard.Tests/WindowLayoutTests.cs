@@ -111,6 +111,44 @@ public class WindowLayoutTests
         Assert.Equal(new SplitRoom(overview, tracks, score, roll), room);
     }
 
+    // A six-string guitar with an overview of 74, a keyboard of 80 and a track strip of 56; the pane is 292 high with one row of boxes, 324 with two.
+    [Theory]
+    [InlineData(324, 292, false, false, true, 212, 112)]
+    [InlineData(276, 324, false, false, false, 244, 88)]
+    [InlineData(388, 324, false, false, true, 244, 144)]
+    [InlineData(636, 292, true, true, true, 292, 270)]
+    public void ALowWindow_PartsGiveWayToTheMusic(double height, double pane, bool keyboard, bool overview, bool tracks, double paneHeight, double music)
+    {
+        PaneRoom room = WindowLayout.FretboardRoom(height, pane, keyboardHeight: 80, overviewHeight: 74, trackStripHeight: 56, stringCount: 6);
+
+        Assert.Equal(new PaneRoom(keyboard, overview, tracks, paneHeight), room);
+        double musicHeight = height + (tracks ? 0 : 56) - (overview ? 74 : 0) - paneHeight;
+        Assert.Equal(music, musicHeight);
+    }
+
+    [Theory]
+    // Still too low: the pane scrolls and the music keeps 80, down to one string's row.
+    [InlineData(200, 6, false, 176)]
+    [InlineData(100, 6, false, 84)]
+    // A track without strings keeps its keyboard, all its pane has.
+    [InlineData(324, 0, true, 292)]
+    [InlineData(200, 0, true, 212)]
+    public void APaneThatStillDoesNotFit_Scrolls(double height, int stringCount, bool keyboard, double paneHeight)
+    {
+        PaneRoom room = WindowLayout.FretboardRoom(height, 292, 80, 74, 56, stringCount);
+
+        Assert.Equal((keyboard, paneHeight), (room.ShowsKeyboard, room.PaneHeight));
+    }
+
+    [Fact]
+    public void TheEditor_AsksWindowLayoutForTheFretboardPane()
+    {
+        string code = GuitarProWizard.Tests.Editing.AppSource.File("EditorView.xaml.cs");
+
+        Assert.Contains("WindowLayout.FretboardRoom(", code);
+        Assert.Contains("FitFretboardPane();", GuitarProWizard.Tests.Editing.AppSource.Method(code, "private void FitSplitView()"));
+    }
+
     [Fact]
     public void TheEditor_AsksWindowLayoutForTheSplitView()
     {

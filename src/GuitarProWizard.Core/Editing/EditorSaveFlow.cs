@@ -46,11 +46,16 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
     private readonly Func<string, bool> driveHasRecycleBin = hasRecycleBin ?? RecycleBin.HasRecycleBin;
 
     /// <summary>
-    /// Before the song is left: true when it may go on. Changes that are not saved are asked about: Save (goes on only when the save
+    /// Before the song is left: true when it may go on. A value still being typed is taken into the song first, so that
+    /// <paramref name="hasUnsavedChanges"/> counts it. Changes that are not saved are asked about: Save (goes on only when the save
     /// worked), Don't save, Cancel. The Demo cannot save, so it only asks whether to lose them.
     /// </summary>
-    public bool ConfirmLeave(bool hasUnsavedChanges, string songPath, string songTitle) =>
-        songOpenings.WhileAsking(() => AskBeforeLeaving(hasUnsavedChanges, songPath, songTitle));
+    public bool ConfirmLeave(Func<bool> hasUnsavedChanges, string songPath, string songTitle) =>
+        songOpenings.WhileAsking(() =>
+        {
+            steps.SongIsReady();
+            return AskBeforeLeaving(hasUnsavedChanges(), songPath, songTitle);
+        });
 
     private bool AskBeforeLeaving(bool hasUnsavedChanges, string songPath, string songTitle)
     {

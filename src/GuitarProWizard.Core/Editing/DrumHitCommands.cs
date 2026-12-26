@@ -69,41 +69,66 @@ public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : Not
     }
 }
 
-/// <summary>Makes a hit of one drum a hit of another one in one step, so the beat is never without it and keeps its marks (a drum roll).</summary>
-public sealed class ReplaceDrumHitCommand(BeatPosition position, int oldSound, int newSound) : NoteCommand(position)
+/// <summary>
+/// Gives drum hits another drum of the kit: the notes stay, with their marks, loudness and start. A held hit changes in all its parts.
+/// Refused when a beat would then have the drum twice, or when no chosen hit plays another drum.
+/// </summary>
+public sealed class SetDrumCommand(IReadOnlyList<SelectedItem> items, int sound) : IEditCommand
 {
-    public override string Description => $"Add {DrumKit.NameOf(newSound)} hit";
+    private readonly List<(Note Note, double OldPlace)> changed = [];
 
-    protected override bool NeedsStrings => false;
+    public string Description => $"Change drum to {DrumKit.NameOf(sound)}";
 
-    protected override string Check(Beat beat)
+    public EditResult Apply(Score score)
     {
-        var staff = beat.Voice.Bar.Staff;
-        if (!staff.IsPercussion)
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(score, items, notesByBeat);
+        if (problem.Length > 0)
         {
-            return DrumHits.NotADrumTrack;
+            return EditResult.Refused(problem);
         }
 
-        if (DrumHits.Find(beat, oldSound) is null)
+        var parts = notesByBeat.Values.SelectMany(notes => notes).Where(note => note.Beat.Voice.Bar.Staff.IsPercussion)
+            .SelectMany(DrumVariantCommand.PartsOf).Distinct().Where(part => MusicReader.SoundingPitch(part) != sound).ToList();
+        problem = Check(parts);
+        if (problem.Length > 0)
         {
-            return $"This beat has no {DrumKit.NameOf(oldSound)} hit.";
+            return EditResult.Refused(problem);
         }
 
-        if (DrumKit.IndexOf(staff, newSound) < 0)
+        changed.Clear();
+        foreach (var part in parts)
+        {
+            changed.Add((part, part.PercussionArticulation));
+            part.PercussionArticulation = DrumKit.IndexOf(part.Beat.Voice.Bar.Staff, sound);
+        }
+
+        return EditResult.Done(changed.Select(entry => (int)entry.Note.Beat.Voice.Bar.Index).Distinct().Order().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        foreach (var (note, oldPlace) in changed)
+        {
+            note.PercussionArticulation = oldPlace;
+        }
+    }
+
+    private string Check(List<Note> parts)
+    {
+        string taken = $"This beat has a {DrumKit.NameOf(sound)} hit already.";
+        if (parts.Count == 0)
+        {
+            return taken;
+        }
+
+        if (parts.Any(part => DrumKit.IndexOf(part.Beat.Voice.Bar.Staff, sound) < 0))
         {
             return "This drum track has no such drum.";
         }
 
-        bool isTaken = newSound != oldSound && DrumHits.Find(beat, newSound) is not null;
-        return isTaken ? $"This beat has a {DrumKit.NameOf(newSound)} hit already." : "";
-    }
-
-    protected override void Change(Beat beat)
-    {
-        beat.RemoveNote(DrumHits.Find(beat, oldSound)!);
-        var note = new Note { PercussionArticulation = DrumKit.IndexOf(beat.Voice.Bar.Staff, newSound), Id = NextNoteId(beat) };
-        beat.AddNote(note);
-        NumberNotes(beat);
+        bool isTwice = parts.Any(part => DrumHits.Find(part.Beat, sound) is not null) || parts.Select(part => part.Beat).Distinct().Count() < parts.Count;
+        return isTwice ? taken : "";
     }
 }
 

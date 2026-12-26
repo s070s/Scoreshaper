@@ -514,7 +514,7 @@
       </Grid>
 
       <!-- Under the music: the fretboard and keyboard pane (when shown), then the status line. -->
-      <StackPanel Grid.Row="5" Grid.Column="1" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
+      <StackPanel x:Name="UnderMusic" Grid.Row="5" Grid.Column="1" SizeChanged="OnSplitRoomChanged" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
         <!-- Fretboard pane: the strings and frets of the track with the notes under the cursor, the scale and the chord; a click puts a note at the cursor or takes it away. -->
         <Border x:Name="FretboardPanel" Margin="0,8,0,0" Padding="12,8" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                 DataContext="{Binding FretboardPane}" AutomationProperties.Name="Fretboard"
@@ -556,13 +556,20 @@
             <TextBlock Text="{Binding ScaleDescription}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Scale intervals and notes: {0}'}"
                        Visibility="{Binding HasScale, Converter={StaticResource ShowWhenTrue}}" />
             <TextBlock Text="{Binding HearProblem}" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="{Binding HasHearProblem, Converter={StaticResource ShowWhenTrue}}" />
+            <!-- On a low window this part scrolls, so the music keeps its height (WindowLayout.FretboardRoom). -->
+            <ScrollViewer x:Name="FretboardScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="FretboardBody" SizeChanged="OnSplitRoomChanged">
             <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" Frets="{Binding Frets}" SpotClicked="OnFretSpotClicked"
                                     AutomationProperties.Name="Fretboard strings and frets"
                                     ToolTip="Click a fret to put a note at the cursor. Click the same fret again to take it away." />
             <TextBlock Text="This track has no strings, so there is no fretboard." Style="{StaticResource Hint}"
                        Visibility="{Binding HasNoBoard, Converter={StaticResource ShowWhenTrue}}" />
+            <TextBlock Text="{Binding LowerNotesLine}" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                       Visibility="{Binding HasLowerNotes, Converter={StaticResource ShowWhenTrue}}" />
             <local:PianoControl x:Name="PianoView" Margin="0,8,0,0" Layout="{Binding Piano}" Pitches="{Binding Pitches}" Highlight="{Binding Highlight}" KeyClicked="OnPianoKeyClicked"
                                 AutomationProperties.Name="Keyboard keys" ToolTip="Click a key to put that note at the cursor. Click the same key again to take it away." />
+            </StackPanel>
+            </ScrollViewer>
           </StackPanel>
         </Border>
 

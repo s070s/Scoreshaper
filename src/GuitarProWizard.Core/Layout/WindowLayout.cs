@@ -9,6 +9,11 @@ public enum LayoutMode { Wide, Narrow, Compact }
 public sealed record SplitRoom(bool ShowsOverview, bool ShowsTrackStrip, double ScoreHeight, double RollHeight);
 
 /// <summary>
+/// What shows while the Fretboard pane is open, and how high the pane may be: less than it wants means that the part below its row of boxes scrolls.
+/// </summary>
+public sealed record PaneRoom(bool ShowsKeyboard, bool ShowsOverview, bool ShowsTrackStrip, double PaneHeight);
+
+/// <summary>
 /// The one place for the window sizes where the layout changes (width and height to layout mode), and for the panel widths each mode uses.
 /// The windows ask this class and never hold a size of their own.
 /// </summary>
@@ -39,6 +44,33 @@ public static class WindowLayout
         double roll = Math.Min(Math.Max(room * rollShare, smallestRoll), room - SmallestMusicHeight);
         roll = Math.Max(roll, Math.Min(smallestRoll, room));
         return new SplitRoom(showsOverview, showsTrackStrip, room - roll, roll);
+    }
+
+    /// <summary>The height of one string's row on the fretboard: its round marks are 20 wide and would run into each other in a lower row.</summary>
+    public const double FretboardStringRowHeight = 22;
+
+    /// <summary>The height of the fret numbers under the strings.</summary>
+    public const double FretboardNumberRowHeight = 18;
+
+    /// <summary>
+    /// The heights around the Fretboard pane, so that the music keeps <see cref="SmallestMusicHeight"/>. When the parts do not fit, the piano
+    /// keyboard gives way first (not on a track without strings), then the overview strip, then the track strip, and only then does the pane
+    /// scroll, down to one string's row. <paramref name="height"/> is the room of overview, music and pane while the track strip shows. Every
+    /// height is the wanted one, never that of a part as it is now, or the layout would flip to and fro.
+    /// </summary>
+    public static PaneRoom FretboardRoom(double height, double paneHeight, double keyboardHeight, double overviewHeight, double trackStripHeight, int stringCount)
+    {
+        bool showsKeyboard = stringCount == 0 || height - overviewHeight - paneHeight >= SmallestMusicHeight;
+        double pane = showsKeyboard ? paneHeight : paneHeight - keyboardHeight;
+        bool showsOverview = height - overviewHeight - pane >= SmallestMusicHeight;
+        double room = showsOverview ? height - overviewHeight : height;
+        bool showsTrackStrip = room - pane >= SmallestMusicHeight;
+        room += showsTrackStrip ? 0 : trackStripHeight;
+
+        // What stays of the pane when all rows but one are scrolled away.
+        double scrolledAway = stringCount == 0 ? keyboardHeight : ((stringCount - 1) * FretboardStringRowHeight) + FretboardNumberRowHeight + keyboardHeight;
+        double smallestPane = Math.Min(pane, paneHeight - scrolledAway);
+        return new PaneRoom(showsKeyboard, showsOverview, showsTrackStrip, Math.Clamp(room - SmallestMusicHeight, smallestPane, pane));
     }
 
     /// <summary>The smallest window the app can be dragged to.</summary>

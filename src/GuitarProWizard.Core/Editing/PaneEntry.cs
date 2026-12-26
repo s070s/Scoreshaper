@@ -25,6 +25,13 @@ public static class PaneEntry
             return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, spot.StringNumber));
         }
 
+        // The board also draws the columns of higher notes in the song; nothing new goes there.
+        int highest = BarRules.HighestFret(screen.Cursor.CurrentStaff);
+        if (spot.Fret > highest)
+        {
+            return EditResult.Refused(EditorSidePanel.FretWords(highest));
+        }
+
         return screen.Finish(screen.Entry.EnterFret(spot.StringNumber, spot.Fret));
     }
 

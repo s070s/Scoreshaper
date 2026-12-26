@@ -19,7 +19,7 @@ public static class PaneSound
     /// <summary>The pitches of the scale from its root up to the root an octave above, or null with the sentence of why not in <paramref name="problem"/>.</summary>
     public static IReadOnlyList<int>? ScalePitches(Fretboard? board, ScaleChoice choice, out string problem)
     {
-        int lowest = board is null ? MiddleC : board.PitchAt(new FretSpot(1, 0));
+        int lowest = board is null ? MiddleC : board.LowestOpenPitch;
         int rootPitch = lowest + KeyNames.Modulo(choice.Root - lowest, MusicLimits.SemitonesPerOctave);
         var pitches = new List<int>(choice.Scale.Intervals.Select(step => rootPitch + step))
         {

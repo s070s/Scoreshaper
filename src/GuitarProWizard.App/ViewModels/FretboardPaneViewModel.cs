@@ -27,6 +27,8 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     private Score? songKeyRead;
     private ScaleChoice songScale = new(ScaleTable.All[0], 0);
     private Staff? shownStaff;
+    private PaneShape? shownShape;
+    private int shownRevision;
     private string keptScaleName = PaneHighlight.Off;
 
     /// <summary>
@@ -101,6 +103,13 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     [ObservableProperty]
     private string chordRoot = PaneHighlight.RootChoices[0];
 
+    /// <summary>How many notes under the cursor the board cannot show; empty when it shows them all.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLowerNotes))]
+    private string lowerNotesLine = "";
+
+    public bool HasLowerNotes => LowerNotesLine.Length > 0;
+
     public bool HasNoBoard => Board is null;
 
     public bool HasScale => ScaleDescription.Length > 0;
@@ -121,6 +130,7 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
             Board = null;
             Piano = null;
             Notes = [];
+            LowerNotesLine = "";
             Pitches = [];
             Highlight = PaneHighlight.None;
             return;
@@ -128,16 +138,34 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
         shownTrack = screen.Score.Tracks[screen.Cursor.Track];
         var staff = screen.Cursor.CurrentStaff;
-        if (staff != shownStaff)
-        {
-            shownStaff = staff;
-            Board = Fretboard.Of(staff);
-            Piano = PianoKeyboard.ForStaff(staff);
-        }
-
+        MakeBoardWhenChanged(staff, screen.History.SongRevision);
+        LowerNotesLine = PaneNotes.LowerThanOpenLine(screen);
         Notes = PaneNotes.SpotsAtCursor(screen);
         Pitches = PaneNotes.PitchesAtCursor(screen);
         RebuildHighlight();
+    }
+
+    /// <summary>The board and keyboard are made again for another staff, and after an edit that changed what they are made of.</summary>
+    private void MakeBoardWhenChanged(Staff staff, int revision)
+    {
+        // Looking at every note of the staff is left out while only the cursor moves.
+        if (staff == shownStaff && revision == shownRevision)
+        {
+            return;
+        }
+
+        var shape = PaneShape.Of(staff);
+        bool isSame = staff == shownStaff && shape == shownShape;
+        shownStaff = staff;
+        shownShape = shape;
+        shownRevision = revision;
+        if (isSame)
+        {
+            return;
+        }
+
+        Board = Fretboard.Of(staff);
+        Piano = PianoKeyboard.ForStaff(staff);
     }
 
     /// <summary>The pane was shown: "Song key" is read again, as the song may have changed while it was hidden.</summary>

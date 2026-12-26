@@ -744,7 +744,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A right-click on a track row of the strip: that track becomes the active one and its menu opens (the same lines as a right-click left of a bar).</summary>
     public IReadOnlyList<MenuEntry> OverviewMenuAt(double x, double y, double width)
     {
-        if (songOverview?.CellAt(x, y, width) is not { } cell)
+        if (songOverview?.ClickCellAt(x, y, width) is not { } cell)
         {
             return [];
         }
@@ -1681,7 +1681,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var result = Apply(isVolume ? new SetTrackVolumeCommand(screen.Mixer, track, changed.Volume) : new SetTrackPanCommand(screen.Mixer, track, changed.Pan));
+        // Without a drag this is a key or a click beside the thumb: each one must reach another level.
+        var result = Apply(isVolume
+            ? new SetTrackVolumeCommand(screen.Mixer, track, screen.Mixer.KeyStepVolume(track, changed.Volume))
+            : new SetTrackPanCommand(screen.Mixer, track, screen.Mixer.KeyStepPan(track, changed.Pan)));
         ShowResult(result);
         ShowTrackStates();
     }
@@ -2138,8 +2141,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
-        bool hasUnsavedChanges = screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true;
-        return SaveFlow().ConfirmLeave(hasUnsavedChanges, openSong?.FilePath ?? "", SongTitle);
+        return SaveFlow().ConfirmLeave(
+            () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, openSong?.FilePath ?? "", SongTitle);
     }
 
     private void RefreshSaveState()

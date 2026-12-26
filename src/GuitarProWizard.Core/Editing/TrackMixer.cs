@@ -80,7 +80,7 @@ public sealed class TrackMixer
         int percent = Math.Clamp(volumePercent, 0, HighestPercentOf(ownVolume));
         // 100 gives back the song's own value exactly; a silent track has none to give back.
         bool isOwnVolume = percent == OwnVolumePercent && ownVolume > 0;
-        found.PlaybackInfo.Volume = isOwnVolume ? ownVolume : Math.Round(FullVolumeOf(ownVolume) * percent / OwnVolumePercent, MidpointRounding.AwayFromZero);
+        found.PlaybackInfo.Volume = isOwnVolume ? ownVolume : VolumeLevelOf(ownVolume, percent);
         LevelsChanged?.Invoke(track);
     }
 
@@ -94,8 +94,55 @@ public sealed class TrackMixer
 
         // Remembered before the change, as in SetVolume: the song's later pan changes move from it.
         TrackOwnLevels.Of(found);
-        found.PlaybackInfo.Balance = Math.Round(CentreBalance + (Math.Clamp(pan, LeftPan, RightPan) * GuitarProLevelsPerPan), MidpointRounding.AwayFromZero);
+        found.PlaybackInfo.Balance = BalanceLevelOf(pan);
         LevelsChanged?.Invoke(track);
+    }
+
+    /// <summary>The volume percent one Guitar Pro level above (<paramref name="direction"/> 1) or below (-1) the track's; at an end, that end.</summary>
+    public int NextVolume(int track, int direction)
+    {
+        if (TrackAt(track) is not { } found)
+        {
+            return OwnVolumePercent;
+        }
+
+        double ownVolume = TrackOwnLevels.Of(found).Volume;
+        double level = Math.Clamp(Math.Round(found.PlaybackInfo.Volume) + direction, 0, MostGuitarProLevel);
+        int percent = (int)Math.Round(level / FullVolumeOf(ownVolume) * OwnVolumePercent);
+        return Math.Clamp(percent, 0, HighestPercentOf(ownVolume));
+    }
+
+    /// <summary>The pan one Guitar Pro level to the right (<paramref name="direction"/> 1) or left (-1) of the track's; at an end, that end.</summary>
+    public int NextPan(int track, int direction)
+    {
+        double balance = TrackAt(track)?.PlaybackInfo.Balance ?? CentreBalance;
+        double level = Math.Clamp(Math.Round(balance) + direction, 0, MostGuitarProLevel);
+        return (int)Math.Round((level - CentreBalance) / GuitarProLevelsPerPan);
+    }
+
+    /// <summary>
+    /// What a key step on the volume slider asks for: the wanted percent, or the next level that way when the wanted one rounds back to the
+    /// level the track has already (the step of a slider is smaller than a level).
+    /// </summary>
+    public int KeyStepVolume(int track, int wanted)
+    {
+        if (TrackAt(track) is not { } found || VolumeLevelOf(TrackOwnLevels.Of(found).Volume, wanted) != found.PlaybackInfo.Volume)
+        {
+            return wanted;
+        }
+
+        return NextVolume(track, Math.Sign(wanted - VolumePercent(track)));
+    }
+
+    /// <summary>What a key step on the pan slider asks for, as <see cref="KeyStepVolume"/>.</summary>
+    public int KeyStepPan(int track, int wanted)
+    {
+        if (TrackAt(track) is not { } found || BalanceLevelOf(wanted) != found.PlaybackInfo.Balance)
+        {
+            return wanted;
+        }
+
+        return NextPan(track, Math.Sign(wanted - Pan(track)));
     }
 
     /// <summary>The track's volume and balance exactly as the song holds them now (an undo step keeps them, so it puts back exactly what was there).</summary>
@@ -144,6 +191,12 @@ public sealed class TrackMixer
             SoundEvent.Of(0, chunk, SoundEvent.ControllerKind, channel, PanController, pan),
         })];
     }
+
+    private static double VolumeLevelOf(double ownVolume, int percent) =>
+        Math.Round(FullVolumeOf(ownVolume) * percent / OwnVolumePercent, MidpointRounding.AwayFromZero);
+
+    private static double BalanceLevelOf(int pan) =>
+        Math.Round(CentreBalance + (Math.Clamp(pan, LeftPan, RightPan) * GuitarProLevelsPerPan), MidpointRounding.AwayFromZero);
 
     /// <summary>The level that counts as 100 percent: the song's own, or the loudest one for a track that was silent (nothing is a percent of 0).</summary>
     private static double FullVolumeOf(double ownVolume) => ownVolume > 0 ? ownVolume : MostGuitarProLevel;

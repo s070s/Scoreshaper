@@ -122,6 +122,61 @@ public class SongOverviewTests(ITestOutputHelper output)
         Assert.Equal(new OverviewCell(0, 0), overview.CellAt(-5, -5, StripWidth));
     }
 
+    // A point in the band above the rows, which holds the marks and section names.
+    private const double InBand = 2;
+
+    [Fact]
+    public void APressOrADoubleClickInTheBand_GoesToTheBar_AndKeepsTheTrack()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Cursor.GoToBar(0, 1);
+        var (x, _) = Centre(overview, 0, 3);
+
+        Assert.True(overview.Press(x, InBand, StripWidth));
+        Assert.Equal((1, 3), (overview.CursorTrack, overview.CursorBar));
+        overview.Release();
+        screen.Cursor.GoToBar(0, 1);
+        Assert.Equal(EditorAction.Section, overview.DoubleClick(x, InBand, StripWidth));
+        Assert.Equal((1, 3), (overview.CursorTrack, overview.CursorBar));
+    }
+
+    [Fact]
+    public void TheBand_HasTheMenuOfTheCursorsTrack_AndATipWithoutATrackName()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Cursor.GoToBar(0, 1);
+        var (x, _) = Centre(overview, 0, 2);
+
+        Assert.Equal(new OverviewCell(1, 2), overview.ClickCellAt(x, InBand, StripWidth));
+        Assert.Equal("Bar 3 (key change)", overview.TipAt(x, InBand, StripWidth));
+    }
+
+    [Fact]
+    public void ADragAlongTheBand_SelectsTheActiveTrackAlone()
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Cursor.GoToBar(0, 1);
+
+        overview.Press(Centre(overview, 0, 0).X, InBand, StripWidth);
+        overview.Drag(Centre(overview, 0, 2).X, InBand, StripWidth);
+
+        Assert.Empty(overview.SelectedRuns(0));
+        Assert.Equal([new BarRun(0, 2)], overview.SelectedRuns(1));
+    }
+
+    [Fact]
+    public void ADragFromARowToAboveTheStrip_StillReachesTheFirstTrack()
+    {
+        var (_, overview) = Open(TwoTracks);
+        var (x, y) = Centre(overview, 1, 2);
+
+        overview.Press(x, y, StripWidth);
+        overview.Drag(Centre(overview, 1, 0).X, -5, StripWidth);
+
+        Assert.Equal([new BarRun(0, 2)], overview.SelectedRuns(0));
+        Assert.Equal([new BarRun(0, 2)], overview.SelectedRuns(1));
+    }
+
     [Fact]
     public void Tip_NamesTheTrackTheBarAndItsChanges()
     {

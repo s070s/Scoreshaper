@@ -17,7 +17,7 @@ public readonly record struct KeyRectangle(double X, double Y, double Width, dou
 /// </summary>
 public sealed class PianoKeyboard
 {
-    /// <summary>The range of a track that has no strings: five octaves from C2.</summary>
+    /// <summary>The smallest range of a track that has no strings: five octaves from C2.</summary>
     public const int DefaultLowest = 36;
     public const int DefaultHighest = 96;
 
@@ -60,18 +60,24 @@ public sealed class PianoKeyboard
     public static PianoKeyboard ForRange(int lowest, int highest) =>
         new(Math.Clamp(lowest, MusicLimits.LowestMidiNumber, MusicLimits.HighestMidiNumber), Math.Clamp(highest, MusicLimits.LowestMidiNumber, MusicLimits.HighestMidiNumber));
 
-    /// <summary>The keyboard that holds every pitch a stringed track can play (its open strings up to the highest fret), else the default range.</summary>
+    /// <summary>
+    /// The keyboard that holds every pitch a stringed track can play (from its lowest open string to the last fret drawn) and every note on it.
+    /// A track without strings gets the default range, made wider by the track's range and notes.
+    /// </summary>
     public static PianoKeyboard ForStaff(Staff staff)
     {
+        var (lowestNote, highestNote) = PaneShape.NotePitches(staff);
         var board = Fretboard.Of(staff);
         if (board is null)
         {
-            return ForRange(DefaultLowest, DefaultHighest);
+            var range = PaneShape.RangeOf(staff);
+            int low = Math.Min(DefaultLowest, Math.Min(range?.Low ?? DefaultLowest, lowestNote));
+            int high = Math.Max(DefaultHighest, Math.Max(range?.High ?? DefaultHighest, highestNote));
+            return ForRange(low, high);
         }
 
-        var lowest = board.PitchAt(new FretSpot(1, 0));
-        var highest = board.PitchAt(new FretSpot(board.StringCount, board.HighestFret));
-        return ForRange(Math.Min(lowest, highest), Math.Max(lowest, highest));
+        int highestString = Enumerable.Range(1, board.StringCount).Max(stringNumber => board.PitchAt(new FretSpot(stringNumber, board.ShownFrets)));
+        return ForRange(Math.Min(board.LowestOpenPitch, lowestNote), Math.Max(highestString, highestNote));
     }
 
     /// <summary>The key of a pitch, or null when it is outside the keyboard.</summary>

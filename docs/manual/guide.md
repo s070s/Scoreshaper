@@ -379,7 +379,7 @@ Nothing changes in a song file until you save.
   track that is above or below the area, the music scrolls to it.
   **Fit width** (page view only) makes the page fill the width of the music area and follow the window's size; zooming ends it.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
-  marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars.
+  marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars. A click on a section name, above the rows, keeps the track you are on.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
   **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name; it is also a line of the **View** menu). The keyboard moves into the box when it opens, and **Esc** closes it. **+ Add track…** opens **Add track**
   (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any of the 128 General MIDI sounds, listed in their 16 families, or **Drums**; type in
@@ -421,7 +421,8 @@ Nothing changes in a song file until you save.
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
   **Fretboard** pane does not play the note; a click on a drum button of the **Percussion** pane plays the drum first (see **Drums**).
   - The **Fretboard** pane draws the strings and frets of the active track and, under them, a piano keyboard. It shows the
-    notes at the cursor. **Scale** and its root drop-down mark the tones of a scale; the line under them gives its intervals
+    notes at the cursor. In a low window the keyboard, the strip above the music and then the track strip make room for the music, and after
+    that the pane scrolls. A track with notes above fret 24 shows those frets too. **Scale** and its root drop-down mark the tones of a scale; the line under them gives its intervals
     ("1 b2 b3 4 5 b6 b7") and its note names for that root. The **Find** box narrows the **Scale** list by what you type, and **Hear**
     plays the scale up from its root with the sound of the track (a note the track's strings cannot play is refused with a sentence, and
     nothing plays). **Frets** (two boxes, 0 to 24; they start at 0 and 24) limit the drawing to those frets: a mark outside them is not drawn.
@@ -443,7 +444,7 @@ Nothing changes in a song file until you save.
   that are not saved. Five of its items open a short list when you click them, or press **Enter** or **Space** on them: the **bar**
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
-  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"; empty space is read as
+  A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp". What begins there is said after the bar number (a section name, a new time signature or tempo, a repeat start, an ending; a repeat end on the last beat), for example "Bar 19, 7/4, beat 1, ..."; empty space is read as
   "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. Where the
   staff or drum line of the cursor has no note, the notes of the beat are named ("C 4, no note here, the beat has D 4, quarter note"). When
   only the string, pitch or drum changes, it is said first. Notes that share a beat are counted ("beat 1, 2 of 4"), the voice is named when it is not voice 1 or

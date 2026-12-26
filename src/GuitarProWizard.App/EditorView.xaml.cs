@@ -239,22 +239,24 @@ public partial class EditorView : UserControl
         FitSplitView();
     }
 
-    // The heights of the two strips when they were last shown: what each gives back while the split view hides it.
+    // The heights of the parts when they were last shown: what each gives back while it is hidden.
     private double overviewStripHeight;
     private double trackStripHeight;
+    private double keyboardHeight;
 
     private void OnSplitRoomChanged(object sender, SizeChangedEventArgs eventArgs) => FitSplitView();
 
     /// <summary>
     /// In the split view the heights follow <see cref="WindowLayout.Split"/>: the roll keeps rows of notes, and on a low window the strips above
-    /// and below give way. The other views show both strips.
+    /// and below give way. The other views show both strips, unless the Fretboard pane needs their room.
     /// </summary>
     private void FitSplitView()
     {
+        var pane = FitFretboardPane();
         if (Model is not { MusicView: MusicViewKind.Split } model)
         {
-            OverviewStrips.Visibility = Visibility.Visible;
-            TrackStripScroll.Visibility = Visibility.Visible;
+            ShowStrip(OverviewStrips, pane?.ShowsOverview ?? true);
+            ShowStrip(TrackStripScroll, pane?.ShowsTrackStrip ?? true);
             return;
         }
 
@@ -270,10 +272,39 @@ public partial class EditorView : UserControl
 
         double smallestRoll = WindowLayout.SmallestRollHeight(RollView.BarsHeight);
         var room = WindowLayout.Split(height, model.RollSplitShare, smallestRoll, overviewStripHeight, trackStripHeight);
-        ShowStrip(OverviewStrips, room.ShowsOverview);
-        ShowStrip(TrackStripScroll, room.ShowsTrackStrip);
+        ShowStrip(OverviewStrips, room.ShowsOverview && (pane?.ShowsOverview ?? true));
+        ShowStrip(TrackStripScroll, room.ShowsTrackStrip && (pane?.ShowsTrackStrip ?? true));
         ScoreRow.Height = new GridLength(room.ScoreHeight, GridUnitType.Star);
         RollRow.Height = new GridLength(room.RollHeight, GridUnitType.Star);
+    }
+
+    /// <summary>
+    /// While the Fretboard pane is open its keyboard and its height follow <see cref="WindowLayout.FretboardRoom"/>. Null while it is closed or
+    /// not laid out yet: then nothing gives way to it.
+    /// </summary>
+    private PaneRoom? FitFretboardPane()
+    {
+        if (Model is not { IsFretboardShown: true } model || FretboardPanel.DesiredSize.Height <= 0 || MusicColumn.Parent is not FrameworkElement page)
+        {
+            PianoView.Visibility = Visibility.Visible;
+            FretboardScroll.MaxHeight = double.PositiveInfinity;
+            return null;
+        }
+
+        overviewStripHeight = StripHeight(OverviewStrips, overviewStripHeight);
+        trackStripHeight = StripHeight(TrackStripScroll, trackStripHeight);
+        keyboardHeight = StripHeight(PianoView, keyboardHeight);
+        double paneNow = FretboardPanel.DesiredSize.Height;
+        double othersUnderMusic = UnderMusic.DesiredSize.Height - paneNow - TrackStripScroll.DesiredSize.Height;
+        double height = page.ActualHeight - LayoutInformation.GetLayoutSlot(MusicColumn).Top - othersUnderMusic - trackStripHeight;
+        double hiddenKeyboard = PianoView.Visibility == Visibility.Visible ? 0 : keyboardHeight;
+        double aboveScroll = paneNow - FretboardScroll.DesiredSize.Height;
+        double paneWanted = aboveScroll + FretboardBody.DesiredSize.Height + hiddenKeyboard;
+        int stringCount = model.FretboardPane.Board?.StringCount ?? 0;
+        var room = WindowLayout.FretboardRoom(height, paneWanted, keyboardHeight, overviewStripHeight, trackStripHeight, stringCount);
+        ShowStrip(PianoView, room.ShowsKeyboard);
+        FretboardScroll.MaxHeight = room.PaneHeight < paneWanted ? Math.Max(0, room.PaneHeight - aboveScroll) : double.PositiveInfinity;
+        return room;
     }
 
     private static double StripHeight(FrameworkElement strip, double lastHeight) => strip.DesiredSize.Height > 0 ? strip.DesiredSize.Height : lastHeight;

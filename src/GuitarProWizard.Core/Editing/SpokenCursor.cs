@@ -17,7 +17,7 @@ public sealed record SpokenPlace(int Track, int Voice, StaffKind Kind, int Bar, 
 /// The sentence a screen reader says when the cursor moves (the status line's live region): "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp".
 /// The order is place (bar, beat, which of the beat's notes, voice, then string, pitch or drum), fret, length, name and extras. A rest says its length, and
 /// so does empty space ("quarter of empty space"); a staff says the pitch with its octave instead of a string, a drum track the drum. When only the string,
-/// pitch or drum changed, that comes first and bar and beat come last. A track with more staves says "Upper staff" or "Lower staff" first whenever the staff
+/// pitch or drum changed, that comes first and bar and beat come last. What begins at the beat (<see cref="BarWords"/>) follows the bar number. A track with more staves says "Upper staff" or "Lower staff" first whenever the staff
 /// is another one than before. The strings are counted as Guitar Pro does (1 = the highest), like the status line.
 /// </summary>
 public static class SpokenCursor
@@ -28,7 +28,7 @@ public static class SpokenCursor
 
     /// <summary>The words for the spot the cursor is on; "End of song" after the last beat. <paramref name="earlier"/> is where it was before its last move.</summary>
     public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null) =>
-        StaffWords(score, cursor, earlier) + PlaceSentence(cursor, earlier);
+        StaffWords(score, cursor, earlier) + PlaceSentence(score, cursor, earlier);
 
     /// <summary>"Lower staff, " when the track has more than one staff and the cursor changed it; else nothing, so a track with one staff keeps its sentence.</summary>
     private static string StaffWords(Score score, EditorCursor cursor, SpokenPlace? earlier)
@@ -42,7 +42,7 @@ public static class SpokenCursor
         return cursor.StaffIndex switch { 0 => "Upper staff, ", 1 => "Lower staff, ", _ => $"Staff {cursor.StaffIndex + 1}, " };
     }
 
-    private static string PlaceSentence(EditorCursor cursor, SpokenPlace? earlier)
+    private static string PlaceSentence(Score score, EditorCursor cursor, SpokenPlace? earlier)
     {
         if (cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
         {
@@ -54,6 +54,8 @@ public static class SpokenCursor
         bool isOnlySpotChanged = earlier is not null && SpokenPlace.Of(cursor).HasOnlyChangedItsSpot(earlier);
         if (!isOnlySpotChanged)
         {
+            // Right after "Bar n". Left out after Up and Down, which stay in the place where it was said.
+            when.InsertRange(1, BarWords.At(score, beat));
             return string.Join(", ", when.Concat(what));
         }
 
