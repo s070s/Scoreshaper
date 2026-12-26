@@ -42,6 +42,7 @@ public sealed class PartRegister
     private readonly string outputFolder;
     private readonly string inputFolder;
     private readonly List<string[]> otherVersionLines;
+    private readonly object addLock = new();
 
     private PartRegister(
         string outputFolder, string inputFolder, Dictionary<(string Instrument, string Music), IndexEntry> earlierRuns, List<string[]> otherVersionLines)
@@ -225,6 +226,36 @@ public sealed class PartRegister
         var mine = (order, description);
         var owner = claims.AddOrUpdate((instrument, music), mine, (_, earlier) => order.IsBefore(earlier.Order) ? mine : earlier);
         return owner.Order.IsBefore(order) && !IsRepeatThatStays(owner.Description, description) ? owner.Description : null;
+    }
+
+    /// <summary>
+    /// Adds one line for a part that was just written with a music key. The whole list is written again when the run ends; this
+    /// line only counts when it never gets there. A list that cannot be written never fails the part.
+    /// </summary>
+    public void AddNow(string relativePath, PartReport part)
+    {
+        string? file = LibraryChecks.FirstSavedFile(part);
+        if (part.Status != FileStatus.Success || part.MusicKey.Length == 0 || file == null)
+        {
+            return;
+        }
+
+        string description = Describe(relativePath, part.Group, part.PartNumber);
+        string line = string.Join(Separator, FirstColumn(part.InstrumentKey), part.MusicKey, description, Path.GetRelativePath(outputFolder, file));
+        lock (addLock)
+        {
+            try
+            {
+                string path = IndexPath(outputFolder);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                // A line break first: the last line of a run that was cut off can lack its own.
+                File.AppendAllText(path, Environment.NewLine + line, new UTF8Encoding(false));
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The run writes the whole list at its end and says then when it cannot.
+            }
+        }
     }
 
     /// <summary>

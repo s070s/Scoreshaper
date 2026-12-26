@@ -249,7 +249,7 @@ public static class ResultSentences
             : $"in a folder {string.Join(", then ", levels)}";
     }
 
-    public static string Library(LibrarySettings library)
+    public static string Library(LibrarySettings library, OutputFormat format = OutputFormat.GuitarProAndMidi)
     {
         var filters = new SongFilter(library);
         var copies = library.ExactCopies switch
@@ -260,7 +260,7 @@ public static class ResultSentences
         };
         string songs = filters.IsActive ? "only songs that match the filters are processed." : "every song is processed.";
         string sameMusic = library.SkipSameMusic ? "A song with the same music as an earlier one is skipped." : "";
-        string catalog = library.WriteCatalog ? "A catalogue of all songs is written to _reports." : "";
+        string catalog = SettingRules.WantsCatalog(library.WriteCatalog, format) ? "A catalogue of all songs is written to _reports." : "";
         return string.Join(" ", new[] { songs, copies, sameMusic, catalog }.Where(sentence => sentence.Length > 0));
     }
 

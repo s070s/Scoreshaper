@@ -114,6 +114,15 @@ public sealed partial class SettingsViewModel
         set => SetProperty(settings.Library.WriteCatalog, value, settings.Library, (library, newValue) => library.WriteCatalog = newValue);
     }
 
+    /// <summary>What the "Write catalogue" switch shows: on and greyed while Save as is Catalogue only, else the saved choice.</summary>
+    public bool WritesCatalog
+    {
+        get => SettingRules.WantsCatalog(WriteCatalog, Format);
+        set => WriteCatalog = value;
+    }
+
+    public bool CanChooseCatalogue => WritesSongFiles;
+
     public string FilterTunings
     {
         get => settings.Library.Tunings;

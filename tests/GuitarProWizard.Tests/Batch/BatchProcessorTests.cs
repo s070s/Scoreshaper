@@ -862,6 +862,63 @@ public sealed class BatchProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_OnlyTheSheetIsMissingAndTheOtherFileIsThere_IsDoneWithTheSheetMissing()
+    {
+        string songs = Path.Combine(root, "sheet-only");
+        Directory.CreateDirectory(songs);
+        File.Copy(Path.Combine(input, "sub", "other.gp"), Path.Combine(songs, "other.gp"));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songs;
+        settings.Output.IfFileExists = ExistingFileMode.Skip;
+        await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        settings.Sheets.MakeSheets = true;
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var song = result.Files.Single();
+        var part = song.Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        Assert.Equal("", part.Reason);
+        Assert.Equal(DoneKind.SheetMissing, song.DoneKind);
+        Assert.Contains(result.Notices, notice => notice.StartsWith("1 PDF sheet was not made", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Notices, notice => notice.Contains("already", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(0, SecondPass.PartsMade(result, countPlanned: false));
+    }
+
+    [Fact]
+    public async Task MusicXmlAtSeveralSpeeds_NamesAMarkItLeavesOutOnce()
+    {
+        var withoutSpeedUp = await LeftOutNotices("notices", speedUp: false);
+        var withSpeedUp = await LeftOutNotices("notices-speed-up", speedUp: true);
+
+        Assert.Single(withoutSpeedUp);
+        Assert.Equal(withoutSpeedUp, withSpeedUp);
+    }
+
+    private async Task<List<string>> LeftOutNotices(string name, bool speedUp)
+    {
+        string songs = Path.Combine(root, name);
+        Directory.CreateDirectory(songs);
+        var score = TestSongs.FromAlphaTex(":4 5.6{pm} 7.6 5.6 7.6 |");
+        File.WriteAllBytes(Path.Combine(songs, "muted.gp"), TestSongs.ToGuitarProBytes(score));
+        var settings = SettingsFor("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = Path.Combine(root, name + "-out");
+        settings.Output.Format = OutputFormat.MusicXml;
+        settings.Practice.Speeds = "70, 85, 100";
+        settings.Practice.SpeedUpFile = speedUp;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        return [.. part.Warnings.Where(warning => warning.Contains("palm mute", StringComparison.Ordinal))];
+    }
+
+    [Fact]
     public async Task AcrossSongs_ASongFoundSkippedAfterItsRun_GetsALineInTheWindowLog()
     {
         string songs = Path.Combine(root, "across-log");

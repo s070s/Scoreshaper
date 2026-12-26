@@ -91,4 +91,7 @@ public static class SettingRules
     public static bool WritesSongFiles(OutputFormat format) => format != OutputFormat.CatalogOnly;
 
     public static bool UsesSheets(bool makeSheets, OutputFormat format) => makeSheets && WritesSongFiles(format);
+
+    /// <summary>A catalogue-only run is made for its catalogue, so it writes one also with the switch off.</summary>
+    public static bool WantsCatalog(bool writeCatalog, OutputFormat format) => writeCatalog || format == OutputFormat.CatalogOnly;
 }

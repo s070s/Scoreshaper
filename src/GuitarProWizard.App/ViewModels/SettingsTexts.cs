@@ -39,7 +39,7 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultOutput => ResultSentences.Output(Current.Output, Current.Sheets, Current.Tracks);
 
-    public string ResultLibrary => ResultSentences.Library(Current.Library);
+    public string ResultLibrary => ResultSentences.Library(Current.Library, Current.Output.Format);
 
     public string ResultLook => ResultSentences.Look(Current.Look, AppLook.WindowsIsDark, AppLook.WindowsAnimates, System.Windows.SystemParameters.HighContrast);
 
@@ -60,6 +60,8 @@ public sealed class SettingsTexts : ObservableObject
     public string AnalysisRuleReason => owner.UsesAnalysisRule ? "" : "Used when \"These tracks\" is chosen above.";
 
     public string RetuneTracksReason => owner.Retunes ? "" : "Not used while New tuning is Off or Same frets.";
+
+    public string CatalogueReason => owner.CanChooseCatalogue ? "" : "Always written with Save as: Catalogue only.";
 
     public string SpeedUpReason => owner.UsesSpeedUp ? "" : "Needs at least two speeds above.";
 

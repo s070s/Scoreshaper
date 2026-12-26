@@ -1,4 +1,6 @@
+using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Export;
@@ -45,6 +47,8 @@ internal sealed class NotePerformanceRounding
         public int TrillSpeed;
     }
 
+    private bool keepsDynamics = true;
+
     private NotePerformanceRounding()
     {
     }
@@ -53,9 +57,10 @@ internal sealed class NotePerformanceRounding
     public string Warning { get; private set; } = "";
 
     /// <summary>Rounds every valued note of the song; call <see cref="Restore"/> after the bytes are made.</summary>
-    public static NotePerformanceRounding Apply(Score score)
+    /// <param name="keepsDynamics">False when the run leaves dynamics out: the velocities then give no loudness marks.</param>
+    public static NotePerformanceRounding Apply(Score score, bool keepsDynamics = true)
     {
-        var rounding = new NotePerformanceRounding();
+        var rounding = new NotePerformanceRounding { keepsDynamics = keepsDynamics };
         foreach (var beat in ScoreFacts.AllBeats(score))
         {
             var valued = beat.Notes.Where(NotePerformances.Has).ToList();
@@ -108,6 +113,36 @@ internal sealed class NotePerformanceRounding
         counts.TrillSpeed += ScoreFacts.AllNotes(score).Count(note => note.IsTrill && !Export.GpifPlayingTimes.Keeps(note.TrillSpeed));
     }
 
+    /// <summary>
+    /// What a run says once about a song whose Guitar Pro files round its values, or "". Only a MIDI song gets loudness marks from its
+    /// velocities; another song keeps its marks and only hears that some notes had a loudness of their own. The song stays as it was.
+    /// </summary>
+    public static string RunSentence(Score score, bool isFromMidi, bool keepsDynamics)
+    {
+        if (!isFromMidi)
+        {
+            return keepsDynamics ? OwnLoudnessSentence(score) : "";
+        }
+
+        var rounding = Apply(score, keepsDynamics);
+        rounding.Restore();
+        return rounding.Warning;
+    }
+
+    private static string OwnLoudnessSentence(Score score)
+    {
+        int notes = ScoreFacts.AllNotes(score).Count(note => NotePerformances.Get(note)?.Velocity != null);
+        if (notes == 0)
+        {
+            return "";
+        }
+
+        string rest = notes == 1
+            ? "1 note got the loudness of its beat. A MIDI file keeps it."
+            : string.Create(CultureInfo.InvariantCulture, $"{notes:N0} notes got the loudness of their beat. A MIDI file keeps them.");
+        return InformationNote.OwnLoudnessStart + rest;
+    }
+
     /// <summary>Puts every changed field back.</summary>
     public void Restore()
     {
@@ -122,7 +157,7 @@ internal sealed class NotePerformanceRounding
     private void RoundBeat(Beat beat, List<Note> valued)
     {
         var velocities = valued.Select(note => NotePerformances.Get(note)!.Velocity).OfType<int>().ToList();
-        if (velocities.Count > 0)
+        if (velocities.Count > 0 && keepsDynamics)
         {
             SetDynamics(beat, NearestDynamics(velocities.Average()));
             counts.Velocity += velocities.Count;

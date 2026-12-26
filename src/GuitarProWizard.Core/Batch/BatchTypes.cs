@@ -105,8 +105,12 @@ public static class InformationNote
     /// <summary>The ending of the note about a track whose name and sound disagree, when that decides nothing in the run.</summary>
     public const string CountsBySound = "so it counts by its sound, not by its name.";
 
+    /// <summary>The start of the note about notes of a Guitar Pro song that took the loudness of their beat.</summary>
+    public const string OwnLoudnessStart = "Guitar Pro has one loudness for all notes of a beat, so ";
+
     public static bool Is(string note) =>
         note is RepeatCut or RepeatBarsLeftOut
+        || note.StartsWith(OwnLoudnessStart, StringComparison.Ordinal)
         || note.EndsWith(CountsBySound, StringComparison.Ordinal)
         || note.EndsWith(JumpLeftOut, StringComparison.Ordinal) || note.EndsWith(JumpNotInSpeedUp, StringComparison.Ordinal);
 }

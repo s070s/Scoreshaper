@@ -83,6 +83,39 @@ public sealed class SongPdfTests : IDisposable
     }
 
     [Fact]
+    public async Task TwoSongsWithTheSameCutName_EachKeepItsOwnSongPdf()
+    {
+        string sameStart = new('a', FileNamer.MaxSongNameLength);
+        File.Delete(Path.Combine(input, "song.gp"));
+        var settings = SettingsFor(onePdfPerSong: true);
+        settings.Output.IfFileExists = ExistingFileMode.Skip;
+        settings.Run.ParallelFiles = false;
+        WriteSongOfEightBars($"{sameStart} one.gp", fret: 1);
+        await RunAllAsync(settings);
+        // Without the reports of earlier runs only this run's own names can keep the two songs apart.
+        Directory.Delete(Path.Combine(output, ReportWriter.ReportsFolderName), recursive: true);
+        WriteSongOfEightBars($"{sameStart} two.gp", fret: 3);
+
+        var second = await RunAllAsync(settings);
+        var third = await RunAllAsync(settings);
+
+        Assert.EndsWith(" - sheets (2).pdf", second[1].SongSheet);
+        Assert.True(File.Exists(second[1].SongSheet), second[1].SongSheet);
+        Assert.EndsWith(" - sheets.pdf (exists, skipped)", third[0].SongSheet);
+        Assert.EndsWith(" - sheets (2).pdf (exists, skipped)", third[1].SongSheet);
+        Assert.Equal(2, Directory.GetFiles(output, "* - sheets*.pdf", SearchOption.AllDirectories).Length);
+    }
+
+    private void WriteSongOfEightBars(string name, int fret) => File.WriteAllBytes(
+        Path.Combine(input, name), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(Enumerable.Repeat(fret, 8).ToArray())));
+
+    private static async Task<List<FileReport>> RunAllAsync(WizardSettings settings)
+    {
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+        return [.. result.Files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    [Fact]
     public async Task OptionOn_EachPartStartsOnANewPage()
     {
         var song = await RunAsync(SettingsFor(onePdfPerSong: true));

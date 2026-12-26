@@ -31,7 +31,7 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
 public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, IReadOnlySet<string>? ownedPaths = null,
     NoteWritten? noteWritten = null, Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null,
-    Func<string, bool>? isOtherSongs = null)
+    Func<string, bool>? isOtherSongs = null, bool isFromMidi = false)
 {
     /// <summary>Reason on a part whose files were already there (If file exists = Skip).</summary>
     public const string ExistsReason = "The files already exist.";
@@ -122,8 +122,10 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         bool anyWritten = report.Outputs.Any(output => !IsSkippedOutputText(output));
-        report.Status = anyWritten ? FileStatus.Success : FileStatus.Skipped;
-        if (!anyWritten)
+        // A sheet that could not be made writes nothing either, but its file was not there: the part is done with the sheet missing.
+        bool wasAllThere = !anyWritten && report.SheetsMissing == 0;
+        report.Status = wasAllThere ? FileStatus.Skipped : FileStatus.Success;
+        if (wasAllThere)
         {
             report.Reason = ExistsReason;
         }
@@ -163,7 +165,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             string problem = "";
             var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
-            TempoScaler.WithSpeed(variantScore, speed, () => problem = StageFiles(variantScore, variant.Paths, report, variantHeading, speed, hasSongBook, files));
+            TempoScaler.WithSpeed(variantScore, speed, () =>
+                problem = StageFiles(variantScore, variant.Paths, report, variantHeading, speed, variant.IsSpeedUp, hasSongBook, files));
             if (problem.Length > 0)
             {
                 return problem;
@@ -195,7 +198,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
 
     /// <summary>Prepares one file per path; "" or the reason the part failed.</summary>
     private string StageFiles(Score score, IReadOnlyList<string> plannedPaths, PartReport report, SheetHeading heading, int speed,
-        bool hasSongBook, List<PartFile> files)
+        bool isSpeedUp, bool hasSongBook, List<PartFile> files)
     {
         byte[]? guitarProBytes = null;
         // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
@@ -241,15 +244,24 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             string problem;
             if (IsConvertedFormat(extension))
             {
-                problem = StageConverted(plannedPath, finalPath, score, report, files);
+                problem = StageConverted(plannedPath, finalPath, score, report, isSpeedUp, files);
             }
             else
             {
                 bool isMidi = extension.Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
-                byte[] bytes = isMidi ? MidiWriter.ToBytes(score) : guitarProBytes ??= GuitarProWriter.ToBytes(score);
+                // A MIDI song's .gp file holds loudness marks that its sheet must not show, so the two do not share bytes.
+                byte[] bytes = isMidi ? MidiWriter.ToBytes(score)
+                    : isFromMidi ? RoundedGuitarProBytes(score)
+                    : guitarProBytes ??= GuitarProWriter.ToBytes(score);
                 files.Add(new PartFile(plannedPath, finalPath) { Bytes = bytes });
                 problem = Stage(finalPath, bytes,
                     written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected, out readPart));
+                if (isFromMidi)
+                {
+                    // Read back from the marked file, so the sheet must not use it.
+                    readPart = null;
+                }
+
                 if (!isMidi)
                 {
                     WarnOfLostLevels(score, finalPath, report);
@@ -263,6 +275,21 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         return "";
+    }
+
+    /// <summary>The Guitar Pro file of a MIDI song: its values rounded to notation while the bytes are made, as the Editor saves it.</summary>
+    private byte[] RoundedGuitarProBytes(Score score)
+    {
+        var rounding = NotePerformanceRounding.Apply(score, settings.Keep.Dynamics);
+        try
+        {
+            return GuitarProWriter.ToBytes(score);
+        }
+        finally
+        {
+            // The MIDI file and the sheet of the same part are made from the song as it was.
+            rounding.Restore();
+        }
     }
 
     private static void WarnOfLostLevels(Score score, string path, PartReport report)
@@ -385,7 +412,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>
     /// Prepares the MusicXML file (what it cannot hold goes into the part's warnings) or the text tab file (every string track) of the part; "" or the reason the part failed.
     /// </summary>
-    private string StageConverted(string plannedPath, string finalPath, Score score, PartReport report, List<PartFile> files)
+    private string StageConverted(string plannedPath, string finalPath, Score score, PartReport report, bool isSpeedUp, List<PartFile> files)
     {
         if (Path.GetExtension(finalPath).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
         {
@@ -402,8 +429,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
                 return "";
             }
 
-            // A part at several speeds is written once per speed; its notices are said once.
-            report.Warnings.AddRange(written.Notices.Except(report.Warnings).ToList());
+            AddNotices(report, written.Notices, isSpeedUp);
             byte[] tab = TextTabWriter.ToBytes(written.Text);
             files.Add(new PartFile(plannedPath, finalPath) { Bytes = tab });
             return Stage(finalPath, tab, OutputValidator.CheckTextTab);
@@ -412,13 +438,25 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         try
         {
             var written = MusicXmlWriter.Write(score);
-            report.Warnings.AddRange(written.Notices);
+            AddNotices(report, written.Notices, isSpeedUp);
             files.Add(new PartFile(plannedPath, finalPath) { Bytes = written.Bytes });
             return Stage(finalPath, written.Bytes, bytes => OutputValidator.CheckMusicXml(bytes, score.Tracks.Count));
         }
         catch (InvalidDataException error)
         {
             return error.Message;
+        }
+    }
+
+    /// <summary>
+    /// A part at several speeds is written once per speed; its notices are said once. The speed-up file plays the part several
+    /// times, so its counts are higher: the files of the single speeds, which come before it, have said them already.
+    /// </summary>
+    private static void AddNotices(PartReport report, IEnumerable<string> notices, bool isSpeedUp)
+    {
+        if (!isSpeedUp)
+        {
+            report.Warnings.AddRange(notices.Except(report.Warnings).ToList());
         }
     }
 

@@ -4,6 +4,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Duplicates;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
@@ -40,6 +41,8 @@ public sealed partial class SongProcessor
     private readonly Action<Exception>? stopRun;
     private readonly Func<string, bool>? isOtherSongs;
     private bool isDiskGone;
+    private OutputName? songSheetName;
+    private bool isFromMidi;
 
     /// <param name="register">With "Also across songs": the run's part register.</param>
     /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
@@ -193,7 +196,10 @@ public sealed partial class SongProcessor
 
         string plannedPath = PlannedSongSheetPath(report);
         report.PlannedSongSheet = plannedPath;
-        var name = FileNamer.PlanNames([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs)[0];
+        // Taken now, also when the file is left alone: a later song with the same cut name then gets its own number.
+        songSheetName = FileNamer.NameOutputs([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs)[0];
+        var name = songSheetName;
+        report.ReservedNames.Add(name.Path);
         if (!name.IsSkipped)
         {
             return new SongSheetBook();
@@ -227,17 +233,8 @@ public sealed partial class SongProcessor
             return;
         }
 
-        string plannedPath = PlannedSongSheetPath(report);
-        var name = FileNamer.NameOutputs([plannedPath], settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs)[0];
-        report.ReservedNames.Add(name.Path);
-        if (name.IsSkipped)
-        {
-            report.PlannedSongSheet = name.Path;
-            report.SongSheet = PartWriter.SkippedOutputText(name.Path);
-            return;
-        }
-
-        string finalPath = name.Path;
+        // A book is only there when StartSongBook took a name that is to be written.
+        string finalPath = songSheetName!.Path;
 
         if (previewOnly)
         {
@@ -400,6 +397,12 @@ public sealed partial class SongProcessor
         if (OutputFormats.ExtensionsFor(settings.Output.Format).Contains(GuitarProWriter.Extension))
         {
             report.Warnings.AddRange(GuitarProLimits.WarningsFor(song.Score));
+            // Said once here for the song; its parts round the same notes when their files are written.
+            string loudness = NotePerformanceRounding.RunSentence(song.Score, isFromMidi, settings.Keep.Dynamics);
+            if (loudness.Length > 0)
+            {
+                report.Warnings.Add(loudness);
+            }
         }
 
         var changed = ChangePitch(report, song);
@@ -579,9 +582,10 @@ public sealed partial class SongProcessor
         return new LoadedSong(ScoreSource.SnapshotOf(score), score, originalBars, labels) { ComparingMusic = comparingMusic };
     }
 
-    private static LoadedSong ReadSong(FileReport report)
+    private LoadedSong ReadSong(FileReport report)
     {
         byte[] bytes = ScoreReader.ReadSongFile(report.SourcePath);
+        isFromMidi = MidiImporter.IsMidi(bytes);
         var score = ReadScore(bytes, report.Warnings, out bool changedOnLoad);
         if (changedOnLoad)
         {
@@ -715,7 +719,7 @@ public sealed partial class SongProcessor
 
         try
         {
-            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile, writeFile, isOtherSongs);
+            var writer = new PartWriter(settings, usedPaths, ownedPaths, noteWritten, isUsersFile, writeFile, isOtherSongs, isFromMidi);
             var heading = SheetHeadingFor(report, song, job, part, partReport);
             songBook?.StartPart(heading.PartLine);
             var songBars = part.Bars.Select(bar => song.OriginalBars[bar] + 1).ToList();
@@ -763,6 +767,8 @@ public sealed partial class SongProcessor
             partReport.PlannedFiles.AddRange(variants.SelectMany(variant => variant.Paths));
         }
 
+        // Added at once, so a run that is cut off has the riffs it saved in the list.
+        register?.AddNow(report.RelativePath, partReport);
         partReport.TimeTaken = watch.Elapsed;
         return partReport;
     }

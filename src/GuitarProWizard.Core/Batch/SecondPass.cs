@@ -77,7 +77,11 @@ public static class SecondPass
 
     /// <param name="countPlanned">True also counts the parts a Preview would make.</param>
     public static int PartsMade(BatchResult result, bool countPlanned) =>
-        result.Files.Sum(file => file.Parts.Count(part => part.Status == FileStatus.Success || (countPlanned && part.Status == FileStatus.Pending)));
+        result.Files.Sum(file => file.Parts.Count(part => HasMadeFiles(part) || (countPlanned && part.Status == FileStatus.Pending)));
+
+    // A part whose only new file, its sheet, could not be made is done but made nothing.
+    private static bool HasMadeFiles(PartReport part) =>
+        part.Status == FileStatus.Success && (part.Outputs.Count == 0 || !part.Outputs.All(PartWriter.IsSkippedOutputText));
 
     public static string CardText(int songsMade, int songsPlanned) =>
         $"{ResultWords.Songs(songsMade)} made, {ResultWords.Songs(songsPlanned)} only planned";

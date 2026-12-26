@@ -777,7 +777,7 @@ public sealed partial class BatchProcessor
             return result;
         }
 
-        private bool WantsCatalog => settings.Library.WriteCatalog || settings.Output.Format == OutputFormat.CatalogOnly;
+        private bool WantsCatalog => SettingRules.WantsCatalog(settings.Library.WriteCatalog, settings.Output.Format);
 
         /// <summary>Watch folder: the songs whose own files were written over, and the old files of a changed song that were not written again.</summary>
         private void AddWatchLines(BatchResult result)

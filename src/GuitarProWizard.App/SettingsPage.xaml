@@ -846,8 +846,9 @@
               </app:SettingRow>
 
               <TextBlock Text="Catalogue" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Write catalogue" Description="Also write catalog.csv and catalog.html (title, artist, key, tuning, tempo, level) in the run's _reports folder.">
-                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.WriteCatalog}" />
+              <app:SettingRow Title="Write catalogue" Description="Also write catalog.csv and catalog.html (title, artist, key, tuning, tempo, level) in the run's _reports folder."
+                              IsEnabled="{Binding Settings.CanChooseCatalogue}" Reason="{Binding Settings.Texts.CatalogueReason}">
+                <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.WritesCatalog}" />
               </app:SettingRow>
 
               <TextBlock Text="Filters" Style="{StaticResource GroupTitle}" />

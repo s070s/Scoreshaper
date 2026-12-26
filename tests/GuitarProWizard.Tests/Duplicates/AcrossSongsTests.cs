@@ -74,6 +74,85 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.True(result.Files.Single(file => file.RelativePath == "b.gp").Parts.Single().SkippedAcrossSongs);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARunThatWasCutOff_HasItsRiffsInTheList(bool hasAnOlderList)
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        if (hasAnOlderList)
+        {
+            // A line of an older version, cut off before its line break.
+            Directory.CreateDirectory(Path.Combine(output, ReportWriter.ReportsFolderName));
+            File.WriteAllText(Path.Combine(output, "old.gp"), "old");
+            File.WriteAllText(PartRegister.IndexPath(output), "bass\tabc\told.gp \u00b7 Part 1\told.gp");
+        }
+
+        ProcessWithoutSavingTheList(input, output, "a.gp", previewOnly: false);
+        File.Delete(Path.Combine(input, "a.gp"));
+        WriteSong(input, "b.gp", $"{RiffTwoFretsUp} |");
+
+        var result = await Run(input, output);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.True(part.SkippedAcrossSongs);
+        Assert.StartsWith("a.gp", part.SameAs);
+    }
+
+    [Fact]
+    public void APreview_AddsNoRiffToTheList()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+
+        ProcessWithoutSavingTheList(input, output, "a.gp", previewOnly: true);
+
+        Assert.False(File.Exists(PartRegister.IndexPath(output)));
+    }
+
+    // What a run does with one song before it reaches its end, where the whole list is written.
+    private static void ProcessWithoutSavingTheList(string input, string output, string name, bool previewOnly)
+    {
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Output.Format = OutputFormat.GuitarPro;
+        var register = PartRegister.Load(output, input);
+        var processor = new SongProcessor(settings, previewOnly, new HashSet<string>(StringComparer.OrdinalIgnoreCase), register);
+        processor.Process(Path.Combine(input, name), name, _ => { }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task APartWithOnlyItsSheetMissing_AddsNoRiffToTheList()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} |");
+        await Run(input, output);
+        File.Delete(PartRegister.IndexPath(output));
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Output.Format = OutputFormat.GuitarPro;
+        settings.Output.IfFileExists = ExistingFileMode.Skip;
+        settings.Sheets.MakeSheets = true;
+        var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        Assert.Equal(1, result.Files.Single().Parts.Single().SheetsMissing);
+        string list = PartRegister.IndexPath(output);
+        Assert.True(!File.Exists(list) || File.ReadAllText(list).Trim().Length == 0);
+    }
+
     private static async Task<BatchResult> RunKeepingRepeats(string input, string output, KeepWhichCopies keep)
     {
         var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);

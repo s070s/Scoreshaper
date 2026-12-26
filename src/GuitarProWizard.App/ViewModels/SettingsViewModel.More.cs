@@ -213,6 +213,8 @@ public sealed partial class SettingsViewModel
                 OnPropertyChanged(nameof(UsesFitTwoBars));
                 OnPropertyChanged(nameof(WritesSongFiles));
                 OnPropertyChanged(nameof(UsesFolderPerTrack));
+                OnPropertyChanged(nameof(WritesCatalog));
+                OnPropertyChanged(nameof(CanChooseCatalogue));
             }
         }
     }

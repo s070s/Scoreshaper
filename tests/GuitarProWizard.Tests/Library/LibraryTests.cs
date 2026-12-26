@@ -466,7 +466,9 @@ public sealed class LibraryTests
     {
         string program = Editing.AppSource.File("..", "GuitarProWizard.Cli", "Program.cs");
 
-        Assert.Contains("\"--move-copies\"", program);
+        // The options are read in Core; the tool only acts on them.
+        Assert.True(CommandLineOptions.Parse(["--input", "a", "--output", "b", "--move-copies"], out _)!.MoveCopies);
+        Assert.Contains("options.MoveCopies ?", program);
         Assert.Contains("new RecycleBinQuestion(_ => true).Use()", program);
         Assert.Contains("LibraryChecks.LeftInPlaceNotice(result.Files)", program);
         Assert.Contains("--move-copies", Editing.AppSource.File("..", "..", "README.md"));

@@ -297,6 +297,25 @@ public class ResultSentencesTests
     }
 
     [Fact]
+    public void Library_WithCatalogueOnly_NamesTheCatalogueAlsoWhenTheSwitchIsOff()
+    {
+        var library = new LibrarySettings { WriteCatalog = false };
+
+        Assert.Equal("every song is processed. A catalogue of all songs is written to _reports.",
+            ResultSentences.Library(library, OutputFormat.CatalogOnly));
+    }
+
+    [Fact]
+    public void TheCatalogueSwitch_IsGreyedAndOnWithCatalogueOnly()
+    {
+        string page = Editing.AppSource.File("SettingsPage.xaml");
+
+        Assert.Contains("IsEnabled=\"{Binding Settings.CanChooseCatalogue}\" Reason=\"{Binding Settings.Texts.CatalogueReason}\"", page);
+        Assert.Contains("IsChecked=\"{Binding Settings.WritesCatalog}\"", page);
+        Assert.Contains("\"Always written with Save as: Catalogue only.\"", Editing.AppSource.File("ViewModels", "SettingsTexts.cs"));
+    }
+
+    [Fact]
     public void Library_SaysSameMusicAndCatalogWhenOn()
     {
         var library = new LibrarySettings { SkipSameMusic = true, WriteCatalog = true };
