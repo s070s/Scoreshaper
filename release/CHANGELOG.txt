@@ -469,6 +469,11 @@ Sound
 - After 30 quiet seconds ScoreShaper lets go of the speakers, so the PC can go to sleep.
 - The Audio Add-on now says when the Microsoft Visual C++ package is missing or too old.
 - Notes of a recording that are played after a short rest are no longer written twice.
+- Songs made from chords or piano keep how loud each chord was played, and the result page says when a low sample rate may lose high notes.
+- A piano chord from a recording is no longer spread over several voices.
+- In 6/8 a strum is written as one chord again.
+- Soft mains hum in the pauses no longer becomes low notes.
+- The Demo no longer names a 10-song limit for songs from audio, which never applied.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
