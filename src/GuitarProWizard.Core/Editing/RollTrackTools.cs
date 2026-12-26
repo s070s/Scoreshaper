@@ -101,7 +101,7 @@ public static class RollTrackTools
     public static string PreviewMove(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);
-        var chosen = RollOperationSupport.Choose(screen.Score, RollNoteTools.SelectedItems(screen, model), model);
+        var chosen = RollOperationSupport.Choose(screen.Score, RollNoteTools.SelectedItems(screen, model), model, keepsWholeTuplets: true);
         int count = chosen.Notes.Count;
         int target = TargetTrack(values);
         if (count == 0)

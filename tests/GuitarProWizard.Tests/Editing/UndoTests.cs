@@ -874,12 +874,14 @@ public class UndoTests(ITestOutputHelper output)
     private static IEditCommand SecondNoteEdit(string edit)
     {
         var item = new SelectedItem(Beat(0, 1), null);
+        // Refret keeps joined notes on one string, so it moves both or none.
+        var both = new List<SelectedItem> { new(Beat(0, 0), null), item };
         return edit switch
         {
             "remove" => new RemoveNoteCommand(Beat(0, 1), GString),
             "other string" => new MoveToStringCommand(Beat(0, 1), GString, toHigherString: true),
             "transpose" => new TransposeSelectionCommand([item], 2),
-            _ => new RefretCommand([item], 2, 2, 0, 24),
+            _ => new RefretCommand(both, 2, 2, 0, 24),
         };
     }
 
