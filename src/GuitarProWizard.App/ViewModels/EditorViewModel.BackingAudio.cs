@@ -28,6 +28,8 @@ public sealed partial class EditorViewModel
     private readonly BackingAudioPlayer backingPlayer = new();
     private readonly DispatcherTimer waveformTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(WaveformCheckMilliseconds) };
     private BackingAudioEntry? backingEntry;
+    /// <summary>The remembered audio of the open song whose file was not found: its start is offered when the file is picked again.</summary>
+    private BackingAudioEntry? missingEntry;
     private BackingAudioData? backingData;
     private CancellationTokenSource? backingLoad;
     private int waveformChecks;
@@ -106,7 +108,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        double? seconds = Dialogs.AskAudioOffset(Path.GetFileName(path), backingEntry?.OffsetSeconds ?? 0, "Add");
+        double? seconds = Dialogs.AskAudioOffset(Path.GetFileName(path), BackingAudioStore.OfferedStart(backingEntry, missingEntry), "Add");
         if (seconds is { } offset)
         {
             _ = LoadBackingAudioAsync(path, offset, isNew: true);
@@ -159,6 +161,7 @@ public sealed partial class EditorViewModel
 
         if (!File.Exists(entry.Path))
         {
+            missingEntry = entry;
             ShowNotice(BackingAudioText.NotFound(Path.GetFileName(entry.Path)));
             return;
         }
@@ -242,7 +245,10 @@ public sealed partial class EditorViewModel
         backingLoad = null;
         waveformTimer.Stop();
         backingPlayer.Stop();
-        (backingEntry, backingData) = (null, null);
+        (backingEntry, backingData, missingEntry) = (null, null, null);
+        // Mute and the volume last until the song is closed, not until the app is.
+        BackingVolume = FullVolumePercent;
+        BackingMuted = false;
         WaveformPeaks = [];
         WaveformBars = [];
         WaveformOffset = 0;
@@ -317,7 +323,7 @@ public sealed partial class EditorViewModel
             return null;
         }
 
-        string problem = backingPlayer.Prepare(data);
+        string problem = backingPlayer.Prepare(data, ShowNotice);
         if (problem.Length == 0)
         {
             return () => BeginBackingAudio(start, data);

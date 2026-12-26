@@ -75,14 +75,14 @@ public sealed class AudioAddonJob : IAudioAddon
             // A step that was stopped half-way can surface as another exception type; the user asked to stop.
             throw new OperationCanceledException(cancellation);
         }
-        catch (OutOfMemoryException)
+        catch (OutOfMemoryException error)
         {
-            throw new InvalidDataException(AudioFailures.OutOfMemory);
+            throw new InvalidDataException(AudioFailures.OutOfMemory, error);
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            // Never an exception text: the musician reads one plain sentence.
-            throw new InvalidDataException(AudioFailures.Unexpected);
+            // Never an exception text: the musician reads one plain sentence. The cause goes along for the problem log.
+            throw new InvalidDataException(AudioFailures.Unexpected, error);
         }
         finally
         {

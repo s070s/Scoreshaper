@@ -15,6 +15,11 @@ public sealed record TunerString(string Name, int Pitch);
 /// </summary>
 public sealed class TunerState
 {
+    /// <summary>A heard value older than this counts as nothing heard: the microphone gives no new one (it sends one every 50 ms).</summary>
+    private const long StaleAfterMilliseconds = 500;
+
+    public static bool IsStale(long heardAtMilliseconds, long nowMilliseconds) => nowMilliseconds - heardAtMilliseconds > StaleAfterMilliseconds;
+
     /// <summary>The pitch of A4; fixed.</summary>
     public const double ReferenceHertz = 440;
 

@@ -17,10 +17,10 @@ public static class AudioRender
     /// <summary>The seconds after the last note that the file goes on, so the sound rings out (two seconds).</summary>
     public const int TailMilliseconds = 2000;
 
+    /// <summary>The end of the tail over which the sound fades to silence: a long cymbal or bell still sounds where the file stops.</summary>
+    private const int FadeMilliseconds = 500;
+
     private const int BlockSamples = 4096;
-    private const int KindMask = 0xF0;
-    private const int DataMask = 0x7F;
-    private const int VelocityShift = 16;
     private const double MillisecondsPerSecond = 1000.0;
     private const double WholePercent = 100.0;
 
@@ -117,8 +117,18 @@ public static class AudioRender
     private static IEnumerable<TimedMessage> NoteOffs(int channel, int key, int count, double milliseconds) =>
         Enumerable.Repeat(new TimedMessage(milliseconds, SoundEvent.Of(milliseconds, 0, SoundEvent.NoteOffKind, channel, key, 0).Packed), count);
 
-    /// <summary>True when the file would hold at least one note (a song or a track with no notes in the stretch makes no file).</summary>
-    public static bool HasNotes(IReadOnlyList<TimedMessage> messages) => messages.Any(message => (message.Packed & KindMask) == SoundEvent.NoteOnKind && ((message.Packed >> VelocityShift) & DataMask) > 0);
+    /// <summary>
+    /// True when the file would hold at least one sound (a song or a track with no notes in the stretch makes no file). The metronome's clicks
+    /// count for the file of the whole mix, not for the file of one track; the count-in's clicks never do (they are not in the song's sound).
+    /// </summary>
+    public static bool HasNotes(PlayStart start, bool isOneTrack)
+    {
+        var silent = start.SilentChunks.ToHashSet();
+        double stretchStart = start.Milliseconds - PlaybackEngine.EdgeToleranceMilliseconds;
+        double noteOnsBefore = (start.Until ?? double.PositiveInfinity) - PlaybackEngine.EdgeToleranceMilliseconds;
+        return start.Sound.Events.Any(message => message.IsNoteOn && message.Milliseconds >= stretchStart && message.Milliseconds < noteOnsBefore
+            && !silent.Contains(message.Chunk) && !(isOneTrack && message.Chunk == ClickTrack.ClickChunk));
+    }
 
     /// <summary>
     /// Renders the messages with a new synth over the bank, then the tail. <paramref name="progress"/> gets the whole percent done (0 to 100) each time it changes;
@@ -156,7 +166,19 @@ public static class AudioRender
         }
 
         RenderTo(total);
+        int fadeSamples = Math.Min(total, SamplesAt(FadeMilliseconds, synth.SampleRate));
+        FadeToSilence(left.AsSpan(total - fadeSamples));
+        FadeToSilence(right.AsSpan(total - fadeSamples));
         return new RenderedSound(left, right, synth.SampleRate);
+    }
+
+    /// <summary>Lowers the samples evenly, down to zero at the last one.</summary>
+    private static void FadeToSilence(Span<float> samples)
+    {
+        for (int index = 0; index < samples.Length; index++)
+        {
+            samples[index] *= (samples.Length - 1 - index) / (float)samples.Length;
+        }
     }
 
     /// <summary>The length of the song part of the file in milliseconds: the count-in and the stretch played (the whole song up to its last message when no end is given).</summary>

@@ -476,4 +476,37 @@ public sealed class AudioAddonTests : IDisposable
             onStep?.Invoke(value);
         }
     }
+
+    [ModelFact]
+    public void AnUnexpectedError_KeepsItsCauseInside()
+    {
+        static OnnxModel Breaks() => throw new InvalidOperationException("the cause");
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new AudioAddonJob(Breaks).Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Equal(AudioFailures.Unexpected, error.Message);
+        Assert.Equal("the cause", Assert.IsType<InvalidOperationException>(error.InnerException).Message);
+    }
+
+    [ModelFact]
+    public void RunningOutOfMemory_KeepsItsCauseInside()
+    {
+        static OnnxModel Breaks() => throw Activator.CreateInstance<OutOfMemoryException>();
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            new AudioAddonJob(Breaks).Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
+
+        Assert.Equal(AudioFailures.OutOfMemory, error.Message);
+        Assert.IsType<OutOfMemoryException>(error.InnerException);
+    }
+
+    [Fact]
+    public void ThePage_WritesAProblemLog_ForTheUnexpectedSentenceOnly()
+    {
+        string code = Editing.AppSource.File("ViewModels", "AudioViewModel.Job.cs").ReplaceLineEndings("\n");
+
+        // A planned refusal (too long, damaged) has another sentence, so it writes none.
+        Assert.Matches(@"if \(error\.Message == AudioFailures\.Unexpected\)\s*\{\s*CrashLog\.Write\(error, ""Audio job""\);\s*\}", code);
+    }
 }

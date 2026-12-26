@@ -356,7 +356,7 @@ public class EditorMenuBarTests
     public void MetronomeSoundAndCountInLengthLists_AreNamedInTheMoreMenu_WithTheirChoices()
     {
         Assert.Equal("Metronome sound", EditorMenuBar.MetronomeSoundMenuLine);
-        Assert.Equal(["Click", "Wood block"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
+        Assert.Equal(["Click", "Claves"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
         Assert.Equal("Count-in length", EditorMenuBar.CountInLengthMenuLine);
         Assert.Equal(["1 bar", "2 bars"], new[] { ClickSounds.OneBar, ClickSounds.TwoBars }.Select(ClickSounds.CountInLabel));
     }

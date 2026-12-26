@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Editing;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
@@ -14,7 +15,6 @@ namespace GuitarProWizard.App.Sound;
 internal sealed class MicrophoneListener : IDisposable
 {
     private const int FindingsPerSecond = 20;
-    private const int SilentFindingsBeforeProblem = 40;
     private const int FloatBits = 32;
     private const int ShortBits = 16;
     private const float ShortFullScale = 32768f;
@@ -29,7 +29,8 @@ internal sealed class MicrophoneListener : IDisposable
     private WasapiRecorder? recorder;
     private TunerInput? input;
     private int newSamples;
-    private int silentFindings;
+    private readonly MicrophoneSilence silence = new();
+    private bool isHintShown;
     private bool isFloat;
     private int channels = 1;
     private int samplesPerFinding;
@@ -38,8 +39,11 @@ internal sealed class MicrophoneListener : IDisposable
     /// <summary>The pitch in hertz heard in the last moment, or null when no clear note is heard.</summary>
     public event Action<double?>? PitchHeard;
 
-    /// <summary>A sentence about why nothing is heard (the microphone is blocked or off); raised once.</summary>
+    /// <summary>A sentence about why the listening ended (the microphone was unplugged or switched off).</summary>
     public event Action<string>? Problem;
+
+    /// <summary>The hint about a microphone that sends only silence, or "" when the hint goes away; the listening goes on.</summary>
+    public event Action<string>? SilenceHint;
 
     /// <summary>Opens the microphone and starts listening. Returns "" or the plain sentence of why it cannot be used.</summary>
     public string Start()
@@ -62,6 +66,7 @@ internal sealed class MicrophoneListener : IDisposable
             samplesPerFinding = format.SampleRate / FindingsPerSecond;
             input = new TunerInput(format.SampleRate, channels);
             opened.DataAvailable += OnData;
+            opened.RecordingStopped += OnStopped;
             opened.StartRecording();
             recorder = opened;
             return "";
@@ -84,7 +89,17 @@ internal sealed class MicrophoneListener : IDisposable
         }
 
         stopping.DataAvailable -= OnData;
+        stopping.RecordingStopped -= OnStopped;
         stopping.Dispose();
+    }
+
+    /// <summary>The recording ended without being asked to: no more sound will come.</summary>
+    private void OnStopped(object? sender, StoppedEventArgs eventArgs)
+    {
+        if (!isStopped)
+        {
+            Problem?.Invoke(NoMicrophone);
+        }
     }
 
     private void OnData(ReadOnlySpan<byte> buffer, AudioClientBufferFlags flags, long devicePosition, long qpcPosition)
@@ -122,17 +137,18 @@ internal sealed class MicrophoneListener : IDisposable
         }
 
         newSamples = 0;
-        CountSilence(heard);
+        CheckSilence(heard);
         PitchHeard?.Invoke(heard.Pitch());
     }
 
-    /// <summary>Windows gives a program that may not use the microphone pure silence instead of an error; two seconds of nothing but zeros says so once.</summary>
-    private void CountSilence(TunerInput heard)
+    /// <summary>Says when the hint about silence comes or goes (<see cref="MicrophoneSilence"/>).</summary>
+    private void CheckSilence(TunerInput heard)
     {
-        silentFindings = heard.IsSilent ? silentFindings + 1 : 0;
-        if (silentFindings == SilentFindingsBeforeProblem)
+        bool showsHint = silence.ShowsHint(heard.IsSilent);
+        if (showsHint != isHintShown)
         {
-            Problem?.Invoke(Blocked);
+            isHintShown = showsHint;
+            SilenceHint?.Invoke(showsHint ? MicrophoneSilence.Hint : "");
         }
     }
 }

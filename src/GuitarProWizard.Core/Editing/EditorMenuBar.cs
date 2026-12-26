@@ -290,7 +290,7 @@ public static class EditorMenuBar
     /// <summary>The line of one choice of the Metronome volume list: "Off", "25 %", ...</summary>
     public static string MetronomeVolumeLabel(int percent) => percent <= 0 ? "Off" : $"{percent}%";
 
-    /// <summary>The More menu list that sets the sound of the metronome and the count-in clicks: "Click" or "Wood block" (<see cref="ClickSounds.Label"/>).</summary>
+    /// <summary>The More menu list that sets the sound of the metronome and the count-in clicks: "Click" or "Claves" (<see cref="ClickSounds.Label"/>).</summary>
     public const string MetronomeSoundMenuLine = "Metronome sound";
 
     /// <summary>The More menu list that sets how many bars the count-in clicks: "1 bar" or "2 bars" (<see cref="ClickSounds.CountInLabel"/>).</summary>

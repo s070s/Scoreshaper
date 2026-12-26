@@ -211,7 +211,7 @@ public sealed partial class EditorViewModel
         }
 
         int trackCount = current.Score.Tracks.Count;
-        return ([.. plan.Select(file => new AudioExportItem(file.Path, file.Track is { } track ? start with { SilentChunks = EditorAudioExport.SilentExcept(trackCount, track) } : start))], "");
+        return ([.. plan.Select(file => new AudioExportItem(file.Path, file.Track is { } track ? start with { SilentChunks = EditorAudioExport.SilentExcept(trackCount, track) } : start, file.Track is not null))], "");
     }
 
     /// <summary>File, Save as template…: asks a name and keeps the tracks of the open song (no music) as a template of New song's Start from list (TemplateStore does the work).</summary>

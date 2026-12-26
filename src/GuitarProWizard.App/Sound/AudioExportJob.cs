@@ -7,10 +7,13 @@ using MeltySynth;
 
 namespace GuitarProWizard.App.Sound;
 
-/// <summary>One file of the export: where it goes and what plays in it.</summary>
-public sealed record AudioExportItem(string Path, PlayStart Start);
+/// <summary>One file of the export: where it goes and what plays in it. <paramref name="IsOneTrack"/> is true for the file of a single track (Each track in its own file).</summary>
+public sealed record AudioExportItem(string Path, PlayStart Start, bool IsOneTrack = false);
 
-/// <summary>What the export did: the files made, the plain sentence of why not (then no file is left), or that the person stopped it (then no file is left either).</summary>
+/// <summary>
+/// What the export did: the files made, the plain sentence of why not (the files listed are the ones put in place before it, usually none),
+/// or that the person stopped it (then no file is left).
+/// </summary>
 public sealed record AudioExportResult(IReadOnlyList<string> Files, string Problem, bool WasStopped);
 
 /// <summary>
@@ -27,6 +30,8 @@ public static class AudioExportJob
     public const string StoppedSentence = "Export stopped. No file was made.";
 
     public const string LoadingLine = "Loading the sounds…";
+
+    public const string TooLongSentence = "This song is too long to make in one go. Export selected bars instead.";
 
     /// <summary>"" when the sound bank in use can be read, else the plain sentence of why not (checked before the window opens). The bank is the one chosen in Settings, else the one that comes with the app.</summary>
     public static string BankProblem(SoundSettings choice, string builtInPath)
@@ -69,34 +74,25 @@ public static class AudioExportJob
     public static AudioExportResult Run(SoundFont bank, IReadOnlyList<AudioExportItem> items, Action<string>? progress, CancellationToken cancel)
     {
         var temporary = new List<(string Temporary, string Path)>();
+        var moved = new List<string>();
         try
         {
-            var made = items.Select(item => (Item: item, Messages: AudioRender.MessagesOf(item.Start))).Where(found => AudioRender.HasNotes(found.Messages)).ToList();
+            var made = items.Where(item => AudioRender.HasNotes(item.Start, item.IsOneTrack)).ToList();
             if (made.Count == 0)
             {
                 return new AudioExportResult([], NothingToHearSentence, false);
             }
 
-            for (int index = 0; index < made.Count; index++)
-            {
-                int number = index + 1;
-                var (item, messages) = made[index];
-                var sound = AudioRender.Render(bank, messages, AudioRender.SongMillisecondsOf(item.Start), percent => progress?.Invoke(ProgressLine(number, made.Count, percent)), cancel);
-                string temporaryPath = item.Path + SafeFile.TemporaryEnding;
-                temporary.Add((temporaryPath, item.Path));
-                using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
-                {
-                    WavFile.Write(stream, sound);
-                }
-            }
-
+            temporary.AddRange(made.Select(item => (item.Path + SafeFile.TemporaryEnding, item.Path)));
+            WriteAll(bank, made, progress, cancel);
             cancel.ThrowIfCancellationRequested();
             foreach (var (temporaryPath, path) in temporary)
             {
                 File.Move(temporaryPath, path, overwrite: true);
+                moved.Add(path);
             }
 
-            return new AudioExportResult([.. temporary.Select(file => file.Path)], "", false);
+            return new AudioExportResult(moved, "", false);
         }
         catch (OperationCanceledException)
         {
@@ -106,9 +102,50 @@ public static class AudioExportJob
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             RemoveAll(temporary);
-            return new AudioExportResult([], ErrorText.Describe(error, "The audio file could not be written") + " No file was made.", false);
+            return new AudioExportResult(moved, $"{ErrorText.Describe(error, "The audio file could not be written")} {MadeSentence(moved.Count, temporary.Count)}", false);
+        }
+        catch (OutOfMemoryException)
+        {
+            // The whole sound of a file is held in memory, so a very long song can be too much for the PC.
+            RemoveAll(temporary);
+            return new AudioExportResult(moved, TooLongSentence, false);
         }
     }
+
+    /// <summary>
+    /// Writes every file under its temporary name. When a sound of one of them is too loud for a file, the others are written again quieter by
+    /// the same amount, so together they still give the song's mix. They are rendered again for that: keeping them all would take too much memory.
+    /// </summary>
+    private static void WriteAll(SoundFont bank, List<AudioExportItem> items, Action<string>? progress, CancellationToken cancel)
+    {
+        float WriteOne(int index, float? gain)
+        {
+            var item = items[index];
+            var sound = AudioRender.Render(bank, AudioRender.MessagesOf(item.Start), AudioRender.SongMillisecondsOf(item.Start),
+                percent => progress?.Invoke(ProgressLine(index + 1, items.Count, percent)), cancel);
+            using var stream = new FileStream(item.Path + SafeFile.TemporaryEnding, FileMode.Create, FileAccess.Write);
+            float used = gain ?? WavFile.GainOf(sound);
+            WavFile.Write(stream, sound, used);
+            return used;
+        }
+
+        var gains = Enumerable.Range(0, items.Count).Select(index => WriteOne(index, null)).ToList();
+        float smallest = gains.Min();
+        for (int index = 0; index < items.Count; index++)
+        {
+            if (gains[index] > smallest)
+            {
+                WriteOne(index, smallest);
+            }
+        }
+    }
+
+    private static string MadeSentence(int madeCount, int fileCount) => madeCount switch
+    {
+        0 => "No file was made.",
+        1 => $"1 of {fileCount} files was made.",
+        _ => $"{madeCount} of {fileCount} files were made.",
+    };
 
     private static void RemoveAll(IEnumerable<(string Temporary, string Path)> files)
     {

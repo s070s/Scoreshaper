@@ -274,7 +274,7 @@ public class SoundTimelineTests
     [Fact]
     public void ClickSounds_NameBothSounds_AndBothCountInLengths()
     {
-        Assert.Equal(["Click", "Wood block"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
+        Assert.Equal(["Click", "Claves"], Enum.GetValues<ClickSound>().Select(ClickSounds.Label));
         Assert.Equal(["1 bar", "2 bars"], new[] { ClickSounds.OneBar, ClickSounds.TwoBars }.Select(ClickSounds.CountInLabel));
         Assert.Equal(ClickSounds.OneBar, ClickSounds.CountInBarsOf(0));
         Assert.Equal(ClickSounds.OneBar, ClickSounds.CountInBarsOf(3));

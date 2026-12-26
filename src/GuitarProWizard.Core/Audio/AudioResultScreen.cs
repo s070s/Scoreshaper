@@ -316,9 +316,10 @@ public sealed class AudioResultScreen
         {
             string name = Path.GetFileNameWithoutExtension(soundFilePath);
             string where = $"Later or {OpenButtonText} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
+            string addIt = $"To play the recording along with it, use Add audio file with start {BackingAudioStore.OffsetText(song.RecordingStartSeconds)}.";
             return HasNothingToCheck
-                ? where
-                : $"{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked.";
+                ? $"{where} {addIt}"
+                : $"{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked. {addIt}";
         }
     }
 

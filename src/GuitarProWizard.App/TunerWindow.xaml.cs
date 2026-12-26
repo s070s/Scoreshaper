@@ -27,6 +27,9 @@ public partial class TunerWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(ShowEveryMilliseconds) };
     private Action stopListening = () => { };
     private double heardHertz = double.NaN;
+    private long heardAt;
+    private string silenceHint = "";
+    private string shownSilenceHint = "";
     private string? problemHeard;
     private string microphoneProblem = "";
     private int quietShows;
@@ -53,7 +56,12 @@ public partial class TunerWindow : Window
     {
         var listener = new MicrophoneListener();
         stopListening = listener.Dispose;
-        listener.PitchHeard += hertz => Volatile.Write(ref heardHertz, hertz ?? double.NaN);
+        listener.PitchHeard += hertz =>
+        {
+            Volatile.Write(ref heardHertz, hertz ?? double.NaN);
+            Volatile.Write(ref heardAt, Environment.TickCount64);
+        };
+        listener.SilenceHint += hint => Volatile.Write(ref silenceHint, hint);
         listener.Problem += sentence => Volatile.Write(ref problemHeard, sentence);
         microphoneProblem = listener.Start();
         if (microphoneProblem.Length > 0)
@@ -85,7 +93,9 @@ public partial class TunerWindow : Window
             return;
         }
 
-        double hertz = Volatile.Read(ref heardHertz);
+        ShowSilenceHint();
+        bool isStale = TunerState.IsStale(Volatile.Read(ref heardAt), Environment.TickCount64);
+        double hertz = isStale ? double.NaN : Volatile.Read(ref heardHertz);
         if (double.IsNaN(hertz))
         {
             quietShows++;
@@ -102,6 +112,20 @@ public partial class TunerWindow : Window
         TunerReading reading = state.Read(hertz);
         Show(reading);
         Speak(reading);
+    }
+
+    /// <summary>Puts the hint about a silent microphone in the message line, or takes it away, when it changes.</summary>
+    private void ShowSilenceHint()
+    {
+        string hint = Volatile.Read(ref silenceHint);
+        if (hint == shownSilenceHint)
+        {
+            return;
+        }
+
+        shownSilenceHint = hint;
+        microphoneProblem = hint;
+        MessageText.Text = hint;
     }
 
     private void Speak(TunerReading reading)

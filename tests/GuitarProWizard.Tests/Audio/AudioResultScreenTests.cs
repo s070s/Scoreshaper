@@ -298,7 +298,7 @@ public sealed class AudioResultScreenTests : IDisposable
     public void SaveLine_SaysWhereAndThatTheSongStaysOutOfRuns()
     {
         Assert.Equal(
-            "Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked.",
+            "Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked. To play the recording along with it, use Add audio file with start 0.",
             Screen().SaveLine);
     }
 
@@ -726,7 +726,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenOf(kind, (first, true), (second, true));
 
         Assert.Equal(("Riff take 2 is ready", "Open in the Editor"), (screen.Title, screen.OpenButtonText));
-        Assert.Equal($"Later or Open in the Editor{SavedWhere}", screen.SaveLine);
+        Assert.Equal($"Later or Open in the Editor{SavedWhere} To play the recording along with it, use Add audio file with start 0.", screen.SaveLine);
     }
 
     [Fact]
@@ -775,5 +775,17 @@ public sealed class AudioResultScreenTests : IDisposable
             Assert.Contains($"OnPropertyChanged(nameof({name}));", showChoices, StringComparison.Ordinal);
             Assert.Contains($"{{Binding Audio.{name}}}", xaml, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void SaveLine_GivesTheStartForAddingTheRecording()
+    {
+        var notes = new List<FoundNote> { new(52, 0.3, 0.7, Sure: true, 52, AfterBend: false) };
+        var beats = Enumerable.Range(0, 16).Select(index => 0.3 + index * 0.65).ToList();
+        var job = new AudioJobResult(notes, beats, 60 / 0.65, new TempoChoice(30 / 0.65, beats), new TempoChoice(120 / 0.65, beats));
+
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
+
+        Assert.EndsWith(" To play the recording along with it, use Add audio file with start 0.35.", screen.SaveLine, StringComparison.Ordinal);
     }
 }

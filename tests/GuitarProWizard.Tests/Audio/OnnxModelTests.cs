@@ -210,4 +210,15 @@ public sealed class OnnxModelTests : IDisposable
         Assert.False(OnnxModel.RanOutOfMemory(new InvalidOperationException("out of memory")));
         Assert.False(OnnxModel.RanOutOfMemory(new BadImageFormatException()));
     }
+
+    [Fact]
+    public void StartFailure_ForLackOfMemory_AsksToCloseOtherPrograms_AndIsNoProblemOfTheAddOn()
+    {
+        var error = Activator.CreateInstance<OutOfMemoryException>(); // made by type: the analyzer reserves "new" for the runtime
+
+        string sentence = OnnxModel.StartFailureSentence(error, hasVisualCppRuntime: true, ShownName);
+
+        Assert.Equal("This PC has too little free memory to start the Audio Add-on. Close other programs, then try again.", sentence);
+        Assert.False(AudioFailures.IsAddonProblem(sentence));
+    }
 }

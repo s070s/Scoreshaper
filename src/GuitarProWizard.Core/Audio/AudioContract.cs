@@ -111,6 +111,8 @@ public static class AudioFailures
 
     public const string OutOfMemory = "This sound file is too big for this PC. Try a shorter part of it.";
 
+    public const string NoMemoryToStart = "This PC has too little free memory to start the Audio Add-on. Close other programs, then try again.";
+
     public const string NativeBlocked =
         "Windows blocked a file of the Audio Add-on. Allow it (in the file's Properties, or in your security program), then press Check again.";
 

@@ -5,7 +5,8 @@ namespace GuitarProWizard.App.Sound;
 
 /// <summary>
 /// Writes rendered sound as a WAV file: 16 bit, stereo, at the sound's sample rate (44.1 kHz). The mix is not changed, except that a sound that would go over full
-/// scale (above 0 dB) is made quieter as a whole so its peak is exactly full scale: it never clips. The same sound gives the same bytes.
+/// scale (above 0 dB) is made quieter as a whole so its peak is exactly full scale: it never clips. An export of several files gives them all
+/// the gain of the loudest one. The same sound gives the same bytes.
 /// </summary>
 public static class WavFile
 {
@@ -33,7 +34,8 @@ public static class WavFile
         return stream.ToArray();
     }
 
-    public static void Write(Stream stream, RenderedSound sound)
+    /// <summary>Writes the sound as a WAV file, at the gain of the whole export when <paramref name="sharedGain"/> names one, else at its own (<see cref="GainOf"/>).</summary>
+    public static void Write(Stream stream, RenderedSound sound, float? sharedGain = null)
     {
         int frameCount = sound.Left.Length;
         int dataLength = frameCount * BytesPerFrame;
@@ -52,7 +54,7 @@ public static class WavFile
         writer.Write("data"u8);
         writer.Write(dataLength);
 
-        float gain = GainOf(sound);
+        float gain = sharedGain ?? GainOf(sound);
         var block = new byte[FramesPerBlock * BytesPerFrame];
         for (int first = 0; first < frameCount; first += FramesPerBlock)
         {

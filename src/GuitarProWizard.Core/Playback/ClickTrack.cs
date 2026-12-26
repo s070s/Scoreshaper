@@ -38,7 +38,7 @@ public sealed record PlayedBar(
 
 /// <summary>
 /// The metronome: a click on every beat of the time signature (6/8 clicks every eighth), a higher click on the first
-/// beat of each bar, played on the drum channel (the sound is Click or Wood block). The count-in is one or two bars of the same clicks before the song starts.
+/// beat of each bar, played on the drum channel (the sound is Click or Claves). The count-in is one or two bars of the same clicks before the song starts.
 /// </summary>
 public static class ClickTrack
 {

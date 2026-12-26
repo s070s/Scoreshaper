@@ -43,6 +43,9 @@ public sealed class AudioTimeline
     /// <summary>The MIDI ticks of one beat: <see cref="TicksPerQuarter"/> for a quarter-note beat, half of it for an eighth-note beat (6/8).</summary>
     public int TicksPerBeat { get; }
 
+    /// <summary>Where the sound file starts in the song, in seconds after the start of bar 1 (negative when the file starts before it).</summary>
+    public double RecordingStartSeconds => 0 - beatSeconds[0];
+
     /// <summary>The beats of the short first bar before the first downbeat; 0 when the first bar is a whole bar or no downbeat is known.</summary>
     public int PickupBeats { get; }
 

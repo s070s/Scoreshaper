@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Playback;
 using NAudio.Wave;
 
@@ -17,6 +18,7 @@ internal sealed class BackingAudioPlayer : IDisposable
 
     private WasapiPlayer? player;
     private FramesProvider? provider;
+    private Action<string> sayProblem = _ => { };
 
     /// <summary>How long the audio takes to reach the speakers, measured by WASAPI when the output was opened; 0 when nothing is prepared.</summary>
     public double LatencyMilliseconds { get; private set; }
@@ -31,11 +33,13 @@ internal sealed class BackingAudioPlayer : IDisposable
 
     /// <summary>
     /// Opens the speakers for one play (nothing is heard until <see cref="Begin"/>). Returns "" or the plain sentence of why the audio cannot play (the song then plays
-    /// without it); a speakers' sample rate that differs from the data's gives <see cref="DifferentRate"/>.
+    /// without it); a speakers' sample rate that differs from the data's gives <see cref="DifferentRate"/>. <paramref name="whenLost"/> gets the sentence
+    /// when the speakers go away while the audio plays.
     /// </summary>
-    public string Prepare(BackingAudioData data)
+    public string Prepare(BackingAudioData data, Action<string> whenLost)
     {
         Stop();
+        sayProblem = whenLost;
         WasapiPlayer? opened = null;
         try
         {
@@ -48,6 +52,7 @@ internal sealed class BackingAudioPlayer : IDisposable
 
             var frames = new FramesProvider(data, this);
             opened.Init(frames);
+            opened.PlaybackStopped += OnStopped;
             LatencyMilliseconds = opened.LatencyMilliseconds;
             (player, provider) = (opened, frames);
             return "";
@@ -81,7 +86,20 @@ internal sealed class BackingAudioPlayer : IDisposable
         player = null;
         provider = null;
         LatencyMilliseconds = 0;
-        stopping?.Dispose();
+        if (stopping is not null)
+        {
+            stopping.PlaybackStopped -= OnStopped;
+            stopping.Dispose();
+        }
+    }
+
+    /// <summary>The file never ends the output (silence follows it), so an end with an error means the speakers are gone.</summary>
+    private void OnStopped(object? sender, StoppedEventArgs eventArgs)
+    {
+        if (eventArgs.Exception is not null)
+        {
+            sayProblem(BackingAudioText.SpeakersLost);
+        }
     }
 
     public void Dispose() => Stop();

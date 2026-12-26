@@ -118,4 +118,15 @@ public sealed class BackingAudioStoreTests : IDisposable
         Assert.Equal("-2.25", BackingAudioStore.OffsetText(-2.25));
         Assert.Equal("0.333", BackingAudioStore.OffsetText(1.0 / 3));
     }
+
+    [Fact]
+    public void TheOfferedStart_IsTheAddedFiles_ElseTheMissingFiles_ElseZero()
+    {
+        var added = new BackingAudioEntry(@"C:\Music\new.mp3", 1.5);
+        var missing = new BackingAudioEntry(@"C:\Music\moved.mp3", -2.35);
+
+        Assert.Equal(1.5, BackingAudioStore.OfferedStart(added, missing));
+        Assert.Equal(-2.35, BackingAudioStore.OfferedStart(null, missing));
+        Assert.Equal(0, BackingAudioStore.OfferedStart(null, null));
+    }
 }

@@ -635,4 +635,22 @@ public sealed class AudioSongBuilderTests
             Assert.Equal([0, 1], places.Select(place => place.Voice).Order());
         }
     }
+
+    [Theory]
+    [InlineData(0.65, 0.35)] // the found tempo: bar 1 starts one beat before the first found one
+    [InlineData(1.3, -0.3)] // half: the first found beat starts bar 1
+    [InlineData(0.325, 0.025)] // double
+    public void TheRecordingStart_PutsTheFirstFoundBeatAtItsTimeInTheSong(double interval, double start)
+    {
+        const double FirstBeat = 0.3;
+        var beats = Enumerable.Range(0, 16).Select(index => FirstBeat + index * interval).ToList();
+        var job = Result([Note(52, FirstBeat)], beats);
+
+        AudioSong song = AudioSongBuilder.Build(job, AudioKind.Guitar);
+
+        var timeline = AudioTimeline.Build(job, FirstBeat + NoteSeconds);
+        double timeInSong = (double)timeline.ToTick(FirstBeat) / timeline.TicksPerBeat * interval;
+        Assert.Equal(start, song.RecordingStartSeconds, 6);
+        Assert.Equal(timeInSong, FirstBeat + song.RecordingStartSeconds, 6);
+    }
 }

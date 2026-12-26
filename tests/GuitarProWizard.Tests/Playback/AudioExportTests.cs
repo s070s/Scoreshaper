@@ -316,4 +316,160 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
             Assert.All(messages, message => Assert.True(message.Milliseconds >= 0));
         }
     }
+
+    private const string LeadAndEmpty = "\\title \"Two\" . \\track \"Lead\" :4 1.6 1.6 1.6 1.6 | \\track \"Empty\" r.1 |";
+    private const int CrashKey = 49;
+    private const double FadeMilliseconds = 500;
+
+    private RenderedSound SoundOf(PlayStart start) =>
+        AudioRender.Render(bank, AudioRender.MessagesOf(start), AudioRender.SongMillisecondsOf(start), null, CancellationToken.None);
+
+    [Fact]
+    public void RunningOutOfMemory_SaysTheSongIsTooLong_AndLeavesNoFile()
+    {
+        using var screen = OpenScreen(TwoTracks);
+        using var transport = new EditorTransport(screen);
+        using var folder = new TempFolder("audio-memory");
+        PlayStart start = StartOf(transport);
+        var items = TwoNames.Select(name => new AudioExportItem(Path.Combine(folder.Path, name), start)).ToList();
+
+        // The second file runs out of memory, after the first one was written under its temporary name.
+        var result = AudioExportJob.Run(bank, items, line =>
+        {
+            if (line.StartsWith("Making file 2 of 2", StringComparison.Ordinal))
+            {
+                throw Activator.CreateInstance<OutOfMemoryException>();
+            }
+        }, CancellationToken.None);
+
+        Assert.Equal("This song is too long to make in one go. Export selected bars instead.", result.Problem);
+        Assert.Empty(result.Files);
+        Assert.False(result.WasStopped);
+        Assert.Empty(Directory.GetFileSystemEntries(folder.Path));
+    }
+
+    [Fact]
+    public void ASecondFileThatCannotBeReplaced_SaysThatOneOfTwoWasMade_AndNamesIt()
+    {
+        using var screen = OpenScreen(TwoBars);
+        using var transport = new EditorTransport(screen);
+        using var folder = new TempFolder("audio-locked");
+        PlayStart start = StartOf(transport);
+        var items = TwoNames.Select(name => new AudioExportItem(Path.Combine(folder.Path, name), start)).ToList();
+        File.WriteAllText(items[1].Path, "old file");
+        AudioExportResult result;
+
+        using (new FileStream(items[1].Path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            result = AudioExportJob.Run(bank, items, null, CancellationToken.None);
+        }
+
+        Assert.Equal([items[0].Path], result.Files);
+        Assert.EndsWith(" 1 of 2 files was made.", result.Problem, StringComparison.Ordinal);
+        Assert.DoesNotContain("No file was made", result.Problem, StringComparison.Ordinal);
+        Assert.Equal("old file", File.ReadAllText(items[1].Path));
+        Assert.Equal(["one.wav", "two.wav"], Directory.GetFiles(folder.Path).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public void TheWindow_ClearsItsRunningState_AlsoWhenTheWorkThrows()
+    {
+        string code = Editing.AppSource.File("AudioExportWindow.xaml.cs").ReplaceLineEndings("\n");
+
+        Assert.Matches(@"finally\s*\{[^}]*stopExport = null;\s*ShowRunning\(false\);", code);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithTheMetronomeOn_ATrackWithoutNotes_GetsNoFileOfItsOwn(bool hasCountIn)
+    {
+        using var screen = OpenScreen(LeadAndEmpty);
+        using var transport = new EditorTransport(screen) { HasMetronome = true, HasCountIn = hasCountIn };
+        using var folder = new TempFolder("audio-empty-track");
+        PlayStart start = StartOf(transport);
+        var items = TwoNames.Select((name, track) => new AudioExportItem(Path.Combine(folder.Path, name), start with { SilentChunks = EditorAudioExport.SilentExcept(2, track) }, IsOneTrack: true)).ToList();
+
+        var result = AudioExportJob.Run(bank, items, null, CancellationToken.None);
+
+        Assert.Equal("", result.Problem);
+        Assert.Equal([items[0].Path], result.Files);
+    }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    public void AMutedSong_HasAWholeFileForTheMetronomeAlone_ButNotForTheCountInAlone(bool hasMetronome, bool hasCountIn, bool isMade)
+    {
+        using var screen = OpenScreen(TwoBars);
+        screen.Mixer.SetMuted(0, true);
+        using var transport = new EditorTransport(screen) { HasMetronome = hasMetronome, HasCountIn = hasCountIn };
+        using var folder = new TempFolder("audio-clicks");
+        string path = Path.Combine(folder.Path, "Short.wav");
+
+        var result = AudioExportJob.Run(bank, [new AudioExportItem(path, StartOf(transport))], null, CancellationToken.None);
+
+        Assert.Equal(isMade ? "" : AudioExportJob.NothingToHearSentence, result.Problem);
+        Assert.Equal(isMade, File.Exists(path));
+    }
+
+    [Fact]
+    public void TheEditor_TellsTheJobWhichFilesHoldOneTrack()
+    {
+        Assert.Contains("file.Track is not null", Editing.AppSource.File("ViewModels", "EditorViewModel.Export.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TracksInTheirOwnFiles_AreAllMadeQuieterByTheSameAmount()
+    {
+        using var screen = OpenScreen(TwoBars);
+        using var transport = new EditorTransport(screen);
+        using var folder = new TempFolder("audio-gain");
+        PlayStart quiet = StartOf(transport);
+        // The same chord on eight channels at once, as loud as it goes: the voices add up to more than a file can hold.
+        int[] chord = [48, 52, 55, 60, 64, 67, 72, 76];
+        var crowd = Enumerable.Range(0, 8).SelectMany(channel => chord.Select(key => SoundEvent.Of(0, 1, SoundEvent.NoteOnKind, channel, key, 127)));
+        PlayStart loud = quiet with { Sound = quiet.Sound.With(crowd) };
+        float loudPeak = SoundOf(loud).Peak;
+        Assert.True(loudPeak > 1.2f, $"The loud track's peak is only {loudPeak}.");
+        short quietAlone = LoudestSample(WavOf(quiet));
+        AudioExportItem[] items = [new(Path.Combine(folder.Path, "quiet.wav"), quiet), new(Path.Combine(folder.Path, "loud.wav"), loud)];
+
+        var result = AudioExportJob.Run(bank, items, null, CancellationToken.None);
+
+        Assert.Equal("", result.Problem);
+        AssertWithinOne((int)Math.Round(quietAlone / loudPeak), LoudestSample(File.ReadAllBytes(items[0].Path)));
+        Assert.Equal(short.MaxValue, LoudestSample(File.ReadAllBytes(items[1].Path)));
+    }
+
+    [Fact]
+    public void ACrashOnTheLastBeat_FadesToSilenceOverTheLastHalfSecond_AndNothingBeforeItChanges()
+    {
+        using var screen = OpenScreen(TwoBars);
+        using var transport = new EditorTransport(screen);
+        PlayStart plain = StartOf(transport);
+        // A crash cymbal on the last beat.
+        SoundEvent[] crash =
+        [
+            SoundEvent.Of(SongMilliseconds - 500, 1, SoundEvent.NoteOnKind, ClickTrack.DrumChannel, CrashKey, 127),
+            SoundEvent.Of(SongMilliseconds, 1, SoundEvent.NoteOffKind, ClickTrack.DrumChannel, CrashKey, 0),
+        ];
+        PlayStart start = plain with { Sound = plain.Sound.With(crash) };
+        var messages = AudioRender.MessagesOf(start);
+        double song = AudioRender.SongMillisecondsOf(start);
+
+        RenderedSound sound = SoundOf(start);
+        // The same sound with a later end, so its fade comes later: this is how the first file sounds without one.
+        RenderedSound longer = AudioRender.Render(bank, messages, song + FadeMilliseconds, null, CancellationToken.None);
+
+        int end = sound.Left.Length;
+        int beforeTheFade = end - SamplesOf(FadeMilliseconds);
+        int justBeforeTheEnd = end - SamplesOf(10);
+        Assert.Equal(longer.Left[..beforeTheFade], sound.Left[..beforeTheFade]);
+        Assert.Equal(longer.Right[..beforeTheFade], sound.Right[..beforeTheFade]);
+        float ringing = longer.Left[justBeforeTheEnd..end].Max(sample => Math.Abs(sample));
+        Assert.True(ringing > 0, "The crash should still sound at the end of the file.");
+        Assert.True(sound.Left[justBeforeTheEnd..].Max(sample => Math.Abs(sample)) <= ringing * 0.03f);
+        Assert.Equal((0f, 0f), (sound.Left[^1], sound.Right[^1]));
+    }
 }

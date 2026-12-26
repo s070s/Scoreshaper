@@ -16,6 +16,9 @@ public sealed record BackingAudioEntry(string Path, double OffsetSeconds);
 /// </summary>
 public sealed class BackingAudioStore
 {
+    /// <summary>The start the Audio start window offers: of the audio that is added now, else of the remembered one whose file was not found, else 0.</summary>
+    public static double OfferedStart(BackingAudioEntry? added, BackingAudioEntry? missing) => added?.OffsetSeconds ?? missing?.OffsetSeconds ?? 0;
+
     public const double MostOffsetSeconds = 600;
 
     private const string FileName = "backing-audio.json";

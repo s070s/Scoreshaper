@@ -192,7 +192,7 @@ public sealed class EditorTransport : IDisposable
     /// <summary>How loud the metronome's clicks and the count-in are, in percent of the usual click (FR-M12).</summary>
     public int MetronomeVolumePercent { get; set; } = ClickTrack.LoudestVolumePercent;
 
-    /// <summary>The sound of the metronome's clicks and the count-in (Click or Wood block).</summary>
+    /// <summary>The sound of the metronome's clicks and the count-in (Click or Claves).</summary>
     public ClickSound MetronomeSound { get; set; } = ClickSound.Click;
 
     /// <summary>How many bars the count-in clicks: 1 or 2.</summary>

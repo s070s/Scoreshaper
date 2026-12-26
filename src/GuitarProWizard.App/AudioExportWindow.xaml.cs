@@ -45,9 +45,17 @@ public partial class AudioExportWindow : Window
         ShowRunning(true);
         var token = source.Token;
         void Show(string line) => _ = Dispatcher.BeginInvoke(() => ProgressText.Text = line);
-        Result = await Task.Run(() => AudioExportJob.Run(bankPath, items, Show, token));
-        stopExport = null;
-        ShowRunning(false);
+        try
+        {
+            Result = await Task.Run(() => AudioExportJob.Run(bankPath, items, Show, token));
+        }
+        finally
+        {
+            // Also after an unexpected failure: a window that still counts as running can never be closed.
+            stopExport = null;
+            ShowRunning(false);
+        }
+
         ProblemText.Text = Result.WasStopped ? "" : Result.Problem;
         if (Result.WasStopped || Result.Problem.Length == 0)
         {

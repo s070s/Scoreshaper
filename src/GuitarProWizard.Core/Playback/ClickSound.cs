@@ -6,7 +6,7 @@ public enum ClickSound
     /// <summary>The usual click: a high and a low wood block key.</summary>
     Click,
 
-    /// <summary>A hollow knock: the claves key on every beat, the first beat louder.</summary>
+    /// <summary>Claves, a sharp wooden knock: the claves key on every beat, the first beat louder.</summary>
     WoodBlock,
 }
 
@@ -27,7 +27,7 @@ public static class ClickSounds
     public const int TwoBars = 2;
 
     /// <summary>The name in the More menu's Metronome sound list.</summary>
-    public static string Label(ClickSound sound) => sound == ClickSound.WoodBlock ? "Wood block" : "Click";
+    public static string Label(ClickSound sound) => sound == ClickSound.WoodBlock ? "Claves" : "Click";
 
     /// <summary>The name of a choice of the Count-in length list: "1 bar", "2 bars".</summary>
     public static string CountInLabel(int bars) => bars == OneBar ? "1 bar" : $"{bars} bars";

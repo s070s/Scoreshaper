@@ -59,4 +59,36 @@ public sealed class BackingAudioMenuTests
         Assert.Contains("plays without it", missing, StringComparison.Ordinal);
         Assert.Contains("100%", BackingAudioText.SpeedOff, StringComparison.Ordinal);
     }
+
+    private static string ViewModel => AppSource.File("ViewModels", "EditorViewModel.BackingAudio.cs").ReplaceLineEndings("\n");
+
+    [Fact]
+    public void SpeakersThatGoAway_AreSaidInTheStatusLine()
+    {
+        string player = AppSource.File("Sound", "BackingAudioPlayer.cs");
+
+        Assert.Contains("PlaybackStopped +=", player, StringComparison.Ordinal);
+        Assert.Contains("BackingAudioText.SpeakersLost", player, StringComparison.Ordinal);
+        Assert.Contains("backingPlayer.Prepare(data, ShowNotice)", ViewModel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ClosingASong_PutsTheAudioBackToFullVolumeAndNotMuted_ButReadingAgainDoesNot()
+    {
+        int start = ViewModel.IndexOf("private void ForgetBackingAudio()", StringComparison.Ordinal);
+        string cleanUp = ViewModel[start..ViewModel.IndexOf("\n    }", start, StringComparison.Ordinal)];
+        int readStart = ViewModel.IndexOf("private async Task LoadBackingAudioAsync", StringComparison.Ordinal);
+        string reading = ViewModel[readStart..ViewModel.IndexOf("private void ForgetBackingAudio()", StringComparison.Ordinal)];
+
+        Assert.Contains("BackingVolume = FullVolumePercent;", cleanUp, StringComparison.Ordinal);
+        Assert.Contains("BackingMuted = false;", cleanUp, StringComparison.Ordinal);
+        Assert.DoesNotContain("BackingMuted = false", reading, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheAudioStartWindow_OffersTheStartOfAMissingFile()
+    {
+        Assert.Contains("missingEntry = entry;", ViewModel, StringComparison.Ordinal);
+        Assert.Contains("BackingAudioStore.OfferedStart(backingEntry, missingEntry)", ViewModel, StringComparison.Ordinal);
+    }
 }

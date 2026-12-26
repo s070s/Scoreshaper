@@ -8,6 +8,8 @@ public static class BackingAudioText
 
     public const string StillReading = "The audio file is still being read, so the song plays without it this time.";
 
+    public const string SpeakersLost = "The speakers were lost, so the audio file stopped. The song goes on without it.";
+
     public const string Removed = "The audio file is taken away from this song. The file itself is not deleted.";
 
     public const string RemoveQuestion = "Remove the audio file?\n\nThe song plays alone again. The audio file itself is not deleted.";

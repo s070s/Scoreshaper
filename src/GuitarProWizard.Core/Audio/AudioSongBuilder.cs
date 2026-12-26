@@ -28,8 +28,9 @@ public sealed record NoteMark(int Track, int Bar, int TickInBar, int Pitch, int 
 /// <summary>
 /// The song made from a job, the marks of its notes, and the key suggestion (shown for the user to confirm, never written into the song).
 /// LeftOutNotice is a sentence about found notes that have no place on the instrument and were left out, or "" when none were.
+/// RecordingStartSeconds is the start to give the sound file when it is added to the song (seconds after the start of bar 1).
 /// </summary>
-public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyResult KeySuggestion, string LeftOutNotice = "")
+public sealed record AudioSong(Score Score, IReadOnlyList<NoteMark> Marks, KeyResult KeySuggestion, string LeftOutNotice = "", double RecordingStartSeconds = 0)
 {
     public IEnumerable<NoteMark> UnsureMarks => Marks.Where(mark => !mark.Sure);
 }
@@ -73,7 +74,7 @@ public static class AudioSongBuilder
         Prove(score, kind);
         string[] sentences = [LeftOutSentence(kind, marks.Unmatched), NoRoomSentence(singleLine?.LeftOut.Count ?? 0)];
         string leftOut = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
-        return new AudioSong(score, marks.Marks, KeyFinder.Find(score), leftOut);
+        return new AudioSong(score, marks.Marks, KeyFinder.Find(score), leftOut, timeline.RecordingStartSeconds);
     }
 
     /// <summary>A note of the built song with its place; the first note of a tie only (a tied note is the same sound).</summary>

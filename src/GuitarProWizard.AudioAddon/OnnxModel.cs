@@ -115,7 +115,7 @@ public sealed class OnnxModel : IDisposable
             return new Session(path);
         }
         catch (Exception error) when (error is OnnxRuntimeException or DllNotFoundException or FileLoadException or UnauthorizedAccessException
-            or BadImageFormatException or TypeInitializationException or EntryPointNotFoundException)
+            or BadImageFormatException or TypeInitializationException or EntryPointNotFoundException or OutOfMemoryException)
         {
             string shownName = $"{ModelFiles.FolderName}/{Path.GetFileName(path)}";
             throw new InvalidDataException(StartFailureSentence(error, HasVisualCppRuntime(), shownName), error);
@@ -124,7 +124,7 @@ public sealed class OnnxModel : IDisposable
 
     /// <summary>
     /// The one plain sentence for a session that could not start. The runtime's file is there but cannot be loaded: a missing Visual C++ runtime is
-    /// the first thing to rule out, else Windows or a security program blocked the file. Any other start failure is a damaged add-on.
+    /// the first thing to rule out, else Windows or a security program blocked the file. A shortage of memory says so. Any other start failure is a damaged add-on.
     /// </summary>
     public static string StartFailureSentence(Exception error, bool hasVisualCppRuntime, string shownModelName)
     {
@@ -132,6 +132,11 @@ public sealed class OnnxModel : IDisposable
 
         // A failed native load inside a static constructor comes wrapped.
         Exception cause = error is TypeInitializationException { InnerException: Exception inner } ? inner : error;
+        if (RanOutOfMemory(cause))
+        {
+            return AudioFailures.NoMemoryToStart;
+        }
+
         if (cause is DllNotFoundException or FileLoadException or UnauthorizedAccessException)
         {
             return hasVisualCppRuntime ? AudioFailures.NativeBlocked : AudioFailures.RuntimeMissing;

@@ -176,6 +176,12 @@ public sealed partial class AudioViewModel
         }
         catch (InvalidDataException error)
         {
+            // Only the unexpected failure needs its cause kept; the other sentences say what is wrong.
+            if (error.Message == AudioFailures.Unexpected)
+            {
+                CrashLog.Write(error, "Audio job");
+            }
+
             // A sentence about the add-on itself goes to its problem screen (with Check again); the others stay on screen 08.
             if (screen.ShowJobProblem(error.Message))
             {
