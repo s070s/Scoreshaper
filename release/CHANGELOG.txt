@@ -500,6 +500,11 @@ Files
 - The guide, the quick starts and the page say how to change to the full or a new version and how to update the Audio Add-on.
 - MusicXML files in other alphabets, or with letters written as codes, keep their accented letters.
 - Songs with sf, sfz, fp, very soft or very loud marks, or unusual tremolos can be saved as Guitar Pro; a warning says how many marks were rounded.
+- Split by pitch takes off a slide or hammer-on whose next note went to the other track, and says how many.
+- Renamed, merged, copied and split tracks get short names that fit their names and can be told apart.
+- Merging tracks writes parts that play the same only once, so fewer songs fail for having too many voices.
+- A ticked track "Guitar 1" no longer keeps Guitar 10 to 14, and a song says when a ticked name found no track.
+- Digits of other scripts in a tuning or note range show the usual red message and no longer stop the app from starting.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
