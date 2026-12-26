@@ -604,6 +604,9 @@ Files
 - The command line leaves exact copies in place unless you add --move-copies.
 - A new number of minutes between backups now counts at once.
 - Parts, track colours, pitch ranges, backing audio and the picked key of an exact copy moved to the Recycle Bin go over to the file that stays.
+- A MIDI file with only one track no longer merges two guitars into one.
+- MusicXML export writes piano, voice and wind tracks as normal notes, not as tab.
+- Guitar Pro saves now name notes correctly in every key, also on tracks with a written pitch.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -716,6 +719,8 @@ Sound
 - A held bend no longer drops to a wrong pitch when it shakes or slides.
 - The first note typed into a new voice, or into voice 2 to 4 at the end of the song, is now the one you hear.
 - A typed or clicked note now takes the loudness, and in a chord the start, of the notes around it.
+- Sound changes and swing inside a MusicXML part are now played.
+- Arpeggio signs of MusicXML songs and of piano chords now play note after note, in the right direction.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
