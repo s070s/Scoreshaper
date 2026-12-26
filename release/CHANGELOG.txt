@@ -268,6 +268,9 @@ Editing
 - A dotted slash shows its dot beside the slash, and hidden notes leave no brackets, bends or fingering around it.
 - Slashes on a track that shows only the tab no longer empty the page; the fret numbers stay and Make slashes says why.
 - The Jump window says that the player goes back once.
+- Chord names such as E5 are now shown as power chords by the tools that follow the chords.
+- Saved patterns keep loudness, ghost notes, accents, muted notes, palm mute, let ring, staccato and drum sounds, and saving names what was left out.
+- The Tempo window shows and accepts decimals, and OK leaves an unusual tempo of the song unchanged.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -394,6 +397,8 @@ Piano roll
 - Dropping or merging a MIDI file says how many notes were added, or why none were.
 - Notes, chords, drum hits and pastes made with the cursor behind the last note go into a new bar.
 - Tempo changes inside a bar show at their places, and the Tempo box, counter and tools use the tempo you hear there.
+- After a cut, Undo says Cut.
+- Tap tempo, Hide empty drum rows, the two keyboard tools and Merge MIDI now ask you to show the piano roll first.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -590,6 +595,7 @@ Files
 - A text tab holds every tab staff of a track, each under its own heading.
 - A song opened from a phone or a zip program is marked as a temporary copy, and Save asks where to keep it.
 - The command line leaves exact copies in place unless you add --move-copies.
+- A new number of minutes between backups now counts at once.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -700,6 +706,7 @@ Sound
 - Bars marked "repeat the previous bar" now play with the same swing, timing, loudness, lengths and crescendos as the bar they repeat.
 - Vibrato now waits for a slide in and stops at a slide off, and the whammy bar is also heard on bent notes.
 - A held bend no longer drops to a wrong pitch when it shakes or slides.
+- The first note typed into a new voice, or into voice 2 to 4 at the end of the song, is now the one you hear.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
