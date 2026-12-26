@@ -338,6 +338,11 @@ Piano roll
 - A key or pedal held across a repeat or a second ending is recorded with its right length.
 - New commands set the time selection, the row height and the height of the velocity lane without dragging.
 - Stamp chord names follow the key of the bar, moving a note to the string it is on is refused with a sentence, and the loudness band no longer jumps at rests.
+- Moving, reversing or stretching notes no longer mixes up which notes are soft and which are loud.
+- Tie to next with both notes selected ties just those.
+- A bar with 128th notes is no longer turned into chords, a whole-beat mark that Remove vibrato cannot take off is named, and a pedal held in the count-in is recorded.
+- The Select switch works in the piano roll too, and Enter selects the note at the cursor.
+- A very short first note that sounds early is found by all tools, and Ramp note a second time says that the note has this ramp already.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
