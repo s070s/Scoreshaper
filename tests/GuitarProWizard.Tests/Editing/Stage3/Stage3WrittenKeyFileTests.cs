@@ -75,6 +75,124 @@ public class Stage3WrittenKeyFileTests
         }
     }
 
+    private const string Mark = "<!-- Saved by ScoreShaper, format 1 -->";
+
+    /// <summary>A clarinet or saxophone first, then a piano, all bars in one key.</summary>
+    private static Score WindAndPiano(KeySignature key, int writtenAbove)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"C\" :1 0.1 | 0.1 | \\track \"P\" :1 0.1 | 0.1 |");
+        foreach (var bar in score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        {
+            bar.KeySignature = key;
+        }
+
+        Assert.True(new SetWrittenPitchCommand(0, writtenAbove).Apply(score).Success);
+        return score;
+    }
+
+    private static void AssertKeys(Score score, KeySignature key) =>
+        Assert.All(score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars), bar => Assert.Equal(key, bar.KeySignature));
+
+    private static void AssertFileKeys(byte[] saved, KeySignature key) =>
+        Assert.All(Regex.Matches(ReadEntry(saved, ScoreEntry), "<AccidentalCount>(-?\\d+)</AccidentalCount>"), match => Assert.Equal((int)key, int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
+
+    private static byte[] WithScoreText(byte[] saved, Func<string, string> change)
+    {
+        var output = new MemoryStream();
+        using (var zipOut = new ZipArchive(output, ZipArchiveMode.Create, true))
+        {
+            using var zipIn = new ZipArchive(new MemoryStream(saved));
+            foreach (var entry in zipIn.Entries)
+            {
+                using var target = zipOut.CreateEntry(entry.FullName).Open();
+                if (entry.FullName == ScoreEntry)
+                {
+                    target.Write(Encoding.UTF8.GetBytes(change(ReadEntry(saved, ScoreEntry))));
+                    continue;
+                }
+
+                using var source = entry.Open();
+                source.CopyTo(target);
+            }
+        }
+
+        return output.ToArray();
+    }
+
+    [Theory]
+    [InlineData(KeySignature.C, 2)]
+    [InlineData(KeySignature.F, 2)]
+    [InlineData(KeySignature.Eb, 2)]
+    [InlineData(KeySignature.FSharp, 2)]
+    [InlineData(KeySignature.Gb, 2)]
+    [InlineData(KeySignature.C, 9)]
+    public void AWindInstrumentAsFirstTrack_KeepsTheSoundingKey_SavedAndOpenedTwice(KeySignature key, int writtenAbove)
+    {
+        byte[] first = GuitarProWriter.ToBytes(WindAndPiano(key, writtenAbove));
+        byte[] second = GuitarProWriter.ToBytes(ScoreReader.Load(first));
+
+        AssertFileKeys(first, key);
+        AssertFileKeys(second, key);
+        AssertKeys(ScoreReader.Load(second), key);
+        Assert.Single(Regex.Matches(ReadEntry(second, ScoreEntry), Mark));
+    }
+
+    [Fact]
+    public void ClarinetPianoAndSaxophone_KeepTheSoundingKey()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"C\" :1 0.1 | \\track \"P\" :1 0.1 | \\track \"S\" :1 0.1 |");
+        Assert.True(new SetWrittenPitchCommand(0, 2).Apply(score).Success);
+        Assert.True(new SetWrittenPitchCommand(2, 9).Apply(score).Success);
+
+        byte[] saved = GuitarProWriter.ToBytes(score);
+
+        AssertFileKeys(saved, KeySignature.C);
+        AssertKeys(ScoreReader.Load(saved), KeySignature.C);
+    }
+
+    [Fact]
+    public void AFileOfGuitarPro_WithATransposedFirstTrack_IsInTheFilesKey()
+    {
+        byte[] file = WithScoreText(GuitarProWriter.ToBytes(WindAndPiano(KeySignature.C, 2)),
+            text => Regex.Replace(Regex.Replace(text, "<!--.*?-->", ""), "<AccidentalCount>-?\\d+</AccidentalCount>", "<AccidentalCount>0</AccidentalCount>"));
+
+        var score = ScoreReader.Load(file);
+
+        AssertKeys(score, KeySignature.C);
+        Assert.Equal(2, SharpsDrawn(score));
+    }
+
+    [Fact]
+    public void AnOldFileOfTheApp_ComesBackWithTheFirstTracksKeyOnBothTracks()
+    {
+        // alphaTab's writer stored the first track's key moved back by its shift: -2 for concert C.
+        byte[] old = WithScoreText(GuitarProWriter.ToBytes(WindAndPiano(KeySignature.C, 2)),
+            text => Regex.Replace(text.Replace(Mark, "", StringComparison.Ordinal), "<AccidentalCount>-?\\d+</AccidentalCount>", "<AccidentalCount>-2</AccidentalCount>"));
+
+        AssertKeys(ScoreReader.Load(old), KeySignature.C);
+    }
+
+    [Fact]
+    public void TheMark_IsNotFoundInATitleWithItsWords()
+    {
+        var score = TestSongs.FromAlphaTex(Notes);
+        score.Title = Mark;
+        byte[] saved = GuitarProWriter.ToBytes(score);
+
+        Assert.True(GuitarProWriter.HasAppMark(saved));
+        Assert.False(GuitarProWriter.HasAppMark(WithScoreText(saved, text => text.Replace($"{Mark}</Encoding>", "</Encoding>", StringComparison.Ordinal))));
+    }
+
+    [Fact]
+    public void APrintedPartOfThePiano_HasNoFlats()
+    {
+        var score = WindAndPiano(KeySignature.C, 2);
+
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null));
+
+        AssertKeys(printed, KeySignature.C);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

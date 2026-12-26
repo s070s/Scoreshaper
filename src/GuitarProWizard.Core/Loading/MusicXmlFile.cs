@@ -79,23 +79,34 @@ public static class MusicXmlFile
         Named(parent.Elements(), "part").Where(part => part.Attribute("id")?.Value == id);
 
     /// <summary>The direction and sound elements that stand straight in the bars of one part, each with its place.</summary>
-    public static IEnumerable<MusicXmlDirection> Directions(List<XElement> measures)
+    public static IEnumerable<MusicXmlDirection> Directions(List<XElement> measures) =>
+        Items(measures).Where(item => item.Element.Name.LocalName is "direction" or "sound");
+
+    /// <summary>
+    /// The elements that stand straight in the bars of one part, each with its place (a further note of a chord with the chord's place); backups and
+    /// forwards are only counted.
+    /// </summary>
+    public static IEnumerable<MusicXmlDirection> Items(List<XElement> measures)
     {
         double ticksPerDivision = TicksPerQuarter;
         for (int bar = 0; bar < measures.Count; bar++)
         {
             double ticks = 0;
             int lastStaff = 1;
+            double chordStart = 0;
             foreach (var element in measures[bar].Elements())
             {
                 string name = element.Name.LocalName;
                 if (name == "attributes" && Value(element, "divisions") is > 0 and var divisions)
                 {
                     ticksPerDivision = TicksPerQuarter / divisions;
+                    yield return new MusicXmlDirection(bar, ticks, TicksPerQuarter / divisions, lastStaff, element);
                 }
                 else if (name == "note")
                 {
                     lastStaff = Child(element, "staff") is null ? 1 : (int)Value(element, "staff");
+                    chordStart = Child(element, "chord") is null ? ticks : chordStart;
+                    yield return new MusicXmlDirection(bar, chordStart, ticksPerDivision, lastStaff, element);
                     ticks += LengthOfNote(element) * ticksPerDivision;
                 }
                 else if (name == "forward")
@@ -106,7 +117,7 @@ public static class MusicXmlFile
                 {
                     ticks = Math.Max(0, ticks - (Value(element, "duration") * ticksPerDivision));
                 }
-                else if (name is "direction" or "sound")
+                else
                 {
                     yield return new MusicXmlDirection(bar, ticks, ticksPerDivision, lastStaff, element);
                 }

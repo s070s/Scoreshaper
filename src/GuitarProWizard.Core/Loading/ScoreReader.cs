@@ -171,11 +171,12 @@ public static class ScoreReader
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);
-            ConcertKeyFixer.Fix(score, FileSignatures.IsZip(bytes) ? scoreText : null, musicXml);
+            ConcertKeyFixer.Fix(score, bytes, scoreText, musicXml);
             if (musicXml is not null)
             {
                 // After every repair that finishes the song again.
                 MusicXmlTempoFixer.Fix(score, musicXml);
+                MusicXmlLoudnessFixer.Fix(score, musicXml);
             }
 
             MissingChordFixer.Fix(score);

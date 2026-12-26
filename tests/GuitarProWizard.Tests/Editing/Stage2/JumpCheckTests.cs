@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
 using GuitarProWizard.Tests.Tracks;
 
@@ -141,6 +142,29 @@ public class JumpCheckTests
         Assert.Contains("D.S. needs a Segno earlier in the song (bar 3, as in the opened file)", warning);
         score.MasterBars[3].AddDirection(Direction.JumpDaCapoAlFine);
         Assert.Equal("Nothing was saved. D.C. al Fine needs a Fine in the song (bar 4).", VelocityTestSong.SaveAs(score, target, out _));
+    }
+
+    [Fact]
+    public void AnExportedPart_OfASongOpenedWithABrokenJump_IsWrittenWithAWarning_ANewFaultIsRefused()
+    {
+        using var folder = new TempFolder("jumpcheck-part");
+        var score = TestSongs.FromAlphaTex($"{FourBars} \\track \"B\" r.1 | r.1 | r.1 | r.1 |");
+        score.MasterBars[2].AddDirection(Direction.JumpDalSegno);
+        JumpCheck.RememberOpened(score);
+        Assert.Equal("", SongParts.Add(score, "Bass line", out var part));
+        Assert.Equal("", SongParts.SetTrack(part!, score.Tracks[1], true));
+        Assert.Equal("", SongParts.SetTrack(part!, score.Tracks[0], false));
+        var request = new ExportRequest(ExportFormat.GuitarPro, folder.Path, "Band", [part]);
+        ExportResult Export() => EditorExport.Run(score, [], request, new SheetSettings(), new SongSaver(isDemo: false));
+
+        var opened = Export();
+        score.MasterBars[3].AddDirection(Direction.JumpDaCapoAlFine);
+        var broken = Export();
+
+        Assert.Equal("", opened.Problem);
+        Assert.Single(opened.Files);
+        Assert.Contains("D.S. needs a Segno earlier in the song (bar 3, as in the opened file)", opened.Warning);
+        Assert.StartsWith("Nothing was saved. D.C. al Fine needs a Fine in the song (bar 4).", broken.Problem);
     }
 
     [Fact]

@@ -20,6 +20,7 @@ namespace GuitarProWizard.Core.Export;
 /// that the values moved over a later note of the same key ends where that one starts, unless the two sounded together before (<see cref="EndBeforeRepeats"/>). All notes of a track share one channel and so one wheel: when a newer bent note
 /// starts, the older note's wheel events from that tick on are left out, so the newest bent note has the wheel (FR-O13). The exact curve also wins over the
 /// wheel events alphaTab made for the same note (a Guitar Pro bend, a whammy bar, a vibrato mark, a slide): those are taken out; only a slide under a vibrato curve stays.
+/// The wheel events that stay move with their note (<see cref="NoteWheelShift"/>).
 /// A song without values is not touched at all (same bytes as before).
 /// </summary>
 internal static class NotePerformanceMidi
@@ -41,8 +42,8 @@ internal static class NotePerformanceMidi
 
     private sealed record Pair(NoteOnEvent On, NoteOffEvent? Off);
 
-    /// <summary>One valued note as it is played once: its note events (more than one when it is played in strokes), the first one first.</summary>
-    private sealed record Match(Note Note, List<Pair> Strokes, NotePerformance Values, int LeadTicks);
+    /// <summary>One valued note as it is played once: where its beat is written and its note events (more than one when it is played in strokes), the first one first.</summary>
+    private sealed record Match(Note Note, double BeatStart, List<Pair> Strokes, NotePerformance Values, int LeadTicks);
 
     /// <summary>The wheel events of one bent note: the channel they are on, where the note starts, and the events in time order.</summary>
     private sealed record WheelRun(double Channel, double Start, List<PitchBendEvent> Events);
@@ -63,8 +64,9 @@ internal static class NotePerformanceMidi
         public bool SoundedWith(Sounding other) => OldStart < other.OldEnd && other.OldStart < OldEnd;
     }
 
-    public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, PairedNotesHandler handler)
     {
+        var pairs = handler.Pairs;
         // A note without a sound of its own must not take the note-on of a neighbour.
         var valued = ScoreFacts.AllNotes(score).Where(note => NotePerformances.Has(note) && NoteEvents.HasOwnStart(note)).ToList();
         if (valued.Count == 0)
@@ -82,7 +84,7 @@ internal static class NotePerformanceMidi
 
         foreach (var track in matches.GroupBy(match => (int)match.Strokes[0].On.Track))
         {
-            ChangeTrack(midiFile.Tracks[track.Key], track.ToList(), indexes[track.Key], pairs);
+            ChangeTrack(midiFile.Tracks[track.Key], track.ToList(), indexes[track.Key], handler);
         }
     }
 
@@ -120,7 +122,7 @@ internal static class NotePerformanceMidi
             double end = expected + note.Beat.PlaybackDuration + PlainHeldPartSlack(note);
             var later = NoteStrokes.After(note, on, index.AllOn, end, claimed);
             strokes.AddRange(later.Select(stroke => Claim(stroke, index, claimed, pairs)));
-            found.Add(new Match(note, strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
+            found.Add(new Match(note, expected, strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
         }
 
         return found;
@@ -221,14 +223,17 @@ internal static class NotePerformanceMidi
     }
 
     /// <summary>Changes the matched notes and puts every event of the track back in time order (one pass, so a whole song stays fast).</summary>
-    private static void ChangeTrack(MidiTrack track, List<Match> matches, TrackIndex index, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    private static void ChangeTrack(MidiTrack track, List<Match> matches, TrackIndex index, PairedNotesHandler handler)
     {
+        var pairs = handler.Pairs;
         var added = new List<MidiEvent>();
         var removed = new HashSet<MidiEvent>();
         var wheelRuns = new List<WheelRun>();
         var sounding = SoundingNotes(matches, index, pairs);
         // Before the notes move: alphaTab made its wheel events where the notes are now.
         removed.UnionWith(matches.Where(match => match.Values.Wheel.Count > 0).SelectMany(match => ReplacedWheel(match, index)));
+        var moved = matches.Select(match => new NoteWheelShift.MovedNote(match.Note.Beat, match.BeatStart, match.Strokes[0].On, match.Values.OffsetTicks)).ToList();
+        NoteWheelShift.Apply(moved, index, handler, removed);
         foreach (var match in matches)
         {
             Change(match, removed);
@@ -335,7 +340,7 @@ internal static class NotePerformanceMidi
     /// <summary>Gives the note's events the velocity and moves them; the length sets where the last stroke ends.</summary>
     private static void Change(Match match, HashSet<MidiEvent> removed)
     {
-        var (_, strokes, values, _) = match;
+        var (_, _, strokes, values, _) = match;
         var on = strokes[0].On;
         double oldStart = on.Tick;
         double start = Math.Max(0, oldStart + values.OffsetTicks);
@@ -374,7 +379,7 @@ internal static class NotePerformanceMidi
     /// <summary>The wheel and keyswitch events of the changed note.</summary>
     private static void AddEvents(Match match, HashSet<MidiEvent> removed, List<MidiEvent> added, List<WheelRun> wheelRuns)
     {
-        var (_, strokes, values, leadTicks) = match;
+        var (_, _, strokes, values, leadTicks) = match;
         var on = strokes[0].On;
         double start = on.Tick;
         var last = strokes.LastOrDefault(stroke => !removed.Contains(stroke.On)) ?? strokes[0];

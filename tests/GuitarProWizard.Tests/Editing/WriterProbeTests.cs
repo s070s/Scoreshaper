@@ -12,6 +12,7 @@ namespace GuitarProWizard.Tests.Editing;
 public class WriterProbeTests
 {
     private const string ProbeSong = "\\title \"Probe\" \\tempo 120 . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 | ";
+    // The track's own values differ from the first beat's change, so it shows which of the two the file keeps.
     private const double ProbeVolume = 9;
     private const double ProbeBalance = 3;
     private const double FirstProgram = 25;
@@ -59,12 +60,12 @@ public class WriterProbeTests
         score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Automations).Where(automation => automation.Type == type).ToList();
 
     [Fact]
-    public void TrackVolumeAndBalance_Kept()
+    public void VolumeAndBalanceOfAFirstBeatChange_AreKeptAsTheTracksOwn()
     {
         var info = SavedAndReadBack().Tracks[0].PlaybackInfo;
 
-        Assert.Equal(ProbeVolume, info.Volume);
-        Assert.Equal(ProbeBalance, info.Balance);
+        Assert.Equal(VolumeAutomationValue, info.Volume);
+        Assert.Equal(PanAutomationValue, info.Balance);
     }
 
     [Fact]

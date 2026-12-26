@@ -2,7 +2,9 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
@@ -67,6 +69,25 @@ public sealed class RseMixTests
         }
 
         return stream.ToArray();
+    }
+
+    [Fact]
+    public void ARunThatWritesAGuitarProFile_NamesTheVolumeChangesItLoses()
+    {
+        using var folder = new TempFolder("rse-run");
+        string input = Path.Combine(folder.Path, "in");
+        Directory.CreateDirectory(input);
+        string path = Path.Combine(input, "song.gp");
+        File.WriteAllBytes(path, GuitarProFile(Quarters, root => ChangeTrack(root, 0, Change(TrackVolume, 0, "0", "0.75"), Change(TrackVolume, 2, "0", "0.5"))));
+        var settings = BuiltInPresets.Create(BuiltInPresets.ConvertOnlyPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        settings.Output.Format = OutputFormat.GuitarPro;
+
+        var report = new SongProcessor(settings, false, new HashSet<string>()).Process(path, "song.gp", _ => { }, CancellationToken.None);
+
+        Assert.True(report.Status == FileStatus.Success, report.Reason);
+        Assert.Contains(report.Warnings.Concat(report.Parts.SelectMany(part => part.Warnings)), warning => warning.Contains("the volume and pan changes inside the song are left out (1 track)", StringComparison.Ordinal));
     }
 
     /// <summary>The values of a controller on the track's first channel as (tick, value), in the order of the MIDI file.</summary>

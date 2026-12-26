@@ -125,6 +125,9 @@ public class SheetRestMarkTests
 
         Assert.Equal([(3, 4)], Runs(Song()));
         AssertDrawnAlone(Song, 2);
+        var drawn = Song();
+        SheetPictures.Draw(drawn);
+        Assert.All(drawn.MasterBars, masterBar => Assert.False(masterBar.IsAnacrusis));
     }
 
     [Fact]

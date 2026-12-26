@@ -13,6 +13,37 @@ public static class GuitarProWriter
 
     private const double TicksPerQuarter = 960;
 
+    /// <summary>
+    /// Written as a comment into the Encoding element of every new file: such a file holds the sounding key in its bars. The number goes up only when the
+    /// meaning of a stored value changes.
+    /// </summary>
+    public const string AppMark = "Saved by ScoreShaper, format 1";
+
+    // Without the number, so that a file of a later format counts as marked too.
+    private const string AppMarkStart = "<!-- Saved by ScoreShaper, format ";
+    private const string EncodingEnd = "</Encoding>";
+
+    /// <summary>Whether the text of score.gpif has the app's mark. Only the Encoding element is looked at: a song may hold these words as its title.</summary>
+    public static bool HasAppMark(string scoreText)
+    {
+        int start = scoreText.IndexOf("<Encoding>", StringComparison.Ordinal);
+        int end = start < 0 ? -1 : scoreText.IndexOf(EncodingEnd, start, StringComparison.Ordinal);
+        return end >= 0 && scoreText[start..end].Contains(AppMarkStart, StringComparison.Ordinal);
+    }
+
+    /// <summary>Whether the bytes of a file have the app's mark.</summary>
+    public static bool HasAppMark(byte[] file) => ScoreText.Of(file) is { } scoreText && HasAppMark(scoreText);
+
+    private static string WithAppMark(string scoreText)
+    {
+        int end = scoreText.IndexOf(EncodingEnd, StringComparison.Ordinal);
+        return end < 0 ? scoreText : scoreText.Insert(end, $"<!-- {AppMark} -->");
+    }
+
+    /// <summary>What alphaTab's writer cannot put into score.gpif. The song is only read.</summary>
+    private static string Finished(string scoreText, Score score) =>
+        WithAppMark(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score));
+
     public static byte[] ToBytes(Score score)
     {
         SetSoundChangePlaces(score);
@@ -21,7 +52,7 @@ public static class GuitarProWriter
             byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.");
             // alphaTab's zip writer stores a wrong CRC-32 for every entry (7-Zip and unzip say "bad CRC"); packing the same
             // entries again stores the right ones and changes no content.
-            return GpifText.MakeReadable(ScoreReader.Repack(written, CompressionLevel.Optimal));
+            return GpifText.MakeReadable(ScoreReader.Repack(written, CompressionLevel.Optimal), text => Finished(text, score));
         }
         catch (Exception error) when (error is ArgumentOutOfRangeException or IndexOutOfRangeException)
         {
@@ -183,7 +214,7 @@ public static class MidiWriter
         LegatoSlideWheel.Apply(score, midiFile, generator.TickLookup, tickShift, handler.WheelKeys);
         // After the strokes and before the exact values, which look for the grace notes at their new times.
         OpeningGraces.Apply(score, midiFile, handler.Pairs);
-        NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         // Before the fermatas, which slow the tempo the gradual change has reached.
         GradualTempo.Apply(score, midiFile, generator.TickLookup, tickShift);
         // After the gradual changes, so no tick gets two tempos.

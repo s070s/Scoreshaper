@@ -1,11 +1,12 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// What is kept beside a song because a Guitar Pro file cannot hold it, for a copy made by writing and reading such a file: the exact values of the
-/// notes (the swing is one of them), the trill speeds, and each track's keyswitch map, pitch range, colour and own mixer levels.
+/// notes (the swing is one of them), the trill speeds, each track's keyswitch map, pitch range, colour and own mixer levels, and the jump faults the song was opened with.
 /// </summary>
 internal static class EditorExtras
 {
@@ -15,6 +16,7 @@ internal static class EditorExtras
         NotePerformances.CopyAll(source, target);
         CopyTrillSpeeds(source, target);
         CopyTrackValues(source, target);
+        JumpCheck.CopyOpened(source, target);
     }
 
     private static void CopyTrillSpeeds(Score source, Score target)

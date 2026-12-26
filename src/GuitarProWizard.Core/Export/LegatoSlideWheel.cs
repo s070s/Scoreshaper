@@ -64,7 +64,9 @@ internal static class LegatoSlideWheel
 
             if (own.Count > 0 && own.All(bend => bend.Tick > start))
             {
-                midiTrack.AddEvent(new PitchBendEvent(midiTrack.Events[0].Track, start, own[0].Channel, WheelCentre + offset));
+                var first = new PitchBendEvent(midiTrack.Events[0].Track, start, own[0].Channel, WheelCentre + offset);
+                midiTrack.AddEvent(first);
+                wheelKeys[first] = key;
             }
         }
     }

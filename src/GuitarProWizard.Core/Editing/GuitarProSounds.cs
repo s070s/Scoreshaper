@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -33,8 +34,26 @@ internal static class GuitarProSounds
             parts.AddRange(ChangedBarParts(track, reopened.Tracks[index]));
         }
 
+        parts.AddRange(LostLevelParts(written));
         return parts;
     }
+
+    /// <summary>
+    /// The part of the warning for the volume and pan changes inside the song: the file writer leaves all of them out. A change on the song's first beat is
+    /// not counted, as the file gets it as the track's own value (<see cref="GpifStartLevels"/>).
+    /// </summary>
+    public static IEnumerable<string> LostLevelParts(Score written)
+    {
+        int tracks = written.Tracks.Count(HasLaterLevelChange);
+        if (tracks > 0)
+        {
+            yield return $"the volume and pan changes inside the song are left out ({tracks} {(tracks == 1 ? "track" : "tracks")})";
+        }
+    }
+
+    private static bool HasLaterLevelChange(Track track) => track.Staves.SelectMany(staff => staff.Bars)
+        .SelectMany(bar => bar.Voices.SelectMany(voice => voice.Beats).Where(beat => bar.Index > 0 || beat.Index > 0))
+        .Any(beat => beat.Automations.Any(change => change.Type is AutomationType.Volume or AutomationType.Balance));
 
     private static IEnumerable<string> ChangedBarParts(Track written, Track reopened)
     {

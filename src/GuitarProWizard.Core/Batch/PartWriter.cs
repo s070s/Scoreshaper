@@ -246,6 +246,10 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
                 files.Add(new PartFile(plannedPath, finalPath) { Bytes = bytes });
                 problem = Stage(finalPath, bytes,
                     written => isMidi ? OutputValidator.CheckMidi(written) : OutputValidator.CheckGuitarPro(written, outputExpected, out readPart));
+                if (!isMidi)
+                {
+                    WarnOfLostLevels(score, finalPath, report);
+                }
             }
 
             if (problem.Length > 0)
@@ -255,6 +259,14 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         return "";
+    }
+
+    private static void WarnOfLostLevels(Score score, string path, PartReport report)
+    {
+        foreach (string lost in GuitarProSounds.LostLevelParts(score))
+        {
+            report.Warnings.Add($"{Path.GetFileName(path)}: {lost}.");
+        }
     }
 
     /// <summary>A replaced file that is read-only or open in another program is found before any old file is touched.</summary>

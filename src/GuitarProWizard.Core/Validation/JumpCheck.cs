@@ -112,6 +112,21 @@ public static class JumpCheck
     /// <summary>Whether this problem was already in the song when it was opened.</summary>
     public static bool WasOpenedWith(Score score, JumpProblem problem) => OpenedWith.TryGetValue(score, out var before) && before.Contains(problem);
 
+    /// <summary>
+    /// Gives a copy of the song the problems its source was opened with: the same sentence in the bar with the same number. A jump broken after opening is
+    /// not among them, so it still refuses a save of the copy.
+    /// </summary>
+    public static void CopyOpened(Score source, Score copy)
+    {
+        if (!OpenedWith.TryGetValue(source, out var before))
+        {
+            return;
+        }
+
+        var kept = Problems(copy).Where(problem => before.Any(old => old.Bar.Index == problem.Bar.Index && old.Sentence == problem.Sentence)).ToList();
+        OpenedWith.AddOrUpdate(copy, kept);
+    }
+
     /// <summary>Every jump that cannot be played, in song order.</summary>
     public static List<JumpProblem> Problems(Score score)
     {

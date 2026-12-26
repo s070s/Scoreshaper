@@ -7,7 +7,7 @@ using SkiaSharp;
 
 namespace GuitarProWizard.Tests.Sheets;
 
-/// <summary>Long texts, tempo marks close together and the transcriber line on a sheet.</summary>
+/// <summary>Long texts, tempo marks close together and the song information that is not printed on a sheet.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class SheetMarkRoomTests
 {
@@ -102,6 +102,18 @@ public class SheetMarkRoomTests
 
         Assert.Equal(Look(Repeated(false, false)), Look(Repeated(false, true)));
         Assert.NotEqual(Look(Repeated(true, false)), Look(Repeated(true, true)));
+    }
+
+    [Fact]
+    public void TheSubtitleAndTheInstructions_AreNotOnTheSheet_AndStayInTheSong()
+    {
+        var score = Song();
+        score.SubTitle = "For Eleni";
+        score.Instructions = "Play slowly";
+
+        Assert.Equal(Look(Song()), Look(score));
+        Assert.Equal("For Eleni", score.SubTitle);
+        Assert.Equal("Play slowly", score.Instructions);
     }
 
     [Fact]

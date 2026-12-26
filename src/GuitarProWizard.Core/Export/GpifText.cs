@@ -18,27 +18,30 @@ internal static partial class GpifText
     private static readonly Encoding Utf8DroppingBrokenBytes =
         Encoding.GetEncoding("utf-8", EncoderFallback.ReplacementFallback, new DecoderReplacementFallback(""));
 
-    /// <summary>The Guitar Pro file with a readable score.gpif; the same bytes when nothing had to change.</summary>
-    public static byte[] MakeReadable(byte[] file)
+    /// <summary>
+    /// The Guitar Pro file with a readable score.gpif, on which <paramref name="finish"/> then writes what alphaTab's writer cannot; the same bytes when
+    /// nothing had to change.
+    /// </summary>
+    public static byte[] MakeReadable(byte[] file, Func<string, string> finish)
     {
         using var stream = new MemoryStream();
         stream.Write(file);
         bool isChanged;
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
         {
-            isChanged = archive.GetEntry(EntryName) is { } entry && Rewrite(entry);
+            isChanged = archive.GetEntry(EntryName) is { } entry && Rewrite(entry, finish);
         }
 
         return isChanged ? stream.ToArray() : file;
     }
 
-    private static bool Rewrite(ZipArchiveEntry entry)
+    private static bool Rewrite(ZipArchiveEntry entry, Func<string, string> finish)
     {
         using var content = entry.Open();
         using var copy = new MemoryStream();
         content.CopyTo(copy);
         byte[] before = copy.ToArray();
-        byte[] after = Encoding.UTF8.GetBytes(Readable(Utf8DroppingBrokenBytes.GetString(before)));
+        byte[] after = Encoding.UTF8.GetBytes(finish(Readable(Utf8DroppingBrokenBytes.GetString(before))));
         if (after.AsSpan().SequenceEqual(before))
         {
             return false;

@@ -6,17 +6,17 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Loading;
 
 /// <summary>
-/// The song keeps its concert key in every bar and a written-pitch track only shows it moved (<see cref="Editing.WrittenKeySignature"/>). A Guitar Pro 7/8 file that names a part's
-/// nominal key (Guitar Pro 8 does for a B flat clarinet) makes alphaTab's reader move the key itself, so the bars come back already written and would be moved twice. After such a
-/// file is read, the bars of those tracks get the concert key of the file's bars back. The Guitar Pro files this app writes name no nominal key and are left as they are.
+/// The song keeps its concert key in every bar and a written-pitch track only shows it moved (<see cref="Editing.WrittenKeySignature"/>). A Guitar Pro file holds the concert key
+/// too (the files this app writes, since they have its mark), but alphaTab's reader moves the keys by each track's own shift, so the bars get the keys of the file back.
 /// MusicXML files state written keys and are repaired from their own XML (<see cref="MusicXmlConcertKeys"/>).
 /// </summary>
 public static class ConcertKeyFixer
 {
-    private const string NominalKeyTag = "<NominalKey>";
+    // Files the app saved before it had its mark hold the key that alphaTab moved.
+    private const string AlphaTabComment = "Written by alphaTab";
 
-    /// <summary><paramref name="scoreText"/> is the score.gpif of a .gp file and <paramref name="musicXml"/> the XML of a MusicXML file, each null for any other file.</summary>
-    public static void Fix(Score score, string? scoreText, XDocument? musicXml)
+    /// <summary><paramref name="scoreText"/> is the score.gpif of a Guitar Pro 6 to 8 file and <paramref name="musicXml"/> the XML of a MusicXML file, each null for any other file.</summary>
+    public static void Fix(Score score, byte[] bytes, string? scoreText, XDocument? musicXml)
     {
         if (musicXml is not null)
         {
@@ -25,8 +25,71 @@ public static class ConcertKeyFixer
             return;
         }
 
-        FixNominalKeys(score, scoreText);
-        FixMovedKeys(score);
+        if (scoreText is null || !FileSignatures.IsZip(bytes))
+        {
+            // Guitar Pro 6 and older: the first track's keys are moved as the others are.
+            MoveFirstTrackKeysBack(score);
+            FixMovedKeys(score);
+            return;
+        }
+
+        if (!Export.GuitarProWriter.HasAppMark(scoreText) && scoreText.Contains(AlphaTabComment, StringComparison.Ordinal))
+        {
+            GiveFirstTrackKeys(score);
+            return;
+        }
+
+        GiveFileKeys(score, scoreText);
+    }
+
+    /// <summary>alphaTab's reader moves the first track's keys by its own shift too, and those are the song's keys in the app.</summary>
+    private static void MoveFirstTrackKeysBack(Score score)
+    {
+        var staff = score.Tracks[0].Staves[0];
+        int shift = (int)staff.DisplayTranspositionPitch % MusicLimits.SemitonesPerOctave;
+        if (staff.IsPercussion || shift == 0)
+        {
+            return;
+        }
+
+        foreach (var bar in staff.Bars)
+        {
+            bar.KeySignature = Editing.WrittenKeySignature.Moved(bar.KeySignature, shift);
+        }
+    }
+
+    /// <summary>An old file of the app: the first track's key is the best there is, so every pitched track gets it.</summary>
+    private static void GiveFirstTrackKeys(Score score)
+    {
+        var keys = score.MasterBars.Select(masterBar => (int)masterBar.KeySignature).ToList();
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion))
+        {
+            GiveKeys(staff, keys);
+        }
+    }
+
+    private static void GiveFileKeys(Score score, string scoreText)
+    {
+        XElement? root = ReadScoreRoot(scoreText);
+        if (root is null)
+        {
+            FixMovedKeys(score);
+            return;
+        }
+
+        var keys = ConcertKeysOfBars(root);
+        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
+        {
+            GiveKeys(staff, keys);
+        }
+    }
+
+    private static void GiveKeys(Staff staff, List<int> keys)
+    {
+        for (int barIndex = 0; barIndex < staff.Bars.Count && barIndex < keys.Count; barIndex++)
+        {
+            staff.Bars[barIndex].KeySignature = (KeySignature)keys[barIndex];
+        }
     }
 
     /// <summary>
@@ -47,41 +110,16 @@ public static class ConcertKeyFixer
         }
     }
 
-    private static void FixNominalKeys(Score score, string? scoreText)
+    /// <summary>The score text as XML, or null when it cannot be read as XML.</summary>
+    private static XElement? ReadScoreRoot(string scoreText)
     {
-        XElement? root = ReadScoreRoot(scoreText);
-        if (root is null)
-        {
-            return;
-        }
-
-        var concertKeys = ConcertKeysOfBars(root);
-        var trackIds = (root.Element("MasterTrack")?.Element("Tracks")?.Value ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var tracksById = root.Element("Tracks")?.Elements("Track").Where(track => track.Attribute("id") != null).ToDictionary(track => track.Attribute("id")!.Value) ?? [];
-        for (int index = 0; index < trackIds.Length && index < score.Tracks.Count; index++)
-        {
-            if (tracksById.TryGetValue(trackIds[index], out var trackElement) && KeyMovedByNominalKey(trackElement))
-            {
-                GiveConcertKeys(score.Tracks[index], concertKeys);
-            }
-        }
-    }
-
-    /// <summary>The score text as XML, or null when it has no nominal key (the usual case, found without parsing) or cannot be read as XML.</summary>
-    private static XElement? ReadScoreRoot(string? scoreText)
-    {
-        if (scoreText is null || !scoreText.Contains(NominalKeyTag, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
         try
         {
             return XDocument.Parse(scoreText).Root;
         }
         catch (XmlException)
         {
-            // alphaTab read the file, so it is a song; only the key repair is skipped.
+            // alphaTab read the file, so it is a song; only the key repair is simpler then.
             return null;
         }
     }
@@ -102,38 +140,5 @@ public static class ConcertKeyFixer
         }
 
         return keys;
-    }
-
-    /// <summary>
-    /// Whether alphaTab moved this track's keys by a nominal key: it takes the last of the track's PartSounding nominal key and Transpose element (the Transpose one moves keys
-    /// by whole octaves, which the writer of this app undoes itself).
-    /// </summary>
-    private static bool KeyMovedByNominalKey(XElement track)
-    {
-        bool moved = false;
-        foreach (var child in track.Elements())
-        {
-            if (child.Name.LocalName == "PartSounding" && child.Element("NominalKey") is { } nominalKey)
-            {
-                moved = Tuning.NoteNames.IndexOf(nominalKey.Value) > 0;
-            }
-            else if (child.Name.LocalName == "Transpose")
-            {
-                moved = false;
-            }
-        }
-
-        return moved;
-    }
-
-    private static void GiveConcertKeys(Track track, List<int> concertKeys)
-    {
-        foreach (var staff in track.Staves)
-        {
-            for (int barIndex = 0; barIndex < staff.Bars.Count && barIndex < concertKeys.Count; barIndex++)
-            {
-                staff.Bars[barIndex].KeySignature = (KeySignature)concertKeys[barIndex];
-            }
-        }
     }
 }

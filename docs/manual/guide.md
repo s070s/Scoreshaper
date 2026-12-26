@@ -722,8 +722,9 @@ If the last track of a part is deleted from the song, the part is deleted too, a
 #### Song structure and information
 
 - **Song information…** (**File** menu) opens one window for the words about the song: **Title**, **Subtitle**, **Artist**, **Album**, **Words**, **Music**,
-  **Copyright**, **Transcriber**, and the boxes **Notice** and **Instructions**, which may have several lines. A Guitar Pro file keeps all of them, and the sheet header
-  prints them. **OK** is one undo step. A field has a longest length, and a longer text is refused with a sentence. There is no **Arranger**: ScoreShaper cannot keep one
+  **Copyright**, **Transcriber**, and the boxes **Notice** and **Instructions**, which may have several lines. A Guitar Pro file keeps all of them. The page in the Editor shows
+  title, subtitle, artist, album, words and music at the top. A print, a PDF and a PNG from the Editor show only the title and under it the name of the part; a sheet
+  made by **Process** also shows the bars and the key. Subtitle, artist, album, words, music, copyright, notice, instructions and transcriber are not printed. **OK** is one undo step. A field has a longest length, and a longer text is refused with a sentence. There is no **Arranger**: ScoreShaper cannot keep one
   in a Guitar Pro file. On the **Settings** page, **Transcriber** and **Copyright** are written into every new song you start in the Editor (songs you
   open keep their own). The name a track's tuning has in the **Tuning** window is printed above its tab.
 - **Section…** (**Bar** menu) opens the window of the **section marker** of a bar: the **Bar** (another number moves the marker there), the **Letter** (the rehearsal mark, up
@@ -1347,6 +1348,7 @@ pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a 
 - A **bend in the fast style** comes back as a normal bend, and a **drum roll in the buzz style** as a normal roll.
 - **Text on an empty beat**, and a **chord name on an empty beat or on a chord box with no fret**, are left out (the warning names the bars). Text and chord names on a beat with notes or a written rest are kept.
 - A **jump** that cannot be played (see **Song structure and information** under **Tracks, bars and repeats**) refuses the save; a broken jump the song already had when you opened it only adds a line to the warning.
+- **Volume and pan changes** inside a song (a solo that gets louder, a fade-in) are left out, and the warning says on how many tracks. A change on the very first beat is kept as the track's own volume or pan.
 
 A file **made in Guitar Pro** can hold things the Editor does not show, and a save cannot keep them: Guitar Pro's own realistic
 **sounds** and **effects** (the tracks then play with MIDI sounds), **volume and pan changes** along the song, an **audio track** that
