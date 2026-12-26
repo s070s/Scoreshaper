@@ -13,6 +13,7 @@ public sealed class SlurCommand(IReadOnlyList<SelectedItem> items, bool remove) 
     public const string TooFewSentence = "A slur needs at least two selected notes.";
 
     private readonly List<(BeatPosition Position, bool Before)> changed = [];
+    private readonly FilledRestVoices restVoices = new();
 
     public string Description => remove ? "Remove slur" : "Add slur";
 
@@ -22,6 +23,11 @@ public sealed class SlurCommand(IReadOnlyList<SelectedItem> items, bool remove) 
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
+        }
+
+        if (!remove)
+        {
+            slurs = HairpinCommand.WithRestsInUnusedBars(slurs, restVoices);
         }
 
         changed.Clear();
@@ -54,6 +60,7 @@ public sealed class SlurCommand(IReadOnlyList<SelectedItem> items, bool remove) 
 
         BarRules.Finish(bars.Distinct().ToList());
         NoteCommand.RefreshBars(bars.Distinct().ToList());
+        restVoices.Undo();
     }
 
     /// <summary>
@@ -83,29 +90,15 @@ public sealed class SlurCommand(IReadOnlyList<SelectedItem> items, bool remove) 
                 last = after;
             }
 
-            slurs.Add(BeatsFromTo(first, last));
+            slurs.Add(HairpinCommand.BeatsFromTo(first, last));
         }
 
         return "";
     }
 
     /// <summary>Whether every beat of every slur already has its mark (the line then takes the slur off).</summary>
-    public static bool HaveAll(IEnumerable<List<Beat>> slurs) => slurs.All(slur => slur.Take(slur.Count - 1).All(beat => beat.IsLegatoOrigin));
-
-    private static List<Beat> BeatsFromTo(Beat first, Beat last)
-    {
-        var beats = new List<Beat>();
-        for (var beat = first; beat is not null; beat = beat.NextBeat)
-        {
-            beats.Add(beat);
-            if (beat == last)
-            {
-                break;
-            }
-        }
-
-        return beats;
-    }
+    public static bool HaveAll(IEnumerable<List<Beat>> slurs) =>
+        slurs.All(slur => slur.Take(slur.Count - 1).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.IsLegatoOrigin));
 }
 
 /// <summary>

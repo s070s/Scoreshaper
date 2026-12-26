@@ -185,7 +185,7 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
         var channels = TrackLayout.ChannelsFor(score, family);
         if (problem.Length == 0 && channels is null)
         {
-            problem = "There are too many tracks for one MIDI file (16 at most): delete a track first.";
+            problem = "There is no free sound channel left for another track with notes; drum tracks can still be added.";
         }
 
         if (problem.Length > 0)

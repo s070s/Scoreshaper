@@ -1,8 +1,10 @@
 using System.Text;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
@@ -80,6 +82,86 @@ public sealed class OtherFormatsReadLossTests : IDisposable
         Assert.Equal("", problem);
 
         return (Marks(opened.Song.Score), Marks(ScoreReader.LoadFile(target)));
+    }
+
+    private static string Quarter(string step) => $"<note><pitch><step>{step}</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>";
+
+    /// <summary>One bar of four quarters for each mark, which stands before the first of them.</summary>
+    private static byte[] LoudnessSong(params string[] marks)
+    {
+        const string Start = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>";
+        var measures = marks.Select((mark, index) => $"<measure number=\"{index + 1}\">{(index == 0 ? Start : "")}<direction><direction-type><dynamics><{mark}/></dynamics></direction-type></direction>" +
+            Quarter("C") + Quarter("D") + Quarter("E") + Quarter("F") + "</measure>");
+        return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"3.1\"><part-list><score-part id=\"P1\"><part-name>Guitar</part-name></score-part></part-list>" +
+            $"<part id=\"P1\">{string.Concat(measures)}</part></score-partwise>");
+    }
+
+    private static List<DynamicValue> LoudnessOf(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => beat.Dynamics)];
+
+    private static readonly List<DynamicValue> Rounded =
+    [
+        DynamicValue.P, DynamicValue.P, DynamicValue.P, DynamicValue.P,
+        DynamicValue.F, DynamicValue.P, DynamicValue.P, DynamicValue.P,
+        DynamicValue.F, DynamicValue.P, DynamicValue.P, DynamicValue.P,
+        DynamicValue.FFF, DynamicValue.FFF, DynamicValue.FFF, DynamicValue.FFF,
+    ];
+
+    private const string LoudnessSentence = "3 loudness marks became the nearest one Guitar Pro has";
+
+    [Fact]
+    public void LoudnessMarksGuitarProHasNot_BecomeTheNearestOnASave_WithOneWarning()
+    {
+        string path = Path.Combine(folder.Path, "loud.musicxml");
+        File.WriteAllBytes(path, LoudnessSong("p", "sfz", "fp", "ffff"));
+        var score = EditorSongs.Open(path, "", folder.Path).Song!.Score;
+        var opened = LoudnessOf(score);
+        string target = Path.Combine(folder.Path, "loud.gp");
+
+        string problem = new SongSaver(null, null, null, false).Save(score, target, null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Contains(LoudnessSentence, warning);
+        Assert.Equal(Rounded, LoudnessOf(ScoreReader.LoadFile(target)));
+        Assert.Equal(opened, LoudnessOf(score));
+    }
+
+    [Fact]
+    public void ARunThatConvertsToGuitarPro_RoundsTheSameWay_AndSaysSo()
+    {
+        string input = Path.Combine(folder.Path, "in");
+        Directory.CreateDirectory(input);
+        string path = Path.Combine(input, "loud.musicxml");
+        File.WriteAllBytes(path, LoudnessSong("p", "sfz", "fp", "ffff"));
+        var settings = BuiltInPresets.Create(BuiltInPresets.ConvertOnlyPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        settings.Output.Format = OutputFormat.GuitarPro;
+
+        var report = new SongProcessor(settings, false, new HashSet<string>()).Process(path, "loud.musicxml", _ => { }, CancellationToken.None);
+
+        Assert.True(report.Status == FileStatus.Success, report.Reason);
+        string output = report.Parts.SelectMany(part => part.Outputs).Single(file => file.EndsWith(".gp", StringComparison.Ordinal));
+        Assert.Equal(Rounded, LoudnessOf(ScoreReader.LoadFile(output)));
+        Assert.Contains(report.Warnings, warning => warning.Contains(LoudnessSentence, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(0)]
+    public void ATremoloWithStrokesGuitarProHasNot_GetsThree(int strokes)
+    {
+        var score = TestSongs.FromAlphaTex(Plain);
+        var picking = new TremoloPickingEffect { Marks = strokes };
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].TremoloPicking = picking;
+        string target = Path.Combine(folder.Path, "tremolo.gp");
+
+        string problem = new SongSaver(null, null, null, false).Save(score, target, null, out string warning);
+
+        Assert.Equal("", problem);
+        Assert.Contains("1 tremolo or roll got 3 strokes", warning);
+        Assert.Equal(3, ScoreReader.LoadFile(target).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].TremoloPicking!.Marks);
+        Assert.Equal(strokes, picking.Marks);
     }
 
     [Fact]

@@ -28,6 +28,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
 
     private HeldChanges? heldChanges;
+    private HeldFermatas? heldFermatas;
     private readonly FilledRestVoices restVoices = new();
 
     /// <summary>
@@ -160,6 +161,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
         droppedLinks = 0;
         heldChanges = KeepsChangesAtTheirTime ? HeldChanges.Take(voices.Select(voice => voice.Bar)) : null;
+        heldFermatas = HeldFermatas.Take(bars);
 
         var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
@@ -178,6 +180,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             heldChanges.Place(isBehindLongNotes: IsBehindLongNotes);
         }
 
+        heldFermatas.Place();
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
         if (barProblem.Length > 0)
@@ -214,6 +217,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         snapshot!.Restore();
+        heldFermatas?.Undo();
+        heldFermatas = null;
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
 

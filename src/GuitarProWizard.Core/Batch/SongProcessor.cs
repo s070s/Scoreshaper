@@ -397,6 +397,11 @@ public sealed partial class SongProcessor
             report.Warnings.Add("The parts do not hold the song's audio track.");
         }
 
+        if (OutputFormats.ExtensionsFor(settings.Output.Format).Contains(GuitarProWriter.Extension))
+        {
+            report.Warnings.AddRange(GuitarProLimits.WarningsFor(song.Score));
+        }
+
         var changed = ChangePitch(report, song);
         if (changed == null)
         {

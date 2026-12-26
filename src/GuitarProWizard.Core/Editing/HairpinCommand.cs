@@ -17,6 +17,7 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
     public const string TooFewSentence = "A hairpin needs at least two selected notes.";
 
     private readonly List<(BeatPosition Position, CrescendoType Before)> changed = [];
+    private readonly FilledRestVoices restVoices = new();
 
     public string Description => type switch
     {
@@ -31,6 +32,11 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
+        }
+
+        if (type != CrescendoType.None)
+        {
+            ranges = WithRestsInUnusedBars(ranges, restVoices);
         }
 
         changed.Clear();
@@ -55,6 +61,8 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
         {
             Selection.Find(score, position)!.Crescendo = before;
         }
+
+        restVoices.Undo();
     }
 
     /// <summary>
@@ -84,7 +92,26 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
         return ranges.Count == 0 ? tooFewSentence : "";
     }
 
-    private static List<Beat> BeatsFromTo(Beat first, Beat last)
+    /// <summary>
+    /// A Guitar Pro file keeps a line as a mark on each of its beats, but no beat of a bar the voice does not use: such bars under a line get rests first.
+    /// Returns the ranges with those rests in them.
+    /// </summary>
+    internal static List<List<Beat>> WithRestsInUnusedBars(List<List<Beat>> ranges, FilledRestVoices restVoices) => ranges.Select(range =>
+    {
+        var unused = range.Where(beat => BarRebuild.IsUnused(beat.Voice)).Select(beat => beat.Voice).ToList();
+        if (unused.Count == 0)
+        {
+            return range;
+        }
+
+        var staff = unused[0].Bar.Staff;
+        restVoices.Fill(staff, (int)unused[0].Index, (int)unused[0].Bar.Index, (int)unused[^1].Bar.Index);
+        int firstBar = (int)range[0].Voice.Bar.Index;
+        BarRules.Finish(staff.Bars.Skip(firstBar).Take((int)range[^1].Voice.Bar.Index - firstBar + 1));
+        return BeatsFromTo(range[0], range[^1]);
+    }).ToList();
+
+    internal static List<Beat> BeatsFromTo(Beat first, Beat last)
     {
         var beats = new List<Beat>();
         for (var beat = first; beat is not null; beat = beat.NextBeat)

@@ -342,7 +342,15 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
     {
         int referenceIndex = Math.Max(beforeBar - 1, 0);
         var reference = score.MasterBars[referenceIndex];
-        var masterBar = new MasterBar { TimeSignatureNumerator = reference.TimeSignatureNumerator, TimeSignatureDenominator = reference.TimeSignatureDenominator };
+        // Also what holds from bar to bar: the swing feel, free time and the C sign of the time signature.
+        var masterBar = new MasterBar
+        {
+            TimeSignatureNumerator = reference.TimeSignatureNumerator,
+            TimeSignatureDenominator = reference.TimeSignatureDenominator,
+            TimeSignatureCommon = reference.TimeSignatureCommon,
+            TripletFeel = reference.TripletFeel,
+            IsFreeTime = reference.IsFreeTime,
+        };
 
         var bars = new List<Bar>();
         foreach (var staff in BarLayout.StavesOf(score))

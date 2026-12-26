@@ -1356,6 +1356,7 @@ pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a 
 - **Swing** becomes the nearest triplet-feel mark of the bar (straight, triplet or dotted).
 - A **trill** keeps its mark and second note but **not its speed**: reopened, a trill faster than 1/16 plays as 1/16. A MIDI file keeps the speed.
 - A **bend in the fast style** comes back as a normal bend, and a **drum roll in the buzz style** as a normal roll.
+- A **loudness** softer than ppp or louder than fff becomes ppp or fff; an accent mark such as sf, sfz or fp counts for its own note, which becomes f (sfp: p). A **tremolo** or roll with other than 1, 2 or 3 strokes gets 3. This also holds for a run and for the copies made inside the app.
 - **Text on an empty beat**, and a **chord name on an empty beat or on a chord box with no fret**, are left out (the warning names the bars). Text and chord names on a beat with notes or a written rest are kept.
 - A **jump** that cannot be played (see **Song structure and information** under **Tracks, bars and repeats**) refuses the save; a broken jump the song already had when you opened it only adds a line to the warning.
 - **Volume and pan changes** inside a song (a solo that gets louder, a fade-in) are left out, and the warning says on how many tracks. A change on the very first beat is kept as the track's own volume or pan.

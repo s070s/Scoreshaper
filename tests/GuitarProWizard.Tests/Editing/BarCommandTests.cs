@@ -39,6 +39,39 @@ public class BarCommandTests
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), command());
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AnInsertedBar_KeepsTheSwingAndTheFreeTime_OfTheBarBefore(int beforeBar)
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |");
+        foreach (var masterBar in score.MasterBars)
+        {
+            masterBar.TripletFeel = TripletFeel.Triplet8th;
+            masterBar.IsFreeTime = true;
+        }
+
+        Assert.True(new InsertBarsCommand(beforeBar, 1).Apply(score).Success);
+
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.All(reopened.MasterBars, masterBar => Assert.Equal((TripletFeel.Triplet8th, true), (masterBar.TripletFeel, masterBar.IsFreeTime)));
+    }
+
+    // alphaTab draws a time signature again where the C sign changes.
+    [Fact]
+    public void AnInsertedBar_KeepsTheCommonTimeSign()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |");
+        foreach (var masterBar in score.MasterBars)
+        {
+            masterBar.TimeSignatureCommon = true;
+        }
+
+        Assert.True(new InsertBarsCommand(1, 1).Apply(score).Success);
+
+        Assert.All(score.MasterBars, masterBar => Assert.True(masterBar.TimeSignatureCommon));
+    }
+
     private static void AssertAligned(Score score)
     {
         double start = 0;

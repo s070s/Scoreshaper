@@ -211,8 +211,9 @@ internal sealed class VoiceFlow
                 placed.AddRange(RestSlots(capacity - used));
                 used = capacity;
             }
-            else if (cutsNotes && slot.Group is null)
+            else if (cutsNotes && slot.Group is null && BeatChunker.RestPieces(capacity - used).Count > 0)
             {
+                // With less time left than the shortest length, the note is not cut: it moves on whole, as a piece that does not fit.
                 // A note is cut at the bar end into tied pieces; the rest of its time goes on to the next bar, tied to it.
                 queue.RemoveAt(0);
                 queue.InsertRange(0, NotePieces(slot, slot.Ticks - (capacity - used), keepsOld: false));
@@ -301,6 +302,7 @@ internal sealed class VoiceFlow
         }
 
         GiveNewLengths(queue, firstOfBar);
+        JoinAcrossOddPlaces(queue, firstOfBar);
         return "";
     }
 
@@ -312,6 +314,46 @@ internal sealed class VoiceFlow
         TupletGroups.IsComplete([.. group.Where(beat => beat.GraceType == GraceType.None)])
             ? (int)Math.Round(group.Sum(BarRules.WrittenLength)) - group.Sum(beat => (int)beat.DisplayDuration)
             : 0;
+
+    /// <summary>
+    /// Triplet beats that stand apart leave places in the bar where the time left cannot be written. The slots around such places
+    /// become one group, so a bar line never falls there. A tuplet group that is there already is never split.
+    /// </summary>
+    private static void JoinAcrossOddPlaces(List<Slot> queue, int firstOfBar)
+    {
+        int place = 0;
+        int start = firstOfBar;
+        bool hasOddPlace = false;
+        for (int index = firstOfBar; index < queue.Count; index++)
+        {
+            place += queue[index].Ticks;
+            bool isOdd = BeatChunker.RestPieces(place).Sum(piece => piece.Ticks) != place;
+            hasOddPlace |= isOdd;
+            var group = queue[index].Group;
+            bool isInsideGroup = group is not null && index + 1 < queue.Count && queue[index + 1].Group == group;
+            if (isOdd || isInsideGroup)
+            {
+                continue;
+            }
+
+            if (hasOddPlace)
+            {
+                Join(queue, start, index);
+            }
+
+            start = index + 1;
+            hasOddPlace = false;
+        }
+    }
+
+    private static void Join(List<Slot> queue, int first, int last)
+    {
+        var joined = new object();
+        for (int index = first; index <= last; index++)
+        {
+            queue[index] = queue[index] with { Group = joined };
+        }
+    }
 
     /// <summary>
     /// The beats of the bar (from <paramref name="firstOfBar"/> in the queue) that get a new length: a shorter beat is followed

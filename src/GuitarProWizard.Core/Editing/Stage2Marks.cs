@@ -220,7 +220,8 @@ public sealed class Stage2Marks
         foreach (var bar in staff.Bars)
         {
             int barNumber = (int)bar.Index + 1;
-            foreach (var voice in bar.Voices)
+            // A Guitar Pro file keeps no beat of a voice the bar does not use, so a mark on one cannot be lost.
+            foreach (var voice in bar.Voices.Where(voice => !BarRebuild.IsUnused(voice)))
             {
                 int plain = 0;
                 int grace = 0;

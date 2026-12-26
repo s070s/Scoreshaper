@@ -38,7 +38,8 @@ internal sealed class HeldFermatas
             return;
         }
 
-        var moves = held.Select(entry => (Entry: entry, Target: TargetOf(entry))).Where(move => move.Target is not null).ToList();
+        var changedStaves = changedBars.Select(bar => bar.Staff).ToHashSet();
+        var moves = held.Select(entry => (Entry: entry, Target: TargetOf(entry, changedStaves))).Where(move => move.Target is not null).ToList();
         foreach (var (entry, _) in moves)
         {
             entry.Bar.Fermata!.Delete(entry.Offset);
@@ -94,7 +95,7 @@ internal sealed class HeldFermatas
     }
 
     /// <summary>Where the fermata goes now; null when it stays.</summary>
-    private static (MasterBar Bar, double Offset)? TargetOf(Held entry)
+    private static (MasterBar Bar, double Offset)? TargetOf(Held entry, HashSet<Staff> changedStaves)
     {
         var voice = entry.Carrier.Voice;
         if (!voice.Beats.Contains(entry.Carrier))
@@ -103,14 +104,29 @@ internal sealed class HeldFermatas
         }
 
         var masterBar = voice.Bar.MasterBar;
-        double offset = voice.Beats.TakeWhile(beat => beat != entry.Carrier).Sum(beat => BarRules.WrittenLength(beat));
+        double offset = voice.Beats.TakeWhile(beat => beat != entry.Carrier).Sum(LengthAsWritten);
         bool isUnmoved = masterBar == entry.Bar && Math.Abs(offset - entry.Offset) < SameTime;
+        // A staff the command changes too does not hold the fermata back: its notes move along.
         bool isStillUsed = entry.Bar.Score.Tracks.SelectMany(track => track.Staves)
-            .Where(staff => staff != voice.Bar.Staff)
+            .Where(staff => !changedStaves.Contains(staff))
             .SelectMany(staff => staff.Bars[(int)entry.Bar.Index].Voices)
             .SelectMany(other => other.Beats)
             .Any(beat => beat.Notes.Count > 0 && Math.Abs(beat.DisplayStart - entry.Offset) < SameTime);
         return isUnmoved || isStillUsed ? null : (masterBar, offset);
+    }
+
+    // Not BarRules.WrittenLength: alphaTab's own length of a changed beat is the old one until the bar is finished.
+    private static double LengthAsWritten(Beat beat)
+    {
+        // A grace beat takes no time; lengths longer than a whole note are below zero in alphaTab's list and are not changed by these tools.
+        if (beat.GraceType != GraceType.None || (int)beat.Duration < 0)
+        {
+            return beat.GraceType == GraceType.None ? beat.DisplayDuration : 0;
+        }
+
+        double written = RhythmCommand.Ticks(beat.Duration, (int)beat.Dots);
+        bool isTuplet = beat.TupletNumerator > 1 && beat.TupletDenominator >= 1;
+        return isTuplet ? written * beat.TupletDenominator / beat.TupletNumerator : written;
     }
 
     /// <summary>Takes the marks off every beat of the bars, so finishing gives them from the lists alone. The bars the command does not change are finished here.</summary>

@@ -12,6 +12,7 @@ public sealed class OctaveLineCommand(IReadOnlyList<SelectedItem> items, Ottavia
     public const string NothingSelectedSentence = "Select at least one note for an octave line.";
 
     private readonly List<(BeatPosition Position, Ottavia Before)> changed = [];
+    private readonly FilledRestVoices restVoices = new();
 
     public string Description => line == Ottavia.Regular ? "Remove octave line" : "Add octave line";
 
@@ -21,6 +22,11 @@ public sealed class OctaveLineCommand(IReadOnlyList<SelectedItem> items, Ottavia
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
+        }
+
+        if (line != Ottavia.Regular)
+        {
+            ranges = HairpinCommand.WithRestsInUnusedBars(ranges, restVoices);
         }
 
         changed.Clear();
@@ -45,6 +51,8 @@ public sealed class OctaveLineCommand(IReadOnlyList<SelectedItem> items, Ottavia
         {
             Selection.Find(score, position)!.Ottava = before;
         }
+
+        restVoices.Undo();
     }
 }
 
@@ -68,7 +76,7 @@ public static class OctaveTools
             return EditResult.Refused(problem);
         }
 
-        bool hasIt = ranges.SelectMany(range => range).All(beat => beat.Ottava == line);
+        bool hasIt = ranges.SelectMany(range => range).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Ottava == line);
         return screen.Apply(new OctaveLineCommand(screen.Selection.Items, hasIt ? Ottavia.Regular : line));
     };
 }

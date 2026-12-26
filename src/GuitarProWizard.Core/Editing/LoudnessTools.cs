@@ -55,7 +55,7 @@ public static class LoudnessTools
             return EditResult.Refused(problem);
         }
 
-        bool hasIt = ranges.SelectMany(range => range).All(beat => beat.Crescendo == type);
+        bool hasIt = ranges.SelectMany(range => range).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Crescendo == type);
         return screen.Apply(new HairpinCommand(screen.Selection.Items, hasIt ? CrescendoType.None : type));
     };
 

@@ -97,6 +97,47 @@ public class LengthPushTests
         });
     }
 
+    // The three triplet beats that stand apart are one quarter together: cut between them, 20 ticks of bar 1 were left and the eighth lost its start.
+    [Fact]
+    public void ANoteThatMeetsTooLittleFreeTime_IsStillStruckInTheNextBar_WithItsFretAndText()
+    {
+        var score = TestSongs.FromAlphaTex(Song(
+            "1.6.4 2.6.8 3.6.32 4.6.4 4.6.16 4.6.32 5.6.16{tu 3} 6.6.8{txt \"x\"} 7.6.8{tu 3} |"));
+
+        AssertPushed(score, new DotCommand([Beat(0, 0), Beat(0, 1), Beat(0, 2)], 1), pushed =>
+        {
+            var six = Assert.Single(pushed.Tracks[0].Staves[0].Bars[1].Voices[0].Beats, beat => beat.Text == "x");
+            var note = Assert.Single(six.Notes);
+            Assert.Equal(6, (int)note.Fret);
+            Assert.False(note.IsTieDestination);
+        });
+    }
+
+    [Fact]
+    public void ADrumThatMeetsTooLittleFreeTime_IsStillStruckInTheNextBar()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Drums\" \\instrument percussion " +
+            ":4 36 :8 38 :32 42 :4 36 :16 36 :32 36 :16 38{tu 3} :8 42{txt \"x\"} 36{tu 3} |");
+
+        AssertPushed(score, new DotCommand([Beat(0, 0), Beat(0, 1), Beat(0, 2)], 1), pushed =>
+        {
+            var hit = Assert.Single(pushed.Tracks[0].Staves[0].Bars[1].Voices[0].Beats, beat => beat.Text == "x");
+            Assert.False(Assert.Single(hit.Notes).IsTieDestination);
+        });
+    }
+
+    [Fact]
+    public void TripletBeatsThatStandApart_MoveOverTheBarLineTogether_AndLeaveFullBars()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6.4 2.6.4 3.6.4 r.16{tu 3} 6.6.8 7.6.8{tu 3} | r.1 |"));
+
+        AssertPushed(score, new DotCommand([Beat(0, 0)], 1), pushed =>
+        {
+            var moved = Notes(pushed).Where(note => note.Fret is 6 or 7).ToList();
+            Assert.Equal([(1, 6, false), (1, 7, false)], moved.Select(note => (note.Bar, note.Fret, note.Tied)));
+        });
+    }
+
     [Fact]
     public void ABarThatDoesNotAddUp_IsRefusedWithItsPlace_AndNothingChanges()
     {

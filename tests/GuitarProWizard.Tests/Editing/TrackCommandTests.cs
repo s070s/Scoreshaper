@@ -747,7 +747,8 @@ public class TrackCommandTests
         Assert.DoesNotContain((int)added.PrimaryChannel, score.Tracks.Take(7).Select((_, index) => TrackChannel(score, index)));
         var refused = new AddTrackCommand(InstrumentFamily.Guitars, OverdrivenGuitar, "Ninth").Apply(score);
         Assert.False(refused.Success);
-        Assert.Contains("16 at most", refused.Message);
+        Assert.Equal("There is no free sound channel left for another track with notes; drum tracks can still be added.", refused.Message);
+        Assert.True(new AddTrackCommand(InstrumentFamily.Drums, 0, "Drums").Apply(score).Success);
     }
 
     [Fact]

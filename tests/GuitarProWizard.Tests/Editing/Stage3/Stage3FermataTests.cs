@@ -291,6 +291,49 @@ public class Stage3FermataTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
+    private static SelectedItem[] BarItems(int bar, int beats) => [.. Enumerable.Range(0, beats).Select(beat => Item(bar, 0, beat))];
+
+    /// <summary>Puts a fermata on one note, runs the command, and checks the one place the fermata has then; undo gives the same saved bytes.</summary>
+    private static void AssertFermataMoves(Score score, SelectedItem note, IEditCommand command, string place)
+    {
+        Assert.True(new FermataCommand([note], FermataType.Medium).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([place], FermataPlaces(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ANewTimeSignature_MovesTheFermataWithItsNote() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex(TwoBars), Item(1, 0, 0), new TimeSignatureCommand(0, 3, 4), "1@960");
+
+    [Fact]
+    public void ANewTimeSignature_MovesTheFermata_AlsoWithASecondTrackThatMovesAlong() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex(TwoBars + " \\track \"B\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 r |"), Item(1, 0, 0),
+            new TimeSignatureCommand(0, 3, 4), "1@960");
+
+    [Fact]
+    public void ArrangeIntoBars_MovesTheFermataWithItsNote() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 6.6 7.6 | 8.6 9.6 10.6 11.6 |"), Item(1, 0, 0),
+            new ArrangeIntoBarsCommand([Item(0, 0, 0), Item(1, 0, 3)]), "0@2880");
+
+    [Fact]
+    public void Displace_MovesTheFermataWithItsNote() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex(TwoBars), Item(1, 0, 0), new DisplaceCommand(BarItems(1, 4), 480, DisplaceEdge.Wrap), "1@480");
+
+    [Fact]
+    public void Retrograde_MovesTheFermataWithItsNote() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex(TwoBars), Item(0, 0, 3), new RetrogradeCommand(BarItems(0, 4)), "0@0");
+
+    [Fact]
+    public void HalfTime_MovesTheFermataWithItsNote() =>
+        AssertFermataMoves(TestSongs.FromAlphaTex("\\title \"T\" . :4 5.6 6.6 r r |"), Item(0, 0, 1),
+            new HalfDoubleCommand(BarItems(0, 2), halfTime: true), "0@1920");
+
     [Fact]
     public void AFermata_Stays_WhereANoteOfAnotherTrackStillStarts()
     {

@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
@@ -66,7 +67,9 @@ internal sealed class NotePerformanceRounding
 
         rounding.RoundSwing(score);
         rounding.CountTrillSpeeds(score);
-        rounding.Warning = rounding.Describe();
+        var limits = GuitarProLimits.Apply(score);
+        rounding.undo.Add(limits.Restore);
+        rounding.Warning = rounding.Describe(limits.Parts);
         return rounding;
     }
 
@@ -270,7 +273,7 @@ internal sealed class NotePerformanceRounding
         return bend.Any(point => point.Value > 0) ? bend : [];
     }
 
-    private string Describe()
+    private string Describe(List<string> markParts)
     {
         var parts = new List<string>();
         AddPart(parts, counts.Velocity, "velocity became dynamics");
@@ -287,6 +290,8 @@ internal sealed class NotePerformanceRounding
         }
 
         midiParts = parts.Count;
+        // Marks of the song, not MIDI values: they come after the count.
+        parts.AddRange(markParts);
         return Compose(parts);
     }
 

@@ -79,7 +79,30 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
     public static string? MarkOf(Beat beat) => beat.Dynamics == CarriedTo(beat) ? null : beat.Dynamics.ToString();
 
     /// <summary>The loudness a beat has without a mark of its own: that of the beat before it in its voice, f at the start (alphaTab's default).</summary>
-    public static DynamicValue CarriedTo(Beat beat) => beat.PreviousBeat?.Dynamics ?? DynamicValue.F;
+    public static DynamicValue CarriedTo(Beat beat) => UsedBefore(beat)?.Dynamics ?? DynamicValue.F;
+
+    // The stand-in of a bar that does not use the voice carries no loudness: a Guitar Pro file does not keep it.
+    private static Beat? UsedBefore(Beat beat)
+    {
+        var before = beat.PreviousBeat;
+        while (before is not null && BarRebuild.IsUnused(before.Voice))
+        {
+            before = before.PreviousBeat;
+        }
+
+        return before;
+    }
+
+    private static Beat? UsedAfter(Beat beat)
+    {
+        var after = beat.NextBeat;
+        while (after is not null && BarRebuild.IsUnused(after.Voice))
+        {
+            after = after.NextBeat;
+        }
+
+        return after;
+    }
 
     private static void Refinish(IReadOnlyList<Bar> bars)
     {
@@ -109,14 +132,14 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
         foreach (var beat in targets)
         {
             var before = Current(beat);
-            var after = value ?? (beat.PreviousBeat is { } previous ? Current(previous) : DynamicValue.F);
+            var after = value ?? (UsedBefore(beat) is { } previous ? Current(previous) : DynamicValue.F);
             if (before == after)
             {
                 continue;
             }
 
             planned[beat] = after;
-            for (var next = beat.NextBeat; next is not null && next.Voice.Index == beat.Voice.Index && Current(next) == before; next = next.NextBeat)
+            for (var next = UsedAfter(beat); next is not null && next.Voice.Index == beat.Voice.Index && Current(next) == before; next = UsedAfter(next))
             {
                 planned[next] = after;
             }

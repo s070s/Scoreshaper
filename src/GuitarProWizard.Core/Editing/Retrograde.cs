@@ -35,6 +35,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private HeldChanges? heldChanges;
+    private HeldFermatas? heldFermatas;
     private readonly FilledRestVoices restVoices = new();
 
     public string Description => "Retrograde";
@@ -90,6 +91,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         var continuations = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
         heldChanges = HeldChanges.Take(ranges.SelectMany(range => range.Bars));
+        heldFermatas = HeldFermatas.Take(bars);
         for (int index = 0; index < ranges.Count; index++)
         {
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
@@ -98,6 +100,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         NoteCommand.RenumberCopiedNotes(continuations, new IdSource(score));
         heldChanges.Place(isBehindLongNotes: false);
 
+        heldFermatas.Place();
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
         if (barProblem.Length > 0)
@@ -131,6 +134,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         }
 
         snapshot!.Restore();
+        heldFermatas?.Undo();
+        heldFermatas = null;
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
         restVoices.Undo();

@@ -178,6 +178,38 @@ public class EditorFilesTemplateTests
         Assert.False(Directory.Exists(store.Folder));
     }
 
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(15)]
+    public void ATemplateWithManyPitchedTracksAndDrums_IsSaved_AndItsNewSongSharesNoChannel(int pitched)
+    {
+        using var folder = new TempFolder("templates-many");
+        var store = StoreIn(folder);
+        var tracks = Enumerable.Range(1, pitched).Select(number => $"\\track \"P{number}\" \\instrument 0 :4 c4 r r r |")
+            .Append("\\track \"Drums\" \\instrument percussion :4 36 r r r |");
+
+        Assert.Equal("", store.Save("Big", Song("\\title \"S\" . " + string.Join(" ", tracks))));
+        var made = EditorSongs.CreateEmpty("New", template: store.Own().Single()).Song!.Score;
+
+        Assert.Equal(pitched + 1, made.Tracks.Count);
+        var used = made.Tracks.SelectMany(track => new[] { (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.SecondaryChannel }.Distinct()).ToList();
+        Assert.Equal(used.Distinct(), used);
+    }
+
+    [Fact]
+    public void ATemplateWithSixteenPitchedTracks_GivesTheSentence_AndWritesNoFile()
+    {
+        using var folder = new TempFolder("templates-too-many");
+        var store = StoreIn(folder);
+        var tracks = Enumerable.Range(1, 16).Select(number => $"\\track \"P{number}\" \\instrument 0 :4 c4 r r r |");
+
+        string problem = store.Save("Huge", Song("\\title \"S\" . " + string.Join(" ", tracks)));
+
+        Assert.Equal("There is no free sound channel left for another track with notes; drum tracks can still be added.", problem);
+        Assert.False(Directory.Exists(store.Folder));
+    }
+
     [Fact]
     public void ADrumTrack_IsKeptAsADrumTrack()
     {

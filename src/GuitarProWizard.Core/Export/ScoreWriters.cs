@@ -48,6 +48,7 @@ public static class GuitarProWriter
     public static byte[] ToBytes(Score score)
     {
         SetSoundChangePlaces(score);
+        var limits = GuitarProLimits.Apply(score);
         try
         {
             byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written");
@@ -61,6 +62,10 @@ public static class GuitarProWriter
                 ? " A note in this part is higher or lower than a MIDI file can hold (notes go from 0 to 127)."
                 : "";
             throw new InvalidDataException($"The Guitar Pro file of this part could not be written.{hint} {ErrorText.TryAgainOrSupport}", error);
+        }
+        finally
+        {
+            limits.Restore();
         }
     }
 
