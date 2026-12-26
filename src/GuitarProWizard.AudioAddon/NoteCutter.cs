@@ -33,6 +33,13 @@ public static class NoteCutter
     // "Clearly between" = further than this many semitones from both notes' pitches; the pitch of a held note wobbles by less.
     private const double GlideMarginSemitones = 0.25;
 
+    // The pitch search hears a note up to half a pitch frame (4 frames) before it starts, and the onset finder reports the start
+    // up to 2 frames late: an onset this soon after a note began out of silence is that note's own start.
+    private const int MaxOwnOnsetFrames = 6;
+
+    // The onset finder can report nothing before this frame of the pitch track (0.070 s).
+    private const int FirstPossibleOnsetFrame = 6;
+
     // A run of frames with the same rounded pitch; the end frame is the first frame after the run.
     private readonly record struct Segment(int Pitch, int StartFrame, int EndFrame);
 
@@ -89,6 +96,8 @@ public static class NoteCutter
         var segments = new List<Segment>();
         int startFrame = 0;
         int pitch = NoPitch;
+        // True while the onset of a note that began out of silence may still come.
+        bool awaitsOwnOnset = false;
         for (int frame = 0; frame < track.FrameCount; frame++)
         {
             int rounded = RoundedMidi(track, frame);
@@ -97,6 +106,16 @@ public static class NoteCutter
                 continue;
             }
 
+            if (rounded == pitch && awaitsOwnOnset && frame - startFrame <= MaxOwnOnsetFrames)
+            {
+                startFrame = OwnStartFrame(startFrame, frame);
+                awaitsOwnOnset = false;
+                continue;
+            }
+
+            // A piece too short to be a note (the attack heard as another pitch) is not one that the next note follows.
+            bool isTooShort = track.FrameToSeconds(frame) - track.FrameToSeconds(startFrame) < MinNoteSeconds;
+            awaitsOwnOnset = pitch == NoPitch || (awaitsOwnOnset && isTooShort);
             if (pitch != NoPitch)
             {
                 segments.Add(new Segment(pitch, startFrame, frame));
@@ -113,6 +132,11 @@ public static class NoteCutter
 
         return segments;
     }
+
+    // Where the note starts, from the frame its pitch was first heard in and the frame of its onset. A note heard before the first
+    // possible onset whose onset is exactly there may have started well before it, so the middle of the two is taken.
+    private static int OwnStartFrame(int heardFrame, int onsetFrame) =>
+        heardFrame < FirstPossibleOnsetFrame && onsetFrame == FirstPossibleOnsetFrame ? (heardFrame + onsetFrame) / 2 : onsetFrame;
 
     // The voiced frames in a row, going back from the frame before the boundary and forward from the boundary frame, whose
     // pitch is clearly between the two note pitches.

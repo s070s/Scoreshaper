@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App.ViewModels;
 

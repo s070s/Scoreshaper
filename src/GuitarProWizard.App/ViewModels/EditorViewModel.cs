@@ -1805,6 +1805,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        isDrawingDue = false;
         TracksText = screen.TracksText;
         ZoomText = $"{Math.Round(screen.Zoom * 100)}%";
         isUpdatingScroll = true;
@@ -1820,6 +1821,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void ShowFrame()
     {
+        if (isMakingFiles)
+        {
+            isDrawingDue = true;
+            return;
+        }
+
         using SKBitmap frame = screen!.Draw();
         ShowDrawProblem();
         double dpi = 96 * screen.PixelScale;
@@ -2119,32 +2126,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PianoRoll.SetPendingTapsNow();
     }
 
-    /// <summary>
-    /// Before the song is left (another song, the rail, closing): true when it may go on. Changes that are not saved are asked about:
-    /// Save (goes on only when the save worked), Don't save, Cancel. The Demo cannot save, so it only asks whether to lose them.
-    /// </summary>
+    /// <summary>Before the song is left (another song, the rail, closing): true when it may go on (<see cref="EditorSaveFlow.ConfirmLeave"/>).</summary>
     public bool ConfirmLeave()
     {
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
-        if (screen is null || openSong is null || toolbar?.HasUnsavedChanges != true)
-        {
-            return true;
-        }
-
-        string question = EditorSaving.LeaveQuestion(EditorSaving.NameOf(openSong.FilePath, SongTitle), ProductInfo.IsDemo);
-        if (ProductInfo.IsDemo)
-        {
-            return Dialogs.Ask(question, "Don't save");
-        }
-
-        return Dialogs.AskThreeWay(question, "Save", "Don't save") switch
-        {
-            ThreeWayChoice.First => SaveTo(openSong.FilePath, isCopy: false),
-            ThreeWayChoice.Second => true,
-            _ => false,
-        };
+        bool hasUnsavedChanges = screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true;
+        return SaveFlow().ConfirmLeave(hasUnsavedChanges, openSong?.FilePath ?? "", SongTitle);
     }
 
     private void RefreshSaveState()
@@ -2160,7 +2149,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Set by the view: hands a value still being typed in a side-panel box to the song, so a save holds it.</summary>
     public Action? CommitPendingInput { get; set; }
 
-    /// <summary>Saves to the path: a save over a song asks first. True when the song was written.</summary>
     /// <summary>The open song with a value still being typed in the side panel taken in: whatever writes the song starts from this.</summary>
     private EditorScreen? SongReadyToWrite()
     {
@@ -2168,82 +2156,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return screen;
     }
 
-    private bool SaveTo(string path, bool isCopy)
-    {
-        if (screen is null || openSong is null || SongReadyToWrite() is null)
-        {
-            return false;
-        }
+    private bool SaveTo(string path, bool isCopy) => SaveFlow().SaveTo(path, isCopy);
 
-        // FR-O20: the warning line says what the file will not keep (a Guitar Pro save rounds MIDI-only values, a MIDI file has no
-        // room for many marks), before the questions and the file box.
-        string beforehand = IsMidiFile(path) ? MidiSaveLosses.Sentence(screen.Score) : NotePerformances.RoundingWarning(screen.Score);
-        if (beforehand.Length > 0)
-        {
-            ShowSaveNotice(beforehand, NoticeKind.Warning);
-        }
+    private bool ChooseFileAndSave(bool isCopy) => SaveFlow().ChooseFileAndSave(isCopy);
 
-        bool isSaved = SaveAfterWarning(path, isCopy);
-        bool isWarningStillShown = SaveNoticeText == beforehand && beforehand.Length > 0;
-        if (!isSaved && isWarningStillShown)
-        {
-            // The save was cancelled or refused without a notice of its own: the warning no longer applies.
-            SaveNoticeText = "";
-        }
-
-        return isSaved;
-    }
+    private EditorSaveFlow SaveFlow() => new(new WindowSaveSteps(this), ProductInfo.IsDemo);
 
     private static bool IsMidiFile(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
-
-    private bool SaveAfterWarning(string path, bool isCopy)
-    {
-        switch (EditorSaving.StepFor(path, ProductInfo.IsDemo))
-        {
-            case SaveStep.Blocked:
-                return false;
-            case SaveStep.ChooseFile:
-                return ChooseFileAndSave(isCopy);
-            case SaveStep.AskSaveOver:
-                var (songsFolder, saveFolder) = folders();
-                // The old file is looked through now, so a file this app wrote itself gives no warning the second time.
-                string lost = GuitarProFileLosses.Sentence(path);
-                string question = EditorSaving.SaveOverQuestion(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), RecycleBin.HasRecycleBin(path), lost);
-                var answers = EditorSaving.AnswersFor(lost);
-                var answer = Dialogs.AskThreeWay(question, answers.First, answers.Second);
-                if (answer == ThreeWayChoice.Cancel)
-                {
-                    return false;
-                }
-
-                var newSongAnswer = answers.IsNewSongFirst ? ThreeWayChoice.First : ThreeWayChoice.Second;
-                if (answer == newSongAnswer)
-                {
-                    return ChooseFileAndSave(isCopy);
-                }
-
-                break;
-        }
-
-        return Write(path, isCopy);
-    }
 
     /// <summary>Where the MIDI export's file dialog starts: the folder of the open song's file, else the songs folder.</summary>
     private string ExportFolder() =>
         openSong is { FilePath.Length: > 0 } ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
-
-    private bool ChooseFileAndSave(bool isCopy)
-    {
-        if (screen is null || openSong is null || !CanSave)
-        {
-            return false;
-        }
-
-        string suggestedName = EditorSaving.SuggestedName(openSong.FilePath, SongTitle, isCopy);
-        string folder = openSong.FilePath.Length > 0 ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
-        string? path = Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, folder);
-        return path is not null && SaveTo(path, isCopy);
-    }
 
     /// <summary>Writes the song (SongSaver checks the file it wrote and moves an old file to the Recycle Bin) and says so in the InfoBar.</summary>
     private bool Write(string path, bool isCopy)
@@ -2283,6 +2206,53 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bool isWarning = roundedWarning.Length > 0 || lost.Length > 0;
         ShowSaveNotice(EditorSaving.SavedNotice(path, isCopy, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
         return true;
+    }
+
+    /// <summary>What <see cref="EditorSaveFlow"/> asks of this window.</summary>
+    private sealed class WindowSaveSteps(EditorViewModel editor) : ISaveSteps
+    {
+        public bool Ask(string question, string actionText) => Dialogs.Ask(question, actionText);
+
+        public ThreeWayChoice AskThreeWay(string question, string firstText, string secondText) => Dialogs.AskThreeWay(question, firstText, secondText);
+
+        public string? PickSavePath(bool isCopy)
+        {
+            if (editor.screen is null || editor.openSong is not { } song || !editor.CanSave)
+            {
+                return null;
+            }
+
+            string suggestedName = EditorSaving.SuggestedName(song.FilePath, editor.SongTitle, isCopy);
+            string folder = song.FilePath.Length > 0 ? Path.GetDirectoryName(song.FilePath) ?? "" : FolderPaths.Clean(editor.folders().SongsFolder);
+            return Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, folder);
+        }
+
+        public bool SongIsReady() => editor.screen is not null && editor.openSong is not null && editor.SongReadyToWrite() is not null;
+
+        public string WarnBeforeSave(string path)
+        {
+            // A Guitar Pro save rounds MIDI-only values, a MIDI file has no room for many marks.
+            var score = editor.screen!.Score;
+            string warning = IsMidiFile(path) ? MidiSaveLosses.Sentence(score) : NotePerformances.RoundingWarning(score);
+            if (warning.Length > 0)
+            {
+                editor.ShowSaveNotice(warning, NoticeKind.Warning);
+            }
+
+            return warning;
+        }
+
+        public void WithdrawWarning(string warning)
+        {
+            if (editor.SaveNoticeText == warning)
+            {
+                editor.SaveNoticeText = "";
+            }
+        }
+
+        public (string SongsFolder, string SaveFolder) Folders => editor.folders();
+
+        public bool Write(string path, bool isCopy) => editor.Write(path, isCopy);
     }
 
     private void ShowSaveNotice(string text, NoticeKind kind)

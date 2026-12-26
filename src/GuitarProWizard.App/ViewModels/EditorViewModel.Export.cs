@@ -39,12 +39,13 @@ public sealed partial class EditorViewModel
         var sheet = new SheetSettings().WithConcertPitch(editorSettings().ConcertPitch);
         var saver = new SongSaver();
         var items = current.Selection.Items.ToList();
-        var asked = Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, request =>
+        var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, (request, show, cancel) =>
         {
             // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread starts again (as in a save).
             current.History.ReadGate.MarkTouched();
-            return EditorExport.Run(current.Score, items, request, sheet, saver, current.Review?.Check);
-        });
+            return current.History.ReadGate.Read(() =>
+                EditorExport.Run(current.Score, items, request, sheet, saver, current.Review?.Check, show, cancel: cancel));
+        }));
         if (asked is not var (result, folder) || result.Files.Count == 0)
         {
             return;

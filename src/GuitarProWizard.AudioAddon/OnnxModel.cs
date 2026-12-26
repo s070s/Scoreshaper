@@ -148,7 +148,11 @@ public sealed class OnnxModel : IDisposable
     }
 
     // ONNX Runtime needs the Visual C++ 2015-2022 runtime (x64) of the machine; it is not shipped with the add-on.
-    private static bool HasVisualCppRuntime() => CanLoad("vcruntime140.dll") && CanLoad("msvcp140.dll");
+    private static readonly string[] VisualCppRuntimeFiles = ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll"];
+
+    /// <summary>True when every file of the runtime that onnxruntime.dll needs can be loaded.</summary>
+    /// <param name="canLoad">How a file is tried; null = by loading it.</param>
+    public static bool HasVisualCppRuntime(Func<string, bool>? canLoad = null) => VisualCppRuntimeFiles.All(canLoad ?? CanLoad);
 
     private static bool CanLoad(string libraryName)
     {

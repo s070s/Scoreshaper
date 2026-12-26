@@ -42,6 +42,9 @@ public sealed class SampledSynth : ISoundOutput
 
     public int SampleRate { get; }
 
+    /// <summary>Raised for every message, before the synth takes it, so a stopped stream is running again when the note is rendered.</summary>
+    public event Action? MessageSent;
+
     /// <summary>How many notes sound now (a note that ends keeps its voice until it has faded out).</summary>
     public int ActiveVoiceCount
     {
@@ -100,6 +103,7 @@ public sealed class SampledSynth : ISoundOutput
         int command = status & 0xF0;
         int first = (message >> 8) & DataMask;
         int second = (message >> 16) & DataMask;
+        MessageSent?.Invoke();
         lock (gate)
         {
             if (command == SoundEvent.ControllerKind && first == AllSoundOffController)

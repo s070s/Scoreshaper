@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
@@ -12,7 +13,7 @@ public sealed record PrintRequest(IReadOnlyList<SongPart?> Parts, ExportRange Ra
 public sealed record PrintPage(string PartName, int PageNumber, int PageCount, byte[] Picture);
 
 /// <summary>What Print made: the plain sentence of why nothing can be printed, or the pages in print order. The page width and height are the paper in points (72 to the inch).</summary>
-public sealed record PrintJob(string Problem, string Title, IReadOnlyList<PrintPage> Pages, float PageWidth = 0, float PageHeight = 0);
+public sealed record PrintJob(string Problem, string Title, IReadOnlyList<PrintPage> Pages, float PageWidth = 0, float PageHeight = 0, bool WasStopped = false);
 
 /// <summary>
 /// The pages File > Print… sends to the Windows print dialog: the same sheet the Export window makes (<see cref="SongParts.PrintedSheet"/>: parts, bars
@@ -33,7 +34,12 @@ public static class EditorPrint
     private const string RangeKey = "range";
     private const char PartSeparator = '\n';
 
-    public static PrintJob Make(Score score, IReadOnlyList<SelectedItem> selection, PrintRequest request, SheetSettings sheet, bool isDemo)
+    /// <summary>
+    /// Makes the pages. <paramref name="show"/> is told each page before it is made; after <paramref name="cancel"/> no pages are given
+    /// (<see cref="PrintJob.WasStopped"/>).
+    /// </summary>
+    public static PrintJob Make(Score score, IReadOnlyList<SelectedItem> selection, PrintRequest request, SheetSettings sheet, bool isDemo,
+        Action<string>? show = null, CancellationToken cancel = default)
     {
         if (isDemo)
         {
@@ -54,8 +60,12 @@ public static class EditorPrint
         try
         {
             var size = SheetPdfWriter.PageSize(sheet.Paper);
-            var pages = request.Parts.SelectMany(part => PagesOfPart(score, part, sheet, bars)).ToList();
+            var pages = PagesOfParts(score, request.Parts, sheet, bars, show, cancel);
             return new PrintJob("", string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), pages, size.Width, size.Height);
+        }
+        catch (OperationCanceledException)
+        {
+            return new PrintJob("", "", [], WasStopped: true);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -63,14 +73,33 @@ public static class EditorPrint
         }
     }
 
-    private static List<PrintPage> PagesOfPart(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars)
+    private static List<PrintPage> PagesOfParts(Score score, IReadOnlyList<SongPart?> parts, SheetSettings sheet, (int First, int Last)? bars,
+        Action<string>? show, CancellationToken cancel)
     {
-        var printed = SongParts.PrintedSheet(score, part, sheet, bars);
-        var heading = SongParts.PrintedHeading(score, part);
+        byte[] songBytes = GuitarProWriter.ToBytes(score);
+        // Every sheet first: only then is the number of all pages known.
+        var sheets = new List<(SheetHeading Heading, SheetFile Printed)>();
+        foreach (var part in parts)
+        {
+            cancel.ThrowIfCancellationRequested();
+            sheets.Add((SongParts.PrintedHeading(score, part), SongParts.PrintedSheet(score, part, sheet, bars, songBytes)));
+        }
+
         double scale = SheetWriter.DrawingScale(sheet);
-        return Enumerable.Range(0, printed.PageCount)
-            .Select(page => new PrintPage(heading.PartLine, page + 1, printed.PageCount, SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page, Resolution)))
-            .ToList();
+        int total = sheets.Sum(made => made.Printed.PageCount);
+        var pages = new List<PrintPage>();
+        foreach (var (heading, printed) in sheets)
+        {
+            for (int page = 0; page < printed.PageCount; page++)
+            {
+                show?.Invoke(EditorExport.ProgressLine("page", pages.Count + 1, total));
+                cancel.ThrowIfCancellationRequested();
+                byte[] picture = SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page, Resolution);
+                pages.Add(new PrintPage(heading.PartLine, page + 1, printed.PageCount, picture));
+            }
+        }
+
+        return pages;
     }
 
     /// <summary>The notice after the Windows print dialog took the pages (it may print fewer: the musician picks the page range there).</summary>

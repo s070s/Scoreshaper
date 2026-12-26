@@ -224,7 +224,7 @@ public sealed partial class AudioViewModel
             return null;
         }
 
-        var saved = Result.Leave();
+        var saved = Result.Leave(songsFolder());
         if (!saved.Saved)
         {
             SaveProblem = saved.Problem;

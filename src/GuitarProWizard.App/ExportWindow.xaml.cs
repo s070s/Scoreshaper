@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -9,13 +8,13 @@ namespace GuitarProWizard.App;
 
 /// <summary>
 /// The Export window (File menu): the file type, the parts to export (All tracks by default), the bars of a PDF or PNG, how a PDF is split, the resolution of a PNG
-/// and the folder. Export runs <see cref="EditorExport"/> through the function it is given; a problem stays in the window, a finished export closes it.
+/// and the folder. Export runs <see cref="EditorExport"/> through the function it is given; a problem stays in the window, a finished export closes it. A cancelled one leaves no file and keeps the window.
 /// </summary>
 public partial class ExportWindow : Window
 {
     private readonly Score score;
     private readonly string songName;
-    private readonly Func<ExportRequest, ExportResult> run;
+    private readonly Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run;
 
     /// <summary>What the export did; the files are there when <see cref="ExportResult.Problem"/> is empty.</summary>
     public ExportResult Result { get; private set; } = new("", []);
@@ -23,7 +22,7 @@ public partial class ExportWindow : Window
     /// <summary>The folder the files went to.</summary>
     public string Folder => FolderBox.Text.Trim();
 
-    public ExportWindow(Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, ExportResult> run)
+    public ExportWindow(Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
     {
         this.score = score;
         this.songName = songName;
@@ -89,18 +88,10 @@ public partial class ExportWindow : Window
         int resolution = EditorExport.PictureResolutions[Math.Max(ResolutionBox.SelectedIndex, 0)];
         var request = new ExportRequest(Format, Folder, songName, parts, range, NumberIn(FirstBarBox), NumberIn(LastBarBox), OnePdfButton.IsChecked == true, resolution);
 
-        Mouse.OverrideCursor = Cursors.Wait;
-        try
-        {
-            Result = run(request);
-        }
-        finally
-        {
-            Mouse.OverrideCursor = null;
-        }
+        Result = Dialogs.RunWithProgress("Export", (show, cancel) => run(request, show, cancel));
 
         ProblemText.Text = Result.Problem;
-        if (Result.Problem.Length == 0)
+        if (Result.Problem.Length == 0 && !Result.WasStopped)
         {
             DialogResult = true;
         }

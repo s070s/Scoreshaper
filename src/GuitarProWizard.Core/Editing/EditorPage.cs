@@ -297,7 +297,7 @@ public sealed class EditorPage : IDisposable
         // The change below is put back, but a sound being written on a pool thread may have seen it: the gate tells it to start again. No wait: scrolling must not freeze.
         gate.MarkTouched();
         var hiddenLinks = LinksFromBefore.Hide(BarsIn(firstBar, barCount), firstBar);
-        var voiceStyles = new VoiceStyleKeeper();
+        var voiceStyles = new VoiceStyleKeeper(VoiceColours.IsDarkSheet(colours?.Sheet ?? SKColors.White));
         bool hadHidingOn = style.HideEmptyStaves;
         bool hadFirstSystemHidingOn = style.HideEmptyStavesInFirstSystem;
         bool hadMultiTrackRest = style.MultiTrackMultiBarRest;

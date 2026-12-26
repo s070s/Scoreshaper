@@ -212,9 +212,10 @@ public static class SongParts
     }
 
     /// <summary>The Guitar Pro bytes of the song with only the tracks of the part (null is All tracks), and only the bars <paramref name="bars"/> (1-based, first to last; null is every bar): what a print or PDF of the part is made from.</summary>
-    public static byte[] PrintableBytes(Score score, SongPart? part, (int First, int Last)? bars = null)
+    public static byte[] PrintableBytes(Score score, SongPart? part, (int First, int Last)? bars = null, byte[]? songBytes = null)
     {
-        var copy = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+        // Who makes several parts passes the bytes of the whole song, so it is written only once.
+        var copy = ScoreReader.Load(songBytes ?? GuitarProWriter.ToBytes(score));
         var indexes = IndexesOf(score, part).ToHashSet();
         TrackListEditor.KeepTracks(copy, indexes.Contains, TrackOperationKind.KeepOnly);
         if (bars is { } span)
@@ -238,11 +239,11 @@ public static class SongParts
     /// The printed sheet (PDF) of the part: only its tracks, and its name on the first page under the song's title, as the sheets show a part. With
     /// <paramref name="bars"/> (1-based, first to last) only those bars are printed, numbered as the song numbers them.
     /// </summary>
-    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null)
+    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null, byte[]? songBytes = null)
     {
         var songBars = bars is { } span ? Enumerable.Range(span.First, span.Last - span.First + 1).ToList() : null;
         // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song.
-        return SheetWriter.Make(PrintableBytes(score, part, bars), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars,
+        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars,
             barNumbers: BarNumberChoice.PrintDisplay(score));
     }
 }

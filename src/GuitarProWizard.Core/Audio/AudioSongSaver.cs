@@ -17,9 +17,8 @@ public sealed record AudioSaveResult(string Path, string Problem)
 /// song and its check entry (the unsure notes) are written in one safe write. The Demo saves at most <see cref="ProductInfo.DemoSongsPerRun"/>
 /// songs per run; a song from audio saved in the Demo cannot be opened for saving in the editor (see <c>EditorSaving</c>).
 /// </summary>
-/// <param name="songsFolder">The songs folder; the "From audio" folder is made inside it when needed.</param>
 /// <param name="songLimit">Songs one run may save; null = the edition's limit (none in the full version).</param>
-public sealed class AudioSongSaver(string songsFolder, int? songLimit = null)
+public sealed class AudioSongSaver(int? songLimit = null)
 {
     private readonly int? limit = songLimit ?? ProductInfo.SongsPerRunLimit;
 
@@ -31,7 +30,8 @@ public sealed class AudioSongSaver(string songsFolder, int? songLimit = null)
     public static string FolderProblem(string songsFolder) =>
         Path.IsPathFullyQualified(songsFolder.Trim()) ? "" : AudioChoice.NoSongsFolder;
 
-    public AudioSaveResult Save(AudioSong song, string soundFilePath)
+    /// <param name="songsFolder">The songs folder as it is now; the "From audio" folder is made inside it when needed.</param>
+    public AudioSaveResult Save(AudioSong song, string soundFilePath, string songsFolder)
     {
         string folderProblem = FolderProblem(songsFolder);
         if (folderProblem.Length > 0)

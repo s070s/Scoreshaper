@@ -205,7 +205,7 @@ internal static class RollNotePainter
 
     /// <summary>The colour of the note's voice (voices 2 to 4) when the roll colours voices; a colouring the user chose by pitch, string or bend wins over it.</summary>
     private static SKColor? VoiceColourOf(RollPaintInput input, RollNote note) =>
-        input.ColourVoices && input.ColourMode == RollNoteColourMode.Velocity ? VoiceColours.Of(note.Voice) : null;
+        input.ColourVoices && input.ColourMode == RollNoteColourMode.Velocity ? VoiceColours.Of(note.Voice, VoiceColours.IsDarkSheet(input.Colours.Sheet)) : null;
 
     /// <summary>True when the roll colours the hands (a keyboard track) and the note is below middle C (FR-S03).</summary>
     private static bool IsLeftHand(RollPaintInput input, RollNote note) => input.ShowsHands && RollHands.IsLeftHand(note.Pitch);

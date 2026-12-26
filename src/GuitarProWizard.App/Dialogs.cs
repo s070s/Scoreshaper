@@ -23,9 +23,6 @@ namespace GuitarProWizard.App;
 /// <summary>What the buyer chose when asked whether a preset may replace their own settings.</summary>
 public enum ReplaceChoice { Cancel, SaveFirst, Replace }
 
-/// <summary>What the musician chose when asked a question with two answers: the first button, the second, or Cancel.</summary>
-public enum ThreeWayChoice { Cancel, First, Second }
-
 /// <summary>Small windows and Explorer calls used by the view model. Every question and message uses the one DialogWindow.</summary>
 public static class Dialogs
 {
@@ -213,10 +210,23 @@ public static class Dialogs
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 
     /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
-    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, ExportResult> run)
+    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
     {
         var window = new ExportWindow(score, songName, folder, hasSelection, run) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> on a pool thread behind a small modal window that shows the lines it gives and has Cancel. Returns what it made;
+    /// an error of the work is thrown here.
+    /// </summary>
+    public static T RunWithProgress<T>(string title, Func<Action<string>, CancellationToken, T> work)
+    {
+        T result = default!;
+        var window = new MakingWindow(title, (show, cancel) => result = work(show, cancel)) { Owner = CurrentOwner() };
+        window.ShowDialog();
+        window.Failure?.Throw();
+        return result;
     }
 
     /// <summary>

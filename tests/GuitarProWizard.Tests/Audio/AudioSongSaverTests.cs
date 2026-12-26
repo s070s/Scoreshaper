@@ -29,7 +29,7 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_MakesTheFolderAndNamesTheSongAfterTheSoundFile()
     {
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "C:\\music\\My Riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "C:\\music\\My Riff.wav", temp.Path);
 
         Assert.True(result.Saved);
         Assert.Equal(Path.Combine(AudioFolder, "My Riff.gp"), result.Path);
@@ -42,7 +42,7 @@ public sealed class AudioSongSaverTests : IDisposable
     [InlineData("Songs")]
     public void Save_NoFullSongsFolder_SavesNothingAndAsksForTheFolder(string songsFolder)
     {
-        var result = new AudioSongSaver(songsFolder).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", songsFolder);
 
         Assert.False(result.Saved);
         Assert.Equal(AudioChoice.NoSongsFolder, result.Problem);
@@ -53,10 +53,10 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_SameNameTwice_AddsANumber()
     {
-        var saver = new AudioSongSaver(temp.Path);
-        var first = saver.Save(SongWithUnsureNotes(0), "riff.wav");
-        var second = saver.Save(SongWithUnsureNotes(0), "riff.mp3");
-        var later = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+        var saver = new AudioSongSaver();
+        var first = saver.Save(SongWithUnsureNotes(0), "riff.wav", temp.Path);
+        var second = saver.Save(SongWithUnsureNotes(0), "riff.mp3", temp.Path);
+        var later = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", temp.Path);
 
         Assert.Equal(Path.Combine(AudioFolder, "riff.gp"), first.Path);
         Assert.Equal(Path.Combine(AudioFolder, "riff (2).gp"), second.Path);
@@ -66,7 +66,7 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_ReservedWindowsName_IsMadeSafe()
     {
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "NUL.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "NUL.wav", temp.Path);
 
         Assert.True(result.Saved);
         Assert.Equal("_NUL.gp", Path.GetFileName(result.Path));
@@ -75,7 +75,7 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_UnsureNotes_AreInTheCheckEntryAndTheRunRuleSkipsTheSong()
     {
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(UnsureNoteCount), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(UnsureNoteCount), "riff.wav", temp.Path);
 
         var check = AudioCheckFile.Read(result.Path);
         Assert.NotNull(check);
@@ -87,7 +87,7 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_NoUnsureNotes_IsCheckedAndEntersRuns()
     {
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", temp.Path);
 
         Assert.True(AudioCheckFile.Read(result.Path)?.Checked);
         Assert.Equal("", AudioCheckFile.SkipReason(result.Path));
@@ -96,13 +96,13 @@ public sealed class AudioSongSaverTests : IDisposable
     [Fact]
     public void Save_PastTheDemoLimit_GivesTheLimitMessageAndWritesNothing()
     {
-        var saver = new AudioSongSaver(temp.Path, DemoLimit);
+        var saver = new AudioSongSaver(DemoLimit);
         for (int number = 1; number <= DemoLimit; number++)
         {
-            Assert.True(saver.Save(SongWithUnsureNotes(0), $"song {number}.wav").Saved);
+            Assert.True(saver.Save(SongWithUnsureNotes(0), $"song {number}.wav", temp.Path).Saved);
         }
 
-        var eleventh = saver.Save(SongWithUnsureNotes(0), "song 11.wav");
+        var eleventh = saver.Save(SongWithUnsureNotes(0), "song 11.wav", temp.Path);
 
         Assert.False(eleventh.Saved);
         Assert.Equal(BatchProcessor.OverTheLimitReason(DemoLimit), eleventh.Problem);
@@ -116,7 +116,7 @@ public sealed class AudioSongSaverTests : IDisposable
         // A folder where the temporary file belongs: Windows refuses to write there, as it does for a read-only folder.
         Directory.CreateDirectory(Path.Combine(AudioFolder, "riff.gp" + SafeFile.TemporaryEnding));
 
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", temp.Path);
 
         Assert.False(result.Saved);
         Assert.Contains("Nothing was saved", result.Problem);
@@ -128,7 +128,7 @@ public sealed class AudioSongSaverTests : IDisposable
     {
         File.WriteAllText(AudioFolder, "not a folder");
 
-        var result = new AudioSongSaver(temp.Path).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", temp.Path);
 
         Assert.False(result.Saved);
         Assert.Contains("could not be saved", result.Problem);
@@ -139,7 +139,7 @@ public sealed class AudioSongSaverTests : IDisposable
     {
         string deepFolder = Path.Combine(temp.Path, new string('a', 120), new string('b', 120));
 
-        var result = new AudioSongSaver(deepFolder).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", deepFolder);
 
         Assert.False(result.Saved);
         Assert.Contains("longer than", result.Problem);
@@ -152,7 +152,7 @@ public sealed class AudioSongSaverTests : IDisposable
         const int Length = 255;
         string songs = LongPaths.FolderOfLength(temp.Path, Length - "\\From audio\\riff.gp".Length);
 
-        var result = new AudioSongSaver(songs).Save(SongWithUnsureNotes(0), "riff.wav");
+        var result = new AudioSongSaver().Save(SongWithUnsureNotes(0), "riff.wav", songs);
 
         Assert.Equal("", result.Problem);
         Assert.Equal(Length, result.Path.Length);

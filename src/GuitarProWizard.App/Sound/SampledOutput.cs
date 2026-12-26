@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Playback;
 using MeltySynth;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -8,15 +9,22 @@ namespace GuitarProWizard.App.Sound;
 /// <summary>
 /// The sampled sound on the speakers: <see cref="SampledSynth"/> makes the samples and NAudio's WASAPI player (shared mode, so other programs keep their
 /// sound) plays them. Opened once the bank is loaded; if the sound device stops with an error (headphones unplugged), <see cref="Failed"/> is raised and the
-/// app goes back to Windows' sound.
+/// app goes back to Windows' sound. A stream with nothing to play is stopped after a while (<see cref="IdleStream"/>) and the next message starts it again;
+/// the bank stays loaded.
 /// </summary>
 internal sealed class SampledOutput : IDisposable
 {
     /// <summary>The buffer WASAPI is asked for: short enough for a key to sound at once, long enough for a slow PC not to crackle.</summary>
     private const int RequestedLatencyMilliseconds = 40;
 
+    private const int IdleCheckMilliseconds = 1000;
+
     private readonly WasapiPlayer player;
+    private readonly object streamGate = new();
+    private readonly IdleStream idle = new(new StopwatchClock());
+    private Timer? idleCheck;
     private bool isDisposed;
+    private volatile bool isAsleep;
 
     private SampledOutput(WasapiPlayer player, SampledSynth synth)
     {
@@ -25,6 +33,9 @@ internal sealed class SampledOutput : IDisposable
     }
 
     public SampledSynth Synth { get; }
+
+    /// <summary>True while the stream is stopped because nothing was played for a while.</summary>
+    public bool IsAsleep => isAsleep;
 
     /// <summary>How long a sound takes to reach the speakers, measured once by WASAPI when the stream was opened.</summary>
     public double DelayMilliseconds { get; private set; }
@@ -69,6 +80,8 @@ internal sealed class SampledOutput : IDisposable
             output.DelayMilliseconds = player.LatencyMilliseconds;
             player.PlaybackStopped += output.OnStopped;
             player.Play();
+            synth.MessageSent += output.Wake;
+            output.idleCheck = new Timer(_ => output.SleepWhenIdle(), null, IdleCheckMilliseconds, IdleCheckMilliseconds);
             return output;
         }
         catch
@@ -80,12 +93,18 @@ internal sealed class SampledOutput : IDisposable
 
     public void Dispose()
     {
-        if (isDisposed)
+        lock (streamGate)
         {
-            return;
+            if (isDisposed)
+            {
+                return;
+            }
+
+            isDisposed = true;
         }
 
-        isDisposed = true;
+        idleCheck?.Dispose();
+        Synth.MessageSent -= Wake;
         player.PlaybackStopped -= OnStopped;
         player.Dispose();
     }
@@ -94,7 +113,52 @@ internal sealed class SampledOutput : IDisposable
     {
         if (eventArgs.Exception is not null && !isDisposed)
         {
-            Failed?.Invoke(this, eventArgs.Exception);
+            RaiseFailed(eventArgs.Exception);
+        }
+    }
+
+    // On a pool thread: the handler takes the sound's lock and closes this output, which must not happen inside a lock or a thread of the stream.
+    private void RaiseFailed(Exception error) => Task.Run(() => Failed?.Invoke(this, error));
+
+    private void Wake()
+    {
+        lock (streamGate)
+        {
+            idle.Used();
+            if (!isAsleep || isDisposed)
+            {
+                return;
+            }
+
+            isAsleep = false;
+            TryChangeStream(player.Play);
+        }
+    }
+
+    private void SleepWhenIdle()
+    {
+        lock (streamGate)
+        {
+            if (isDisposed || isAsleep || !idle.HasRestedLongEnough(SoundDevice.IsPlaying, Synth.ActiveVoiceCount))
+            {
+                return;
+            }
+
+            isAsleep = true;
+            TryChangeStream(player.Stop);
+        }
+    }
+
+    private void TryChangeStream(Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (Exception error)
+        {
+            // As when opening: WASAPI reports a lost device in several ways, and all mean "no sound from the speakers".
+            RaiseFailed(error);
         }
     }
 

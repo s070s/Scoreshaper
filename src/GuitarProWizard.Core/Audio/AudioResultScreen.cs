@@ -52,15 +52,14 @@ public sealed class AudioResultScreen
     private AudioSaveResult? written;
 
     /// <summary>Builds the song for the tempo found; throws <see cref="InvalidDataException"/> (one plain sentence) when no song can be made.</summary>
-    /// <param name="songsFolder">The songs folder; the song goes in its "From audio" folder.</param>
-    public AudioResultScreen(AudioJobResult job, AudioKind kind, string soundFilePath, string songsFolder, int? songLimit = null)
+    public AudioResultScreen(AudioJobResult job, AudioKind kind, string soundFilePath, int? songLimit = null)
     {
         // Filled before Half or Double is chosen, so both are counted through the whole song.
         this.job = BeatHoles.Fill(job);
         hasFilledBeats = !ReferenceEquals(this.job, job);
         this.kind = kind;
         this.soundFilePath = soundFilePath;
-        saver = new AudioSongSaver(songsFolder, songLimit);
+        saver = new AudioSongSaver(songLimit);
         foundSignature = AudioTimeSignature.All.FirstOrDefault(known => known.Beats == job.TimeSignatureBeats && known.Unit == job.TimeSignatureUnit)
             ?? AudioTimeSignature.FourFour;
         signature = foundSignature;
@@ -254,14 +253,15 @@ public sealed class AudioResultScreen
     /// Writes the song with the chosen tempo and key, once, in the "From audio" folder. A second call returns the first result and
     /// writes nothing. A failed write is not a write: the next call tries again.
     /// </summary>
-    public AudioSaveResult Leave()
+    /// <param name="songsFolder">The songs folder at this moment; it can have been changed since the notes were found.</param>
+    public AudioSaveResult Leave(string songsFolder)
     {
         if (written is not null)
         {
             return written;
         }
 
-        var result = saver.Save(SongWithKey(), soundFilePath);
+        var result = saver.Save(SongWithKey(), soundFilePath, songsFolder);
         if (result.Saved)
         {
             written = result;

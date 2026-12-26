@@ -51,7 +51,7 @@ public sealed partial class EditorViewModel
     {
         // The setting may have changed since the last tick.
         backupTimer.Interval = EditorBackups.IntervalFor(backupMinutes());
-        if (isMakingBackup || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
+        if (isMakingBackup || isMakingFiles || screen is null || openSong is null || !EditorBackups.IsDue(ProductInfo.IsDemo, screen.History.IsModified, changedSinceBackup))
         {
             return;
         }

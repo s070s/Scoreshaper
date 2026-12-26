@@ -23,7 +23,14 @@ public sealed partial class EditorViewModel
 
         settings.Save(EditorPrint.SettingsId, EditorPrint.Remember(request));
         var sheet = new SheetSettings().WithConcertPitch(editorSettings().ConcertPitch);
-        var job = EditorPrint.Make(current.Score, items, request, sheet, ProductInfo.IsDemo);
+        // On a pool thread, so the window stays alive; its progress window is modal, so the song cannot be edited meanwhile.
+        var job = WithTheSongAtRest(() => Dialogs.RunWithProgress("Print", (show, cancel) =>
+            current.History.ReadGate.Read(() => EditorPrint.Make(current.Score, items, request, sheet, ProductInfo.IsDemo, show, cancel))));
+        if (job.WasStopped)
+        {
+            return;
+        }
+
         if (job.Problem.Length > 0)
         {
             ShowSaveNotice(job.Problem, NoticeKind.Error);
@@ -38,6 +45,33 @@ public sealed partial class EditorViewModel
         else if (problem.Length > 0)
         {
             ShowSaveNotice(problem, NoticeKind.Error);
+        }
+    }
+
+    /// <summary>True while Print or Export reads the song on a pool thread.</summary>
+    private bool isMakingFiles;
+
+    /// <summary>The music should have been drawn while <see cref="isMakingFiles"/> was on.</summary>
+    private bool isDrawingDue;
+
+    /// <summary>
+    /// Runs Print or Export while nothing else changes the song, not even for a moment: drawing hides ties and sets colours in it, so it waits until the
+    /// files are made, and so does the backup copy.
+    /// </summary>
+    private T WithTheSongAtRest<T>(Func<T> making)
+    {
+        isMakingFiles = true;
+        try
+        {
+            return making();
+        }
+        finally
+        {
+            isMakingFiles = false;
+            if (isDrawingDue)
+            {
+                Redraw();
+            }
         }
     }
 }

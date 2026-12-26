@@ -30,7 +30,7 @@ public sealed class AudioResultScreenTests : IDisposable
             new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
     }
 
-    private AudioResultScreen Screen(int? songLimit = null) => new(Job(), AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path, songLimit);
+    private static AudioResultScreen Screen(int? songLimit = null) => new(Job(), AudioKind.Guitar, "C:\\music\\Riff take 2.wav", songLimit);
 
     private static double WrittenTempo(string path) => ScoreReader.LoadFile(path).MasterBars[0].TempoAutomations[0].Value;
 
@@ -42,13 +42,13 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal((8, 7, 1), (screen.NotesFound, screen.NotesSure, screen.NotesToCheck));
     }
 
-    private AudioResultScreen ScreenOf(AudioKind kind, params (int Pitch, bool Sure)[] found)
+    private static AudioResultScreen ScreenOf(AudioKind kind, params (int Pitch, bool Sure)[] found)
     {
         var notes = found.Select((note, index) =>
             new FoundNote(note.Pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, note.Sure, note.Pitch, AfterBend: false)).ToList();
         var job = new AudioJobResult(notes, Beats(16, FoundBeat), 120,
             new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
-        return new AudioResultScreen(job, kind, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, kind, "C:\\music\\Riff take 2.wav");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = Screen();
 
         Assert.Equal("", screen.ChooseTempo(tempo));
-        var result = screen.Leave();
+        var result = screen.Leave(temp.Path);
 
         Assert.Equal(expected, WrittenTempo(result.Path), 0);
     }
@@ -108,14 +108,14 @@ public sealed class AudioResultScreenTests : IDisposable
             new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
         var job = new AudioJobResult(notes, Beats(16, 0.52), 120,
             new TempoChoice(60, Beats(16, 1.04)), new TempoChoice(240, Beats(32, 0.26)));
-        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff.wav", temp.Path);
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff.wav");
 
         string foundShown = screen.FoundTempoNumber;
         screen.ChooseTempo(AudioTempo.Half);
 
         Assert.NotEqual("120", foundShown);
         Assert.Equal(foundShown, screen.FoundTempoNumber);
-        Assert.Equal(screen.TempoText, $"{Math.Round(WrittenTempo(screen.Leave().Path))} BPM");
+        Assert.Equal(screen.TempoText, $"{Math.Round(WrittenTempo(screen.Leave(temp.Path).Path))} BPM");
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal(AudioTempo.Half, screen.Tempo);
         Assert.Equal("60 BPM", screen.TempoText);
-        Assert.Equal(60, WrittenTempo(screen.Leave().Path), 0);
+        Assert.Equal(60, WrittenTempo(screen.Leave(temp.Path).Path), 0);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = Screen();
 
         Assert.Equal("Key: G major / E minor (suggested)", screen.KeyText);
-        var reopened = ScoreReader.LoadFile(screen.Leave().Path);
+        var reopened = ScoreReader.LoadFile(screen.Leave(temp.Path).Path);
 
         Assert.Equal(Gmajor, (int)reopened.MasterBars[0].KeySignature);
     }
@@ -150,7 +150,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.True(screen.ChooseKey("D/Bm"));
 
         Assert.Equal("Key: D Major", screen.KeyText);
-        var reopened = ScoreReader.LoadFile(screen.Leave().Path);
+        var reopened = ScoreReader.LoadFile(screen.Leave(temp.Path).Path);
         Assert.Equal(KeyNames.TryParse("D/Bm", out var expected) ? expected.Signature : 99, (int)reopened.MasterBars[0].KeySignature);
     }
 
@@ -165,14 +165,14 @@ public sealed class AudioResultScreenTests : IDisposable
     }
 
     /// <summary>C D E G A: every note is in C, F and G major, so no key is the best one.</summary>
-    private AudioResultScreen TiedKeyScreen()
+    private static AudioResultScreen TiedKeyScreen()
     {
         int[] pentatonic = [48, 50, 52, 55, 57];
         var notes = pentatonic.Select((pitch, index) =>
             new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
         var job = new AudioJobResult(notes, Beats(16, FoundBeat), 120,
             new TempoChoice(60, Beats(16, FoundBeat * 2)), new TempoChoice(240, Beats(32, FoundBeat / 2)));
-        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Null(screen.Key);
         Assert.Equal("The song fits C major / A minor, F major / D minor and G major / E minor equally. Choose one, or leave it to the Editor.", screen.KeyHint);
         Assert.Null(screen.PickedKey);
-        Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
+        Assert.Equal(0, (int)ScoreReader.LoadFile(screen.Leave(temp.Path).Path).MasterBars[0].KeySignature);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.True(screen.ChooseKey("G/Em"));
 
         Assert.Equal("Key: G Major", screen.KeyText);
-        Assert.Equal(Gmajor, (int)ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0].KeySignature);
+        Assert.Equal(Gmajor, (int)ScoreReader.LoadFile(screen.Leave(temp.Path).Path).MasterBars[0].KeySignature);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.True(screen.ChooseKey("E Minor"));
 
-        var first = ScoreReader.LoadFile(screen.Leave().Path).MasterBars[0];
+        var first = ScoreReader.LoadFile(screen.Leave(temp.Path).Path).MasterBars[0];
         Assert.Equal("Key: E Minor", screen.KeyText);
         Assert.Equal((Gmajor, KeySignatureType.Minor), ((int)first.KeySignature, first.KeySignatureType));
     }
@@ -215,14 +215,41 @@ public sealed class AudioResultScreenTests : IDisposable
     {
         var screen = Screen();
 
-        var first = screen.Leave();
+        var first = screen.Leave(temp.Path);
         screen.ChooseTempo(AudioTempo.Half);
-        var second = screen.Leave();
+        var second = screen.Leave(temp.Path);
 
         Assert.True(first.Saved);
         Assert.Equal(first.Path, second.Path);
         Assert.Single(Directory.GetFiles(Path.Combine(temp.Path, "From audio")));
         Assert.Equal(120, WrittenTempo(first.Path), 0);
+    }
+
+    [Fact]
+    public void Leave_IntoAFolderThatCannotBeMade_CanBeTriedAgainWithAnotherFolder()
+    {
+        var screen = Screen();
+        string blockingFile = Path.Combine(temp.Path, "not a folder");
+        File.WriteAllText(blockingFile, "");
+
+        var failed = screen.Leave(Path.Combine(blockingFile, "songs"));
+        var second = screen.Leave(temp.Path);
+
+        Assert.False(failed.Saved);
+        Assert.True(second.Saved);
+        Assert.Single(Directory.GetFiles(Path.Combine(temp.Path, "From audio")));
+    }
+
+    [Fact]
+    public void Leave_AfterAChangeOfTheSongsFolder_WritesInTheNewOne()
+    {
+        var screen = Screen();
+        string newFolder = Path.Combine(temp.Path, "new songs");
+
+        var result = screen.Leave(newFolder);
+
+        Assert.Equal(Path.Combine(newFolder, "From audio", "Riff take 2.gp"), result.Path);
+        Assert.True(File.Exists(result.Path));
     }
 
     [Fact]
@@ -233,7 +260,7 @@ public sealed class AudioResultScreenTests : IDisposable
         string existing = Path.Combine(folder, "Riff take 2.gp");
         File.WriteAllText(existing, "my own song");
 
-        var result = Screen().Leave();
+        var result = Screen().Leave(temp.Path);
 
         Assert.Equal(Path.Combine(folder, "Riff take 2 (2).gp"), result.Path);
         Assert.Equal("my own song", File.ReadAllText(existing));
@@ -242,7 +269,7 @@ public sealed class AudioResultScreenTests : IDisposable
     [Fact]
     public void Leave_WritesASongThatReopensAndCarriesTheCheckEntryThatKeepsItOutOfRuns()
     {
-        var result = Screen().Leave();
+        var result = Screen().Leave(temp.Path);
 
         Assert.Equal(8, ScoreReader.LoadFile(result.Path).Tracks[0].Staves[0].Bars.Sum(bar => bar.Voices[0].Beats.Sum(beat => beat.Notes.Count)));
         var check = AudioCheckFile.Read(result.Path);
@@ -257,7 +284,7 @@ public sealed class AudioResultScreenTests : IDisposable
     {
         var screen = Screen(songLimit: 0);
 
-        var result = screen.Leave();
+        var result = screen.Leave(temp.Path);
 
         Assert.False(result.Saved);
         Assert.NotEqual("", result.Problem);
@@ -276,14 +303,14 @@ public sealed class AudioResultScreenTests : IDisposable
     /// Beats every half second up to 9.5 s and again from the given time on, with a note at 9 s and one at 80 s. Half is every other
     /// beat and Double has a beat between each two, as the add-on works them out from the beats it found.
     /// </summary>
-    private AudioResultScreen ScreenWithAHole(double secondStart)
+    private static AudioResultScreen ScreenWithAHole(double secondStart)
     {
         List<double> found = [.. Beats(20, FoundBeat), .. Enumerable.Range(0, 40).Select(index => secondStart + index * FoundBeat)];
         var half = found.Where((_, index) => index % 2 == 0).ToList();
         var twice = found.SelectMany((beat, index) => index + 1 < found.Count ? new[] { beat, (beat + found[index + 1]) / 2 } : [beat]).ToList();
         FoundNote[] notes = [new(52, 9.0, 9.4, Sure: true, 52, AfterBend: false), new(55, 18.0, 18.4, Sure: true, 55, AfterBend: false)];
         var job = new AudioJobResult(notes, found, 120, new TempoChoice(60, half), new TempoChoice(240, twice));
-        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
     }
 
     // The quarter note of the song (counted from 0, in 4/4) each pitch starts on.
@@ -302,7 +329,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenWithAHole(17.5);
 
         Assert.Equal("", screen.ChooseTempo(tempo));
-        string path = screen.Leave().Path;
+        string path = screen.Leave(temp.Path).Path;
 
         Assert.Equal(written, WrittenTempo(path), 0);
         Assert.Equal(quarters, QuartersOf(path));
@@ -332,14 +359,14 @@ public sealed class AudioResultScreenTests : IDisposable
     private const double BeatSeconds = 0.5;
 
     /// <summary>The G major scale of <see cref="Job"/>, with a time signature and the bar start the add-on found.</summary>
-    private AudioResultScreen ScreenIn(int beatsInBar, int unit, double? firstBarStart = null, bool mixed = false, bool tempoUnsure = false, bool tempoUnknown = false)
+    private static AudioResultScreen ScreenIn(int beatsInBar, int unit, double? firstBarStart = null, bool mixed = false, bool tempoUnsure = false, bool tempoUnknown = false)
     {
         var notes = GMajorScale.Select((pitch, index) =>
             new FoundNote(pitch, index * FoundBeat, index * FoundBeat + NoteSeconds, Sure: true, pitch, AfterBend: false)).ToList();
         List<double> beats = tempoUnknown ? [] : Beats(16, BeatSeconds);
         var job = new AudioJobResult(notes, beats, 120, new TempoChoice(60, tempoUnknown ? [] : Beats(16, BeatSeconds * 2)), new TempoChoice(240, tempoUnknown ? [] : Beats(32, BeatSeconds / 2)),
             beatsInBar, unit, tempoUnsure || tempoUnknown, firstBarStart, mixed);
-        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
     }
 
     private static List<(int Beats, int Unit)> WrittenBars(string path) =>
@@ -352,7 +379,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal(["4/4", "3/4 (found)", "6/8"], screen.TimeSignatureNames);
         Assert.Equal((1, 1), (screen.TimeSignatureIndex, screen.FoundTimeSignatureIndex));
-        Assert.All(WrittenBars(screen.Leave().Path), bar => Assert.Equal((3, 4), bar));
+        Assert.All(WrittenBars(screen.Leave(temp.Path).Path), bar => Assert.Equal((3, 4), bar));
     }
 
     [Fact]
@@ -361,7 +388,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenIn(4, 4);
 
         Assert.Equal("", screen.ChooseTimeSignature(2));
-        string path = screen.Leave().Path;
+        string path = screen.Leave(temp.Path).Path;
 
         Assert.Equal(2, screen.TimeSignatureIndex);
         Assert.Equal(0, screen.FoundTimeSignatureIndex);
@@ -376,7 +403,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("", await screen.ChooseTimeSignatureAsync(1));
         Assert.Equal("", screen.ChooseTempo(AudioTempo.Double));
-        string path = screen.Leave().Path;
+        string path = screen.Leave(temp.Path).Path;
 
         Assert.Equal((1, AudioTempo.Double), (screen.TimeSignatureIndex, screen.Tempo));
         Assert.All(WrittenBars(path), bar => Assert.Equal((3, 4), bar));
@@ -400,7 +427,7 @@ public sealed class AudioResultScreenTests : IDisposable
     public void TimeSignature_AfterTheLeave_CannotBeChanged()
     {
         var screen = ScreenIn(4, 4);
-        screen.Leave();
+        screen.Leave(temp.Path);
 
         screen.ChooseTimeSignature(1);
 
@@ -430,7 +457,7 @@ public sealed class AudioResultScreenTests : IDisposable
     {
         var screen = ScreenIn(4, 4, firstBarStart: 2 * BeatSeconds);
 
-        var bars = WrittenBars(screen.Leave().Path);
+        var bars = WrittenBars(screen.Leave(temp.Path).Path);
 
         Assert.Equal((2, 4), bars[0]);
         Assert.All(bars.Skip(1), bar => Assert.Equal((4, 4), bar));
@@ -458,7 +485,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.True(screen.TempoIsUnknown);
         Assert.Equal("unknown (120 BPM used)", screen.TempoText);
         Assert.Equal("No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong.", screen.TempoNote);
-        Assert.Equal(120, WrittenTempo(screen.Leave().Path), 0);
+        Assert.Equal(120, WrittenTempo(screen.Leave(temp.Path).Path), 0);
     }
 
     // --- Half keeps the beats on which the bars begin ---
@@ -473,7 +500,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenWithBeatsFromHalfASecond(firstBar, starts);
 
         Assert.Equal("", screen.ChooseTempo(AudioTempo.Half));
-        var quarters = QuartersOf(screen.Leave().Path);
+        var quarters = QuartersOf(screen.Leave(temp.Path).Path);
 
         Assert.Equal(starts.Length, quarters.Count);
         Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
@@ -485,20 +512,20 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenWithBeatsFromHalfASecond(null, [1.5, 3.5]);
 
         Assert.Equal("", screen.ChooseTempo(AudioTempo.Half));
-        var quarters = QuartersOf(screen.Leave().Path);
+        var quarters = QuartersOf(screen.Leave(temp.Path).Path);
 
         Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
         Assert.Equal(2, quarters[1] - quarters[0]);
     }
 
     // Beats every half second from 0.5 s on; Half is every other one of them, as the add-on works it out.
-    private AudioResultScreen ScreenWithBeatsFromHalfASecond(double? firstBar, double[] noteStarts)
+    private static AudioResultScreen ScreenWithBeatsFromHalfASecond(double? firstBar, double[] noteStarts)
     {
         List<double> beats = [.. Beats(20, FoundBeat).Select(beat => beat + FoundBeat)];
         var half = beats.Where((_, index) => index % 2 == 0).ToList();
         var job = new AudioJobResult(ShortNotesAt(noteStarts), beats, 120, new TempoChoice(60, half), new TempoChoice(240, beats),
             FirstBarStartSeconds: firstBar);
-        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
     }
 
     private static List<FoundNote> ShortNotesAt(double[] starts) =>
@@ -511,7 +538,7 @@ public sealed class AudioResultScreenTests : IDisposable
     private const int SixEightChoice = 2;
 
     /// <summary>12 seconds of even beats; a note on each of the first four bar starts found, the first of them the first downbeat.</summary>
-    private AudioResultScreen ScreenOfBars(double beatSeconds, int beatsInBar, int unit, int commonBarBeats, double firstBar = 0)
+    private static AudioResultScreen ScreenOfBars(double beatSeconds, int beatsInBar, int unit, int commonBarBeats, double firstBar = 0)
     {
         double barSeconds = beatSeconds * commonBarBeats;
         double[] starts = [.. Enumerable.Range(0, 4).Select(bar => firstBar + bar * barSeconds)];
@@ -519,7 +546,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var half = beats.Where((_, index) => index % 2 == 0).ToList();
         var job = new AudioJobResult(ShortNotesAt(starts), beats, 60 / beatSeconds, new TempoChoice(30 / beatSeconds, half),
             new TempoChoice(120 / beatSeconds, beats), beatsInBar, unit, FirstBarStartSeconds: firstBar, CommonBarBeats: commonBarBeats);
-        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
     }
 
     [Theory]
@@ -542,7 +569,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal("", screen.ChooseTimeSignature(choice));
 
         Assert.Equal(tempo, screen.TempoText);
-        Assert.Equal(quarters, QuartersOf(screen.Leave().Path));
+        Assert.Equal(quarters, QuartersOf(screen.Leave(temp.Path).Path));
     }
 
     [Theory]
@@ -553,7 +580,7 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenOfBars(0.25, 6, 8, 6, firstBar);
 
         Assert.Equal("", screen.ChooseTimeSignature(ThreeFourChoice));
-        var quarters = QuartersOf(screen.Leave().Path);
+        var quarters = QuartersOf(screen.Leave(temp.Path).Path);
 
         Assert.Equal([0.0, 3, 6, 9], quarters.Select(quarter => quarter - quarters[0]));
         Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
@@ -566,7 +593,7 @@ public sealed class AudioResultScreenTests : IDisposable
 
         Assert.Equal("", screen.ChooseTimeSignature(FourFourChoice));
         Assert.Equal("80 BPM", screen.TempoText); // a bar of 4/4 lasts 3 s: two of the bars found
-        string path = screen.Leave().Path;
+        string path = screen.Leave(temp.Path).Path;
 
         Assert.All(WrittenBars(path), bar => Assert.Equal((4, 4), bar));
         Assert.Equal([0.0, 2, 4, 6], QuartersOf(path));
@@ -581,7 +608,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal("", screen.ChooseTimeSignature(SixEightChoice));
 
         Assert.Equal("120 BPM", screen.TempoText);
-        Assert.Equal([0.0, 3, 6, 9], QuartersOf(screen.Leave().Path));
+        Assert.Equal([0.0, 3, 6, 9], QuartersOf(screen.Leave(temp.Path).Path));
     }
 
     // --- The line about bars that are not all alike ---
@@ -590,7 +617,7 @@ public sealed class AudioResultScreenTests : IDisposable
     public void TimeSignatureNote_DoesNotCallFourFourTheMostCommonWhenItIsOnlyTheFallback()
     {
         var job = Job() with { TimeSignatureMixed = true, CommonBarBeats = 3 };
-        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav");
 
         Assert.Equal("The bars are not all alike, so check the time signature. The whole song gets the one chosen here.", screen.TimeSignatureNote);
     }

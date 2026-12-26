@@ -86,9 +86,10 @@ internal static class SoundDevice
     /// </summary>
     public static void SendLive(int message)
     {
-        if (!Parts.Value.Output.IsSampled && ChoiceOf().Engine == SoundEngine.ScoreShaper)
+        if ((!Parts.Value.Output.IsSampled || Parts.Value.Sampled.IsAsleep) && ChoiceOf().Engine == SoundEngine.ScoreShaper)
         {
             // The first key of a keyboard starts loading the sampled sound; until it is ready the key sounds on Windows' sound.
+            // A key after a pause also looks whether other speakers were chosen meanwhile.
             _ = Parts.Value.Sampled.Prepare(ChoiceOf(), SoundAsker.KeyboardKey);
         }
 

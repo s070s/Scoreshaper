@@ -33,6 +33,27 @@ public sealed class AddonPackTests
     }
 
     [Theory]
+    [InlineData("release", "itch-install.txt")]
+    [InlineData("docs", "manual", "guide.md")]
+    public void TheInstallSteps_NameTheVisualCppRuntime(params string[] file)
+    {
+        string text = File.ReadAllText(RepositoryFile.Path(file));
+
+        Assert.Contains("If the Audio area asks for the Microsoft Visual C++ 2015-2022 Redistributable (x64), install it from Microsoft (free), then press Check again", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("QUICK-START.txt")]
+    [InlineData("QUICK-START-Demo.txt")]
+    [InlineData("itch-description.html")]
+    public void NothingElseToInstall_IsSaidOfScoreShaperItselfOnly(string file)
+    {
+        string text = File.ReadAllText(RepositoryFile.Path("release", file));
+
+        Assert.Contains("Nothing else to install for ScoreShaper itself", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("itch-description.html")]
     [InlineData("STORE-LISTING.md")]
     public void TheStoreTexts_DoNotPromiseThatEveryMarkIsKept(string file)

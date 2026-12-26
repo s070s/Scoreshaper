@@ -86,6 +86,51 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.003)]
+    [InlineData(0.006)]
+    [InlineData(0.009)]
+    [InlineData(0.011)]
+    public void NotesAfterRests_AreEachFoundOnce(double shiftSeconds)
+    {
+        int[] pitches = [52, 57, 62];
+        float[] samples = Join(Silence(GapSeconds + shiftSeconds), Pluck(pitches[0], ToneSeconds, -12), Silence(GapSeconds),
+            Pluck(pitches[1], ToneSeconds, -12), Silence(GapSeconds), Pluck(pitches[2], ToneSeconds, -12), Silence(GapSeconds));
+
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
+
+        output.WriteLine(string.Join("; ", found.Select(note => $"{note.Pitch} {note.StartSeconds:F3}-{note.EndSeconds:F3}")));
+        Assert.Equal(pitches, found.Select(note => note.Pitch));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.01)]
+    [InlineData(0.02)]
+    [InlineData(0.04)]
+    public void ANoteAtTheStartOfTheFile_IsOneNote_AndStartsCloseToItsTime(double startSeconds)
+    {
+        float[] samples = Join(Silence(startSeconds), Pluck(52, ToneSeconds, -12), Silence(GapSeconds));
+
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
+
+        output.WriteLine(string.Join("; ", found.Select(note => $"{note.Pitch} {note.StartSeconds:F3}-{note.EndSeconds:F3}")));
+        FoundNote only = Assert.Single(found);
+        Assert.InRange(only.StartSeconds, startSeconds - 0.04, startSeconds + 0.04);
+    }
+
+    [Fact]
+    public void TheSamePitchStruckAgainWithoutARest_StaysTwoNotes()
+    {
+        float[] samples = Join(Silence(GapSeconds), Pluck(52, 0.1, -12), Pluck(52, ToneSeconds, -12), Silence(GapSeconds));
+
+        IReadOnlyList<FoundNote> found = NoteCutter.Transcribe(samples, SampleRate, TestRange);
+
+        output.WriteLine(string.Join("; ", found.Select(note => $"{note.Pitch} {note.StartSeconds:F3}-{note.EndSeconds:F3}")));
+        Assert.Equal([52, 52], found.Select(note => note.Pitch));
+    }
+
     [Fact]
     public void GlideBetweenTwoNotes_IsMarkedAfterBend()
     {
@@ -198,20 +243,32 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
     [Fact]
     public void Cut_SplitsAtOnsets_AndMarksOnlyAGradualChangeOfPitchAsGlide()
     {
-        // 10 frames of pitch 60 (an onset in the middle splits it), then 62 straight after (a jump, no glide); the second
+        // 16 frames of pitch 60 (an onset inside it, past its own start, splits it), then 62 straight after (a jump, no glide); the second
         // track climbs from 60 to 62 in steps of 0.1 semitone instead (a glide).
-        double[] jumpMidi = Enumerable.Repeat(60.0, 10).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
-        double[] glideMidi = Enumerable.Repeat(60.0, 10).Concat(Enumerable.Range(1, 19).Select(step => 60 + (0.1 * step))).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
+        double[] jumpMidi = Enumerable.Repeat(60.0, 16).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
+        double[] glideMidi = Enumerable.Repeat(60.0, 16).Concat(Enumerable.Range(1, 19).Select(step => 60 + (0.1 * step))).Concat(Enumerable.Repeat(62.0, 10)).ToArray();
         PitchTrack jumpTrack = VoicedTrack(jumpMidi);
 
-        IReadOnlyList<FoundNote> jump = NoteCutter.Cut(jumpTrack, [5]);
-        IReadOnlyList<FoundNote> glide = NoteCutter.Cut(VoicedTrack(glideMidi), [5]);
+        IReadOnlyList<FoundNote> jump = NoteCutter.Cut(jumpTrack, [8]);
+        IReadOnlyList<FoundNote> glide = NoteCutter.Cut(VoicedTrack(glideMidi), [8]);
 
         Assert.Equal([60, 60, 62], jump.Select(note => note.Pitch));
         Assert.Equal([false, false, false], jump.Select(note => note.AfterBend));
-        Assert.Equal(jumpTrack.FrameToSeconds(5), jump[1].StartSeconds);
+        Assert.Equal(jumpTrack.FrameToSeconds(8), jump[1].StartSeconds);
         Assert.Equal([60, 60, 61, 62], glide.Select(note => note.Pitch));
         Assert.Equal([false, false, true, true], glide.Select(note => note.AfterBend));
+    }
+
+    [Fact]
+    public void Cut_AnAttackHeardAsAnotherPitch_DoesNotKeepTheNoteFromItsOwnOnset()
+    {
+        // One frame of another pitch at the start of the file, then the note, whose onset is the first possible one.
+        PitchTrack track = VoicedTrack([51.0, .. Enumerable.Repeat(52.0, 20)]);
+
+        FoundNote only = Assert.Single(NoteCutter.Cut(track, [6]));
+
+        Assert.Equal(52, only.Pitch);
+        Assert.Equal(track.FrameToSeconds(3), only.StartSeconds);
     }
 
     private static PitchTrack VoicedTrack(double[] midi) =>

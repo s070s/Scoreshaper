@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// to 4 (Hide empty rests), then puts every style back afterwards, so the song never keeps a voice colour, fade or hidden rest (a Guitar Pro save would lose
 /// them anyway). Like the other drawing-only changes of <see cref="EditorPage"/>, it runs while the song's read gate is told.
 /// </summary>
-internal sealed class VoiceStyleKeeper
+internal sealed class VoiceStyleKeeper(bool isDarkSheet)
 {
     private static readonly BeatSubElement[] BeatParts =
     [
@@ -40,7 +40,7 @@ internal sealed class VoiceStyleKeeper
     {
         foreach (var voice in voices)
         {
-            if (VoiceColours.Of((int)voice.Index) is { } colour)
+            if (VoiceColours.Of((int)voice.Index, isDarkSheet) is { } colour)
             {
                 Paint(voice, colour);
             }
@@ -55,7 +55,7 @@ internal sealed class VoiceStyleKeeper
     {
         foreach (var voice in voices)
         {
-            var colour = (colourVoices ? VoiceColours.Of((int)voice.Index) : null) ?? ink;
+            var colour = (colourVoices ? VoiceColours.Of((int)voice.Index, isDarkSheet) : null) ?? ink;
             Paint(voice, colour.WithAlpha(alpha));
         }
     }

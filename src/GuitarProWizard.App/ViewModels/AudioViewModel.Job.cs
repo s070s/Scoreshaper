@@ -165,8 +165,7 @@ public sealed partial class AudioViewModel
         try
         {
             // The result screen builds the song (it writes and reopens it to prove it), so it is made off the window's thread too.
-            string folder = songsFolder();
-            var finished = await Task.Run(() => new AudioResultScreen(addon.Transcribe(path, kind, reporter, stop), kind, path, folder), stop);
+            var finished = await Task.Run(() => new AudioResultScreen(addon.Transcribe(path, kind, reporter, stop), kind, path), stop);
             ShowProgress();
             ShowResult(finished, jobClock.Elapsed);
             Page = AudioPage.Finished;

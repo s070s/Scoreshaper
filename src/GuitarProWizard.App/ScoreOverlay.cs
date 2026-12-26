@@ -32,12 +32,6 @@ public sealed class ScoreOverlay : FrameworkElement
     private const double LoopBandRingGrowth = 2;
     private const double LengthMarkFontSize = 14;
 
-    /// <summary>The cursor's colour in voices 2 to 4 (voice 1 keeps the theme's cursor colours): the voice colours of the score and the roll (<see cref="VoiceColours"/>).</summary>
-    private static readonly Brush[] VoiceBrushes = Enumerable.Range(1, VoiceColours.VoiceCount - 1)
-        .Select(voice => VoiceColours.Of(voice)!.Value)
-        .Select(colour => (Brush)new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue)))
-        .ToArray();
-
     /// <summary>The shapes in the window's pixels (the music picture's own pixels).</summary>
     public IReadOnlyList<OverlayShape>? Shapes
     {
@@ -180,7 +174,7 @@ public sealed class ScoreOverlay : FrameworkElement
             return;
         }
 
-        var voiceBrush = VoiceBrushes[Math.Min(voice, VoiceBrushes.Length) - 1];
+        var voiceBrush = VoiceBrush(voice);
         drawingContext.PushOpacity(VoiceCursorFillOpacity);
         drawingContext.DrawRectangle(voiceBrush, null, area);
         drawingContext.Pop();
@@ -188,6 +182,15 @@ public sealed class ScoreOverlay : FrameworkElement
         {
             drawingContext.DrawRectangle(null, new Pen(voiceBrush, CursorNoteThickness), area);
         }
+    }
+
+    /// <summary>The voice's colour of the score and the roll (<see cref="VoiceColours"/>), looked up at each drawing: the look can change.</summary>
+    private static SolidColorBrush VoiceBrush(int voice)
+    {
+        var sheet = ((SolidColorBrush)Application.Current.Resources["ScoreSheetBrush"]).Color;
+        bool isDarkSheet = VoiceColours.IsDarkSheet(new SkiaSharp.SKColor(sheet.R, sheet.G, sheet.B));
+        var colour = VoiceColours.Of(voice, isDarkSheet)!.Value;
+        return new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue));
     }
 
     private static Brush ResourceBrush(string key, Brush fallback) => Application.Current.TryFindResource(key) as Brush ?? fallback;

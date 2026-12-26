@@ -18,7 +18,7 @@ namespace GuitarProWizard.Tests.Editing.Stage3;
 public class Stage3VoiceColourTests(ITestOutputHelper output)
 {
     private const double PageWidth = 1200;
-    private const double ReadableContrast = 2.5;
+    private const double ReadableContrast = 4.5;
     private const double AllowedExtraShare = 0.2;
     private const int TimedBars = 200;
     private const int TimedDraws = 6;
@@ -30,7 +30,8 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
     private const string FourVoices =
         "\\title \"T\" . \\track \"G\" :1 5.6 | :4 5.6 6.6 7.6 8.6 | \\voice :1 7.5 | r.1 | \\voice :1 9.4 | r.1 | \\voice :1 11.3 | r.1 |";
 
-    private static readonly SKColor[] Sheets = [RollColours.Light.Sheet, RollColours.Dark.Sheet, new(255, 255, 255), new(43, 43, 43)];
+    private static readonly SKColor[] LightSheets = [RollColours.Light.Sheet, new(255, 255, 255)];
+    private static readonly SKColor[] DarkSheets = [RollColours.Dark.Sheet, new(43, 43, 43), new(0, 0, 0)];
 
     private static double Luminance(SKColor colour)
     {
@@ -77,21 +78,38 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void VoiceColours_AreAFixedTable_VoiceOneKeepsTheTheme_AndTheOthersReadOnEveryThemesSheet()
+    public void VoiceColours_AreAFixedTable_VoiceOneKeepsTheTheme_AndEachShadeReadsOnItsSheet()
     {
-        Assert.Null(VoiceColours.Of(0));
-        Assert.Equal(new SKColor(0xE0, 0x7B, 0x00), VoiceColours.Of(1));
-        Assert.Equal(new SKColor(0x2E, 0x9E, 0x4F), VoiceColours.Of(2));
-        Assert.Equal(new SKColor(0x9B, 0x59, 0xB6), VoiceColours.Of(3));
-        Assert.Equal(VoiceColours.Of(3), VoiceColours.Of(7));
-        Assert.Equal(3, Enumerable.Range(1, 3).Select(voice => VoiceColours.Of(voice)).Distinct().Count());
+        Assert.Null(VoiceColours.Of(0, isDarkSheet: false));
+        Assert.Null(VoiceColours.Of(0, isDarkSheet: true));
+        SKColor[] light = [new(0xA6, 0x5B, 0x00), new(0x1F, 0x7A, 0x3A), new(0x7D, 0x3C, 0x98)];
+        SKColor[] dark = [new(0xFF, 0xA3, 0x33), new(0x5F, 0xCB, 0x80), new(0xC5, 0x8B, 0xE0)];
+        Assert.Equal(light, Enumerable.Range(1, 3).Select(voice => VoiceColours.Of(voice, isDarkSheet: false)!.Value));
+        Assert.Equal(dark, Enumerable.Range(1, 3).Select(voice => VoiceColours.Of(voice, isDarkSheet: true)!.Value));
+        Assert.Equal(VoiceColours.Of(3, isDarkSheet: false), VoiceColours.Of(7, isDarkSheet: false));
 
-        foreach (var sheet in Sheets)
+        foreach (var sheet in LightSheets.Concat(DarkSheets))
         {
+            bool isDarkSheet = VoiceColours.IsDarkSheet(sheet);
+            Assert.Equal(DarkSheets.Contains(sheet), isDarkSheet);
             foreach (int voice in Enumerable.Range(1, 3))
             {
-                Assert.True(Contrast(VoiceColours.Of(voice)!.Value, sheet) >= ReadableContrast, $"voice {voice + 1} on sheet {sheet}");
+                Assert.True(Contrast(VoiceColours.Of(voice, isDarkSheet)!.Value, sheet) >= ReadableContrast, $"voice {voice + 1} on sheet {sheet}");
             }
+        }
+    }
+
+    [Fact]
+    public void Score_OnADarkSheet_DrawsTheVoicesInTheLighterShades()
+    {
+        var score = TestSongs.FromAlphaTex(FourVoices);
+        var colours = new EditorColours(SKColors.White, SKColors.Gray, new SKColor(43, 43, 43));
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth, colours: colours, colourVoices: true);
+        using var drawn = EditorPage.ToBitmap(page.DrawWindow(0, 2)[0], 1);
+
+        foreach (int voice in Enumerable.Range(1, 3))
+        {
+            Assert.True(PixelsNear(drawn, VoiceColours.Of(voice, isDarkSheet: true)!.Value) > 20, $"voice {voice + 1} is drawn in its lighter shade");
         }
     }
 
@@ -115,7 +133,7 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
 
         foreach (int voice in Enumerable.Range(1, 3))
         {
-            var colour = VoiceColours.Of(voice)!.Value;
+            var colour = VoiceColours.Of(voice, isDarkSheet: false)!.Value;
             Assert.True(PixelsNear(coloured, colour) > 20, $"voice {voice + 1} is drawn in its colour");
             Assert.Equal(0, PixelsNear(plain, colour));
         }

@@ -165,6 +165,26 @@ public sealed class OnnxModelTests : IDisposable
         Assert.Equal(AudioFailures.RuntimeMissing, OnnxModel.StartFailureSentence(error, hasVisualCppRuntime: !hasRuntime, ShownName));
     }
 
+    [Theory]
+    [InlineData("vcruntime140.dll")]
+    [InlineData("vcruntime140_1.dll")]
+    [InlineData("msvcp140.dll")]
+    [InlineData("msvcp140_1.dll")]
+    public void StartFailure_WithOneFileOfTheVisualCppRuntimeMissing_SaysTheRuntimeIsMissing(string missing)
+    {
+        bool hasRuntime = OnnxModel.HasVisualCppRuntime(file => file != missing);
+
+        Assert.Equal(AudioFailures.RuntimeMissing, OnnxModel.StartFailureSentence(new DllNotFoundException("onnxruntime.dll"), hasRuntime, ShownName));
+    }
+
+    [Fact]
+    public void StartFailure_WithAllFourRuntimeFilesThere_SaysTheFileWasBlocked()
+    {
+        bool hasRuntime = OnnxModel.HasVisualCppRuntime(_ => true);
+
+        Assert.Equal(AudioFailures.NativeBlocked, OnnxModel.StartFailureSentence(new DllNotFoundException("onnxruntime.dll"), hasRuntime, ShownName));
+    }
+
     [Fact]
     public void StartFailure_ALoadFailureInsideAStaticConstructor_IsReadLikeItsCause()
     {

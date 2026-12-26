@@ -39,6 +39,18 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
         }
     }
 
+    /// <summary>True while the sampled sound's stream is stopped for lack of anything to play.</summary>
+    public bool IsAsleep
+    {
+        get
+        {
+            lock (gate)
+            {
+                return sampled?.IsAsleep == true;
+            }
+        }
+    }
+
     /// <summary>
     /// Makes the output ready for <paramref name="choice"/>. Null when it is ready now (Windows' sound, the loaded sampled sound, or Windows' sound after a
     /// failure that was said already); else the running load, which never fails: when it is done the output is the sampled sound or Windows'.
@@ -54,8 +66,8 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
                 return null;
             }
 
-            // Other speakers were chosen in Windows: the output is opened again, between two plays so nothing is cut off.
-            if (sampled is not null && asker == SoundAsker.Play && !SoundDevice.IsPlaying && SampledSoundFailures.IsOtherDevice(sampled.DeviceId, SampledOutput.DefaultDeviceId()))
+            // Other speakers were chosen in Windows: the output is opened again, between two plays or after a pause, so nothing is cut off.
+            if (sampled is not null && (asker == SoundAsker.Play || sampled.IsAsleep) && !SoundDevice.IsPlaying && SampledSoundFailures.IsOtherDevice(sampled.DeviceId, SampledOutput.DefaultDeviceId()))
             {
                 output.UseWindows();
                 DisposeSampled();

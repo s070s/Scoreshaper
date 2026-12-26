@@ -30,7 +30,7 @@ public sealed record ExportRequest(ExportFormat Format, string Folder, string So
     int FirstBar = 1, int LastBar = 1, bool OnePdfWithAllParts = false, int PictureResolution = EditorExport.DefaultResolution);
 
 /// <summary>What an export did: the plain sentence of why nothing was exported (then no file is left), or the files written; <see cref="Warning"/> is the rounding sentence of a Guitar Pro save.</summary>
-public sealed record ExportResult(string Problem, IReadOnlyList<string> Files, string Warning = "");
+public sealed record ExportResult(string Problem, IReadOnlyList<string> Files, string Warning = "", bool WasStopped = false);
 
 /// <summary>
 /// The Export window's work (File menu): Guitar Pro, MIDI, PDF or PNG files of the parts the musician ticked, in the folder they chose. The files are named
@@ -54,9 +54,12 @@ public static class EditorExport
 
     /// <summary>
     /// Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>);
-    /// <paramref name="check"/> is the open song's list of unsure notes (null when it has none).
+    /// <paramref name="check"/> is the open song's list of unsure notes (null when it has none). <paramref name="show"/> is told what is made
+    /// next; after <paramref name="cancel"/> no file is left (<see cref="ExportResult.WasStopped"/>). <paramref name="writeSong"/> makes the
+    /// Guitar Pro bytes of the whole song, once for all parts; a test counts the calls.
     /// </summary>
-    public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver, AudioCheck? check = null)
+    public static ExportResult Run(Score score, IReadOnlyList<SelectedItem> selection, ExportRequest request, SheetSettings sheet, SongSaver saver, AudioCheck? check = null,
+        Action<string>? show = null, Func<Score, byte[]>? writeSong = null, CancellationToken cancel = default)
     {
         string problem = CheckRequest(score, selection, request, saver.IsDemo, out var bars);
         if (problem.Length > 0)
@@ -66,14 +69,21 @@ public static class EditorExport
 
         if (request.Format is ExportFormat.GuitarPro or ExportFormat.Midi)
         {
-            return WriteSongFiles(score, request, saver, check);
+            return WriteSongFiles(score, request, saver, check, show, writeSong ?? GuitarProWriter.ToBytes, cancel);
         }
 
         List<(string Path, byte[] Bytes)> files;
         var notices = new HashSet<string>();
         try
         {
-            files = request.Format == ExportFormat.Pdf ? MakePdfFiles(score, request, sheet, bars, notices) : MakePngFiles(score, request, sheet, bars, notices);
+            byte[] songBytes = (writeSong ?? GuitarProWriter.ToBytes)(score);
+            files = request.Format == ExportFormat.Pdf
+                ? MakePdfFiles(score, request, sheet, bars, notices, songBytes, show, cancel)
+                : MakePngFiles(score, request, sheet, bars, notices, songBytes, show, cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            return Stopped();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -81,9 +91,12 @@ public static class EditorExport
         }
 
         string what = request.Format == ExportFormat.Pdf ? "PDF" : "PNG picture";
-        var result = WriteAll(files, request.Folder, what);
-        return result.Problem.Length > 0 ? result : result with { Warning = string.Join(" ", notices.Where(notice => notice.Length > 0)) };
+        var result = WriteAll(files, request.Folder, what, cancel);
+        return result.Problem.Length > 0 || result.WasStopped ? result : result with { Warning = string.Join(" ", notices.Where(notice => notice.Length > 0)) };
     }
+
+    /// <summary>The line of the progress window: "Making page 12 of 60".</summary>
+    public static string ProgressLine(string what, int number, int total) => $"Making {what} {number} of {total}";
 
     /// <summary>"Exported Song - All tracks.pdf." or "Exported 3 files."</summary>
     public static string DoneLine(IReadOnlyList<string> files) =>
@@ -110,11 +123,17 @@ public static class EditorExport
     }
 
     /// <summary>Writes the files one after the other; the first one that fails removes the ones this export already wrote, so no partial export is left.</summary>
-    public static ExportResult WriteAll(IReadOnlyList<(string Path, byte[] Bytes)> files, string folder, string what)
+    public static ExportResult WriteAll(IReadOnlyList<(string Path, byte[] Bytes)> files, string folder, string what, CancellationToken cancel = default)
     {
         var written = new List<string>();
         foreach (var (path, bytes) in files)
         {
+            if (cancel.IsCancellationRequested)
+            {
+                RemoveAll(written);
+                return Stopped();
+            }
+
             try
             {
                 SafeFile.WriteAllBytes(path, bytes);
@@ -178,15 +197,23 @@ public static class EditorExport
     }
 
     private static List<(string Path, byte[] Bytes)> MakePdfFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars,
-        HashSet<string> notices)
+        HashSet<string> notices, byte[] songBytes, Action<string>? show, CancellationToken cancel)
     {
         var files = new List<(string Path, byte[] Bytes)>();
+        int partNumber = 0;
+        SheetFile Printed(SongPart? part)
+        {
+            show?.Invoke(ProgressLine("part", ++partNumber, request.Parts.Count));
+            cancel.ThrowIfCancellationRequested();
+            return SongParts.PrintedSheet(score, part, sheet, bars, songBytes);
+        }
+
         if (request.OnePdfWithAllParts)
         {
             var book = new SongSheetBook();
             foreach (var part in request.Parts)
             {
-                var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+                var printed = Printed(part);
                 book.StartPart(SongParts.PrintedHeading(score, part).PartLine);
                 book.AddSheet(PracticeSpeeds.FullSpeed, SongParts.PrintedHeading(score, part), printed.Drawing!);
             }
@@ -201,7 +228,7 @@ public static class EditorExport
         foreach (var part in request.Parts)
         {
             string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0);
-            var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+            var printed = Printed(part);
             notices.Add(printed.LetterNotice);
             files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), printed.Bytes));
         }
@@ -210,18 +237,28 @@ public static class EditorExport
     }
 
     private static List<(string Path, byte[] Bytes)> MakePngFiles(Score score, ExportRequest request, SheetSettings sheet, (int First, int Last)? bars,
-        HashSet<string> notices)
+        HashSet<string> notices, byte[] songBytes, Action<string>? show, CancellationToken cancel)
     {
-        var files = new List<(string Path, byte[] Bytes)>();
+        // Every sheet first: only then is the number of all pages known.
+        var sheets = new List<(SheetHeading Heading, SheetFile Printed)>();
         foreach (var part in request.Parts)
         {
-            var printed = SongParts.PrintedSheet(score, part, sheet, bars);
+            cancel.ThrowIfCancellationRequested();
+            var printed = SongParts.PrintedSheet(score, part, sheet, bars, songBytes);
             notices.Add(printed.LetterNotice);
-            var heading = SongParts.PrintedHeading(score, part);
-            double scale = SheetWriter.DrawingScale(sheet);
+            sheets.Add((SongParts.PrintedHeading(score, part), printed));
+        }
+
+        var files = new List<(string Path, byte[] Bytes)>();
+        double scale = SheetWriter.DrawingScale(sheet);
+        int total = sheets.Sum(entry => entry.Printed.PageCount);
+        foreach (var (heading, printed) in sheets)
+        {
             string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount);
             for (int page = 1; page <= printed.PageCount; page++)
             {
+                show?.Invoke(ProgressLine("page", files.Count + 1, total));
+                cancel.ThrowIfCancellationRequested();
                 byte[] picture = SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page - 1, request.PictureResolution);
                 files.Add((Path.Combine(request.Folder, FileName(name, PngEnding, page)), picture));
             }
@@ -231,16 +268,26 @@ public static class EditorExport
     }
 
     /// <summary>One Guitar Pro or MIDI file per ticked part, each written and checked by the song saver; a failure removes the files of this export.</summary>
-    private static ExportResult WriteSongFiles(Score score, ExportRequest request, SongSaver saver, AudioCheck? check)
+    private static ExportResult WriteSongFiles(Score score, ExportRequest request, SongSaver saver, AudioCheck? check, Action<string>? show,
+        Func<Score, byte[]> writeSong, CancellationToken cancel)
     {
+        // Made at the first part that needs it, and only once; a part's file holds rests where the song has empty space.
+        var filledBytes = new Lazy<byte[]>(() => EmptySpaceFile.Write(score, () => writeSong(score)));
         string ending = request.Format == ExportFormat.Midi ? MidiWriter.Extension : GuitarProWriter.Extension;
         var written = new List<string>();
         var warnings = new List<string>();
         foreach (var part in request.Parts)
         {
+            show?.Invoke(ProgressLine("file", written.Count + 1, request.Parts.Count));
+            if (cancel.IsCancellationRequested)
+            {
+                RemoveAll(written);
+                return Stopped();
+            }
+
             string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), ending, 0);
             string path = Path.Combine(request.Folder, name + ending);
-            string problem = SaveOne(score, part, path, saver, check, out string warning);
+            string problem = SaveOne(score, part, path, saver, check, filledBytes, out string warning);
             if (problem.Length > 0)
             {
                 RemoveAll(written);
@@ -257,11 +304,12 @@ public static class EditorExport
         return new ExportResult("", written, string.Join(" ", warnings));
     }
 
-    private static string SaveOne(Score score, SongPart? part, string path, SongSaver saver, AudioCheck? check, out string warning)
+    private static string SaveOne(Score score, SongPart? part, string path, SongSaver saver, AudioCheck? check, Lazy<byte[]> filledBytes,
+        out string warning)
     {
         try
         {
-            var file = part is null ? score : PartScore(score, part);
+            var file = part is null ? score : PartScore(score, part, filledBytes.Value);
             var carried = part is null ? check : CheckOfPart(score, part, file, check);
             return saver.Save(file, path, new SaveOptions(AudioCheck: carried), out warning);
         }
@@ -280,9 +328,9 @@ public static class EditorExport
     }
 
     /// <summary>A copy of the song with only the tracks of the part (the open song never changes); what is kept beside the song comes along.</summary>
-    private static Score PartScore(Score score, SongPart part)
+    private static Score PartScore(Score score, SongPart part, byte[] filledSongBytes)
     {
-        var copy = ScoreReader.Load(EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score))); // the part's file holds rests where the song has empty space
+        var copy = ScoreReader.Load(filledSongBytes);
         EditorExtras.CopyAll(score, copy);
         var keep = SongParts.IndexesOf(score, part).ToHashSet();
         foreach (int index in Enumerable.Range(0, copy.Tracks.Count).Reverse().Where(index => !keep.Contains(index)))
@@ -304,6 +352,8 @@ public static class EditorExport
     }
 
     private static ExportResult Failed(string problem) => new(problem, []);
+
+    private static ExportResult Stopped() => new("", [], WasStopped: true);
 
     private static void RemoveAll(IEnumerable<string> paths)
     {
