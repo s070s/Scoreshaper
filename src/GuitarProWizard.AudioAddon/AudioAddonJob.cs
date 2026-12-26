@@ -6,8 +6,8 @@ namespace GuitarProWizard.AudioAddon;
 /// <summary>
 /// The Audio Add-on's job: reads the file (at most 10 minutes), finds the beats, tempo and bar length (beat_this, with the stage 1 tracker as fallback and second opinion), then the notes with their cross-check (or the drum
 /// hits), reporting each step, and stops quickly when the token is cancelled. Nothing is written to disk.
-/// Single notes (Guitar, Bass, Voice): pYIN finds the notes, then the spectrum method and Basic Pitch check them (sure when two of the
-/// three agree). Chords and Piano: Basic Pitch finds the notes, the spectrum method checks them, and <see cref="ChordGrouper"/> makes chords of them. A model that fails ends the job
+/// Single notes (Guitar, Bass, Voice): pYIN finds the notes, then the spectrum method and Basic Pitch check them (sure when all three
+/// agree). Chords and Piano: Basic Pitch finds the notes, the spectrum method checks them, and <see cref="ChordGrouper"/> makes chords of them. A model that fails ends the job
 /// with the "something went wrong" sentence: the job never falls back to another way on its own.
 /// </summary>
 public sealed class AudioAddonJob : IAudioAddon
@@ -105,7 +105,7 @@ public sealed class AudioAddonJob : IAudioAddon
             : basicPitchFindsNotes
                 ? [ReadingCost * seconds, BeatsCost * seconds, BasicPitchCost * seconds, CrossCheckCost * seconds]
                 : [ReadingCost * seconds, BeatsCost * seconds, NotesCost * seconds, (CrossCheckCost + BasicPitchCost) * seconds];
-        var runner = new StepRunner(progress, expected, cancellation);
+        var runner = new StepRunner(progress, expected, BasicPitchCost * seconds, cancellation);
 
         AudioSamples audio = runner.Run(AudioStepNames.Reading, () => AudioFile.Read(path, cancellation), sound => DescribeReading(sound, isDrums));
         TempoFinding tempo = runner.Run(AudioStepNames.Beats, () => FindTempo(audio, cancellation), DescribeTempo);
@@ -214,9 +214,10 @@ public sealed class AudioAddonJob : IAudioAddon
     /// <summary>
     /// Runs the steps one after another and reports each twice: when it starts and when it is done (with its time and result).
     /// The time left is the work of the steps still to run, from <c>expected</c> (seconds per step on the reference PC),
-    /// multiplied by how much slower or faster the finished steps really were than expected.
+    /// multiplied by how much slower or faster the finished steps really were than expected. While the model counts its windows,
+    /// only the part of <c>expectedModelSeconds</c> that is still to do and the steps after the running one are left.
     /// </summary>
-    private sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, CancellationToken cancellation)
+    private sealed class StepRunner(IProgress<AudioStep> progress, double[] expectedSeconds, double expectedModelSeconds, CancellationToken cancellation)
     {
         private int _nextStep;
         private double _expectedOfFinished;
@@ -241,14 +242,18 @@ public sealed class AudioAddonJob : IAudioAddon
         /// <summary>Shows how many of the model's windows are done, on the line of the step that is running.</summary>
         public void ShowWindows(string name, int done, int all)
         {
-            progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, $"{done} of {all} windows", TimeLeft()));
+            double modelLeft = expectedModelSeconds * (all - done) / all;
+            double laterSteps = expectedSeconds.Skip(_nextStep + 1).Sum();
+            progress.Report(new AudioStep(name, Done: false, TimeSpan.Zero, $"{done} of {all} windows", AtMeasuredSpeed(modelLeft + laterSteps)));
         }
 
-        private TimeSpan TimeLeft()
+        // The running step counts as not begun: this is for the moment a step starts or ends.
+        private TimeSpan TimeLeft() => AtMeasuredSpeed(expectedSeconds.Skip(_nextStep).Sum());
+
+        private TimeSpan AtMeasuredSpeed(double expected)
         {
             double speed = _expectedOfFinished > 0 ? _actualOfFinished / _expectedOfFinished : 1;
-            double remaining = expectedSeconds.Skip(_nextStep).Sum();
-            return TimeSpan.FromSeconds(remaining * speed);
+            return TimeSpan.FromSeconds(expected * speed);
         }
     }
 }

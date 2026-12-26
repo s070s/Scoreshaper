@@ -1398,7 +1398,7 @@ Right of the play row a small text reads the place of the play line, for example
 
 **Play selection** (**Ctrl+Space**) plays only the selected notes. **Loop** (**F9**) plays again and again: the selection
 when you play it, else the whole song. **Metronome** (**F12**) clicks every beat, **Count-in** (**F11**) clicks one bar
-(or two, see **Count-in length** below) before the music, on the song's own beats even when you start in the middle of a bar; a song that starts with a pickup bar counts in one full bar of the pickup's own time signature. A pickup counts as the end of its bar, so the high click comes on beat 1 behind it. The metronome follows a tempo change or a fermata inside a bar; the count-in is even, with the tempo and time signature of the bar where playing starts. A small dot next to **Count-in** lights on every beat of the metronome and the count-in, brighter on the first beat of a bar. It shows while **Metronome** or **Count-in** is on (it has no switch of its own), it keeps going when **Metronome volume** is **Off**, and it changes colour without fading. The speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
+(or two, see **Count-in length** below) before the music, on the song's own beats even when you start in the middle of a bar; a song that starts with a pickup bar counts in one full bar of the pickup's own time signature. A pickup counts as the end of its bar, so the high click comes on beat 1 behind it. The metronome follows a tempo change or a fermata inside a bar; the count-in is even, with the tempo and time signature of the bar where playing starts. In 6/8, 9/8 and 12/8 the metronome clicks every eighth note, while the counter counts dotted quarters. A small dot next to **Count-in** lights on every beat of the metronome and the count-in, brighter on the first beat of a bar. It shows while **Metronome** or **Count-in** is on (it has no switch of its own), it keeps going when **Metronome volume** is **Off**, and it changes colour without fading. The speed list plays at 50 to 150% of the song's tempo (**Ctrl+Shift+Page Down** slower,
 **Ctrl+Shift+Page Up** faster). The Play menu has the same lines; the Editor remembers them. When the play line runs ahead
 of the sound you hear (wireless headphones, some sound cards), choose a delay under **More**, **Play line later** (**No delay**, **25 ms later**, and so on). Under **More**, **Metronome volume** (**Off**, **25%** to **100%**) sets how loud the metronome and the count-in click. **Metronome sound** (**Click** or **Claves**) sets what the clicks sound like, and **Count-in length** (**1 bar** or **2 bars**) how long the count-in is; a change of the sound is heard at once, a change of the length from the next **Play**. Neither is written into a saved song, and neither has a key. Each play
 adds a line to sound.log in the logs folder: how many notes were played and how many came too late on a busy PC.
@@ -2371,7 +2371,7 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    you check the notes in the Editor before the song can go into a run (not with **Drums**, which can go into runs straight away).
 3. **Find the notes.** Press **Find the notes**. Finding takes about 30 seconds for each minute of sound; a progress bar
    and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
-   **sure** (both checks agree) and how many are **to check in the Editor**; a caution line names notes that were left out because
+   **sure** (all checks agree) and how many are **to check in the Editor**; a caution line names notes that were left out because
    the instrument cannot play them. With **Drums** it shows only the number of drum hits found, and the song can go into runs
    straight away. It also shows the **tempo**, the **time signature** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
@@ -2413,7 +2413,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 - **Keep note** and **Delete note** work on the unsure note under the cursor. With the cursor anywhere else they are off.
 - **Keep note** (**Ctrl+F4**) makes the note sure as it is; **Delete note** (**Shift+F9**) removes it (the buttons of the same names are in
   **Details**). The **Check** menu in the menu bar has the same lines and **Accept all unsure notes** (**Ctrl+F9**).
-- A note says why it is unsure, for example "Heard as …, but the second check did not hear it". Keep it, move it, change it
+- A note says why it is unsure, for example "Heard as …, but not all checks heard it at this moment". Keep it, move it, change it
   or delete it: any of these makes the note sure. A note that follows a bend or a slide is always unsure.
 - Changing means a new string, fret, pitch or length, by typing, by a key or in the piano roll, and **Undo** brings the note back
   to the list. What only carries the music along leaves a note unsure, wherever it lands: a new time signature, the bar
@@ -2460,6 +2460,7 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 - **Long files:** a sound file longer than 10 minutes is refused with a sentence that says to cut it into parts, and a file too big for the
   PC's memory gets its own sentence. A file recorded at a low sample rate (under 16 kHz) is read, with a note on the result page that high notes may be missing.
   Other files that cannot be read (damaged, empty or of a kind ScoreShaper does not know) say so in plain words and nothing is saved.
+- **Recordings out of tune:** the notes are measured against A = 440. When a tape runs too slow or too fast, or the instrument is tuned between two notes, correct the speed or pitch in an audio program first.
 - **Real recordings score lower** than the generated music we tested with. Expect more notes to check and more mistakes
   among the notes marked sure.
 

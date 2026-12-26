@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Playback;
 using Xunit.Abstractions;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -507,6 +508,18 @@ public class EditorBackupsTests(ITestOutputHelper output)
         backups.MoveTo(info.SongPath, Path.Combine(folder.Path, "Renamed.gp"));
 
         Assert.Equal(stamp, backups.LeftOver().Single().Info.Stamp);
+    }
+
+    [Fact]
+    public void Rename_ThrowsAwayTheCopyStillBeingMadeUnderTheOldName()
+    {
+        // The view model is in the app, which the tests do not reference: its two lines are read as text.
+        string files = File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "ViewModels", "EditorViewModel.Files.cs"));
+        string moveOpenSong = files[files.IndexOf("private void MoveOpenSongTo", StringComparison.Ordinal)..files.IndexOf("private void ChangeFile", StringComparison.Ordinal)];
+        string backupsSource = File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "ViewModels", "EditorViewModel.Backups.cs"));
+
+        Assert.Contains("backupRound++;", moveOpenSong, StringComparison.Ordinal);
+        Assert.Contains("if (round != backupRound)", backupsSource, StringComparison.Ordinal);
     }
 
     [Fact]

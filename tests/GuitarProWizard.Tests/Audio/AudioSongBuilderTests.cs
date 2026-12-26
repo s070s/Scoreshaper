@@ -151,7 +151,15 @@ public sealed class AudioSongBuilderTests
     {
         var error = Assert.Throws<InvalidDataException>(() => AudioSongBuilder.Build(Result([]), AudioKind.Guitar));
 
-        Assert.Equal("No notes were found in this sound file, so no song was made.", error.Message);
+        Assert.Equal(AudioFailures.NoNotes, error.Message);
+    }
+
+    [Fact]
+    public void Build_EmptyDrumResultSpeaksOfDrumHits()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => AudioSongBuilder.Build(Result([]), AudioKind.Drums));
+
+        Assert.Equal("No drum hits were found in this sound file. Try another file.", error.Message);
     }
 
     [Fact]
@@ -369,7 +377,7 @@ public sealed class AudioSongBuilderTests
         var song = AudioSongBuilder.Build(Result(notes), AudioKind.Chords);
 
         var track = Assert.Single(song.Score.Tracks);
-        Assert.Equal(("Chords (from audio)", 27), (track.Name, (int)track.PlaybackInfo.Program));
+        Assert.Equal(("Guitar (from audio)", 27), (track.Name, (int)track.PlaybackInfo.Program));
         Assert.True(track.Staves[0].IsStringed);
         var beats = ScoreFacts.AllBeats(track).Where(beat => beat.Notes.Count > 0).ToList();
         Assert.Equal([6, 5], beats.Select(beat => beat.Notes.Count));

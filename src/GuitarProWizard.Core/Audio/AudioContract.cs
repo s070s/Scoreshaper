@@ -104,6 +104,8 @@ public static class AudioFailures
 
     public const string NoNotes = "No notes were found in this sound file. Try another file.";
 
+    public const string NoDrumHits = "No drum hits were found in this sound file. Try another file.";
+
     /// <summary>The longest sound file the add-on reads, in minutes (a 10-minute mono file is about 53 MB of samples); <see cref="TooLong"/> names it.</summary>
     public const int MostMinutes = 10;
 

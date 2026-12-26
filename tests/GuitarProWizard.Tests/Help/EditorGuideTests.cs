@@ -53,6 +53,18 @@ public sealed class EditorGuideTests
         Assert.Contains("go only to a note in the same bar or on the first beat of the next bar; others in a song you open are left out.", guide, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("In 6/8, 9/8 and 12/8 the metronome clicks every eighth note, while the counter counts dotted quarters.")]
+    [InlineData("- **Recordings out of tune:** the notes are measured against A = 440. When a tape runs too slow or too fast, or the instrument is tuned between two notes, correct the speed or pitch in an audio program first.")]
+    [InlineData("**sure** (all checks agree)")]
+    [InlineData("\"Heard as …, but not all checks heard it at this moment\"")]
+    public void Guide_SaysWhatTheMetronomeAndTheAudioChecksDo(string sentence)
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        Assert.Contains(sentence, guide, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Guide_KeyTables_MatchTheEditorKeyList()
     {

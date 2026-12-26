@@ -55,21 +55,6 @@ public sealed class OnnxModel : IDisposable
         return new OnnxModel(path);
     }
 
-    /// <summary>Like <see cref="Open"/>, but returns null with the sentence in <paramref name="problem"/>, so the job can say so in its progress line and use the stage 1 methods.</summary>
-    public static OnnxModel? TryOpen(string path, string expectedSha256, out string problem)
-    {
-        try
-        {
-            problem = "";
-            return Open(path, expectedSha256);
-        }
-        catch (InvalidDataException error)
-        {
-            problem = error.Message;
-            return null;
-        }
-    }
-
     /// <summary>
     /// Runs the model on one input (flat values with their shape) and returns every output by name, flat. The first call loads
     /// the runtime and builds the session.

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -13,9 +14,9 @@ public sealed partial class EditorViewModel
     public bool HasReview => screen?.Review is not null;
 
     /// <summary>What the check bar says: the count (in bold) and what it means, for example "12 notes to check. Made from audio: ...".</summary>
-    public string ReviewLine => AudioReviewText.BarLine(screen?.Review?.Left ?? 0);
+    public string ReviewLine => AudioReviewText.BarLine(screen?.Review?.Left ?? 0, ProductInfo.IsDemo);
 
-    /// <summary>A note to check is chosen: the side panel shows what the two checks heard, with Keep and Delete.</summary>
+    /// <summary>A note to check is chosen: the side panel shows what the checks heard, with Keep and Delete.</summary>
     public bool HasCurrentUnsure => screen?.Review?.Current is not null;
 
     public string HeardText => screen?.Review is { Current: { } mark } review ? AudioReviewText.HeardLine(mark, review.IsPianoNote(mark)) : "";

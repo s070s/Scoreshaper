@@ -101,8 +101,6 @@ public sealed class OnnxModelTests : IDisposable
         var error = Assert.Throws<InvalidDataException>(() => OnnxModel.Open(replaced, ModelFiles.BasicPitchSha256));
 
         Assert.Equal("Download the add-on again: models/basic_pitch_nmp.onnx is damaged.", error.Message);
-        Assert.Null(OnnxModel.TryOpen(replaced, ModelFiles.BasicPitchSha256, out string problem));
-        Assert.Equal(error.Message, problem);
     }
 
     [ModelFact]

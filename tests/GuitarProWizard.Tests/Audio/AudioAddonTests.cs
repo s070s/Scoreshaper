@@ -166,6 +166,36 @@ public sealed class AudioAddonTests : IDisposable
     }
 
     [ModelFact]
+    public void SingleNotes_TheTimeLeftFallsWithEveryWindow_AndNoneIsLeftAfterTheLast()
+    {
+        var steps = new List<AudioStep>();
+
+        new AudioAddonJob().Transcribe(MakeTones(ShortSeconds, FileRate), AudioKind.Guitar, new RecordingProgress(steps), CancellationToken.None);
+
+        // The model is the last part of the last step, so nothing is left once its last window is done.
+        Assert.Equal(TimeSpan.Zero, AssertTimeLeftFalls(steps, AudioStepNames.CrossCheck));
+    }
+
+    [ModelFact]
+    public void Chords_TheTimeLeftFallsWithEveryWindow_AndTheCheckIsStillLeftAfterTheLast()
+    {
+        var steps = new List<AudioStep>();
+
+        new AudioAddonJob().Transcribe(MakeChord(ShortSeconds), AudioKind.Chords, new RecordingProgress(steps), CancellationToken.None);
+
+        Assert.True(AssertTimeLeftFalls(steps, AudioStepNames.Notes) > TimeSpan.Zero);
+    }
+
+    // The time left of the step's start and of its 9 windows, each less than the one before; returns the last.
+    private static TimeSpan AssertTimeLeftFalls(List<AudioStep> steps, string stepName)
+    {
+        TimeSpan[] left = steps.Where(step => !step.Done && step.Name == stepName).Select(step => step.TimeLeft!.Value).ToArray();
+        Assert.Equal(10, left.Length);
+        Assert.All(left.Zip(left.Skip(1)), pair => Assert.True(pair.Second < pair.First, $"{pair.Second} after {pair.First}"));
+        return left[^1];
+    }
+
+    [ModelFact]
     public void Chords_BasicPitchFindsTheNotes_AndTheSpectrumMethodChecksThem()
     {
         var steps = new List<AudioStep>();

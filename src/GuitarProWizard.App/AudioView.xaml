@@ -273,7 +273,7 @@
             <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">
               <StackPanel AutomationProperties.Name="Notes sure">
                 <TextBlock Style="{StaticResource LargeNumber}" Text="{Binding Audio.NotesSure}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
-                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="sure: both checks agree" />
+                <TextBlock Style="{StaticResource LargeNumberLabel}" Text="sure: all checks agree" />
               </StackPanel>
             </Border>
             <Border Grid.Column="4" Style="{StaticResource Card}" Visibility="{Binding Audio.Result.ShowsCheckCards, Converter={StaticResource ShowWhenTrue}}">

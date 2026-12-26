@@ -55,7 +55,7 @@ public static class AudioSongBuilder
     {
         if (result.Notes.Count == 0)
         {
-            throw new InvalidDataException("No notes were found in this sound file, so no song was made.");
+            throw new InvalidDataException(kind == AudioKind.Drums ? AudioFailures.NoDrumHits : AudioFailures.NoNotes);
         }
 
         var timeline = AudioTimeline.Build(result, result.Notes.Max(note => note.EndSeconds));

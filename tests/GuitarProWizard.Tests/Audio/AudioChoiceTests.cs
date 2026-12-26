@@ -189,6 +189,19 @@ public sealed class AudioChoiceTests
     }
 
     [Fact]
+    public void Percent_NeverGoesBack_WhenALaterReportHasMoreTimeLeft()
+    {
+        var progress = new AudioProgress(AudioKind.Drums);
+        progress.Apply(Finished(AudioStepNames.Reading, 3, "", 9), TimeSpan.FromSeconds(3));
+        Assert.Equal(25, progress.Percent(TimeSpan.FromSeconds(3)));
+
+        progress.Apply(Finished(AudioStepNames.Beats, 1, "", 96), TimeSpan.FromSeconds(4));
+
+        Assert.Equal(25, progress.Percent(TimeSpan.FromSeconds(4)));
+        Assert.Equal(52, progress.Percent(TimeSpan.FromSeconds(52)));
+    }
+
+    [Fact]
     public void Stages_CarryTheGreyLinesOfPicture07()
     {
         Assert.Equal(4, AudioAddonScreen.Stages.Count);

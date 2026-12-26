@@ -21,8 +21,8 @@ public sealed record StepRow(string Name, AudioStepState State, string TimeText,
 
 /// <summary>
 /// The state of screen 09: the steps of the job (each waiting, working or done), the percent and the time left. The add-on reports
-/// the time left only when a step starts or ends, so between reports it counts down from the last report. Times are
-/// seconds since the job started, given by the caller (so a test needs no clock).
+/// the time left when a step starts or ends and after each window of the model, so between reports it counts down from the last
+/// report. The percent never goes back. Times are seconds since the job started, given by the caller (so a test needs no clock).
 /// </summary>
 public sealed class AudioProgress
 {
@@ -31,6 +31,7 @@ public sealed class AudioProgress
     private readonly List<StepRow> rows;
     private TimeSpan? reportedLeft;
     private TimeSpan reportedAt;
+    private int highestPercent;
 
     public AudioProgress(AudioKind kind)
     {
@@ -91,7 +92,10 @@ public sealed class AudioProgress
             return 0;
         }
 
-        return Math.Min(FullPercent - 1, (int)(FullPercent * now.TotalSeconds / (now + left).TotalSeconds));
+        int percent = Math.Min(FullPercent - 1, (int)(FullPercent * now.TotalSeconds / (now + left).TotalSeconds));
+        // A later report can have more time left (a slow step): the bar stays where it was until the work catches up.
+        highestPercent = Math.Max(highestPercent, percent);
+        return highestPercent;
     }
 
     /// <summary>"About 12 seconds left", "About 2 minutes left", "A few seconds left", or "" while unknown.</summary>

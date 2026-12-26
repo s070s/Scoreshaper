@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Tests.Editing;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Audio;
 
@@ -58,22 +59,39 @@ public sealed class AudioReviewBarTests : IDisposable
     [Fact]
     public void BarLine_IsTheCountThenWhatItMeans_AndAllCheckedOnceNoneIsLeft()
     {
-        Assert.Equal($"12 notes to check. {AudioReviewText.BarExplanation}", AudioReviewText.BarLine(12));
-        Assert.Equal(AudioReviewText.AllCheckedLine, AudioReviewText.BarLine(0));
+        Assert.Equal($"12 notes to check. {AudioReviewText.BarExplanation}", AudioReviewText.BarLine(12, isDemo: false));
+        Assert.Equal(AudioReviewText.AllCheckedLine, AudioReviewText.BarLine(0, isDemo: false));
     }
 
     [Fact]
-    public void SideText_SaysWhatTheTwoChecksHeard()
+    public void BarLine_InTheDemoSaysThatSavingTheChecksNeedsTheFullVersion()
+    {
+        Assert.Equal(
+            "12 notes to check. Made from audio: strings, frets and playing marks are ScoreShaper's choice, and chords and tempo come from the models. Saving your checks needs the full version.",
+            AudioReviewText.BarLine(12, isDemo: true));
+        Assert.Equal("All notes are checked. Saving them needs the full version.", AudioReviewText.BarLine(0, isDemo: true));
+    }
+
+    [Fact]
+    public void CheckBar_TellsTheWordsWhichEditionRuns()
+    {
+        string source = File.ReadAllText(RepositoryFile.Path("src", "GuitarProWizard.App", "ViewModels", "EditorViewModel.Review.cs"));
+
+        Assert.Contains("AudioReviewText.BarLine(screen?.Review?.Left ?? 0, ProductInfo.IsDemo)", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SideText_SaysWhatTheChecksHeard()
     {
         var other = new NoteMark(0, 0, 0, D3, 3, Sure: false, E3, AfterBend: false);
         var bend = other with { HeardAsPitch = D3, AfterBend = true };
         var alone = other with { HeardAsPitch = D3 };
         var drum = other with { String = 0 };
 
-        Assert.StartsWith("Heard as D3, but the second check heard E3.", AudioReviewText.HeardLine(other), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as D3, but another check heard E3.", AudioReviewText.HeardLine(other), StringComparison.Ordinal);
         Assert.StartsWith("Heard as D3 after a bend or slide", AudioReviewText.HeardLine(bend), StringComparison.Ordinal);
-        Assert.StartsWith("Heard as D3, but the second check did not hear it.", AudioReviewText.HeardLine(alone), StringComparison.Ordinal);
-        Assert.StartsWith("Heard as one drum sound, but the second check heard another.", AudioReviewText.HeardLine(drum), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as D3, but not all checks heard it at this moment.", AudioReviewText.HeardLine(alone), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as one drum sound, but another check heard a different one.", AudioReviewText.HeardLine(drum), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,7 +99,7 @@ public sealed class AudioReviewBarTests : IDisposable
     {
         var piano = new NoteMark(0, 0, 0, D3, 0, Sure: false, E3, AfterBend: false);
 
-        Assert.StartsWith("Heard as D3, but the second check heard E3.", AudioReviewText.HeardLine(piano, isPianoNote: true), StringComparison.Ordinal);
+        Assert.StartsWith("Heard as D3, but another check heard E3.", AudioReviewText.HeardLine(piano, isPianoNote: true), StringComparison.Ordinal);
         Assert.StartsWith("Heard as one drum sound", AudioReviewText.HeardLine(piano), StringComparison.Ordinal);
         Assert.Contains("chords and tempo come from the models", AudioReviewText.BarExplanation, StringComparison.Ordinal);
         Assert.DoesNotContain('_', AudioReviewText.BarExplanation);
