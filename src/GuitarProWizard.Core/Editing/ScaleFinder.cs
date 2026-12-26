@@ -22,8 +22,7 @@ public sealed record ScaleFit(ScaleChoice Choice, double Share, double RootShare
 /// <summary>
 /// Finds the scales that suit some notes (Tools, Harmony, Find scale of selection). Every scale of the catalog (the built-in scales and "My scales", not the chromatic one that
 /// holds every note) is tried on each of the 12 roots. The best fit is the scale with the largest share of the notes inside it; of those, the one whose root is the most-used note;
-/// of those, the one with fewer notes (the tighter scale); then the catalog's order and the lower root. The piano roll's key guess (<see cref="PianoRoll.RollKeyGuesser"/>)
-/// weighs the same two things for its 24 major and minor keys of the bars; this one weighs the selected notes themselves, once for each note.
+/// of those, the one with fewer notes (the tighter scale); then the catalog's order and the lower root. This one weighs the selected notes themselves, once for each note.
 /// </summary>
 public static class ScaleFinder
 {

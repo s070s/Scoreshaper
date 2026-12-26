@@ -19,9 +19,14 @@ public class PianoRollVelocityLaneTests
 
     private sealed class Rig
     {
-        public Rig(string alphaTex)
+        public Rig(string alphaTex, params int[] offsets)
         {
             Score = TestSongs.FromAlphaTex(alphaTex);
+            foreach (var (note, offset) in ScoreFacts.AllNotes(Score).Zip(offsets))
+            {
+                NotePerformances.Set(note, new NotePerformance(OffsetTicks: offset));
+            }
+
             Model = RollModel.Build(Score, 0, 0);
             View = new RollViewport { Width = 848, Height = 424, LaneHeight = RollLane.DefaultHeight };
             View.FitTo(Enumerable.Range(0, Model.Time.BarCount).SelectMany(Model.NotesInBar), Model.Time);
@@ -355,5 +360,32 @@ public class PianoRollVelocityLaneTests
 
         using var selected = RollPainter.Render(Input([stems[1].Note.Item]));
         Assert.Equal(colours.Selected, StemPixel(selected, 1, stems[1].Note.Velocity));
+    }
+
+    [Fact]
+    public void AChordThatSoundsAFewTicksApart_HasBarsAtLeastThreePixelsApart_AndADragOnOneChangesOnlyIt()
+    {
+        var rig = new Rig("\\title \"T\" . :4 r (0.6 2.5 2.4) r r |", 5, -8, 12);
+        var stems = rig.Stems;
+
+        Assert.Equal(3, stems.Count);
+        Assert.All(stems.Zip(stems.Skip(1)), pair => Assert.True(pair.Second.X - pair.First.X >= RollLane.ChordSpread - 0.001));
+
+        var before = rig.Velocities();
+        var edit = rig.Drag(stems[1].X, rig.Y(stems[1].Note.Velocity), stems[1].X, rig.Y(30));
+        rig.Apply(edit!);
+        Assert.Equal(1, before.Zip(rig.Velocities()).Count(pair => pair.First != pair.Second));
+    }
+
+    [Theory]
+    [InlineData("\\title \"T\" . :4 r (0.6 2.5 2.4) r r |", 0, 150, 300)]
+    [InlineData("\\title \"T\" . :4 r 3.6{gr} (0.6 2.5) r r |", 0, 0, 0)]
+    [InlineData("\\title \"T\" . :8 0.6{tu 3} 2.6{tu 3} 3.6{tu 3} :4 r r r |", 0, 0, 0)]
+    public void StrumGraceAndTripletNotes_HaveTheirBarsAtTheirOwnPlaces(string alphaTex, int first, int second, int third)
+    {
+        var rig = new Rig(alphaTex, first, second, third);
+        rig.View.BeatWidth = 240;
+
+        Assert.All(rig.Stems.GroupBy(stem => stem.Note.Start).Select(group => group.First()), stem => Assert.Equal(rig.View.XOf(stem.Note.Start), stem.X, 6));
     }
 }

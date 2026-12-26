@@ -608,4 +608,31 @@ public class PianoRollLanesColoursTests
         Assert.True(Distance(rig.CornerOf(with, oldNote), note) < Distance(rig.CornerOf(without, oldNote), note) - 20);
         Assert.Equal(rig.CornerOf(without, sameNote), rig.CornerOf(with, sameNote));
     }
+
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(0.55f)]
+    [InlineData(0.3f)]
+    public void TheNoteName_Has4_5To1_OnEveryFill_AtEveryLoudness_OnLightAndDarkSheets(float opacity)
+    {
+        var stringNotes = RollKeyEdits.EditedNotes(RollModel.Build(TestSongs.FromAlphaTex(FourStrings), 0, 0));
+        foreach (var theme in Sheets)
+        {
+            var colours = new List<SKColor> { theme.Note, theme.LeftHand, theme.OutOfRange };
+            colours.AddRange(Enumerable.Range(1, 3).Select(voice => VoiceColours.Of(voice, VoiceColours.IsDarkSheet(theme.Sheet))!.Value));
+            colours.AddRange(Enumerable.Range(0, 12).Select(pitch => RollNoteColours.PitchColour(pitch, theme)));
+            colours.AddRange(stringNotes.Select(note => RollNoteColours.Of(RollNoteColourMode.String, note, theme)!.Value));
+            colours.AddRange(Enumerable.Range(0, 8).Select(track => RollTrackColours.Of(track, theme)));
+            foreach (int loudness in new[] { 1, 64, 95, 127 })
+            {
+                foreach (var colour in colours)
+                {
+                    var fill = Mix(theme.Sheet, colour, QuietShare + ((1 - QuietShare) * loudness / 127f));
+                    var painted = Mix(theme.Sheet, fill, opacity);
+                    var label = RollNotePainter.LabelColour(fill, theme.Sheet, opacity);
+                    Assert.True(Contrast(label, painted) >= 4.5, $"{label} on {painted} has {Contrast(label, painted):0.00}.");
+                }
+            }
+        }
+    }
 }

@@ -556,4 +556,40 @@ public class PianoRollKeysScalesTests
 
         Assert.Equal(RollKeyGuesser.Best(score, 0), RollKeyGuesser.FirstGuess(score, 0, beganEmpty: false));
     }
+
+    [Fact]
+    public void TopKeys_ARiffThatStaysOnA_LightsAKeyWithItsBFlat_AndNeverAMinor()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":8 0.5 0.5 0.5 0.5 0.5 1.5 2.4 3.4 |");
+
+        var keys = RollKeyGuesser.TopKeys(score, 0, 0, int.MaxValue);
+
+        Assert.True(keys[0].Scale.Contains(10), keys[0].Name);
+        Assert.NotEqual("A minor", keys[0].Name);
+        Assert.Equal(keys.Select(key => key.Sureness).OrderDescending(), keys.Select(key => key.Sureness));
+    }
+
+    [Fact]
+    public void TopKeys_ALineOnAWithSomeCAndOnePassingBFlat_LightsAMinor()
+    {
+        // 80 sixteenths of A, 19 of C and 1 of B flat.
+        var notes = Enumerable.Repeat("0.5", 80).Concat(Enumerable.Repeat("3.5", 19)).Append("1.5");
+        var score = TestSongs.FromAlphaTex(Header + ":16 " + string.Join(" ", notes.Chunk(16).Select(bar => string.Join(" ", bar))) + " |");
+
+        var keys = RollKeyGuesser.TopKeys(score, 0, 0, int.MaxValue);
+
+        Assert.Equal("A minor", keys[0].Name);
+    }
+
+    [Theory]
+    [InlineData("3.6 2.5 0.4 3.5", "E minor")]
+    [InlineData("4.6 2.5 4.5 1.4", "E major")]
+    public void TopKeys_ATrackOfOnlyE_TakesTheKeyOfTheWholeSong(string otherNotes, string expectedName)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :1 0.6 | \\track \"B\" :4 " + otherNotes + " |");
+
+        var keys = RollKeyGuesser.TopKeys(score, 0, 0, int.MaxValue);
+
+        Assert.Equal(expectedName, keys[0].Name);
+    }
 }

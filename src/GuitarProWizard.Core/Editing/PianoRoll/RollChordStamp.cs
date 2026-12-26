@@ -70,7 +70,9 @@ public static class RollChordStamp
     public static IReadOnlyList<RollStampNote>? Notes(
         Staff? staff, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, RollStampBass bass = RollStampBass.Chord)
     {
-        var chord = NotesOf(staff, SpecOn(root, chordType, inversion, voicing));
+        var spec = SpecOn(root, chordType, inversion, voicing);
+        bool wantsShape = staff is { IsStringed: true } && voicing == ChordVoicing.GuitarShape;
+        var chord = wantsShape ? ShapeNotes(staff!, spec, bass == RollStampBass.ChordWithBassBelow) : NotesOf(staff, spec);
         return chord is null ? null : WithBassMode(staff, chord, bass);
     }
 
@@ -267,17 +269,38 @@ public static class RollChordStamp
         return new ChordSpec(KeyNames.Modulo(rootPitch, MusicLimits.SemitonesPerOctave), chordType)
         {
             Inversion = Math.Clamp(inversion, 0, toneCount - 1),
-            Voicing = voicing == ChordVoicing.GuitarShape ? ChordVoicing.Close : voicing,
+            Voicing = voicing,
             RootOctave = octave,
         };
     }
+
+    /// <summary>
+    /// The guitar shape whose lowest note is the clicked root, or the tone of the inversion above it (an octave higher when the bass below needs the
+    /// room). Where there is no such shape: the other layouts in the clicked octave, then the close chord in the nearest octave.
+    /// </summary>
+    private static List<RollStampNote>? ShapeNotes(Staff staff, ChordSpec spec, bool needsBassBelow)
+    {
+        var close = spec with { Voicing = ChordVoicing.Close };
+        IReadOnlyList<ChordPlace>? places = null;
+        if (ChordVoicings.Pitches(close) is { } pitches)
+        {
+            places = ChordPlacement.ShapeOn(staff, spec, pitches[0], needsBassBelow)
+                ?? (needsBassBelow ? ChordPlacement.ShapeOn(staff, spec, pitches[0] + MusicLimits.SemitonesPerOctave, needsBassBelow) : null)
+                ?? ChordPlacement.PlaceInOctave(staff, close, pitches[0]);
+        }
+
+        places ??= ChordPlacement.Place(staff, close, 0);
+        return NotesAt(places);
+    }
+
+    private static List<RollStampNote>? NotesAt(IReadOnlyList<ChordPlace>? places) =>
+        places?.Select(place => new RollStampNote(place.Pitch, place.String)).OrderBy(note => note.Pitch).ToList();
 
     private static List<RollStampNote>? NotesOf(Staff? staff, ChordSpec spec)
     {
         if (staff is { IsStringed: true })
         {
-            var places = ChordPlacement.Place(staff, spec, 0);
-            return places?.Select(place => new RollStampNote(place.Pitch, place.String)).OrderBy(note => note.Pitch).ToList();
+            return NotesAt(ChordPlacement.Place(staff, spec, 0));
         }
 
         var pitches = ChordVoicings.Pitches(spec) ?? ChordVoicings.Pitches(spec with { Voicing = ChordVoicing.Close });

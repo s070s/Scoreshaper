@@ -197,7 +197,7 @@ public sealed class RollNoteToolsTests
         var fields = EditorTools.Registry.ForId("build-chord")!.Fields;
         var before = EditTestHelper.SavedContent(screen.Score);
 
-        var result = Run(screen, "build-chord", ToolValues.Defaults(fields).With("chord", "Minor"));
+        var result = Run(screen, "build-chord", ToolValues.Defaults(fields).With("chord", "Minor").With("voicing", "Close"));
 
         Assert.True(result.Success, result.Message);
         var pitches = NotesOf(screen).Select(note => note.Pitch).Order().ToList();

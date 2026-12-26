@@ -18,7 +18,7 @@ public static class RollLane
     /// <summary>Space between the drawing area and the lane's top and bottom edge.</summary>
     public const double Margin = 2;
 
-    /// <summary>The chord notes that start together are drawn side by side, this far apart (FR-K04).</summary>
+    /// <summary>The notes written in one beat are drawn at least, this far apart (FR-K04).</summary>
     public const double ChordSpread = 3;
 
     /// <summary>A stem is picked when the point is this close to its x.</summary>
@@ -61,8 +61,8 @@ public static class RollLane
     }
 
     /// <summary>
-    /// The stems of the edited voice's notes that start in view (a little beyond it), left to right. Notes that start together
-    /// (a chord) are spread side by side from low to high, <see cref="ChordSpread"/> apart.
+    /// The stems of the edited voice's notes that start in view (a little beyond it). The notes of one written beat (a chord) go by start, then from low
+    /// to high: each bar stands at its own start, but at least <see cref="ChordSpread"/> after the bar before it.
     /// </summary>
     public static IReadOnlyList<LaneStem> Stems(RollModel model, RollViewport view)
     {
@@ -71,14 +71,14 @@ public static class RollLane
         var startingInView = model.NotesIn(fromTick, toTick, 0, RollViewport.MaxPitch)
             .Where(note => !note.IsFaint && note.Start >= fromTick && note.Start < toTick);
         var stems = new List<LaneStem>();
-        foreach (var chord in startingInView.GroupBy(note => note.Start).OrderBy(group => group.Key))
+        foreach (var beat in startingInView.GroupBy(note => note.Position).OrderBy(group => group.Min(note => note.Start)))
         {
-            double x = view.XOf(chord.Key);
-            int index = 0;
-            foreach (var note in chord.OrderBy(note => note.Pitch))
+            double nextFree = double.MinValue;
+            foreach (var note in beat.OrderBy(note => note.Start).ThenBy(note => note.Pitch))
             {
-                stems.Add(new LaneStem(note, x + (index * ChordSpread)));
-                index++;
+                double x = Math.Max(view.XOf(note.Start), nextFree);
+                stems.Add(new LaneStem(note, x));
+                nextFree = x + ChordSpread;
             }
         }
 

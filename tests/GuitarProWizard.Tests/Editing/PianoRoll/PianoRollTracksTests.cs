@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
@@ -1023,5 +1024,32 @@ public class PianoRollTracksTests
         public EditResult ShowOutOfScaleList() => EditResult.Done([]);
 
         public EditResult ToggleFoldToScale() => EditResult.Done([]);
+    }
+
+    [Theory]
+    [InlineData(false, 76, 0)]
+    [InlineData(false, -40, 0)]
+    [InlineData(false, -40, 40)]
+    [InlineData(true, 76, 0)]
+    [InlineData(true, -40, 0)]
+    [InlineData(true, -40, 40)]
+    public void NotesOffTheirPlace_InTheOtherTrack_KeepWrittenStartsSoundingStartsAndOffsets(bool isCopy, int firstOffset, int secondOffset)
+    {
+        var screen = Open(Header + "\\track \"A\" :4 r (0.6 2.5) r r | r.1 | \\track \"B\" :4 r r r r | r.1 |");
+        var notes = ScoreFacts.AllNotes(screen.Score).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(OffsetTicks: firstOffset));
+        NotePerformances.Set(notes[1], new NotePerformance(OffsetTicks: secondOffset));
+        screen.Selection.SelectNotes(notes);
+        string Places(int track) => string.Join(" ", ModelOf(screen, track).NotesInBar(0).OrderBy(note => note.Pitch).Select(note => $"{note.WrittenStart}+{note.Start - note.WrittenStart}"));
+        string before = Places(0);
+        var model = ModelOf(screen);
+
+        IEditCommand command = isCopy
+            ? RollOperations.CopyToTracks(screen.Score, model, screen.Selection.Items, [1]).Command!
+            : RollOperations.MoveToTrack(screen.Score, model, screen.Selection.Items, 1).Command!;
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(before, Places(1));
     }
 }

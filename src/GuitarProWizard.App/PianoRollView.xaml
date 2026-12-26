@@ -29,7 +29,7 @@
                     ToolTip="{Binding EraseToolTip}" AutomationProperties.Name="Erase tool">
       </ToggleButton>
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE81D;" IsChecked="{Binding IsPointTool}" IsEnabled="{Binding CanUsePoint}" Focusable="False" Margin="2,0,0,0"
-                    ToolTip="{Binding PointToolTip}" AutomationProperties.Name="Point tool">
+                    ToolTip="{Binding PointToolTip}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Point tool">
       </ToggleButton>
       <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE7C3;" IsChecked="{Binding IsStampTool}" IsEnabled="{Binding CanUseStamp}" Focusable="False" Margin="2,0,0,0"
                     ToolTip="{Binding StampToolTip}" AutomationProperties.Name="Stamp tool">
@@ -149,7 +149,7 @@
                 ToolTip="Which tone of the chord is the lowest." AutomationProperties.Name="Stamp inversion" />
       <ComboBox DropDownClosed="OnRollChoiceClosed" ItemsSource="{Binding StampVoicings}" SelectedItem="{Binding StampVoicing}" MinWidth="100" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
-                ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play." AutomationProperties.Name="Stamp voicing" />
+                ToolTip="How the chord is laid out. On a guitar track the guitar shape is the nearest one the strings can play; on tracks without strings it is the same as Close." AutomationProperties.Name="Stamp voicing" />
       <ComboBox DropDownClosed="OnRollChoiceClosed" ItemsSource="{Binding StampBassModes}" SelectedItem="{Binding StampBassMode}" MinWidth="140" Margin="6,0,0,0" VerticalAlignment="Center"
                 Visibility="{Binding IsStampTool, Converter={StaticResource ShowWhenTrue}}"
                 ToolTip="Place the whole chord, only its bass note (the lowest), or the chord with a second bass note an octave below." AutomationProperties.Name="Stamp bass note mode" />

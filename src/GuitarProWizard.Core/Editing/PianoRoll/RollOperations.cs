@@ -135,7 +135,7 @@ public static partial class RollOperations
     /// <summary>
     /// Legato (FR-E40): each selected note is lengthened to the start of the next note of the voice (any pitch), but never past the end of the bar
     /// the last selected note is written in; the last note of the voice is lengthened to that bar end, never past the end of the song. A note that
-    /// already reaches that far is left.
+    /// already sounds that far is left. The written length is never made shorter.
     /// </summary>
     public static RollOperationResult Legato(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
     {
@@ -153,15 +153,14 @@ public static partial class RollOperations
         {
             var next = RollOperationSupport.FirstInLaterBeat(voiceNotes, note);
             long soundEnd = Math.Min(next?.Start ?? mostTick, mostTick);
-            long writtenEnd = Math.Min(next?.WrittenStart ?? mostTick, mostTick);
-            var longer = RollOperationSupport.Resized(note, note.Start, soundEnd, note.WrittenStart, writtenEnd);
-            if (RollOperationSupport.ReachTicks(longer.WrittenTicks, longer.SoundTicks) <= RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            if (note.Start + note.SoundTicks >= soundEnd)
             {
                 continue;
             }
 
+            long writtenEnd = Math.Max(note.WrittenStart + note.WrittenTicks, Math.Min(next?.WrittenStart ?? mostTick, mostTick));
             removals.Add(note.Item);
-            lengthened.Add(longer);
+            lengthened.Add(RollOperationSupport.Resized(note, note.Start, soundEnd, note.WrittenStart, writtenEnd));
         }
 
         if (lengthened.Count == 0)

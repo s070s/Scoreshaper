@@ -43,4 +43,12 @@ public class RollDrumMenuTests
     [InlineData(RollTool.Select)]
     [InlineData(RollTool.Erase)]
     public void TheOtherTools_StayOnADrumTrack(RollTool saved) => Assert.Equal(saved, RollDrumMenu.ToolOn(saved, isDrumTrack: true));
+
+    [Fact]
+    public void Point_OnAFoldedRoll_IsSelect_AndComesBackUnfolded()
+    {
+        Assert.Equal(RollTool.Select, RollDrumMenu.ToolOn(RollTool.Point, isDrumTrack: false, isFolded: true));
+        Assert.Equal(RollTool.Point, RollDrumMenu.ToolOn(RollTool.Point, isDrumTrack: false, isFolded: false));
+        Assert.Equal(RollTool.Pencil, RollDrumMenu.ToolOn(RollTool.Point, isDrumTrack: true, isFolded: true));
+    }
 }

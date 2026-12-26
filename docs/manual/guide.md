@@ -1964,7 +1964,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
-- The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.
+- The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on, and the **Point** tool is off, so **Select** is used. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.
 
 ### Chords and chord names
 
@@ -2190,7 +2190,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   is a semitone, **+full** a whole tone, **+1 1/2** three semitones.
 - **Curve points** (**Shift+P**, in the right-click menu and in the **Tools** menu, **Piano roll view**) hides the dots and their labels so
   you can read the curves alone. It changes only what you see.
-- The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
+- The **Point** tool (**P**) edits the points; choosing it shows hidden points again, and it is off while **Fold** is on. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most as far as the track's bend limit: **Bend up** and
   **down**, at the end of the tool bar while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
   string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. A dive or a bend that

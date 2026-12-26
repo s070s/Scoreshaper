@@ -583,7 +583,7 @@ public class PianoRollGuitarTests
         RollPainter.Render(new RollPaintInput(model, view, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, false, null, null, null, null,
             RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])));
 
-    private static int BrightPixels(SKBitmap bitmap, int left, int top, int width, int height)
+    private static int DarkPixels(SKBitmap bitmap, int left, int top, int width, int height)
     {
         int count = 0;
         for (int x = left; x < left + width; x++)
@@ -591,7 +591,7 @@ public class PianoRollGuitarTests
             for (int y = top; y < top + height; y++)
             {
                 var pixel = bitmap.GetPixel(x, y);
-                count += pixel.Red > 200 && pixel.Green > 200 && pixel.Blue > 200 ? 1 : 0;
+                count += pixel.Red < 60 && pixel.Green < 60 && pixel.Blue < 60 ? 1 : 0;
             }
         }
 
@@ -608,12 +608,12 @@ public class PianoRollGuitarTests
         view.RowHeight = 20;
         int top = (int)view.YOf(note.Pitch) + 3;
         using var tall = Render(screen, model, view);
-        Assert.True(BrightPixels(tall, left, top, 24, 14) > 3, "Expected the fret label inside the note.");
+        Assert.True(DarkPixels(tall, left, top, 24, 14) > 3, "Expected the fret label inside the note.");
 
         view.RowHeight = 8;
         top = (int)view.YOf(note.Pitch) + 1;
         using var small = Render(screen, model, view);
-        Assert.Equal(0, BrightPixels(small, left, top, 24, 6));
+        Assert.Equal(0, DarkPixels(small, left, top, 24, 6));
     }
 
     [Fact]

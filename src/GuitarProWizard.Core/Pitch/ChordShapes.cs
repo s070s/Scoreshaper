@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Pitch;
@@ -21,6 +22,8 @@ public static class ChordShapes
     // More than any hand position, so a shape that plays every string always wins where that is preferred.
     private const int EveryStringWeight = 100 * StepWeight;
 
+    private static readonly ConcurrentDictionary<string, int[]?> FoundByLowestPitch = new();
+
     /// <summary>
     /// The fret of each string (lowest string first; -1 = not played), or null when no shape exists.
     /// </summary>
@@ -29,12 +32,29 @@ public static class ChordShapes
     /// <param name="pitchClasses">Every pitch class (0-11) the chord needs; each must sound once or more.</param>
     /// <param name="bassClass">The pitch class of the bass.</param>
     /// <param name="standsOnItsRoot">True for a chord with no inversion and no slash bass.</param>
-    public static int[]? Find(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot = false)
+    /// <param name="lowestPitch">When given, only shapes whose lowest sounding note is exactly this pitch count.</param>
+    /// <param name="accepts">When given, only the shapes it takes count. The answer is kept, so it must depend on the other arguments only.</param>
+    public static int[]? Find(
+        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot = false,
+        int? lowestPitch = null, Func<int[], bool>? accepts = null)
     {
-        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot);
+        // The stamp's outline asks at each mouse move, so the shapes of an exact lowest note are searched once.
+        string? key = lowestPitch is null ? null
+            : $"{string.Join(',', openPitches)}|{highestFret}|{string.Join(',', pitchClasses)}|{bassClass}|{standsOnItsRoot}|{lowestPitch}|{accepts is not null}";
+        if (key is not null && FoundByLowestPitch.TryGetValue(key, out var found))
+        {
+            return found?.ToArray();
+        }
+
+        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, null, lowestPitch, accepts);
         for (int start = 0; start < openPitches.Count; start++)
         {
             search.Run(start, start);
+        }
+
+        if (key is not null)
+        {
+            FoundByLowestPitch[key] = search.Best?.ToArray();
         }
 
         return search.Best;
@@ -72,7 +92,8 @@ public static class ChordShapes
     public static int LowestFret(IReadOnlyList<int> shape) => shape.Where(fret => fret > 0).DefaultIfEmpty(0).Min();
 
     private sealed class Search(
-        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, List<int[]>? all = null)
+        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, List<int[]>? all = null,
+        int? lowestPitch = null, Func<int[], bool>? accepts = null)
     {
         private readonly int[] frets = Enumerable.Repeat(NotPlayed, openPitches.Count).ToArray();
         private readonly bool stringsRise = openPitches.Zip(openPitches.Skip(1)).All(pair => pair.Second >= pair.First);
@@ -124,6 +145,16 @@ public static class ChordShapes
                 return;
             }
 
+            if (lowestPitch is { } wanted && LowestSounding(start, last) != wanted)
+            {
+                return;
+            }
+
+            if (accepts is not null && !accepts(ShapeOf(start, last)))
+            {
+                return;
+            }
+
             if (all is not null)
             {
                 all.Add(ShapeOf(start, last));
@@ -143,11 +174,11 @@ public static class ChordShapes
             Best = ShapeOf(start, last);
         }
 
-        private bool SoundsTheBassLowest(int start, int last)
-        {
-            int lowest = Enumerable.Range(start, last - start + 1).Min(index => openPitches[index] + frets[index]);
-            return KeyNames.Modulo(lowest, MusicLimits.SemitonesPerOctave) == bassClass;
-        }
+        private bool SoundsTheBassLowest(int start, int last) =>
+            KeyNames.Modulo(LowestSounding(start, last), MusicLimits.SemitonesPerOctave) == bassClass;
+
+        private int LowestSounding(int start, int last) =>
+            Enumerable.Range(start, last - start + 1).Min(index => openPitches[index] + frets[index]);
 
         private int[] ShapeOf(int start, int last) =>
             Enumerable.Range(0, openPitches.Count).Select(index => index >= start && index <= last ? frets[index] : NotPlayed).ToArray();

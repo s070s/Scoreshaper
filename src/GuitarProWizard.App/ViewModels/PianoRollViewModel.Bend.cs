@@ -33,6 +33,11 @@ public sealed partial class PianoRollViewModel
     /// <summary>Shape in piano roll: the roll comes on screen, takes the Point tool and opens on the cursor, which the tool put on the note.</summary>
     EditResult IRollViewHost.ShapeBendInRoll()
     {
+        if (editorSettings().RollFoldToScale)
+        {
+            IsFolded = false;
+        }
+
         ChooseTool(RollTool.Point, true);
         needsCentering = true;
         needsPaint = true;

@@ -135,7 +135,7 @@ public static partial class RollOperations
         int joined = 0;
         foreach (int track in targetTracks.Distinct())
         {
-            var pasted = PasteAt(RollModel.Build(score, track, 0, model.EditedVoice), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+            var pasted = PasteAt(RollModel.Build(score, track, 0, model.EditedVoice), clipboard, chosen.Notes.Min(note => note.WrittenStart), stepTicks: stepTicks, tripletGrid: tripletGrid);
             joined += pasted.Joined;
             if (pasted.IsAllThere)
             {
@@ -179,7 +179,7 @@ public static partial class RollOperations
 
         var clipboard = CopyWithTupletGroups(score, model, chosen.Notes);
         var target = RollModel.Build(score, targetTrack, 0, model.EditedVoice);
-        var pasted = PasteAt(target, clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+        var pasted = PasteAt(target, clipboard, chosen.Notes.Min(note => note.WrittenStart), stepTicks: stepTicks, tripletGrid: tripletGrid);
         if (pasted.Command is null && !pasted.IsAllThere)
         {
             return new MoveResult(null, pasted.Refusal);

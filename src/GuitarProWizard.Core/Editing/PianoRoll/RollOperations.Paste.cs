@@ -3,7 +3,7 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
-/// One copied note: where it starts after the earliest copied note, its lengths and pitch, and a detached copy of the alphaTab note made at Copy time
+/// One copied note: where it is written after the earliest written copied note (<paramref name="Offset"/>), its lengths and pitch, and a detached copy of the alphaTab note made at Copy time
 /// (techniques, effects and exact values, <see cref="NotePerformance"/> included). The copy travels with the clipboard, so a note that was cut or
 /// is pasted into another song keeps them too (BR-GB29, BR-GB50).
 /// </summary>
@@ -25,7 +25,7 @@ public sealed record RollClipboardNote(long Offset, int WrittenTicks, int SoundT
 
 public static partial class RollOperations
 {
-    /// <summary>Copy (FR-E11): the selected notes of the edited voice with their offsets from the earliest start; empty when no note is selected.</summary>
+    /// <summary>Copy (FR-E11): the selected notes of the edited voice with their offsets from the earliest written start; empty when no note is selected.</summary>
     public static IReadOnlyList<RollClipboardNote> Copy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection) =>
         Copy(score, model, selection, out _);
 
@@ -62,7 +62,7 @@ public static partial class RollOperations
             return [];
         }
 
-        long earliest = notes.Min(note => note.Start);
+        long earliest = notes.Min(note => note.WrittenStart);
         var copied = new List<RollClipboardNote>();
         foreach (var note in notes)
         {
@@ -74,7 +74,7 @@ public static partial class RollOperations
             }
 
             var cell = keepsTupletGroups && note.InTuplet ? TupletGroupOf(first.Beat, model.Time.BarStart(note.Position.Bar)) : null;
-            copied.Add(CopyOf(first, note, note.Start - earliest) with { Cell = cell });
+            copied.Add(CopyOf(first, note, note.WrittenStart - earliest) with { Cell = cell });
         }
 
         return copied;
@@ -123,7 +123,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Choose a place inside the song to paste at.");
         }
 
-        long pastedEnd = tick + clipboardNotes.Max(note => note.Offset + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        long pastedEnd = tick + clipboardNotes.Max(note => note.Offset + note.WrittenTicks);
         if (pastedEnd > model.Time.SongEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, pastedEnd));
@@ -222,7 +222,8 @@ public static partial class RollOperations
     }
 
     private static RollNoteChange PastedNote(RollClipboardNote note, long tick, int shift) =>
-        new(tick + note.Offset, note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch, WrittenStart: tick + note.Offset - note.TimingOffset)
+        // A sound that would lie before the song starts with the song.
+        new(Math.Max(0, tick + note.Offset + note.TimingOffset), note.WrittenTicks, note.SoundTicks, note.Pitch + shift, Template: note.Template, TemplatePitch: note.Pitch, WrittenStart: tick + note.Offset)
         {
             Pieces = note.Pieces,
             BeatEffects = note.BeatEffects,

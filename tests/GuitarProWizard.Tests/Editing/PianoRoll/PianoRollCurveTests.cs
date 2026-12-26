@@ -786,4 +786,16 @@ public class PianoRollCurveTests
 
         Assert.Equal(RollCurveLimit.Guitar.Sentence, result.Problem);
     }
+
+    [Theory]
+    [InlineData(":4 3.5{b (0 4)} -.5{b (0 4)} r r | r.1 |", 3 * Quarter / 2)]
+    [InlineData(":4 3.5{b (0 4)} -.5 r r | r.1 |", 5 * Quarter / 2)]
+    public void Curve_OfATieWhoseFirstCurveIsLongerThanItsPart_HasItsPointsInTimeOrder(string notes, int soundTicks)
+    {
+        var rig = new Rig(Header + notes, note => NotePerformances.Set(note, new NotePerformance(LengthTicks: soundTicks)));
+
+        var ticks = rig.Note.Curve!.Points.Select(point => point.Tick).ToList();
+
+        Assert.Equal(ticks.Distinct().Order(), ticks);
+    }
 }

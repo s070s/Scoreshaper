@@ -18,7 +18,8 @@ public sealed record RollKeyGuess(int Root, bool IsMinor, double Sureness, strin
 
 /// <summary>
 /// Guesses the key of the notes (FR-I04 to FR-I06). It reuses <see cref="KeyFinder"/>'s sounding time per pitch class: a key's fit is the share of the time that lies
-/// on its seven notes, and a key whose first note is hardly played counts less, which tells a major key from its relative minor (they share the seven notes).
+/// on its seven notes. The first note is a small extra for keys that fit almost equally: a key whose first note is hardly played counts a little less,
+/// which tells a major key from its relative minor (they share the seven notes).
 /// A key is found by its pitch classes, so F# major and Gb major are one key; the song's own key signature only chooses the spelling of its name (FR-I06).
 /// </summary>
 public static class RollKeyGuesser
@@ -30,7 +31,9 @@ public static class RollKeyGuesser
 
     /// <summary>A minor key shares its seven notes with the major key 3 semitones above its first note (A minor and C major).</summary>
     private const int RelativeMajorAboveMinor = 3;
-    private const double LeastFitShare = 0.7;
+
+    // The first note is a small extra for keys that fit almost equally: it takes off at most 5 of 100.
+    private const double LeastFitShare = 0.95;
     private const double FullFirstNoteShare = 0.4;
 
     /// <summary>
@@ -46,6 +49,7 @@ public static class RollKeyGuesser
             return [];
         }
 
+        long[] songTimePerPitchClass = KeyFinder.PitchClassTime(score);
         int fileSignature = KeyFinder.MainSignature(score);
         var guesses = new List<(RollKeyGuess Guess, double Coverage)>();
         for (int root = 0; root < KeyNames.KeyCount; root++)
@@ -57,6 +61,7 @@ public static class RollKeyGuesser
         return [.. guesses
             .OrderByDescending(entry => entry.Guess.Sureness)
             .ThenByDescending(entry => entry.Coverage)
+            .ThenByDescending(entry => TimeInKey(songTimePerPitchClass, entry.Guess))
             .ThenBy(entry => entry.Guess.IsMinor)
             .ThenBy(entry => entry.Guess.Root)
             .Take(MostGuesses)
@@ -86,14 +91,21 @@ public static class RollKeyGuesser
 
     private static (RollKeyGuess Guess, double Coverage) GuessFor(long[] timePerPitchClass, long totalTime, int root, bool isMinor, int fileSignature)
     {
-        int majorClass = isMinor ? KeyNames.Modulo(root + RelativeMajorAboveMinor, KeyNames.KeyCount) : root;
-        long timeInKey = Enumerable.Range(0, KeyNames.KeyCount).Where(pitchClass => KeyNames.Contains(majorClass, pitchClass)).Sum(pitchClass => timePerPitchClass[pitchClass]);
+        int majorClass = MajorClassOf(root, isMinor);
+        long timeInKey = TimeOnNotesOf(timePerPitchClass, majorClass);
         double coverage = timeInKey / (double)totalTime;
         double firstNoteShare = timePerPitchClass[root] / (double)totalTime;
         double firstNoteWeight = Math.Min(1, firstNoteShare / FullFirstNoteShare);
         double sureness = coverage * (LeastFitShare + ((1 - LeastFitShare) * firstNoteWeight));
         return (new RollKeyGuess(root, isMinor, sureness, NameOf(majorClass, isMinor, fileSignature)), coverage);
     }
+
+    private static int MajorClassOf(int root, bool isMinor) => isMinor ? KeyNames.Modulo(root + RelativeMajorAboveMinor, KeyNames.KeyCount) : root;
+
+    private static long TimeInKey(long[] timePerPitchClass, RollKeyGuess guess) => TimeOnNotesOf(timePerPitchClass, MajorClassOf(guess.Root, guess.IsMinor));
+
+    private static long TimeOnNotesOf(long[] timePerPitchClass, int majorClass) =>
+        Enumerable.Range(0, KeyNames.KeyCount).Where(pitchClass => KeyNames.Contains(majorClass, pitchClass)).Sum(pitchClass => timePerPitchClass[pitchClass]);
 
     private static string NameOf(int majorClass, bool isMinor, int fileSignature)
     {

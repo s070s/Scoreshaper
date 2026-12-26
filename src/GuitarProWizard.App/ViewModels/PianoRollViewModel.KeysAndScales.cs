@@ -237,6 +237,7 @@ public sealed partial class PianoRollViewModel
             saveSettings();
             OnPropertyChanged();
             ApplyFold();
+            NotifyFoldedTools();
             needsPaint = true;
             Update();
         }
@@ -425,5 +426,14 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(CanFold));
         OnPropertyChanged(nameof(FoldToolTip));
         OnPropertyChanged(nameof(IsFolded));
+        NotifyFoldedTools();
+    }
+
+    /// <summary>Fold takes the Point tool away and gives it back.</summary>
+    private void NotifyFoldedTools()
+    {
+        OnPropertyChanged(nameof(CanUsePoint));
+        OnPropertyChanged(nameof(PointToolTip));
+        NotifyToolChanged();
     }
 }

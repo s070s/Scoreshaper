@@ -1,6 +1,7 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -135,12 +136,7 @@ internal static class RollNotePainter
         float width = (float)Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
         float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
         var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
-        float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
-        if (!RollMarks.IsLit(view.HighlightMarks, note.Marks))
-        {
-            // "Show technique only" (FR-Q31): the notes without it step back.
-            opacity = Math.Min(opacity, DimmedOpacity);
-        }
+        float opacity = OpacityOf(input, note);
 
         if (note.IsGrace)
         {
@@ -188,6 +184,24 @@ internal static class RollNotePainter
         PaintTieMarks(canvas, input, note, box, paints);
         PaintTechniqueMarks(canvas, input, note, box, paints);
         PaintLabel(canvas, input, note, box, paints);
+    }
+
+    private static SKColor LabelColour(RollPaintInput input, RollNote note) => LabelColour(FillColour(input, note), input.Colours.Sheet, OpacityOf(input, note));
+
+    /// <summary>Black or white, whichever is easier to read on the fill as it is painted: see-through over the sheet for a ghost or dimmed note.</summary>
+    internal static SKColor LabelColour(SKColor fill, SKColor sheet, float opacity)
+    {
+        var painted = RollDrawing.Mix(sheet, fill, opacity);
+        var rgb = new Rgb(painted.Red, painted.Green, painted.Blue);
+        bool isBlackEasier = ContrastColours.Between(rgb, new Rgb(0, 0, 0)) >= ContrastColours.Between(rgb, new Rgb(255, 255, 255));
+        return isBlackEasier ? SKColors.Black : SKColors.White;
+    }
+
+    private static float OpacityOf(RollPaintInput input, RollNote note)
+    {
+        float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
+        // "Show technique only" (FR-Q31): the notes without it step back.
+        return RollMarks.IsLit(input.View.HighlightMarks, note.Marks) ? opacity : Math.Min(opacity, DimmedOpacity);
     }
 
     /// <summary>The note colour mixed with the sheet: a louder note has more of the note colour, so it is darker (BR-GF8); red when out of range.</summary>
@@ -252,7 +266,8 @@ internal static class RollNotePainter
             return;
         }
 
-        paints.Line.Color = RollDrawing.WithOpacity(input.Colours.NoteText, 0.8f);
+        var markColour = LabelColour(input, note);
+        paints.Line.Color = RollDrawing.WithOpacity(markColour, 0.8f);
         // A note with a curve gets the real curve (RollCurvePainter) instead of these two small marks.
         if (note.HasBend && note.Curve is null)
         {
@@ -266,7 +281,7 @@ internal static class RollNotePainter
 
         if (note.IsHarmonic)
         {
-            PaintDiamond(canvas, input, box, paints);
+            PaintDiamond(canvas, box, markColour, paints);
         }
     }
 
@@ -407,7 +422,7 @@ internal static class RollNotePainter
         canvas.DrawPath(path, paints.Line);
     }
 
-    private static void PaintDiamond(SKCanvas canvas, RollPaintInput input, SKRect box, NotePaints paints)
+    private static void PaintDiamond(SKCanvas canvas, SKRect box, SKColor colour, NotePaints paints)
     {
         float radius = Math.Max(2, Math.Min(box.Height / 3, 4));
         float centerX = box.Right - LabelPadding - radius;
@@ -418,7 +433,7 @@ internal static class RollNotePainter
         builder.LineTo(centerX, centerY + radius);
         builder.LineTo(centerX - radius, centerY);
         builder.Close();
-        paints.Text.Color = input.Colours.NoteText;
+        paints.Text.Color = colour;
         using var path = builder.Detach();
         canvas.DrawPath(path, paints.Text);
     }
@@ -442,7 +457,7 @@ internal static class RollNotePainter
             return;
         }
 
-        paints.Text.Color = input.Colours.NoteText;
+        paints.Text.Color = LabelColour(input, note);
         float middleY = (box.Top + box.Bottom) / 2;
         RollDrawing.DrawText(canvas, main, box.Left + LabelPadding, middleY, paints.LabelFont, paints.Text);
         if (small.Length > 0)

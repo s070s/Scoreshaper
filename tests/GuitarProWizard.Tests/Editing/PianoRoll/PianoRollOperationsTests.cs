@@ -712,4 +712,120 @@ public class PianoRollOperationsTests
 
         Assert.Equal("960+480:40 1440+480:40", Written(screen.Score));
     }
+
+    // ----- Paste of notes that sound off their written place -----
+
+    private static void SetOffsets(Score score, params int[] offsets)
+    {
+        var notes = ScoreFacts.AllNotes(score).ToList();
+        for (int index = 0; index < offsets.Length; index++)
+        {
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: offsets[index]));
+        }
+    }
+
+    /// <summary>The notes written from the tick on, each as "written place:timing offset".</summary>
+    private static string Places(Score score, long fromTick, long untilTick) => string.Join(" ", Sorted(ModelOf(score))
+        .Where(note => note.WrittenStart >= fromTick && note.WrittenStart < untilTick)
+        .Select(note => $"{note.WrittenStart - fromTick}:{note.Start - note.WrittenStart}"));
+
+    [Theory]
+    [InlineData(76, BarTicks + Eighth)]
+    [InlineData(76, BarTicks)]
+    [InlineData(-40, BarTicks + Eighth)]
+    [InlineData(-40, BarTicks)]
+    [InlineData(10, BarTicks + Eighth)]
+    [InlineData(10, BarTicks)]
+    public void PasteAt_OfAPhraseWhoseFirstNoteIsOffItsPlace_KeepsWrittenPlacesAndOffsets_AlsoTwiceInARow(int offset, int tick)
+    {
+        var screen = Open(":4 0.6 2.6 r r | r.1 | r.1 | r.1 |");
+        SetOffsets(screen.Score, offset);
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, tick));
+        var pasted = Sorted(ModelOf(screen.Score)).Where(note => note.WrittenStart >= BarTicks).Select(note => note.Item).ToList();
+        var again = RollOperations.Copy(screen.Score, ModelOf(screen.Score), pasted);
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), again, tick + (2 * BarTicks)));
+
+        string expected = $"0:{offset} {Quarter}:0";
+        Assert.Equal(expected, Places(screen.Score, tick, tick + (2 * BarTicks)));
+        Assert.Equal(expected, Places(screen.Score, tick + (2 * BarTicks), 4 * BarTicks));
+    }
+
+    [Fact]
+    public void PasteAt_OfAStrummedChord_KeepsItsBeat()
+    {
+        var screen = Open(":4 r (0.6 2.5) r r | r.1 |");
+        SetOffsets(screen.Score, -40, 40);
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, BarTicks));
+
+        Assert.Equal("0:-40 0:40", Places(screen.Score, BarTicks, 2 * BarTicks));
+    }
+
+    [Fact]
+    public void PasteAt_OfAnEarlyNoteAtTheSongStart_StartsWithTheSong()
+    {
+        var screen = Open(":4 r 0.6 r r | r.1 |");
+        SetOffsets(screen.Score, -40);
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        AssertDone(screen, RollOperations.PasteAt(ModelOf(screen.Score), clipboard, 0));
+
+        Assert.Equal("0:0", Places(screen.Score, 0, Quarter));
+    }
+
+    [Fact]
+    public void PasteAt_OfALateNoteWrittenUpToTheSongEnd_IsNotRefused()
+    {
+        var screen = Open(":4 r 0.6 r r | r.1 |");
+        SetOffsets(screen.Score, 76);
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+
+        var result = RollOperations.PasteAt(ModelOf(screen.Score), clipboard, (2 * BarTicks) - Quarter);
+
+        AssertDone(screen, result);
+    }
+
+    // ----- Legato of notes that only sound short -----
+
+    [Fact]
+    public void Legato_OfQuartersThatSoundShort_LengthensTheSound_AndKeepsThemQuarters()
+    {
+        var screen = Open(":4 0.6 0.6 0.6 0.6 | r.1 |");
+        for (int beat = 0; beat < 4; beat++)
+        {
+            SetSoundTicks(screen.Score, beat, LowestString, Eighth);
+        }
+
+        AssertDone(screen, RollOperations.Legato(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        string quarters = string.Join(" ", Enumerable.Range(0, 4).Select(beat => $"{beat * Quarter}+{Quarter}:40"));
+        Assert.Equal(quarters, Text(screen.Score));
+        Assert.Equal(quarters, Written(screen.Score));
+    }
+
+    [Fact]
+    public void Legato_LengthensShortSoundingNotesTogetherWithNotesBeforeRests()
+    {
+        var screen = Open(":4 0.6 r 2.6 3.6 |");
+        SetSoundTicks(screen.Score, 2, LowestString, Eighth);
+
+        AssertDone(screen, RollOperations.Legato(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{Quarter}:42 {3 * Quarter}+{Quarter}:43", Text(screen.Score));
+    }
+
+    [Fact]
+    public void Legato_LeavesANoteThatRingsPastTheNextOne()
+    {
+        // On two strings, so the first note can ring over the second.
+        var screen = Open(":4 0.6 2.5 r r |");
+        SetSoundTicks(screen.Score, 0, LowestString, Quarter + Eighth);
+
+        AssertDone(screen, RollOperations.Legato(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.StartsWith($"0+{Quarter + Eighth}:40 ", Text(screen.Score), StringComparison.Ordinal);
+    }
 }

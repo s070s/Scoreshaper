@@ -159,7 +159,7 @@ public static class RollCurves
                 AddPart(points, curve, start);
                 sources.Add(curve.Source);
             }
-            else if (points.Count > 0)
+            else if (points.Count > 0 && points[^1].Tick < start + (int)part.Beat.DisplayDuration)
             {
                 points.Add(new PitchWheelPoint(start + (int)part.Beat.DisplayDuration, points[^1].Value));
             }
@@ -178,6 +178,7 @@ public static class RollCurves
     /// <summary>Puts the curve of a later part, which starts <paramref name="start"/> ticks into the tie, after the points there are.</summary>
     private static void AddPart(List<PitchWheelPoint> points, RollCurve curve, int start)
     {
+        CutAt(points, start);
         int held = points.Count > 0 ? points[^1].Value : 0;
         if (start > 0 && (points.Count == 0 || points[^1].Tick < start))
         {
@@ -187,7 +188,40 @@ public static class RollCurves
         // A vibrato mark swings round the height the note is held at.
         int lift = curve.Source == RollCurveSource.Vibrato ? held : 0;
         var later = curve.Points.Select(point => new PitchWheelPoint(start + point.Tick, point.Value + lift));
-        points.AddRange(later.Where(point => points.Count == 0 || point != points[^1]).ToList());
+        foreach (var point in later.Where(point => points.Count == 0 || point != points[^1]).ToList())
+        {
+            StepBackFrom(points, point.Tick);
+            points.Add(point);
+        }
+    }
+
+    /// <summary>A curve longer than its part (a custom sounding length) ends where the next part starts, at the height it has there.</summary>
+    private static void CutAt(List<PitchWheelPoint> points, int start)
+    {
+        if (points.Count == 0 || points[^1].Tick <= start)
+        {
+            return;
+        }
+
+        int height = ValueAt(points, start);
+        points.RemoveAll(point => point.Tick >= start);
+        points.Add(new PitchWheelPoint(start, height));
+    }
+
+    /// <summary>A jump to another height takes one tick: the last point moves back when the next one has its tick.</summary>
+    private static void StepBackFrom(List<PitchWheelPoint> points, int tick)
+    {
+        if (points.Count == 0 || points[^1].Tick != tick)
+        {
+            return;
+        }
+
+        var last = points[^1];
+        points.RemoveAt(points.Count - 1);
+        if (points.Count == 0 || points[^1].Tick < tick - 1)
+        {
+            points.Add(last with { Tick = tick - 1 });
+        }
     }
 
     /// <summary>How long a curve a tool writes runs: the whole tied note (the exact sound length when it has one), the same as the bend tools use.</summary>

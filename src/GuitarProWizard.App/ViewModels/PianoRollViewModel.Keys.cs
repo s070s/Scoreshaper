@@ -175,6 +175,10 @@ public sealed partial class PianoRollViewModel
         {
             ChooseTool(RollTool.Point, true);
         }
+        else if (IsFolded && !IsDrumTrack)
+        {
+            host.ShowMessage(PointNeedsAllRows);
+        }
 
         return true;
     }

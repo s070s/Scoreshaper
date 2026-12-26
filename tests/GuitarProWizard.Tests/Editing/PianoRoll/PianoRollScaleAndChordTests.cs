@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
@@ -315,10 +316,11 @@ public class PianoRollScaleAndChordTests
         var rig = new Rig(EmptyGuitar, RollTool.Stamp);
         var staff = rig.Screen.Score.Tracks[0].Staves[0];
         rig.Gestures.StampStaff = staff;
+        rig.Gestures.StampVoicing = ChordVoicing.Close;
 
         foreach (int inversion in new[] { 0, 1, 2 })
         {
-            var notes = RollChordStamp.Notes(staff, 48, RollChordStamp.DefaultType, inversion, ChordVoicing.GuitarShape);
+            var notes = RollChordStamp.Notes(staff, 48, RollChordStamp.DefaultType, inversion, ChordVoicing.Close);
             Assert.NotNull(notes);
             Assert.Equal(3, notes!.Count);
             Assert.All(notes, note => Assert.NotNull(note.StringNumber));
@@ -350,7 +352,7 @@ public class PianoRollScaleAndChordTests
         var items = rig.AllNotes().Select(note => note.Item).ToList();
         Assert.Equal(2, items.Count);
 
-        var result = RollChordStamp.BuildChordOn(rig.Screen.Score, rig.Model, items, RollChordStamp.DefaultType);
+        var result = RollChordStamp.BuildChordOn(rig.Screen.Score, rig.Model, items, RollChordStamp.DefaultType, voicing: ChordVoicing.Close);
         Assert.False(result.IsRefused, result.Refusal);
         EditTestHelper.AssertUndoRestoresBytes(rig.Screen.Score, result.Command!);
         Assert.True(rig.Screen.Apply(result.Command!).Success);
@@ -466,5 +468,79 @@ public class PianoRollScaleAndChordTests
         rig.Apply(edit);
 
         Assert.Equal([LowC, LowC + 2, LowC + 4], rig.AllNotes().Select(note => note.Pitch));
+    }
+
+    private static EditorScreen Screen(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex(alphaTex), "", SongPlace.New, [], []));
+
+    private static Staff GuitarStaff() => TestSongs.FromAlphaTex(EmptyGuitar).Tracks[0].Staves[0];
+
+    private static ChordQuality TypeNamed(string name) => ChordQualities.Find(name)!;
+
+    private static int[] StampPitches(Staff staff, int root, string type, int inversion = 0, ChordVoicing voicing = ChordVoicing.GuitarShape) =>
+        [.. RollChordStamp.Notes(staff, root, TypeNamed(type), inversion, voicing)!.Select(note => note.Pitch)];
+
+    [Theory]
+    [InlineData(48, new[] { 48, 52, 55, 60, 64 })]
+    [InlineData(40, new[] { 40, 47, 52, 56, 59, 64 })]
+    public void Stamp_GuitarShape_WritesTheOpenChordOnTheClickedRoot(int root, int[] expected) =>
+        Assert.Equal(expected, StampPitches(GuitarStaff(), root, "Major"));
+
+    [Fact]
+    public void Stamp_GuitarShape_OfC7OnC3_KeepsThatCLowest() => Assert.Equal(48, StampPitches(GuitarStaff(), 48, "Dominant 7")[0]);
+
+    [Theory]
+    [InlineData(0, 48, 4)]
+    [InlineData(1, 52, 4)]
+    [InlineData(2, 55, 3)]
+    public void Stamp_GuitarShape_HasTheToneOfTheInversionLowest(int inversion, int lowest, int leastNotes)
+    {
+        var pitches = StampPitches(GuitarStaff(), 48, "Major", inversion);
+
+        Assert.Equal(lowest, pitches[0]);
+        Assert.True(pitches.Length >= leastNotes);
+    }
+
+    [Fact]
+    public void Stamp_GuitarShape_OnAUkulele_IsAShapeOnEveryString_WithTheRootLowest()
+    {
+        var staff = TestSongs.FromAlphaTex("\\title \"T\" \\tuning A4 E4 C4 G4 . :4 r r r r |").Tracks[0].Staves[0];
+
+        var pitches = StampPitches(staff, 60, "Major");
+
+        Assert.Equal(4, pitches.Length);
+        Assert.Equal(60, pitches[0]);
+    }
+
+    [Fact]
+    public void Stamp_GuitarShape_WithTheBassBelowOnLowE_StillWritesAChord()
+    {
+        var notes = RollChordStamp.Notes(GuitarStaff(), 40, TypeNamed("Major"), 0, ChordVoicing.GuitarShape, RollStampBass.ChordWithBassBelow);
+
+        Assert.NotNull(notes);
+        Assert.Equal([40, 52], notes!.Take(2).Select(note => note.Pitch));
+        Assert.True(notes!.Count > 2);
+    }
+
+    [Theory]
+    [InlineData(75)]
+    [InlineData(76)]
+    public void Stamp_GuitarShape_OnAHighRootWithoutAShape_GivesTheCloseNotes(int root) =>
+        Assert.Equal(StampPitches(GuitarStaff(), root, "Dominant 7", voicing: ChordVoicing.Close), StampPitches(GuitarStaff(), root, "Dominant 7"));
+
+    [Fact]
+    public void BuildChordOn_LowE_KeepsThatNoteWithItsMarks()
+    {
+        var screen = Screen(Header + ":4 0.6{pm} r r r |");
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var selection = model.NotesInBar(0).Select(note => note.Item).ToList();
+
+        var result = RollChordStamp.BuildChordOn(screen.Score, model, selection, TypeNamed("Major"));
+        var applied = screen.Apply(result.Command!);
+
+        Assert.True(applied.Success, applied.Message);
+        var lowest = RollModel.Build(screen.Score, 0, 0).NotesInBar(0).MinBy(note => note.Pitch)!;
+        Assert.Equal(40, lowest.Pitch);
+        Assert.True(lowest.IsPalmMute);
     }
 }

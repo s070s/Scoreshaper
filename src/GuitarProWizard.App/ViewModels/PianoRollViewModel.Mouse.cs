@@ -50,7 +50,7 @@ public sealed partial class PianoRollViewModel
     // ----- Tool bar -----
 
     /// <summary>The tool now: the one held with its key (X for Erase), else the chosen one.</summary>
-    public RollTool Tool => heldTool ?? RollDrumMenu.ToolOn(editorSettings().RollTool, IsDrumTrack);
+    public RollTool Tool => heldTool ?? RollDrumMenu.ToolOn(editorSettings().RollTool, IsDrumTrack, IsFolded);
 
     public bool IsPencilTool
     {
@@ -95,10 +95,12 @@ public sealed partial class PianoRollViewModel
         set => ChooseTool(RollTool.Point, value);
     }
 
-    /// <summary>Point works on the pitch curves of pitched notes; a drum staff has none, so its button is off there.</summary>
-    public bool CanUsePoint => !IsDrumTrack;
+    private const string PointNeedsAllRows = "Switch Fold off to edit bend points.";
 
-    public string PointToolTip => EditorKeys.WithKey(IsDrumTrack ? "Point: pitch curves cannot be edited on a drum track." : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it.", EditorAction.RollPoint);
+    /// <summary>Point works on the pitch curves of pitched notes; a drum staff has none, and folded rows are not semitones, so its button is off there.</summary>
+    public bool CanUsePoint => !IsDrumTrack && !IsFolded;
+
+    public string PointToolTip => EditorKeys.WithKey(IsDrumTrack ? "Point: pitch curves cannot be edited on a drum track." : IsFolded ? PointNeedsAllRows : "Point: drag a point of a pitch curve to bend it; double-click a note to add a point, double-click a point to delete it.", EditorAction.RollPoint);
 
     public string SelectToolTip => EditorKeys.WithKey("Select: drag a box round notes to select them.", EditorAction.RollSelect);
 
@@ -188,6 +190,8 @@ public sealed partial class PianoRollViewModel
             heldTool = null;
             editorSettings().RollTool = tool;
             saveSettings();
+            // Point is no use with the points hidden.
+            View.ShowCurvePoints |= tool == RollTool.Point;
         }
 
         NotifyToolChanged();
