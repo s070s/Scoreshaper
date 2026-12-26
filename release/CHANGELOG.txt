@@ -393,6 +393,11 @@ Files
 - A song made from audio is saved in the songs folder chosen at the time you save.
 - Print and Export show their progress and can be cancelled.
 - A chosen 3 or 4 bars per line and Every bar are remembered; the 4 that Guitar Pro writes by itself now counts as Auto.
+- Convert only and the other whole-song presets keep the silent bars at the start and end of a song.
+- Ready presets keep your paper size.
+- A run or clean-up that fails says why in a red notice, and the earlier results come back.
+- After a Preview, Move chosen songs says how many songs were made and how many are only planned.
+- The Start page notices folders and songs that came or went when you return to the window.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
