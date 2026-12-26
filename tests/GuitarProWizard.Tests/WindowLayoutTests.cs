@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Layout;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests;
 
@@ -157,5 +158,29 @@ public class WindowLayoutTests
         Assert.Contains("WindowLayout.Split(", code);
         Assert.Contains("WindowLayout.SmallestRollHeight(", code);
         Assert.Contains("FitSplitView();", GuitarProWizard.Tests.Editing.AppSource.Method(code, "private void ApplyMusicView()"));
+    }
+    [Theory]
+    [InlineData(566, true)]
+    [InlineData(639, true)]
+    [InlineData(640, false)]
+    [InlineData(672, false)]
+    [InlineData(720, false)]
+    [InlineData(0, false)]
+    public void AWindowUnder640High_IsLow(double height, bool expected)
+    {
+        Assert.Equal(expected, WindowLayout.IsLow(height));
+    }
+
+    [Fact]
+    public void ALowWindow_LeavesOutTheOverviewStrip_AndMovesTheHeaderButtonsToTheRail()
+    {
+        string window = AppSource.File("MainWindow.xaml");
+
+        Assert.Contains("x:Name=\"RailHelpButton\"", window);
+        Assert.Contains("x:Name=\"RailSettingsButton\"", window);
+        Assert.Equal(2, window.Split("ContextMenu=\"{StaticResource HelpMenu}\"").Length - 1);
+        Assert.Equal(1, window.Split("Header=\"Keyboard shortcuts\"").Length - 1);
+        Assert.Contains("isLowWindow && viewModel.ShowEditorArea", AppSource.File("MainWindow.xaml.cs"));
+        Assert.Contains("!isLowWindow && room.ShowsOverview", AppSource.File("EditorView.xaml.cs"));
     }
 }

@@ -411,4 +411,30 @@ public class EditorMenuBarTests
     }
 
     private static HashSet<string> RollToolIds => EditorTools.Registry.All.Where(EditorTools.Registry.IsRollTool).Select(tool => tool.Id).ToHashSet();
+    [Fact]
+    public void TheLinesOfTechnique_AreOnWithTheCursorOnANote_AndOffBehindTheLastNote()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :1 3.6 |"), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var note = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        screen.Cursor.MoveTo(note.Beat, StaffKind.Tab, (int)note.String, null);
+        var technique = EditorMenuBar.Menus.Single(menu => menu.Title == "Note").Items.Single(item => item.Label == TechniqueMenu.Title);
+        var pitch = technique.Children!.Single(group => group.Label == "Pitch");
+        var marks = technique.Children!.Single(group => group.Label == "Accents");
+        var touch = technique.Children!.Single(group => group.Label == "Touch");
+        EditorMenuState Now() => new(true, true, true, true, false, false, false, false, true,
+            HasItemUnderCursor: TechniqueMenu.HasItemUnderCursor(screen.Cursor));
+
+        var onANote = Now();
+        screen.Cursor.NextBeat();
+        var behind = Now();
+
+        Assert.All(marks.Children!, line => Assert.True(EditorMenuBar.IsEnabled(line, onANote)));
+        Assert.All(touch.Children!, line => Assert.True(EditorMenuBar.IsEnabled(line, onANote)));
+        Assert.All(marks.Children!, line => Assert.False(EditorMenuBar.IsEnabled(line, behind)));
+        Assert.All(touch.Children!, line => Assert.False(EditorMenuBar.IsEnabled(line, behind)));
+        Assert.True(EditorMenuBar.IsEnabled(pitch, onANote));
+        Assert.False(EditorTools.IsEnabled(EditorTools.Registry.ForId("transpose")!, onANote));
+    }
 }

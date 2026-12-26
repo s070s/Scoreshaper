@@ -364,4 +364,137 @@ public class ToolRunnerTests
 
         Assert.Equal(["before", "dialog", "dialog"], order);
     }
+    // ----- The marks of the Technique menu work on the note under the cursor -----
+
+    // Bar 1: a chord on three strings, a note, a rest, a note.
+    private const string Marked = "\\title \"Tool\" . \\track \"Lead\" :4 (2.6 2.5 2.4) 3.6 r 3.6 |";
+
+    private static EditorScreen OpenOnString(int beat, int note)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Marked), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var target = BeatOf(screen, beat);
+        screen.Cursor.MoveTo(target, StaffKind.Tab, target.Notes.Count > note ? (int)target.Notes[note].String : null, null);
+        return screen;
+    }
+
+    private static Beat BeatOf(EditorScreen screen, int beat) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat];
+
+    private static EditorTool ToolOf(string id) => EditorTools.Registry.ForId(id)!;
+
+    private static ToolRunner RunnerIn(TempFolder folder, bool answersOk = true) =>
+        new(new ToolSettingsStore(folder.Path), request => answersOk ? request.Values : null);
+
+    [Fact]
+    public void ATypedFret_ThenPalmMute_MarksThatNote_AndOneUndoTakesItOff()
+    {
+        using var folder = new TempFolder("cursormark");
+        var screen = OpenOnString(1, 0);
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        Assert.True(keys.Do(EditorAction.Fret).Success);
+
+        var result = RunnerIn(folder).Run(ToolOf("palm-mute"), screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(BeatOf(screen, 1).Notes[0].IsPalmMute);
+        screen.History.Undo();
+        Assert.False(BeatOf(screen, 1).Notes[0].IsPalmMute);
+    }
+
+    [Fact]
+    public void OnAChord_OnlyTheNoteOfTheCursorsStringGetsTheMark()
+    {
+        using var folder = new TempFolder("cursorchord");
+        var screen = OpenOnString(0, 1);
+
+        var result = RunnerIn(folder).Run(ToolOf("palm-mute"), screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([false, true, false], BeatOf(screen, 0).Notes.Select(note => note.IsPalmMute));
+    }
+
+    [Fact]
+    public void RepeatLastTool_WorksOnTheNoteUnderTheCursor()
+    {
+        using var folder = new TempFolder("cursorrepeat");
+        var screen = OpenOnString(1, 0);
+        var runner = RunnerIn(folder);
+        Assert.True(runner.Run(ToolOf("palm-mute"), screen).Success);
+        screen.Selection.Clear();
+        screen.Cursor.MoveTo(BeatOf(screen, 3), StaffKind.Tab, (int)BeatOf(screen, 3).Notes[0].String, null);
+
+        var result = runner.RepeatLast(screen, EditorTools.Registry);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(BeatOf(screen, 3).Notes[0].IsPalmMute);
+    }
+
+    [Fact]
+    public void ABendThatIsCancelled_LeavesTheSongAndTheEmptySelection()
+    {
+        using var folder = new TempFolder("cursorbend");
+        var screen = OpenOnString(1, 0);
+        bool wasAsked = false;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ =>
+        {
+            wasAsked = true;
+            return null;
+        });
+
+        var result = runner.Run(ToolOf("guitar-bend"), screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(wasAsked);
+        Assert.True(screen.Selection.IsEmpty);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AMarkOfABeat_AlsoTakesARestUnderTheCursor()
+    {
+        using var folder = new TempFolder("cursorrest");
+        var screen = OpenOnString(2, 0);
+
+        var result = RunnerIn(folder).Run(ToolOf("fermata"), screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotNull(BeatOf(screen, 2).Fermata);
+    }
+
+    [Fact]
+    public void BehindTheLastNote_TheSentenceStays()
+    {
+        using var folder = new TempFolder("cursorend");
+        var screen = OpenOnString(3, 0);
+        screen.Cursor.NextBeat();
+
+        var result = RunnerIn(folder).Run(ToolOf("guitar-bend"), screen);
+
+        Assert.False(result.Success);
+        Assert.Equal("Select some music first.", result.Message);
+    }
+
+    [Fact]
+    public void WithTheKeyboardInThePianoRoll_NothingChanges()
+    {
+        using var folder = new TempFolder("cursorroll");
+        var screen = OpenOnString(1, 0);
+        var runner = RunnerIn(folder);
+        runner.IsKeyboardInRoll = () => true;
+
+        var result = runner.Run(ToolOf("palm-mute"), screen);
+
+        Assert.False(result.Success);
+        Assert.False(BeatOf(screen, 1).Notes[0].IsPalmMute);
+        Assert.True(screen.Selection.IsEmpty);
+    }
+
+    [Fact]
+    public void TheViewModel_TellsTheRunnerAndTheMenu_WhetherTheKeyboardIsInTheRoll()
+    {
+        Assert.Contains("toolRunner.IsKeyboardInRoll = () => IsRollTheMusicPart;", AppSource.File("ViewModels", "EditorViewModel.cs"));
+        Assert.Contains("!IsRollTheMusicPart && TechniqueMenu.HasItemUnderCursor(screen.Cursor)", AppSource.File("ViewModels", "EditorViewModel.Actions.cs"));
+        Assert.Contains("RememberMusicPart(MusicPart.Roll)", AppSource.File("EditorView.xaml.cs"));
+    }
 }

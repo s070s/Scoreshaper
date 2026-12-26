@@ -94,8 +94,8 @@ public sealed partial class MainViewModel
         SelectedArea = area;
     }
 
-    /// <summary>Leaving the Editor with unsaved changes asks first (Save, Don't save, Cancel); Cancel keeps the Editor on show.</summary>
-    private bool CanLeaveEditorFor(AppArea area) => area == AppArea.Editor || SelectedArea != AppArea.Editor || Editor.ConfirmLeave();
+    /// <summary>A change of page keeps the song open, so it asks nothing; a running recording ends first.</summary>
+    private bool CanLeaveEditorFor(AppArea area) => area == AppArea.Editor || SelectedArea != AppArea.Editor || Editor.ConfirmLeave(EditorLeaving.PageChange);
 
     /// <summary>The Editor area: the open song and how it is shown.</summary>
     public EditorViewModel Editor { get; }

@@ -149,4 +149,40 @@ public class FingeringDialogTests
         Assert.Equal("The selected notes have this fingering already.", again.Message);
         Assert.Equal(1, screen.History.UndoSteps);
     }
+    [Fact]
+    public void OnAnOrganSoundWithStrings_OneIsTheThumb_AndFiveTheLittleFinger()
+    {
+        var screen = Open("\\title \"T\" . \\track \"O\" \\instrument 19 \\tuning E4 B3 G3 D3 A2 E2 :4 (5.6 5.5 5.4) r r r |");
+        Assert.True(screen.Score.Tracks[0].Staves[0].IsStringed);
+        screen.Selection.SelectNotes([.. Notes(screen.Score)]);
+
+        var result = Run(screen, "1 2 5");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Thumb/-,IndexFinger/-,LittleFinger/-", Fingers(screen.Score));
+    }
+
+    [Fact]
+    public void OnAViolinSoundWithoutStrings_OneIsTheIndexFinger_AndFiveIsRefused()
+    {
+        var screen = Open("\\title \"T\" . \\track \"V\" \\instrument 40 :4 c4 d4 e4 f4 |");
+        Assert.False(screen.Score.Tracks[0].Staves[0].IsStringed);
+        screen.Selection.SelectNotes([.. Notes(screen.Score)]);
+
+        Assert.True(Run(screen, "1 2 3 4").Success);
+        Assert.Equal("IndexFinger/-,MiddleFinger/-,AnnularFinger/-,LittleFinger/-", Fingers(screen.Score));
+        Assert.True(Run(screen, "T - - -").Success);
+        Assert.StartsWith("Thumb/-,", Fingers(screen.Score));
+        var refused = Run(screen, "5 - - -");
+        Assert.False(refused.Success);
+        Assert.Contains("1 to 4", refused.Message);
+    }
+
+    [Fact]
+    public void TheThumbIsOne_ForExactlyThePianoAndOrganSounds()
+    {
+        var programs = Enumerable.Range(0, 128).Where(GuitarProWizard.Core.Music.InstrumentFamilies.CountsThumbAsOne);
+
+        Assert.Equal(Enumerable.Range(0, 8).Concat(Enumerable.Range(16, 8)), programs);
+    }
 }

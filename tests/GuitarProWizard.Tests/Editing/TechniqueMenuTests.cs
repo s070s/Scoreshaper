@@ -61,7 +61,7 @@ public class TechniqueMenuTests
         {
             string id = EditorTools.Registry.ForAction(line.Action!.Value)!.Id;
             bool isDrumLine = drumIds.Contains(id);
-            bool isOnBoth = bothIds.Contains(id);
+            bool isOnBoth = bothIds.Contains(id) || id == "ghost-note";
 
             Assert.Equal(isDrumLine || isOnBoth, EditorMenuBar.IsEnabled(line, onDrums));
             Assert.Equal(!isDrumLine, EditorMenuBar.IsEnabled(line, OnGuitar));
@@ -87,8 +87,25 @@ public class TechniqueMenuTests
         screen.Cursor.GoToBar(0, Stage2MarkHelper.DrumTrack);
         var onDrums = menu.Items(MenuTarget.Note).Single(item => item.Label == TechniqueMenu.Title);
         Assert.True(onDrums.IsEnabled);
-        Assert.False(onDrums.Children!.Single(group => group.Label == "Touch").IsEnabled);
+        var touch = onDrums.Children!.Single(group => group.Label == "Touch");
+        Assert.True(touch.IsEnabled);
+        Assert.Equal(["Ghost note"], touch.Children!.Where(line => line.IsEnabled).Select(line => line.Label));
         Assert.All(onDrums.Children!.Single(group => group.Label == "Accents").Children!, line => Assert.True(line.IsEnabled));
         Assert.All(onDrums.Children!.Single(group => group.Label == "Drums").Children!, line => Assert.True(line.IsEnabled));
+    }
+    [Fact]
+    public void OnADrumTrack_GhostNoteIsOnInTheNoteMenuAndTools_AndPalmMuteIsOff()
+    {
+        var onDrums = OnGuitar with { IsDrumTrack = true };
+        static IEnumerable<MenuBarItem> Under(MenuBarItem item) => [item, .. (item.Children ?? []).SelectMany(Under)];
+        var allLines = EditorMenuBar.Menus.SelectMany(menu => menu.Items).SelectMany(Under).ToList();
+        var ghost = EditorTools.Registry.ForId("ghost-note")!.Action;
+        var palmMute = EditorTools.Registry.ForId("palm-mute")!.Action;
+
+        var ghostLines = allLines.Where(line => line.Action == ghost).ToList();
+
+        Assert.True(ghostLines.Count >= 2, "Ghost note stands in Note > Technique and in Tools");
+        Assert.All(ghostLines, line => Assert.True(EditorMenuBar.IsEnabled(line, onDrums)));
+        Assert.All(allLines.Where(line => line.Action == palmMute), line => Assert.False(EditorMenuBar.IsEnabled(line, onDrums)));
     }
 }

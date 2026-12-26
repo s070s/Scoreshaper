@@ -9,6 +9,26 @@
         Width="1280" Height="860" MinWidth="{x:Static layout:WindowLayout.MinimumWidth}" MinHeight="{x:Static layout:WindowLayout.MinimumHeight}"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource WindowStyle}">
+  <Window.Resources>
+    <!-- The Help menu, once for both Help buttons: the header's, and the one at the foot of the rail in a low window. -->
+    <ContextMenu x:Key="HelpMenu" Style="{StaticResource IconContextMenu}">
+      <MenuItem Header="User guide" InputGestureText="{app:KeyText App=Guide}" Command="{Binding OpenGuideCommand}" />
+      <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
+      <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
+      <MenuItem Header="Show the Get started list" Command="{Binding ShowGetStartedAgainCommand}" />
+      <MenuItem Header="Keyboard shortcuts" InputGestureText="{app:KeyText App=Shortcuts}" Command="{Binding ShowShortcutsCommand}" />
+      <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
+      <Separator />
+      <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
+      <MenuItem Header="Buy the full version" Command="{Binding BuyFullVersionCommand}"
+                Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
+      <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
+      <MenuItem Header="Licence agreement" Command="{Binding ShowLicenseCommand}" />
+      <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
+      <Separator />
+      <MenuItem Header="About ScoreShaper" Command="{Binding ShowAboutCommand}" />
+    </ContextMenu>
+  </Window.Resources>
   <Window.InputBindings>
     <!-- F1, Ctrl+F1 (and Ctrl+/), Ctrl+, and Ctrl+1/2/3 are bound in MainWindow.xaml.cs from AppKeys, the list the shortcuts window shows. -->
     <!-- While the Editor is on show it runs Open and Save itself, with the person's own keys (EditorView.RunFileKey). -->
@@ -26,7 +46,7 @@
 
     <!-- Header: the tile, the name and the tagline; at the right the Buy button (Demo only), Help and All settings -->
     <!-- The parts are declared in reading order (name first, then the buttons from left to right), which is the order a screen reader gives them. -->
-    <Grid Grid.ColumnSpan="2" Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
+    <Grid x:Name="Header" Grid.ColumnSpan="2" Margin="0,0,0,16" KeyboardNavigation.TabNavigation="Local">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
@@ -48,30 +68,10 @@
                 Command="{Binding BuyFullVersionCommand}"
                 ToolTip="{x:Static coreSettings:ProductInfo.BuyTooltip}"
                 Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
-        <Button Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
-                AutomationProperties.Name="Help"
+        <Button x:Name="HeaderHelpButton" Style="{StaticResource IconButton}" Margin="0,0,8,0" Content="&#xE897;" KeyboardNavigation.TabIndex="1"
+                AutomationProperties.Name="Help" ContextMenu="{StaticResource HelpMenu}"
                 ToolTip="Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen."
-                Click="OnMenuButtonClick">
-          <Button.ContextMenu>
-            <ContextMenu Style="{StaticResource IconContextMenu}">
-              <MenuItem Header="User guide" InputGestureText="{app:KeyText App=Guide}" Command="{Binding OpenGuideCommand}" />
-              <MenuItem Header="Editor guide" Command="{Binding OpenEditorGuideCommand}" />
-              <MenuItem Header="Quick start" Command="{Binding ShowQuickStartCommand}" />
-              <MenuItem Header="Show the Get started list" Command="{Binding ShowGetStartedAgainCommand}" />
-              <MenuItem Header="Keyboard shortcuts" InputGestureText="{app:KeyText App=Shortcuts}" Command="{Binding ShowShortcutsCommand}" />
-              <MenuItem Header="What's new" Command="{Binding ShowChangelogCommand}" />
-              <Separator />
-              <MenuItem Header="Product page" Command="{Binding OpenProductPageCommand}" />
-              <MenuItem Header="Buy the full version" Command="{Binding BuyFullVersionCommand}"
-                        Visibility="{Binding Source={x:Static coreSettings:ProductInfo.IsDemo}, Converter={StaticResource ShowWhenTrue}}" />
-              <MenuItem Header="Support" Command="{Binding ShowSupportCommand}" />
-              <MenuItem Header="Licence agreement" Command="{Binding ShowLicenseCommand}" />
-              <MenuItem Header="Third-party notices" Command="{Binding ShowNoticesCommand}" />
-              <Separator />
-              <MenuItem Header="About ScoreShaper" Command="{Binding ShowAboutCommand}" />
-            </ContextMenu>
-          </Button.ContextMenu>
-        </Button>
+                Click="OnMenuButtonClick" />
         <Button x:Name="SettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;" KeyboardNavigation.TabIndex="2"
                 AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
                 ToolTip="{app:KeyText Text='All settings', App=Settings}" />
@@ -79,15 +79,30 @@
     </Grid>
 
     <!-- The left rail: one item for each area (Ctrl+1, Ctrl+2). Tab goes through the rail, then the area. -->
-    <StackPanel x:Name="Rail" Grid.Row="1" Width="76" Margin="0,0,4,0" KeyboardNavigation.TabNavigation="Local"
-                Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
-      <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Start" Tag="&#xE80F;" KeyboardNavigation.TabIndex="0"
-                   IsChecked="{Binding IsStartSelected, Mode=TwoWay}" AutomationProperties.Name="Start" ToolTip="{app:KeyText Text='Start', App=StartArea}" />
-      <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Editor" Tag="&#xE70F;" KeyboardNavigation.TabIndex="1"
-                   IsChecked="{Binding IsEditorSelected, Mode=TwoWay}" AutomationProperties.Name="Editor" ToolTip="{app:KeyText Text='Editor', App=EditorArea}" />
-      <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Audio" Tag="&#xE720;" KeyboardNavigation.TabIndex="2"
-                   IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="{app:KeyText Text='Audio', App=AudioArea}" />
-    </StackPanel>
+    <Grid Grid.Row="1" Margin="0,0,4,0" Visibility="{Binding ShowSteps, Converter={StaticResource ShowWhenTrue}}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <StackPanel x:Name="Rail" Width="76" VerticalAlignment="Top" KeyboardNavigation.TabNavigation="Local">
+        <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Start" Tag="&#xE80F;" KeyboardNavigation.TabIndex="0"
+                     IsChecked="{Binding IsStartSelected, Mode=TwoWay}" AutomationProperties.Name="Start" ToolTip="{app:KeyText Text='Start', App=StartArea}" />
+        <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Editor" Tag="&#xE70F;" KeyboardNavigation.TabIndex="1"
+                     IsChecked="{Binding IsEditorSelected, Mode=TwoWay}" AutomationProperties.Name="Editor" ToolTip="{app:KeyText Text='Editor', App=EditorArea}" />
+        <RadioButton Style="{StaticResource RailItem}" GroupName="Rail" Content="Audio" Tag="&#xE720;" KeyboardNavigation.TabIndex="2"
+                     IsChecked="{Binding IsAudioSelected, Mode=TwoWay}" AutomationProperties.Name="Audio" ToolTip="{app:KeyText Text='Audio', App=AudioArea}" />
+      </StackPanel>
+      <!-- In a low window the header is hidden while the Editor shows, and its two buttons stand here (MainWindow.FitHeader). -->
+      <StackPanel x:Name="RailFoot" Grid.Row="1" HorizontalAlignment="Center" KeyboardNavigation.TabNavigation="Local" Visibility="Collapsed">
+        <Button x:Name="RailHelpButton" Style="{StaticResource IconButton}" Margin="0,0,0,8" Content="&#xE897;"
+                AutomationProperties.Name="Help" ContextMenu="{StaticResource HelpMenu}"
+                ToolTip="Help: the user guide, keyboard shortcuts, support and About. F1 opens the guide at what is on screen."
+                Click="OnMenuButtonClick" />
+        <Button x:Name="RailSettingsButton" Style="{StaticResource IconButton}" Content="&#xE713;"
+                AutomationProperties.Name="All settings" Command="{Binding ToggleSettingsCommand}"
+                ToolTip="{app:KeyText Text='All settings', App=Settings}" />
+      </StackPanel>
+    </Grid>
 
     <!-- Wide window: the left column (440 px, 400 px under 1400 px) next to the results. Under 1100 px MainWindow.xaml.cs stacks them and each card is one line (WindowLayout has the sizes). -->
     <!-- While All settings is open, the page above covers the window; the header and this content are hidden then, so the Tab key and a screen reader do not reach what is covered. -->

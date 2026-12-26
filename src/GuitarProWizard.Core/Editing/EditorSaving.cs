@@ -24,6 +24,9 @@ public enum SaveStep
     AskSaveAgain,
 }
 
+/// <summary>Why the Editor is left: another page of the window keeps the song open, the rest close it.</summary>
+public enum EditorLeaving { PageChange, SongGoesAway }
+
 /// <summary>The saved line of the notice, and the folder its Open folder button shows ("" for no button).</summary>
 public sealed record SavedPlace(string Line, string Folder);
 
@@ -67,6 +70,24 @@ public static class EditorSaving
         }
 
         return IsGoneFromItsFolder(targetPath, openSongPath) ? SaveStep.AskSaveAgain : SaveStep.Write;
+    }
+
+    /// <summary>Unsaved changes are asked about only when the song goes away: another song, New, Close song, closing the program.</summary>
+    public static bool AsksBeforeLeaving(EditorLeaving leaving) => leaving == EditorLeaving.SongGoesAway;
+
+    /// <summary>The path a plain Save writes to. A temporary copy has none, so the musician picks a file.</summary>
+    public static string PlainSavePath(EditorSong? song) => song is null || song.Place == SongPlace.TemporaryCopy ? "" : song.FilePath;
+
+    /// <summary>Where the Save as and export windows start: the folder of the open song's file; for a new song or a temporary copy the songs folder, else Documents.</summary>
+    public static string StartFolder(EditorSong? song, string songsFolder, string documentsFolder)
+    {
+        string songPath = PlainSavePath(song);
+        if (songPath.Length > 0)
+        {
+            return Path.GetDirectoryName(songPath) ?? "";
+        }
+
+        return Directory.Exists(songsFolder) ? songsFolder : documentsFolder;
     }
 
     /// <summary>A missing folder or drive is not asked about: the save says that the folder is not there.</summary>

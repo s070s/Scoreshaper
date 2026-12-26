@@ -82,6 +82,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>A tool that goes on moved the cursor before its window opens again: the window scrolls to it and draws the music.</summary>
     public Action CursorMoved { get; set; } = () => { };
 
+    /// <summary>Whether the keyboard is in the piano roll, which works on selected notes only; the window supplies it.</summary>
+    public Func<bool> IsKeyboardInRoll { get; set; } = () => false;
+
     private IReadOnlyList<(string Key, string Text)> nextRunStart = [];
 
     /// <summary>
@@ -169,6 +172,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
+        return OnTheCursorsNote(tool, screen, () => RunOnSelection(tool, screen, startWith, focusKey));
+    }
+
+    private EditResult RunOnSelection(EditorTool tool, EditorScreen screen, IReadOnlyList<(string Key, string Text)> startWith, string? focusKey)
+    {
         if (IsMissingSelection(tool, screen))
         {
             return EditResult.Refused(NothingSelected);
@@ -235,7 +243,48 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     public EditResult RunSaved(EditorTool tool, EditorScreen screen)
     {
         using var hold = HoldCursor(); // a tool can ask a question in the middle of its run
-        return IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool));
+        return OnTheCursorsNote(tool, screen,
+            () => IsMissingSelection(tool, screen) ? EditResult.Refused(NothingSelected) : RunWith(tool, screen, SavedValues(tool)));
+    }
+
+    /// <summary>
+    /// Runs a tool with the note under the cursor selected when it works on that note and nothing is selected. When the run changed
+    /// nothing (Cancel, a refusal), the selection is empty again.
+    /// </summary>
+    private EditResult OnTheCursorsNote(EditorTool tool, EditorScreen screen, Func<EditResult> run)
+    {
+        bool isSelectedHere = SelectAtCursor(tool, screen);
+        var lastStep = screen.History.LastCommand;
+        var result = run();
+        if (isSelectedHere && ReferenceEquals(screen.History.LastCommand, lastStep))
+        {
+            screen.Selection.Clear();
+        }
+
+        return result;
+    }
+
+    /// <summary>Selects the note (or the rest) under the cursor as a right-click does; false when the tool does not take it.</summary>
+    private bool SelectAtCursor(EditorTool tool, EditorScreen screen)
+    {
+        if (!screen.Selection.IsEmpty || IsKeyboardInRoll() || !TechniqueMenu.WorksOnTheCursorsNote(tool.Id) || screen.Cursor.EditBeat is not { } beat)
+        {
+            return false;
+        }
+
+        if (screen.Cursor.MatchingNote is { } note)
+        {
+            screen.Selection.SelectNote(note);
+            return true;
+        }
+
+        if (beat.Notes.Count > 0 || !TechniqueMenu.TakesARest(tool.Id))
+        {
+            return false;
+        }
+
+        screen.Selection.SelectBeat(beat);
+        return true;
     }
 
     /// <summary>The settings a tool opens with: its own saved ones, or those of the tool it borrows them from (<see cref="EditorTool.SettingsFromTool"/>).</summary>
@@ -250,12 +299,17 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingToRepeat);
         }
 
+        return OnTheCursorsNote(tool, screen, () => RepeatOnSelection(tool, screen, last.Values));
+    }
+
+    private EditResult RepeatOnSelection(EditorTool tool, EditorScreen screen, ToolValues lastValues)
+    {
         if (IsMissingSelection(tool, screen))
         {
             return EditResult.Refused(NothingSelected);
         }
 
-        var values = OnThePlaceOfNow(tool, screen, last.Values);
+        var values = OnThePlaceOfNow(tool, screen, lastValues);
         return IsConfirmed(tool, screen, values) ? RunWith(tool, screen, values) : EditResult.Done([]);
     }
 

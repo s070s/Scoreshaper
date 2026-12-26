@@ -56,8 +56,8 @@ public partial class EditorView : UserControl
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
-        MusicArea.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Score;
-        RollView.GotKeyboardFocus += (_, _) => lastMusicPart = MusicPart.Roll;
+        MusicArea.GotKeyboardFocus += (_, _) => RememberMusicPart(MusicPart.Score);
+        RollView.GotKeyboardFocus += (_, _) => RememberMusicPart(MusicPart.Roll);
         PerfProbes.WatchInput(this, "Editor");
         // A tool bar that wraps onto a second line leaves the roll less room for notes.
         RollView.ToolBar.SizeChanged += OnSplitRoomChanged;
@@ -67,6 +67,16 @@ public partial class EditorView : UserControl
 
     // The part of the music that had the keyboard last.
     private MusicPart lastMusicPart = MusicPart.Score;
+
+    // The view model needs it too: the marks of the Technique menu work on the cursor's note only in the score.
+    private void RememberMusicPart(MusicPart part)
+    {
+        lastMusicPart = part;
+        if (Model is { } model)
+        {
+            model.LastMusicPart = part;
+        }
+    }
 
     /// <summary>Gives the keyboard back to the music: the score or the piano roll, whichever had it (<see cref="MusicFocus"/>).</summary>
     private void FocusMusic() => FocusMusicFrom(null);
@@ -124,7 +134,7 @@ public partial class EditorView : UserControl
 
         if (waitingMode is { } mode)
         {
-            ApplyLayout(mode);
+            ApplyLayout(mode, isLowWindow);
         }
     }
 
@@ -133,12 +143,20 @@ public partial class EditorView : UserControl
     /// button and the side panel is behind its Details button too: such a panel floats over the music while it is
     /// open, and the music keeps the whole width otherwise. Back in a wider window the panels return to their columns as they were.
     /// </summary>
-    public void ApplyLayout(LayoutMode mode)
+    public void ApplyLayout(LayoutMode mode, bool isLow)
     {
+        bool isLowChanged = isLow != isLowWindow;
+        isLowWindow = isLow;
         if (Model is not { } model)
         {
             waitingMode = mode;
+            // isLowWindow is set already, so the layout below gets it when the model is there.
             return;
+        }
+
+        if (isLowChanged)
+        {
+            FitSplitView();
         }
 
         waitingMode = null;
@@ -239,6 +257,9 @@ public partial class EditorView : UserControl
         FitSplitView();
     }
 
+    // A low window leaves the overview strip out (WindowLayout.IsLow).
+    private bool isLowWindow;
+
     // The heights of the parts when they were last shown: what each gives back while it is hidden.
     private double overviewStripHeight;
     private double trackStripHeight;
@@ -255,7 +276,7 @@ public partial class EditorView : UserControl
         var pane = FitFretboardPane();
         if (Model is not { MusicView: MusicViewKind.Split } model)
         {
-            ShowStrip(OverviewStrips, pane?.ShowsOverview ?? true);
+            ShowStrip(OverviewStrips, !isLowWindow && (pane?.ShowsOverview ?? true));
             ShowStrip(TrackStripScroll, pane?.ShowsTrackStrip ?? true);
             return;
         }
@@ -264,15 +285,16 @@ public partial class EditorView : UserControl
         trackStripHeight = StripHeight(TrackStripScroll, trackStripHeight);
         double givenByTrackStrip = TrackStripScroll.Visibility == Visibility.Visible ? 0 : trackStripHeight;
         // The room the score and the roll have while both strips show.
-        double height = LayoutInformation.GetLayoutSlot(MusicColumn).Height - overviewStripHeight - givenByTrackStrip - RollSplitter.Height;
+        double overview = isLowWindow ? 0 : overviewStripHeight;
+        double height = LayoutInformation.GetLayoutSlot(MusicColumn).Height - overview - givenByTrackStrip - RollSplitter.Height;
         if (height <= 0)
         {
             return; // not laid out yet
         }
 
         double smallestRoll = WindowLayout.SmallestRollHeight(RollView.BarsHeight);
-        var room = WindowLayout.Split(height, model.RollSplitShare, smallestRoll, overviewStripHeight, trackStripHeight);
-        ShowStrip(OverviewStrips, room.ShowsOverview && (pane?.ShowsOverview ?? true));
+        var room = WindowLayout.Split(height, model.RollSplitShare, smallestRoll, overview, trackStripHeight);
+        ShowStrip(OverviewStrips, !isLowWindow && room.ShowsOverview && (pane?.ShowsOverview ?? true));
         ShowStrip(TrackStripScroll, room.ShowsTrackStrip && (pane?.ShowsTrackStrip ?? true));
         ScoreRow.Height = new GridLength(room.ScoreHeight, GridUnitType.Star);
         RollRow.Height = new GridLength(room.RollHeight, GridUnitType.Star);
@@ -301,7 +323,7 @@ public partial class EditorView : UserControl
         double aboveScroll = paneNow - FretboardScroll.DesiredSize.Height;
         double paneWanted = aboveScroll + FretboardBody.DesiredSize.Height + hiddenKeyboard;
         int stringCount = model.FretboardPane.Board?.StringCount ?? 0;
-        var room = WindowLayout.FretboardRoom(height, paneWanted, keyboardHeight, overviewStripHeight, trackStripHeight, stringCount);
+        var room = WindowLayout.FretboardRoom(height, paneWanted, keyboardHeight, isLowWindow ? 0 : overviewStripHeight, trackStripHeight, stringCount);
         ShowStrip(PianoView, room.ShowsKeyboard);
         FretboardScroll.MaxHeight = room.PaneHeight < paneWanted ? Math.Max(0, room.PaneHeight - aboveScroll) : double.PositiveInfinity;
         return room;

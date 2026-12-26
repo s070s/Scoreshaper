@@ -6,6 +6,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Tests.Midi;
+using GuitarProWizard.Tests.Tracks;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -172,8 +173,9 @@ public class EditorSongsTests
 
         Assert.Equal(SongPlace.SongsFolder, EditorSongs.Open(Write(folder, "songs/a.gp", bytes), songs, saves).Song!.Place);
         Assert.Equal(SongPlace.SaveFolder, EditorSongs.Open(Write(folder, "saves/a.gp", bytes), songs, saves).Song!.Place);
-        Assert.Equal(SongPlace.Elsewhere, EditorSongs.Open(Write(folder, "other/a.gp", bytes), songs, saves).Song!.Place);
-        Assert.Equal(SongPlace.Elsewhere, EditorSongs.Open(Write(folder, "other/b.gp", bytes), "", "").Song!.Place);
+        // The test folders lie below the temporary folder, so no folder counts as temporary here.
+        Assert.Equal(SongPlace.Elsewhere, EditorSongs.Open(Write(folder, "other/a.gp", bytes), songs, saves, []).Song!.Place);
+        Assert.Equal(SongPlace.Elsewhere, EditorSongs.Open(Write(folder, "other/b.gp", bytes), "", "", []).Song!.Place);
         Assert.Equal(other, Path.GetDirectoryName(EditorSongs.Open(Write(folder, "other/c.gp", bytes), songs, saves).Song!.FilePath));
     }
 
@@ -309,5 +311,32 @@ public class EditorSongsTests
         Assert.StartsWith("This MIDI file ends early (", read.Warning, StringComparison.Ordinal);
         Assert.Equal($"Added 3 notes from cut.mid. {read.Warning}", line);
         Assert.Equal("Added 1 note from cut.mid.", RollMidiImport.AddedLine(1, path, ""));
+    }
+    private static readonly string[] TemporaryFolders = [@"C:\Temp", @"C:\Net"];
+
+    [Theory]
+    [InlineData(@"C:\Temp\phone\Song.gp", SongPlace.TemporaryCopy)]
+    [InlineData(@"C:\Net\Content.IE5\Song.gp", SongPlace.TemporaryCopy)]
+    [InlineData(@"C:\Temp\Songs\Song.gp", SongPlace.SongsFolder)]
+    [InlineData(@"C:\Temp\Made\Song.gp", SongPlace.SaveFolder)]
+    [InlineData(@"C:\Music\Song.gp", SongPlace.Elsewhere)]
+    public void AnOpenedFileBelowATemporaryFolder_IsATemporaryCopy_UnlessItIsInTheSongsOrSaveFolder(string path, SongPlace expected)
+    {
+        var place = EditorSongs.OpenedPlaceOf(path, @"C:\Temp\Songs", @"C:\Temp\Made", TemporaryFolders);
+
+        Assert.Equal(expected, place);
+    }
+
+    [Fact]
+    public void ASongOpenedFromTheTempFolder_SaysThatItIsATemporaryCopy()
+    {
+        using var folder = new TempFolder("temporarycopy");
+        string path = Path.Combine(folder.Path, "Song.gp");
+        File.WriteAllBytes(path, TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 2, 3, 5)));
+
+        var song = Created(EditorSongs.Open(path, "", ""));
+
+        Assert.Equal(SongPlace.TemporaryCopy, song.Place);
+        Assert.StartsWith("This song is a temporary copy from a phone or another program. Save asks for a folder to keep it in.", EditorSongs.OpeningNotice(song));
     }
 }

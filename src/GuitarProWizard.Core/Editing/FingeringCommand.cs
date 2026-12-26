@@ -1,9 +1,10 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// One finger mark of a note: which hand it is for and which finger. The characters of the Fingering dialog stand for them: 1 to 4 (on a keyboard 1 to 5) and
+/// One finger mark of a note: which hand it is for and which finger. The characters of the Fingering dialog stand for them: 1 to 4 (on a piano or organ sound 1 to 5) and
 /// T for the left hand, p i m a c for the right hand, and a minus sign for none.
 /// </summary>
 public readonly record struct FingerMark(bool IsLeftHand, Fingers Finger);
@@ -13,14 +14,17 @@ public static class FingerMarks
 {
     public const char NoFinger = '-';
 
-    /// <summary>The mark of a character, or null when the character is none of them. A guitar counts its fingers 1 (index) to 4 (little), a keyboard 1 (thumb) to 5 (little).</summary>
-    public static FingerMark? Read(char letter, bool isStringed) => char.ToLowerInvariant(letter) switch
+    /// <summary>
+    /// The mark of a character, or null when the character is none of them. A piano or organ sound counts its fingers 1 (thumb) to 5 (little),
+    /// every other sound 1 (index) to 4 (little): the numbers typed are the numbers drawn.
+    /// </summary>
+    public static FingerMark? Read(char letter, bool countsThumbAsOne) => char.ToLowerInvariant(letter) switch
     {
-        '1' => new FingerMark(true, isStringed ? Fingers.IndexFinger : Fingers.Thumb),
-        '2' => new FingerMark(true, isStringed ? Fingers.MiddleFinger : Fingers.IndexFinger),
-        '3' => new FingerMark(true, isStringed ? Fingers.AnnularFinger : Fingers.MiddleFinger),
-        '4' => new FingerMark(true, isStringed ? Fingers.LittleFinger : Fingers.AnnularFinger),
-        '5' when !isStringed => new FingerMark(true, Fingers.LittleFinger),
+        '1' => new FingerMark(true, countsThumbAsOne ? Fingers.Thumb : Fingers.IndexFinger),
+        '2' => new FingerMark(true, countsThumbAsOne ? Fingers.IndexFinger : Fingers.MiddleFinger),
+        '3' => new FingerMark(true, countsThumbAsOne ? Fingers.MiddleFinger : Fingers.AnnularFinger),
+        '4' => new FingerMark(true, countsThumbAsOne ? Fingers.AnnularFinger : Fingers.LittleFinger),
+        '5' when countsThumbAsOne => new FingerMark(true, Fingers.LittleFinger),
         't' => new FingerMark(true, Fingers.Thumb),
         'p' => new FingerMark(false, Fingers.Thumb),
         'i' => new FingerMark(false, Fingers.IndexFinger),
@@ -42,8 +46,8 @@ public static class FingerMarks
             return "Type one character for each selected note, for example 1 2 3.";
         }
 
-        bool isEveryLetterGood = letters.All(letter => letter == NoFinger || Read(letter, isStringed: false) is not null);
-        return isEveryLetterGood ? "" : "Use 1 to 4 (5 on a keyboard) and T for the left hand, p i m a c for the right hand, and - for none.";
+        bool isEveryLetterGood = letters.All(letter => letter == NoFinger || Read(letter, countsThumbAsOne: true) is not null);
+        return isEveryLetterGood ? "" : "Use 1 to 4 (5 on a piano or organ sound) and T for the left hand, p i m a c for the right hand, and - for none.";
     }
 }
 
@@ -87,11 +91,12 @@ public sealed class FingeringCommand(IReadOnlyList<SelectedItem> items, string t
         var marks = new List<FingerMark?>();
         for (int index = 0; index < notes.Count; index++)
         {
-            bool isStringed = notes[index].Beat.Voice.Bar.Staff.IsStringed;
-            var mark = letters[index] == FingerMarks.NoFinger ? null : FingerMarks.Read(letters[index], isStringed);
+            var track = notes[index].Beat.Voice.Bar.Staff.Track;
+            bool countsThumbAsOne = InstrumentFamilies.CountsThumbAsOne((int)track.PlaybackInfo.Program);
+            var mark = letters[index] == FingerMarks.NoFinger ? null : FingerMarks.Read(letters[index], countsThumbAsOne);
             if (letters[index] != FingerMarks.NoFinger && mark is null)
             {
-                return EditResult.Refused($"The character {letters[index]} is not a finger mark here: use 1 to {(isStringed ? 4 : 5)}, T, p, i, m, a, c or -.");
+                return EditResult.Refused($"The character {letters[index]} is not a finger mark here: use 1 to {(countsThumbAsOne ? 5 : 4)}, T, p, i, m, a, c or -.");
             }
 
             marks.Add(mark);
@@ -149,7 +154,7 @@ public static class FingeringTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Text(FingersKey, "Fingers", "1", FingerMarks.Check)
-            .Explained("One character for each selected note, in order (a chord low to high): 1 to 4 and T for the left hand (1 to 5 on a keyboard), p i m a c for the right hand, - for none."),
+            .Explained("One character for each selected note, in order (a chord low to high): 1 to 4 and T for the left hand (1 to 5 on a piano or organ sound), p i m a c for the right hand, - for none."),
     ];
 
     /// <summary>Gives the selected notes their fingers with the dialog settings, as one undo step.</summary>

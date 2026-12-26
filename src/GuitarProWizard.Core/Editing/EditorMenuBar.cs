@@ -178,7 +178,8 @@ public sealed record EditorMenuState(
     bool HasLastTool = false,
     bool HasLaneValues = false,
     bool IsPageLayout = true,
-    bool IsDrumTrack = false);
+    bool IsDrumTrack = false,
+    bool HasItemUnderCursor = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the

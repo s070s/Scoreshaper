@@ -86,6 +86,15 @@ public static class WindowLayout
     /// <summary>Lower than this the step cards on the Start page drop their one-line descriptions.</summary>
     public const double ShortBelowHeight = 800;
 
+    /// <summary>
+    /// Lower than this the Editor is low: it leaves out the overview strip, and the window its header, so that music and piano roll keep
+    /// room (a small laptop at 125%).
+    /// </summary>
+    public const double LowBelowHeight = 640;
+
+    /// <summary>True for a low window. A height of 0 (not laid out yet) is not low.</summary>
+    public static bool IsLow(double windowHeight) => windowHeight > 0 && windowHeight < LowBelowHeight;
+
     /// <summary>A notice (InfoBar) narrower than this puts its button under its text.</summary>
     public const double NoticeStacksBelowWidth = 640;
 

@@ -108,6 +108,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             Redraw();
         };
         toolRunner.BeforeTrial = FinishWhatIsWaiting;
+        toolRunner.IsKeyboardInRoll = () => IsRollTheMusicPart;
         toolRunner.HoldCursor = () => transport?.HoldCursor();
         toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
         toolRunner.ShowChordBox = Dialogs.AskChordBox;
@@ -1557,7 +1558,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (result.Song.FilePath.Length > 0)
+        // A temporary copy gets into Recent only by a save: its folder is soon gone.
+        if (result.Song.FilePath.Length > 0 && result.Song.Place != SongPlace.TemporaryCopy)
         {
             RecentSongs.Add(editorSettings(), result.Song.FilePath);
             saveSettings();
@@ -1629,9 +1631,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Redraw();
         StartBackups();
         RestoreBackingAudio(result.Song.FilePath);
-        if (result.Song.Notice.Length > 0)
+        string openingNotice = EditorSongs.OpeningNotice(result.Song);
+        if (openingNotice.Length > 0)
         {
-            ShowSaveNotice(result.Song.Notice, NoticeKind.Warning);
+            ShowSaveNotice(openingNotice, NoticeKind.Warning);
         }
 
         if (result.Song.Information.Length > 0)
@@ -2100,6 +2103,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SongPlace.SongsFolder => "Your songs",
         SongPlace.SaveFolder => "Made by ScoreShaper",
         SongPlace.Elsewhere => "Other folder",
+        SongPlace.TemporaryCopy => "Temporary copy",
         _ => "New song",
     };
 
@@ -2148,7 +2152,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>Save (Ctrl+S): over the song's own file after the question; a new song or another file type asks for a file first.</summary>
     [RelayCommand(CanExecute = nameof(CanSaveByCommand))]
-    private void Save() => SaveTo(openSong?.FilePath ?? "", isCopy: false);
+    private void Save() => SaveTo(EditorSaving.PlainSavePath(openSong), isCopy: false);
 
     /// <summary>Save as: a new file (Guitar Pro or MIDI); the Editor goes on with it.</summary>
     [RelayCommand(CanExecute = nameof(CanSaveByCommand))]
@@ -2169,14 +2173,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         PianoRoll.SetPendingTapsNow();
     }
 
-    /// <summary>Before the song is left (another song, the rail, closing): true when it may go on (<see cref="EditorSaveFlow.ConfirmLeave"/>).</summary>
-    public bool ConfirmLeave()
+    /// <summary>Before the song goes away (another song, New, closing): true when it may go on (<see cref="EditorSaveFlow.ConfirmLeave"/>).</summary>
+    public bool ConfirmLeave() => ConfirmLeave(EditorLeaving.SongGoesAway);
+
+    /// <summary>The same for any way of leaving the Editor; only a song that goes away is asked about.</summary>
+    public bool ConfirmLeave(EditorLeaving leaving)
     {
         // A take still being recorded becomes part of the song first, so the question below covers it.
         PianoRoll.FinishRecordingNow();
         FinishScoreTakeNow();
-        return SaveFlow().ConfirmLeave(
-            () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, openSong?.FilePath ?? "", SongTitle);
+        return !EditorSaving.AsksBeforeLeaving(leaving) || SaveFlow().ConfirmLeave(
+            () => screen is not null && openSong is not null && toolbar?.HasUnsavedChanges == true, EditorSaving.PlainSavePath(openSong), SongTitle);
     }
 
     private void RefreshSaveState()
@@ -2210,9 +2217,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private static bool IsMidiFile(string path) => Path.GetExtension(path).Equals(MidiWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Where the MIDI export's file dialog starts: the folder of the open song's file, else the songs folder.</summary>
-    private string ExportFolder() =>
-        openSong is { FilePath.Length: > 0 } ? Path.GetDirectoryName(openSong.FilePath) ?? "" : FolderPaths.Clean(folders().SongsFolder);
+    /// <summary>Where the Save as and export windows start (<see cref="EditorSaving.StartFolder"/>).</summary>
+    private string ExportFolder() => EditorSaving.StartFolder(
+        openSong, FolderPaths.Clean(folders().SongsFolder), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
     /// <summary>Writes the song (SongSaver checks the file it wrote and moves an old file to the Recycle Bin) and says so in the InfoBar.</summary>
     private bool Write(string path, bool isCopy, bool isPicked)
@@ -2273,8 +2280,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             }
 
             string suggestedName = EditorSaving.SuggestedName(song.FilePath, editor.SongTitle, isCopy);
-            string folder = song.FilePath.Length > 0 ? Path.GetDirectoryName(song.FilePath) ?? "" : FolderPaths.Clean(editor.folders().SongsFolder);
-            return Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, folder);
+            return Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, editor.ExportFolder());
         }
 
         public bool SongIsReady() => editor.screen is not null && editor.openSong is not null && editor.SongReadyToWrite() is not null;

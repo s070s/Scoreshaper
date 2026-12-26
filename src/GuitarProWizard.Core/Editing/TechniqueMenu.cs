@@ -27,6 +27,26 @@ public static class TechniqueMenu
         new("Drums", ["flam", "drum-roll", "hi-hat-state", "rim-shot"], IsForDrums: true),
     ];
 
+    // Lines that change no note (Vibrato settings keeps its choices) are not in the cursor rule; two tools outside the menu are.
+    private static readonly string[] OtherToolsOfTheCursor = ["clear-techniques", "other-tuplet"];
+
+    // The marks of a beat also go on a rest.
+    private static readonly string[] MarksOfARest = ["dynamic", "fermata", "wah-pedal", "golpe", "rasgueado", "whammy-bar"];
+
+    // Ghost note marks a drum hit too, though the rest of its group does not suit drums.
+    private static readonly string[] ToolsForDrumsToo = ["ghost-note"];
+
+    /// <summary>Whether the tool works on the note under the cursor when nothing is selected.</summary>
+    public static bool WorksOnTheCursorsNote(string toolId) =>
+        OtherToolsOfTheCursor.Contains(toolId) || (toolId != RollCurveTools.VibratoSettingsId && Groups.Any(group => group.ToolIds.Contains(toolId)));
+
+    /// <summary>Whether such a tool also takes a rest under the cursor.</summary>
+    public static bool TakesARest(string toolId) => MarksOfARest.Contains(toolId);
+
+    /// <summary>Whether the cursor stands on a note or on a rest of the chosen voice.</summary>
+    public static bool HasItemUnderCursor(EditorCursor cursor) =>
+        cursor.EditBeat is { } beat && (beat.Notes.Count == 0 || cursor.MatchingNote is not null);
+
     /// <summary>The groups that have at least one tool in the registry, each with its tools in order.</summary>
     public static IEnumerable<(TechniqueGroup Group, IReadOnlyList<EditorTool> Tools)> GroupsIn(ToolRegistry registry) =>
         Groups
@@ -38,5 +58,6 @@ public static class TechniqueMenu
     /// other tool is not affected.
     /// </summary>
     public static bool IsOnForTrack(EditorTool tool, bool isDrumTrack) =>
-        Groups.FirstOrDefault(group => group.ToolIds.Contains(tool.Id)) is not { } found || found.IsOnDrumsToo || found.IsForDrums == isDrumTrack;
+        ToolsForDrumsToo.Contains(tool.Id)
+        || Groups.FirstOrDefault(group => group.ToolIds.Contains(tool.Id)) is not { } found || found.IsOnDrumsToo || found.IsForDrums == isDrumTrack;
 }

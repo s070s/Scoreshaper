@@ -419,7 +419,7 @@ Nothing changes in a song file until you save.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
 - **Details** shows or hides the panel at the right with the note, the track and the bar under the cursor. On a narrow
   window (1366 pixels) the panel floats over the music instead of taking room from it.
-- **Full screen** (**View** menu, **Alt+Enter**) makes the window cover the whole screen without its frame; the same line or key ends it, and so does leaving the Editor. Guitar Pro's key for it, **F11**, is **Count-in** here, so it is not used. Full screen is not saved: ScoreShaper always starts in a normal window.
+- **Full screen** (**View** menu, **Alt+Enter**) makes the window cover the whole screen without its frame; the same line or key ends it, and so does leaving the Editor. Guitar Pro's key for it, **F11**, is **Count-in** here, so it is not used. Full screen is not saved: ScoreShaper always starts in a normal window. On a small screen it gives the music the room of the frame and the taskbar. In a low window (a small laptop with large text) the strip above the music is left out, and while the Editor shows, the header is too: **Help** and **All settings** are then at the foot of the rail.
 - **Fretboard** (**Ctrl+F6**) and **Percussion** (**Ctrl+0**) show or hide a pane under the music. Both are in the **View**
   menu and have a button in the toolbar beside **Files** and **Details**. Each pane has **Previous beat** and **Next beat**
   buttons, the same as the **Left** and **Right** cursor keys. A click in a pane is one undo step, like typing. A click in the
@@ -528,7 +528,7 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
 #### Marks on notes
 
 A **mark** is a playing sign on a note or a beat: a bend, a slide, a palm mute, an accent and the like. Select the notes (or
-leave the cursor on one), then choose the mark in **Note**, **Technique**, or right-click and choose **Technique**. The same lines
+leave the cursor on one; the marks of a whole beat, such as **Dynamics…** and **Fermata…**, also take a rest under the cursor), then choose the mark in **Note**, **Technique**, or right-click and choose **Technique**. The same lines
 are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has groups, and a group that does not suit the track is greyed.
 
 - A line that says on or off is a switch: it turns the mark on, and takes it off again when every selected note has it already.
@@ -536,12 +536,12 @@ are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has grou
 - Every line is **one undo step** for the whole selection. A beat that cannot take the mark is skipped and named in the message
   under the music; the other beats still get it. A mark that makes no sense on the track is refused with a plain sentence and
   nothing changes. Marks that cannot be on together replace each other (a slide and a bend on one note, or an accent and a tenuto).
-- On a **drum track** only the **Accents**, **Grace notes**, **Loudness**, **Marks** and **Drums** groups work; on any other track the **Drums** group is greyed.
+- On a **drum track** only the **Accents**, **Grace notes**, **Loudness**, **Marks** and **Drums** groups work, and **Ghost note** in the **Touch** group; on any other track the **Drums** group is greyed.
 - The **Technique** drop-down in the **Details** panel (under **This note**) lists every mark with a tick on the ones the note under the cursor
   has; a click on a line turns that mark on or off. **Clear techniques** (**Edit** menu) takes every playing mark off the selected notes
   in one step; the notes, texts, lyrics, loudness, slurs, fermatas and fingerings stay. A mark of the whole beat (tapping, pick stroke, strum, fade and the like) goes when all notes of the beat are selected. **Select by criteria** can select notes by a technique (see **Score tools**).
 - The marks that most players use most have keys: **P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
-  **Ctrl+Shift+F1** (**Ghost note**). The other lines have no key; use the menu or **Find a tool**.
+  **Ctrl+Shift+F1** (**Ghost note**). **Bend** has **B** and **Chord to strum** **Ctrl+Shift+F3**; a line with a key shows it in the menu. For the others use the menu or **Find a tool**.
 
 ![The Note menu with its Technique submenu open: the groups Pitch, Slides, Right hand, Touch, Accents, Grace notes, Loudness, Marks and Fingering](images/guide-2.10.0-technique-menu.png)
 
@@ -576,7 +576,7 @@ The groups of the **Technique** submenu:
   the beat) and for each grace note its **Semitones from the note**; one grace note is written as 1/8, two as 1/16, three or four as 1/32. A drum hit gets grace hits on the same drum. **Delete** takes a grace note away with its place in the bar; a text, chord name or sound change on it moves to the note behind it.
 - **Marks**: **Slur** draws a slur from the first to the last selected note of each voice (two or more notes are needed; the line again takes it off). A slur over a tied note goes on to the end of the tie, and when you delete a note at the end of a slur the slur ends on the nearest note that is left. No other change leaves a slur that leads to a rest or past the last bar: such a slur is shortened or taken off. It has no key, because **S** splits a note. **Fermata…** puts a **Short**, **Medium** or **Long** fermata on the beat of each selected note or rest (**None** takes it off); it shows on every track at that moment, and playing holds the time (half a beat more for short, one beat for medium, two for long). A Guitar Pro file cannot keep a fermata at some places inside unusual tuplets (for example right after seven notes in the time of four); such a beat gets none and the status line names its bar. **8va** and **15ma** draw an octave line from the first to the last selected note of each voice, over barlines too; the notes are written an octave (or two) lower, and the sound does not change (the same line again takes it off). **Show accidental…** makes the selected notes show no sign (**No sign**; a Guitar Pro file brings it back as a natural sign, and the save warning says so) or follow the key (**As the key says**). Showing a sign always is not offered, because the page never draws a sign the key and the bar do not already give. Brackets around an accidental are not offered, because a Guitar Pro file cannot keep them. **Stem up** and **Stem down** draw the stems of the selected notes up or down (the same line again, or **Stem auto**, lets the page choose again); a Guitar Pro file keeps both. Flipping a stem and hiding stems are not offered, because a Guitar Pro file loses them. **Break beam here** ends the beam after each selected note shorter than a quarter note (the same line again joins it to the next note); **Reset beams** goes back to the beams of the time signature. A Guitar Pro file keeps both, and a song you open keeps its beams as they are. Straight beams are not offered, because the page cannot draw them.
 - **Fingering**: **Fingering…** types the finger of each selected note, one character each, in time order (a chord from low to high): **1** to **4** and **T** for
-  the left hand, **p**, **i**, **m**, **a** and **c** for the right hand, and **-** for none. There must be as many characters as selected notes; a drum track has no fingering. **Barre line…**
+  the left hand, **p**, **i**, **m**, **a** and **c** for the right hand, and **-** for none. The number you type is the number printed. On a track with a piano or organ sound the fingers are **1** (thumb) to **5**, and **p i m a c** are printed as **1** to **5** too; a later change of the track's sound changes how the same fingers are numbered. There must be as many characters as selected notes; a drum track has no fingering. **Barre line…**
   draws a **Full** or **Half** barre line with its **Fret** over the beat (it moves with the notes under it when you transpose, retune or move them, and is taken off, with a sentence saying so, when they no longer lie on one fret); **Circled string number** shows the string of the note in a circle. Left-hand finger numbers belong to a hand shape: when a note goes to another string or to an open string, or an open string of its chord becomes fretted, they are taken off.
 - **Drums** (drum tracks only): **Flam**, **Drum roll**, **Hi-hat state** and **Rim shot**, as in **Drums** below.
 
@@ -858,7 +858,7 @@ roll tool do nearly the same job (**Mirror pitches** and **Flip upside down**, *
 **Stamp: build chord**, **To trill** and **Trill**, **Convert to tremolo** and **Tremolo picking**, **Apply swing** and **Groove and swing**,
 **Bend and vibrato** and **Vibrato settings**, **Pitch bend ramp** and **Ramp note**), the key list names the twin in its words. A tool that has
 settings ends in "…" and opens a dialog. A tool is greyed when it cannot work now: it needs an open song and, for most
-tools, selected music. The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
+tools, selected music (the marks of the **Technique** menu need only the cursor on a note). The tools that only need a song are the ones that select, **Pattern library**, **Tuning**, **Pitch
 Range** and **Keyswitch** (which then says so when **Add keyswitches** or **Remove keyswitches** has no selected note).
 A tool's window opens at the right edge of the Editor, on the same screen, and moves up when it grows, so its **OK** stays in sight.
 
@@ -1425,7 +1425,8 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
   song and on a song picked in the files panel. A drive that has no Recycle Bin (a network drive, a USB stick) says so in the
   question, and the button then reads **Delete for good**. The song's parts, track colours, pitch ranges and added audio file
   follow a rename made here and are forgotten after a delete.
-- Leaving a song with unsaved changes asks whether to save them.
+- Leaving a song with unsaved changes (another song, **New**, closing ScoreShaper) asks whether to save them. Going to **Start** or **Audio** asks nothing: the song stays open.
+- A song opened straight from a phone or out of a zip program is a **Temporary copy** (the line above the music says so). **Save** asks for a folder to keep it in, and it joins **Recent** only once it is saved.
 - **Backups**: a song with unsaved changes is copied every 5 minutes (**All settings** > **Songs and files** > **Minutes between backups**,
   1 to 30). The last 3 copies of each song are kept in `%LocalAppData%\ScoreShaper\Backups`. If ScoreShaper closes without
   saving, it offers to **Restore** the changes the next time it starts, or to **Discard** the copy. **Cancel** keeps the copy: closing that song
@@ -2229,7 +2230,7 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 ### The note tools
 
 **Find a tool** (**Ctrl+Q**) and the **Tools** menu list the roll's own tools next to the score tools. They work on the selected
-notes, and each is one undo step. With no notes selected they say **Select notes first.**
+notes, and each is one undo step. With no notes selected they say **Select notes first.** (The marks of the **Technique** menu say it only in the piano roll; in the score they work on the note under the cursor.)
 
 - **Roll rhythm**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full; a phrase that starts on a bar line and fills its bars is

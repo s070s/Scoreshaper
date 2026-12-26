@@ -11,7 +11,7 @@ using GuitarProWizard.Core.Validation;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>Where a song's file is, so saving later can offer the right folder.</summary>
-public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
+public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere, TemporaryCopy }
 
 /// <summary>
 /// A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).
@@ -95,8 +95,11 @@ public static class EditorSongs
     /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>
     private static string Shortened(string text) => text.Length > SongInformation.MostCharacters ? text[..SongInformation.MostCharacters] : text;
 
-    /// <summary>Opens any song file the batch run reads, the way the run reads it; a reading problem gives the plain sentence.</summary>
-    public static EditorSongResult Open(string path, string songsFolder, string saveFolder)
+    /// <summary>
+    /// Opens any song file the batch run reads, the way the run reads it; a reading problem gives the plain sentence.
+    /// <paramref name="temporaryFolders"/> stands for Windows' own (<see cref="OpenedPlaceOf"/>).
+    /// </summary>
+    public static EditorSongResult Open(string path, string songsFolder, string saveFolder, string[]? temporaryFolders = null)
     {
         var warnings = new List<string>();
         Score score;
@@ -134,7 +137,7 @@ public static class EditorSongs
             return new EditorSongResult(null, ReadFailures.Describe(error, path));
         }
 
-        var place = IsInside(path, saveFolder) ? SongPlace.SaveFolder : IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
+        var place = OpenedPlaceOf(path, songsFolder, saveFolder, temporaryFolders);
         JumpCheck.RememberOpened(score);
         // Read before the notice is made: a check list that cannot be read adds a warning of its own.
         var audioCheck = ReadAudioCheck(path, warnings);
@@ -216,6 +219,28 @@ public static class EditorSongs
 
         return IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
     }
+
+    /// <summary>
+    /// The place of a file as it is opened. A phone or a zip program hands over a copy below a temporary folder of Windows, which is no
+    /// lasting home; the songs and save folders are asked first. A file saved there on purpose keeps <see cref="PlaceOf"/>.
+    /// </summary>
+    public static SongPlace OpenedPlaceOf(string path, string songsFolder, string saveFolder, string[]? temporaryFolders = null)
+    {
+        var place = PlaceOf(path, songsFolder, saveFolder);
+        if (place != SongPlace.Elsewhere)
+        {
+            return place;
+        }
+
+        temporaryFolders ??= [Path.GetTempPath(), Environment.GetFolderPath(Environment.SpecialFolder.InternetCache)];
+        return temporaryFolders.Any(folder => folder.Length > 0 && IsInside(path, folder)) ? SongPlace.TemporaryCopy : place;
+    }
+
+    /// <summary>The sentences the Editor shows once a song is open: a temporary copy says so before what the opening warned about.</summary>
+    public static string OpeningNotice(EditorSong song) =>
+        song.Place == SongPlace.TemporaryCopy ? $"{TemporaryCopyNotice} {song.Notice}".TrimEnd() : song.Notice;
+
+    private const string TemporaryCopyNotice = "This song is a temporary copy from a phone or another program. Save asks for a folder to keep it in.";
 
     private static bool IsInside(string path, string folder) => SourceScanner.IsSameOrInside(path, folder);
 }

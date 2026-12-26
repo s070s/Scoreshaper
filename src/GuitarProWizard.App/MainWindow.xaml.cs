@@ -68,7 +68,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        settingsKeyboard = new ReturnPlace(() => SettingsButton);
+        // The gear that is in sight: the header's, or the rail's while the header is hidden.
+        settingsKeyboard = new ReturnPlace(() => RailFoot.Visibility == Visibility.Visible ? RailSettingsButton : SettingsButton);
         keysViewKeyboard = new ReturnPlace(() => ResultsGrid);
         // The Editor, Audio and All settings pages are built when first shown; a page built later takes the layout the window has by then.
         EditorArea.CreatePage = CreateEditorPage;
@@ -138,7 +139,7 @@ public partial class MainWindow : Window
         var page = new EditorView();
         if (layoutMode is { } mode)
         {
-            page.ApplyLayout(mode);
+            page.ApplyLayout(mode, isLowWindow);
         }
 
         return page;
@@ -198,7 +199,9 @@ public partial class MainWindow : Window
         StartGapColumn.Width = new GridLength(isCompact ? 0 : WindowLayout.StartGapWidth);
         ResultsColumn.MinWidth = isCompact ? 0 : WindowLayout.ResultsMinimumWidth;
         layoutMode = mode;
-        (EditorArea.Page as EditorView)?.ApplyLayout(mode);
+        isLowWindow = WindowLayout.IsLow(windowHeight);
+        FitHeader();
+        (EditorArea.Page as EditorView)?.ApplyLayout(mode, isLowWindow);
         (AudioArea.Page as AudioView)?.ApplyLayout(mode);
 
         Grid.SetColumn(LeftPanel, 0);
@@ -466,6 +469,43 @@ public partial class MainWindow : Window
         {
             zone.Height = isCompact ? CompactDropZoneHeight : DropZoneHeight;
         }
+    }
+
+    private bool isLowWindow;
+
+    /// <summary>
+    /// The header hides behind All settings, and while the Editor shows in a low window; its Help and All settings buttons then stand at the
+    /// foot of the rail. A button that had the keyboard hands it to its twin.
+    /// </summary>
+    private void FitHeader()
+    {
+        bool isOnRail = isLowWindow && viewModel.ShowEditorArea;
+        var twin = TwinOfFocusedButton(isOnRail);
+        Header.Visibility = viewModel.ShowSteps && !isOnRail ? Visibility.Visible : Visibility.Collapsed;
+        RailFoot.Visibility = isOnRail ? Visibility.Visible : Visibility.Collapsed;
+        if (twin is not null)
+        {
+            UpdateLayout();
+            twin.Focus();
+        }
+    }
+
+    private System.Windows.Controls.Button? TwinOfFocusedButton(bool isOnRail)
+    {
+        var focused = System.Windows.Input.Keyboard.FocusedElement;
+        var help = isOnRail ? HeaderHelpButton : RailHelpButton;
+        var settings = isOnRail ? SettingsButton : RailSettingsButton;
+        if (ReferenceEquals(focused, help))
+        {
+            return isOnRail ? RailHelpButton : HeaderHelpButton;
+        }
+
+        if (ReferenceEquals(focused, settings))
+        {
+            return isOnRail ? RailSettingsButton : SettingsButton;
+        }
+
+        return null;
     }
 
     /// <summary>A button with a menu (Help, More, the three dots) opens it below itself (a menu outside the window's tree needs its data set here).</summary>
@@ -1128,6 +1168,11 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && viewModel.IsRunning)
         {
             ResultsToast.Dismiss();
+        }
+
+        if (eventArgs.PropertyName is nameof(MainViewModel.ShowSteps) or nameof(MainViewModel.ShowEditorArea))
+        {
+            FitHeader();
         }
 
         // The View menu that ends full screen is the Editor's, so leaving the Editor ends it.

@@ -400,4 +400,49 @@ public class EditorSavingTests
         Assert.Contains("openings.ShowOrWait(ticket, () => ShowArrived(", AppSource.Method(editor, "private async Task ReadAndShow("));
         Assert.Contains("openings: openings", editor);
     }
+    // ----- A temporary copy, and leaving for another page -----
+
+    private static EditorSong SongAt(string path, SongPlace place) => new(TestSongs.FromAlphaTex(OneTrack), path, place, [], []);
+
+    [Fact]
+    public void ATemporaryCopy_HasNoPathForAPlainSave_SoSaveAsksForAFile()
+    {
+        string path = SaveFolder + @"\Song.gp";
+
+        Assert.Equal("", EditorSaving.PlainSavePath(SongAt(path, SongPlace.TemporaryCopy)));
+        Assert.Equal(SaveStep.ChooseFile, EditorSaving.StepFor(EditorSaving.PlainSavePath(SongAt(path, SongPlace.TemporaryCopy)), isDemo: false));
+        Assert.Equal(path, EditorSaving.PlainSavePath(SongAt(path, SongPlace.Elsewhere)));
+    }
+
+    [Fact]
+    public void SaveAs_OfATemporaryCopy_StartsInTheSongsFolder_ElseInDocuments()
+    {
+        using var songs = new TempFolder("startsongs");
+        var copy = SongAt(SaveFolder + @"\Song.gp", SongPlace.TemporaryCopy);
+
+        Assert.Equal(songs.Path, EditorSaving.StartFolder(copy, songs.Path, @"C:\Documents"));
+        Assert.Equal(@"C:\Documents", EditorSaving.StartFolder(copy, "", @"C:\Documents"));
+        Assert.Equal(SaveFolder, EditorSaving.StartFolder(SongAt(SaveFolder + @"\Song.gp", SongPlace.SaveFolder), songs.Path, @"C:\Documents"));
+    }
+
+    [Fact]
+    public void APageChange_NeverAsks_AndASongThatGoesAwayDoes()
+    {
+        Assert.False(EditorSaving.AsksBeforeLeaving(EditorLeaving.PageChange));
+        Assert.True(EditorSaving.AsksBeforeLeaving(EditorLeaving.SongGoesAway));
+    }
+
+    [Fact]
+    public void TheApp_AsksNothingAtAPageChange_AndSavesATemporaryCopyUnderAChosenName()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+
+        Assert.Contains("Editor.ConfirmLeave(EditorLeaving.PageChange)", AppSource.File("ViewModels", "MainViewModel.FrontPage.cs"));
+        Assert.Contains("!EditorSaving.AsksBeforeLeaving(leaving) ||", editor);
+        Assert.Contains("viewModel.Editor.ConfirmLeave() || !ConfirmLeaveAudio()", AppSource.File("MainWindow.xaml.cs"));
+        Assert.Contains("SaveTo(EditorSaving.PlainSavePath(openSong), isCopy: false)", editor);
+        Assert.Contains("SongPlace.TemporaryCopy => \"Temporary copy\"", editor);
+        Assert.Contains("result.Song.Place != SongPlace.TemporaryCopy", editor);
+        Assert.Contains("EditorSongs.OpeningNotice(result.Song)", editor);
+    }
 }

@@ -83,7 +83,13 @@ public static class EditorTools
 
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song (or nothing).</summary>
     public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
-        tool.Needs == ToolNeeds.Nothing || (state.HasSong && (tool.Needs == ToolNeeds.Song || state.HasSelection) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
+        tool.Needs == ToolNeeds.Nothing || (state.HasSong && HasItsMusic(tool, state) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
+
+    // A mark of the Technique menu takes the selection or what is under the cursor; another tool the selection, or only the song.
+    private static bool HasItsMusic(EditorTool tool, EditorMenuState state) =>
+        TechniqueMenu.WorksOnTheCursorsNote(tool.Id)
+            ? state.HasSelection || state.HasItemUnderCursor
+            : tool.Needs == ToolNeeds.Song || state.HasSelection;
 
     /// <summary>The Move to voice tool of one voice: it runs at once on the selected notes.</summary>
     private static EditorTool MoveToVoiceTool(int voiceNumber, EditorAction action) =>
@@ -1367,7 +1373,7 @@ public static class EditorTools
             Fields = GraceNoteTool.Fields,
             Preview = GraceNoteTool.Preview,
         })
-        // Fingering dialog (Technique menu): one typed character per selected note, in order (a chord low to high): left hand 1 to 4 and T (1 to 5 on a keyboard), 0 or O open, right hand p i m a c, - none. One undo step; no key.
+        // Fingering dialog (Technique menu): one typed character per selected note, in order (a chord low to high): left hand 1 to 4 and T (1 to 5 on a piano or organ sound), 0 or O open, right hand p i m a c, - none. One undo step; no key.
         .Register(new EditorTool("fingering", "Fingering", "Techniques",
             Key(EditorAction.Fingering, EditorKeys.NoKey + EditorAction.Fingering, false, false, "Type the left-hand or right-hand finger of each selected note, one character each"),
             FingeringTool.Run)
