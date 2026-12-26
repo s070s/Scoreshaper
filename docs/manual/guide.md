@@ -83,10 +83,10 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
 
 ## The results
 
-- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says "Process takes about 2 minutes for 40 songs on this PC", which Preview is faster than, and after a run it uses the speed measured for that preset; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. During a run the PC does not go to sleep by itself (the screen may still go dark). When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
+- One card holds the results. While a run goes on it says "Making files: song 15 of 40" with a progress bar and the time left (before a run, the action bar says "Process takes about 2 minutes for 40 songs on this PC", which Preview is faster than, and after a Process run of the whole songs folder that made most of its songs it uses the speed measured for that preset, without the time the PC slept; the Demo also shows how many of its 10 songs are saved), and **Stop run** (next to Process) stops it. During a run the PC does not go to sleep by itself (the screen may still go dark). When the disk gets full or the save folder's drive goes away, the run stops by itself and one notice says so and how many songs were not started. A PDF that is read-only or open in another program is only left out, and the row says so. After a run it gives one line, for example "60 parts from 12 songs, 3 skipped",
   and the plain labels below it count the songs by reason (they are not buttons). A notice above the card says what needs attention and has the button that fixes it:
   **Show the 5** (the songs that could not be made), **Run again and replace** (makes again only the songs that were skipped because their files are already in the save folder, and replaces those files),
-  **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalog of all songs, no new song files").
+  **Buy the full version** (Demo limit), **Choose keys** (songs whose key is unclear) and **Open the catalogue** (after the preset "Catalogue of all songs, no new song files").
   The labels count songs: one for each reason songs were skipped (Demo limit, Exact copies,
   Same music, Already there, Key unclear, Nothing to save, Left out by a filter), and Check, Unchanged, Sheets missing and Stopped when a run has such songs; the numbers of
   all and failed songs are in the **All** and **Failed** chips next to the search box. Songs are added at the bottom of the table as they finish, so the rows you are looking at do not move; when the run ends, the songs that failed move to the top. After **Preview**
@@ -275,7 +275,7 @@ Use **Whole songs as Guitar Pro files** to turn a folder of MIDI files into tab.
 
 **All settings** → **Library**: **Exact copies** (identical files) can be kept, skipped, or moved to the Windows Recycle Bin, from
 where they can be restored. Of identical files the one with the shortest name stays (then the oldest, then the first by path), and
-Process asks before it moves anything. A folder reached through links is read once, and one file seen under two names is no
+Process asks before it moves anything. The parts, track colours, pitch ranges, backing audio and picked key of a moved file go over to the file that stays; where that file has its own, they stay and its row says so. A folder reached through links is read once, and one file seen under two names is no
 copy of itself. **Skip same music** leaves out songs whose music equals an earlier song, even in another
 file type. The music is the notes, how they are played, the time signatures, tempos, repeat signs and endings; the order
 of the tracks and empty tracks do not matter. A song is only left out for a song whose files are saved: when that one fails, is filtered out or saves nothing,
@@ -2626,7 +2626,8 @@ guitar file; set **Files** on the **Tracks** page to "File per track" to get two
 | Retune to Drop D | Songs retuned to Drop D |
 | Practice loops at 70, 85 and 100% | Practice parts of 4 bars at 70, 85 and 100 percent speed |
 | Practice loops of 4 bars at 70, 85 and 100 percent speed | Practice parts of 4 bars at 70, 85 and 100 percent speed |
-| Library catalog only | Catalog of all songs, no new song files |
+| Library catalog only | Catalogue of all songs, no new song files |
+| Catalog of all songs, no new song files | Catalogue of all songs, no new song files |
 
 Before version 1.2.2 the presets had the old names. A saved setup (the settings the app remembers, or a settings file)
 still works with them and gives the same files as before. The three old "Split ... separately" presets became the one preset

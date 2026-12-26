@@ -24,7 +24,7 @@ public sealed partial class EditorViewModel
     /// <summary>The speed the audio plays at, and the only one while it is added.</summary>
     private const int NormalSpeedPercent = 100;
 
-    private readonly BackingAudioStore backingAudioStore = new();
+    private readonly BackingAudioStore backingAudioStore = BackingAudioStore.Store;
     private readonly BackingAudioPlayer backingPlayer = new();
     private readonly DispatcherTimer waveformTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(WaveformCheckMilliseconds) };
     private BackingAudioEntry? backingEntry;

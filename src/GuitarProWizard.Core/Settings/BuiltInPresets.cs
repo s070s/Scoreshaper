@@ -75,7 +75,8 @@ public static class BuiltInPresets
         ["Retune to Drop D"] = "Songs retuned to Drop D",
         ["Practice loops at 70, 85 and 100%"] = "Practice parts of 4 bars at 70, 85 and 100 percent speed",
         ["Practice loops of 4 bars at 70, 85 and 100 percent speed"] = "Practice parts of 4 bars at 70, 85 and 100 percent speed",
-        ["Library catalog only"] = "Catalog of all songs, no new song files",
+        ["Library catalog only"] = "Catalogue of all songs, no new song files",
+        ["Catalog of all songs, no new song files"] = "Catalogue of all songs, no new song files",
     };
 
     /// <summary>The two names that were merged into the preset above also changed a setting; an old name still gives it.</summary>
@@ -234,7 +235,7 @@ public static class BuiltInPresets
             settings.Practice.Speeds = "70, 85, 100";
             settings.Practice.SpeedUpFile = true;
         },
-        ["Catalog of all songs, no new song files"] = settings =>
+        ["Catalogue of all songs, no new song files"] = settings =>
         {
             SetWholeSong(settings, OutputFormat.CatalogOnly);
             settings.Library.WriteCatalog = true;

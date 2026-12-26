@@ -35,6 +35,22 @@ public static class SecondPass
         CountExistingFilesAgain(result, runExistingNotice);
     }
 
+    /// <summary>
+    /// True when a song that waited for a key before this pass gets its row (with its picked key) back: the pass did not reach it, stopped it,
+    /// could not make it or left it out for the Demo's limit. A song that still has an unclear key has a new row already.
+    /// </summary>
+    public static bool KeepsWaitingRow(string relativePath, IReadOnlyList<FileReport> files)
+    {
+        var report = files.FirstOrDefault(file => file.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
+        if (report == null)
+        {
+            return true;
+        }
+
+        bool isNotMoved = report.Status is FileStatus.Cancelled or FileStatus.Failed || report.LeftOutByLimit;
+        return isNotMoved && !report.NeedsKeyChoice;
+    }
+
     /// <summary>"Run again and replace" takes the songs of the joined list, so its notice counts that list too.</summary>
     private static void CountExistingFilesAgain(BatchResult result, string runNotice)
     {

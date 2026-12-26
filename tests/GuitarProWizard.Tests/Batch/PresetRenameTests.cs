@@ -73,7 +73,8 @@ public sealed class PresetRenameTests : IDisposable
         { "Retune to Drop D", "Songs retuned to Drop D" },
         { "Practice loops at 70, 85 and 100%", "Practice parts of 4 bars at 70, 85 and 100 percent speed" },
         { "Practice loops of 4 bars at 70, 85 and 100 percent speed", "Practice parts of 4 bars at 70, 85 and 100 percent speed" },
-        { "Library catalog only", "Catalog of all songs, no new song files" },
+        { "Library catalog only", "Catalogue of all songs, no new song files" },
+        { "Catalog of all songs, no new song files", "Catalogue of all songs, no new song files" },
     };
 
     private readonly TempFolder temp = new("presetrename");

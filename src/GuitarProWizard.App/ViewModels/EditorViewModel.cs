@@ -1316,7 +1316,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         catch (Exception error)
         {
             // EditorSongs.Open answers a reading problem itself; this is the same sentence for anything it did not expect.
-            result = new EditorSongResult(null, ReadFailures.Describe(error, path));
+            result = new EditorSongResult(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path)));
         }
 
         openings.ShowOrWait(ticket, () => ShowArrived(path, result, whenShown, leavingScreen, revisionAtStart));

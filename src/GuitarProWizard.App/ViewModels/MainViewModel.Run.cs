@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
@@ -449,7 +450,6 @@ public sealed partial class MainViewModel
     private const string NoFailedPartsText = "No failed songs.";
     private const string NoSkippedSongsText = "No skipped songs.";
     private const string NoMatchText = "No song or part matches.";
-    private const string PlanNotice = "This is the plan. Nothing was written. Press Process to make the files.";
 
     /// <summary>Shown over the table once a setting changed after the results were made.</summary>
     public const string StaleResultsText = "These results are from the earlier settings";
@@ -887,7 +887,7 @@ public sealed partial class MainViewModel
         // Progress<T> is created here on the window's thread, so updates arrive on the window's thread.
         // A watch batch changes the table once, at its end: rows added before would stand beside the old rows of a changed song.
         var progress = new RowBuildingProgress((value, rows) => ShowProgress(value, isWatchBatch ? [] : rows));
-        var processor = new BatchProcessor();
+        var processor = new BatchProcessor(songStores: MovedSongs.OfTheApp);
         RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
         using IDisposable? sizeGuardScope = sizeGuard?.Use();
         using IDisposable recycleQuestionScope = NewRecycleBinQuestion().Use();
@@ -918,6 +918,8 @@ public sealed partial class MainViewModel
             }
 
             lastFiles = result.Files;
+            // The run worked on a copy of the settings, so the keys it took over from moved copies are saved here.
+            result.CarriedKeys.ForEach(choice => Settings.SetKeyChoice(choice.File, choice.Key));
             if (!previewOnly)
             {
                 RememberSavedFiles(result.Files.Where(file => !SecondPass.IsOnlyPlanned(file)).ToList(), isWholeFolder: !isSecondPass);
@@ -1124,14 +1126,13 @@ public sealed partial class MainViewModel
     private const int SongsToMeasureSpeed = 3;
 
     /// <summary>
-    /// The speed of a finished Process run replaces the assumed one for the preset it ran with in "Process takes about 2 minutes for 40 songs on this PC". Only a clean run
-    /// counts: not stopped, no failed song, and no song skipped for another reason than the Demo limit (those finish at once).
+    /// The speed of a finished Process run replaces the assumed one for the preset it ran with in "Process takes about 2 minutes for 40 songs on this PC". A run
+    /// counts when it was not stopped and made a few songs; the run itself gives no speed when it was not of the whole songs folder or made little of its work.
     /// </summary>
     private void RememberSpeed(BatchResult result, bool previewOnly)
     {
-        bool onlyDemoSkips = SkipKinds.Count(result.Files).All(reason => reason.Kind == SkipKind.DemoLimit);
-        bool isCleanRun = !previewOnly && !result.WasCancelled && result.Failed == 0 && onlyDemoSkips && result.Successful >= SongsToMeasureSpeed;
-        if (isCleanRun && result.WorkPerSecond is double speed)
+        bool isMeasured = !previewOnly && !result.WasCancelled && result.Successful >= SongsToMeasureSpeed;
+        if (isMeasured && result.WorkPerSecond is double speed)
         {
             workPerSecondByPreset[SelectedPreset ?? BuiltInPresets.CustomPresetName] = speed;
         }
@@ -1177,7 +1178,7 @@ public sealed partial class MainViewModel
         FoundNoSongs = result.Files.Count == 0;
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
-        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? PlanNotice : "";
+        PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? RunSizeNotices.PlanNotice(result.WasCancelled) : "";
         // With no songs the notice says why, and the empty table repeats it.
         EmptyResultsText = FoundNoSongs ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
@@ -1206,7 +1207,7 @@ public sealed partial class MainViewModel
     private List<NoticeItem> NoticeItemsOf(BatchResult result, bool isCatalogRun)
     {
         var items = new List<NoticeItem>();
-        foreach (string text in NoticesOf(result).Where(text => text != PlanNotice))
+        foreach (string text in NoticesOf(result).Where(text => text != RunSizeNotices.PlanNotice(result.WasCancelled)))
         {
             items.Add(NoticeItemFor(text, result.ActionOf(text)));
         }
@@ -1322,7 +1323,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The run's notices; a Preview of some songs starts with the sentence that says nothing was written.</summary>
     private IEnumerable<string> NoticesOf(BatchResult result) =>
-        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(PlanNotice) : result.Notices;
+        DoneLabel == ReadyWord && result.Files.Count > 0 ? result.Notices.Prepend(RunSizeNotices.PlanNotice(result.WasCancelled)) : result.Notices;
 
     private void ShowKeyChoices(BatchResult result)
     {
@@ -1332,8 +1333,7 @@ public sealed partial class MainViewModel
             KeyChoiceRows.Add(WaitingKeyRow(file));
         }
 
-        var knownFiles = result.Files.Select(file => file.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var kept in keptWaitingRows.Where(row => !knownFiles.Contains(row.File)))
+        foreach (var kept in keptWaitingRows.Where(row => SecondPass.KeepsWaitingRow(row.File, result.Files)))
         {
             KeyChoiceRows.Add(kept);
         }

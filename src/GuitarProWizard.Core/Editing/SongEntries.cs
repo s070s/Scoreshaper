@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -74,6 +75,36 @@ internal static class SongEntries
             songs[oldKey] = newEntry!;
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// A copy of a song goes to the Recycle Bin: the file that stays gets the copy's entry when it has none. The old entry stays, so a restored file
+    /// has everything again. True when the file that stays has another entry of its own.
+    /// </summary>
+    public static bool Carry<TValue>(KeptFile<Dictionary<string, TValue>> file, string copyPath, string keptPath)
+    {
+        bool isDifferent = false;
+        file.Change(songs => CarryIn(songs, copyPath, keptPath, out isDifferent) ? "" : null);
+        return isDifferent;
+    }
+
+    /// <summary><see cref="Carry"/> in one list of a file; true when the list changed.</summary>
+    public static bool CarryIn<TValue>(Dictionary<string, TValue> songs, string copyPath, string keptPath, out bool isDifferent)
+    {
+        isDifferent = false;
+        if (!songs.TryGetValue(KeyOf(copyPath), out var copied))
+        {
+            return false;
+        }
+
+        if (songs.TryGetValue(KeyOf(keptPath), out var kept))
+        {
+            isDifferent = JsonSerializer.Serialize(copied) != JsonSerializer.Serialize(kept);
+            return false;
+        }
+
+        songs[KeyOf(keptPath)] = copied;
         return true;
     }
 

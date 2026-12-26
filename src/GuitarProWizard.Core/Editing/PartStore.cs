@@ -86,6 +86,20 @@ public sealed class PartStore
         return hasMovedParts || hasMovedViews ? "" : null;
     });
 
+    /// <summary>A copy of the song was moved away: the file that stays takes what it lacks. True when the two differ.</summary>
+    public bool Carry(string copyPath, string keptPath)
+    {
+        bool isDifferent = false;
+        file.Change(kept =>
+        {
+            bool hasNewParts = SongEntries.CarryIn(kept.Songs, copyPath, keptPath, out bool partsDiffer);
+            bool hasNewView = SongEntries.CarryIn(kept.Views, copyPath, keptPath, out bool viewsDiffer);
+            isDifferent = partsDiffer || viewsDiffer;
+            return hasNewParts || hasNewView ? "" : null;
+        });
+        return isDifferent;
+    }
+
     /// <summary>The song file was deleted: what is kept for it goes too.</summary>
     public void Remove(string path) => file.Change(kept =>
     {

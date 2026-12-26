@@ -120,7 +120,7 @@ public static class PresetSummary
     {
         OutputFormat.GuitarPro => "Guitar Pro files only",
         OutputFormat.Midi => "MIDI files only",
-        OutputFormat.CatalogOnly => "catalog only",
+        OutputFormat.CatalogOnly => "catalogue only",
         OutputFormat.MusicXml => "MusicXML files only",
         OutputFormat.TextTab => "text tab files only",
         _ => "",

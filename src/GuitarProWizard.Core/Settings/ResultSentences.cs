@@ -12,6 +12,10 @@ namespace GuitarProWizard.Core.Settings;
 /// </summary>
 public static class ResultSentences
 {
+    /// <summary>"Every N bars" asks for parts shorter than "Shortest part". The verb belongs to "Parts", also for 1 bar.</summary>
+    public static string PartsShorterThanShortest(int barsPerPart, int shortestPart) =>
+        $"Parts of {barsPerPart} {(barsPerPart == 1 ? "bar" : "bars")} are shorter than the shortest part ({shortestPart} bars).";
+
     public static string Songs(InputSettings input, LibrarySettings library)
     {
         string kinds = NoSongsNotice.KindsText(input);

@@ -28,6 +28,15 @@ public sealed class BackingAudioStore
 
     public BackingAudioStore(string? folder = null) => file = new(folder, FileName, Parse, Format, () => []);
 
+    private static BackingAudioStore? store;
+
+    /// <summary>The one list the window and a run share. Tests give it a folder of their own.</summary>
+    public static BackingAudioStore Store
+    {
+        get => store ??= new BackingAudioStore();
+        set => store = value;
+    }
+
     /// <summary>"" when the text is an offset in seconds (a number from -600 to 600, a comma or a point for the decimals), else the sentence that says what to type.</summary>
     public static string CheckOffset(string text) =>
         TryParseOffset(text, out _) ? "" : $"Type a number of seconds from -{MostOffsetSeconds:0} to {MostOffsetSeconds:0}, for example 0 or 1.5.";
@@ -76,6 +85,9 @@ public sealed class BackingAudioStore
     /// <summary>The songs folder moved: each song keeps its audio, and an audio file that moved with the songs is found at its new place.</summary>
     public void Follow(FolderMove move) => SongEntries.Follow(
         file, move, entry => new Entry { Path = move.NewPathFor(entry.Path) ?? entry.Path, Offset = entry.Offset });
+
+    /// <summary>A copy of the song was moved away: the file that stays takes its audio when it has none. True when the two differ.</summary>
+    public bool Carry(string copyPath, string keptPath) => SongEntries.Carry(file, copyPath, keptPath);
 
     /// <summary>The audio file saved for the song's path, or null when it has none.</summary>
     public BackingAudioEntry? Load(string songPath)

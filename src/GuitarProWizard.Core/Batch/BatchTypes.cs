@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Settings;
+
 namespace GuitarProWizard.Core.Batch;
 
 public enum FileStatus { Pending, Processing, Success, Skipped, Failed, Cancelled }
@@ -194,6 +196,9 @@ public sealed class FileReport
     /// <summary>The file this one is an exact copy of, or "".</summary>
     public string ExactCopyOf { get; set; } = "";
 
+    /// <summary>True when the Demo's limit left the song out of this run.</summary>
+    public bool LeftOutByLimit { get; set; }
+
     /// <summary>True when the file is named like a copy of another song in its folder (see <see cref="SongOrder"/>).</summary>
     public bool IsNamedCopy { get; set; }
 
@@ -249,6 +254,8 @@ public sealed class FileReport
 public sealed class BatchResult
 {
     public List<FileReport> Files { get; set; } = [];
+    /// <summary>Picked keys the run took over from moved copies, for the window to save.</summary>
+    public List<KeyChoice> CarriedKeys { get; set; } = [];
     public int Successful { get; set; }
     public int Failed { get; set; }
     public int Skipped { get; set; }

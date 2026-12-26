@@ -41,7 +41,7 @@ public static class RollMidiImport
         }
         catch (Exception error)
         {
-            return new RollMidiRead(null, ReadFailures.Describe(error, path));
+            return new RollMidiRead(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path)));
         }
     }
 

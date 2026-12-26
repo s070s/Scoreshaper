@@ -136,6 +136,20 @@ public sealed class TimeEstimator
         }
     }
 
+    /// <summary>
+    /// The speed of this PC as a finished run shows it: the work of the songs it made, over its time. Null when those songs are less than half
+    /// of the run's work, because the time then says little about making songs.
+    /// </summary>
+    public static double? SpeedOfMadeSongs(IReadOnlyList<FileReport> files, IReadOnlyList<long> work, TimeSpan elapsed)
+    {
+        var songs = files.Zip(work, (file, size) => (file, size)).Where(song => !song.file.LeftOutByLimit).ToList();
+        long askedWork = songs.Sum(song => song.size);
+        long madeWork = songs.Where(song => song.file.Status == FileStatus.Success).Sum(song => song.size);
+        double seconds = elapsed.TotalSeconds;
+        bool isMostlyMade = madeWork > 0 && madeWork * 2 >= askedWork;
+        return isMostlyMade && seconds > 0 ? madeWork / seconds : null;
+    }
+
     private const int FewSeconds = 5;
 
     /// <summary>"A few seconds", "About 12 seconds", "About 1 minute", "About 3 minutes", "About 1 hour 15 minutes": a time in plain words.</summary>

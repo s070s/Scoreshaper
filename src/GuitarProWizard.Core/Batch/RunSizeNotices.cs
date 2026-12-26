@@ -22,6 +22,37 @@ public static partial class RunSizeNotices
     /// </summary>
     public static int CountFilesToWrite(BatchResult preview) => preview.Files.Sum(PlannedFilesOf);
 
+    /// <summary>The first sentence of the card after a Preview; a stopped Preview has planned only some of the songs.</summary>
+    public static string PlanNotice(bool wasStopped) =>
+        $"This is {(wasStopped ? "only a part of the plan" : "the plan")}. Nothing was written. Press Process to make the files.";
+
+    /// <summary>The notice of a run or Preview the person stopped.</summary>
+    public static string StoppedNotice(BatchResult result, bool previewOnly) => previewOnly
+        ? $"Preview stopped by you: {string.Join(", ", StoppedSongs(result, "looked at"))}. Nothing was written."
+        : $"Stopped by you: {string.Join(", ", StoppedSongs(result, "written"))}. Finished files are kept.";
+
+    /// <summary>How many songs were stopped in the middle and how many were not started.</summary>
+    /// <param name="done">What happens to a song in this run: "written", or "looked at" in a Preview.</param>
+    public static List<string> StoppedSongs(BatchResult result, string done)
+    {
+        int partly = result.PartlyWritten;
+        int notStarted = result.Cancelled - partly;
+        var sentences = new List<string>();
+        if (partly > 0)
+        {
+            string songs = partly == 1 ? "1 song is" : $"{partly} songs are";
+            sentences.Add($"{songs} only partly {done}");
+        }
+
+        if (notStarted > 0)
+        {
+            string songs = notStarted == 1 ? "1 song was" : $"{notStarted} songs were";
+            sentences.Add($"{songs} not started");
+        }
+
+        return sentences;
+    }
+
     /// <summary>"Process will write 3,180 files (5 songs, 1,590 parts)."; "about" in the Demo; "" when nothing would be written.</summary>
     public static string FileCountLine(BatchResult preview, int? songLimit = null)
     {
@@ -29,6 +60,13 @@ public static partial class RunSizeNotices
         if (files == 0)
         {
             return "";
+        }
+
+        if (preview.WasCancelled)
+        {
+            // The songs that were not reached are in no plan, so the number is only the least Process will write.
+            int looked = preview.Files.Count(file => file.Status != FileStatus.Cancelled);
+            return $"Process will write at least {Count(files, "file")}: the Preview was stopped after {looked.ToString("N0", CultureInfo.InvariantCulture)} of {Count(preview.Files.Count, "song")}.";
         }
 
         var songsToWrite = preview.Files.Where(file => PlannedFilesOf(file) > 0).ToList();

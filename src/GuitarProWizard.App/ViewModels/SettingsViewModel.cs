@@ -174,7 +174,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     public string ShortestPartNote =>
         Method == SplitMethod.EveryNBars && BarsPerPart >= 1 && BarsPerPart < MinimumBarsPerPart
-            ? $"Parts of {BarsPerPart} {(BarsPerPart == 1 ? "bar is" : "bars are")} shorter than the shortest part ({MinimumBarsPerPart} bars). For Every N bars the shortest part is lowered to {BarsPerPart}."
+            ? $"{ResultSentences.PartsShorterThanShortest(BarsPerPart, MinimumBarsPerPart)} For Every N bars the shortest part is lowered to {BarsPerPart}."
             : "";
 
     public bool HasShortestPartNote => ShortestPartNote.Length > 0;

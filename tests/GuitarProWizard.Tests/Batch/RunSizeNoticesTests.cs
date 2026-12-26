@@ -22,6 +22,33 @@ public sealed class RunSizeNoticesTests
     private static FileReport Song(params PartReport[] parts) => new() { Status = FileStatus.Success, Parts = [.. parts] };
 
     [Fact]
+    public void FileCountLine_OfAStoppedPreview_SaysAtLeastAndHowFarItCame()
+    {
+        var stopped = new FileReport { Status = FileStatus.Cancelled };
+        var preview = new BatchResult { Files = [Song(PlannedPart(1)), stopped, stopped], WasCancelled = true };
+
+        Assert.Equal("Process will write at least 1 file: the Preview was stopped after 1 of 3 songs.", RunSizeNotices.FileCountLine(preview));
+    }
+
+    [Theory]
+    [InlineData(false, "This is the plan. Nothing was written. Press Process to make the files.")]
+    [InlineData(true, "This is only a part of the plan. Nothing was written. Press Process to make the files.")]
+    public void PlanNotice_SaysWhetherThePlanIsWhole(bool wasStopped, string expected) =>
+        Assert.Equal(expected, RunSizeNotices.PlanNotice(wasStopped));
+
+    [Theory]
+    [InlineData(true, "Preview stopped by you: 1 song is only partly looked at, 2 songs were not started. Nothing was written.")]
+    [InlineData(false, "Stopped by you: 1 song is only partly written, 2 songs were not started. Finished files are kept.")]
+    public void StoppedNotice_OfAPreview_NamesNoFiles(bool previewOnly, string expected)
+    {
+        var partly = new FileReport { Status = FileStatus.Cancelled, Parts = [PlannedPart(1)] };
+        var notStarted = new FileReport { Status = FileStatus.Cancelled };
+        var result = new BatchResult { Files = [partly, notStarted, notStarted], Cancelled = 3, WasCancelled = true };
+
+        Assert.Equal(expected, RunSizeNotices.StoppedNotice(result, previewOnly));
+    }
+
+    [Fact]
     public void FileCountLine_CountsPlannedFilesSongsAndParts()
     {
         var preview = new BatchResult { Files = [Song(PlannedPart(2), PlannedPart(2)), Song(PlannedPart(2))] };

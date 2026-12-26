@@ -363,11 +363,7 @@ public sealed partial class SongProcessor
         }
         catch (Exception error)
         {
-            // A bug in our own code is not the fault of the file: it gets a problem log and no accusation.
-            bool isOurBug = error is not InvalidDataException && ReadFailures.IsFromScoreShaper(error);
-            Fail(report, isOurBug
-                ? ReadFailures.Unexpected(SaveProblemLog(error, report.RelativePath))
-                : ReadFailures.Describe(error, report.SourcePath));
+            Fail(report, ReadFailures.DescribeAndLog(error, report.SourcePath, report.RelativePath));
             AddRawText(report, error, report.Reason);
             return null;
         }

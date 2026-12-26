@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
@@ -30,11 +30,19 @@ public sealed partial class BatchProcessor
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
     private readonly Action<string, byte[]>? writeFile;
+    private readonly MovedSongs? songStores;
+    private readonly Func<string, string>? moveToRecycleBin;
 
     /// <param name="songLimit">Songs one Process run may save; null = the edition's limit (none in the full version).</param>
     /// <param name="writeFile">Writes a new file of a part; null = to the disk (a test puts a full disk here).</param>
-    public BatchProcessor(Func<TimeSpan>? clockOverride = null, int? songLimit = null, Action<string, byte[]>? writeFile = null)
+    /// <param name="songStores">What is kept for each song file, which the file that stays takes over from a moved copy; null = nothing is carried.</param>
+    /// <param name="moveToRecycleBin">Moves a copy away, "" when done; null = to the Recycle Bin (a test gives its own).</param>
+    public BatchProcessor(
+        Func<TimeSpan>? clockOverride = null, int? songLimit = null, Action<string, byte[]>? writeFile = null,
+        MovedSongs? songStores = null, Func<string, string>? moveToRecycleBin = null)
     {
+        this.songStores = songStores;
+        this.moveToRecycleBin = moveToRecycleBin;
         this.clockOverride = clockOverride;
         this.writeFile = writeFile;
         this.songLimit = songLimit ?? ProductInfo.SongsPerRunLimit;
@@ -55,7 +63,9 @@ public sealed partial class BatchProcessor
         }
 
         var frozenSettings = settings.Clone();
-        return Task.Run(() => new BatchRun(frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession, writeFile).Run(cancellationToken));
+        return Task.Run(() => new BatchRun(
+            frozenSettings, previewOnly, progress, clockOverride, onlyFiles, songLimit, watchSession, writeFile, songStores, moveToRecycleBin)
+            .Run(cancellationToken));
     }
 
     /// <summary>
@@ -81,12 +91,16 @@ public sealed partial class BatchProcessor
         private readonly WizardSettings settings;
         private readonly bool previewOnly;
         private readonly IProgress<BatchProgress>? progress;
-        private readonly Stopwatch stopwatch = Stopwatch.StartNew();
+        // Stands still while the PC sleeps, so a night asleep counts neither as run time nor as slow speed.
+        private readonly AwakeClock awakeClock = new();
         private readonly Func<TimeSpan> clock;
         private readonly RunLog log;
         private readonly List<(double Fraction, TimeSpan Elapsed, TimeSpan PredictedTotal)> estimates = [];
         private TimeEstimator estimator = new(1, () => TimeSpan.Zero);
         private FileReport[] reports = [];
+        private long[] songWork = [];
+        private readonly MovedSongs? songStores;
+        private readonly Func<string, string>? moveToRecycleBin;
         private int filesDone;
         private string currentFile = "";
         private int nextCheckpoint;
@@ -116,8 +130,11 @@ public sealed partial class BatchProcessor
 
         public BatchRun(
             WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, Func<TimeSpan>? clockOverride,
-            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession, Action<string, byte[]>? writeFile)
+            IReadOnlyCollection<string>? onlyFiles, int? songLimit, WatchSession? watchSession, Action<string, byte[]>? writeFile,
+            MovedSongs? songStores, Func<string, string>? moveToRecycleBin)
         {
+            this.songStores = songStores;
+            this.moveToRecycleBin = moveToRecycleBin;
             this.watchSession = watchSession;
             this.writeFile = writeFile;
             this.settings = settings;
@@ -125,7 +142,7 @@ public sealed partial class BatchProcessor
             this.progress = progress;
             this.songLimit = songLimit;
             this.onlyFiles = onlyFiles == null ? null : new HashSet<string>(onlyFiles, StringComparer.OrdinalIgnoreCase);
-            clock = clockOverride ?? (() => stopwatch.Elapsed);
+            clock = clockOverride ?? (() => awakeClock.Elapsed);
             sameMusicClaims = settings.Library.SkipSameMusic ? new SameMusicClaims() : null;
             log = new RunLog();
         }
@@ -151,6 +168,7 @@ public sealed partial class BatchProcessor
 
             log.Write($"Found {files.Count} song files.");
             var sizes = TimeEstimator.WorkPerFile(files.Select(SizeOf).ToList());
+            songWork = sizes;
             estimator = new TimeEstimator(sizes.Sum(), clock);
             reports = files.Select(file => new FileReport
             {
@@ -162,7 +180,11 @@ public sealed partial class BatchProcessor
             if (settings.Library.ExactCopies != CopyMode.Keep || (WantsCatalog && !previewOnly) || settings.Library.SkipSameMusic)
             {
                 Send("Looking for exact copies…", null);
-                notProcessed = LibraryChecks.MarkExactCopies(reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder);
+                var movedCopies = new List<MovedCopy>();
+                notProcessed = LibraryChecks.MarkExactCopies(
+                    reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder,
+                    movedCopies, moveToRecycleBin);
+                CarryFromMovedCopies(movedCopies);
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
                 {
@@ -204,6 +226,7 @@ public sealed partial class BatchProcessor
             }
 
             TrySavePartIndex();
+            RemarkCopiesWithOtherThings();
 
             SendSongsSkippedAfterTheRun(statusesBefore);
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
@@ -282,6 +305,7 @@ public sealed partial class BatchProcessor
             var report = reports[index];
             report.Status = FileStatus.Skipped;
             report.Reason = OverTheLimitReason(songLimit!.Value);
+            report.LeftOutByLimit = true;
             report.SameMusicAs = "";
             report.Parts = [];
             leftOutByLimit++;
@@ -492,6 +516,7 @@ public sealed partial class BatchProcessor
             {
                 reports[index].Status = FileStatus.Skipped;
                 reports[index].Reason = OverTheLimitReason(limit);
+                reports[index].LeftOutByLimit = true;
                 notProcessed.Add(index);
             }
 
@@ -709,17 +734,20 @@ public sealed partial class BatchProcessor
 
         private BatchResult Summarize()
         {
+            var elapsed = clock();
             var result = new BatchResult
             {
                 Files = [.. reports],
+                CarriedKeys = [.. carriedKeys],
                 Successful = reports.Count(report => report.Status == FileStatus.Success),
                 Failed = reports.Count(report => report.Status == FileStatus.Failed),
                 Skipped = reports.Count(report => report.Status == FileStatus.Skipped),
                 Cancelled = reports.Count(report => report.Status == FileStatus.Cancelled),
                 WasCancelled = token.IsCancellationRequested,
                 StoppedBecause = stoppedBecause,
-                Elapsed = clock(),
-                WorkPerSecond = estimator.AverageSpeed(),
+                Elapsed = elapsed,
+                // A run of some songs only carries the look through the whole folder, so it says nothing about the speed of this PC.
+                WorkPerSecond = onlyFiles == null ? TimeEstimator.SpeedOfMadeSongs(reports, songWork, elapsed) : null,
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             // Songs picked again from a finished run were all found before; only a whole-folder run says what was left out.
@@ -835,7 +863,7 @@ public sealed partial class BatchProcessor
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
         private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
-            AddResultNotices(result);
+            AddResultNotices(result, previewOnly);
             // Only a run of the whole songs folder knows every song's tuning.
             bool sawAllSongs = onlyFiles == null && watchSession == null && leftOutByLimit == 0 && !token.IsCancellationRequested;
             string tuningNotice = sawAllSongs
@@ -898,7 +926,7 @@ public sealed partial class BatchProcessor
         }
 
         /// <summary>The first notices after a run: songs that failed, a run that was stopped, and sheets that could not be made.</summary>
-        private static void AddResultNotices(BatchResult result)
+        private static void AddResultNotices(BatchResult result, bool previewOnly)
         {
             if (result.Failed > 0)
             {
@@ -911,7 +939,7 @@ public sealed partial class BatchProcessor
             }
             else if (result.WasCancelled && result.Cancelled > 0)
             {
-                result.Notices.Add(StoppedNotice(result));
+                result.Notices.Add(RunSizeNotices.StoppedNotice(result, previewOnly));
             }
 
             if (result.SheetsMissing > 0)
@@ -921,35 +949,12 @@ public sealed partial class BatchProcessor
             }
         }
 
-        private static string StoppedNotice(BatchResult result) =>
-            $"Stopped by you: {string.Join(", ", StoppedSongs(result))}. Finished files are kept.";
-
         /// <summary>The one notice about a disk that is full or gone.</summary>
         private static string DiskStoppedNotice(BatchResult result)
         {
-            var sentences = StoppedSongs(result);
+            var sentences = RunSizeNotices.StoppedSongs(result, "written");
             string songs = sentences.Count > 0 ? $" {string.Join(", ", sentences)}." : "";
             return $"The run stopped: {result.StoppedBecause}{songs} Finished files are kept.";
-        }
-
-        private static List<string> StoppedSongs(BatchResult result)
-        {
-            int partly = result.PartlyWritten;
-            int notStarted = result.Cancelled - partly;
-            var sentences = new List<string>();
-            if (partly > 0)
-            {
-                string songs = partly == 1 ? "1 song is" : $"{partly} songs are";
-                sentences.Add($"{songs} only partly written");
-            }
-
-            if (notStarted > 0)
-            {
-                string songs = notStarted == 1 ? "1 song was" : $"{notStarted} songs were";
-                sentences.Add($"{songs} not started");
-            }
-
-            return sentences;
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)

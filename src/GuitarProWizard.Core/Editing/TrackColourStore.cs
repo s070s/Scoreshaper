@@ -49,6 +49,9 @@ public sealed class TrackColourStore
     /// <summary>The songs folder moved: each song keeps its colours at its new place.</summary>
     public void Follow(FolderMove move) => SongEntries.Follow(file, move);
 
+    /// <summary>A copy of the song was moved away: the file that stays takes its colours when it has none. True when the two differ.</summary>
+    public bool Carry(string copyPath, string keptPath) => SongEntries.Carry(file, copyPath, keptPath);
+
     /// <summary>The song file was deleted: what is kept for it goes too.</summary>
     public void Remove(string path) => SongEntries.Remove(file, path);
 

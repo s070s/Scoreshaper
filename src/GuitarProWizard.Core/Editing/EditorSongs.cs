@@ -99,7 +99,9 @@ public static class EditorSongs
     /// Opens any song file the batch run reads, the way the run reads it; a reading problem gives the plain sentence.
     /// <paramref name="temporaryFolders"/> stands for Windows' own (<see cref="OpenedPlaceOf"/>).
     /// </summary>
-    public static EditorSongResult Open(string path, string songsFolder, string saveFolder, string[]? temporaryFolders = null)
+    public static EditorSongResult Open(
+        string path, string songsFolder, string saveFolder, string[]? temporaryFolders = null,
+        Func<byte[], List<string>, Score>? readScore = null, Func<Exception, string, string>? writeLog = null)
     {
         var warnings = new List<string>();
         Score score;
@@ -128,13 +130,13 @@ public static class EditorSongs
             {
                 isMidi = MidiImporter.IsMidi(bytes);
                 // High frets lose nothing and Check song lists them, so the opening does not warn about them.
-                score = SongProcessor.ReadScore(bytes, warnings, out _, warnsOfNoteRange: false);
+                score = readScore?.Invoke(bytes, warnings) ?? SongProcessor.ReadScore(bytes, warnings, out _, warnsOfNoteRange: false);
                 information = SimplifiedCurves.Sentence(bytes);
             }
         }
         catch (Exception error)
         {
-            return new EditorSongResult(null, ReadFailures.Describe(error, path));
+            return new EditorSongResult(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path), writeLog));
         }
 
         var place = OpenedPlaceOf(path, songsFolder, saveFolder, temporaryFolders);

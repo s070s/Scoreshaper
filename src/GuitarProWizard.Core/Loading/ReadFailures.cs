@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -17,6 +18,7 @@ public static class ReadFailures
     public const string CutShort = "This file ends too early; it was probably not downloaded completely. Download or export it again.";
     public const string Damaged = "The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
     public const string PasswordProtected = "This file is protected with a password. Remove the password and try again.";
+    public const string NotEnoughMemory = "There is not enough memory to open this song. Close other programs, then try again.";
     public const string UnsupportedMidi = "This MIDI file counts time in video frames (SMPTE), which is not supported. Export it again as a standard MIDI file.";
 
     public const string Capella = "ScoreShaper cannot read Capella files. In Capella export the song as MusicXML and open that file.";
@@ -106,6 +108,11 @@ public static class ReadFailures
     /// <summary>The sentence for a song file that failed with this error: ours as it is, the library's replaced by what the file shows.</summary>
     public static string Describe(Exception error, string path)
     {
+        if (error is OutOfMemoryException)
+        {
+            return NotEnoughMemory;
+        }
+
         string fileName = Path.GetFileName(path);
         if (error is IOException and not EndOfStreamException)
         {
@@ -135,6 +142,17 @@ public static class ReadFailures
         }
 
         return bytes == null ? Damaged : Classify(bytes, error, path);
+    }
+
+    /// <summary>
+    /// <see cref="Describe"/> for those who open a song. A bug in our own code is not the fault of the file: it gets a problem log and no accusation.
+    /// </summary>
+    /// <param name="where">Names the song in the problem log.</param>
+    /// <param name="writeLog">Saves the log and gives its path; null = <see cref="CrashLog.Write"/> (a test gives its own).</param>
+    public static string DescribeAndLog(Exception error, string path, string where, Func<Exception, string, string>? writeLog = null)
+    {
+        bool isOurBug = error is not (InvalidDataException or OutOfMemoryException) && IsFromScoreShaper(error);
+        return isOurBug ? Unexpected((writeLog ?? CrashLog.Write)(error, $"song {where}")) : Describe(error, path);
     }
 
     /// <summary>A .capx file, or one with another name that is built like it: a zip with score.xml at its top and no list of contents.</summary>

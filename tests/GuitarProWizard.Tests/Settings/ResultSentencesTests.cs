@@ -395,4 +395,10 @@ public class ResultSentencesTests
         Assert.Contains(expected, sentence);
         Assert.Contains("Blocks of 2 pieces or more count as repeats.", sentence);
     }
+
+    [Theory]
+    [InlineData(1, "Parts of 1 bar are shorter than the shortest part (4 bars).")]
+    [InlineData(3, "Parts of 3 bars are shorter than the shortest part (4 bars).")]
+    public void PartsShorterThanShortest_UsesAPluralVerb(int barsPerPart, string expected) =>
+        Assert.Equal(expected, ResultSentences.PartsShorterThanShortest(barsPerPart, 4));
 }

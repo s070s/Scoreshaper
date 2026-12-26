@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Settings;
 
@@ -134,7 +135,7 @@ public static class Program
         var progress = new ConsoleProgress();
         // Nobody is there to answer the question before copies move, so the option gives the yes; without it they stay.
         using IDisposable? moveScope = moveCopies ? new RecycleBinQuestion(_ => true).Use() : null;
-        var result = await new BatchProcessor().RunAsync(settings, dryRun, progress, cancellation.Token, onlyFiles);
+        var result = await new BatchProcessor(songStores: MovedSongs.OfTheApp).RunAsync(settings, dryRun, progress, cancellation.Token, onlyFiles);
         // A dry run writes nothing, so its "successful" songs are only planned.
         string doneWord = dryRun ? "Planned" : "Done";
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");

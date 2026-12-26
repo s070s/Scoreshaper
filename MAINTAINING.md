@@ -110,7 +110,8 @@ as a failed song with a reason in `_reports/<time>/report.csv`.
 | Retune to standard | Songs retuned to standard tuning |
 | Retune to Drop D | Songs retuned to Drop D |
 | Practice loops at 70, 85 and 100% | Practice loops of 4 bars at 70, 85 and 100 percent speed |
-| Library catalog only | Catalog of all songs, no new song files |
+| Library catalog only | Catalogue of all songs, no new song files |
+| Catalog of all songs, no new song files | Catalogue of all songs, no new song files |
 
 The presets were renamed in 1.2.2, by the result a player wants. The old names still work in saved settings and as
 `--preset "<old name>"`; the table above is `BuiltInPresets.OldNames`. Never remove an old name from it.

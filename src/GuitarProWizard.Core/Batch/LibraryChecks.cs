@@ -6,6 +6,9 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
 
+/// <summary>An exact copy that went to the Recycle Bin, and the full path of the file that stays for it.</summary>
+public sealed record MovedCopy(FileReport Report, string KeptPath);
+
 /// <summary>
 /// The library checks of a run (spec "Library"): exact copies before songs are processed, and songs (or, with
 /// "Also across songs", parts) with the same music after. Of exact copies the file with the shortest name is kept (see
@@ -31,7 +34,8 @@ public static class LibraryChecks
     /// <paramref name="allSongs"/> (every song of the songs folder, with the folder it was scanned from): a new song
     /// is a copy when any song of the folder has the same bytes, and only the songs of <paramref name="reports"/> are marked.
     /// </summary>
-    public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log, IReadOnlyList<string>? allSongs = null, string inputFolder = "")
+    public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log, IReadOnlyList<string>? allSongs = null, string inputFolder = "",
+        List<MovedCopy>? movedCopies = null, Func<string, string>? moveToRecycleBin = null)
     {
         var skipped = new HashSet<int>();
         var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
@@ -54,7 +58,12 @@ public static class LibraryChecks
             }
 
             report.Status = FileStatus.Skipped;
-            report.Reason = CopyReason(report, mode, previewOnly, mayMove);
+            report.Reason = CopyReason(report, mode, previewOnly, mayMove, moveToRecycleBin ?? RecycleBin.Move);
+            if (report.Reason.EndsWith(MovedToRecycleBinEnding, StringComparison.Ordinal))
+            {
+                movedCopies?.Add(new MovedCopy(report, original));
+            }
+
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
             skipped.Add(index);
         }
@@ -100,7 +109,7 @@ public static class LibraryChecks
         return question.Ask(movable.Count, keptNames);
     }
 
-    private static string CopyReason(FileReport report, CopyMode mode, bool previewOnly, bool mayMove)
+    private static string CopyReason(FileReport report, CopyMode mode, bool previewOnly, bool mayMove, Func<string, string> moveToRecycleBin)
     {
         string reason = $"{ExactCopyReasonStart} {report.ExactCopyOf}";
         if (mode != CopyMode.RecycleBin)
@@ -119,7 +128,7 @@ public static class LibraryChecks
             return canBeAsked ? reason + "; you chose not to move it to the Recycle Bin." : reason + LeftInPlaceEnding;
         }
 
-        string problem = RecycleBin.Move(report.SourcePath);
+        string problem = moveToRecycleBin(report.SourcePath);
         return problem.Length == 0
             ? reason + MovedToRecycleBinEnding
             : $"{reason}; it could not be moved to the Recycle Bin: {problem}";

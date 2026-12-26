@@ -33,6 +33,15 @@ public sealed class PresetSummaryTests
         Assert.StartsWith("1 part", PresetSummary.Of(parts), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CatalogueOnly_IsSpelledAsOnTheSettingsPages()
+    {
+        var settings = BuiltInPresets.Create("Every 8 bars");
+        settings.Output.Format = OutputFormat.CatalogOnly;
+
+        Assert.Contains("catalogue only", PresetSummary.Of(settings));
+    }
+
     private static WizardSettings EveryEightBars(Action<WizardSettings> change)
     {
         var settings = BuiltInPresets.Create("Every 8 bars");

@@ -343,7 +343,7 @@ public sealed partial class MainViewModel
         }
 
         var move = FolderMove.Between(oldFolder, newFolder);
-        new MovedSongs(SongParts.Store, TrackColours.Store, TrackRanges.Store, new BackingAudioStore()).Follow(move);
+        MovedSongs.OfTheApp.Follow(move);
         return MovedListEntries.Find(move, pinnedAndRecent, viewed);
     }
 
