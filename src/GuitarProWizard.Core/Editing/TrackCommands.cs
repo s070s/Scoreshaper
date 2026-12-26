@@ -165,11 +165,17 @@ internal static class TrackLayout
 public sealed class AddTrackCommand(InstrumentFamily family, int program, string name, IReadOnlyList<int>? lowToHigh = null) : IEditCommand
 {
     private Track? added;
+    private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
 
     public string Description => $"Add track {name}";
 
     public EditResult Apply(Score score)
     {
+        if (added is not null)
+        {
+            return AddAgain(score, added);
+        }
+
         string problem = TrackLayout.CheckSound(family, program);
         if (problem.Length == 0 && string.IsNullOrWhiteSpace(name))
         {
@@ -195,7 +201,19 @@ public sealed class AddTrackCommand(InstrumentFamily family, int program, string
         return EditResult.Done(Enumerable.Range(0, bars.Count).ToList());
     }
 
-    public void Undo(Score score) => TrackLayout.SetOrder(score, score.Tracks.Where(track => track != added));
+    public void Undo(Score score)
+    {
+        partsBefore = SongParts.Snapshot(score);
+        TrackLayout.SetOrder(score, score.Tracks.Where(track => track != added));
+    }
+
+    /// <summary>Redo gives back the same track object: its colour and its parts belong to the object.</summary>
+    private EditResult AddAgain(Score score, Track track)
+    {
+        TrackLayout.SetOrder(score, score.Tracks.Append(track));
+        SongParts.Restore(score, partsBefore, [track]);
+        return EditResult.Done(Enumerable.Range(0, score.MasterBars.Count).ToList());
+    }
 }
 
 /// <summary>Deletes a track with its music; the last track of a song cannot be deleted.</summary>

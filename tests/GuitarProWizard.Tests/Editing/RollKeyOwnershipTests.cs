@@ -12,6 +12,7 @@ public class RollKeyOwnershipTests
     [InlineData(KeyboardPlace.TextBox, true)]
     [InlineData(KeyboardPlace.List, true)]
     [InlineData(KeyboardPlace.Popup, true)]
+    [InlineData(KeyboardPlace.Menu, true)]
     public void ABoxAListAndAPopup_TakeTheKeysThemselves(KeyboardPlace place, bool expected) =>
         Assert.Equal(expected, KeyOwnership.TakesKeysItself(place));
 
@@ -46,4 +47,14 @@ public class RollKeyOwnershipTests
         Assert.All(lists, list => Assert.Contains("DropDownClosed=\"OnRollChoiceClosed\"", list.Value));
         Assert.Contains("x:Name=\"ToolBar\"", AppSource.File("PianoRollView.xaml"));
     }
+
+    [Fact]
+    public void AnOpenOrFocusedMenu_GivesNoKeyToTheTools()
+    {
+        string editor = AppSource.File("EditorView.xaml.cs");
+
+        Assert.Contains("!IsAnyMenuOpen()", AppSource.Method(editor, "private void OnEditorKeyDown("));
+        Assert.Contains("return KeyboardPlace.Menu;", AppSource.File("FocusedControl.cs"));
+    }
+
 }

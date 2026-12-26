@@ -342,11 +342,21 @@ public sealed class EditorCursor
 
     public void StringDown() => StringNumber = Math.Max(StringNumber - 1, 1);
 
-    /// <summary>The next note of the bar's key above or below the pitch; stays at the end of the MIDI range.</summary>
+    /// <summary>
+    /// The next note of the bar's key above or below the pitch, or a note of the beat that comes before it (one outside the key); stays at the end of the
+    /// MIDI range.
+    /// </summary>
     public void PitchStep(int direction)
     {
         int keySignature = (int)CurrentStaff.Bars[Math.Min(Bar, BarCount() - 1)].KeySignature;
-        Pitch = PitchInput.StepInKey(Pitch, direction, keySignature) ?? Pitch;
+        int? inKey = PitchInput.StepInKey(Pitch, direction, keySignature);
+        var places = (CurrentBeat?.Notes.Select(SoundOf) ?? []).Where(sound => Math.Sign(sound - Pitch) == Math.Sign(direction)).ToList();
+        if (inKey is { } step)
+        {
+            places.Add(step);
+        }
+
+        Pitch = places.Count > 0 ? places.MinBy(place => Math.Abs(place - Pitch)) : Pitch;
     }
 
     /// <summary>The same note an octave higher (direction 1) or lower (direction -1); stays at the end of the MIDI range.</summary>

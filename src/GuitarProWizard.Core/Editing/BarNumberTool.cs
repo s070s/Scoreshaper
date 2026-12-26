@@ -40,7 +40,7 @@ public sealed class BarNumbersCommand(BarNumberDisplay display) : IEditCommand
 /// <summary>
 /// Whether the user chose the bar numbers of this song in the Editor. A file keeps only the display value and alphaTab reads "Every bar" for a file without one, so a
 /// song opened from a file cannot tell "Every bar" from "never set". The print therefore keeps its first-of-line look unless the value differs from that default or
-/// the user chose it in this session; a choice of Every bar made in an earlier session reads as unset and prints first-of-line until it is chosen again.
+/// the user chose it; a save remembers a chosen Every bar beside the file (<see cref="PartStore"/>).
 /// </summary>
 public static class BarNumberChoice
 {

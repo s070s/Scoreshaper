@@ -109,7 +109,8 @@ public static class SpokenCursor
         }
 
         AddNoteWords(words, cursor, beat);
-        if (beat.Notes.Count > 1)
+        // Named notes say how many there are themselves.
+        if (beat.Notes.Count > 1 && !NamesTheNotes(cursor))
         {
             words.Add($"chord of {beat.Notes.Count}");
         }
@@ -122,6 +123,11 @@ public static class SpokenCursor
         if (cursor.MatchingNote is not { } note)
         {
             words.Add(NoNoteHere);
+            if (NamesTheNotes(cursor))
+            {
+                words.Add($"the beat has {NotesOf(cursor, beat)}");
+            }
+
             words.Add($"{LengthWords(beat)} note");
             return;
         }
@@ -143,6 +149,17 @@ public static class SpokenCursor
             // A staff has said the name already, as its place.
             words.Add(NameWords(EditorCursor.SoundOf(note), beat.Voice.Bar));
         }
+    }
+
+    /// <summary>On a staff or the drums with no note at the cursor the notes of the beat are named; a tab is walked string by string.</summary>
+    private static bool NamesTheNotes(EditorCursor cursor) => cursor.Kind != StaffKind.Tab && cursor.MatchingNote is null;
+
+    /// <summary>The notes of the beat, lowest first: pitches with their octave, or the drums of the kit.</summary>
+    private static string NotesOf(EditorCursor cursor, Beat beat)
+    {
+        var sounds = beat.Notes.Select(EditorCursor.SoundOf).Order();
+        var names = sounds.Select(sound => cursor.IsOnDrums ? DrumKit.NameOf(cursor.CurrentStaff, sound) : OctaveName(sound, beat.Voice.Bar));
+        return string.Join(", ", names);
     }
 
     /// <summary>The string on the tab, the pitch with its octave on a staff, the drum on a drum track.</summary>

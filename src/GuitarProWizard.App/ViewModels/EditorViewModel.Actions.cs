@@ -236,6 +236,7 @@ public sealed partial class EditorViewModel
     /// <summary>A line of the menu bar was chosen: it does what its key (or its line of the track menu) does.</summary>
     public void RunMenuBarItem(MenuBarItem item)
     {
+        TakeTypedValue();
         if (item.Setting != MenuSetting.None && !EditorMenuBar.IsTickOnly(item.Setting))
         {
             SwitchSetting(item.Setting);
@@ -417,6 +418,7 @@ public sealed partial class EditorViewModel
     /// <summary>A line of a status line list was chosen (Bar opens the Go to box instead). The track goes through the Active track box's own path, so a hidden track is shown and the music scrolls to it.</summary>
     public void PickStatus(StatusPickKind kind, int index)
     {
+        TakeTypedValue();
         if (screen is null)
         {
             return;

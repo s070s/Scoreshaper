@@ -443,7 +443,8 @@ Nothing changes in a song file until you save.
   (the **Go to** box), the **track**, **where typing goes** (tab or staff), **insert or overwrite mode** and the **voice** (1 to 4).
   **Esc** closes the list.
   A screen reader speaks the cursor's place as you move it, for example "Bar 3, beat 2, string 4, fret 5, quarter note, C sharp"; empty space is read as
-  "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. When
+  "quarter of empty space", not as a rest. The string is named on rests too; a staff says the pitch with its octave ("C sharp 4") and a drum track the drum. Where the
+  staff or drum line of the cursor has no note, the notes of the beat are named ("C 4, no note here, the beat has D 4, quarter note"). When
   only the string, pitch or drum changes, it is said first. Notes that share a beat are counted ("beat 1, 2 of 4"), the voice is named when it is not voice 1 or
   the bar holds more voices, a tied note is "held", a dead note is called so, and a chord gives its size, for example "Bar 1, beat 2, string 6, fret 3, held half
   note, G, chord of 3". When the cursor comes into another track, the track is said first ("Track 2, Bass"). While the song plays the place is not said; it comes at pause
@@ -677,8 +678,8 @@ sound changes.
 - **Track**: **Name**, **Sound**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
   named tuning or set each string (**Hear** next to a string plays that one note, with the capo, in the track's own sound), choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same) or **Keep the frets**
   (every note stays on its string and fret and sounds different), and press **Apply**. Type a name and press **Save as my tuning** to keep the strings
-  among the named tunings. A capo goes on fret 1 to 12, or **None**. When the
-  sound of every note cannot be kept, ScoreShaper asks whether to keep the frets instead; the **Tuning** score tool asks the same question.
+  among the named tunings. A capo goes on fret 1 to 12, or **None**. For a track with notes ScoreShaper
+  first asks **Keep the sound** or **Keep the frets**. When the sound of every note cannot be kept, it asks whether to keep the frets instead; the **Tuning** score tool asks that question too.
   Strings added or taken off at the low end do not move the notes to other strings: each note stays on its own string. A note that has to move takes the
   other notes of its chord along when that keeps the chord within reach of the hand, and a trill's second note moves with its note; a change that would leave
   that second note no fret is refused.
@@ -801,7 +802,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 #### Title frame, track names, bars per line and export
 
 - The Editor draws the **title frame** at the top of the first page: the title, subtitle, artist, album, words and music of **Song information…**. A click on a line opens that window with its box active.
-- **Bars per line…** (**View** menu) fixes how many bars each line of the sheet and the print holds (**Auto** fits as many as look good). A Guitar Pro file keeps the number.
+- **Bars per line…** (**View** menu) fixes how many bars each line of the sheet and the print holds (**Auto** fits as many as look good). A Guitar Pro file keeps the number; because Guitar Pro also writes 4 into songs where nobody chose it, ScoreShaper remembers a chosen 3 or 4 (and a chosen **Every bar** for bar numbers) for the song on this PC.
 - **Track names…** (**View** menu) chooses the names at the start of each line (full names, short names or none) and whether the tuning of a track with an unusual tuning is written above the first line.
 - **Export…** (**File** menu; off in the Demo, like **Save**) opens one window for **Guitar Pro**, **MIDI**, **PDF** and **PNG**. Choose the parts (all by default), the bars (**All bars**, a **Bar range** or **The selection**), for PDF **One PDF per part** or **One PDF with all the parts**, and for PNG the **Resolution** (one file per page, numbered). The files go to the folder you choose (the song's folder at first) and a file name that exists gets a number. When a PDF or PNG holds letters that no installed font has, or Arabic or Indian letters (printed one by one, not joined), a notice says so. While the files are made, a small window shows the progress; its **Cancel** stops the export, and no file is left.
 - **Export as text tab…** (**File** menu; off in the Demo, like **Save**, and on a track without strings) writes the track under the cursor as a **.txt** file named "Song - Track" (UTF-8 without a byte order mark, CRLF line ends); the window starts in the song's folder and asks before it replaces a file. **Copy as text tab** puts the same text on the clipboard. Neither has a key. The text has rows of at most 80 characters (a bar wider than that has a row of its own). Above each row stand the **bar numbers** and, over the bars that have them, the **chord names**; then comes one line of dashes for each string, the highest string first, each starting with its letter (**e B G D A E**), with the fret numbers and the bar lines (**|**). Three columns are an eighth, so the notes stand where they fall in the bar and the spacing shows the time only roughly; in a fast run the bar grows wider, so that every note has a place of its own. Marks follow a fret: **h** hammer-on, **p** pull-off, **b** bend, **r** bend and release, **~** vibrato, **/** slide up and **\** slide down (in front of a fret: a slide in); **x** is a dead note and **(5)** a ghost note. A beat of empty space is written as blanks. A track without strings (drums, keyboard) has no text tab.

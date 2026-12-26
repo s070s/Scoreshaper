@@ -215,4 +215,90 @@ public class Stage3SlurTests
 
         Assert.Equal("----------------", Marks(opened));
     }
+
+    private static string XmlNote(string step, string slur) =>
+        $"<note><pitch><step>{step}</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type>{(slur.Length == 0 ? "" : $"<notations><slur type=\"{slur}\" number=\"1\"/></notations>")}</note>";
+
+    /// <summary>A MusicXML song of one bar, C D E F, with a slur from the C to the E.</summary>
+    private static Score SlurredXmlSong() => ScoreReader.Load(System.Text.Encoding.UTF8.GetBytes(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"3.1\"><part-list><score-part id=\"P1\"><part-name>Flute</part-name></score-part></part-list>"
+        + "<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>"
+        + XmlNote("C", "start") + XmlNote("D", "") + XmlNote("E", "stop") + XmlNote("F", "") + "</measure></part></score-partwise>"));
+
+    private static void AssertSlurFromCToE(Score score)
+    {
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var first = beats[0].Notes[0];
+        var last = beats[2].Notes[0];
+        Assert.True(last.IsSlurDestination);
+        Assert.Same(first, last.SlurOrigin);
+        Assert.Same(last, first.SlurDestination);
+    }
+
+    private static void AssertDraws(Score score)
+    {
+        for (int track = 0; track < score.Tracks.Count; track++)
+        {
+            using var page = new EditorPage(score, [track], EditorLayout.Page, 1200);
+            Assert.NotEmpty(page.DrawWindow(0).ToList());
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void InASlurFromMusicXml_ChangeAndUndo_GivesTheSlurBack_AndTheBarsDraw(int beat)
+    {
+        var score = SlurredXmlSong();
+        AssertSlurFromCToE(score);
+        var command = new SetLengthCommand([Item(0, 0, beat).Position], Duration.Eighth);
+
+        Assert.True(command.Apply(score).Success);
+        AssertDraws(score);
+        command.Undo(score);
+
+        AssertSlurFromCToE(score);
+        AssertDraws(score);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void InASlurFromMusicXml_APastedBeat_Draws_AndUndoKeepsTheSlur(int beat)
+    {
+        var score = SlurredXmlSong();
+        var content = ClipboardContent.Copy(score, [Item(0, 0, beat)], out string problem);
+        Assert.Equal("", problem);
+        var command = new PasteCommand(content!, new BeatPosition(0, 0, 0, 0, 3));
+
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        AssertDraws(score);
+        command.Undo(score);
+
+        AssertSlurFromCToE(score);
+        AssertDraws(score);
+    }
+
+    [Fact]
+    public void InASlurFromMusicXml_CopyVoiceDuplicateTrackAndDuplicateSection_DrawAndUndo()
+    {
+        IEditCommand[] commands = [new CopyVoiceCommand(0, 0, 0, 0, 1, 2, false), new DuplicateTrackCommand(0), new DuplicateSectionCommand(0)];
+        foreach (var command in commands)
+        {
+            var score = SlurredXmlSong();
+            score.MasterBars[0].Section = new Section { Marker = "A", Text = "Verse" }; // Duplicate section needs one
+
+            var result = command.Apply(score);
+            Assert.True(result.Success, result.Message);
+            AssertDraws(score);
+            command.Undo(score);
+
+            AssertSlurFromCToE(score);
+            AssertDraws(score);
+        }
+    }
+
 }

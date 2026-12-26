@@ -88,7 +88,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), AskTuningWithCursorHeld,
-            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"));
+            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"), Dialogs.AskCapo);
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane, HearPaneSound);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings, saveQuickly);
@@ -1001,6 +1001,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A line of a context menu was chosen: a field line opens the side panel field (the tuning line the tuning window), an edit line runs and shows its result.</summary>
     public void RunMenu(MenuEntry entry)
     {
+        TakeTypedValue();
         if (screen is null)
         {
             return;
@@ -1755,6 +1756,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The lines of the track menu of a track of the track strip (its "..." button); the cursor goes to that track first.</summary>
     public IReadOnlyList<MenuEntry> TrackMenuOf(TrackChoice choice)
     {
+        TakeTypedValue();
         ChooseTrack(choice);
         return menu?.Items(MenuTarget.Track) ?? [];
     }
@@ -2152,9 +2154,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The open song with a value still being typed in the side panel taken in: whatever writes the song starts from this.</summary>
     private EditorScreen? SongReadyToWrite()
     {
-        CommitPendingInput?.Invoke();
+        TakeTypedValue();
         return screen;
     }
+
+    /// <summary>Hands a typed value to the song before anything can move the cursor or the bars away from the place it was typed for.</summary>
+    private void TakeTypedValue() => CommitPendingInput?.Invoke();
 
     private bool SaveTo(string path, bool isCopy) => SaveFlow().SaveTo(path, isCopy);
 

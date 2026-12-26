@@ -161,11 +161,12 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     }
 
     /// <summary>
-    /// Runs the command a new value of the field needs. A capo that cannot keep the sound of every note comes back as a
-    /// question: <paramref name="askKeepFrets"/> gets it, and on yes the capo is set again keeping the frets. A new instrument for a
+    /// Runs the command a new value of the field needs. A new capo for a track with notes first asks <paramref name="askCapo"/> whether
+    /// to keep the sound or the frets (null answer: cancel; no askCapo: keep the sound). A capo that cannot keep the sound of every
+    /// note comes back as a question: <paramref name="askKeepFrets"/> gets it, and on yes the capo is set keeping the frets. A new instrument for a
     /// track with notes changes only its sound, so <paramref name="confirm"/> asks first (null asks nothing and says yes).
     /// </summary>
-    public EditResult Set(PanelField field, string text, Func<string, bool>? askKeepFrets = null, Func<string, bool>? confirm = null)
+    public EditResult Set(PanelField field, string text, Func<string, bool>? askKeepFrets = null, Func<string, bool>? confirm = null, Func<string, TuningKeep?>? askCapo = null)
     {
         text = text.Trim();
         if (text == Value(field))
@@ -184,7 +185,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.TrackName => screen.Apply(new SetTrackNameCommand(screen.Cursor.Track, text, "")),
             PanelField.Instrument => SetInstrument(text, confirm),
             PanelField.Tuning => EditResult.Refused("The tuning is changed in the tuning window."),
-            PanelField.Capo => SetCapo(text, askKeepFrets),
+            PanelField.Capo => SetCapo(text, askKeepFrets, askCapo),
             PanelField.TimeSignature => SetTimeSignature(text),
             PanelField.Key => SetKey(KeyPick.Parse(text + " " + KeyOf(CurrentMasterBar).Quality)),
             PanelField.KeyQuality => SetKey(KeyPick.Parse(KeyOf(CurrentMasterBar).Root + " " + text)),
@@ -415,7 +416,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     public static string InstrumentQuestion(string trackName, string instrument) =>
         $"The track {trackName} has notes, so its strings, tuning and staff stay as they are and only its sound becomes {instrument}. Change the sound?";
 
-    private EditResult SetCapo(string text, Func<string, bool>? askKeepFrets)
+    /// <summary>The question a new capo asks for a track with notes.</summary>
+    public static string CapoQuestion(string trackName, int capo)
+    {
+        string change = capo == 0 ? "comes off" : $"goes to fret {capo}";
+        return $"The capo of {trackName} {change}. Keep the sound (the frets move) or keep the frets (the sound changes)?";
+    }
+
+    private EditResult SetCapo(string text, Func<string, bool>? askKeepFrets, Func<string, TuningKeep?>? askCapo)
     {
         bool isOff = text.Equals(NoCapo, StringComparison.OrdinalIgnoreCase) || text.Length == 0;
         if (!isOff && !int.TryParse(text, CultureInfo.InvariantCulture, out _))
@@ -425,7 +433,18 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
         int capo = isOff ? 0 : int.Parse(text, CultureInfo.InvariantCulture);
         int track = screen.Cursor.Track;
-        var command = new SetCapoCommand(track, capo, TuningKeep.Sound);
+        var keep = TuningKeep.Sound;
+        if (askCapo is not null && MovesTheCapoUnderNotes(capo))
+        {
+            if (askCapo(CapoQuestion(CurrentTrack.Name, capo)) is not { } answer)
+            {
+                return EditResult.Refused("The capo was not changed.");
+            }
+
+            keep = answer;
+        }
+
+        var command = new SetCapoCommand(track, capo, keep);
         var result = screen.Apply(command);
         if (!command.IsQuestion)
         {
@@ -439,6 +458,10 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
         return screen.Apply(new SetCapoCommand(track, capo, TuningKeep.Frets));
     }
+
+    /// <summary>True for a capo the command can set that is not the present one, on a track whose notes it concerns.</summary>
+    private bool MovesTheCapoUnderNotes(int capo) =>
+        capo is >= 0 and <= HighestCapo && capo != (int)CurrentStaff.Capo && CurrentStaff.IsStringed && SetInstrumentCommand.HasNotes(CurrentTrack);
 
     private EditResult SetTimeSignature(string text)
     {

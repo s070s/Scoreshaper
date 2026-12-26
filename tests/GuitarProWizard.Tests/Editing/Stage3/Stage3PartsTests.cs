@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -218,4 +219,48 @@ public sealed class Stage3PartsTests : IDisposable
         Assert.True(screen.Undo().Success);
         Assert.Equal(expected, Parts());
     }
+
+    private const string Trio = "\\title \"T\" . \\track \"One\" :4 5.6 6.6 7.6 8.6 | \\track \"Two\" :4 5.5 6.5 7.5 8.5 | \\track \"Three\" :4 5.4 6.4 7.4 8.4 |";
+
+    [Fact]
+    public void UndoOfMergingTracksAsVoices_PutsTheTracksBackIntoTheirParts_AndKeepsThePartsMadeSince()
+    {
+        var score = TestSongs.FromAlphaTex(Trio);
+        var lead = Make(score, "Lead", 1);
+        var both = Make(score, "Both", 0, 1);
+        using var screen = Open(score);
+        Assert.True(screen.Apply(new MergeTracksAsVoicesCommand([0, 1])).Success);
+        Assert.Equal(["Both"], SongParts.Of(score).Select(part => part.Name));
+        var since = Make(score, "Since", 0);
+
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(["Lead", "Both", "Since"], SongParts.Of(score).Select(part => part.Name));
+        Assert.Equal("Two", Names(lead.Tracks));
+        Assert.Equal("One,Two", Names(both.Tracks));
+        Assert.Equal("One", Names(since.Tracks));
+    }
+
+    [Fact]
+    public void UndoAndRedoOfAddingATrack_KeepItsColourAndItsParts()
+    {
+        var score = TestSongs.FromAlphaTex(Trio);
+        using var screen = Open(score);
+        Assert.True(screen.Apply(new AddTrackCommand(InstrumentFamily.Guitars, 25, "Extra")).Success);
+        var added = score.Tracks[^1];
+        var alone = Make(score, "Alone", 3);
+        var two = Make(score, "Two parts", 0, 3);
+        TrackColours.Set(added, 2);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(["Two parts"], SongParts.Of(score).Select(part => part.Name));
+        Assert.True(screen.Redo().Success);
+
+        Assert.Same(added, score.Tracks[^1]);
+        Assert.Equal(2, TrackColours.Of(score.Tracks[^1]));
+        Assert.Equal(["Alone", "Two parts"], SongParts.Of(score).Select(part => part.Name));
+        Assert.Equal("Extra", Names(alone.Tracks));
+        Assert.Equal("One,Extra", Names(two.Tracks));
+    }
+
 }

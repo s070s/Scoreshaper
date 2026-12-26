@@ -105,4 +105,125 @@ public class Stage3BarsPerLineTests
         Assert.True(screen.Undo().Success);
         Assert.Equal("Auto", tool.StartWith!(screen).Single().Text);
     }
+
+    private static Score SavedAndOpened(Score score, PartStore store, string path)
+    {
+        store.Save(path, score);
+        var opened = TestSongs.RoundTrip(score);
+        store.Load(path, opened);
+        return opened;
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ThreeOrFourChosenInTheApp_ComeBackAfterASaveAndOpen(int bars)
+    {
+        using var folder = new TempFolder("bars");
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new BarsPerLineCommand(bars).Apply(score).Success);
+
+        var opened = SavedAndOpened(score, new PartStore(folder.Path), Path.Combine(folder.Path, "a.gp"));
+
+        Assert.Equal(bars, BarsPerLineChoice.Of(opened));
+        Assert.Equal(Enumerable.Repeat(bars, 12 / bars), EditorLineSizes(opened));
+        Assert.Equal(Enumerable.Repeat(bars, 12 / bars), PrintedLineSizes(opened, new SheetSettings { FitTwoBarsPerLine = false }));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ThreeOrFourInTheFileWithoutAChoiceInTheApp_IsAuto_AndThePrintFollowsTheSheetSettings(int inFile)
+    {
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        score.DefaultSystemsLayout = inFile;
+        var opened = TestSongs.RoundTrip(score);
+        var sheet = new SheetSettings();
+
+        Assert.Equal(0, BarsPerLineChoice.Of(opened));
+        Assert.Same(sheet, BarsPerLineChoice.Apply(opened, sheet));
+    }
+
+    [Fact]
+    public void FourChosenThenAuto_IsAutoAfterASave()
+    {
+        using var folder = new TempFolder("bars");
+        var store = new PartStore(folder.Path);
+        string path = Path.Combine(folder.Path, "a.gp");
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new BarsPerLineCommand(4).Apply(score).Success);
+        store.Save(path, score);
+        Assert.True(new BarsPerLineCommand(0).Apply(score).Success);
+
+        var opened = SavedAndOpened(score, store, path);
+        opened.DefaultSystemsLayout = 4;
+        store.Load(path, opened);
+
+        Assert.Equal(0, BarsPerLineChoice.Of(opened));
+    }
+
+    [Fact]
+    public void EveryBar_ComesBackAfterASaveAndOpen_AndARenamedSongKeepsIt()
+    {
+        using var folder = new TempFolder("bars");
+        var store = new PartStore(folder.Path);
+        string path = Path.Combine(folder.Path, "a.gp");
+        string renamed = Path.Combine(folder.Path, "b.gp");
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new BarNumbersCommand(BarNumberDisplay.AllBars).Apply(score).Success);
+        Assert.True(new BarsPerLineCommand(3).Apply(score).Success);
+
+        var opened = SavedAndOpened(score, store, path);
+        Assert.Equal(BarNumberDisplay.AllBars, BarNumberChoice.PrintDisplay(opened));
+        store.Rename(path, renamed);
+        var openedRenamed = TestSongs.RoundTrip(score);
+        store.Load(renamed, openedRenamed);
+
+        Assert.Equal(BarNumberDisplay.AllBars, BarNumberChoice.PrintDisplay(openedRenamed));
+        Assert.Equal(3, BarsPerLineChoice.Of(openedRenamed));
+    }
+
+    [Fact]
+    public void AnUntouchedSong_StaysAutoAfterASaveAndOpen()
+    {
+        using var folder = new TempFolder("bars");
+
+        var opened = SavedAndOpened(TestSongs.FromAlphaTex(TwelveBars), new PartStore(folder.Path), Path.Combine(folder.Path, "a.gp"));
+
+        Assert.Equal(0, BarsPerLineChoice.Of(opened));
+        Assert.Equal(BarNumberDisplay.FirstOfSystem, BarNumberChoice.PrintDisplay(opened));
+    }
+
+    [Fact]
+    public void AnOlderStoreFile_KeepsItsParts()
+    {
+        using var folder = new TempFolder("bars");
+        string path = Path.Combine(folder.Path, "a.gp");
+        string key = Path.GetFullPath(path).ToUpperInvariant().Replace("\\", "\\\\");
+        File.WriteAllText(Path.Combine(folder.Path, "song-parts.json"), "{\"version\":1,\"songs\":{\"" + key + "\":[{\"name\":\"Solo\",\"tracks\":[0]}]}}");
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+
+        new PartStore(folder.Path).Load(path, score);
+
+        Assert.Equal("Solo", Assert.Single(SongParts.Of(score)).Name);
+    }
+
+    [Fact]
+    public void KeepingThePartsAlone_LeavesTheSavedViewChoices()
+    {
+        using var folder = new TempFolder("bars");
+        var store = new PartStore(folder.Path);
+        string path = Path.Combine(folder.Path, "a.gp");
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.True(new BarsPerLineCommand(3).Apply(score).Success);
+        store.Save(path, score);
+        Assert.True(new BarsPerLineCommand(0).Apply(score).Success);
+
+        store.SaveParts(path, score);
+        var opened = TestSongs.RoundTrip(TestSongs.FromAlphaTex(TwelveBars));
+        store.Load(path, opened);
+
+        Assert.Equal(3, BarsPerLineChoice.Of(opened));
+    }
+
 }

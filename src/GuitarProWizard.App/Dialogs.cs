@@ -376,6 +376,21 @@ public static class Dialogs
         return clicked == replace ? ReplaceChoice.Replace : ReplaceChoice.Cancel;
     }
 
+    /// <summary>The question of a new capo: keep the sound, keep the frets, or null for Cancel.</summary>
+    public static TuningKeep? AskCapo(string message)
+    {
+        (string title, string body) = DialogText.Split(message);
+        var sound = new DialogButton("Keep the sound", DialogButtonKind.Main);
+        var frets = new DialogButton("Keep the frets");
+        DialogButton? clicked = Show(title, body, sound, frets, new DialogButton("Cancel", IsCancel: true));
+        if (clicked == sound)
+        {
+            return TuningKeep.Sound;
+        }
+
+        return clicked == frets ? TuningKeep.Frets : null;
+    }
+
     /// <summary>
     /// A question whose main button names what it does ("Move 20 files", "Stop and close"), next to "Cancel", which is the
     /// default so Enter never does it by accident. The message's first paragraph is the title. removesFiles makes the button red.

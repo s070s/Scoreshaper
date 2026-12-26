@@ -12,6 +12,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
 {
     private readonly Action<Func<EditorSidePanel, EditResult>> run;
     private readonly Func<string, bool> askKeepFrets;
+    private readonly Func<string, TuningKeep?> askCapo;
     private readonly Func<TuningWindowState, bool> showTuningWindow;
     private readonly Action hearNote;
     private readonly Func<string, bool> confirm;
@@ -20,10 +21,12 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     /// <param name="askKeepFrets">Asks the capo or tuning question (the sound cannot be kept) and says whether to keep the frets instead.</param>
     /// <param name="showTuningWindow">Shows the tuning window and says whether Apply was pressed.</param>
     /// <param name="confirm">Asks a yes or no question before a change (a new instrument for a track with notes).</param>
+    /// <param name="askCapo">Asks whether a new capo keeps the sound or the frets; null means cancel.</param>
     /// <param name="hearNote">Plays the note under the cursor after a change of its string, fret or length (when the "Hear notes while entering them" switch is on).</param>
     public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Func<string, bool> askKeepFrets, Func<TuningWindowState, bool> showTuningWindow,
-        Action hearNote, Func<string, bool> confirm)
+        Action hearNote, Func<string, bool> confirm, Func<string, TuningKeep?> askCapo)
     {
+        this.askCapo = askCapo;
         this.confirm = confirm;
         this.run = run;
         this.askKeepFrets = askKeepFrets;
@@ -90,7 +93,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     private void ChangeTuning() => run(current => current.ChangeTuning(showTuningWindow, askKeepFrets));
 
     private PanelFieldViewModel Field(PanelField field, string label, bool isReadOnly = false) =>
-        new(field, label, isReadOnly, (changed, text) => run(current => HearIfNote(changed, current.Set(changed, text, askKeepFrets, confirm))));
+        new(field, label, isReadOnly, (changed, text) => run(current => HearIfNote(changed, current.Set(changed, text, askKeepFrets, confirm, askCapo))));
 
     private EditResult HearIfNote(PanelField field, EditResult result)
     {

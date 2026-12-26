@@ -19,6 +19,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private sealed record Lane(Staff Staff, int VoiceIndex);
 
     private List<Track> oldTracks = [];
+    private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
     private List<(Bar Bar, List<Voice> Voices)> oldVoiceLists = [];
     private List<(Voice Voice, Bar Bar, int Index)> movedVoices = [];
     private List<Bar> touchedBars = [];
@@ -33,6 +34,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     public EditResult Apply(Score score)
     {
         oldTracks = [.. score.Tracks];
+        partsBefore = SongParts.Snapshot(score);
         oldVoiceLists = [];
         movedVoices = [];
         touchedBars = [];
@@ -89,7 +91,10 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
 
     public void Undo(Score score)
     {
+        var returned = oldTracks.Except(score.Tracks).ToList();
         TrackLayout.SetOrder(score, oldTracks);
+        // The window dropped the joined tracks from their parts (and deleted a part left empty): they come back with the tracks.
+        SongParts.Restore(score, partsBefore, returned);
         foreach (var (voice, bar, index) in movedVoices)
         {
             voice.Bar = bar;

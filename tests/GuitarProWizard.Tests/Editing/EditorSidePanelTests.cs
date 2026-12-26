@@ -256,7 +256,7 @@ public class EditorSidePanelTests
         {
             asked = question;
             return true;
-        });
+        }, askCapo: _ => TuningKeep.Sound);
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("2 notes cannot keep their sound (bar 1 beat 1, bar 1 beat 2). Keep the frets instead?", asked);
@@ -269,7 +269,7 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open("\\title \"T\" . :4 0.6 0.6 2.5 5.5 |");
 
-        var result = panel.Set(PanelField.Capo, "5", _ => false);
+        var result = panel.Set(PanelField.Capo, "5", _ => false, askCapo: _ => TuningKeep.Sound);
 
         Assert.False(result.Success);
         Assert.Equal("None", panel.Value(PanelField.Capo));
@@ -531,4 +531,80 @@ public class EditorSidePanelTests
         Assert.Equal(oldProgram, (int)screen.Score.Tracks[0].PlaybackInfo.Program);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    private const string OpenShapes = "\\title \"T\" . :4 0.6 2.5 3.4 0.1 |";
+
+    private static string FretsAndPitches(Score score) => string.Join(" ",
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => $"{note.Fret}:{(int)note.RealValue}"));
+
+    [Fact]
+    public void Capo_OnAndOffKeepingTheFrets_GivesTheSongBack_EachOneUndoStep()
+    {
+        var (screen, panel) = Open(OpenShapes);
+        string before = FretsAndPitches(screen.Score);
+        var questions = new List<string>();
+        TuningKeep? KeepFrets(string question)
+        {
+            questions.Add(question);
+            return TuningKeep.Frets;
+        }
+
+        Assert.True(panel.Set(PanelField.Capo, "2", askCapo: KeepFrets).Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal("0:42 2:49 3:55 0:66", FretsAndPitches(screen.Score));
+        Assert.True(panel.Set(PanelField.Capo, "None", askCapo: KeepFrets).Success);
+
+        Assert.Equal(before, FretsAndPitches(screen.Score));
+        Assert.Equal(2, screen.History.UndoSteps);
+        Assert.Equal(2, questions.Count);
+    }
+
+    [Fact]
+    public void Capo_KeepingTheSound_MovesTheFretsWithoutAFurtherQuestion()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 3.6 5.5 |");
+        string? further = null;
+
+        var result = panel.Set(PanelField.Capo, "2", question =>
+        {
+            further = question;
+            return true;
+        }, askCapo: _ => TuningKeep.Sound);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1:43 3:50", FretsAndPitches(screen.Score));
+        Assert.Null(further);
+    }
+
+    [Fact]
+    public void Capo_Cancelled_ChangesNothing()
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 3.6 5.5 |"); // notes that could keep their sound: only Cancel stops the change
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = panel.Set(PanelField.Capo, "2", askCapo: _ => null);
+
+        Assert.False(result.Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData("\\title \"T\" . :4 r r |", "2")]
+    [InlineData(OpenShapes, "None")]
+    public void Capo_OfATrackWithoutNotesOrAValueAlreadySet_AsksNothing(string alphaTex, string capo)
+    {
+        var (_, panel) = Open(alphaTex);
+        int asked = 0;
+
+        var result = panel.Set(PanelField.Capo, capo, askCapo: _ =>
+        {
+            asked++;
+            return null;
+        });
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(0, asked);
+    }
+
 }

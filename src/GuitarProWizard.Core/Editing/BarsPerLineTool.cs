@@ -40,14 +40,19 @@ public sealed class BarsPerLineCommand(int barsPerLine) : IEditCommand
 }
 
 /// <summary>
-/// The bars per line the user chose for this song. A file keeps only the number and alphaTab reads 3 for a file without one, so a song opened from a file cannot tell a
-/// chosen 3 from "never set". A song therefore counts as chosen when its number is not 3 or the user chose it in this session; a 3 chosen in an earlier session reads as
-/// Auto until it is chosen again. Every other song prints and shows exactly as before the choice existed.
+/// The bars per line the user chose for this song. A file keeps only the number: alphaTab reads 3 for a file without one and Guitar Pro writes 4 into its songs,
+/// chosen or not. A 3 or 4 therefore counts only when the user chose it in the app, which a save remembers beside the file (<see cref="PartStore"/>); every other
+/// number counts by itself.
 /// </summary>
 public static class BarsPerLineChoice
 {
     /// <summary>What alphaTab reads for a song that has no bars per line.</summary>
     internal const int ReaderDefault = 3;
+
+    private const int GuitarProDefault = 4;
+
+    /// <summary>A number a file may hold although nobody chose it.</summary>
+    internal static bool IsUnclear(int bars) => bars is ReaderDefault or GuitarProDefault;
 
     private static readonly ConditionalWeakTable<Score, object> Chosen = [];
 
@@ -69,7 +74,7 @@ public static class BarsPerLineChoice
     public static int Of(Score score)
     {
         int bars = (int)score.DefaultSystemsLayout;
-        bool isChosen = IsChosen(score) || bars != ReaderDefault;
+        bool isChosen = IsChosen(score) || !IsUnclear(bars);
         return isChosen && bars is >= 1 and <= SheetRules.MostBarsPerLine ? bars : 0;
     }
 

@@ -542,4 +542,51 @@ public class EditorCursorTests
 
         Assert.Equal(0, cursor.Position!.Track);
     }
+
+    private static string StaffSentence(Score score, int beat, int pitch) => SentenceAt(score, beat, kind: StaffKind.Standard, pitch: pitch);
+
+    [Fact]
+    public void Spoken_OnAStaffWithoutStrings_NamesTheNotesOfTheBeat_LowestFirst()
+    {
+        var melody = TestSongs.FromAlphaTex("\\track \"P\" \\instrument 0 :4 c4 d4 a4 r |");
+        var chord = TestSongs.FromAlphaTex("\\track \"P\" \\instrument 0 :4 (g4 c4 e4) r r r |");
+
+        Assert.Equal("Bar 1, beat 2, C 4, no note here, the beat has D 4, quarter note", StaffSentence(melody, 1, 60));
+        Assert.Equal("Bar 1, beat 3, C 4, no note here, the beat has A 4, quarter note", StaffSentence(melody, 2, 60));
+        Assert.Equal("Bar 1, beat 1, D 4, no note here, the beat has C 4, E 4, G 4, quarter note", StaffSentence(chord, 0, 62));
+    }
+
+    [Fact]
+    public void Spoken_OnADrumTrack_NamesTheDrumsOfTheBeat()
+    {
+        var score = TestSongs.FromAlphaTex(DrumsWithATom);
+        var staff = score.Tracks[0].Staves[0];
+
+        string sentence = StaffSentence(score, 0, 42);
+
+        Assert.Contains($"no note here, the beat has {DrumKit.NameOf(staff, Kick)}, {DrumKit.NameOf(staff, HighMidTom)}, quarter note", sentence);
+        Assert.DoesNotContain("chord of", sentence);
+    }
+
+    [Fact]
+    public void UpAndDown_AlsoStopAtANoteOfTheBeatThatIsNotInTheKey_AndAnEmptyBeatStepsInTheKey()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"P\" \\instrument 0 :4 f#4 r r r |");
+        var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0, pitch: 65);
+
+        cursor.PitchStep(1);
+        Assert.Equal(66, cursor.Pitch);
+        Assert.NotNull(cursor.MatchingNote);
+        cursor.PitchStep(1);
+        Assert.Equal(67, cursor.Pitch);
+        cursor.PitchStep(-1);
+        Assert.Equal(66, cursor.Pitch);
+
+        cursor.NextBeat();
+        cursor.PitchStep(-1);
+        Assert.Equal(65, cursor.Pitch);
+        cursor.PitchStep(1);
+        Assert.Equal(67, cursor.Pitch);
+    }
+
 }

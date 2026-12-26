@@ -21,6 +21,7 @@ public sealed partial class EditorViewModel
     /// <summary>Shows only the tracks of the part with this name (All tracks shows every track).</summary>
     public void ShowPartNamed(string name)
     {
+        TakeTypedValue();
         if (screen is null)
         {
             return;
@@ -47,7 +48,7 @@ public sealed partial class EditorViewModel
         // Parts are no edit of the song, so a save may never come: a song that has a file keeps them beside it at once.
         if (openSong is { FilePath.Length: > 0 } file)
         {
-            SongParts.Store.Save(file.FilePath, screen.Score);
+            SongParts.Store.SaveParts(file.FilePath, screen.Score);
         }
 
         // A part the window deleted may be the one on screen; the tracks stay shown.

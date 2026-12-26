@@ -29,7 +29,9 @@ public class CommitBeforeWriteTests
     {
         string viewModel = AppSource.File("ViewModels", "EditorViewModel.cs");
 
-        Assert.Contains("CommitPendingInput?.Invoke();", AppSource.Method(viewModel, "private EditorScreen? SongReadyToWrite("));
-        Assert.Contains("SongReadyToWrite()", AppSource.Method(viewModel, "private bool SaveTo("));
+        Assert.Contains("private void TakeTypedValue() => CommitPendingInput?.Invoke();", viewModel);
+        Assert.Contains("TakeTypedValue();", AppSource.Method(viewModel, "private EditorScreen? SongReadyToWrite("));
+        // EditorSaveFlow asks this before every save (EditorSaveFlowTests).
+        Assert.Contains("public bool SongIsReady() => editor.screen is not null && editor.openSong is not null && editor.SongReadyToWrite() is not null;", viewModel);
     }
 }

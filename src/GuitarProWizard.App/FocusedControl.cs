@@ -12,7 +12,7 @@ internal static class FocusedControl
 {
     public static bool TakesKeysItself() => KeyOwnership.TakesKeysItself(Place(Keyboard.FocusedElement as DependencyObject));
 
-    /// <summary>The first box, list or pop-up the element is, or sits in.</summary>
+    /// <summary>The first box, list, pop-up or menu line the element is, or sits in.</summary>
     public static KeyboardPlace Place(DependencyObject? element)
     {
         while (element is not null)
@@ -25,6 +25,8 @@ internal static class FocusedControl
                     return KeyboardPlace.List;
                 case Popup:
                     return KeyboardPlace.Popup;
+                case MenuItem:
+                    return KeyboardPlace.Menu;
             }
 
             // A pop-up's content has no visual parent that leads to the pop-up, but its logical parent does.

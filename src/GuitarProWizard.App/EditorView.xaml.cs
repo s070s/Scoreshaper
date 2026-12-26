@@ -452,7 +452,9 @@ public partial class EditorView : UserControl
     /// <summary>Before a save: the side-panel box that has the keyboard hands over what is typed or chosen in it.</summary>
     private void CommitPanelInput()
     {
-        if (Keyboard.FocusedElement is not DependencyObject focused || !SidePanel.IsAncestorOf(focused))
+        // The window's focus, not the keyboard's: an open menu has the keyboard while the typed box keeps the window's focus.
+        var window = Window.GetWindow(this);
+        if (window is null || FocusManager.GetFocusedElement(window) is not DependencyObject focused || !SidePanel.IsAncestorOf(focused))
         {
             return;
         }
@@ -1468,7 +1470,7 @@ public partial class EditorView : UserControl
     /// </summary>
     internal bool RunFileKey(KeyEventArgs eventArgs)
     {
-        if (Model is null)
+        if (Model is null || IsAnyMenuOpen())
         {
             return false;
         }
@@ -1515,7 +1517,8 @@ public partial class EditorView : UserControl
         bool isPartKey = eventArgs.Key == Key.F6 && (Keyboard.Modifiers & ~ModifierKeys.Shift) == ModifierKeys.None;
         if (!isPartKey)
         {
-            eventArgs.Handled = RunRollKey(eventArgs) || RunFileKey(eventArgs) || RunWindowKey(eventArgs);
+            // An open menu keeps its keys: no tool may change the song behind it.
+            eventArgs.Handled = !IsAnyMenuOpen() && (RunRollKey(eventArgs) || RunFileKey(eventArgs) || RunWindowKey(eventArgs));
             return;
         }
 
