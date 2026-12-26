@@ -7,38 +7,112 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Several commands that undo as one step: a note entry is the new bar (at the end of the song), the rest of the
 /// beat's length and the note. A step that is refused takes back the steps before it and the song stays as it was.
+/// <paramref name="moreSteps"/> are the steps that are known only when the others are done.
 /// </summary>
-public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand? namedBy = null) : IEditCommand
+public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand? namedBy = null, Func<Score, IReadOnlyList<IEditCommand>>? moreSteps = null) : IEditCommand
 {
+    private readonly List<IEditCommand> done = [];
+
     /// <summary>The note's step names the entry ("Set fret 5 on string 6"), else the last step.</summary>
     public string Description => (namedBy ?? steps[^1]).Description;
 
     public EditResult Apply(Score score)
     {
+        done.Clear();
         var changedBars = new List<int>();
-        for (int done = 0; done < steps.Count; done++)
+        var refusal = Run(score, steps, changedBars) ?? (moreSteps is null ? null : Run(score, moreSteps(score), changedBars));
+        return refusal ?? EditResult.Done(changedBars.Distinct().Order().ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        for (int index = done.Count - 1; index >= 0; index--)
         {
-            var result = steps[done].Apply(score);
+            done[index].Undo(score);
+        }
+    }
+
+    /// <summary>Null when every step was done, else the refusal, with every step taken back.</summary>
+    private EditResult? Run(Score score, IReadOnlyList<IEditCommand> toRun, List<int> changedBars)
+    {
+        foreach (var step in toRun)
+        {
+            var result = step.Apply(score);
             if (!result.Success)
             {
-                UndoSteps(score, done);
+                Undo(score);
                 return result;
             }
 
+            done.Add(step);
             changedBars.AddRange(result.ChangedBars);
         }
 
-        return EditResult.Done(changedBars.Distinct().Order().ToList());
+        return null;
+    }
+}
+
+/// <summary>
+/// A beat with notes that is held on, as it stands before a note is typed onto it: a new note is held on with the others, and a corrected fret
+/// stays held on. A later beat is a part of the whole beat only when all its notes come from the part before and all of that part's notes go on.
+/// </summary>
+internal sealed class HeldBeat
+{
+    private readonly BeatPosition position;
+    private readonly Func<BeatPosition, IEditCommand> makeNote;
+    private readonly Dictionary<int, double> notesBefore;
+    private readonly List<BeatPosition> wholeParts;
+    private readonly Dictionary<int, List<BeatPosition>> partsOfNote;
+
+    public HeldBeat(Beat beat, BeatPosition position, Func<BeatPosition, IEditCommand> makeNote)
+    {
+        this.position = position;
+        this.makeNote = makeNote;
+        notesBefore = beat.Notes.ToDictionary(Selection.NoteKey, Sound);
+        wholeParts = Parts(beat, IsWholePart);
+        partsOfNote = notesBefore.Keys.ToDictionary(key => key, key => Parts(beat, (next, previous) => IsHeldOn(Selection.NoteByKey(next, key), previous)));
     }
 
-    public void Undo(Score score) => UndoSteps(score, steps.Count);
-
-    private void UndoSteps(Score score, int count)
+    /// <summary>The steps after the note: nothing unless exactly one note was added or changed.</summary>
+    public IReadOnlyList<IEditCommand> Steps(Score score)
     {
-        for (int index = count - 1; index >= 0; index--)
+        var notes = Selection.Find(score, position)!.Notes;
+        var changed = notes.Where(note => !notesBefore.TryGetValue(Selection.NoteKey(note), out double sound) || sound != Sound(note)).ToList();
+        bool isAllThere = notesBefore.Keys.All(key => notes.Any(note => Selection.NoteKey(note) == key));
+        if (!isAllThere || changed.Count != 1)
         {
-            steps[index].Undo(score);
+            return [];
         }
+
+        var note = changed[0];
+        int key = Selection.NoteKey(note);
+        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed;
+        var parts = partsOfNote.GetValueOrDefault(key) ?? wholeParts;
+        return parts.SelectMany(part => new[]
+        {
+            isStringed ? new SetFretCommand(part, (int)note.String, (int)note.Fret) : makeNote(part),
+            new TieCommand([part], onlyString: key),
+        }).ToList();
+    }
+
+    private static double Sound(Note note) => note.Beat.Voice.Bar.Staff.IsStringed ? note.Fret : note.RealValue;
+
+    private static bool IsHeldOn(Note? note, Beat previous) => note is { IsTieDestination: true } && note.TieOrigin?.Beat == previous;
+
+    private static bool IsWholePart(Beat next, Beat previous) =>
+        next.Notes.Count == previous.Notes.Count && next.Notes.All(note => IsHeldOn(note, previous));
+
+    private static List<BeatPosition> Parts(Beat first, Func<Beat, Beat, bool> isPart)
+    {
+        var parts = new List<BeatPosition>();
+        var previous = first;
+        while (previous.NextBeat is { Notes.Count: > 0 } next && isPart(next, previous))
+        {
+            parts.Add(BeatPosition.Of(next));
+            previous = next;
+        }
+
+        return parts;
     }
 }
 
@@ -60,6 +134,9 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
     private RestCommand? ontoUnusedBar;
 
     public string Description => $"Insert beat 1/{(int)length}";
+
+    /// <summary>The note typed onto the new beat; where a bar line cuts the beat, the note is held over all its pieces.</summary>
+    public IEditCommand? Note { get; init; }
 
     /// <summary>The number where a beat put in "at" this beat goes: in front of the grace notes that lead to it (or that it is one of).</summary>
     internal static int PlaceBeforeGraces(Beat beat)
@@ -90,7 +167,7 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         ontoUnusedBar = BarRebuild.IsUnused(beat.Voice) ? RestCommand.ToRest([position], length) : null;
         if (ontoUnusedBar is not null)
         {
-            return ontoUnusedBar.Apply(score);
+            return WriteNote(score, ontoUnusedBar.Apply(score));
         }
 
         flow = VoiceFlow.For(beat, out string problem);
@@ -114,12 +191,19 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
             return EditResult.Refused(isInsideTuplet ? InsideTuplet : OnTiedNote);
         }
 
-        start.Insert(insertIndex, VoiceFlow.Slot.NewRest(length));
+        // The new beat is followed to its pieces only when a note goes onto it: a rest that is cut may lose what runs into silent bars.
+        start.Insert(insertIndex, VoiceFlow.Slot.NewRest(length) with { IsPutIn = Note is not null });
         problem = flow.Plan();
-        return problem.Length > 0 ? EditResult.Refused(problem) : flow.Apply(score);
+        return problem.Length > 0 ? EditResult.Refused(problem) : WriteNote(score, flow.Apply(score));
     }
 
     public void Undo(Score score)
+    {
+        Note?.Undo(score);
+        UndoInsert(score);
+    }
+
+    private void UndoInsert(Score score)
     {
         if (ontoUnusedBar is not null)
         {
@@ -128,6 +212,47 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         }
 
         flow!.Undo(score);
+    }
+
+    /// <summary>Writes the note onto the first piece and holds it over the other pieces, as a length change cuts a note.</summary>
+    private EditResult WriteNote(Score score, EditResult inserted)
+    {
+        if (!inserted.Success || Note is null)
+        {
+            return inserted;
+        }
+
+        var written = Note.Apply(score);
+        if (!written.Success)
+        {
+            UndoInsert(score);
+            return written;
+        }
+
+        var pieces = flow?.PutIn ?? [];
+        if (ontoUnusedBar is not null || pieces.Count < 2)
+        {
+            return inserted;
+        }
+
+        var first = pieces[0];
+        var ids = new IdSource(score);
+        var held = new List<Beat> { first };
+        foreach (var rest in pieces.Skip(1))
+        {
+            var voice = rest.Voice;
+            int at = voice.Beats.IndexOf(rest);
+            voice.Beats.RemoveAt(at);
+            var copy = RhythmCommand.InsertCopy(voice, at, first, rest.Duration, (int)rest.Dots, tied: true, ids);
+            copy.Automations.Clear(); // a sound, volume or pan change stays at its time, on the first piece
+            held.Add(copy);
+        }
+
+        CutPieces.Share(held);
+        var bars = held.Select(beat => beat.Voice.Bar).Distinct().ToList();
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
+        return inserted;
     }
 }
 
@@ -512,6 +637,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             position = position with { Beat = InsertBeatCommand.PlaceBeforeGraces(cursor.CurrentBeat!) };
         }
 
+        var note = makeNote?.Invoke(position);
+        bool insertsNote = false;
         if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
@@ -519,7 +646,10 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             IEditCommand emptied = replaced is null
                 ? RestCommand.ToRest([position], isTooLongForNewPlace ? Duration.Whole : Length)
                 : DeleteBeatsCommand.ForTypingOver(position);
-            steps.Add(IsInsertMode && !addsBar && !makesVoice ? new InsertBeatCommand(position, Length) : emptied);
+            bool inserts = IsInsertMode && !addsBar && !makesVoice;
+            // The inserting step writes the note itself: it knows the pieces a bar line cuts the new beat into.
+            insertsNote = inserts && note is not null;
+            steps.Add(inserts ? new InsertBeatCommand(position, Length) { Note = note } : emptied);
         }
 
         bool needsLongerSpace = isOnEmptySpace && UseEmptySpaceCommand.SpaceTicks(cursor.CurrentBeat!) < RhythmCommand.Ticks(Length, 0);
@@ -528,8 +658,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.Add(new UseEmptySpaceCommand(position, Length));
         }
 
-        var note = makeNote?.Invoke(position);
-        if (note is not null)
+        if (note is not null && isOnRest && FullBarRest.IsNeeded(cursor.CurrentBeat!))
+        {
+            steps.Add(new WriteFullBarRestCommand(position));
+        }
+
+        if (note is not null && !insertsNote)
         {
             steps.Add(note);
         }
@@ -549,7 +683,10 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.AddRange(EntryLengthSteps(position, FirstSpaceBeat(cursor.CurrentBeat!)));
         }
 
-        var result = history.Do(new EntryCommand(steps, note));
+        // Drum hits are not tied, so a hit added to a held beat stays where it was typed.
+        bool joinsHeldBeat = isOnNote && keepsBeat && !cursor.CurrentStaff.IsPercussion;
+        var held = note is not null && joinsHeldBeat ? new HeldBeat(cursor.CurrentBeat!, position, makeNote!) : null;
+        var result = history.Do(new EntryCommand(steps, note, held is null ? null : held.Steps));
         if (result.Success)
         {
             rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
@@ -632,13 +769,15 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             return [];
         }
 
+        // A whole-bar rest is written with its real length before the note goes on it.
+        var (duration, dots) = FullBarRest.IsNeeded(rest) ? FullBarRest.FirstPiece(rest) : (rest.Duration, (int)rest.Dots);
         var steps = new List<IEditCommand>();
-        if (rest.Dots > 0)
+        if (dots > 0)
         {
             steps.Add(new DotCommand([position], 0));
         }
 
-        if (rest.Duration != Length)
+        if (duration != Length)
         {
             steps.Add(new SetLengthCommand([position], Length));
         }

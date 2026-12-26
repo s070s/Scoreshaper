@@ -307,7 +307,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             return $"A repeat starts or ends between bars {index} and {number}: only bars inside one repeat join.";
         }
 
-        if (masterBar.AlternateEndings != first.AlternateEndings)
+        if (EndingsOf(score, index) != EndingsOf(score, firstBar))
         {
             return $"Bar {number} is in other endings than bar {firstBar + 1}: only bars with the same endings join.";
         }
@@ -334,6 +334,30 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
 
         var differing = BarLayout.StavesOf(score).FirstOrDefault(staff => !SameSignature(staff, firstBar, index) || staff.Bars[index].Voices.Count != staff.Bars[firstBar].Voices.Count);
         return differing is null ? "" : $"Bar {number} has another key, clef or number of voices than bar {firstBar + 1} in {differing.Track.Name}: only bars that match join.";
+    }
+
+    /// <summary>
+    /// The endings the bar is played in: its own mark, else that of the last marked bar before it in the same repeat (a file marks the first bar of
+    /// an ending only); 0 outside endings.
+    /// </summary>
+    private static double EndingsOf(Score score, int index)
+    {
+        for (int bar = index; bar >= 0; bar--)
+        {
+            var masterBar = score.MasterBars[bar];
+            if (masterBar.AlternateEndings != 0)
+            {
+                return masterBar.AlternateEndings;
+            }
+
+            bool isFirstOfRepeat = masterBar.IsRepeatStart || (bar > 0 && score.MasterBars[bar - 1].RepeatCount > 0);
+            if (isFirstOfRepeat)
+            {
+                break;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>Jumps and Fine happen at the end of a bar (the signs Segno and Coda mark where a bar starts).</summary>
@@ -456,7 +480,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
 /// Split bar: the bar of the beat at <paramref name="position"/> is cut in two in front of that beat, in every track. The first bar keeps the section, the repeat start and
 /// the tempo of the start; the second bar has the key and clef of the first in every track (so the signature goes on), the repeat end, the jumps and the later tempo changes
 /// and fermatas. The two bars get time signatures of their lengths (the bar's unit when it fits, else a smaller one). A rest or empty space that crosses the cut is cut into two
-/// of the same kind; empty space stays empty space. Refused: a note or tuplet that crosses the cut, a pickup bar, a cut that no time signature fits, a tie into the next bar.
+/// of the same kind; empty space stays empty space. Refused: a note or tuplet that crosses the cut, a pickup bar, a cut that no time signature fits, a tie into the next bar from a voice that ends before the cut.
 /// One undo step: the bar is whole again.
 /// </summary>
 public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarriesMarks
@@ -467,6 +491,9 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
     private readonly BarRebuild rebuild = new();
     private InsertBarsCommand? inserted;
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
+
+    /// <summary>The tied notes of the bar behind the split bar, so Undo can tie them again.</summary>
+    private List<Note> heldIntoNext = [];
 
     public string Description => "Split bar";
 
@@ -486,6 +513,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         // A bar with the percent sign is cut in the music it plays.
         writtenOut = problem.Length > 0 ? [] : SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), position.Bar, position.Bar);
         problem = problem.Length > 0 ? problem : CheckVoices(score, cut);
+        problem = problem.Length > 0 ? problem : CheckHeldIntoNext(score, cut);
         var signature = SignatureFor(cut, barTicks - cut, (int)masterBar.TimeSignatureDenominator);
         if (problem.Length == 0 && signature is null)
         {
@@ -498,7 +526,10 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             return EditResult.Refused(problem);
         }
 
-        var insert = new InsertBarsCommand(position.Bar + 1, 1);
+        heldIntoNext = BarLayout.StavesOf(score)
+            .SelectMany(staff => staff.Bars.ElementAtOrDefault(position.Bar + 1)?.Voices ?? Enumerable.Empty<Voice>())
+            .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination).ToList();
+        var insert = new InsertBarsCommand(position.Bar + 1, 1) { LeavesTiesToCaller = true };
         var made = insert.Apply(score);
         if (!made.Success)
         {
@@ -521,7 +552,8 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
 
         SplitMasterBar(masterBar, second, cut, barTicks, signature!.Value);
 
-        BarLayout.Settle(score, position.Bar, 1);
+        // Once, with the music in both halves: the ties into the bar behind them are linked with the right beat before them.
+        BarLayout.Settle(score, position.Bar, 2);
         var bars = BarLayout.Neighbourhood(score, position.Bar, 2);
         string lengthProblem = BarRules.Check(bars);
         if (lengthProblem.Length > 0)
@@ -537,9 +569,36 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
     public void Undo(Score score)
     {
         rebuild.Undo();
+        bool wasInserted = inserted is not null;
         inserted?.Undo(score);
         inserted = null;
         SimileWriter.PutBack(writtenOut);
+        if (wasInserted && heldIntoNext.Count > 0)
+        {
+            heldIntoNext.ForEach(note => note.IsTieDestination = true);
+            BarLayout.Settle(score, position.Bar, 1);
+        }
+    }
+
+    /// <summary>"" or why a note held into the next bar would be parted from its first half: its voice ends before the cut.</summary>
+    private string CheckHeldIntoNext(Score score, int cut)
+    {
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            var next = staff.Bars.ElementAtOrDefault(position.Bar + 1);
+            foreach (var voice in next?.Voices ?? Enumerable.Empty<Voice>())
+            {
+                bool isHeld = voice.Beats.FirstOrDefault()?.Notes.Any(note => note.IsTieDestination) == true;
+                var before = staff.Bars[position.Bar].Voices[(int)voice.Index];
+                bool goesOn = !BarRebuild.IsUnused(before) && before.Beats.Any(beat => beat.DisplayStart + beat.DisplayDuration > cut + TickTolerance);
+                if (isHeld && !goesOn)
+                {
+                    return $"A note in {staff.Track.Name}, bar {position.Bar + 1}, is held into the next bar, but its voice ends before the place where the bar is split.";
+                }
+            }
+        }
+
+        return "";
     }
 
     private static string CheckCut(MasterBar masterBar, int cut, int barTicks)

@@ -169,13 +169,45 @@ public class BarToolsJoinSplitTests
         Assert.Equal(["_/3840"], Bars(screen, 2));
     }
 
+    [Theory]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 0.6 | -.6 2.6 3.6 0.6 |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\voice :2 3.5 5.5 | -.5 r |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 2.6 2.6 2.6 2.6 | -.6 r r r |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 7.3{b (0 4)} | -.3 2.6 3.6 0.6 |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 5.3{h} | 7.3 2.6 3.6 0.6 |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 5.3{sl} | 7.3 2.6 3.6 0.6 |")]
+    [InlineData("\\track \"A\" :4 0.6 2.6 3.6 0.6 | \\rc 2 -.6 2.6 3.6 0.6 |")]
+    public void Split_WorksWhereANoteOrAMarkGoesIntoTheNextBar_AndKeepsIt(string tracks)
+    {
+        var screen = Open(Header + tracks);
+        GoToBeat(screen, 0, 2);
+        var before = Content(screen);
+        string ties = EditTestHelper.TieLinks(screen.Score);
+        int marks = MarkedNoteCount(screen.Score);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3, screen.Score.MasterBars.Count);
+        Assert.Equal(ties, EditTestHelper.TieLinks(screen.Score));
+        Assert.Equal(marks, MarkedNoteCount(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+        Assert.Equal(ties, EditTestHelper.TieLinks(screen.Score));
+    }
+
+    /// <summary>The notes that are held, bent, slid or hammered.</summary>
+    private static int MarkedNoteCount(Score score) => score.Tracks.SelectMany(track => track.Staves[0].Bars).SelectMany(bar => bar.Voices)
+        .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+        .Count(note => note.IsTieDestination || note.HasBend || note.IsHammerPullOrigin || note.SlideOutType != SlideOutType.None);
+
     [Fact]
     public void Split_IsRefusedForANoteOrTupletAcrossTheCutAPickupTheFirstBeatOrATieIntoTheNextBar_AndChangesNothing()
     {
         string noteAcross = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :2 2.6 3.6 | 1.6 1.6 |";
         string tupletAcross = Header + "\\track \"A\" :4 0.6 :8 2.6 {tu 3} 3.6 {tu 3} 0.6 {tu 3} :4 0.6 0.6 | \\track \"B\" :4 2.6 :8 3.6 {tu 3} 3.6 {tu 3} 3.6 {tu 3} :4 2.6 2.6 |";
-        string tieAcross = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | -.6 2.6 3.6 0.6 |";
-        foreach (var (song, beat, words) in new[] { (noteAcross, 1, "passes the place"), (tupletAcross, 2, "tuplet"), (TwoTracks, 0, "second or a later beat"), (tieAcross, 2, "tie") })
+        string endsBeforeTheCut = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 0.6 2.6 | -.6 2.6 3.6 0.6 |";
+        foreach (var (song, beat, words) in new[] { (noteAcross, 1, "passes the place"), (tupletAcross, 2, "tuplet"), (TwoTracks, 0, "second or a later beat"), (endsBeforeTheCut, 2, "B, bar 1, is held into the next bar") })
         {
             var screen = Open(song);
             GoToBeat(screen, 0, beat);

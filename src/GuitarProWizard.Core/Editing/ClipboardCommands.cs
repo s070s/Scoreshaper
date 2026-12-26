@@ -1090,11 +1090,16 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         if (!source.IsPercussion && target.IsPercussion)
         {
             bool hasNotes = beat.Notes.Count > 0;
+            // Read before the notes go: the one hit is as loud as the loudest of them, and a ghost note only when all were.
+            int? velocity = beat.Notes.Max(note => NotePerformances.Get(note)?.Velocity);
+            bool isGhost = beat.Notes.All(note => note.IsGhost);
             beat.Notes.ToList().ForEach(beat.RemoveNote);
             if (hasNotes)
             {
+                var hit = new Note { PercussionArticulation = DrumKit.IndexOf(target, piece!.Sound), IsGhost = isGhost };
+                NotePerformances.Set(hit, new NotePerformance(Velocity: velocity));
                 beat.IsEmpty = false;
-                beat.AddNote(new Note { PercussionArticulation = DrumKit.IndexOf(target, piece!.Sound) });
+                beat.AddNote(hit);
             }
         }
         else if (source.IsPercussion && !target.IsPercussion)

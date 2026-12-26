@@ -144,6 +144,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private IReadOnlyList<ChordPlace>? exactPlaces;
     private BeatSnapshot? snapshot;
     private BarRebuild standIns = new();
+    private List<FullBarRest> rewritten = [];
 
     /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
     internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
@@ -200,11 +201,13 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         standIns = new BarRebuild();
         var ids = sharedIds ?? new IdSource(score);
         plan = [.. plan.Select(change => OnEmptySpace(change, ids))];
+        rewritten = [.. plan.Select(change => FullBarRest.Write(change.Beat, ids)).OfType<FullBarRest>()];
         var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, ids);
         snapshot = before;
         if (!result.Success)
         {
             RemoveAddedChords();
+            rewritten.ForEach(rest => rest.Undo());
             standIns.Undo();
             BarRules.Finish(before.Bars);
             return result;
@@ -216,7 +219,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 
     public void Undo(Score score)
     {
+        // The record of the chord was taken after the rests got their length, so it goes back first.
         snapshot!.Restore();
+        rewritten.ForEach(rest => rest.Undo());
         standIns.Undo();
         RemoveAddedChords();
         BarRules.Finish(snapshot.Bars);

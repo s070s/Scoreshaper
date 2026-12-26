@@ -46,6 +46,9 @@ internal sealed class VoiceFlow
 
         public bool IsTieDestination => CopyOf is not null || (Old is not null && Old.Notes.Any(note => note.IsTieDestination));
 
+        /// <summary>A piece of the beat that was put in for a note: it is kept where the music runs on, and the caller asks for its beat.</summary>
+        public bool IsPutIn { get; init; }
+
         /// <summary>A new rest of the length, to make when the layout is written.</summary>
         public static Slot NewRest(Duration length) => new(null, length, 0, BeatChunker.TicksPerWhole / (int)length);
     }
@@ -60,6 +63,9 @@ internal sealed class VoiceFlow
 
     /// <summary>The beats of the first bar, in order: the caller changes them before <see cref="Plan"/>.</summary>
     public List<Slot> Start { get; } = [];
+
+    /// <summary>After Apply: the beats of the slot that was put in for a note, in the order they play.</summary>
+    public List<Beat> PutIn { get; } = [];
 
     /// <summary>A flow of the beat's voice from the beat's bar on, or null (with the sentence in <paramref name="problem"/>) when that bar's voice is empty.</summary>
     public static VoiceFlow? For(Beat beat, out string problem)
@@ -109,7 +115,7 @@ internal sealed class VoiceFlow
             bool changesLeft = lastBarWithNewLength > number;
             // A length push ends in the first silent bar it reaches: what is left of that bar's silence is dropped.
             bool endsInSilentBar = cutsNotes && number > 0 && number < from.Count && IsSilent(from[number]);
-            bool onlyRestsLeft = queue.All(slot => slot.IsRest) && !changesLeft && (next is null || IsSilent(next) || endsInSilentBar);
+            bool onlyRestsLeft = queue.All(slot => slot.IsRest && !slot.IsPutIn) && !changesLeft && (next is null || IsSilent(next) || endsInSilentBar);
             if (onlyRestsLeft)
             {
                 break;
@@ -207,8 +213,8 @@ internal sealed class VoiceFlow
             {
                 // A rest is cut at the bar end; its rest of the time goes on to the next bar.
                 queue.RemoveAt(0);
-                queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)));
-                placed.AddRange(FrontRests(slot, capacity - used));
+                queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)).Select(part => part with { IsPutIn = slot.IsPutIn }));
+                placed.AddRange(FrontRests(slot, capacity - used).Select(part => part with { IsPutIn = slot.IsPutIn }));
                 used = capacity;
             }
             else if (cutsNotes && slot.Group is null && BeatChunker.RestPieces(capacity - used).Count > 0)
@@ -479,6 +485,9 @@ internal sealed class VoiceFlow
             Fill(bars[number].Voices[voiceIndex], made.GetRange(at, layout[number].Count));
             at += layout[number].Count;
         }
+
+        PutIn.Clear();
+        PutIn.AddRange(made.Where((_, index) => slots[index].IsPutIn));
 
         // The pieces of a cut note all name the same source beat; new rests have none.
         CutPieces.ShareBySource(slots.Zip(made, (slot, beat) => (slot.Source, beat)));

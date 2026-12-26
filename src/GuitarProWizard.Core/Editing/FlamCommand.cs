@@ -162,7 +162,9 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
             foreach (var hit in hits)
             {
                 grace.IsEmpty = false;
-                grace.AddNote(new Note { Id = nextNoteId++, PercussionArticulation = hit.PercussionArticulation });
+                var small = new Note { Id = nextNoteId++, PercussionArticulation = hit.PercussionArticulation };
+                NoteCommand.CopySmallNoteSound(hit, small);
+                grace.AddNote(small);
             }
 
             NoteCommand.NumberNotes(grace);

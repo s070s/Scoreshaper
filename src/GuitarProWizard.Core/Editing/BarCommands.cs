@@ -181,6 +181,12 @@ internal static class BarLayout
 /// </summary>
 public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNotes = false, bool isChosenByUser = false) : IEditCommand, ICarriesMarks
 {
+    /// <summary>
+    /// For Split bar alone, which fills the new bar with the end of the bar before: a held note does not refuse it, and the caller links the bars
+    /// when the new bar has its music (linking while it is empty would take the ties of the bar behind it away and work out their bends anew).
+    /// </summary>
+    internal bool LeavesTiesToCaller { get; init; }
+
     private int added;
 
     private LeadingMarks? leading;
@@ -221,7 +227,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         }
 
         bool isInside = beforeBar < score.MasterBars.Count;
-        string problem = isInside && !cutsHeldNotes ? BarLayout.CheckNoTies(score, beforeBar, beforeBar - 1) : "";
+        string problem = isInside && !cutsHeldNotes && !LeavesTiesToCaller ? BarLayout.CheckNoTies(score, beforeBar, beforeBar - 1) : "";
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -252,7 +258,11 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         BarLayout.Relink(score);
         var newBars = BarLayout.StavesOf(score).SelectMany(staff => Enumerable.Range(beforeBar, count).Select(index => staff.Bars[index])).ToList();
         FillWithRests(newBars);
-        BarLayout.Settle(score, beforeBar, count);
+        if (!LeavesTiesToCaller)
+        {
+            BarLayout.Settle(score, beforeBar, count);
+        }
+
         // When this is a step of another command, that one fills the new bars and judges the marks afterwards.
         string dropped = isChosenByUser ? JudgeMarksBefore(score) : "";
         string where = count == 1 ? "where the new bar went in" : "where the new bars went in";
@@ -444,6 +454,9 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     /// <summary>The endings taken off bars that stay, as their repeat end goes with the deleted bars.</summary>
     private List<(MasterBar MasterBar, double Endings)> takenEndings = [];
 
+    /// <summary>The bar that got the ending mark of the deleted first bar of its ending; null when no mark moved.</summary>
+    private MasterBar? markedEnding;
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public virtual string Description => lastBar > firstBar ? "Delete bars" : "Delete bar";
 
@@ -485,6 +498,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         }
 
         TakeOffEndings(score, last);
+        HandOnEnding(score, last);
         MendPedals(score, last, isEveryBar);
         removed = Enumerable.Range(removedFrom, last - removedFrom + 1).Select(_ => BarLayout.Take(score, removedFrom)).ToList();
         if (isEveryBar)
@@ -566,6 +580,32 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     }
 
     /// <summary>
+    /// An ending has its mark on its first bar only. When that bar goes and the ending runs on to a repeat end behind the deleted bars, the mark
+    /// moves to the first bar that stays; else the rest of the ending would play every time.
+    /// </summary>
+    private void HandOnEnding(Score score, int last)
+    {
+        markedEnding = null;
+        var next = score.MasterBars.ElementAtOrDefault(last + 1);
+        if (next is null || next.AlternateEndings != 0 || next.IsRepeatStart)
+        {
+            return;
+        }
+
+        var deleted = score.MasterBars.Skip(firstBar).Take(last - firstBar + 1).ToList();
+        int marked = deleted.FindLastIndex(masterBar => masterBar.AlternateEndings != 0);
+        bool endsInside = marked >= 0 && deleted.Skip(marked).Any(masterBar => masterBar.RepeatCount > 0);
+        bool hasEndAhead = score.MasterBars.Skip(last + 1).TakeWhile(masterBar => !masterBar.IsRepeatStart).Any(masterBar => masterBar.RepeatCount > 0);
+        if (marked < 0 || endsInside || !hasEndAhead)
+        {
+            return;
+        }
+
+        next.AlternateEndings = deleted[marked].AlternateEndings;
+        markedEnding = next;
+    }
+
+    /// <summary>
     /// The bar after the deleted ones keeps the tempo it was played at. A bar that becomes the first one always shows it: a song without a mark plays at 120
     /// but shows no tempo.
     /// </summary>
@@ -620,6 +660,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
 
         RestoreFirstBar(score);
         takenEndings.ForEach(taken => taken.MasterBar.AlternateEndings = taken.Endings);
+        if (markedEnding is not null)
+        {
+            markedEnding.AlternateEndings = 0;
+        }
+
         if (signedBar is not null)
         {
             signedBar.IsRepeatStart = false;

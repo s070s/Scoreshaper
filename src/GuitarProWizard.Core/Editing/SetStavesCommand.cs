@@ -150,6 +150,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             GiveMarks(source, target);
         }
 
+        var wholeRestBars = pairs.Where(pair => pair.Target.IsFullBarRest && pair.Source.Notes.Count > 0).Select(pair => pair.Target.Voice.Bar).ToList();
         foreach (var (target, source) in pairs.Where(pair => pair.Source.Notes.Count > 0))
         {
             // The copy's notes move over; the second staff itself is never changed, so undo can put it back as it was.
@@ -168,7 +169,14 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         takenOut = second;
         track.Staves.Remove(second);
         AddVoiceCommand.Finish(firstBars);
-        return "";
+        // Only where a whole-bar rest took notes: another odd bar was so before and is no reason to refuse.
+        string barProblem = BarRules.Check(wholeRestBars, mergedInto.PickupTicks);
+        if (barProblem.Length > 0)
+        {
+            Undo(track.Score);
+        }
+
+        return barProblem;
     }
 
     /// <summary>Gives the upper beat the marks of the lower one that it does not have itself; the bars where a mark cannot move are noted.</summary>

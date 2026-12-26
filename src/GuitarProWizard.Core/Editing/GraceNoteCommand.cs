@@ -207,6 +207,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
             StaffPitch.SetWrittenPitch(note, staff, place.Pitch);
         }
 
+        NoteCommand.CopySmallNoteSound(place.Source, note);
         grace.IsEmpty = false;
         grace.AddNote(note);
         NoteCommand.NumberNotes(grace);

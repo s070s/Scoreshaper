@@ -513,7 +513,7 @@ cursor: click the track's name in the track strip (the cursor goes there, in the
   note (**Delete**, **Cut**, **Rest**, or note by note), the marks of its notes go with it (tapping, slap, pop, slash, tremolo
   picking, pick stroke, strum, wah-wah, barre line and the like); text, chord name, lyrics and loudness stay.
 - **Insert** (the button, or the **Insert** key) switches between overwrite mode (a new note replaces the beat) and insert
-  mode (a new note pushes the later music on). Insert mode moves a triplet as a whole group, keeps ties next to their
+  mode (a new note pushes the later music on; one that no longer fits its bar is tied over the bar line). Insert mode moves a triplet as a whole group, keeps ties next to their
   partners, also across a bar line, keeps grace notes with their note (a note or rest typed on a note with grace notes, or on one of them, goes in front of them all), and leaves a second voice where it is. It is refused, with a plain sentence, on a
   note inside a triplet or a tie, or when a tied pair cannot fit in a bar. A new rest takes the loudness of the last note before it, also in a new bar, a new voice or a cleared bar, so a note typed there is as loud as the music around it.
 - Right-click a note, then **Accidental**, to write it with **Spell sharp**, **Spell flat** or **Spell natural**, or back to
@@ -1223,7 +1223,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   Tempo marks and fermatas move with their music. It has **no key**: use **Tools**, **Bars and repeats**, or **Find a tool** (**Ctrl+Q**). One undo step.
 - **Split bar** cuts the cursor's bar into two bars in front of the cursor's beat, in every track (the cursor must not be on the first beat). Both bars keep the key signature and the other bar marks; a repeat end,
   a double line, a jump or a tempo mark that came later in the bar moves to the second bar, and each bar gets the time signature that fits its length (3/4 cut after one beat gives 1/4 and 2/4). A rest or empty space that crosses the
-  cut is cut in two; a note that crosses the cut, a cut inside a tuplet, a bar with a pickup and a split that no time signature can hold are refused with a sentence. It has **no key**
+  cut is cut in two; a note that crosses the cut, a cut inside a tuplet, a bar with a pickup and a split that no time signature can hold are refused with a sentence. A note held into the next bar stays held, unless its voice ends before the cut: that is refused too. It has **no key**
   (**Tools**, **Bars and repeats**, or **Find a tool**). One undo step.
 
 #### Drums and tracks

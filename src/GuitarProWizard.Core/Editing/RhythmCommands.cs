@@ -42,6 +42,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>The beats the command works on, as the caller gave them.</summary>
     protected IReadOnlyList<BeatPosition> Positions { get; } = positions;
 
+    /// <summary>The whole-bar rests this Apply wrote with their real length: a length command keeps no dot of theirs (<see cref="FullBarRest"/>).</summary>
+    protected HashSet<Beat> RewrittenRests { get; } = [];
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public abstract string Description { get; }
 
@@ -168,6 +171,15 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         heldFermatas = HeldFermatas.Take(bars);
         restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
 
+        RewrittenRests.Clear();
+        foreach (var beat in chosen.Where(ChangesLength).ToList())
+        {
+            if (FullBarRest.Write(beat, Ids) is not null)
+            {
+                RewrittenRests.Add(beat);
+            }
+        }
+
         Prepare(chosen.ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
         foreach (var beat in chosen.OrderByDescending(beat => beat.Index))
@@ -193,6 +205,13 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         NoteCommand.RefreshBars(bars);
         RememberChanged(chosen);
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = message };
+    }
+
+    /// <summary>A rest that only keeps the length it has stays as it is written.</summary>
+    private bool ChangesLength(Beat beat)
+    {
+        var asked = LengthFor(beat);
+        return asked.Duration != beat.Duration || asked.Dots != (int)beat.Dots;
     }
 
     /// <summary>Hands on the marks of the rests that are gone and adds what that has to say to the command's own notice.</summary>
@@ -403,9 +422,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// A longer beat takes its extra time from the rests right after it (a rest used only in part is cut short). It stops
     /// at the first note or tuplet beat; when the rests are not enough the bar check refuses the change.
     /// </summary>
-    protected void UseRestsAfter(Voice voice, int index, int neededTicks)
+    protected void UseRestsAfter(Voice voice, int index, int neededTicks, IReadOnlySet<Beat>? untouched = null)
     {
-        while (neededTicks > 0 && index < voice.Beats.Count && IsPlainRest(voice.Beats[index]))
+        while (neededTicks > 0 && index < voice.Beats.Count && IsPlainRest(voice.Beats[index]) && untouched?.Contains(voice.Beats[index]) != true)
         {
             var rest = voice.Beats[index];
             int restTicks = Ticks(rest.Duration, (int)rest.Dots);
@@ -425,7 +444,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// Puts a copy of the beat with this length into the voice. Its notes are tie ends when <paramref name="tied"/> (finishing links
     /// them to the beat before), else plain notes of the same pitches. <see cref="CutPieces"/> then shares the marks between the pieces.
     /// </summary>
-    protected static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource ids)
+    protected internal static Beat InsertCopy(Voice voice, int index, Beat source, Duration duration, int dots, bool tied, IdSource ids)
     {
         var copy = BeatSnapshot.Copy(source);
         copy.Voice = voice;
@@ -693,7 +712,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 
-    private int DotsFor(Beat beat) => dots ?? (int)beat.Dots;
+    private int DotsFor(Beat beat) => dots ?? (RewrittenRests.Contains(beat) ? 0 : (int)beat.Dots);
 }
 
 /// <summary>Sets no dot, one dot or two dots on the beats; the length stays as it is.</summary>
@@ -1250,6 +1269,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 {
     private BeatSnapshot? snapshot;
     private readonly List<Note> made = [];
+    private readonly List<FullBarRest> rewritten = [];
     private IdSource ids = null!;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
@@ -1269,6 +1289,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         var touched = tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct().ToList();
         snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
         made.Clear();
+        rewritten.Clear();
         ids = new IdSource(score);
         foreach (var beat in tied)
         {
@@ -1281,12 +1302,14 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         }
 
         var result = BarRules.FinishAndCheck(snapshot);
-        if (result.Success)
+        if (!result.Success)
         {
-            made.ForEach(ForgetExactLengthsOfTie);
-            NoteCommand.RefreshBars(snapshot.Bars);
+            Undo(score);
+            return result;
         }
 
+        made.ForEach(ForgetExactLengthsOfTie);
+        NoteCommand.RefreshBars(snapshot.Bars);
         return result;
     }
 
@@ -1299,6 +1322,8 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 
     public void Undo(Score score)
     {
+        rewritten.ForEach(rest => rest.Undo());
+        rewritten.Clear();
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
@@ -1320,6 +1345,11 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 
         if (beat.Notes.Count == 0)
         {
+            if (FullBarRest.Write(beat, ids) is { } rest)
+            {
+                rewritten.Add(rest);
+            }
+
             TieRestToBefore(beat, before);
             return "";
         }
@@ -1568,8 +1598,11 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
 {
     private const int NoTuplet = -1; // alphaTab's value for a beat that is not in a tuplet
 
-    /// <summary>The time each group grows by, under its last beat.</summary>
+    /// <summary>The time taken behind a beat: what a group (or a row of groups) grows by, under its last beat.</summary>
     private readonly Dictionary<Beat, int> growthAfter = [];
+
+    /// <summary>The beats of the chosen groups: none of them gives its time away.</summary>
+    private HashSet<Beat> chosenBeats = [];
 
     public override string Description => "Remove tuplet";
 
@@ -1584,8 +1617,40 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
 
         var groups = named.OfType<Beat>().Select(Group).DistinctBy(group => group[0]).ToList();
         groups.ForEach(RememberGrowth);
+        AddUpRows(groups);
+        chosenBeats = groups.SelectMany(group => group).ToHashSet();
         return groups.SelectMany(group => group).Distinct().Cast<Beat?>().ToList();
     }
+
+    /// <summary>
+    /// Groups that follow each other take their time once, behind the last of them: the rest there is for all of them. A group that needs
+    /// less time (a duplet) ends such a row.
+    /// </summary>
+    private void AddUpRows(List<List<Beat>> groups)
+    {
+        Beat? rowEnd = null;
+        foreach (var group in groups.OrderBy(group => group[0].Voice.Id).ThenBy(group => group[0].Index))
+        {
+            var end = group.LastOrDefault(growthAfter.ContainsKey);
+            if (end is null)
+            {
+                continue;
+            }
+
+            bool needsLessTime = growthAfter[end] < 0;
+            if (rowEnd is not null && IsRightBehind(rowEnd, group[0]))
+            {
+                growthAfter[end] += growthAfter[rowEnd];
+                growthAfter.Remove(rowEnd);
+            }
+
+            rowEnd = needsLessTime ? null : end;
+        }
+    }
+
+    /// <summary>Nothing but grace notes stands between the two beats of one voice.</summary>
+    private static bool IsRightBehind(Beat earlier, Beat later) => earlier.Voice == later.Voice && earlier.Index < later.Index
+        && earlier.Voice.Beats.Skip((int)earlier.Index + 1).Take((int)(later.Index - earlier.Index) - 1).All(beat => beat.GraceType != GraceType.None);
 
     protected override string Check(Beat beat) => IsTuplet(beat) ? "" : "This beat is not part of a tuplet.";
 
@@ -1596,20 +1661,8 @@ public sealed class RemoveTupletCommand(IReadOnlyList<BeatPosition> positions) :
         beat.TupletDenominator = NoTuplet;
         var voice = beat.Voice;
         int next = voice.Beats.IndexOf(beat) + 1;
-        while (growth > 0 && next < voice.Beats.Count && voice.Beats[next].Notes.Count == 0)
-        {
-            // A rest that follows gives its time to the group; what is left of it stays a rest.
-            var rest = voice.Beats[next];
-            int ticks = Ticks(rest.Duration, (int)rest.Dots);
-            voice.Beats.RemoveAt(next);
-            Renumber(voice, next);
-            int taken = Math.Min(ticks, growth);
-            growth -= taken;
-            foreach (var piece in BeatChunker.RestPieces(ticks - taken))
-            {
-                InsertRest(voice, next++, piece.Duration, piece.Dots, Ids);
-            }
-        }
+        // The rests that follow give their time to the group; what is left of them stays a rest.
+        UseRestsAfter(voice, next, growth, chosenBeats);
 
         // The plain notes of a duplet need less time than the group had: rests keep the later beats at their starts.
         foreach (var piece in BeatChunker.RestPieces(Math.Max(-growth, 0)))

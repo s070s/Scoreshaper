@@ -35,6 +35,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         var notJoined = new List<int>();
         var tookLoudness = new List<int>();
         int joined = 0;
+        var wholeRestBars = bars.Where(bar => bar.Voices[0].Beats.Any(beat => beat.IsFullBarRest && !beat.IsEmpty)).ToList();
         foreach (var bar in bars.Where(bar => bar.Voices.Count > 1))
         {
             joined += JoinBar(bar, ids, notJoined, tookLoudness);
@@ -47,6 +48,14 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         }
 
         AddVoiceCommand.Finish(bars);
+        // Only where a whole-bar rest took notes: another odd bar was so before and is no reason to refuse.
+        string barProblem = BarRules.Check(wholeRestBars, snapshot.PickupTicks);
+        if (barProblem.Length > 0)
+        {
+            Undo(score);
+            return EditResult.Refused(barProblem);
+        }
+
         var result = EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
         var sentences = new[] { notJoined.Count > 0 ? Warning(notJoined) : "", LoudnessSentence(tookLoudness) };
         return result with { Message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0)) };

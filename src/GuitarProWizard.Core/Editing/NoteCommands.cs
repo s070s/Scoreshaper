@@ -148,6 +148,20 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         to.IsGhost = from.IsGhost;
     }
 
+    /// <summary>
+    /// What a small note (flam, grace note) takes from the note it leads to, so it is as loud and starts as early or late: loudness, exact velocity,
+    /// start shift with its swing part and the ghost mark. Length, pitch curve, keyswitch, let ring and accent belong to the main note.
+    /// </summary>
+    internal static void CopySmallNoteSound(Note from, Note to)
+    {
+        to.Dynamics = from.Dynamics;
+        to.IsGhost = from.IsGhost;
+        if (NotePerformances.Get(from) is { } values)
+        {
+            NotePerformances.Set(to, new NotePerformance(values.Velocity, values.OffsetTicks, SwingTicks: values.SwingTicks));
+        }
+    }
+
     /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
     internal static double NextNoteId(Beat beat) => NextNoteId(beat.Voice.Bar.Staff.Track.Score);
 
