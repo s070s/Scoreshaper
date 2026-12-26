@@ -196,7 +196,7 @@ public sealed class AudioFileTests : IDisposable
         new AudioAddonJob().Transcribe(low, AudioKind.Drums, new RecordingProgress(lowSteps), CancellationToken.None);
         new AudioAddonJob().Transcribe(normal, AudioKind.Drums, new RecordingProgress(normalSteps), CancellationToken.None);
 
-        Assert.Equal("4 s of sound, recorded at 8 kHz, so high notes may be missing", lowSteps.First(step => step.Done && step.Name == AudioStepNames.Reading).Result);
+        Assert.Equal("4 s of sound, recorded at 8 kHz, so hi-hats cannot be found", lowSteps.First(step => step.Done && step.Name == AudioStepNames.Reading).Result);
         Assert.Equal("4 s of sound", normalSteps.First(step => step.Done && step.Name == AudioStepNames.Reading).Result);
     }
 

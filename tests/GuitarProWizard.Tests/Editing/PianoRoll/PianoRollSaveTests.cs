@@ -162,7 +162,11 @@ public class PianoRollSaveTests
 
         Assert.Equal("", rig.Save("song.mid", out string warning));
 
-        Assert.Equal("", warning);
+        // The notes are exact, so only a mark that a MIDI file has no place for is named.
+        string expectedWarning = name == "technique (palm mute)"
+            ? "A MIDI file does not hold: palm mute (2). Use Save as with Guitar Pro (.gp) to keep them."
+            : "";
+        Assert.Equal(expectedWarning, warning);
         var expected = exact.Select(fact => new MidiFact(fact.Start, fact.Pitch, fact.SoundTicks, fact.Velocity)).ToList();
         var played = RollSaveRig.MidiNotes(File.ReadAllBytes(Path.Combine(rig.FolderPath, "song.mid")));
         if (Cases[name].MidiLengthIsExact)
