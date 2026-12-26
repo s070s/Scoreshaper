@@ -516,13 +516,15 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     private EditResult SilenceBeat()
     {
         bool isGrace = cursor.CurrentBeat!.GraceType != GraceType.None;
-        var result = history.Do(DeleteBeatsCommand.LeaveRests([cursor.Position!]));
+        var graces = isGrace ? [] : GracePositions(cursor.CurrentBeat!, cursor.Position!);
+        var result = history.Do(DeleteBeatsCommand.LeaveRests([cursor.Position!, .. graces]));
         if (!result.Success)
         {
             return result;
         }
 
         cursor.Refresh();
+        StepBack(graces.Count);
         // A grace note is gone altogether, so the cursor stands on its main note already.
         if (!isGrace)
         {
@@ -530,6 +532,19 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         return result;
+    }
+
+    /// <summary>The places of the grace beats before the beat at this place: they go when a rest takes the note's place.</summary>
+    private static List<BeatPosition> GracePositions(Beat beat, BeatPosition position) =>
+        [.. GraceNotesBefore.BeatsBefore(beat).Select(grace => position with { Beat = (int)grace.Index })];
+
+    // The beats behind removed grace beats have lower numbers now.
+    private void StepBack(int beats)
+    {
+        for (int step = 0; step < beats; step++)
+        {
+            cursor.PreviousBeat();
+        }
     }
 
     /// <summary>Switches between rhythm and pitch mode. Back in pitch mode the cursor returns to the first rest of the rhythm; each typed note turns one rest into a note and keeps its length.</summary>
@@ -638,6 +653,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isOnRest = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 };
         bool isOnNote = isOnExistingBeat && cursor.CurrentBeat is { Notes.Count: > 0 };
         bool isOnEmptySpace = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: true };
+        var silenced = makeNote is null && !IsInsertMode && !addsBar && !makesVoice && cursor.CurrentBeat is { Notes.Count: > 0 } sounding ? sounding : null;
+        bool silencesGrace = silenced is { GraceType: not GraceType.None };
+        var graces = silenced is null || silencesGrace ? [] : GracePositions(silenced, position);
         bool keepsBeat = (staysOnBeat && !addsBar && !makesVoice) || isOnRest || isOnEmptySpace;
         // A rest cannot be held over a bar line: one that is longer than the new bar or voice fills it.
         bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar) - splitAt;
@@ -652,7 +670,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         var note = makeNote?.Invoke(position);
         bool insertsNote = false;
-        if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready)
+        if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready && !silencesGrace)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
@@ -696,6 +714,12 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.AddRange(EntryLengthSteps(position, FirstSpaceBeat(cursor.CurrentBeat!)));
         }
 
+        // Last, so the steps before find their beats. A rest typed on a grace note takes that grace beat out.
+        if (graces.Count > 0 || silencesGrace)
+        {
+            steps.Add(DeleteBeatsCommand.LeaveRests(silencesGrace ? [position] : graces));
+        }
+
         // Drum hits are not tied, so a hit added to a held beat stays where it was typed.
         bool joinsHeldBeat = isOnNote && keepsBeat && !cursor.CurrentStaff.IsPercussion;
         var held = note is not null && joinsHeldBeat ? new HeldBeat(cursor.CurrentBeat!, position, makeNote!) : null;
@@ -719,7 +743,13 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
                 }
             }
 
-            if (!staysOnBeat)
+            while (graces.Count > 0 && cursor.Beat > position.Beat - graces.Count)
+            {
+                cursor.PreviousBeat();
+            }
+
+            // A removed grace note leaves the cursor on its main note already.
+            if (!staysOnBeat && !silencesGrace)
             {
                 MovePastEntry();
             }

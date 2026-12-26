@@ -171,6 +171,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         heldFermatas = HeldFermatas.Take(bars);
         restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
 
+        ChangeExactValues();
         var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
         var copies = new List<Beat>();
@@ -205,6 +206,14 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         string dropped = LooseJoins.Sentence(droppedLinks);
         string message = string.Join(" ", new[] { dropped, Note }.Concat(saidOfMarks).Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
+    }
+
+    /// <summary>
+    /// For a tool that changes how long beats are: it changes the exact values of their notes here, after the old ones are saved for Undo and before
+    /// beats cut at a bar line are copied.
+    /// </summary>
+    protected virtual void ChangeExactValues()
+    {
     }
 
     public virtual void Undo(Score score)
@@ -325,6 +334,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>Refuses what cannot move whole: tuplets, grace notes, and a tie to a note outside the range.</summary>
     private string CheckRange(VoiceRange range)
     {
+        if (shiftTicks != 0 && GraceNotesBefore.BeatsBefore(range.Beats[0]).Any())
+        {
+            return GraceNotesBefore.FirstNoteHasOne;
+        }
+
         string groupProblem = MovesGroupsWhole ? "" : PlainBeatsProblem(range);
         if (groupProblem.Length > 0)
         {

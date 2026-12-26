@@ -24,11 +24,15 @@ public static class NoteLength
         return (int)Math.Round(total);
     }
 
-    /// <summary>How long the note sounds now: its MIDI sound length, else the written length.</summary>
-    internal static int SoundTicks(Note note) => NotePerformances.Get(note)?.LengthTicks ?? WrittenTicks(note);
+    /// <summary>How long a note sounds without a stored value: as written, and a grace note (written length 0) as long as alphaTab plays it.</summary>
+    internal static int UnstoredTicks(Note note) =>
+        note.Beat.GraceType == GraceType.None ? WrittenTicks(note) : (int)Math.Round(note.Beat.PlaybackDuration);
+
+    /// <summary>How long the note sounds now: its MIDI sound length, else the length it has without one.</summary>
+    internal static int SoundTicks(Note note) => NotePerformances.Get(note)?.LengthTicks ?? UnstoredTicks(note);
 
     /// <summary>The sound length to store: none when it equals the written length (a note without values sounds as written).</summary>
-    internal static int? StoredTicks(Note note, int soundTicks) => soundTicks == WrittenTicks(note) ? null : soundTicks;
+    internal static int? StoredTicks(Note note, int soundTicks) => soundTicks == UnstoredTicks(note) ? null : soundTicks;
 
     /// <summary>
     /// Something else than the written length decides how long the note sounds (palm mute, dead note, staccato, let ring or a legato slide) and no
@@ -36,6 +40,10 @@ public static class NoteLength
     /// </summary>
     internal static bool SoundsByItsMarks(Note note) => NotePerformances.Get(note)?.LengthTicks is null
         && (note.IsPalmMute || note.IsDead || note.IsStaccato || note.IsLetRing || GoesOnByLegatoSlide(note));
+
+    /// <summary>For Humanize and Randomize: also a grace note without an exact length keeps its short sound; only its start and velocity change.</summary>
+    internal static bool KeepsItsLength(Note note) =>
+        SoundsByItsMarks(note) || (note.Beat.GraceType != GraceType.None && NotePerformances.Get(note)?.LengthTicks is null);
 
     // The sound goes on into the note slid to, and that hangs on the last piece of the tie.
     private static bool GoesOnByLegatoSlide(Note note)

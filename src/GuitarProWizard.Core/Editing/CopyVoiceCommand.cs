@@ -17,6 +17,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private List<Bar> changedBars = [];
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private NoteMarks? marks;
+    private CutTies? ties;
 
     public string Description => swap ? "Swap voices" : "Copy voice";
 
@@ -26,6 +27,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         addedVoices = [];
         changedBars = [];
         automations = [];
+        ties = null;
         string problem = CheckChoice();
         var bars = BarsOf(score);
         if (problem.Length == 0 && bars.Count == 0)
@@ -58,6 +60,8 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         saved.AddRange(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }).Select(voice => (voice, VoiceSlots.Beats(voice))));
         automations = VoiceSlots.CaptureAutomations(worked);
         var oldStart = VoiceSlots.StartBeat(worked);
+        // The voice written over goes, and in a swap both voices change their number.
+        ties = CutTies.ReleaseAround([.. worked.SelectMany(bar => swap ? new[] { bar.Voices[from], bar.Voices[to] } : [bar.Voices[to]])]);
         if (swap)
         {
             Swap(worked, from, to);
@@ -89,6 +93,8 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
+        ties?.Undo();
+        ties = null;
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
     }
@@ -126,8 +132,22 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         foreach (var bar in bars.Where(bar => VoiceSlots.Exists(bar, from)))
         {
             var copies = bar.Voices[from].Beats.Select(beat => CopyOf(beat, ids)).ToList();
+            StrikeWithoutStart(bar.Voices[from].Beats, copies, bars);
             VoiceSlots.Place(bar.Voices[to], copies);
             NoteCommand.RenumberCopiedNotes(copies, ids);
+        }
+    }
+
+    /// <summary>A copy of a held note whose start is not among the copied bars is struck: else it would be held from whatever stands before it.</summary>
+    private static void StrikeWithoutStart(IList<Beat> sources, List<Beat> copies, List<Bar> bars)
+    {
+        var held = sources.Zip(copies).SelectMany(pair => pair.First.Notes.Zip(pair.Second.Notes));
+        foreach (var (source, copy) in held)
+        {
+            if (source.TieOrigin is { } origin && !bars.Contains(origin.Beat.Voice.Bar))
+            {
+                copy.IsTieDestination = false;
+            }
         }
     }
 

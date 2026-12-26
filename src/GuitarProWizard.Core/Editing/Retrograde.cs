@@ -195,6 +195,11 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             return "A grace note cannot be played backwards here.";
         }
 
+        if (GraceNotesBefore.BeatsBefore(beats[0]).Any())
+        {
+            return GraceNotesBefore.FirstNoteHasOne;
+        }
+
         ranges.Add(new VoiceRange(rangeBars, voiceIndex, beats));
         return "";
     }

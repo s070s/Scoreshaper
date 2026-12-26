@@ -22,12 +22,31 @@ internal sealed class CutTies
     {
         // A new bar also parts a note from one it is held from over rest bars; deleted bars only bring these two nearer to each other.
         bool isInsert = last < first;
-        var cuts = BarLayout.TiesCut(score, first, last, isInsert ? NoteLinks.ReachInBars : 1)
+        return Release(BarLayout.TiesCut(score, first, last, isInsert ? NoteLinks.ReachInBars : 1));
+    }
+
+    /// <summary>Takes these held notes off the notes before them; Undo of the result gives the ties and the values back.</summary>
+    public static CutTies Release(IEnumerable<Note> held)
+    {
+        var cuts = held
             .Select(note => new Cut(note, note.TieOrigin, note.TieOrigin?.TieDestination, SkipRules.FirstOfTie(note))).ToList();
         // All values before the first cut: a cut clears the exact length of the first note of the tie.
         var values = cuts.SelectMany(cut => new[] { cut.First, cut.Origin, cut.Note }.OfType<Note>()).Distinct().ToDictionary(note => note, NotePerformances.Get);
         cuts.ForEach(cut => TieRelease.ReleaseFromBefore(cut.Note));
         return new CutTies(cuts, values);
+    }
+
+    /// <summary>
+    /// Takes off the ties between a note of these voices and a note of a bar that is not among them: the voices are about to change their number or
+    /// lose their music, and the other end stays where it is.
+    /// </summary>
+    public static CutTies ReleaseAround(IReadOnlyList<Voice> voices)
+    {
+        var bars = voices.Select(voice => voice.Bar).ToHashSet();
+        var notes = voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+        var from = notes.Where(note => note.TieOrigin is { } origin && !bars.Contains(origin.Beat.Voice.Bar));
+        var into = notes.Select(note => note.TieDestination).OfType<Note>().Where(after => !bars.Contains(after.Beat.Voice.Bar));
+        return Release([.. from, .. into]);
     }
 
     /// <summary>"" when nothing was cut, else how many held notes were and in which tracks; <paramref name="where"/> ends "… was cut".</summary>

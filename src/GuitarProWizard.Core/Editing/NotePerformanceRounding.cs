@@ -153,7 +153,7 @@ internal sealed class NotePerformanceRounding
     private void RoundLength(Note note, int length)
     {
         // Compared with the whole written tied chain, not the first piece: a sound as long as the chain is already written.
-        int written = NoteLength.WrittenTicks(note);
+        int written = NoteLength.UnstoredTicks(note);
         if (length == written)
         {
             return;

@@ -29,6 +29,8 @@ public enum SlideKind
 /// </summary>
 public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind kind) : NoteEffectCommand(items)
 {
+    private bool changedHeldPart;
+
     public override string Description => "Slides";
 
     protected override string NothingChangesSentence => kind == SlideKind.None ? "The selected notes have no slide." : "The selected notes have this slide already.";
@@ -62,8 +64,19 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
             WriteOnTie(note);
             if (kind != SlideKind.None)
             {
-                BendSlideExclusion.ClearBend(StruckFrom(note)); // a bend and a slide exclude each other: the one set second replaces the first
+                ReplaceBend(StruckFrom(note));
             }
+        }
+    }
+
+    // A bend and a slide exclude each other: the one set second replaces the first, also on the held parts that went on from the bend.
+    private void ReplaceBend(Note note)
+    {
+        bool wasBent = BendSlideExclusion.HasGuitarProBend(note);
+        BendSlideExclusion.ClearBend(note);
+        if (wasBent)
+        {
+            changedHeldPart |= BendSlideExclusion.CarryToHeldParts(note, 0).Count > 0;
         }
     }
 
@@ -99,8 +112,15 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
     public override EditResult Apply(Score score)
     {
         var bent = BendSlideExclusion.Selected(score, SelectedItems).Where(BendSlideExclusion.HasBend).ToList();
+        changedHeldPart = false;
         var result = base.Apply(score);
-        return kind == SlideKind.None ? result : BendSlideExclusion.Say(result, bent.Count(note => !BendSlideExclusion.HasBend(note)), "slide", "bend");
+        if (kind == SlideKind.None)
+        {
+            return result;
+        }
+
+        var said = BendSlideExclusion.Say(result, bent.Count(note => !BendSlideExclusion.HasBend(note)), "slide", "bend");
+        return BendSlideExclusion.SayHeld(said, changedHeldPart);
     }
 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes)

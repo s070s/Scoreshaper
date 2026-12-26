@@ -72,4 +72,55 @@ public class HalfDoubleCommandTests
     {
         AssertRefused("\\title \"T\" . :4 1.6 :8 2.6 {tu 3} 3.6 {tu 3} 4.6 {tu 3} r.2 |", HalfTime(0, 0), "A tuplet in bar 1 cannot be changed, so nothing was changed: leave it out of the selection, or make its notes plain first.");
     }
+
+    private static AlphaTab.Model.Note FirstNote(AlphaTab.Model.Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    [Theory]
+    [InlineData(false, 77)]
+    [InlineData(true, 306)]
+    public void TheSwingDelayGrowsAndShrinksWithTheNote_AndUndoBringsItBack(bool halfTime, int delay)
+    {
+        const string bars = "1.6.8 2.6.8 r.4 r.2 | r.1";
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        var swung = FirstNote(score, 0, 1);
+        var values = new NotePerformance(OffsetTicks: 153, SwingTicks: 153);
+        NotePerformances.Set(swung, values);
+        var command = halfTime ? HalfTime(0, 0, 1) : DoubleTime(0, 0, 1);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((delay, delay), (NotePerformances.Get(swung)!.OffsetTicks, NotePerformances.Get(swung)!.SwingTicks));
+        command.Undo(score);
+        Assert.Equal(values, NotePerformances.Get(swung));
+    }
+
+    [Fact]
+    public void HalfTime_ScalesANoteCutAtABarLineOnce_AndDoubleTime_LeavesAMovedNoteItsDelay()
+    {
+        var cut = TestSongs.FromAlphaTex(Song("1.6 2.6 3.6.2 | r.1 |"));
+        var moved = TestSongs.FromAlphaTex(Song("1.6.8 2.6.8 3.6.4 r.2 | r.1"));
+        var cutNote = FirstNote(cut, 0, 2);
+        var movedNote = FirstNote(moved, 0, 2);
+        NotePerformances.Set(cutNote, new NotePerformance(OffsetTicks: 153));
+        NotePerformances.Set(movedNote, new NotePerformance(OffsetTicks: 153));
+
+        Assert.True(HalfTime(0, 2).Apply(cut).Success);
+        Assert.True(DoubleTime(0, 0).Apply(moved).Success);
+
+        Assert.Equal(306, NotePerformances.Get(cutNote)!.OffsetTicks);
+        Assert.Equal(153, NotePerformances.Get(movedNote)!.OffsetTicks);
+    }
+
+    [Fact]
+    public void DoubleTime_SqueezesAnExactPitchCurve()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6 r r r | r.1"));
+        var note = FirstNote(score, 0, 0);
+        NotePerformances.Set(note, new NotePerformance(PitchWheel: [new PitchWheelPoint(0, 0), new PitchWheelPoint(240, 4000), new PitchWheelPoint(480, 0)]));
+
+        Assert.True(DoubleTime(0, 0).Apply(score).Success);
+
+        Assert.Equal([0, 120, 240], NotePerformances.Get(note)!.Wheel.Select(point => point.Tick));
+    }
 }

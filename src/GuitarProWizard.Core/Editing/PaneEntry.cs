@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// A click on the fretboard, the keyboard or the drum pad: it puts a note at the cursor, or takes it away when the note is there already. A new note is entered
-/// as typing enters it (<see cref="NoteEntry.EnterNote"/>), a removed one by <see cref="RemoveNoteCommand"/>; each is one undo step. Like typing, a click
+/// as typing enters it (<see cref="NoteEntry.EnterNote"/>), a removed one by <see cref="DeleteSelectionCommand"/>; each is one undo step. Like typing, a click
 /// ends the selection.
 /// </summary>
 public static class PaneEntry
@@ -22,7 +22,7 @@ public static class PaneEntry
         var existing = screen.Cursor.EditBeat?.GetNoteOnString(spot.StringNumber);
         if (existing is not null && (int)existing.Fret == spot.Fret)
         {
-            return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, spot.StringNumber));
+            return Remove(screen, spot.StringNumber);
         }
 
         // The board also draws the columns of higher notes in the song; nothing new goes there.
@@ -45,7 +45,7 @@ public static class PaneEntry
         var existing = screen.Cursor.EditBeat?.Notes.FirstOrDefault(note => !note.IsPercussion && (int)note.RealValue == pitch);
         if (existing is not null)
         {
-            return screen.Apply(new RemoveNoteCommand(screen.Cursor.Position!, Selection.NoteKey(existing)));
+            return Remove(screen, Selection.NoteKey(existing));
         }
 
         return screen.Finish(screen.Entry.EnterNote(position => new SetPitchCommand(position, pitch, StaffPitch.ChooseString)));
@@ -63,12 +63,15 @@ public static class PaneEntry
             return EditResult.Refused(DrumHits.NotADrumTrack);
         }
 
-        bool hasHit = screen.Cursor.EditBeat is { } beat && DrumHits.Find(beat, sound) is not null;
-        if (hasHit)
+        if (screen.Cursor.EditBeat is { } beat && DrumHits.Find(beat, sound) is { } hit)
         {
-            return screen.Apply(new RemoveDrumHitCommand(screen.Cursor.Position!, sound));
+            return Remove(screen, Selection.NoteKey(hit));
         }
 
         return screen.Finish(screen.Entry.EnterNote(position => new AddDrumHitCommand(position, sound)));
     }
+
+    // Deleted as a selected note is, so its grace note or flam goes with it.
+    private static EditResult Remove(EditorScreen screen, int noteKey) =>
+        screen.Apply(new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, noteKey)]));
 }

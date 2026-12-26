@@ -124,11 +124,14 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
     {
         var heldIn = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[first].Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
             .Where(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index < first);
-        var copies = heldIn.Select(note => CopyOf(note, count)).ToList();
-        foreach (var copy in copies)
+        var copies = new List<Note>();
+        foreach (var note in heldIn.ToList())
         {
+            var copy = CopyOf(note, count);
+            TieRelease.KeepVelocity(SkipRules.FirstOfTie(note), copy);
             copy.IsTieDestination = false;
             NoteLength.ForgetExactLength(copy);
+            copies.Add(copy);
         }
 
         return copies;

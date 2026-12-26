@@ -1253,15 +1253,17 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
             return EditResult.Refused("Nothing is selected.");
         }
 
+        var widened = GraceNotesBefore.AddTo(score, items);
+
         // Single notes go first and whole beats become rests next: neither changes how many beats a bar has, so the
         // places stay right. Selected rests go last: they become empty space and the later beats of the bar keep their start.
-        var wholeBeats = items.Where(item => item.IsWholeBeat).Select(item => item.Position).Distinct().ToList();
+        var wholeBeats = widened.Where(item => item.IsWholeBeat).Select(item => item.Position).Distinct().ToList();
         // An empty grace beat is no rest and no empty space: deleting it takes it out.
         var restBeats = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsRemovableRest(beat)).ToList();
         // Empty space has nothing left to delete: it never refuses a selection that holds other beats.
         var spaceBeats = wholeBeats.Where(position => Selection.Find(score, position) is { IsEmpty: true, GraceType: GraceType.None }).ToList();
         var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).ToList();
-        var singleNotes = items.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
+        var singleNotes = widened.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
         commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value) { KeepsEmptyGraceBeats = true }));
         if (noteBeats.Count > 0)
@@ -1281,7 +1283,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         }
 
         // Found before any step, while every place still names its beat.
-        var touched = items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToList();
+        var touched = widened.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToList();
         var changedBars = new SortedSet<int>();
         foreach (var command in commands)
         {
@@ -1300,7 +1302,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         changedBars.UnionWith(graces.TakeOut(touched));
 
         // A slur whose end note was deleted ends on the nearest note that is left.
-        changedBars.UnionWith(slurs.Apply(score, items.Select(item => item.Position)));
+        changedBars.UnionWith(slurs.Apply(score, widened.Select(item => item.Position)));
         return EditResult.Done(changedBars.ToList());
     }
 
@@ -1324,7 +1326,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
 /// <summary>Copy plus delete: Clipboard holds the copy after a successful Apply; the selection becomes rests.</summary>
 public sealed class CutCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
-    private readonly DeleteSelectionCommand delete = new(items);
+    private DeleteSelectionCommand? delete;
 
     /// <summary>The copied music; null until Apply has worked.</summary>
     public ClipboardContent? Clipboard { get; private set; }
@@ -1333,12 +1335,15 @@ public sealed class CutCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 
     public EditResult Apply(Score score)
     {
-        var copied = ClipboardContent.Copy(score, items, out string problem);
+        // Widened once, before the copy, so Paste brings the grace notes back.
+        var widened = GraceNotesBefore.AddTo(score, items);
+        var copied = ClipboardContent.Copy(score, widened, out string problem);
         if (copied is null)
         {
             return EditResult.Refused(problem);
         }
 
+        delete = new DeleteSelectionCommand(widened);
         var result = delete.Apply(score);
         if (result.Success)
         {
@@ -1348,5 +1353,5 @@ public sealed class CutCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
         return result;
     }
 
-    public void Undo(Score score) => delete.Undo(score);
+    public void Undo(Score score) => delete!.Undo(score);
 }

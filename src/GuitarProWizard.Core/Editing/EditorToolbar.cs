@@ -247,7 +247,8 @@ public sealed class EditorToolbar(EditorScreen screen)
             return screen.Finish(screen.Entry.EnterRest());
         }
 
-        return Follow(DeleteBeatsCommand.LeaveRests(Targets()));
+        var targets = GraceNotesBefore.AddTo(screen.Score, [.. Targets().Select(position => new SelectedItem(position, null))]);
+        return Follow(DeleteBeatsCommand.LeaveRests([.. targets.Select(item => item.Position)]));
     }
 
     /// <summary>

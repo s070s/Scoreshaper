@@ -194,7 +194,8 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     /// </summary>
     private static bool CanJoin(Beat beat, (int Start, int End) span, Beat partner)
     {
-        if (beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked) || JoinedBeatMarks.Differ(beat, partner))
+        // A grace note before the beat would stay behind in its voice, in front of a rest.
+        if (GraceNotesBefore.BeatsBefore(beat).Any() || beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked) || JoinedBeatMarks.Differ(beat, partner))
         {
             return false;
         }

@@ -141,8 +141,8 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
             return now;
         }
 
-        // A mark decides how long this note sounds: only its start moves, and no length is stored.
-        if (NoteLength.SoundsByItsMarks(note))
+        // A mark or the grace note decides how long this note sounds: only its start moves, and no length is stored.
+        if (NoteLength.KeepsItsLength(note))
         {
             return now with { OffsetTicks = now.OffsetTicks + startChange };
         }
@@ -167,7 +167,7 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
     }
 
     /// <summary>How long the note sounds now: its exact sound length, else the length it is written, with the notes tied after it.</summary>
-    private static int SoundLength(Note note, NotePerformance now) => now.LengthTicks ?? NoteLength.WrittenTicks(note);
+    private static int SoundLength(Note note, NotePerformance now) => now.LengthTicks ?? NoteLength.UnstoredTicks(note);
 
     private static int Scaled(int value, int percent, double fraction) =>
         (int)Math.Round(value * (1 + (fraction * percent / PercentBase)), MidpointRounding.AwayFromZero);

@@ -73,6 +73,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     // For a unison bend: the note that bends and its height, found from the two selected notes before the run.
     private Note? unisonNote;
     private int quarters = settings.Quarters;
+    private bool changedHeldPart;
 
     public override string Description => "Add bend";
 
@@ -148,19 +149,14 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         {
             BendSlideExclusion.ClearBend(note);
             BendSlideExclusion.ClearSlides(note);
-            note.BendType = BendType.Custom;
-            foreach (var (offset, value) in BendGraph.WithoutFlatEnds(settings.Kind!.Points(HeightFor(note)!.Value), point => point.Value))
-            {
-                note.AddBendPoint(new BendPoint(offset, value));
-            }
-
-            BarRules.ShapeCurve(note);
+            BendSlideExclusion.Write(note, settings.Kind!.Points(HeightFor(note)!.Value));
+            changedHeldPart |= BendSlideExclusion.CarryToHeldParts(note, note.BendPoints![^1].Value).Count > 0;
         }
     }
 
-    // A slide the bend replaces links to its target note, and the exact curve of a tie is on its first note, so both go back on an undo.
+    // A slide the bend replaces links to its target note, the exact curve of a tie is on its first note and its held parts can change too: all go back on an undo.
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => note.SlideTarget).OfType<Note>().Concat(notes.Select(SkipRules.FirstOfTie)).Select(touched => touched.Beat);
+        notes.Select(note => note.SlideTarget).OfType<Note>().Concat(notes.SelectMany(SkipRules.TieOf)).Select(touched => touched.Beat);
 
     /// <summary>A bend and a slide cannot be on the same note: the bend replaces the slide, and the message says on how many notes.</summary>
     public override EditResult Apply(Score score)
@@ -173,8 +169,10 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         }
 
         var slid = selected.Where(BendSlideExclusion.HasSlide).ToList();
+        changedHeldPart = false;
         var result = base.Apply(score);
-        return BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
+        var said = BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
+        return BendSlideExclusion.SayHeld(said, changedHeldPart);
     }
 
     /// <summary>Finds the note a unison bend bends and its height; the sentence that says why not when the selection is not two notes of one chord on neighbouring strings with different pitches.</summary>

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -17,12 +18,14 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
 
     // Over all voices: one report names every beat that stayed as it was.
     private readonly List<Beat> skipped = [];
+    private readonly List<Beat> resized = [];
 
     public override string Description => "Half/Double time";
 
     public override EditResult Apply(Score score)
     {
         skipped.Clear();
+        resized.Clear();
         return base.Apply(score);
     }
 
@@ -59,6 +62,11 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             if (selectedBeats.Contains(beat) && !canChange)
             {
                 skipped.Add(beat);
+            }
+
+            if (canChange)
+            {
+                resized.Add(beat);
             }
 
             int newLength = canChange ? NewLength(length) : length;
@@ -102,6 +110,21 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         AddRest(fitted, Math.Min(end, total), total);
         return fitted;
     }
+
+    // The swing delay and the pitch curve are times inside the note, so they grow and shrink with it.
+    protected override void ChangeExactValues()
+    {
+        foreach (var note in resized.SelectMany(beat => beat.Notes))
+        {
+            if (NotePerformances.Get(note) is { } values)
+            {
+                var wheel = values.PitchWheel is { Count: > 0 } points ? RollCurves.Stretch(points, points[^1].Tick, Scaled(points[^1].Tick)) : values.PitchWheel;
+                NotePerformances.Set(note, values with { OffsetTicks = Scaled(values.OffsetTicks), SwingTicks = Scaled(values.SwingTicks), PitchWheel = wheel });
+            }
+        }
+    }
+
+    private int Scaled(int ticks) => (int)Math.Round(halfTime ? ticks * 2.0 : ticks / 2.0, MidpointRounding.AwayFromZero);
 
     private int NewLength(int length) => halfTime ? length * 2 : length / 2;
 

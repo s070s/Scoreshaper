@@ -170,14 +170,14 @@ public static class BarRules
         beat.Index < beat.Voice.Beats.Count - 1 ? beat.Voice.Beats[(int)beat.Index + 1] : FirstBeatAfter(beat.Voice);
 
     /// <summary>
-    /// Links every tied note of the bars (and of the bar after each, whose first notes may be tied to them) to the note
+    /// Links every tied note of the bars (and of the bars after each that a tie can reach, whose notes may be tied to them) to the note
     /// before it, as alphaTab does when it opens a file. Its own finishing does not link without a file's shared data,
     /// and a copy of a beat (undo) has lost its links. A tie without a note before it is dropped, as alphaTab does. The link to the bend that a held note
     /// goes on from follows its tie (<see cref="LinkBend"/>).
     /// </summary>
     private static void LinkTies(List<Bar> bars)
     {
-        var linked = bars.Concat(bars.Select(bar => bar.NextBar).OfType<Bar>()).Distinct();
+        var linked = bars.SelectMany(bar => bar.Staff.Bars.Skip((int)bar.Index).Take(NoteLinks.ReachInBars + 1)).Distinct();
         var notes = linked.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
         foreach (var note in notes.Where(note => note.IsTieDestination))
         {

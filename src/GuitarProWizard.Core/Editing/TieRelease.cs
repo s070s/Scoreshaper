@@ -55,6 +55,7 @@ public static class TieRelease
     {
         if (note.TieOrigin is not null)
         {
+            KeepVelocity(SkipRules.FirstOfTie(note), note);
             // The tie is written shorter now, and what the released note carried was never heard.
             NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
             NoteLength.ForgetExactLength(note);
@@ -71,6 +72,7 @@ public static class TieRelease
         var after = note.TieDestination;
         if (after is not null)
         {
+            KeepVelocity(SkipRules.FirstOfTie(note), after);
             NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
             NoteLength.ForgetExactLength(after);
             after.TieOrigin = null;
@@ -78,5 +80,18 @@ public static class TieRelease
         }
 
         note.TieDestination = null;
+    }
+
+    /// <summary>
+    /// A held note that is struck now keeps the loudness of the note that was struck for it: its exact velocity, when it has none of its own.
+    /// The start and the length stay with the first attack.
+    /// </summary>
+    internal static void KeepVelocity(Note first, Note struck)
+    {
+        var values = NotePerformances.Get(struck) ?? new NotePerformance();
+        if (values.Velocity is null && NotePerformances.Get(first)?.Velocity is { } velocity)
+        {
+            NotePerformances.Set(struck, values with { Velocity = velocity });
+        }
     }
 }

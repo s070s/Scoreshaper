@@ -23,6 +23,7 @@ public enum SoloizeKeep
 public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKeep keep) : IEditCommand
 {
     private BeatSnapshot? snapshot;
+    private DeleteBeatsCommand? graceStep;
 
     public string Description => "Soloize";
 
@@ -41,13 +42,33 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         }
 
         var plan = removed.GroupBy(note => note.Beat).Select(group => new BeatChange(group.Key, [.. group], [])).ToList();
+        // Read before the notes go: a beat that loses all of them leaves its grace notes with nothing to lead to.
+        var graces = plan.Where(change => change.Beat.Notes.Count == change.Remove.Count)
+            .SelectMany(change => GraceNotesBefore.BeatsBefore(change.Beat)).Select(BeatPosition.Of).ToList();
         var result = ChordWriting.Write(plan, out var before);
         snapshot = before;
-        return result;
+        if (!result.Success || graces.Count == 0)
+        {
+            return result;
+        }
+
+        graceStep = DeleteBeatsCommand.LeaveRests(graces);
+        var taken = graceStep.Apply(score);
+        if (!taken.Success)
+        {
+            // Nothing of the grace step was done; the notes taken out go back too.
+            graceStep = null;
+            Undo(score);
+            return taken;
+        }
+
+        return EditResult.Done([.. result.ChangedBars.Union(taken.ChangedBars)]) with { Message = result.Message };
     }
 
     public void Undo(Score score)
     {
+        graceStep?.Undo(score);
+        graceStep = null;
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);

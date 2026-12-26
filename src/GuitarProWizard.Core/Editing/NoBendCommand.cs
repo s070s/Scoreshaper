@@ -65,7 +65,7 @@ public sealed class NoBendCommand(IReadOnlyList<SelectedItem> items) : NoteEffec
         BendSlideExclusion.ClearGuitarProBend(note);
         if (!note.IsTieDestination)
         {
-            alsoCleared.UnionWith(BendSlideExclusion.ClearLeftoverContinuations(note, NoHeight));
+            alsoCleared.UnionWith(BendSlideExclusion.CarryToHeldParts(note, NoHeight));
         }
     }
 }
