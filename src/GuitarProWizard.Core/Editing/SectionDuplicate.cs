@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Duplicate section: the section of the cursor's bar (from its marker to the bar before the next marker, or the song's end) is copied in every track right after
-/// the section, with its time signatures, keys, tempos and repeat signs. The copy's marker takes the next free letter and the name with " 2" added. The copy has no
+/// the section, with its time signatures (a pickup bar gets the one of its length), keys, tempos, fermatas, pedal marks and repeat signs. The copy's marker takes the next free letter and the name with " 2" added. The copy has no
 /// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). A note held into the section is struck at the start of the copy; a note
 /// held out of the section is held from the copy. One undo step.
 /// </summary>
@@ -38,6 +38,11 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         if (marker.Name.Length + NameAddition.Length > SectionMarker.MostNameCharacters)
         {
             return EditResult.Refused($"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters.");
+        }
+
+        if (bars[first].IsAnacrusis && PickupSignature(bars[first]) is null)
+        {
+            return EditResult.Refused("No time signature can show the length of the pickup bar, so the section was not duplicated.");
         }
 
         int count = last - first + 1;
@@ -178,6 +183,14 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         to.TimeSignatureNumerator = from.TimeSignatureNumerator;
         to.TimeSignatureDenominator = from.TimeSignatureDenominator;
         to.TimeSignatureCommon = from.TimeSignatureCommon;
+        // Only the first bar of a song can be a pickup: the copy stands later, so its time signature says its length.
+        if (from.IsAnacrusis)
+        {
+            (to.TimeSignatureNumerator, to.TimeSignatureDenominator) = PickupSignature(from)!.Value;
+            to.TimeSignatureCommon = false;
+        }
+
+        CopyFermatas(from, to);
         to.IsFreeTime = from.IsFreeTime;
         SetBarlineCommand.SetDouble(to, SetBarlineCommand.IsDouble(from));
         to.TripletFeel = from.TripletFeel;
@@ -198,6 +211,18 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
                 IsVisible = tempo.IsVisible,
                 Text = tempo.Text,
             });
+        }
+    }
+
+    private static (int Numerator, int Denominator)? PickupSignature(MasterBar pickup) =>
+        BeatChunker.TimeSignatureFor((int)BarRules.LengthOf(pickup), (int)pickup.TimeSignatureDenominator);
+
+    private static void CopyFermatas(MasterBar from, MasterBar to)
+    {
+        foreach (double offset in from.Fermata?.Keys().ToList() ?? [])
+        {
+            var fermata = from.Fermata!.Get(offset)!;
+            to.AddFermata(offset, new Fermata { Type = fermata.Type, Length = fermata.Length });
         }
     }
 

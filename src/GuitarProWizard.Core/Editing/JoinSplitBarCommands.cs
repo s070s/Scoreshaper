@@ -734,9 +734,11 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             else
             {
                 var front = Pieces(beat, cut - (int)start, ids);
-                // A sound, volume or pan change, and the name above it, stays at the start of the rest.
+                // A sound, volume or pan change, and the text, chord name and lyrics, stay at the start of the rest.
                 BarRebuild.CarrySounds(beat, front[0]);
                 front[0].Text = beat.Text;
+                front[0].ChordId = beat.ChordId;
+                front[0].Lyrics = beat.Lyrics;
                 stays.AddRange(front);
                 goes.AddRange(Pieces(beat, (int)end - cut, ids));
             }

@@ -477,4 +477,29 @@ public class MelodicTests
     }
 
     private static List<Beat> BeatsOfFirstBar(EditorScreen screen) => BarOf(screen, 0).Voices[0].Beats.ToList();
+
+    [Theory]
+    [InlineData("3.6{tb (0 -4)} 5.6{tb (0 -4)} 7.6 8.6", 0, 2)]
+    [InlineData("3.6{tb (0 -4)} 5.6{tb (0 -4)} 7.6{tb (0 -4)} 8.6", 0, 3)]
+    [InlineData("3.6 5.6{tb (0 -4)} 7.6{tb (0 -4)} 8.6", 1, 2)]
+    [InlineData("3.6{tb (0 -4)} 5.6{tb (0 -4)} 7.6{tb (0 -4)} 8.6", 1, 2)]
+    public void Retrograde_OverWhammyNotesInARow_DropsThem_AndOneUndoGivesTheOldSong(string bar, int firstSelected, int dropped)
+    {
+        for (int inversion = 0; inversion < 2; inversion++)
+        {
+            var screen = Open("\\title \"R\" . :4 " + bar + " |");
+            SelectedItem[] items = [.. Enumerable.Range(firstSelected, 4 - firstSelected).Select(beat => new SelectedItem(new BeatPosition(0, 0, 0, 0, beat), null))];
+            var before = EditTestHelper.SavedContent(screen.Score);
+            IEditCommand command = inversion == 0 ? new RetrogradeCommand(items) : new RetrogradeInversionCommand(items, 45, null, OutsideDirection.Up);
+
+            var result = screen.Apply(command);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Contains($"Dropped {dropped} bends", result.Message);
+            screen.Draw().Dispose();
+            Assert.Equal("", screen.DrawProblem);
+            Assert.True(screen.Undo().Success);
+            Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        }
+    }
 }

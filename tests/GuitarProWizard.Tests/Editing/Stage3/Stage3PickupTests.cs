@@ -431,4 +431,24 @@ public class Stage3PickupTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Theory]
+    [InlineData(4, false, 0)]
+    [InlineData(4, true, 0)]
+    [InlineData(3, true, 1)]
+    public void ClearBar_OnAPickup_LeavesRestsOfThePickupsLength(int sixteenths, bool hasSecondVoice, int cursorVoice)
+    {
+        string secondVoice = hasSecondVoice ? " \\voice 7.5.4 6.5 r r | r.1 |" : "";
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6.1 |" + secondVoice);
+        Assert.True(new PickupBarCommand(sixteenths).Apply(score).Success);
+        var clear = () => new ClearBarsCommand([new BeatPosition(0, 0, 0, cursorVoice, 0)]);
+        EditTestHelper.AssertUndoRestoresBytes(score, clear());
+
+        var result = clear().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(FirstBar(score), beat => Assert.Empty(beat.Notes));
+        Assert.Equal(sixteenths * 240, FirstBar(score).Sum(beat => beat.PlaybackDuration));
+        Assert.Equal($"pickup {sixteenths * 240} 3840", Lengths(score));
+    }
 }

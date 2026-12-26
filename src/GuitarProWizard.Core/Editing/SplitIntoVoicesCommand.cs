@@ -48,10 +48,10 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
         {
             // laneEnds[0] is the voice the notes are in; each further lane is one more voice. A lane is free when the sound in it has ended.
             var laneEnds = new List<int>();
-            foreach (var beat in group.OrderBy(StartOf))
+            foreach (var beat in group.OrderBy(WrittenNoteSpan.StartOf))
             {
-                int start = StartOf(beat);
-                int lane = laneEnds.FindIndex(end => end <= start);
+                int start = WrittenNoteSpan.StartOf(beat);
+                int lane = laneEnds.FindIndex(end => WrittenNoteSpan.HasEnded(end, start));
                 if (lane < 0)
                 {
                     lane = laneEnds.Count;
@@ -64,7 +64,7 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
                     return plan;
                 }
 
-                laneEnds[lane] = start + SoundTicks(beat);
+                laneEnds[lane] = SoundEnd(beat);
                 if (lane > 0)
                 {
                     int voiceNumber = VoiceNumberOfLane(group.Key.Voice, lane);
@@ -81,12 +81,12 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
     private static int VoiceNumberOfLane(int sourceIndex, int lane) =>
         Enumerable.Range(0, AddVoiceCommand.MostVoices).Where(index => index != sourceIndex).ElementAt(lane - 1) + 1;
 
-    /// <summary>The start in ticks from the start of the song (bar lengths differ, so the bars are comparable).</summary>
-    private static int StartOf(Beat beat) => (int)Math.Round(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
-
-    /// <summary>How long the beat sounds: its longest note, never less than the written length.</summary>
-    private static int SoundTicks(Beat beat) =>
-        Math.Max((int)Math.Round(beat.DisplayDuration), beat.Notes.Where(NoteLength.StartsSound).Max(NoteLength.SoundTicks));
+    /// <summary>Where the beat's sound ends: with its longest note, never before the written end.</summary>
+    private static int SoundEnd(Beat beat) => beat.Notes.Where(NoteLength.StartsSound).Max(note =>
+    {
+        var (start, end) = WrittenNoteSpan.Of(note);
+        return Math.Max(end, start + NoteLength.SoundTicks(note));
+    });
 
     private EditResult Run(Score score, SortedDictionary<int, List<Beat>> plan)
     {
@@ -94,7 +94,7 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
         foreach (var (voiceNumber, beats) in plan)
         {
             // The positions are worked out now: an earlier step has changed the voices (not the places of the beats still to move).
-            var step = new MoveToVoiceCommand([.. beats.Select(ItemOf)], voiceNumber);
+            var step = new MoveToVoiceCommand([.. beats.SelectMany(ItemsOf)], voiceNumber);
             var result = step.Apply(score);
             if (!result.Success)
             {
@@ -109,10 +109,16 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
         return EditResult.Done([.. changedBars.Distinct().Order()]);
     }
 
-    private static SelectedItem ItemOf(Beat beat)
+    /// <summary>
+    /// What Move to voice gets of a beat: the whole beat when all its notes start there, else the notes that do, one by one. A note held from a beat
+    /// that stays remains where it is; one held from a beat that moves too goes along with its tie.
+    /// </summary>
+    private static IEnumerable<SelectedItem> ItemsOf(Beat beat)
     {
-        var bar = beat.Voice.Bar;
-        return new SelectedItem(new BeatPosition((int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)beat.Voice.Index, (int)beat.Index), null);
+        var position = BeatPosition.Of(beat);
+        return beat.Notes.All(NoteLength.StartsSound)
+            ? [new SelectedItem(position, null)]
+            : beat.Notes.Where(NoteLength.StartsSound).Select(note => new SelectedItem(position, Selection.NoteKey(note)));
     }
 
     /// <summary>Takes the steps back, last first, and forgets them.</summary>

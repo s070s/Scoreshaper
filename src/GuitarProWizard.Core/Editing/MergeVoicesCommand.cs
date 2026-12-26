@@ -33,10 +33,11 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         snapshot = BeatSnapshot.Take(voiceBeats);
         var ids = new IdSource(score);
         var notJoined = new List<int>();
+        var tookLoudness = new List<int>();
         int joined = 0;
         foreach (var bar in bars.Where(bar => bar.Voices.Count > 1))
         {
-            joined += JoinBar(bar, ids, notJoined);
+            joined += JoinBar(bar, ids, notJoined, tookLoudness);
         }
 
         if (joined == 0)
@@ -47,7 +48,8 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
 
         AddVoiceCommand.Finish(bars);
         var result = EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
-        return notJoined.Count == 0 ? result : result with { Message = Warning(notJoined) };
+        var sentences = new[] { notJoined.Count > 0 ? Warning(notJoined) : "", LoudnessSentence(tookLoudness) };
+        return result with { Message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0)) };
     }
 
     public void Undo(Score score)
@@ -76,18 +78,18 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     }
 
     /// <summary>Joins what can join in one bar into voice 1; the number of beats joined, and the bar number once for each beat that stays.</summary>
-    private int JoinBar(Bar bar, IdSource ids, List<int> notJoined)
+    private int JoinBar(Bar bar, IdSource ids, List<int> notJoined, List<int> tookLoudness)
     {
         var first = bar.Voices[0];
         var model = bar.Voices.Skip(1).FirstOrDefault(voice => voice.Beats.Any(beat => beat.Notes.Count > 0));
         if (model is null || !BarRebuild.IsUnused(first))
         {
-            return JoinVoices(bar, ids, notJoined);
+            return JoinVoices(bar, ids, notJoined, tookLoudness);
         }
 
         var standIn = VoiceSlots.Beats(first);
         GiveRhythm(first, model, ids);
-        int joined = JoinVoices(bar, ids, notJoined);
+        int joined = JoinVoices(bar, ids, notJoined, tookLoudness);
         if (joined == 0)
         {
             VoiceSlots.Place(first, standIn);
@@ -110,7 +112,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         rests.ForEach(rest => rest.UpdateDurations());
     }
 
-    private static int JoinVoices(Bar bar, IdSource ids, List<int> notJoined)
+    private static int JoinVoices(Bar bar, IdSource ids, List<int> notJoined, List<int> tookLoudness)
     {
         int joined = 0;
         var first = bar.Voices[0];
@@ -134,6 +136,7 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
                 }
 
                 JoinedBeatMarks.Give(beat, partner);
+                JoinLoudness(beat, partner, tookLoudness);
                 NoteCommand.MoveNotes(beat, partner);
                 var rest = RestLike(beat, ids);
                 // A sound change happens at its time, so it stays there.
@@ -144,6 +147,36 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         }
 
         return joined;
+    }
+
+    /// <summary>
+    /// The loudness belongs to the beat: a partner without notes takes the one of the joined beat. A partner with notes keeps its own, and each joined
+    /// note that plays by it (no exact velocity) is counted with its bar.
+    /// </summary>
+    private static void JoinLoudness(Beat beat, Beat partner, List<int> tookLoudness)
+    {
+        if (partner.Notes.Count == 0)
+        {
+            partner.Dynamics = beat.Dynamics;
+            return;
+        }
+
+        if (partner.Dynamics != beat.Dynamics)
+        {
+            int notes = beat.Notes.Count(note => NotePerformances.Get(note)?.Velocity is null);
+            tookLoudness.AddRange(Enumerable.Repeat((int)beat.Voice.Bar.Index + 1, notes));
+        }
+    }
+
+    private static string LoudnessSentence(List<int> tookLoudness)
+    {
+        if (tookLoudness.Count == 0)
+        {
+            return "";
+        }
+
+        string notes = tookLoudness.Count == 1 ? "1 note" : $"{tookLoudness.Count} notes";
+        return $"{notes} took the loudness of voice 1: {Bars(tookLoudness)}.";
     }
 
     /// <summary>

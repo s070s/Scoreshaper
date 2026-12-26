@@ -29,14 +29,15 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
+    private HeldRestMarks? restMarks;
     private readonly FilledRestVoices restVoices = new();
 
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
     /// holds the beats that move as one piece, each with the length it has. <paramref name="IsRemainder"/> marks the second part of a note
-    /// that wraps round: the tail of the note, not its start.
+    /// that wraps round: the tail of the note, not its start. <paramref name="GoesOn"/> marks a further piece of the note before, tied to it.
     /// </summary>
-    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null, bool IsRemainder = false);
+    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null, bool IsRemainder = false, bool GoesOn = false);
 
     /// <summary>A beat of the new order: the beat it comes from (null = a new rest), its written length, and whether it continues a beat cut at a bar line (tied to the piece before).</summary>
     private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation, bool IsRemainder = false);
@@ -65,6 +66,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     /// <summary>True for a command that lays a tuplet group, and a grace note with its main note, as one piece; the others refuse them.</summary>
     protected virtual bool MovesGroupsWhole => false;
+
+    /// <summary>True for a command that uses up rests: their text, chord name and lyrics are handed on.</summary>
+    protected virtual bool HandsOverRestMarks => false;
+
+    /// <summary>True for a command that moves the music after a rest up to it.</summary>
+    protected virtual bool ClosesGaps => false;
 
     /// <summary>"" or why the groups of these beats cannot move whole into these bars. Changes nothing.</summary>
     protected virtual string GroupProblem(List<Beat> beats, List<Bar> rangeBars) => "";
@@ -162,6 +169,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         droppedLinks = 0;
         heldChanges = KeepsChangesAtTheirTime ? HeldChanges.Take(voices.Select(voice => voice.Bar)) : null;
         heldFermatas = HeldFermatas.Take(bars);
+        restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
 
         var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
@@ -191,16 +199,19 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         lengths.ForgetWhereChanged();
         lengths.ForgetOnCopies(copiedFrom);
+        var saidOfMarks = restMarks?.Place(ClosesGaps) ?? [];
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
         string dropped = LooseJoins.Sentence(droppedLinks);
-        string message = string.Join(" ", new[] { dropped, Note }.Where(sentence => sentence.Length > 0));
+        string message = string.Join(" ", new[] { dropped, Note }.Concat(saidOfMarks).Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
     }
 
     public virtual void Undo(Score score)
     {
         restVoices.Reopen();
+        restMarks?.Undo();
+        restMarks = null;
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
@@ -381,7 +392,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
                 continue;
             }
 
-            bool isFirst = true;
+            bool isFirst = !span.GoesOn;
             for (int remaining = span.Length; remaining > 0;)
             {
                 while (left == 0 && barIndex < capacities.Count - 1)

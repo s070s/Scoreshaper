@@ -214,4 +214,26 @@ public class Stage3VoiceSplitTests
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.SplitIntoVoices));
         Assert.NotNull(EditorTools.Registry.ForId("split-into-voices"));
     }
+
+    [Theory]
+    [InlineData(":2 3.5 (-.5 0.1) |", 0, "1: v1 3,3 ; v2 r,0")]
+    [InlineData(":1 3.5 | :2 (-.5 7.6) (-.5 0.1) |", 1, "1: v1 3 / 2: v1 3+7,3 ; v2 r,0")]
+    public void Split_AHeldNoteTiedIntoAChordWithANewNote_MovesOnlyTheNewNote(string bars, int chordBar, string expected)
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" " + bars);
+        if (chordBar == 1)
+        {
+            score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes.ToList().ForEach(note => NotePerformances.Set(note, new NotePerformance(LengthTicks: Bar)));
+        }
+
+        var sounding = Sounding(score);
+        var command = () => SplitAllOfBar(chordBar, 2);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, command(), Read);
+
+        Assert.Equal(expected, applied);
+        Assert.True(command().Apply(score).Success);
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
 }

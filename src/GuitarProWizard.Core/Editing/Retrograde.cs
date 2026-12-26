@@ -377,10 +377,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         if (beat.WhammyBarType != WhammyType.None || beat.WhammyBarPoints is { Count: > 0 })
         {
             dropped.Bends++;
-            beat.WhammyBarType = WhammyType.None;
-            beat.WhammyBarPoints?.Clear();
-            beat.MaxWhammyPoint = null;
-            beat.MinWhammyPoint = null;
+            WhammyCommand.Clear(beat);
         }
 
         beat.Crescendo = beat.Crescendo switch

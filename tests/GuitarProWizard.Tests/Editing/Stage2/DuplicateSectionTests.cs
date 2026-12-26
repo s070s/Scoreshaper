@@ -305,4 +305,35 @@ public class DuplicateSectionTests
         // The pan never changes, so the copy needs no mark for it.
         Assert.Equal([(AutomationType.Volume, 14), (AutomationType.Instrument, 27)], copy.Automations.Select(change => (change.Type, change.Value)).Order());
     }
+
+    private static string PickupAndFermata(Score score) => string.Join(" / ", score.MasterBars.Select((bar, index) =>
+    {
+        var fermatas = bar.Fermata?.Keys().Select(offset => $"{offset}:{bar.Fermata!.Get(offset)!.Type}") ?? [];
+        var pedals = score.Tracks[0].Staves[0].Bars[index].SustainPedals.Select(pedal => $"{pedal.PedalType}@{pedal.RatioPosition:0.##}");
+        return $"{bar.CalculateDuration()} [{string.Join(",", fermatas)}] [{string.Join(",", pedals)}]";
+    }));
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(3)]
+    public void ASectionWithAPickup_PlaysAsLongAsTheOriginal_WithItsFermataAndPedal(int sixteenths)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 1.6 2.6 3.6 4.6 |");
+        Assert.True(new PickupBarCommand(sixteenths).Apply(score).Success);
+        Assert.True(new SetSectionCommand(0, new SectionMarker("A", "Intro")).Apply(score).Success);
+        score.MasterBars[1].AddFermata(0, new Fermata { Type = FermataType.Medium, Length = 1 });
+        var bar = score.Tracks[0].Staves[0].Bars[1];
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Down, RatioPosition = 0 });
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Up, RatioPosition = 0.5 });
+        BarRules.Finish(score.Tracks[0].Staves[0].Bars.ToList());
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new DuplicateSectionCommand(0), PickupAndFermata);
+
+        string[] bars = applied.Split(" / ");
+        Assert.Equal(4, bars.Length);
+        Assert.StartsWith($"{sixteenths * 240} ", bars[2]);
+        Assert.Equal(bars[1], bars[3]);
+        Assert.Contains("Medium", bars[3]);
+        Assert.Contains("Down", bars[3]);
+    }
 }

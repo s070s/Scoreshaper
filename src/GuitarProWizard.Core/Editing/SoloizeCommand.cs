@@ -60,19 +60,18 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         var removed = new List<Note>();
         foreach (var staffNotes in candidates.GroupBy(note => note.Beat.Voice.Bar.Staff))
         {
-            var keptSpans = new List<(double Start, double End)>();
+            var keptSpans = new List<(int Start, int End)>();
             foreach (var note in staffNotes.OrderBy(note => IsRemovable(note) ? 1 : 0).ThenBy(note => note, Comparer<Note>.Create((first, second) => Compare(first, second, keep))))
             {
-                double start = VelocityNotes.StartOf(note);
-                double end = start + NoteLength.WrittenTicks(note);
-                bool isCovered = keptSpans.Any(span => start < span.End && span.Start < end);
+                var written = WrittenNoteSpan.Of(note);
+                bool isCovered = keptSpans.Any(span => WrittenNoteSpan.SoundTogether(span, written));
                 if (isCovered && IsRemovable(note))
                 {
                     removed.Add(note);
                 }
                 else
                 {
-                    keptSpans.Add((start, end));
+                    keptSpans.Add(written);
                 }
             }
         }
@@ -87,7 +86,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
     {
         int byLoudness = VelocityNotes.Of(second).CompareTo(VelocityNotes.Of(first));
         int byHeight = second.RealValue.CompareTo(first.RealValue);
-        int byStart = VelocityNotes.StartOf(first).CompareTo(VelocityNotes.StartOf(second));
+        int byStart = WrittenNoteSpan.StartOf(first.Beat).CompareTo(WrittenNoteSpan.StartOf(second.Beat));
         return keep switch
         {
             SoloizeKeep.Highest => FirstNonZero(byHeight, byStart),

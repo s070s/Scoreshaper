@@ -17,6 +17,8 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
 
     protected override string Verb => "lengthened";
 
+    protected override bool HandsOverRestMarks => true;
+
     protected override string CheckSettings() => "";
 
     protected override string CheckShift(int total) => "";
@@ -46,7 +48,16 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
             int length = (int)Math.Round(beat.DisplayDuration);
             if (isFilling && IsPlainRest(beat))
             {
-                spans[^1] = spans[^1] with { Length = spans[^1].Length + length };
+                // A rest with a text, chord name or lyrics keeps its place: the note goes on there as a tied piece.
+                if (HeldRestMarks.HasMarks(beat))
+                {
+                    spans.Add(new Span(spans[^1].Source, start, length, GoesOn: true));
+                }
+                else
+                {
+                    spans[^1] = spans[^1] with { Length = spans[^1].Length + length };
+                }
+
                 filled++;
             }
             else

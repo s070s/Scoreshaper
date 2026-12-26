@@ -698,4 +698,25 @@ public class Stage3VoiceTrackTests
         Assert.Equal("2:r,2:7", Rhythm(VoiceOf(score, 1)));
         Assert.Equal(("up", "down"), (VoiceOf(score, 0).Beats[1].Text, VoiceOf(score, 1).Beats[1].Text));
     }
+
+    [Theory]
+    [InlineData("r r r r", (int)DynamicValue.F, (int)DynamicValue.P, "")]
+    [InlineData("3.6 r r r", (int)DynamicValue.MF, (int)DynamicValue.MF, "1 note took the loudness of voice 1: bar 1.")]
+    public void MergeVoices_ASoftNoteKeepsItsLoudnessOverARest_AndTheMessageSaysWhenItTakesAnother(string voiceOne, int loudnessOne, int expected, string message)
+    {
+        var score = Song(Header + "\\track \"G\" :4 " + voiceOne + " | r.1 | \\voice :4 5.5 r r r | r.1 |");
+        var voices = score.Tracks[0].Staves[0].Bars[0].Voices;
+        voices[0].Beats[0].Dynamics = (DynamicValue)loudnessOne;
+        voices[1].Beats[0].Dynamics = DynamicValue.P;
+        BarRules.Finish([voices[0].Bar]);
+        var merge = () => new MergeVoicesCommand([Item(0, 0, 0, 0)]);
+        EditTestHelper.AssertUndoRestoresBytes(score, merge());
+
+        var result = merge().Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(message, result.Message);
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal((DynamicValue)expected, reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Dynamics);
+    }
 }

@@ -100,10 +100,8 @@ public sealed class RemoveOverlapCommand(IReadOnlyList<SelectedItem> items) : IE
     private static bool HasSamePitchInAnotherVoice(Note note)
     {
         var beat = note.Beat;
-        double start = beat.PlaybackStart;
-        double end = start + beat.DisplayDuration;
-        return beat.Voice.Bar.Voices.Where(voice => voice != beat.Voice).SelectMany(voice => voice.Beats)
-            .Where(other => other.PlaybackStart < end && other.PlaybackStart + other.DisplayDuration > start)
-            .SelectMany(other => other.Notes).Any(other => other.RealValue == note.RealValue);
+        var written = WrittenNoteSpan.Of(note);
+        return beat.Voice.Bar.Voices.Where(voice => voice != beat.Voice).SelectMany(voice => voice.Beats).SelectMany(other => other.Notes)
+            .Any(other => other.RealValue == note.RealValue && WrittenNoteSpan.SoundTogether(written, WrittenNoteSpan.Of(other)));
     }
 }

@@ -14,6 +14,10 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
 {
     protected override bool KeepsChangesAtTheirTime => false;
 
+    protected override bool HandsOverRestMarks => true;
+
+    protected override bool ClosesGaps => true;
+
     private readonly List<(string Voice, int Ticks, int BeatTicks)> moves = [];
 
     public override string Description => "Close gaps";

@@ -208,7 +208,7 @@ internal sealed class VoiceFlow
                 // A rest is cut at the bar end; its rest of the time goes on to the next bar.
                 queue.RemoveAt(0);
                 queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)));
-                placed.AddRange(RestSlots(capacity - used));
+                placed.AddRange(FrontRests(slot, capacity - used));
                 used = capacity;
             }
             else if (cutsNotes && slot.Group is null && BeatChunker.RestPieces(capacity - used).Count > 0)
@@ -238,6 +238,18 @@ internal sealed class VoiceFlow
         }
 
         return used;
+    }
+
+    /// <summary>The rests before the bar line. A rest with a text, chord name or lyrics stays as the first of them, so its marks stay where it begins.</summary>
+    private static List<Slot> FrontRests(Slot rest, int ticks)
+    {
+        var front = RestSlots(ticks).ToList();
+        if (front.Count > 0 && rest.Old is not null && HeldRestMarks.HasMarks(rest.Old))
+        {
+            front[0] = front[0] with { Old = rest.Old };
+        }
+
+        return front;
     }
 
     /// <summary>How many slots at the front of the queue move together: a tuplet's slots, else one.</summary>

@@ -24,6 +24,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private BeatSnapshot? tiesBefore;
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
+    private HeldRestMarks? restMarks;
     private SkipReport leftOut = new();
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
@@ -49,6 +50,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     /// <summary>A longer length that does not fit its bar pushes the music after it (<see cref="VoiceFlow"/>) instead of being refused.</summary>
     protected virtual bool PushesMusic => false;
+
+    /// <summary>A rest the command uses up hands its text, chord name and lyrics on; false for a command that does that itself or clears them.</summary>
+    protected virtual bool HandsOverRestMarks => true;
 
     /// <summary>A tie never blocks the change: the ties of these beats (by default the changed ones) are taken off first, in the same undo step.</summary>
     protected virtual IEnumerable<Beat> TiesToRelease(List<Beat> beats) => beats;
@@ -121,6 +125,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         tiesBefore = null;
         heldChanges = null;
         heldFermatas = null;
+        restMarks = null;
         Ids = new IdSource(score);
         ChangedPositions = [];
         var beats = TargetBeats(score);
@@ -161,6 +166,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         untied.ForEach(ReleaseTies);
         heldChanges = HeldChanges.Take(bars);
         heldFermatas = HeldFermatas.Take(bars);
+        restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
 
         Prepare(chosen.ToList());
         // Last beat first: rests put in after a beat never move the beats still to do.
@@ -183,9 +189,17 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         lengths.ForgetWhereChanged();
+        string message = MessageWithRestMarks();
         NoteCommand.RefreshBars(bars);
         RememberChanged(chosen);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = Notice };
+        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = message };
+    }
+
+    /// <summary>Hands on the marks of the rests that are gone and adds what that has to say to the command's own notice.</summary>
+    private string MessageWithRestMarks()
+    {
+        var said = restMarks?.Place() ?? [];
+        return string.Join(" ", said.Prepend(Notice).Where(sentence => sentence.Length > 0));
     }
 
     /// <summary>Takes out the grace beats the change left without a note; only the delete does that. The undo record holds them.</summary>
@@ -206,6 +220,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public void Undo(Score score)
     {
+        restMarks?.Undo();
+        restMarks = null;
         heldChanges?.Undo();
         heldChanges = null;
         if (tiesBefore is not null)
@@ -245,7 +261,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         tiesBefore = BeatSnapshot.Take(untied.Concat(TieRelease.Partners(untied)));
         untied.ForEach(ReleaseTies);
         var changed = new List<int>(tiesBefore.BarIndexes);
-        var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key);
+        var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key).ToList();
+        restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices.SelectMany(VoicesFromFirstBar).ToList()) : null;
         foreach (var voice in voices)
         {
             var lengths = voice.ToDictionary(beat => beat, beat => (LengthFor(beat).Duration, LengthFor(beat).Dots));
@@ -268,8 +285,17 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         written.ForgetWhereChanged();
+        string message = MessageWithRestMarks();
         RememberChanged(beats);
-        return EditResult.Done(changed.Distinct().Order().ToList()) with { Message = Notice };
+        return EditResult.Done(changed.Distinct().Order().ToList()) with { Message = message };
+    }
+
+    /// <summary>The voice of the changed beats in every bar a push can reach: from the first changed bar to the end of the staff.</summary>
+    private static IEnumerable<Voice> VoicesFromFirstBar(IEnumerable<Beat> beats)
+    {
+        var first = beats.MinBy(beat => beat.Voice.Bar.Index)!;
+        var bars = first.Voice.Bar.Staff.Bars.Skip((int)first.Voice.Bar.Index);
+        return bars.Select(bar => bar.Voices.ElementAtOrDefault((int)first.Voice.Index)).OfType<Voice>();
     }
 
     private void UndoFlows(Score score)
@@ -867,6 +893,9 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
 {
     public override string Description => "Clear bars";
 
+    /// <summary>Clearing a bar takes its marks too.</summary>
+    protected override bool HandsOverRestMarks => false;
+
     /// <summary>The named beats and, for their bars, the first beat of every other voice that has music.</summary>
     protected override List<Beat?> TargetBeats(Score score)
     {
@@ -964,6 +993,8 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
     public override string Description => "Join notes";
 
     protected override bool NamesRefusedPlace => true;
+
+    protected override bool HandsOverRestMarks => false;
 
     protected override string Notice => string.Join(" ", lostMarks);
 

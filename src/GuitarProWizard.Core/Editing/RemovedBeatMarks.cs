@@ -3,23 +3,29 @@ using AlphaTab.Model;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The text, chord name, lyrics and sound changes of a beat that Join takes out: they stand at a place in the bar, not on its notes, so the
-/// beat that stays gets each one it does not have itself.
+/// The text, chord name, lyrics and sound changes of a beat that Join takes out, or of a rest that is used up: they stand at a place in the bar,
+/// not on its notes, so the beat that stays gets each one it does not have itself.
 /// </summary>
 internal static class RemovedBeatMarks
 {
     /// <summary>Hands the marks over and returns one sentence for each that has no place.</summary>
-    public static List<string> HandOver(Beat gone, Beat kept)
+    /// <param name="removedWith">What the sentences say the mark went with.</param>
+    /// <param name="withSounds">False where the command keeps the sound changes itself.</param>
+    public static List<string> HandOver(Beat gone, Beat kept, string removedWith = "the joined note", bool withSounds = true)
     {
         var lost = new List<string>();
-        GiveText(gone, kept, lost);
-        GiveChord(gone, kept, lost);
-        GiveLyrics(gone, kept, lost);
-        GiveSounds(gone, kept, lost);
+        GiveText(gone, kept, lost, removedWith);
+        GiveChord(gone, kept, lost, removedWith);
+        GiveLyrics(gone, kept, lost, removedWith);
+        if (withSounds)
+        {
+            GiveSounds(gone, kept, lost);
+        }
+
         return lost;
     }
 
-    private static void GiveText(Beat gone, Beat kept, List<string> lost)
+    private static void GiveText(Beat gone, Beat kept, List<string> lost, string removedWith)
     {
         if (string.IsNullOrEmpty(gone.Text) || gone.Text == kept.Text)
         {
@@ -32,10 +38,10 @@ internal static class RemovedBeatMarks
             return;
         }
 
-        lost.Add($"The text \"{gone.Text}\" was removed with the joined note.");
+        lost.Add($"The text \"{gone.Text}\" was removed with {removedWith}.");
     }
 
-    private static void GiveChord(Beat gone, Beat kept, List<string> lost)
+    private static void GiveChord(Beat gone, Beat kept, List<string> lost, string removedWith)
     {
         if (string.IsNullOrEmpty(gone.ChordId) || gone.ChordId == kept.ChordId)
         {
@@ -48,10 +54,10 @@ internal static class RemovedBeatMarks
             return;
         }
 
-        lost.Add($"The chord name \"{gone.Chord?.Name}\" was removed with the joined note.");
+        lost.Add($"The chord name \"{gone.Chord?.Name}\" was removed with {removedWith}.");
     }
 
-    private static void GiveLyrics(Beat gone, Beat kept, List<string> lost)
+    private static void GiveLyrics(Beat gone, Beat kept, List<string> lost, string removedWith)
     {
         string words = WordsOf(gone);
         if (words.Length == 0 || words == WordsOf(kept))
@@ -65,7 +71,7 @@ internal static class RemovedBeatMarks
             return;
         }
 
-        lost.Add($"The lyrics \"{words}\" were removed with the joined note.");
+        lost.Add($"The lyrics \"{words}\" were removed with {removedWith}.");
     }
 
     private static string WordsOf(Beat beat) => string.Join(" ", (beat.Lyrics ?? []).Where(line => line.Length > 0));
