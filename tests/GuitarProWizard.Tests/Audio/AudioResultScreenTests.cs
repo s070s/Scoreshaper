@@ -366,7 +366,7 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal(2, screen.TimeSignatureIndex);
         Assert.Equal(0, screen.FoundTimeSignatureIndex);
         Assert.All(WrittenBars(path), bar => Assert.Equal((6, 8), bar));
-        Assert.Equal(60, WrittenTempo(path), 0); // 120 beats a minute are eighth notes: 60 quarter notes
+        Assert.Equal(180, WrittenTempo(path), 0); // each beat of a song counted in four is three eighth notes
     }
 
     [Fact]
@@ -459,5 +459,150 @@ public sealed class AudioResultScreenTests : IDisposable
         Assert.Equal("unknown (120 BPM used)", screen.TempoText);
         Assert.Equal("No steady beat was found, so the tempo is a guess. Change it in the Editor if it sounds wrong.", screen.TempoNote);
         Assert.Equal(120, WrittenTempo(screen.Leave().Path), 0);
+    }
+
+    // --- Half keeps the beats on which the bars begin ---
+
+    [Theory]
+    [InlineData(1.0)] // two beats before the first bar
+    [InlineData(0.5)] // the first bar on the first beat
+    [InlineData(2.0)] // the first bar on the fourth beat
+    public void Half_KeepsTheBeatsCountedFromTheFirstDownbeat(double firstBar)
+    {
+        double[] starts = [firstBar, firstBar + 2, firstBar + 4, firstBar + 6];
+        var screen = ScreenWithBeatsFromHalfASecond(firstBar, starts);
+
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Half));
+        var quarters = QuartersOf(screen.Leave().Path);
+
+        Assert.Equal(starts.Length, quarters.Count);
+        Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
+    }
+
+    [Fact]
+    public void Half_WithNoDownbeatKeepsTheBeatsOfTheAddOn()
+    {
+        var screen = ScreenWithBeatsFromHalfASecond(null, [1.5, 3.5]);
+
+        Assert.Equal("", screen.ChooseTempo(AudioTempo.Half));
+        var quarters = QuartersOf(screen.Leave().Path);
+
+        Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
+        Assert.Equal(2, quarters[1] - quarters[0]);
+    }
+
+    // Beats every half second from 0.5 s on; Half is every other one of them, as the add-on works it out.
+    private AudioResultScreen ScreenWithBeatsFromHalfASecond(double? firstBar, double[] noteStarts)
+    {
+        List<double> beats = [.. Beats(20, FoundBeat).Select(beat => beat + FoundBeat)];
+        var half = beats.Where((_, index) => index % 2 == 0).ToList();
+        var job = new AudioJobResult(ShortNotesAt(noteStarts), beats, 120, new TempoChoice(60, half), new TempoChoice(240, beats),
+            FirstBarStartSeconds: firstBar);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    private static List<FoundNote> ShortNotesAt(double[] starts) =>
+        [.. starts.Select(start => new FoundNote(52, start, start + 0.2, Sure: true, 52, AfterBend: false))];
+
+    // --- Another time signature keeps the length of the bars ---
+
+    private const int FourFourChoice = 0;
+    private const int ThreeFourChoice = 1;
+    private const int SixEightChoice = 2;
+
+    /// <summary>12 seconds of even beats; a note on each of the first four bar starts found, the first of them the first downbeat.</summary>
+    private AudioResultScreen ScreenOfBars(double beatSeconds, int beatsInBar, int unit, int commonBarBeats, double firstBar = 0)
+    {
+        double barSeconds = beatSeconds * commonBarBeats;
+        double[] starts = [.. Enumerable.Range(0, 4).Select(bar => firstBar + bar * barSeconds)];
+        List<double> beats = Beats((int)(12 / beatSeconds), beatSeconds);
+        var half = beats.Where((_, index) => index % 2 == 0).ToList();
+        var job = new AudioJobResult(ShortNotesAt(starts), beats, 60 / beatSeconds, new TempoChoice(30 / beatSeconds, half),
+            new TempoChoice(120 / beatSeconds, beats), beatsInBar, unit, FirstBarStartSeconds: firstBar, CommonBarBeats: commonBarBeats);
+        return new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+    }
+
+    [Theory]
+    // 3/4 to 6/8: a beat between each two, a bar stays 1.5 s.
+    [InlineData(0.5, 3, 4, 3, SixEightChoice, "120 BPM", new[] { 0.0, 3, 6, 9 })]
+    // 6/8 to 3/4: every other beat.
+    [InlineData(0.25, 6, 8, 6, ThreeFourChoice, "120 BPM", new[] { 0.0, 3, 6, 9 })]
+    // 4/4 counted in four, to 6/8: each beat cut in three, a 6/8 bar holds two of the beats found.
+    [InlineData(0.5, 4, 4, 4, SixEightChoice, "180 BPM", new[] { 0.0, 6, 12, 18 })]
+    // 4/4 counted in two, to 6/8: cut in three, a bar stays 1 s.
+    [InlineData(0.5, 4, 4, 2, SixEightChoice, "180 BPM", new[] { 0.0, 3, 6, 9 })]
+    // 4/4 as the fallback with most bars of three: a 6/8 bar lasts as long as three of the beats found.
+    [InlineData(0.5, 4, 4, 3, SixEightChoice, "120 BPM", new[] { 0.0, 3, 6, 9 })]
+    // 4/4 as the fallback with most bars of six: the beats are eighth notes already and stay.
+    [InlineData(0.25, 4, 4, 6, SixEightChoice, "120 BPM", new[] { 0.0, 3, 6, 9 })]
+    public void AnotherTimeSignature_KeepsTheLengthOfTheBars(double beatSeconds, int beatsInBar, int unit, int common, int choice, string tempo, double[] quarters)
+    {
+        var screen = ScreenOfBars(beatSeconds, beatsInBar, unit, common);
+
+        Assert.Equal("", screen.ChooseTimeSignature(choice));
+
+        Assert.Equal(tempo, screen.TempoText);
+        Assert.Equal(quarters, QuartersOf(screen.Leave().Path));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.25)] // the beats kept are counted from the first downbeat, not from the first beat
+    public void SixEightToThreeFour_CountsFromTheFirstDownbeat(double firstBar)
+    {
+        var screen = ScreenOfBars(0.25, 6, 8, 6, firstBar);
+
+        Assert.Equal("", screen.ChooseTimeSignature(ThreeFourChoice));
+        var quarters = QuartersOf(screen.Leave().Path);
+
+        Assert.Equal([0.0, 3, 6, 9], quarters.Select(quarter => quarter - quarters[0]));
+        Assert.All(quarters, quarter => Assert.Equal(Math.Round(quarter), quarter));
+    }
+
+    [Fact]
+    public void SixEightToFourFour_EverySecondOldDownbeatStartsABar()
+    {
+        var screen = ScreenOfBars(0.25, 6, 8, 6);
+
+        Assert.Equal("", screen.ChooseTimeSignature(FourFourChoice));
+        Assert.Equal("80 BPM", screen.TempoText); // a bar of 4/4 lasts 3 s: two of the bars found
+        string path = screen.Leave().Path;
+
+        Assert.All(WrittenBars(path), bar => Assert.Equal((4, 4), bar));
+        Assert.Equal([0.0, 2, 4, 6], QuartersOf(path));
+    }
+
+    [Fact]
+    public void SixEightAgainAfterFourFour_GivesTheFirstSongBack()
+    {
+        var screen = ScreenOfBars(0.25, 6, 8, 6);
+
+        Assert.Equal("", screen.ChooseTimeSignature(FourFourChoice));
+        Assert.Equal("", screen.ChooseTimeSignature(SixEightChoice));
+
+        Assert.Equal("120 BPM", screen.TempoText);
+        Assert.Equal([0.0, 3, 6, 9], QuartersOf(screen.Leave().Path));
+    }
+
+    // --- The line about bars that are not all alike ---
+
+    [Fact]
+    public void TimeSignatureNote_DoesNotCallFourFourTheMostCommonWhenItIsOnlyTheFallback()
+    {
+        var job = Job() with { TimeSignatureMixed = true, CommonBarBeats = 3 };
+        var screen = new AudioResultScreen(job, AudioKind.Guitar, "C:\\music\\Riff take 2.wav", temp.Path);
+
+        Assert.Equal("The bars are not all alike, so check the time signature. The whole song gets the one chosen here.", screen.TimeSignatureNote);
+    }
+
+    [Fact]
+    public void TimeSignatureNote_IsGoneOnceATimeSignatureIsChosen()
+    {
+        var screen = ScreenIn(4, 4, mixed: true);
+
+        Assert.Equal("", screen.ChooseTimeSignature(ThreeFourChoice));
+
+        Assert.Equal("", screen.TimeSignatureNote);
+        Assert.False(screen.HasTimeSignatureNote);
     }
 }

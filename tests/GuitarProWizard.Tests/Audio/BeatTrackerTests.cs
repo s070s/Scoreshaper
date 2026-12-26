@@ -254,6 +254,7 @@ public sealed class BeatTrackerTests
         Assert.Equal((3, 4, true), (atLimit.TimeSignatureBeats, atLimit.TimeSignatureUnit, atLimit.TimeSignatureMixed));
         // Too few bars of 3 by length, but 13 of the 17 strong beats share one place in bars of 3 beats.
         Assert.Equal((3, 4, true), (below.TimeSignatureBeats, below.TimeSignatureUnit, below.TimeSignatureMixed));
+        Assert.Equal((3, 3), (atLimit.CommonBarBeats, below.CommonBarBeats));
     }
 
     [Fact]

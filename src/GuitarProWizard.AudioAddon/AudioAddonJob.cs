@@ -116,7 +116,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
         TempoChoice found = tempo.Tempos.Found;
         return new AudioJobResult(notes, found.BeatSeconds, found.BeatsPerMinute, tempo.Tempos.Half, tempo.Tempos.Double,
-            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed);
+            tempo.TimeSignatureBeats, tempo.TimeSignatureUnit, tempo.Unsure, tempo.FirstBarStartSeconds, tempo.TimeSignatureMixed, tempo.CommonBarBeats);
     }
 
     // beat_this finds the beats and downbeats; the stage 1 tracker runs too, as the second opinion and the fallback.

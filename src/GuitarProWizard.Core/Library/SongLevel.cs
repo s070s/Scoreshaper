@@ -1,7 +1,9 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -13,6 +15,9 @@ public sealed class SongTiming
 
     public required IReadOnlyList<double> BarSeconds { get; init; }
     public double TotalSeconds => BarSeconds.Sum();
+
+    /// <summary>The seconds of the song in the order the bars are played; a pickup bar counts with its real length.</summary>
+    public double PlayedSeconds { get; init; }
     public double MainTempo { get; init; }
     public double LowestTempo { get; init; }
     public double HighestTempo { get; init; }
@@ -21,30 +26,34 @@ public sealed class SongTiming
     {
         double tempo = score.Tempo;
         var barSeconds = new List<double>(score.MasterBars.Count);
-        var quartersPerTempo = new Dictionary<double, double>();
+        var tempoSecondsOfBars = new List<Dictionary<double, double>>(score.MasterBars.Count);
         var curve = new TempoCurve(score);
         bool isGradual = curve.HasGradualChange;
         foreach (var masterBar in score.MasterBars)
         {
             double barQuarters = masterBar.TimeSignatureNumerator * QuartersPerWhole / masterBar.TimeSignatureDenominator;
+            var secondsPerTempo = new Dictionary<double, double>();
             double seconds = 0;
             double position = 0;
             foreach (var (start, beatsPerMinute) in isGradual ? StepsIn(curve, masterBar) : MarksIn(masterBar))
             {
-                seconds += Segment(barQuarters * (start - position), tempo, quartersPerTempo);
+                seconds += Segment(barQuarters * (start - position), tempo, secondsPerTempo);
                 position = start;
                 tempo = beatsPerMinute;
             }
 
-            seconds += Segment(barQuarters * (1 - position), tempo, quartersPerTempo);
+            seconds += Segment(barQuarters * (1 - position), tempo, secondsPerTempo);
             barSeconds.Add(seconds);
+            tempoSecondsOfBars.Add(secondsPerTempo);
         }
 
-        var tempos = quartersPerTempo.Keys.DefaultIfEmpty(score.Tempo).ToList();
+        var tempos = tempoSecondsOfBars.SelectMany(bar => bar.Keys).DefaultIfEmpty(score.Tempo).ToList();
+        var playedPerTempo = PlayedSecondsPerTempo(score, tempoSecondsOfBars);
         return new SongTiming
         {
             BarSeconds = barSeconds,
-            MainTempo = quartersPerTempo.Count == 0 ? score.Tempo : quartersPerTempo.MaxBy(pair => pair.Value).Key,
+            PlayedSeconds = playedPerTempo.Values.Sum(),
+            MainTempo = playedPerTempo.Count == 0 ? score.Tempo : playedPerTempo.MaxBy(pair => pair.Value).Key,
             LowestTempo = tempos.Min(),
             HighestTempo = tempos.Max(),
         };
@@ -62,15 +71,42 @@ public sealed class SongTiming
         return curve.ChangesIn(barStart, barStart + length).Select(change => ((change.Tick - barStart) / length, change.BeatsPerMinute));
     }
 
-    private static double Segment(double quarters, double tempo, Dictionary<double, double> quartersPerTempo)
+    private static Dictionary<double, double> PlayedSecondsPerTempo(Score score, List<Dictionary<double, double>> tempoSecondsOfBars)
+    {
+        var played = new Dictionary<double, double>();
+        foreach (int index in PlayedBarOrder.Read(score))
+        {
+            double share = ShareOfFullBar(score.MasterBars[index]);
+            foreach (var (tempo, seconds) in tempoSecondsOfBars[index])
+            {
+                played[tempo] = played.GetValueOrDefault(tempo) + seconds * share;
+            }
+        }
+
+        return played;
+    }
+
+    private static double ShareOfFullBar(MasterBar bar)
+    {
+        if (!bar.IsAnacrusis)
+        {
+            return 1;
+        }
+
+        double fullTicks = bar.TimeSignatureNumerator * MeterGrid.QuarterTicks * QuartersPerWhole / bar.TimeSignatureDenominator;
+        return bar.CalculateDuration() / fullTicks;
+    }
+
+    private static double Segment(double quarters, double tempo, Dictionary<double, double> secondsPerTempo)
     {
         if (quarters <= 0 || tempo <= 0)
         {
             return 0;
         }
 
-        quartersPerTempo[tempo] = quartersPerTempo.GetValueOrDefault(tempo) + quarters;
-        return quarters * SecondsPerMinute / tempo;
+        double seconds = quarters * SecondsPerMinute / tempo;
+        secondsPerTempo[tempo] = secondsPerTempo.GetValueOrDefault(tempo) + seconds;
+        return seconds;
     }
 }
 

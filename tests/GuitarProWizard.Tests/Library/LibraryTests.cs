@@ -189,6 +189,49 @@ public sealed class LibraryTests
         }
     }
 
+    /// <summary>A song of bars in quarter notes that starts at 100 BPM and changes to the other tempo at the bar (counted from 0) and place in it.</summary>
+    private static AlphaTab.Model.Score SongWithATempoChange(int bars, int changeBar, double tempo, float place = 0)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" \\tempo 100 . :4 " + string.Join(" | ", Enumerable.Repeat("3.6 5.6 3.6 5.6", bars)) + " |");
+        score.MasterBars[changeBar].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = tempo, RatioPosition = place });
+        return score;
+    }
+
+    [Fact]
+    public void MainTempo_IsTheOnePlayedTheLongest_NotTheOneWithTheMostBeats()
+    {
+        // 15 bars at 100 BPM last 36 seconds, 17 bars at 200 BPM last 20.4 seconds.
+        var facts = SongFacts.Read(SongWithATempoChange(32, 15, 200));
+
+        Assert.Equal(100, facts.MainTempo);
+        Assert.Equal("100 (100-200)", facts.TempoText);
+        Assert.Contains("tempo filter", new SongFilter(new LibrarySettings { MinimumTempo = 160 }).Check(facts));
+        Assert.Equal("", new SongFilter(new LibrarySettings { MaximumTempo = 120 }).Check(facts));
+    }
+
+    [Fact]
+    public void MainTempo_CountsAChangeInsideABarWithItsShare()
+    {
+        // 100 BPM for 5 quarters (3 seconds), then 200 BPM for 7 quarters (2.1 seconds).
+        var facts = SongFacts.Read(SongWithATempoChange(3, 1, 200, 0.25f));
+
+        Assert.Equal(100, facts.MainTempo);
+    }
+
+    [Fact]
+    public void MainTempo_IsCountedOverTheBarsAsPlayed()
+    {
+        // Written: 8 bars at 100 BPM (19.2 s) and 10 bars at 120 BPM (20 s). The D.C. al Fine plays the first 8 bars again.
+        var score = SongWithATempoChange(18, 8, 120);
+        score.MasterBars[7].AddDirection(Direction.TargetFine);
+        score.MasterBars[17].AddDirection(Direction.JumpDaCapoAlFine);
+
+        var facts = SongFacts.Read(score);
+
+        Assert.Equal(100, facts.MainTempo);
+        Assert.Equal(58.4, facts.LengthSeconds, 3);
+    }
+
     private static AlphaTab.Model.Score SongWithTitle(string title)
     {
         var score = TrackSongs.GuitarBassDrums();

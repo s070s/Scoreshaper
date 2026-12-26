@@ -232,16 +232,57 @@ public sealed class AudioReviewTests : IDisposable
         Assert.Equal(current, session.Review.Current);
     }
 
-    [Fact]
-    public void Delete_RefusesATiedNote()
+    private static int[] NotesInBeats(Score score, int bar) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => beat.Notes.Count).ToArray();
+
+    [Theory]
+    // Over a bar line.
+    [InlineData(":4 0.6 2.6 :2 3.6 | :4 -.6 5.6 5.6 5.6 |", new[] { 1, 1, 0 }, new[] { 0, 1, 1, 1 })]
+    // Three tied parts.
+    [InlineData(":4 0.6 2.6 3.6 -.6 | -.6 5.6 5.6 5.6 |", new[] { 1, 1, 0, 0 }, new[] { 0, 1, 1, 1 })]
+    public void Delete_ATiedNoteTakesEveryNoteHeldFromIt_AndUndoBringsAllBack(string bars, int[] firstBar, int[] secondBar)
     {
-        var session = Start("\\title \"T\" . :4 0.6 -.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
-        var tied = session.First;
+        var session = Start("\\title \"T\" . " + bars);
+        var before = session.Saved;
 
-        var result = session.Review.Delete(tied);
+        var result = session.Review.Delete(session.Second);
 
-        Assert.False(result.Success);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(firstBar, NotesInBeats(session.Score, 0));
+        Assert.Equal(secondBar, NotesInBeats(session.Score, 1));
+        Assert.Equal(NoteCount - 1, session.Review.Left);
+
+        session.History.Undo();
+        Assert.True(before.SequenceEqual(session.Saved));
         Assert.Equal(NoteCount, session.Review.Left);
+    }
+
+    [Fact]
+    public void Delete_ANoteHeldFromAnEarlierOne_LeavesTheEarlierNote()
+    {
+        var session = Start("\\title \"T\" . :4 0.6 3.6 -.6 -.6 | 5.6 5.6 5.6 5.6 |");
+        var before = session.Saved;
+
+        var result = session.Review.Delete(session.Second);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([1, 1, 0, 0], NotesInBeats(session.Score, 0));
+        Assert.Null(session.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].TieDestination);
+
+        session.History.Undo();
+        Assert.True(before.SequenceEqual(session.Saved));
+    }
+
+    [Fact]
+    public void Delete_OneTiedNoteOfAChordLeavesTheOthers()
+    {
+        var session = Start("\\title \"T\" . :4 (0.6 2.5) -.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");
+
+        var result = session.Review.Delete(session.First);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([1, 0, 1, 1], NotesInBeats(session.Score, 0));
+        Assert.Equal(2, (int)session.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].Fret); // the 2 on the string above stays
     }
 
     [Fact]

@@ -29,7 +29,8 @@ public sealed record TempoChoice(double BeatsPerMinute, IReadOnlyList<double> Be
 /// <param name="TimeSignatureUnit">The note value of one beat (the 4 of 3/4).</param>
 /// <param name="TempoUnsure">True when the add-on is not sure of the tempo, so the app can ask the user to check it. With no beat found at all (BeatSeconds empty) the tempo is unknown and 120 is used.</param>
 /// <param name="FirstBarStartSeconds">Where the first bar starts (the first downbeat); null when no downbeat was found, so the first beat starts the first bar.</param>
-/// <param name="TimeSignatureMixed">True when the bars were not all alike (another of 4/4, 3/4 and 6/8 also showed up), so the signature is only the most common one.</param>
+/// <param name="TimeSignatureMixed">True when the bars were not all alike (another of 4/4, 3/4 and 6/8 also showed up).</param>
+/// <param name="CommonBarBeats">The most common number of beats from one downbeat to the next, which the 4/4 chosen when unsure does not say; 4 when no bar was found.</param>
 public sealed record AudioJobResult(
     IReadOnlyList<FoundNote> Notes,
     IReadOnlyList<double> BeatSeconds,
@@ -40,7 +41,8 @@ public sealed record AudioJobResult(
     int TimeSignatureUnit = 4,
     bool TempoUnsure = false,
     double? FirstBarStartSeconds = null,
-    bool TimeSignatureMixed = false);
+    bool TimeSignatureMixed = false,
+    int CommonBarBeats = 4);
 
 /// <summary>The names of the job's steps, in the order they run, as the progress list shows them.</summary>
 public static class AudioStepNames
@@ -80,7 +82,7 @@ public interface IAudioAddon
 /// </summary>
 public static class AudioContract
 {
-    public const int Version = 2;
+    public const int Version = 3;
 }
 
 /// <summary>The plain sentences a musician reads when a sound file cannot be read.</summary>

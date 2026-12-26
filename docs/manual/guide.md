@@ -2338,8 +2338,9 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
      happens often.
    - The time signature is found from where the strong beats fall: **4/4**, **3/4** or **6/8** (a beat is an eighth note in 6/8,
      so the tempo counts those). The **Time signature** list marks the one found with "(found)"; pick another and the song is built
-     again with it. What comes before the first strong beat becomes a short first bar (a pickup bar). When the bars of the
-     recording are not all alike, a line says the most common one is used for the whole song.
+     again with it, and the bars keep their length (two bars of 6/8 make one of 4/4). What comes before the first strong beat
+     becomes a short first bar (a pickup bar). When the bars of the recording are not all alike, a line says so until you pick a
+     time signature.
    - The song follows the speed of the recording: a steady one gets one tempo, and where the playing speeds up or slows down
      a new tempo starts on a bar line.
    - A stretch with no clear beat (a free intro, a pause or a quiet passage) is counted at the speed around it, and a line

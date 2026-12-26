@@ -9,7 +9,7 @@ namespace GuitarProWizard.AudioAddon;
 /// The tempo and bars found: the beats with the tempo and its half and double, the bar length (4/4, 3/4 or 6/8), whether the add-on is unsure of
 /// the tempo, whether the bars were not all alike, and where the first bar starts (the first downbeat; null when no downbeat was found).
 /// </summary>
-public sealed record TempoFinding(BeatResult Tempos, int TimeSignatureBeats, int TimeSignatureUnit, bool Unsure, bool TimeSignatureMixed, double? FirstBarStartSeconds);
+public sealed record TempoFinding(BeatResult Tempos, int TimeSignatureBeats, int TimeSignatureUnit, bool Unsure, bool TimeSignatureMixed, double? FirstBarStartSeconds, int CommonBarBeats = 4);
 
 /// <summary>
 /// beat_this is the main tempo finder: its beats give the tempo (60 / the median gap, as the research did) and its downbeats the bar length.
@@ -84,8 +84,8 @@ public static class BeatThisTempo
             return new TempoFinding(inRange, FourBeatBar, QuarterUnit, Unsure: disagree || moved, TimeSignatureMixed: false, FirstBarStartSeconds: null);
         }
 
-        (int beatsInBar, int unit, bool mixed, double? firstBar) = FindTimeSignature(beats, downbeats);
-        return new TempoFinding(inRange, beatsInBar, unit, disagree, mixed, firstBar);
+        (int beatsInBar, int unit, bool mixed, double? firstBar, int commonBarBeats) = FindTimeSignature(beats, downbeats);
+        return new TempoFinding(inRange, beatsInBar, unit, disagree, mixed, firstBar, commonBarBeats);
     }
 
     private static TempoFinding Unknown() =>
@@ -118,8 +118,8 @@ public static class BeatThisTempo
 
     // The bar length is the number of beats from one downbeat to the next. 3 or 6 beats a bar (3/4, 6/8) are used when at least 75 % of the bars
     // have them, else 4/4; one strong beat too many spoils two bars, so then the places of the strong beats are looked at too.
-    // Mixed: another of the three bar lengths also shows up, so the one used is only the most common (the app says so).
-    private static (int BeatsInBar, int Unit, bool Mixed, double? FirstBar) FindTimeSignature(double[] beats, double[] downbeats)
+    // Mixed: another of the three bar lengths also shows up (the app says so).
+    private static (int BeatsInBar, int Unit, bool Mixed, double? FirstBar, int CommonBarBeats) FindTimeSignature(double[] beats, double[] downbeats)
     {
         double? firstBar = downbeats.Length > 0 ? downbeats[0] : null;
         // A missed beat would shorten a bar and move every later place, so holes are filled first.
@@ -128,7 +128,7 @@ public static class BeatThisTempo
         int[] barLengths = [.. downbeatIndexes.Zip(downbeatIndexes.Skip(1), (start, next) => next - start)];
         if (barLengths.Length == 0)
         {
-            return (FourBeatBar, QuarterUnit, false, firstBar);
+            return (FourBeatBar, QuarterUnit, false, firstBar, FourBeatBar);
         }
 
         int CountOf(int length) => barLengths.Count(barLength => barLength == length);
@@ -145,7 +145,8 @@ public static class BeatThisTempo
         }
 
         bool mixed = new[] { ThreeBeatBar, FourBeatBar, SixBeatBar }.Any(length => length != chosen && CountOf(length) > 0);
-        return (chosen, chosen == SixBeatBar ? EighthUnit : QuarterUnit, mixed, firstBar);
+        int commonBarBeats = barLengths.GroupBy(barLength => barLength).MaxBy(group => group.Count())!.Key;
+        return (chosen, chosen == SixBeatBar ? EighthUnit : QuarterUnit, mixed, firstBar, commonBarBeats);
     }
 
     // The place in a bar of this length that most strong beats have, and the share of the strong beats on it.

@@ -33,6 +33,8 @@ public sealed class AudioResultScreen
     public const string LaterButton = "Later";
     public const string BringInAnotherButton = "Bring in another";
 
+    private const string CheckSignatureNote = "The bars are not all alike, so check the time signature. The whole song gets the one chosen here.";
+
     private const string FilledBeatsNote = "Part of the song had no clear beat, so beats were filled in there at the speed around it.";
 
     private readonly AudioJobResult job;
@@ -44,6 +46,7 @@ public sealed class AudioResultScreen
     private readonly int foundStartTempo;
     private readonly AudioTimeSignature foundSignature;
     private AudioTimeSignature signature;
+    private bool hasChosenSignature;
     private AudioSong song;
     private KeyPick? chosenKey;
     private AudioSaveResult? written;
@@ -139,10 +142,23 @@ public sealed class AudioResultScreen
     /// <summary>The place in <see cref="TimeSignatureNames"/> of the time signature the add-on found.</summary>
     public int FoundTimeSignatureIndex => IndexOf(foundSignature);
 
-    /// <summary>The sentence that says the song has bars of different lengths and the most common one is used throughout ("" when they are alike).</summary>
-    public string TimeSignatureNote => job.TimeSignatureMixed
-        ? $"The bars are not all alike, so {foundSignature.Text}, the most common, is used for the whole song."
-        : "";
+    /// <summary>The sentence that says the song has bars of different lengths ("" when they are alike, or once the user has chosen a time signature).</summary>
+    public string TimeSignatureNote
+    {
+        get
+        {
+            if (!job.TimeSignatureMixed || hasChosenSignature)
+            {
+                return "";
+            }
+
+            // 4/4 is also the choice when unsure, so it is not always the length most bars have.
+            bool isOnlyTheFallback = foundSignature == AudioTimeSignature.FourFour && job.CommonBarBeats != foundSignature.Beats;
+            return isOnlyTheFallback
+                ? CheckSignatureNote
+                : $"The bars are not all alike, so {foundSignature.Text}, the most common, is used for the whole song.";
+        }
+    }
 
     public bool HasTimeSignatureNote => TimeSignatureNote.Length > 0;
 
@@ -164,6 +180,7 @@ public sealed class AudioResultScreen
         }
 
         signature = AudioTimeSignature.All[index];
+        hasChosenSignature = true;
         return "";
     }
 
@@ -276,12 +293,86 @@ public sealed class AudioResultScreen
     private AudioJobResult JobFor(AudioTempo tempo, AudioTimeSignature chosenSignature)
     {
         var choice = TempoChoiceFor(tempo);
+        var tempoBeats = tempo == AudioTempo.Half ? HalfBeatsFromTheDownbeat(choice.BeatSeconds) : choice.BeatSeconds;
+        // Always made from the beats found, never from those of the last choice. With no beats the guessed tempo stays.
+        var (split, keepEvery) = tempoBeats.Count < 2 ? (1, 1) : BeatChangeFor(chosenSignature);
         return job with
         {
-            BeatSeconds = choice.BeatSeconds,
-            TempoBeatsPerMinute = choice.BeatsPerMinute,
+            BeatSeconds = ChangeBeats(tempoBeats, split, keepEvery),
+            TempoBeatsPerMinute = choice.BeatsPerMinute * split / keepEvery,
             TimeSignatureBeats = chosenSignature.Beats,
             TimeSignatureUnit = chosenSignature.Unit,
         };
+    }
+
+    // Half must keep the beats on which the bars start: an even number of beats from the first downbeat. With no downbeat the add-on's list stays.
+    private IReadOnlyList<double> HalfBeatsFromTheDownbeat(IReadOnlyList<double> addOnHalf)
+    {
+        if (job.FirstBarStartSeconds is null || job.BeatSeconds.Count == 0)
+        {
+            return addOnHalf;
+        }
+
+        int downbeat = DownbeatIn(job.BeatSeconds);
+        return [.. job.BeatSeconds.Where((_, index) => (index - downbeat) % 2 == 0)];
+    }
+
+    // The place of the beat nearest the first downbeat; 0 when no downbeat is known.
+    private int DownbeatIn(IReadOnlyList<double> beats)
+    {
+        if (job.FirstBarStartSeconds is not double firstBar)
+        {
+            return 0;
+        }
+
+        return Enumerable.Range(0, beats.Count).MinBy(index => Math.Abs(beats[index] - firstBar));
+    }
+
+    // How the beats change when the choice goes between quarter-note and eighth-note beats, so a bar keeps its length:
+    // each beat is split into so many, then every so many-th one is kept.
+    private (int Split, int KeepEvery) BeatChangeFor(AudioTimeSignature chosenSignature)
+    {
+        if (chosenSignature.Unit == foundSignature.Unit)
+        {
+            return (1, 1);
+        }
+
+        if (foundSignature == AudioTimeSignature.SixEight)
+        {
+            return chosenSignature == AudioTimeSignature.ThreeFour ? (1, 2) : (1, 3);
+        }
+
+        if (foundSignature == AudioTimeSignature.ThreeFour)
+        {
+            return (2, 1);
+        }
+
+        // 4/4 is also the choice when unsure, so the length most bars had says what one beat is. Six beats are eighth notes already.
+        return job.CommonBarBeats switch
+        {
+            2 or 4 or 8 => (3, 1),
+            3 or 9 => (2, 1),
+            _ => (1, 1),
+        };
+    }
+
+    // Splits each beat evenly, then keeps every so many-th one, counted from the first downbeat.
+    private IReadOnlyList<double> ChangeBeats(IReadOnlyList<double> beats, int split, int keepEvery)
+    {
+        if (split == 1 && keepEvery == 1)
+        {
+            return beats;
+        }
+
+        var parts = new List<double>();
+        for (int index = 0; index + 1 < beats.Count; index++)
+        {
+            double length = (beats[index + 1] - beats[index]) / split;
+            parts.AddRange(Enumerable.Range(0, split).Select(part => beats[index] + length * part));
+        }
+
+        parts.Add(beats[^1]);
+        int downbeat = DownbeatIn(parts);
+        return [.. parts.Where((_, index) => (index - downbeat) % keepEvery == 0)];
     }
 }

@@ -182,6 +182,9 @@ public static class ScoreReader
                 MusicXmlLoudnessFixer.Fix(score, musicXml);
             }
 
+            // After every repair that adds tempo marks.
+            PutTempoMarksInTimeOrder(score);
+
             MissingChordFixer.Fix(score);
             DoubleBarFixer.Fix(score);
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
@@ -194,6 +197,21 @@ public static class ScoreReader
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);
             return score;
+        }
+    }
+
+    // The tracks of an old song add their tempo marks one after the other, and several parts of the app take the last one in the list as the latest.
+    private static void PutTempoMarksInTimeOrder(Score score)
+    {
+        foreach (var marks in score.MasterBars.Select(bar => bar.TempoAutomations).Where(marks => marks.Count > 1))
+        {
+            // A stable sort: marks at one place keep their order, so the last of them still counts.
+            var inOrder = marks.OrderBy(mark => mark.RatioPosition).ToList();
+            marks.Clear();
+            foreach (var mark in inOrder)
+            {
+                marks.Add(mark);
+            }
         }
     }
 

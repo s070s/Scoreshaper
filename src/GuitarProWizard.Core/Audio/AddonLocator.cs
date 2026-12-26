@@ -47,7 +47,7 @@ public static class AddonMessages
 ///
 /// The file list "files.sha256" (written by release/make-addon.ps1) is a UTF-8 text file:
 ///   addon-version: 1.2.4              the add-on's version
-///   contract-version: 2               the AudioContract.Version it was built for (only an equal one is accepted)
+///   contract-version: 3               the AudioContract.Version it was built for (only an equal one is accepted)
 ///   &lt;64 hex SHA-256&gt;  &lt;relative path with /&gt;   one line per file (the list itself is not in it)
 /// Empty lines and lines starting with # are ignored.
 /// </summary>

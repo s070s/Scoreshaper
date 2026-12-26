@@ -288,7 +288,9 @@ public sealed class AcceptAllUnsureNotesCommand(AudioReview review) : ReviewComm
     }
 }
 
-/// <summary>Removes the unsure note from the song (a beat left without notes is a rest of the same length) and from the list.</summary>
+/// <summary>
+/// Removes the unsure note from the song, with every note held from it (a beat left without notes is a rest of the same length), and from the list.
+/// </summary>
 public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) : ReviewCommand(review)
 {
     private BeatSnapshot? snapshot;
@@ -309,29 +311,49 @@ public sealed class DeleteUnsureNoteCommand(AudioReview review, NoteMark mark) :
             return EditResult.Refused("This note is not in the song any more.");
         }
 
-        var beat = note.Beat;
+        var held = NoteAndAllHeldFromIt(note);
+        var beats = held.Select(part => part.Beat).ToList();
+        // A removed part can have a mark of its own, which goes with it.
+        var marks = Review.UnsureNotes
+            .Where(other => AudioReview.FindNote(score, other) is { } found && held.Contains(found))
+            .Append(mark)
+            .ToList();
+        // The beats of an earlier note it is held from change too: their tie ends here.
+        snapshot = BeatSnapshot.Take(beats.Concat(TieRelease.Partners(beats)).Distinct());
+        TieRelease.ReleaseFromBefore(note);
+        held.ForEach(Remove);
 
-        if (note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null)
+        var result = BarRules.FinishAndCheck(snapshot);
+        if (result.Success)
         {
-            return EditResult.Refused("This note is tied, so it cannot be deleted here.");
+            NoteCommand.RefreshBars(snapshot.Bars);
+            Review.Resolve(marks);
         }
 
-        snapshot = BeatSnapshot.Take([beat]);
+        return result;
+    }
+
+    // The note and the notes tied on to it, also over bar lines: they are one sound.
+    private static List<Note> NoteAndAllHeldFromIt(Note note)
+    {
+        var held = new List<Note>();
+        for (var part = note; part is not null; part = part.TieDestination)
+        {
+            held.Add(part);
+        }
+
+        return held;
+    }
+
+    private static void Remove(Note note)
+    {
+        var beat = note.Beat;
         beat.RemoveNote(note);
         NoteCommand.NumberNotes(beat);
         if (beat.Notes.Count == 0)
         {
             BeatEffects.ClearNoteMarks(beat);
         }
-
-        var result = BarRules.FinishAndCheck(snapshot);
-        if (result.Success)
-        {
-            NoteCommand.RefreshBars(snapshot.Bars);
-            Review.Resolve([mark]);
-        }
-
-        return result;
     }
 
     protected override void UndoChange(Score score)

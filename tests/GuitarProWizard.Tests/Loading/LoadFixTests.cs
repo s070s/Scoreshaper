@@ -744,4 +744,26 @@ public sealed class LoadFixTests
 
         return ~crc;
     }
+
+    [Fact]
+    public void TempoMarks_OfOneBarAreInTheOrderOfTime()
+    {
+        // The order in which the tracks of an old song add their marks: the middle of the bar, its start, a third.
+        var made = TestSongs.FromBarFrets(3, 5, 3);
+        foreach (var (place, tempo) in new[] { (0.5f, 90.0), (0f, 120.0), (0.33f, 100.0) })
+        {
+            made.MasterBars[1].TempoAutomations.Add(new AlphaTab.Model.Automation
+            {
+                Type = AlphaTab.Model.AutomationType.Tempo,
+                Value = tempo,
+                RatioPosition = place,
+            });
+        }
+
+        var score = TestSongs.RoundTrip(made);
+
+        Assert.Equal([120.0, 100.0, 90.0], score.MasterBars[1].TempoAutomations.Select(mark => mark.Value));
+        Assert.Equal(90, Core.Editing.PianoRoll.RollPlayLine.TempoAt(score, 1));
+        Assert.Equal(90, Core.Music.BarInfoReader.TempoAtEnd(score.MasterBars[1]));
+    }
 }

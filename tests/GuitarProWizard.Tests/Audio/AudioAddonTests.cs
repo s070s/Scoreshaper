@@ -91,9 +91,9 @@ public sealed class AudioAddonTests : IDisposable
     }
 
     [Fact]
-    public void ContractVersion2_HasTheNewKindsAndResultFields()
+    public void ContractVersion3_HasTheNewKindsAndResultFields()
     {
-        Assert.Equal(2, AudioContract.Version);
+        Assert.Equal(3, AudioContract.Version);
         Assert.True(Enum.IsDefined(AudioKind.Chords));
         Assert.True(Enum.IsDefined(AudioKind.Piano));
         Assert.Equal("Piano (from audio)", AudioMidiWriter.TrackName(AudioKind.Piano));
