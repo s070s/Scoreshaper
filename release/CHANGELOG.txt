@@ -207,6 +207,11 @@ Editing
 - Saving a tuning under a name that exists asks before it replaces the old one.
 - Hammer-on and slides work on tied notes.
 - Removing or saving a vibrato keeps the bend under it.
+- The Fretboard pane leaves room for the music in a low window.
+- The Fretboard pane shows every note of the track, also high frets and the low strings of a banjo or ukulele.
+- Choosing another drum keeps the marks, loudness and start of the hit, for all selected hits.
+- A click on a section name in the overview strip keeps the track you are on.
+- A screen reader says section names, new time signatures and tempos, repeats and endings.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -429,6 +434,7 @@ Files
 - Move chosen songs and Run again and replace are greyed after another songs folder is chosen.
 - Selecting several parts no longer leaves joined MIDI files behind; the file is written when you drag or copy, and sets from different songs get different names.
 - The quick start says to extract the whole folder, so that the sounds are found.
+- A value still being typed when you close the window or open another song is no longer lost.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -503,6 +509,7 @@ Sound
 - The Tuner reads low strings right when the microphone hisses.
 - A drum recording that starts on beat 1 keeps its first hit.
 - A knock or a pulled plug no longer melts softly repeated notes into long ones.
+- Each press of an arrow key on a volume or pan slider changes the level.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
