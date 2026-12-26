@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using MeltySynth;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
 namespace GuitarProWizard.App.Sound;
@@ -28,6 +29,31 @@ internal sealed class SampledOutput : IDisposable
     /// <summary>How long a sound takes to reach the speakers, measured once by WASAPI when the stream was opened.</summary>
     public double DelayMilliseconds { get; private set; }
 
+    /// <summary>The sound device that was Windows' default when the output was opened; null when Windows did not say.</summary>
+    public string? DeviceId { get; private set; }
+
+    /// <summary>Windows' default sound output now, or null when there is none.</summary>
+    public static string? DefaultDeviceId()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            if (!enumerator.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var device))
+            {
+                return null;
+            }
+
+            using (device)
+            {
+                return device.ID;
+            }
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Raised on a pool thread when the speakers' stream ended by an error, with that error.</summary>
     public event Action<SampledOutput, Exception>? Failed;
 
@@ -38,7 +64,7 @@ internal sealed class SampledOutput : IDisposable
         try
         {
             var synth = new SampledSynth(bank, player.DeviceMixFormat.SampleRate);
-            var output = new SampledOutput(player, synth);
+            var output = new SampledOutput(player, synth) { DeviceId = DefaultDeviceId() };
             player.Init(new SynthWaveProvider(synth));
             output.DelayMilliseconds = player.LatencyMilliseconds;
             player.PlaybackStopped += output.OnStopped;

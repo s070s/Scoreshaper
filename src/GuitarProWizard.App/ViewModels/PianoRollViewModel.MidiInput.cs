@@ -119,7 +119,21 @@ public sealed partial class PianoRollViewModel
         }
 
         // The same switch as the computer keyboard's entering (BR-GH9: the same step length too).
-        midiEntry.IsOn = EntersKeyboardNotes && !recording.IsRecording;
+        bool entersNotes = TakeRules.EntersPlayedKeys(host.IsPageShown, host.IsWindowInFront, IsTakeRunning);
+        if (!entersNotes && !IsTakeRunning)
+        {
+            midiEntry.Reset();
+            chordTimer.Stop();
+            return;
+        }
+
+        midiEntry.IsOn = EntersKeyboardNotes && entersNotes;
+        if (!midiEntry.IsOn)
+        {
+            // Forgets an open chord; the held keys are still tracked for the chord's name.
+            midiEntry.Flush();
+        }
+
         var finished = midiEntry.Accept(played);
         if (finished is not null)
         {
@@ -155,7 +169,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The rest key of the Editor (R) adds a rest while a MIDI keyboard is on and entering is on (BR-GH11); without a MIDI keyboard the letter stays a piano key.</summary>
     private bool IsMidiRestKey(string keyName) =>
         EntersKeyboardNotes
-        && !recording.IsRecording
+        && !IsTakeRunning
         && EditorKeys.Find(keyName, ctrl: false, shift: false)?.Action == EditorAction.Rest
         && MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0);
 

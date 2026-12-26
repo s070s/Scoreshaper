@@ -164,12 +164,15 @@ public static class ScoreReader
             MusicXmlVoiceFixer.Fix(score, bytes);
             BeatLengthFixer.Fix(score);
             MusicXmlInstrumentFixer.Fix(score, bytes);
+            // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
+            VoicelessBarFixer.Fix(score);
             DrumKitFixer.Fix(score);
             // After the drum repair, which takes the strings off drum staves.
             StaffLinesFixer.Fix(score);
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
+            OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
             TempoFixer.MakeOldMarksJumps(score, bytes);
             ConcertKeyFixer.Fix(score, bytes, scoreText, musicXml);
             if (musicXml is not null)
@@ -186,6 +189,7 @@ public static class ScoreReader
             TrackViewFixer.Fix(score);
             // Before the start volume repair, which sees the volume changes it adds.
             MixChangeFixer.Fix(score, scoreText);
+            OldMixFixer.Fix(score, oldSong);
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);

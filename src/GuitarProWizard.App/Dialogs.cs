@@ -6,6 +6,7 @@ using System.Printing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
@@ -29,6 +30,13 @@ public enum ThreeWayChoice { Cancel, First, Second }
 public static class Dialogs
 {
     private const string AppTitle = ProductInfo.Name;
+
+    /// <summary>True while a window of the app or of Windows is modal over the main window: Windows disables the main window then.</summary>
+    public static bool IsModalWindowOpen => Application.Current.MainWindow is { } main && !IsWindowEnabled(new WindowInteropHelper(main).Handle);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr window);
 
     /// <summary>Returns the chosen folder, or null when the musician cancels.</summary>
     public static string? PickFolder(string title, string currentFolder)

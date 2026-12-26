@@ -28,6 +28,9 @@ internal sealed record TestBeat
     /// <summary>0 is a quarter, 1 an eighth.</summary>
     public sbyte Duration { get; init; }
 
+    /// <summary>How many notes share the time (3 for a triplet); 0 for none.</summary>
+    public int Tuplet { get; init; }
+
     public TestMix? Mix { get; init; }
     public TestNote[] Notes { get; init; } = [];
     public string? Text { get; init; }
@@ -250,7 +253,7 @@ internal sealed class OldSongBuilder
     {
         bool isRest = beat.Notes.Length == 0;
         bool hasEffects = beat.VibratoBits != 0 || beat.Dive is not null;
-        int flags = (isRest ? 0x40 : 0) | (beat.ChordShown is not null ? 0x02 : 0) | (beat.Text is not null ? 0x04 : 0)
+        int flags = (beat.Tuplet != 0 ? 0x20 : 0) | (isRest ? 0x40 : 0) | (beat.ChordShown is not null ? 0x02 : 0) | (beat.Text is not null ? 0x04 : 0)
             | (hasEffects ? 0x08 : 0) | (beat.Mix is not null ? 0x10 : 0);
         writer.Write((byte)flags);
         if (isRest)
@@ -259,6 +262,11 @@ internal sealed class OldSongBuilder
         }
 
         writer.Write(beat.Duration);
+        if (beat.Tuplet != 0)
+        {
+            writer.Write(beat.Tuplet);
+        }
+
         if (beat.ChordShown is { } shown)
         {
             WriteChord(writer, shown, beat.HasNoChordFrets);

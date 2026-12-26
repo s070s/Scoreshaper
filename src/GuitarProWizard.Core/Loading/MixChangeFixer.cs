@@ -30,13 +30,13 @@ internal static class MixChangeFixer
     private sealed record FileChange(int Bar, double Position, double Value, bool Glides);
 
     /// <summary>A change at its place in the song's ticks.</summary>
-    private sealed record Point(double Tick, double Value, bool Glides);
+    internal sealed record Point(double Tick, double Value, bool Glides);
 
     /// <summary>A beat that can hold a change, and where it starts and ends in the song's ticks.</summary>
-    private sealed record Slot(Beat Beat, double Start, double End);
+    internal sealed record Slot(Beat Beat, double Start, double End);
 
     /// <summary>A value over the song's time: the points, and what holds before the first one.</summary>
-    private sealed record Curve(List<Point> Points, double Before)
+    internal sealed record Curve(List<Point> Points, double Before)
     {
         public bool IsAlways(double value) => Before == value && Points.All(point => point.Value == value);
 
@@ -192,13 +192,19 @@ internal static class MixChangeFixer
 
         if (hasPan)
         {
-            double start = pan.Of(slots[0]);
-            track.PlaybackInfo.Balance = start;
-            Put(slots.Skip(1), AutomationType.Balance, start, pan.Of);
+            GivePans(track, slots, pan);
         }
     }
 
-    private static void GiveVolumes(Track track, List<Slot> slots, Curve volume, Curve master)
+    /// <summary>The pan at the start becomes the track's own; every later change stands on its beat.</summary>
+    internal static void GivePans(Track track, List<Slot> slots, Curve pan)
+    {
+        double start = pan.Of(slots[0]);
+        track.PlaybackInfo.Balance = start;
+        Put(slots.Skip(1), AutomationType.Balance, start, pan.Of);
+    }
+
+    internal static void GiveVolumes(Track track, List<Slot> slots, Curve volume, Curve master)
     {
         double VolumeOf(Slot slot) => ToMidiStep(volume.Of(slot) * master.Of(slot));
 
@@ -279,7 +285,7 @@ internal static class MixChangeFixer
     ];
 
     /// <summary>The beats of the staff that are played, in time order; grace notes have no time of their own.</summary>
-    private static List<Slot> SlotsOf(Staff staff)
+    internal static List<Slot> SlotsOf(Staff staff)
     {
         var beats = staff.Bars
             .SelectMany(bar => (SoundPlace.HeardBeat(bar) is { } heard ? heard.Voice.Beats : Enumerable.Empty<Beat>()).Where(beat => beat.GraceType == GraceType.None)

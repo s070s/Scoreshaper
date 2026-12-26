@@ -16,9 +16,10 @@ public enum SongPlace { New, SongsFolder, SaveFolder, Elsewhere }
 /// <summary>
 /// A song in the editor: its file ("" for a new song), its place, what the opening warned about and the bars whose length is wrong (shown, never changed).
 /// <paramref name="Notice"/> is the sentence the Editor shows once the song is open ("" for none): what the opening warned about, or that a text tab's rhythm is a guess.
+/// <paramref name="Information"/> is a sentence that is only good to know, shown once after opening ("" for none).
 /// </summary>
 public sealed record EditorSong(Score Score, string FilePath, SongPlace Place, IReadOnlyList<string> Warnings, IReadOnlyList<BarLengthProblem> LengthProblems,
-    AudioCheck? AudioCheck = null, string Notice = "");
+    AudioCheck? AudioCheck = null, string Notice = "", string Information = "");
 
 /// <summary>The opened or new song, or the plain sentence of why there is none.</summary>
 public sealed record EditorSongResult(EditorSong? Song, string Message);
@@ -100,6 +101,7 @@ public static class EditorSongs
         var warnings = new List<string>();
         Score score;
         string notice = "";
+        string information = "";
         bool isMidi = false;
         try
         {
@@ -120,6 +122,7 @@ public static class EditorSongs
                 isMidi = MidiImporter.IsMidi(bytes);
                 // High frets lose nothing and Check song lists them, so the opening does not warn about them.
                 score = SongProcessor.ReadScore(bytes, warnings, out _, warnsOfNoteRange: false);
+                information = SimplifiedCurves.Sentence(bytes);
             }
         }
         catch (Exception error)
@@ -132,7 +135,7 @@ public static class EditorSongs
         // Read before the notice is made: a check list that cannot be read adds a warning of its own.
         var audioCheck = ReadAudioCheck(path, warnings);
         notice = NoticeOf(notice, warnings, isMidi);
-        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice), "");
+        return new EditorSongResult(new EditorSong(score, path, place, warnings, BarRules.FindLengthProblems(score), audioCheck, notice, information), "");
     }
 
     /// <summary>The text tab's sentences and the first warnings of the opening; a MIDI file that lost something also says how to keep it.</summary>

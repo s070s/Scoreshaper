@@ -17,6 +17,34 @@ public static class HarmonicPitches
         [28] = 4,
     };
 
+    /// <summary>Harmonic places, in frets above the held fret → the value alphaTab and Guitar Pro keep for that place.</summary>
+    private static readonly Dictionary<int, double> PlaceValues = new()
+    {
+        [2] = 2.4,
+        [3] = 3.2,
+        [4] = 4,
+        [5] = 5,
+        [7] = 7,
+        [8] = 8.2,
+        [9] = 9,
+        [10] = 9.6,
+        [12] = 12,
+        [14] = 14.7,
+        [15] = 14.7,
+        [16] = 16,
+        [17] = 17,
+        [19] = 19,
+        [21] = 21.7,
+        [22] = 21.7,
+        [24] = 24,
+    };
+
+    /// <summary>The value of the harmonic this many frets above the held fret, if there is one there.</summary>
+    public static bool TryValueOfPlace(int place, out double value) => PlaceValues.TryGetValue(place, out value);
+
+    /// <summary>The places that have this value (two places can share one).</summary>
+    public static List<int> PlacesOfValue(double value) => [.. PlaceValues.Where(pair => Math.Abs(pair.Value - value) < Tolerance).Select(pair => pair.Key)];
+
     /// <summary>Semitones a harmonic at this value adds (alphaTab's table; 0 where no harmonic rings).</summary>
     public static int Above(double value)
     {

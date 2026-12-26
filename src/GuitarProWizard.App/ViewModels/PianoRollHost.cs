@@ -136,6 +136,18 @@ public interface IPianoRollHost
     /// <summary>The last take that could not be written; a new take clears it.</summary>
     RollKeptTake KeptTake { get; }
 
+    /// <summary>True while the Editor's page is shown (not another area of the app).</summary>
+    bool IsPageShown { get; }
+
+    /// <summary>True while no window is modal over the app.</summary>
+    bool IsWindowInFront { get; }
+
+    /// <summary>True while a take that was started in the score runs.</summary>
+    bool IsScoreTakeRunning { get; }
+
+    /// <summary>Ends the score's take and writes it, as Record chosen again does.</summary>
+    void EndScoreTake();
+
     /// <summary>Keeps a refused take and says after the reason in the message line how to write it again.</summary>
     void KeepRefusedTake(RollRecordingResult result, AlphaTab.Model.Score song);
 

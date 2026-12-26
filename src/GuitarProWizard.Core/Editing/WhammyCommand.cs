@@ -61,7 +61,7 @@ public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset
         int highEnd = Math.Max(curve[0].Value, curve[^1].Value);
         if (curve.Count > 2 && curve.Skip(1).SkipLast(1).All(point => point.Value > lowEnd && point.Value < highEnd))
         {
-            return "A Guitar Pro file straightens a whammy curve whose middle points lie between its start and end heights: take them off, or move one above or below both.";
+            return "ScoreShaper plays and saves such a whammy curve as a straight line: take the middle points off, or move one above or below both ends.";
         }
 
         return curve.All(point => point.Value == 0) ? "The whammy curve is flat: move a point, or use None." : "";

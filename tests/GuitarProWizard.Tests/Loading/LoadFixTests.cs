@@ -648,6 +648,86 @@ public sealed class LoadFixTests
         Assert.Equal([sound], MidiKeys(score));
     }
 
+    /// <summary>One quarter note on the A string (open note 45) with this harmonic.</summary>
+    private static byte[] HarmonicSong(int version, byte fret, params byte[] harmonic)
+    {
+        var note = new TestNote(2, fret) { Harmonic = harmonic };
+        return new OldSongBuilder { Version = version }.Build([[new TestBeat { Notes = [note] }]]);
+    }
+
+    private static AlphaTab.Model.Note FirstNote(AlphaTab.Model.Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+
+    [Theory]
+    [InlineData(500, 4, 16, 12)]
+    [InlineData(510, 5, 17, 12)]
+    [InlineData(500, 6, 18, 12)]
+    [InlineData(500, 5, 12, 12)]
+    [InlineData(500, 5, 10, 5)]
+    [InlineData(500, 7, 17, 9.6)]
+    [InlineData(500, 6, 7, 12)]
+    public void AHarmonic_TappedInAVersionFiveSong_IsReadAsTheTappedFret_AlsoAfterASave(int version, byte heldFret, byte tappedFret, double value)
+    {
+        const byte Tapped = 3;
+        var score = ScoreReader.Load(HarmonicSong(version, heldFret, Tapped, tappedFret));
+
+        Assert.Equal(value, FirstNote(score).HarmonicValue, 3);
+        Assert.Equal(value, FirstNote(TestSongs.RoundTrip(score)).HarmonicValue, 3);
+        if (value == 12)
+        {
+            Assert.Equal(45 + heldFret + 12, (int)FirstNote(score).RealValue);
+        }
+    }
+
+    [Fact]
+    public void AHarmonic_TappedInAVersionFourSong_StaysAsItWasRead()
+    {
+        byte[] bytes = HarmonicSong(406, 4, 3);
+        var asRead = AlphaTab.Importer.ScoreLoader.LoadScoreFromBytes(new AlphaTab.Core.EcmaScript.Uint8Array(bytes), ScoreReader.CreateAlphaTabSettings());
+
+        var note = FirstNote(ScoreReader.Load(bytes));
+
+        Assert.Equal(AlphaTab.Model.HarmonicType.Tap, note.HarmonicType);
+        Assert.Equal(FirstNote(asRead).HarmonicValue, note.HarmonicValue, 3);
+    }
+
+    [Fact]
+    public void AHarmonic_TappedInAGuitarProSevenSong_KeepsItsValue()
+    {
+        var score = ScoreReader.Load(HarmonicSong(400, 4, 3));
+        FirstNote(score).HarmonicType = AlphaTab.Model.HarmonicType.Tap;
+        FirstNote(score).HarmonicValue = 16;
+
+        Assert.Equal(16, FirstNote(TestSongs.RoundTrip(score)).HarmonicValue, 3);
+    }
+
+    [Fact]
+    public void AHarmonic_ArtificialInAVersionThreeSong_IsAnOctaveUp()
+    {
+        // Version 3 marks it in the beat effects.
+        const byte ArtificialBit = 0x08;
+        var beat = new TestBeat { VibratoBits = ArtificialBit, Notes = [new TestNote(2, 5)] };
+        var score = ScoreReader.Load(new OldSongBuilder { Version = 300 }.Build([[beat]]));
+
+        Assert.Equal(AlphaTab.Model.HarmonicType.Artificial, FirstNote(score).HarmonicType);
+        Assert.Equal(12, FirstNote(score).HarmonicValue, 3);
+    }
+
+    [Theory]
+    // Held on the D string (line 3): F with A, D with A, G with D, and the same note with each octave mark.
+    [InlineData(3, 9, 2, 28)]
+    [InlineData(0, 9, 2, 31)]
+    [InlineData(5, 2, 2, 31)]
+    [InlineData(3, 5, 1, 12)]
+    [InlineData(3, 5, 2, 24)]
+    public void AHarmonic_ArtificialInAVersionFiveSong_SoundsAsTheFileNamesIt(byte fret, byte soundingNote, byte octaveMark, int above)
+    {
+        var note = new TestNote(3, fret) { Harmonic = [2, soundingNote, 0, octaveMark] };
+        var score = ScoreReader.Load(new OldSongBuilder { Version = 510 }.Build([[new TestBeat { Notes = [note] }]]));
+
+        var read = FirstNote(score);
+        Assert.Equal(above, (int)(read.RealValue - read.RealValueWithoutHarmonic));
+    }
+
     /// <summary>The standard CRC-32 (the one zip files store), written out so the test does not depend on a library.</summary>
     private static uint Crc32Of(byte[] data)
     {

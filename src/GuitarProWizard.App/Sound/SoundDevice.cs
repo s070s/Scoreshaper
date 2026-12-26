@@ -14,6 +14,7 @@ internal static class SoundDevice
     private static readonly Lazy<(PlaybackEngine Engine, SoundThread Thread, WindowsMidiOutput Windows, SwitchedOutput Output, SampledSound Sampled)> Parts = new(Create);
     private static object? owner;
     private static Action? takenAway;
+    private static bool isAfterLoad;
 
     public const string NoOutputSentence = "Windows has no MIDI sound output now. Check the sound settings and press Play again.";
 
@@ -38,7 +39,21 @@ internal static class SoundDevice
     /// Makes the sound ready for what Settings say, at the start of a Play. Null when it is ready now; else the sampled sound is still loading on a pool thread
     /// (the task never fails) and the song starts when it is done.
     /// </summary>
-    public static Task? Prepare() => Parts.Value.Sampled.Prepare(ChoiceOf());
+    public static Task? Prepare() => Parts.Value.Sampled.Prepare(ChoiceOf(), isAfterLoad ? SoundAsker.AfterLoad : SoundAsker.Play);
+
+    /// <summary>Runs what waited for the sounds to load: it does not try failed speakers once more, else it would wait again and again. The window's thread.</summary>
+    public static void RunAfterLoad(Action action)
+    {
+        isAfterLoad = true;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            isAfterLoad = false;
+        }
+    }
 
     /// <summary>The person changed the choice in Settings: Windows' sound is used at once when no song plays (the sampled one is let go); the sampled one loads at the next Play.</summary>
     public static void ChoiceChanged()
@@ -74,7 +89,7 @@ internal static class SoundDevice
         if (!Parts.Value.Output.IsSampled && ChoiceOf().Engine == SoundEngine.ScoreShaper)
         {
             // The first key of a keyboard starts loading the sampled sound; until it is ready the key sounds on Windows' sound.
-            _ = Prepare();
+            _ = Parts.Value.Sampled.Prepare(ChoiceOf(), SoundAsker.KeyboardKey);
         }
 
         Parts.Value.Output.Send(message);

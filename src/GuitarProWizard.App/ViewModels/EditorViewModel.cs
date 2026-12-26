@@ -1549,14 +1549,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             Files.ShowRecent();
         }
 
-        ForgetBackups();
-        newSongId = Guid.NewGuid().ToString("N");
-        StopSound();
-        transport?.Dispose();
-        screen?.Dispose();
-        openSong = result.Song;
-        SaveNoticeText = "";
-        screen = new EditorScreen(result.Song)
+        // Built first: when it cannot be, the song that was open stays whole, with its own file.
+        var opened = new EditorScreen(result.Song)
         {
             // The song opens after the tool has finished, so the window is not replaced while the tool still runs.
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
@@ -1565,6 +1559,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             VelocityStep = () => editorSettings().VelocityStep,
             SongPath = () => openSong?.FilePath ?? "",
         };
+        ForgetBackups();
+        newSongId = Guid.NewGuid().ToString("N");
+        StopSound();
+        transport?.Dispose();
+        screen?.Dispose();
+        openSong = result.Song;
+        SaveNoticeText = "";
+        screen = opened;
         screen.TrackColoursChanged += OnTrackColoursChanged;
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
@@ -1616,6 +1618,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (result.Song.Notice.Length > 0)
         {
             ShowSaveNotice(result.Song.Notice, NoticeKind.Warning);
+        }
+
+        if (result.Song.Information.Length > 0)
+        {
+            ShowNotice(result.Song.Information);
         }
     }
 

@@ -90,13 +90,20 @@ public sealed partial class EditorViewModel
     {
         // A take hears every key, also when the roll was switched to meanwhile.
         scoreTake.Feed(played);
-        if (screen is null || ShowsRoll)
+        bool entersNotes = TakeRules.EntersPlayedKeys(pageIsShown, !Dialogs.IsModalWindowOpen, IsTakeRunning);
+        if (screen is null || ShowsRoll || (!entersNotes && !IsTakeRunning))
         {
             midiKeys.Reset();
             return;
         }
 
-        midiKeys.IsOn = MidiKeyboardEntry && !scoreTake.IsRecording && !IsOpening;
+        midiKeys.IsOn = MidiKeyboardEntry && entersNotes && !IsOpening;
+        if (!midiKeys.IsOn)
+        {
+            // Forgets an open chord; the held keys are still tracked for the chord's name.
+            midiKeys.Flush();
+        }
+
         var chord = midiKeys.Accept(played);
         if (played.Kind != MidiInputKind.Sustain)
         {
@@ -168,20 +175,28 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        if (ShowsRoll)
+        switch (TakeRules.OnRecord(scoreTake.IsRecording, PianoRoll.IsRecording, ShowsRoll))
         {
-            PianoRoll.ToggleRecordingCommand.Execute(null);
-            return;
+            case RecordStep.EndScoreTake:
+                EndScoreTake();
+                return;
+            case RecordStep.StartInScore:
+                StartScoreTake();
+                return;
+            default:
+                PianoRoll.ToggleRecordingCommand.Execute(null);
+                return;
         }
+    }
 
-        if (scoreTake.IsRecording)
-        {
-            StopAllSound();
-            FinishScoreTake("");
-            return;
-        }
+    /// <summary>One answer for both views: a take of the score or of the roll runs.</summary>
+    private bool IsTakeRunning => TakeRules.IsRunning(scoreTake.IsRecording, PianoRoll.IsRecording);
 
-        StartScoreTake();
+    /// <summary>Record was chosen again while the score's take runs: the song stops and the take is written.</summary>
+    public void EndScoreTake()
+    {
+        StopAllSound();
+        FinishScoreTake("");
     }
 
     private void StartScoreTake()
@@ -214,6 +229,7 @@ public sealed partial class EditorViewModel
         scoreTake.Start(
             RollTempoMap.From(screen.Score, RollTimeMap.From(screen.Score)), play.StartTick, play.StartMilliseconds, play.HeardMilliseconds, clockNow, play.SpeedPercent,
             target, settings.RecordOffsetMilliseconds, settings.RecordTidying, play.PlayOrder);
+        PianoRoll.ShowTakeState();
         midiKeys.Reset();
         isHeldChordShown = false;
         string warning = RollKeptTake.StartWarning(screen.Score, target, play.StartTick);
@@ -235,6 +251,7 @@ public sealed partial class EditorViewModel
         }
 
         var result = scoreTake.Stop(MidiInputHub.NowMilliseconds, reason);
+        PianoRoll.ShowTakeState();
         var recordedScreen = screen;
         playTimer.Dispatcher.BeginInvoke(() => WriteScoreTake(result, recordedScreen));
     }
@@ -248,6 +265,7 @@ public sealed partial class EditorViewModel
         }
 
         var result = scoreTake.Stop(MidiInputHub.NowMilliseconds, "");
+        PianoRoll.ShowTakeState();
         StopAllSound();
         WriteScoreTake(result, screen);
     }

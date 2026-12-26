@@ -25,7 +25,7 @@ internal static class OldLyricsFixer
         int leftOut = 0;
         foreach (var track in score.Tracks)
         {
-            var beats = track.Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).ToList();
+            var beats = track.Staves[0].Bars.SelectMany(bar => bar.Voices.Take(1).SelectMany(voice => voice.Beats)).ToList();
             leftOut += Enumerable.Range(0, LyricsText.MostVerses).Sum(verse => LayVerse(beats, verse));
         }
 

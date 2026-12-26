@@ -29,12 +29,23 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>True while a take runs: the record dot is lit.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(RecordButtonText), nameof(RecordButtonToolTip))]
+    [NotifyPropertyChangedFor(nameof(RecordButtonText), nameof(RecordButtonToolTip), nameof(IsTakeRunning))]
     private bool isRecording;
 
-    public string RecordButtonText => IsRecording ? "Stop" : "Record";
+    /// <summary>True while a take of the roll or of the score runs: the button, its tooltip and the record dot follow it.</summary>
+    public bool IsTakeRunning => TakeRules.IsRunning(host.IsScoreTakeRunning, IsRecording);
 
-    public string RecordButtonToolTip => IsRecording ? StopToolTip : RecordToolTip;
+    public string RecordButtonText => IsTakeRunning ? "Stop" : "Record";
+
+    public string RecordButtonToolTip => IsTakeRunning ? StopToolTip : RecordToolTip;
+
+    /// <summary>The score's take started or ended.</summary>
+    public void ShowTakeState()
+    {
+        OnPropertyChanged(nameof(IsTakeRunning));
+        OnPropertyChanged(nameof(RecordButtonText));
+        OnPropertyChanged(nameof(RecordButtonToolTip));
+    }
 
     [RelayCommand]
     private void ToggleRecording()
@@ -48,13 +59,17 @@ public sealed partial class PianoRollViewModel
 
     EditResult IRollViewHost.ToggleRecording()
     {
-        if (recording.IsRecording)
+        switch (TakeRules.OnRecord(host.IsScoreTakeRunning, recording.IsRecording, isRollShown: true))
         {
-            EndRecordingByPerson();
-            return EditResult.Done([]);
+            case RecordStep.EndRollTake:
+                EndRecordingByPerson();
+                return EditResult.Done([]);
+            case RecordStep.EndScoreTake:
+                host.EndScoreTake();
+                return EditResult.Done([]);
+            default:
+                return StartRecording();
         }
-
-        return StartRecording();
     }
 
     private EditResult StartRecording()

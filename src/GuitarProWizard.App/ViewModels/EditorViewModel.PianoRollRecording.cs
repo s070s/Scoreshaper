@@ -10,6 +10,7 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class EditorViewModel
 {
     private const string LoopingBlocksRecording = "Switch looping off to record.";
+    private const string TakeRunning = "A recording runs already. Press Stop first.";
     private const string CountInRunning = "Wait for the count-in to end, then press Record.";
     private const string CannotRecordHere = "This place cannot be played, so nothing can be recorded here.";
 
@@ -21,6 +22,12 @@ public sealed partial class EditorViewModel
 
     /// <summary>The last take that could not be written, for Note, Write last take.</summary>
     public RollKeptTake KeptTake { get; } = new();
+
+    public bool IsPageShown => pageIsShown;
+
+    public bool IsWindowInFront => !Dialogs.IsModalWindowOpen;
+
+    public bool IsScoreTakeRunning => scoreTake.IsRecording;
 
     /// <summary>
     /// The first sound of a session loads first: true when it does, and <paramref name="record"/> runs when it is done. A take timed before the song plays
@@ -46,7 +53,7 @@ public sealed partial class EditorViewModel
         await loading;
         if (ReferenceEquals(screen, waitingScreen) && player.PlayRequest == playRequest && pageIsShown)
         {
-            record();
+            SoundDevice.RunAfterLoad(record);
         }
     }
 
@@ -88,6 +95,11 @@ public sealed partial class EditorViewModel
         if (transport is null || screen is null)
         {
             return (null, "Open or make a song first.");
+        }
+
+        if (IsTakeRunning)
+        {
+            return (null, TakeRunning);
         }
 
         if (transport.Loops)

@@ -1,4 +1,5 @@
 using System.IO;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using MeltySynth;
 
@@ -20,7 +21,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
     private readonly object gate = new();
     private SampledOutput? sampled;
     private string? loadedKey;
-    private string? failedKey;
+    private readonly SampledSoundFailures failures = new();
     private Task? loading;
 
     /// <summary>Raised on any thread with a sentence for the person ("Loading sounds…", or why Windows' sound plays); "" when the loading note is done.</summary>
@@ -42,7 +43,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
     /// Makes the output ready for <paramref name="choice"/>. Null when it is ready now (Windows' sound, the loaded sampled sound, or Windows' sound after a
     /// failure that was said already); else the running load, which never fails: when it is done the output is the sampled sound or Windows'.
     /// </summary>
-    public Task? Prepare(SoundSettings choice)
+    public Task? Prepare(SoundSettings choice, SoundAsker asker)
     {
         string key = choice.BankPath;
         lock (gate)
@@ -50,8 +51,14 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
             if (choice.Engine == SoundEngine.Windows)
             {
                 UseWindows();
-                failedKey = null;
                 return null;
+            }
+
+            // Other speakers were chosen in Windows: the output is opened again, between two plays so nothing is cut off.
+            if (sampled is not null && asker == SoundAsker.Play && !SoundDevice.IsPlaying && SampledSoundFailures.IsOtherDevice(sampled.DeviceId, SampledOutput.DefaultDeviceId()))
+            {
+                output.UseWindows();
+                DisposeSampled();
             }
 
             if (sampled is not null && loadedKey == key)
@@ -65,7 +72,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
                 return loading;
             }
 
-            if (failedKey == key)
+            if (!failures.MayLoad(key, asker))
             {
                 return null;
             }
@@ -83,6 +90,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
         {
             output.UseWindows();
             DisposeSampled();
+            failures.Clear();
         }
     }
 
@@ -93,8 +101,10 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
         string path = key.Length == 0 ? BuiltInBankPath : key;
         SampledOutput? opened = null;
         string sentence = key.Length == 0 ? BuiltInMissingSentence : SampledSynth.ChosenUnreadableSentence;
+        bool isBankRead = false;
         if (SoundBankFile.Problem(path).Length == 0 && TryLoadBank(path) is { } bank)
         {
+            isBankRead = true;
             sentence = SampledSynth.SpeakersSentence;
             opened = TryOpen(bank);
         }
@@ -102,16 +112,20 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
         lock (gate)
         {
             loading = null;
-            if (opened is null)
+            if (opened is null && isBankRead)
             {
-                failedKey = key;
+                failures.SpeakersFailed(key);
+            }
+            else if (opened is null)
+            {
+                failures.BankUnreadable(key);
             }
             else
             {
                 SampledOutput? replaced = sampled;
                 sampled = opened;
                 loadedKey = key;
-                failedKey = null;
+                failures.Clear();
                 opened.Failed += OnFailed;
                 output.UseSampled(opened.Synth);
                 replaced?.Dispose();
@@ -161,7 +175,7 @@ internal sealed class SampledSound(SwitchedOutput output) : IDisposable
 
             // An empty key is the bank that comes with the app.
             usesChosenBank = loadedKey?.Length > 0;
-            failedKey = loadedKey;
+            failures.SpeakersFailed(loadedKey!);
             output.UseWindows();
             DisposeSampled();
         }

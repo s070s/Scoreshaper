@@ -249,7 +249,7 @@
     </Label>
     <!-- The record dot: red while a take runs, next to the input light. -->
     <Label Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" Padding="0" Margin="0,4,22,0" HorizontalAlignment="Right" VerticalAlignment="Center"
-           ToolTip="Recording." AutomationProperties.Name="Recording" Visibility="{Binding IsRecording, Converter={StaticResource ShowWhenTrue}}">
+           ToolTip="Recording." AutomationProperties.Name="Recording" Visibility="{Binding IsTakeRunning, Converter={StaticResource ShowWhenTrue}}">
       <Ellipse Width="10" Height="10" Fill="{DynamicResource SystemFillColorCriticalBrush}" />
     </Label>
   </Grid>

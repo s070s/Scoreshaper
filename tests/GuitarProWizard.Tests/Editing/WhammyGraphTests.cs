@@ -161,8 +161,8 @@ public class WhammyGraphTests
     [InlineData("0:0 10:-4 20:-8 40:-8 60:0", "four points")]
     [InlineData("0:0 10:-4 20:-4 30:-4 40:-4 60:0", "four points")]
     [InlineData("0:0 15:-4 30:-8 60:0", "four points")]
-    [InlineData("0:0 30:-2 60:-4", "between")]
-    [InlineData("0:-4 20:-2 40:-2 60:0", "between")]
+    [InlineData("0:0 30:-2 60:-4", "straight line")]
+    [InlineData("0:-4 20:-2 40:-2 60:0", "straight line")]
     public void ACurveAFileWouldLoseOrChange_IsRefusedByTheCommand(string text, string expectedWord)
     {
         var score = TestSongs.FromAlphaTex(Song);
