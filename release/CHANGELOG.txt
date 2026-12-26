@@ -301,6 +301,10 @@ Piano roll
 - Drawing in an empty pickup bar no longer freezes the window.
 - Nudging or dragging a late note back onto the beat keeps it written there.
 - Copying with grace notes pastes the other notes and says what was left out.
+- Add vibrato and Ramp note no longer flatten a deep whammy dive or a big bend.
+- After a paste or Duplicate only the new notes are selected.
+- Reverse order and box stretching keep notes on the beat when they ring on or sound early or late.
+- A held note shows the bends, vibrato and slides of all its tied parts.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -510,6 +514,7 @@ Sound
 - A drum recording that starts on beat 1 keeps its first hit.
 - A knock or a pulled plug no longer melts softly repeated notes into long ones.
 - Each press of an arrow key on a volume or pan slider changes the level.
+- Recording a part again replaces its sustain pedal too.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
