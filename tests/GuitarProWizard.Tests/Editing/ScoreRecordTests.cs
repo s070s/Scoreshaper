@@ -201,7 +201,7 @@ public class ScoreRecordTests
         var hits = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(MusicReader.SoundingPitch).ToList();
         Assert.Contains(38, hits);
         Assert.DoesNotContain(70, hits);
-        Assert.Contains("1 played key was left out", command.Notice);
+        Assert.Contains("1 hit was left out: this track has no drum for MIDI key 70.", command.Notice);
         Assert.Equal(1, screen.History.UndoSteps);
     }
 }
