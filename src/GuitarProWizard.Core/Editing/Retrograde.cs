@@ -35,10 +35,34 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private HeldChanges? heldChanges;
+    private readonly FilledRestVoices restVoices = new();
 
     public string Description => "Retrograde";
 
     public EditResult Apply(Score score)
+    {
+        foreach (var voice in items.Select(item => item.Position).GroupBy(position => (position.Track, position.Staff, position.Voice)))
+        {
+            if (score.Tracks.ElementAtOrDefault(voice.Key.Track)?.Staves.ElementAtOrDefault(voice.Key.Staff) is { } staff)
+            {
+                restVoices.Fill(staff, voice.Key.Voice, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
+            }
+        }
+
+        var result = Turn(score);
+        if (result.Success)
+        {
+            restVoices.GiveBack();
+        }
+        else
+        {
+            restVoices.Undo();
+        }
+
+        return result;
+    }
+
+    private EditResult Turn(Score score)
     {
         var ranges = new List<VoiceRange>();
         string problem = FindRanges(score, ranges);
@@ -90,6 +114,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 
     public void Undo(Score score)
     {
+        restVoices.Reopen();
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
@@ -108,6 +133,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         snapshot!.Restore();
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
+        restVoices.Undo();
     }
 
     /// <summary>One range per voice: the beats from its first to its last selected beat, over the bars between.</summary>

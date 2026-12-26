@@ -25,7 +25,33 @@ internal static class NoteLinks
                 CheckHammerOn(note);
             }
 
+            DropMarksTheFileCannotKeep(bars.Where(bar => bar.Staff == staff), notes);
             notes.ForEach(DropLostOrigins);
+        }
+    }
+
+    /// <summary>
+    /// A note before the finished bars can now lead to a note too far on for a Guitar Pro file (its second note was deleted or moved), and the song could
+    /// not be saved. Its hammer-on, pull-off or slide goes. The finished bars are left alone: a command may still be filling them.
+    /// </summary>
+    private static void DropMarksTheFileCannotKeep(IEnumerable<Bar> finished, IReadOnlyList<Note> notes)
+    {
+        int firstFinished = (int)finished.Min(bar => bar.Index);
+        foreach (var note in notes.Where(note => IsStringed(note) && note.Beat.Voice.Bar.Index < firstFinished))
+        {
+            if (note.HammerPullDestination is { } hammered && !GuitarProLinks.Keeps(note, hammered))
+            {
+                hammered.HammerPullOrigin = null;
+                note.HammerPullDestination = null;
+                note.IsHammerPullOrigin = false;
+            }
+
+            if (note.SlideTarget is { } slidTo && !GuitarProLinks.Keeps(note, slidTo))
+            {
+                slidTo.SlideOrigin = null;
+                note.SlideTarget = null;
+                note.SlideOutType = SlideOutType.None;
+            }
         }
     }
 

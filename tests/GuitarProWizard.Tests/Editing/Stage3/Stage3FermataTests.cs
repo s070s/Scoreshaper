@@ -248,4 +248,57 @@ public class Stage3FermataTests
         var beats = score.Tracks.SelectMany(track => track.Staves[0].Bars[0].Voices[0].Beats);
         Assert.All(beats, beat => Assert.Null(beat.Fermata));
     }
+
+    private const string TwoBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 r |";
+
+    private static List<string> FermataPlaces(Score score) =>
+        [.. score.MasterBars.SelectMany(bar => (bar.Fermata?.Keys().ToList() ?? []).Select(offset => $"{bar.Index}@{offset}"))];
+
+    [Theory]
+    [InlineData("length")]
+    [InlineData("insert")]
+    public void AFermata_MovesWithItsNoteOverTheBarLine_AndUndoPutsItBack(string edit)
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        Assert.True(new FermataCommand([Item(0, 0, 3)], FermataType.Medium).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        var first = new BeatPosition(0, 0, 0, 0, 0);
+        IEditCommand command = edit == "length" ? new SetLengthCommand([first], Duration.Half) : new InsertBeatCommand(first, Duration.Quarter);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["1@0"], FermataPlaces(score));
+        Assert.Equal(FermataType.Medium, BeatOf(score, 1, 0, 0).Fermata!.Type);
+        Assert.Null(BeatOf(score, 0, 0, 2).Fermata);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ATripletBeforeAFermata_LeavesOneFermata_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :8 5.6 6.6 7.6 :4 8.6 r r.8 |");
+        Assert.True(new FermataCommand([Item(0, 0, 3)], FermataType.Medium).Apply(score).Success);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TupletCommand([.. Enumerable.Range(0, 3).Select(beat => new BeatPosition(0, 0, 0, 0, beat))], 3, 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(FermataPlaces(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AFermata_Stays_WhereANoteOfAnotherTrackStillStarts()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars + " \\track \"B\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 r |");
+        Assert.True(new FermataCommand([Item(0, 0, 3)], FermataType.Medium).Apply(score).Success);
+
+        Assert.True(new SetLengthCommand([new BeatPosition(0, 0, 0, 0, 0)], Duration.Half).Apply(score).Success);
+
+        Assert.Equal(["0@2880"], FermataPlaces(score));
+    }
 }

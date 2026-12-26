@@ -65,4 +65,48 @@ public class TupletBarEditTests
         var left = Assert.Single(SongCheck.BarLengths(screen.Score));
         Assert.Equal(1, left.VoiceIndex);
     }
+
+    [Fact]
+    public void APickupBarOfOneSeptuplet_IsNoLengthProblem()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ac " + string.Join(" ", Enumerable.Repeat("0.6.16 {tu 7}", 7)) + " | :4 0.6 2.6 3.6 5.6 |");
+
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
+
+    [Fact]
+    public void AnInsertBeforeASeptuplet_KeepsTheStartsOfTheNextBar()
+    {
+        var score = TestSongs.FromAlphaTex(Song(SevenEighths + " 2.6.4 r.4 | 5.6.4 5.6.4 5.6.4 5.6.4 |"));
+
+        var result = new InsertBeatCommand(Beat(0, 0), AlphaTab.Model.Duration.Quarter).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        Assert.Equal([0.0, 960.0, 1920.0, 2880.0], score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats.Select(beat => Math.Round(beat.DisplayStart)));
+    }
+
+    [Fact]
+    public void ACompleteTupletOfThirteen_IsNoLengthProblem()
+    {
+        // The test notation has no 13:8, so the sixteenths are made a group of 13 here: it takes 2 quarters.
+        var score = TestSongs.FromAlphaTex(Song(string.Join(" ", Enumerable.Repeat("0.6.16", 13)) + " 0.6.4 0.6.4 |"));
+        var voice = score.Tracks[0].Staves[0].Bars[0].Voices[0];
+        foreach (var beat in voice.Beats.Take(13))
+        {
+            (beat.TupletNumerator, beat.TupletDenominator) = (13, 8);
+        }
+
+        BarRules.Finish([voice.Bar]);
+
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
+
+    [Fact]
+    public void ABarShortByOne64th_IsStillFound()
+    {
+        var score = TestSongs.FromAlphaTex(Song("0.6.4 0.6.4 0.6.4 0.6.8 0.6.16 0.6.32 0.6.64 |"));
+
+        Assert.Single(BarRules.FindLengthProblems(score));
+    }
 }

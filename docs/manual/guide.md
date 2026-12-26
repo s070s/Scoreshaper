@@ -702,7 +702,7 @@ A piano, organ or synth-keys track can have **two staves**, as piano music is wr
 1. Put the cursor in the keyboard track and open **Tools** > **Drums and tracks** > **Double staff…** (or find it with **Find a tool…**).
 2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
 3. Press **OK**. Both staves keep the same beats, with a rest where the other staff has the notes, and every note keeps its time and pitch. Chord names, texts and lyrics stay with the upper staff. One undo step.
-4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
+4. To go back, choose **One staff**: the notes of the lower staff move into the upper one. This works while both staves still have the same beats; if you changed one of them apart, ScoreShaper names the first bar that differs and changes nothing. Texts, chord names, lyrics, pedal marks and playing marks of the lower staff move up too; where the upper staff has its own, it keeps them and the status line names the bars. Choosing **Two staves** again on a track that already has two re-splits it at the new pitch.
 
 **Writing in the left hand.** Click the lower staff, or press **Ctrl+Down** from the upper staff (**Ctrl+Up** goes back). Typing, the panel at the side, **Paste**, recording and entry from a MIDI keyboard, playing from the cursor, the piano roll and **Copy voice to…** with nothing selected then work on that staff, and a screen reader says **lower staff** or **upper staff** when you change. Music copied from one staff is pasted into the staff of the cursor; music copied from both staves fills both again. Choosing another track starts at its upper staff. Lyrics stay with the upper staff.
 
@@ -739,7 +739,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   of its own. A note held into the section is struck again at the start of the copy, and the status line says so; a note held out of the section is held from the copy. **Renumber markers** gives the letters A, B, C and on (then AA, AB) in the order of the bars; names and signs stay. Both are one undo step.
 - A note held over the edge of bars you delete, or over the place where **Insert bar** puts new ones, is no reason to refuse: its tie is cut, the later part is struck
   again and the status line says how many held notes were cut, and in which tracks. No repeat is left in half: when you delete the bar a repeat starts on, the next bar
-  gets the start sign, and deleting only the end of a repeat, or a start where the next bar cannot take the sign, is refused. An ending left without its repeat goes (also in a **New part**).
+  gets the start sign, and deleting only the end of a repeat, or a start where the next bar cannot take the sign, is refused. An ending left without its repeat goes (also in a **New part**). **New part** also leaves out a jump (D.C., D.S.) whose way back or target is not in the selected bars, and says so.
 - A bar with the percent sign keeps what it plays: when **Insert bar**, **Delete bars**, **Join bars**, **Split bar** or **Duplicate section** would make it repeat another bar, its notes are written out in it.
 - A marker stays with its music: when bars are added, deleted or laid out again (a new time signature, **Arrange into bars**), each marker goes to the bar that
   holds the start of its old bar, and a deleted bar takes its marker with it. When a new time signature or **Arrange into bars** lays the music out again, tempo changes go with their notes, and repeats, endings, jumps, key changes and double lines move to the new bar lines; one that would fall inside a bar stays on its bar number, and the status line names it.
@@ -1204,7 +1204,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**).
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
-  and all exact values. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
+  and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
   explained above.
 - **Join bars** makes the bars you selected (two or more) one longer bar in every track; the time signatures are added up (4/4 and 4/4 give 8/4) and every
   note, rest and empty space keeps its place and length. It is refused, with a sentence, when the bars have different time signatures, when a repeat start or end, a different

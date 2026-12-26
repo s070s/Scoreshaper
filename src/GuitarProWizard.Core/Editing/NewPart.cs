@@ -1,7 +1,9 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -29,19 +31,24 @@ public static class NewPart
             return NoFolder;
         }
 
-        var part = Build(source, items, out string problem);
+        var part = Build(source, items, out string problem, out string leftOut);
         if (part is null)
         {
             return problem;
         }
 
         path = FreePath(songsFolder, part.Title);
-        return saver.Save(part, path, null, out warning);
+        problem = saver.Save(part, path, null, out string rounding);
+        warning = string.Join(" ", new[] { leftOut, rounding }.Where(sentence => sentence.Length > 0));
+        return problem;
     }
 
     /// <summary>The song of the selected music, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>
-    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem)
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem) => Build(source, items, out problem, out _);
+
+    private static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem, out string leftOut)
     {
+        leftOut = "";
         problem = items.Count == 0 ? "Select notes or rests first." : "";
         if (problem.Length > 0)
         {
@@ -51,7 +58,13 @@ public static class NewPart
         var part = ScoreReader.Load(GuitarProWriter.ToBytes(source));
         EditorExtras.CopyAll(source, part);
         problem = items.Any(item => Selection.Find(part, item.Position) is null) ? "A selected beat is no longer in the song." : "";
-        problem = problem.Length > 0 ? problem : KeepSelectedMusic(part, items);
+        if (problem.Length == 0)
+        {
+            // Before the bars are cut: the places of the jumps are bar numbers of the whole song.
+            leftOut = TakeOutJumpsThatLeave(part, items.Min(item => item.Position.Bar), items.Max(item => item.Position.Bar));
+            problem = KeepSelectedMusic(part, items);
+        }
+
         return problem.Length > 0 ? null : part;
     }
 
@@ -67,6 +80,24 @@ public static class NewPart
         }
 
         return path;
+    }
+
+    /// <summary>Takes out the jumps whose way back or target is not in the kept bars; the sentence that names one, or "".</summary>
+    private static string TakeOutJumpsThatLeave(Score part, int firstBar, int lastBar)
+    {
+        var places = JumpFixer.ReadPlaces(part.MasterBars);
+        var leftOut = JumpFixer.TakeOutJumps(part, (bar, jump) =>
+            bar >= firstBar && bar <= lastBar && places.GetValueOrDefault((bar, jump)) is { } place && place.First >= firstBar && place.Last <= lastBar
+            && (!JumpCheck.GoesToStart(jump) || firstBar == 0));
+        // A jump outside the kept bars goes with its bar, so only one inside them is worth a sentence.
+        var inside = leftOut.Where(found => found.Position >= firstBar && found.Position <= lastBar).ToList();
+        if (inside.Count == 0)
+        {
+            return "";
+        }
+
+        var named = JumpFixer.Named(inside);
+        return $"{JumpCheck.Words(named.Jump)} at bar {named.Position + 1} {InformationNote.JumpLeftOut}";
     }
 
     /// <summary>Takes everything else out of the copy: the other notes, the other tracks, the other bars. "" or the refusal sentence.</summary>

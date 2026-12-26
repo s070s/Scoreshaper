@@ -107,6 +107,79 @@ public class SelectedBarsTests
         Assert.All(screen.Score.Tracks[1].Staves[0].Bars, bar => Assert.Single(bar.Voices));
     }
 
+    [Fact]
+    public void CleanUp_OnAPiano_CleansBothStaves_AndUndoesInOneStep()
+    {
+        var screen = LowerStaffSongs.OpenPiano();
+        Beats(screen.Score).ToList().ForEach(beat => beat.BeamingMode = BeatBeamingMode.ForceSplitToNext);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        var result = CleanUpTool.Run(screen, ToolValues.Defaults([]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(Beats(screen.Score), beat => Assert.Equal(BeatBeamingMode.Auto, beat.BeamingMode));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void DeleteEmptyRests_OnAPiano_ReachesBothStaves_AndUndoesInOneStep()
+    {
+        var screen = LowerStaffSongs.OpenPiano();
+        foreach (var staff in screen.Score.Tracks[0].Staves)
+        {
+            Assert.True(new AddVoiceCommand(new BeatPosition(0, (int)staff.Index, 0, 0, 0), 2).Apply(screen.Score).Success);
+        }
+
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        var result = VoiceTool.DeleteEmptyRestsRun(screen, ToolValues.Defaults([]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(screen.Score.Tracks[0].Staves.SelectMany(staff => staff.Bars), bar => Assert.Single(bar.Voices));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void CleanUp_OfTheSecondTrack_LeavesTheFirstAlone()
+    {
+        var screen = Open(TwoTracks);
+        Beats(screen.Score).ToList().ForEach(beat => beat.BeamingMode = BeatBeamingMode.ForceSplitToNext);
+        screen.Selection.SelectBars(screen.Score, 1, 1, 0, 1);
+
+        Assert.True(CleanUpTool.Run(screen, ToolValues.Defaults([])).Success);
+
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats), beat => Assert.Equal(BeatBeamingMode.ForceSplitToNext, beat.BeamingMode));
+    }
+
+    [Fact]
+    public void Arrange_OverABarWithNotesThatIsNotSelected_IsRefused()
+    {
+        var screen = Open(SixBars);
+        SelectNotesOfBars(screen, 1, 3);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items.ToList()));
+
+        Assert.False(result.Success);
+        Assert.Contains("is not selected", result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Arrange_OverABarOfRestsThatIsNotSelected_Works()
+    {
+        var screen = Open(RestInTheMiddle);
+        SelectNotesOfBars(screen, 1, 3);
+
+        var result = screen.Apply(new ArrangeIntoBarsCommand(screen.Selection.Items.ToList()));
+
+        Assert.True(result.Success, result.Message);
+    }
+
     private static IEnumerable<Beat> Beats(Score score) =>
         score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
 }

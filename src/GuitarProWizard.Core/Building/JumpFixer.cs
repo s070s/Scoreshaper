@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Building;
 /// </summary>
 internal static class JumpFixer
 {
-    private sealed record Found(int Position, Direction Jump);
+    /// <summary>A jump and the 0-based bar it stands in.</summary>
+    internal sealed record Found(int Position, Direction Jump);
 
     public static IReadOnlyDictionary<(int Bar, Direction Jump), (int First, int Last)?> ReadPlaces(IList<MasterBar> bars)
     {
@@ -38,8 +39,27 @@ internal static class JumpFixer
             return;
         }
 
+        var leftOut = TakeOutJumps(part, (position, jump) => !isSpeedUp && IsInPart(new Found(position, jump), sourceBars, pool));
+        if (leftOut.Count == 0)
+        {
+            return;
+        }
+
+        // One note; it names the jump back rather than the To Coda that goes with it.
+        var named = Named(leftOut);
+        int barNumber = songBars?[named.Position] ?? sourceBars[named.Position] + 1;
+        string ending = isSpeedUp ? InformationNote.JumpNotInSpeedUp : InformationNote.JumpLeftOut;
+        warnings.Add($"{JumpCheck.Words(named.Jump)} at bar {barNumber} {ending}");
+    }
+
+    /// <summary>
+    /// Takes out of the song every jump that <paramref name="keepsItsWay"/> says no for, every To Coda no kept jump leads to, and the signs that then have
+    /// no jump. Returns the jumps taken out, in song order.
+    /// </summary>
+    internal static List<Found> TakeOutJumps(Score part, Func<int, Direction, bool> keepsItsWay)
+    {
         var all = FindJumps(part);
-        var kept = isSpeedUp ? [] : all.Where(found => IsInPart(found, sourceBars, pool)).ToList();
+        var kept = all.Where(found => keepsItsWay(found.Position, found.Jump)).ToList();
         // A To Coda is only left through the jump that goes "al Coda".
         kept = kept.Where(found => !IsToCoda(found.Jump) || kept.Any(other => !IsToCoda(other.Jump) && LeadsTo(other.Jump, found.Jump))).ToList();
         var leftOut = all.Except(kept).ToList();
@@ -49,17 +69,11 @@ internal static class JumpFixer
         }
 
         RemoveSignsNoJumpNeeds(part, kept);
-        if (leftOut.Count == 0)
-        {
-            return;
-        }
-
-        // One note; it names the jump back rather than the To Coda that goes with it.
-        var named = leftOut.FirstOrDefault(found => !IsToCoda(found.Jump)) ?? leftOut[0];
-        int barNumber = songBars?[named.Position] ?? sourceBars[named.Position] + 1;
-        string ending = isSpeedUp ? InformationNote.JumpNotInSpeedUp : InformationNote.JumpLeftOut;
-        warnings.Add($"{JumpCheck.Words(named.Jump)} at bar {barNumber} {ending}");
+        return leftOut;
     }
+
+    /// <summary>The jump a note about several names: a jump back rather than a To Coda.</summary>
+    internal static Found Named(IReadOnlyList<Found> leftOut) => leftOut.FirstOrDefault(found => !IsToCoda(found.Jump)) ?? leftOut[0];
 
     private static List<Found> FindJumps(Score part) =>
         [.. part.MasterBars.SelectMany((masterBar, position) =>

@@ -70,4 +70,28 @@ public class PasteTimeSignatureTests
         command.Undo(score);
         Assert.Empty(score.MasterBars[1].TempoAutomations);
     }
+
+    [Fact]
+    public void ACopiedSilentBar_BringsItsSignature()
+    {
+        var score = TestSongs.FromAlphaTex(Common);
+
+        var result = PasteOfFirstBar("\\title \"W\" . \\ts 3 4 :4 r r r |", new BeatPosition(0, 0, 1, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3, (int)score.MasterBars[1].TimeSignatureNumerator);
+    }
+
+    [Fact]
+    public void ShorterBarsOverAnEmptyBar_SayIt_AndKeepItsSignature()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"C\" . r.1 |");
+
+        var result = PasteOfFirstBar(Waltz, new BeatPosition(0, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("The copied bars are in 3/4 and these bars are in 4/4", result.Message, StringComparison.Ordinal);
+        Assert.Equal(4, (int)score.MasterBars[0].TimeSignatureNumerator);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
 }

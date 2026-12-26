@@ -104,17 +104,12 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
     /// <summary>Strings, capo, written pitch, staves shown and chord diagrams.</summary>
     private static void CopyStaffSettings(Staff from, Staff to)
     {
-        if (from.IsStringed)
-        {
-            to.StringTuning = new Tuning(from.StringTuning.Name, [.. from.StringTuning.Tunings], from.StringTuning.IsStandard);
-            to.Capo = from.Capo;
-        }
-
         to.IsPercussion = from.IsPercussion;
         to.TranspositionPitch = from.TranspositionPitch;
         to.DisplayTranspositionPitch = from.DisplayTranspositionPitch;
         to.ShowTablature = from.ShowTablature;
         to.ShowStandardNotation = from.ShowStandardNotation;
+        CopyStrings(from, to);
         if (from.Chords is not null)
         {
             foreach (var (chordId, chord) in from.Chords)
@@ -124,7 +119,25 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         }
     }
 
-    private static Chord CopyChord(Chord chord)
+    /// <summary>
+    /// The new staff gets the strings and capo of the source. A source without strings stays without strings and tab: its notes name no string, so a copy
+    /// with strings could not be edited.
+    /// </summary>
+    internal static void CopyStrings(Staff from, Staff to)
+    {
+        if (!from.IsStringed)
+        {
+            to.StringTuning = new Tuning(string.Empty, [], false);
+            to.Capo = 0;
+            to.ShowTablature = false;
+            return;
+        }
+
+        to.StringTuning = new Tuning(from.StringTuning.Name, [.. from.StringTuning.Tunings], from.StringTuning.IsStandard);
+        to.Capo = from.Capo;
+    }
+
+    internal static Chord CopyChord(Chord chord)
     {
         var copy = new Chord { Name = chord.Name, FirstFret = chord.FirstFret, ShowName = chord.ShowName, ShowDiagram = chord.ShowDiagram, ShowFingering = chord.ShowFingering };
         foreach (double fret in chord.Strings)

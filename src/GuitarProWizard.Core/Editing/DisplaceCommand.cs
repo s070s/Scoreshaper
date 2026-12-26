@@ -28,6 +28,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
 
     private HeldChanges? heldChanges;
+    private readonly FilledRestVoices restVoices = new();
 
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
@@ -68,6 +69,44 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     protected virtual string GroupProblem(List<Beat> beats, List<Bar> rangeBars) => "";
 
     public virtual EditResult Apply(Score score)
+    {
+        FillSilentBars(score);
+        var result = Move(score);
+        if (result.Success)
+        {
+            restVoices.GiveBack();
+        }
+        else
+        {
+            restVoices.Undo();
+        }
+
+        return result;
+    }
+
+    /// <summary>Gives every selected voice rests in the bars of its range that do not use it. A command that counts the music before it moves it calls this first.</summary>
+    protected void FillSilentBars(Score score)
+    {
+        foreach (var voice in items.Select(item => item.Position).GroupBy(position => (position.Track, position.Staff, position.Voice)))
+        {
+            var staff = score.Tracks.ElementAtOrDefault(voice.Key.Track)?.Staves.ElementAtOrDefault(voice.Key.Staff);
+            if (staff is null)
+            {
+                continue;
+            }
+
+            var (first, last) = BarsToFill(score, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
+            restVoices.Fill(staff, voice.Key.Voice, first, last);
+        }
+    }
+
+    /// <summary>Takes the rests of <see cref="FillSilentBars"/> away again, for a command that stops before the music moves.</summary>
+    protected void TakeBackSilentBars() => restVoices.Undo();
+
+    /// <summary>The bars the range of a voice takes in: the selected ones here; a command that reaches further says so.</summary>
+    protected virtual (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (firstSelectedBar, lastSelectedBar);
+
+    private EditResult Move(Score score)
     {
         Note = "";
         SpanProblem = "";
@@ -158,6 +197,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     public virtual void Undo(Score score)
     {
+        restVoices.Reopen();
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
@@ -176,6 +216,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         snapshot!.Restore();
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
+
+        restVoices.Undo();
     }
 
     /// <summary>One range per voice: the beats from its first to its last selected beat, over the bars between.</summary>
@@ -209,6 +251,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     /// <summary>A sound, volume or pan change stays at its time in the bar; the tools that move bar lines or the marks themselves leave it on its beat.</summary>
     protected virtual bool KeepsChangesAtTheirTime => true;
+
+    /// <summary>True for a tool that repeats music: a copy of a beat is played again, so it keeps the marks of the beat.</summary>
+    protected virtual bool RepeatsMusic => false;
 
     /// <summary>For a tool that makes notes longer: a change under a longer note goes behind it.</summary>
     protected virtual bool IsBehindLongNotes => false;
@@ -479,7 +524,31 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         // A wrapped note's marks go with its attack: the remainder stands first in the range but is the note's tail.
-        CutPieces.ShareBySource(placed.OrderBy(entry => entry.Piece.IsRemainder).Select(entry => (entry.Piece.Source, entry.Beat)));
+        if (!RepeatsMusic)
+        {
+            CutPieces.ShareBySource(placed.OrderBy(entry => entry.Piece.IsRemainder).Select(entry => (entry.Piece.Source, entry.Beat)));
+            return;
+        }
+
+        ShareEachCut(placed);
+    }
+
+    /// <summary>Only the pieces of one cut share their marks: each repeat of a beat has its own.</summary>
+    private static void ShareEachCut(List<(Piece Piece, Beat Beat)> placed)
+    {
+        var pieces = new List<Beat>();
+        foreach (var (piece, beat) in placed)
+        {
+            if (!piece.IsContinuation)
+            {
+                CutPieces.Share(pieces);
+                pieces = [];
+            }
+
+            pieces.Add(beat);
+        }
+
+        CutPieces.Share(pieces);
     }
 
     /// <summary>The beat of a piece: the original for the first piece of a beat, a copy for every other, a new rest for a gap.</summary>

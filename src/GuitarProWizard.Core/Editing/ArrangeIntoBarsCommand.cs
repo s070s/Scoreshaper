@@ -63,6 +63,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             return EditResult.Refused(gap);
         }
 
+        FillSilentBars(score);
         Prepare(score);
         double[] oldLengths = MusicLengths(score);
         int barsNeeded = BarsNeeded(score);
@@ -73,6 +74,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             if (!inserted.Success)
             {
                 TakeBackPreparation();
+                TakeBackSilentBars();
                 return inserted;
             }
 
@@ -137,6 +139,8 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     private int FirstBar => Items.Min(item => item.Position.Bar);
 
     private int LastBar => Items.Max(item => item.Position.Bar);
+
+    protected override (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (FirstBar, LastBar);
 
     protected override Beat FirstBeatOf(Beat firstSelected) => BarEdge(firstSelected, FirstBar, false) ?? firstSelected;
 

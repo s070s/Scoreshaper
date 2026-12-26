@@ -31,6 +31,7 @@ internal sealed class VoiceFlow
     private InsertBarsCommand? addedBars;
     private BeatSnapshot? changedBeats;
     private HeldChanges? heldChanges;
+    private HeldFermatas? heldFermatas;
 
     /// <summary>
     /// A beat of the new layout: a beat that stays in the song (<see cref="Old"/>, maybe with a new length), a copy of a beat
@@ -143,8 +144,10 @@ internal sealed class VoiceFlow
         automationPlaces = saved.SelectMany(entry => entry.Beats).SelectMany(oldBeat => oldBeat.Automations).Select(mark => (mark, mark.RatioPosition)).ToList();
         changedBeats = BeatSnapshot.Take(ChangedOldBeats());
         heldChanges = HeldChanges.Take(bars);
+        heldFermatas = HeldFermatas.Take(bars);
         Write();
         heldChanges.Place(isBehindLongNotes: true);
+        heldFermatas.Place();
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars);
         if (barProblem.Length > 0)
@@ -169,6 +172,8 @@ internal sealed class VoiceFlow
         changedBeats?.Restore();
         addedBars?.Undo(score);
         var oldBars = saved.Select(entry => entry.Voice.Bar).ToList();
+        heldFermatas?.Undo();
+        heldFermatas = null;
         BarRules.Finish(oldBars);
         foreach (var (mark, ratio) in automationPlaces)
         {

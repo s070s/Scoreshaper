@@ -24,7 +24,7 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
     public EditResult Apply(Score score)
     {
         changed.Clear();
-        var (planned, skipped) = Plan(score);
+        var (planned, _, skipped) = Plan(score);
         foreach (var (note, index) in planned)
         {
             changed.Add((note, note.PercussionArticulation));
@@ -43,36 +43,53 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
     /// <summary>What a run would do, without changing the song: how many drum hits change and the sentence about those that stay ("" when none).</summary>
     public (int Changing, string Skipped) Preview(Score score)
     {
-        var (planned, skipped) = Plan(score);
-        return (planned.Count, skipped.Count == 0 ? "" : SkippedSentence(skipped));
+        var (_, hits, skipped) = Plan(score);
+        return (hits, skipped.Count == 0 ? "" : SkippedSentence(skipped));
     }
 
-    /// <summary>The kit place each changing drum hit gets, and the hits that stay.</summary>
-    private (List<(Note Note, int Index)> Planned, List<string> Skipped) Plan(Score score)
+    /// <summary>A held drum hit (all the parts of its tie) and the sound it is to get.</summary>
+    private sealed record Hit(List<Note> Parts, int Sound)
     {
-        var changes = new List<(Note Note, int Index)>();
-        var skipped = new List<string>();
-        bool drumsAlone = RemapRows.FoundPitches(score, items).Count == 0;
-        foreach (var (beat, notes) in DrumNotes(score, items))
-        {
-            var staff = beat.Voice.Bar.Staff;
-            var planned = notes.Select(note => (Note: note, Sound: table.DrumTarget(MusicReader.SoundingPitch(note), drumsAlone) ?? MusicReader.SoundingPitch(note))).ToList();
-            var after = beat.Notes.Select(note => planned.FirstOrDefault(plan => plan.Note == note) is { Note: not null } plan ? plan.Sound : MusicReader.SoundingPitch(note)).ToList();
-            bool isTwice = after.Distinct().Count() < after.Count;
-            foreach (var (note, sound) in planned.Where(plan => plan.Sound != MusicReader.SoundingPitch(plan.Note)))
-            {
-                int index = DrumKit.IndexOf(staff, sound);
-                if (isTwice || index < 0)
-                {
-                    skipped.Add($"bar {beat.Voice.Bar.Index + 1} ({DrumKit.NameOf(MusicReader.SoundingPitch(note))})");
-                    continue;
-                }
+        public bool Changes => Sound != MusicReader.SoundingPitch(Parts[0]);
+    }
 
-                changes.Add((note, index));
+    /// <summary>The kit place each part of a changing drum hit gets, how many hits change, and the hits that stay.</summary>
+    private (List<(Note Note, int Index)> Planned, int Hits, List<string> Skipped) Plan(Score score)
+    {
+        bool drumsAlone = RemapRows.FoundPitches(score, items).Count == 0;
+        var changing = DrumNotes(score, items).SelectMany(entry => entry.Value).Select(DrumVariantCommand.PartsOf).DistinctBy(parts => parts[0])
+            .Select(parts => new Hit(parts, table.DrumTarget(MusicReader.SoundingPitch(parts[0]), drumsAlone) ?? MusicReader.SoundingPitch(parts[0])))
+            .Where(hit => hit.Changes).ToList();
+        var skipped = new List<string>();
+        // A hit that stays can leave another one without room, so the check runs until every hit left fits.
+        while (FirstMisfit(changing) is { } misfit)
+        {
+            changing.Remove(misfit.Hit);
+            skipped.Add($"bar {misfit.Bar} ({DrumKit.NameOf(MusicReader.SoundingPitch(misfit.Hit.Parts[0]))})");
+        }
+
+        var planned = changing.SelectMany(hit => hit.Parts.Select(part => (part, DrumKit.IndexOf(part.Beat.Voice.Bar.Staff, hit.Sound)))).ToList();
+        return (planned, changing.Count, skipped);
+    }
+
+    /// <summary>The first hit whose new drum the kit lacks or a beat of it would then have twice, with that beat's bar; null when all fit.</summary>
+    private static (Hit Hit, int Bar)? FirstMisfit(List<Hit> changing)
+    {
+        var newSounds = changing.SelectMany(hit => hit.Parts.Select(part => (part, hit.Sound))).ToDictionary(entry => entry.part, entry => entry.Sound);
+        foreach (var hit in changing)
+        {
+            foreach (var part in hit.Parts)
+            {
+                int bar = (int)part.Beat.Voice.Bar.Index + 1;
+                int count = part.Beat.Notes.Count(other => (newSounds.TryGetValue(other, out int sound) ? sound : MusicReader.SoundingPitch(other)) == hit.Sound);
+                if (count > 1 || DrumKit.IndexOf(part.Beat.Voice.Bar.Staff, hit.Sound) < 0)
+                {
+                    return (hit, bar);
+                }
             }
         }
 
-        return (changes, skipped);
+        return null;
     }
 
     public void Undo(Score score)

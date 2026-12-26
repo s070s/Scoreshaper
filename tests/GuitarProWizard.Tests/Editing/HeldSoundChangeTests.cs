@@ -87,4 +87,78 @@ public class HeldSoundChangeTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(changes, score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Automations.Count);
     }
+
+    private static void AssertOneChangeAtTheStartOfBarTwo(Score score, string sounds)
+    {
+        Assert.Equal(sounds, Sounds(score));
+        Assert.Single(BarTwo(score).SelectMany(beat => beat.Automations));
+    }
+
+    [Fact]
+    public void ANoteTypedOnADeletedFirstRest_KeepsTheSoundThere()
+    {
+        var score = WithChangeAtBarTwo(RestsInBarTwo);
+        BarTwo(score)[0].IsEmpty = true;
+        string sounds = Sounds(score);
+
+        var result = new UseEmptySpaceCommand(Beat(1, 0), Duration.Eighth).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertOneChangeAtTheStartOfBarTwo(score, sounds);
+    }
+
+    [Theory]
+    [InlineData("dot")]
+    [InlineData("lengthen")]
+    public void DotAndLengthenIntoGaps_KeepTheSoundAtTheStartOfItsBar(string name)
+    {
+        var score = WithChangeAtBarTwo("0.6 2.6 3.6 5.6 | 0.6 r 3.6 5.6 |");
+        string sounds = Sounds(score);
+        IEditCommand command = name == "dot" ? new DotCommand([Beat(1, 0)], 1) : new LengthenIntoGapsCommand([new SelectedItem(Beat(1, 0), null)]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertOneChangeAtTheStartOfBarTwo(score, sounds);
+    }
+
+    [Theory]
+    [InlineData(AutomationType.Volume)]
+    [InlineData(AutomationType.Balance)]
+    public void AVolumeOrPanChange_StaysAtTheStartOfItsBar(AutomationType type)
+    {
+        var score = TestSongs.FromAlphaTex(Song(Bars));
+        BarTwo(score)[0].Automations.Add(new Automation { Type = type, Value = 4 });
+
+        var result = new RetrogradeCommand(WholeBarTwo()).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(type, Assert.Single(BarTwo(score)[0].Automations).Type);
+        Assert.Single(BarTwo(score).SelectMany(beat => beat.Automations));
+    }
+
+    [Fact]
+    public void RetrogradeOverBarOne_ThenAnotherSoundForTheTrack_LeavesNoMarkInsideTheBar()
+    {
+        var score = TestSongs.FromAlphaTex(Song(Bars));
+        Assert.True(new SetSoundChangeCommand(0, 1, SynthBass).Apply(score).Success);
+        var barOne = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+
+        Assert.True(new RetrogradeCommand(Enumerable.Range(0, 4).Select(beat => new SelectedItem(Beat(0, beat), null)).ToList()).Apply(score).Success);
+        Assert.True(new SetInstrumentCommand(0, 29).Apply(score).Success);
+
+        Assert.DoesNotContain(barOne.Skip(1).SelectMany(beat => beat.Automations), mark => mark.Type == AutomationType.Instrument);
+    }
+
+    [Fact]
+    public void RepeatSelected_OverASoundChange_CopiesKeepIt()
+    {
+        var score = WithChangeAtBarTwo(Bars);
+
+        var result = new RepeatSelectedCommand(WholeBarTwo(), 1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var barThree = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats;
+        Assert.Contains(barThree[0].Automations, mark => (int)mark.Value == SynthBass);
+    }
 }

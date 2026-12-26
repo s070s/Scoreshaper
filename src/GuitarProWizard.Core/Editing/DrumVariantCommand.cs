@@ -105,7 +105,7 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
     }
 
     /// <summary>The notes of the tie that play the hit's drum, the first of them first (only the hit itself when it is not held).</summary>
-    private static List<Note> PartsOf(Note hit) =>
+    internal static List<Note> PartsOf(Note hit) =>
         [.. SkipRules.TieOf(hit).Append(hit).Distinct().Where(part => part.PercussionArticulation == hit.PercussionArticulation)];
 
     /// <summary>The new place of the held hit; null when it does not change or one of its beats has that drum already (a beat holds one hit for each drum).</summary>

@@ -31,6 +31,9 @@ internal static class EmptySpaceFile
         }
     }
 
+    /// <summary>Sets the voice's mark of holding nothing, for a command that gives a bar its unused voice back.</summary>
+    internal static void MarkEmpty(Voice voice, bool isEmpty) => VoiceIsEmpty?.SetValue(voice, isEmpty);
+
     /// <summary>The voices that are one gap from the bar's start to its end (an unused voice 2 to 4 is shorter, so it stays empty).</summary>
     private static List<Voice> WholeBarGaps(Score score) =>
         score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).Where(IsWholeBarGap).ToList();

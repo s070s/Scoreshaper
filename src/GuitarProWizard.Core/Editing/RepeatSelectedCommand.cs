@@ -15,6 +15,8 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
 {
     protected override bool KeepsChangesAtTheirTime => false;
 
+    protected override bool RepeatsMusic => true;
+
     public const int MostCopies = 64;
 
     private InsertBarsCommand? insertedBars;
@@ -42,6 +44,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             return base.Apply(score);
         }
 
+        FillSilentBars(score);
         int barsNeeded = BarsNeeded(score);
         if (barsNeeded > 0)
         {
@@ -49,6 +52,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             var inserted = insert.Apply(score);
             if (!inserted.Success)
             {
+                TakeBackSilentBars();
                 return inserted;
             }
 
@@ -74,6 +78,8 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         insertedBars?.Undo(score);
         insertedBars = null;
     }
+
+    protected override (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (firstSelectedBar, score.MasterBars.Count - 1);
 
     /// <summary>The range of a voice runs to the last beat of the song's last bar, so the music after the selection moves on with it.</summary>
     protected override Beat LastBeatOf(Beat lastSelected)

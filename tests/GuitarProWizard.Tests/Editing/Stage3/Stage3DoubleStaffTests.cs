@@ -234,4 +234,62 @@ public class Stage3DoubleStaffTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.Equal(2, score.Tracks[0].Staves.Count);
     }
+
+    private static Score PianoWithLowerStaffMarks()
+    {
+        var score = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var lower = score.Tracks[0].Staves[1];
+        var beat = lower.Bars[0].Voices[0].Beats[2];
+        beat.Text = "Softly";
+        lower.AddChord("am", new Chord { Name = "Am" });
+        beat.ChordId = "am";
+        beat.Lyrics = ["la"];
+        beat.Dynamics = DynamicValue.PP;
+        lower.Bars[0].SustainPedals.Add(new SustainPedalMarker { Bar = lower.Bars[0], PedalType = SustainPedalMarkerType.Down, RatioPosition = 0 });
+        return score;
+    }
+
+    private static void AssertMarksOnTheUpperStaff(Score score)
+    {
+        var upper = score.Tracks[0].Staves[0];
+        var beat = upper.Bars[0].Voices[0].Beats[2];
+        Assert.Equal("Softly", beat.Text);
+        Assert.Equal("Am", beat.Chord!.Name);
+        Assert.Equal(["la"], beat.Lyrics!);
+        Assert.Equal(DynamicValue.PP, beat.Dynamics);
+        Assert.NotEmpty(upper.Bars[0].SustainPedals);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MarksOfTheLowerStaff_MoveUp_AndUndoGivesTheSameSong(bool isSplitAgain)
+    {
+        var score = PianoWithLowerStaffMarks();
+        var before = EditTestHelper.SavedContent(score);
+        var command = new SetStavesCommand(0, isSplitAgain, 72);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("not kept", result.Message, StringComparison.Ordinal);
+        AssertMarksOnTheUpperStaff(score);
+        AssertMarksOnTheUpperStaff(TestSongs.RoundTrip(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TwoTextsAtOneBeat_KeepTheUpperOne_AndNameTheBar()
+    {
+        var score = PianoWithLowerStaffMarks();
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Text = "Loudly";
+
+        var result = new SetStavesCommand(0, false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("the upper staff has its own: bar 1.", result.Message, StringComparison.Ordinal);
+        Assert.Equal("Loudly", score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Text);
+    }
 }

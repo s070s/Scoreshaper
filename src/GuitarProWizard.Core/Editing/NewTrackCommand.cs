@@ -115,14 +115,9 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     /// <summary>The new staff plays and reads like the source staff: the same strings, capo and written pitch.</summary>
     private static void CopyStaff(Staff source, Staff target)
     {
-        if (source.IsStringed)
-        {
-            target.StringTuning = new Tuning(source.StringTuning.Name, [.. source.StringTuning.Tunings], source.StringTuning.IsStandard);
-            target.Capo = source.Capo;
-        }
-
         target.DisplayTranspositionPitch = source.DisplayTranspositionPitch;
         target.ShowTablature = source.ShowTablature;
+        DuplicateTrackCommand.CopyStrings(source, target);
     }
 
     /// <summary>The bar of the new track gets the source bar's clef and key, and its first voice the source voice's beats, as copies or as rests.</summary>

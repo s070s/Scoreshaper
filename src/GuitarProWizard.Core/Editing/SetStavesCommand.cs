@@ -21,6 +21,9 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     private BeatSnapshot? firstBefore;
     private List<(Voice Voice, List<Beat> Beats)> voiceBeats = [];
     private List<Bar> firstBars = [];
+    private readonly List<string> addedChords = [];
+    private readonly List<(Bar Bar, SustainPedalMarker Pedal)> addedPedals = [];
+    private readonly SortedSet<int> barsWithLostMarks = [];
 
     public string Description => isDouble ? "Make two staves" : "Make one staff";
 
@@ -54,6 +57,11 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         string made = isDouble
             ? $"{track.Name} has two staves: from {NoteNames.ToName(splitPitch)} up in the upper staff, the rest in the lower."
             : $"{track.Name} has one staff.";
+        if (barsWithLostMarks.Count > 0)
+        {
+            made += $" Some marks of the lower staff were not kept, because the upper staff has its own: bar {string.Join(", ", barsWithLostMarks)}.";
+        }
+
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
     }
 
@@ -71,6 +79,8 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         if (takenOut is not null)
         {
             mergedInto?.Restore();
+            addedChords.ForEach(id => track.Staves[0].Chords!.Delete(id));
+            addedPedals.ForEach(added => added.Bar.SustainPedals.Remove(added.Pedal));
             track.AddStaff(takenOut);
             AddVoiceCommand.Finish(firstBars);
         }
@@ -86,6 +96,9 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         firstBefore = null;
         voiceBeats = [];
         firstBars = [];
+        addedChords.Clear();
+        addedPedals.Clear();
+        barsWithLostMarks.Clear();
     }
 
     private string Check(Score score)
@@ -129,10 +142,15 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         firstBars = [.. first.Bars];
-        var withNotes = pairs.Where(pair => pair.Source.Notes.Count > 0).ToList();
-        mergedInto = BeatSnapshot.Take(withNotes.Select(pair => pair.Target));
+        // Every upper beat can get notes or marks, so all of them are saved for Undo.
+        mergedInto = BeatSnapshot.Take(pairs.Select(pair => pair.Target));
         var ids = new IdSource(track.Score);
-        foreach (var (target, source) in withNotes)
+        foreach (var (target, source) in pairs)
+        {
+            GiveMarks(source, target);
+        }
+
+        foreach (var (target, source) in pairs.Where(pair => pair.Source.Notes.Count > 0))
         {
             // The copy's notes move over; the second staff itself is never changed, so undo can put it back as it was.
             NoteCommand.MoveNotes(BeatSnapshot.Copy(source), target);
@@ -140,10 +158,95 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             NoteCommand.RenumberCopiedNotes([target], ids);
         }
 
+        for (int barIndex = 0; barIndex < first.Bars.Count; barIndex++)
+        {
+            MovePedals(second.Bars[barIndex], first.Bars[barIndex]);
+        }
+
         takenOut = second;
         track.Staves.Remove(second);
         AddVoiceCommand.Finish(firstBars);
         return "";
+    }
+
+    /// <summary>Gives the upper beat the marks of the lower one that it does not have itself; the bars where a mark cannot move are noted.</summary>
+    private void GiveMarks(Beat source, Beat target)
+    {
+        bool isRest = target.Notes.Count == 0;
+        bool isLoudnessLost = !isRest && source.Notes.Count > 0 && source.Dynamics != target.Dynamics;
+        if (isLoudnessLost || JoinedBeatMarks.Differ(source, target))
+        {
+            barsWithLostMarks.Add((int)target.Voice.Bar.Index + 1);
+        }
+
+        bool takesChordName = !string.IsNullOrEmpty(source.ChordId) && string.IsNullOrEmpty(target.ChordId);
+        JoinedBeatMarks.Give(source, target);
+        if (takesChordName)
+        {
+            GiveChordEntry(source, target);
+        }
+
+        if (isRest)
+        {
+            target.Dynamics = source.Dynamics;
+        }
+    }
+
+    /// <summary>A chord name points into its staff's chord list, so the upper staff needs the entry too.</summary>
+    private void GiveChordEntry(Beat source, Beat target)
+    {
+        var upper = target.Voice.Bar.Staff;
+        if (source.Chord is not { } chord)
+        {
+            return;
+        }
+
+        string id = source.ChordId!;
+        if (upper.Chords is not null && upper.HasChord(id))
+        {
+            if (upper.GetChord(id)!.Name == chord.Name)
+            {
+                return;
+            }
+
+            // The upper staff uses this id for another chord.
+            id = $"{id}-lower";
+            target.ChordId = id;
+            if (upper.HasChord(id))
+            {
+                return;
+            }
+        }
+
+        upper.AddChord(id, DuplicateTrackCommand.CopyChord(chord));
+        addedChords.Add(id);
+    }
+
+    private void MovePedals(Bar lower, Bar upper)
+    {
+        if (lower.SustainPedals.Count == 0)
+        {
+            return;
+        }
+
+        if (upper.SustainPedals.Count > 0)
+        {
+            bool isSame = upper.SustainPedals.Select(pedal => (pedal.PedalType, pedal.RatioPosition))
+                .SequenceEqual(lower.SustainPedals.Select(pedal => (pedal.PedalType, pedal.RatioPosition)));
+            if (!isSame)
+            {
+                barsWithLostMarks.Add((int)upper.Index + 1);
+            }
+
+            return;
+        }
+
+        foreach (var pedal in lower.SustainPedals)
+        {
+            var copy = new SustainPedalMarker { Bar = upper, PedalType = pedal.PedalType, RatioPosition = pedal.RatioPosition };
+            upper.SustainPedals.Add(copy);
+            addedPedals.Add((upper, copy));
+        }
     }
 
     /// <summary>Lines up the beats of the two bars voice by voice; "" or the sentence for the first bar where they differ.</summary>
