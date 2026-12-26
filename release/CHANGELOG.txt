@@ -261,6 +261,10 @@ Editing
 - Ghost note can be chosen from the menus on a drum track.
 - Finger numbers are now printed as you type them, whatever strings the track has.
 - Going to Start or Audio no longer warns about losing changes, because the song stays open.
+- Half/double time now scales the swing and the pitch curve with the notes.
+- A new bend or slide on a held note also updates the bend on its held parts.
+- Voice tools no longer leave half a tie behind, and a note held over several bars stays with its start.
+- Deleting, cutting or silencing a note takes its grace note or flam with it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -687,6 +691,8 @@ Sound
 - The screen stays on while a song plays, and the PC does not go to sleep by itself during a run or Find the notes.
 - A new sound for a two-staff track is played, also in songs already saved with doubled sound marks.
 - The Tuner can be aimed at a string by clicking its button, shows the whole distance, and no longer advises tightening towards the wrong string.
+- A held note that becomes a note of its own keeps the loudness of the note it was held from.
+- Humanize, Randomize and Change durations no longer turn grace notes into a click.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
