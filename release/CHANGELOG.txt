@@ -212,6 +212,7 @@ Editing
 - Choosing another drum keeps the marks, loudness and start of the hit, for all selected hits.
 - A click on a section name in the overview strip keeps the track you are on.
 - A screen reader says section names, new time signatures and tempos, repeats and endings.
+- With a Windows contrast theme, chosen items, links and main buttons are readable.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -440,6 +441,11 @@ Files
 - The quick start says to extract the whole folder, so that the sounds are found.
 - A value still being typed when you close the window or open another song is no longer lost.
 - Export as audio says that the added audio file is not in the sound file.
+- Dragging a song or part of an earlier run uses the settings and save folder of that run.
+- A save folder or songs folder typed without its drive is refused with a sentence.
+- Sections also start at double bar lines, repeats, key changes and pauses that were passed over before.
+- The preset descriptions say when a song fails or a part comes out longer.
+- Choir pads and keyboards on choir sounds no longer count as vocals.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
