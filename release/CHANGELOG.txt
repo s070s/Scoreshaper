@@ -460,6 +460,7 @@ Files
 - The preset descriptions say when a song fails or a part comes out longer.
 - Choir pads and keyboards on choir sounds no longer count as vocals.
 - Short bars in the middle of a MusicXML song stay short when the song is saved.
+- Printing makes a page smaller when the chosen paper is smaller, for example Letter or Landscape.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -540,6 +541,10 @@ Sound
 - Switching the metronome while a song plays no longer drops a note or leaves one sounding.
 - A long added audio file takes less memory while it is read, and one too large for the PC is refused.
 - The swing of a reopened Guitar Pro song can be changed or taken away.
+- In a recording of one instrument, a quick ornament and the note after it are no longer written on top of each other.
+- ScoreShaper says when it is not sure of a tempo, also when only one way of finding it worked.
+- The result page's numbers follow Half and Double, and with nothing to check it offers Open in the Editor.
+- A sound chosen while the sounds are loading is no longer overruled by that load.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
