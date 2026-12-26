@@ -570,6 +570,13 @@ Files
 - Harmonics read from MusicXML keep their pitch.
 - A MusicXML export no longer writes half a tie at a grace note.
 - A broken file of only zeros or blanks gives a clear message instead of opening as an empty song.
+- A text tab with mandolin, ukulele or banjo string letters opens as that instrument, not as a bass.
+- A slide sign in a text tab only joins the very next note, in the sign's direction.
+- In a text tab, 7b9 and 7b9r7 are one bent note with the right bend height.
+- A text tab chord whose numbers are lined up on the right opens as one chord.
+- The text tab keeps the slides, hammer-ons, pull-offs, bends and vibrato of held notes, with the right slide direction.
+- A notice says how many second-voice notes a text tab could not hold, and in which bar the first one is.
+- A text tab holds every tab staff of a track, each under its own heading.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
