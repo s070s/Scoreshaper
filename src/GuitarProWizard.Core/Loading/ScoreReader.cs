@@ -154,6 +154,12 @@ public static class ScoreReader
                 OldChordBoxFixer.Fix(score, oldSong);
             }
 
+            if (FileSignatures.IsGuitarPro6To8(bytes))
+            {
+                bool isOwnFile = scoreText is not null && Export.GuitarProWriter.HasAppMark(scoreText);
+                ChordBoxFixer.OpenTheOpenStrings(score, isOwnFile);
+            }
+
             // Guitar Pro 6 to 8 only: the other formats hang their sound changes on the right beats already.
             if (FileSignatures.IsGuitarPro6To8(bytes))
             {
@@ -174,7 +180,7 @@ public static class ScoreReader
             }
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.
-            MusicXmlNoteFixer.Fix(score, bytes, musicXml);
+            var fingers = MusicXmlNoteFixer.Fix(score, bytes, musicXml);
             if (musicXml is not null)
             {
                 // Before the unused voices are left out: a voice of hidden notes is used.
@@ -199,6 +205,8 @@ public static class ScoreReader
             }
 
             MusicXmlInstrumentFixer.Fix(score, bytes);
+            // After the sound of the parts: a piano counts its fingers another way.
+            MusicXmlFingerFixer.Fix(fingers);
             // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
             VoicelessBarFixer.Fix(score);
             // After the repairs of the note lengths, which give a short bar its length.
@@ -237,6 +245,8 @@ public static class ScoreReader
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);
+            // After every repair that changes a fret or a string.
+            ChordBoxFixer.StartAtTheLowestDot(score);
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
             return score;

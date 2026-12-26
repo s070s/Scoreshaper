@@ -199,6 +199,9 @@ public static class Tunings
         return $"{name} is for {StringRange(GuitarStandards)}-string guitars and {StringRange(BassStandards)}-string basses.";
     }
 
+    /// <summary>The standard bass of this many strings, the lowest first.</summary>
+    internal static IReadOnlyList<int> StandardBass(int stringCount) => BassStandards[stringCount];
+
     private static string StringRange(Dictionary<int, int[]> standards) => $"{standards.Keys.Min()}-{standards.Keys.Max()}";
 
     private static int[] Moved(int[] standard, int allStrings, int lowestStringExtra)

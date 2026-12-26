@@ -19,7 +19,7 @@ public sealed record TextTabResult(Score? Score, string Message, int IgnoredLine
 /// Reads a text tab (a .txt file) as a song, strictly. A tab is four to eight lines in a row that each start with an optional string letter and a bar line | and hold only dashes,
 /// spaces, bar lines, fret numbers, x (a dead note), (5) (a ghost note) and the marks h p b r ~ / and \ (see <see cref="TextTabWriter"/>); the bar lines stand in the same
 /// columns on every line. Notes that stand under each other are one chord. A b may name the fret the bend goes to (7b9, 7b9r7). The text has no rhythm: three columns are an eighth, so a note lasts until the next note, rounded to the nearest
-/// eighth (a gap of five eighths is a half note and an eighth rest), and the song has the bar length most bars have (the shorter one when two are equally common: a crowded bar is wider than its length).
+/// eighth (a gap of five eighths is a half note and an eighth rest; a bar with more notes than eighths is read in sixteenths), and the song has the bar length most bars have (the shorter one when two are equally common: a crowded bar is wider than its length).
 /// A row (one tab) with bar numbers above it goes on in the track whose numbers it carries on; a row without them goes on in a track with the same string letters.
 /// Instrument names above the rows keep the tracks apart (<see cref="TextTabRowName"/>). The string letters give the tuning (those of a mandolin, ukulele or banjo also the
 /// instrument), else it is the standard tuning of the number of lines. A line that is meant as a string but has a fault is refused with its number (<see cref="TextTabFaultyLines"/>); every other line of the text is ignored and
@@ -39,11 +39,17 @@ public static class TextTabReader
     private const int FewestBassLines = 4;
     private const int MostBassLines = 5;
     private const int Tempo = 120;
+    private const int SixteenthsPerEighth = 2;
+    // Taken when no bar says how long it is: 4/4.
+    private const int PlainBarEighths = 8;
     private const int PlainBendHalfTones = 2;
     private const int MostBendHalfTones = 6;
     private const int BendStepsPerHalfTone = 2;
     private const int HalfOctave = MusicLimits.SemitonesPerOctave / 2;
     private const int FourthUp = 5;
+    private const int FifthUp = 7;
+    private const int MajorThird = 4;
+    private const int SixStrings = 6;
 
     // Tunings stop here (C0): letters that are no real tuning must not push a string below what a song can hold.
     private const int LowestStringPitch = 12;
@@ -58,8 +64,13 @@ public static class TextTabReader
         [64, 59, 55, 50, 45, 40, 35, 30],
     ];
 
-    // The longest note first: a length in eighths, its alphaTex duration and whether it is dotted.
-    private static readonly (int Eighths, int Duration, bool Dotted)[] Lengths = [(8, 1, false), (6, 2, true), (4, 2, false), (3, 4, true), (2, 4, false), (1, 8, false)];
+    private static readonly int[] SixStringGuitar = StandardTunings[SixStrings - FewestLines];
+    // Tunings lists the lowest string first, a tab the highest.
+    private static readonly int[] SixStringBass = [.. Tunings.StandardBass(SixStrings).Reverse()];
+
+    // The longest note first: a length in sixteenths, its alphaTex duration and whether it is dotted.
+    private static readonly (int Sixteenths, int Duration, bool Dotted)[] Lengths =
+        [(16, 1, false), (12, 2, true), (8, 2, false), (6, 4, true), (4, 4, false), (3, 8, true), (2, 8, false), (1, 16, false)];
 
     private static readonly Regex TabLine = new(@"^\s*(?<label>[A-Ha-h][#b]?)?\s*(?<body>\|[-0-9xhpbr/\\~()| ]*)$", RegexOptions.CultureInvariant);
     private static readonly Regex NumberLine = new(@"^\s*[0-9]+(\s+[0-9]+)*\s*$", RegexOptions.CultureInvariant);
@@ -73,9 +84,14 @@ public static class TextTabReader
         int Line, int Column, int LastColumn, int Fret, bool IsDead, bool IsGhost, bool IsHammer, char Bend, int BendHalfTones, bool IsVibrato, char SlideIn, char SlideOut,
         bool SlidesToNote = false);
 
-    private sealed record Onset(int Eighth, List<TabNote> Notes);
+    // Column: where the chord starts in its bar; Width: the characters of the bar.
+    private sealed record Onset(int Eighth, int Column, List<TabNote> Notes);
 
-    private sealed record TabBar(int Eighths, List<Onset> Onsets);
+    private sealed record TabBar(int Eighths, int Width, List<Onset> Onsets)
+    {
+        /// <summary>False for a crowded bar, whose last note starts behind the bar's own length.</summary>
+        public bool HoldsItsNotes => Onsets.Count == 0 || Onsets[^1].Eighth < Eighths;
+    }
 
     private sealed record TabBlock(string?[] Labels, List<TabBar> Bars, int? FirstNumber, TextTabRowName? Name);
 
@@ -262,11 +278,11 @@ public static class TextTabReader
         {
             // Two columns that round to the same eighth are two notes: the later one is moved to the next eighth.
             int eighth = Math.Max(previous + 1, (int)Math.Round((chord[0].Column - 1) / (double)TextTabWriter.ColumnsPerEighth));
-            onsets.Add(new Onset(eighth, chord));
+            onsets.Add(new Onset(eighth, chord[0].Column, chord));
             previous = eighth;
         }
 
-        return new TabBar(eighths, onsets);
+        return new TabBar(eighths, length, onsets);
     }
 
     /// <summary>The notes from left to right as chords. Numbers are often lined up on the right, so that a 9 stands under the 0 of a 10.</summary>
@@ -617,7 +633,7 @@ public static class TextTabReader
 
     private static string AlphaTexOf(List<TabTrack> tracks, string title)
     {
-        int barEighths = tracks.SelectMany(track => track.Bars).GroupBy(bar => bar.Eighths).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
+        int barEighths = BarEighthsOf(tracks);
         int barCount = tracks.Max(track => track.Bars.Count);
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(title)} \\tempo {Tempo} . ");
@@ -625,9 +641,9 @@ public static class TextTabReader
         {
             var track = tracks[index];
             var instrument = InstrumentOf(track.Labels);
-            int[] tuning = instrument is null ? TuningOf(track.Labels) : [.. instrument.LowToHigh.Reverse()];
-            bool isBass = instrument is null && track.Labels.Length is >= FewestBassLines and <= MostBassLines;
-            int program = instrument?.Program ?? (isBass ? BassGuitar : AcousticGuitar);
+            var lettered = instrument is null ? TuningOf(track.Labels) : new LetteredTuning([.. instrument.LowToHigh.Reverse()], IsBass: false);
+            int[] tuning = lettered.Strings;
+            int program = instrument?.Program ?? (lettered.IsBass ? BassGuitar : AcousticGuitar);
             text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(track.Name?.Text ?? $"Tab {index + 1}")} \\instrument {program} ");
             text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.Select(NoteNames.ToName))} ");
             for (int bar = 0; bar < barCount; bar++)
@@ -638,7 +654,7 @@ public static class TextTabReader
                 }
 
                 text.Append(":4 ");
-                AppendBar(text, bar < track.Bars.Count ? track.Bars[bar].Onsets : [], barEighths, tuning, $"Bar {bar + 1}{(tracks.Count > 1 ? $" of track {index + 1}" : "")}");
+                AppendBar(text, bar < track.Bars.Count ? track.Bars[bar] : new TabBar(barEighths, 0, []), barEighths, tuning, $"Bar {bar + 1}{(tracks.Count > 1 ? $" of track {index + 1}" : "")}");
                 text.Append("| ");
             }
         }
@@ -646,27 +662,102 @@ public static class TextTabReader
         return text.ToString();
     }
 
+    /// <summary>The bar length most bars have. A crowded bar says nothing about it.</summary>
+    private static int BarEighthsOf(List<TabTrack> tracks)
+    {
+        var lengths = tracks.SelectMany(track => track.Bars).Where(bar => bar.HoldsItsNotes).GroupBy(bar => bar.Eighths)
+            .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).Select(group => group.Key).ToList();
+        return lengths.Count > 0 ? lengths[0] : PlainBarEighths;
+    }
+
     /// <summary>"\ts 4 4 " for eight eighths: an even number of eighths is quarter notes, an odd one is eighths.</summary>
     private static string SignatureOf(int eighths) =>
         eighths % 2 == 0 ? $"\\ts {eighths / 2} 4 " : $"\\ts {eighths} 8 ";
+
+    private sealed record LetteredTuning(int[] Strings, bool IsBass);
 
     /// <summary>
     /// The tuning from the letters of the first row; a line without a letter keeps its standard string. A letter says the note, not the octave: a
     /// string starts nearest to the standard string of its line and then moves down where the whole tab shows that it is tuned down.
     /// </summary>
-    private static int[] TuningOf(string?[] labels)
+    private static LetteredTuning TuningOf(string?[] labels)
     {
-        int[] standard = StandardTunings[labels.Length - FewestLines];
-        int[] distances = [.. labels.Select((label, line) => label is null ? 0 : DistanceOf(label, standard[line]))];
+        var (standard, isBass) = StandardOf(labels);
+        int[] distances = DistancesTo(standard, labels);
         // C G D A E is the usual bass with a high C: against the five-string bass every string stays at the nearest note.
-        if (labels.Length != MostBassLines)
+        if (!(isBass && labels.Length == MostBassLines))
         {
             LowerFarStrings(distances);
         }
 
         int[] tuning = [.. standard.Zip(distances, (pitch, distance) => pitch + distance)];
         LowerUntilEachIsBelowTheOneAbove(tuning);
-        return tuning;
+        return new LetteredTuning(tuning, isBass);
+    }
+
+    private static int[] DistancesTo(int[] standard, string?[] labels) =>
+        [.. labels.Select((label, line) => label is null ? 0 : DistanceOf(label, standard[line]))];
+
+    /// <summary>The standard tuning the letters are compared with, the highest string first. Four or five lines are a bass and more a guitar, unless the letters say otherwise.</summary>
+    private static LetteredTuning StandardOf(string?[] labels)
+    {
+        if (IsBassOfSixStrings(labels))
+        {
+            return new LetteredTuning(SixStringBass, IsBass: true);
+        }
+
+        if (GuitarWithOneStringLess(labels) is { } guitar)
+        {
+            return new LetteredTuning(guitar, IsBass: false);
+        }
+
+        return new LetteredTuning(StandardTunings[labels.Length - FewestLines], labels.Length is >= FewestBassLines and <= MostBassLines);
+    }
+
+    /// <summary>Six letters in fourths (the last step may be a fifth) fit a guitar and a bass; the bass is taken only when its strings are nearer to the letters.</summary>
+    private static bool IsBassOfSixStrings(string?[] labels)
+    {
+        var steps = StepsDownOf(labels);
+        if (labels.Length != SixStrings || steps is null || steps.SkipLast(1).Any(step => step != FourthUp) || steps[^1] is not (FourthUp or FifthUp))
+        {
+            return false;
+        }
+
+        return DistancesTo(SixStringBass, labels).Sum(Math.Abs) < DistancesTo(SixStringGuitar, labels).Sum(Math.Abs);
+    }
+
+    /// <summary>Five letters with a guitar's major third: the guitar without its high or without its low string; null for any other tab.</summary>
+    private static int[]? GuitarWithOneStringLess(string?[] labels)
+    {
+        var steps = StepsDownOf(labels);
+        if (labels.Length != MostBassLines || steps is null || steps[^1] is not (FourthUp or FifthUp))
+        {
+            return null;
+        }
+
+        if (steps[0] == MajorThird && steps[1] == FourthUp && steps[2] == FourthUp)
+        {
+            return SixStringGuitar[1..];
+        }
+
+        return steps[0] == FourthUp && steps[1] == MajorThird && steps[2] == FourthUp ? SixStringGuitar[..^1] : null;
+    }
+
+    /// <summary>The half tones from each letter down to the letter of the next line; null when a line has no letter.</summary>
+    private static int[]? StepsDownOf(string?[] labels)
+    {
+        var pitches = new List<int>();
+        foreach (var label in labels)
+        {
+            if (label is null || !TryReadLetter(label, out int pitch))
+            {
+                return null;
+            }
+
+            pitches.Add(pitch);
+        }
+
+        return [.. pitches.Zip(pitches.Skip(1), (upper, lower) => KeyNames.Modulo(upper - lower, MusicLimits.SemitonesPerOctave))];
     }
 
     /// <summary>The half tones from the standard string to the nearest note of the letter, from -5 to 6; 0 for a letter that is no note.</summary>
@@ -728,47 +819,83 @@ public static class TextTabReader
         }
     }
 
-    private static void AppendBar(StringBuilder text, List<Onset> onsets, int barEighths, int[] tuning, string where)
+    private static void AppendBar(StringBuilder text, TabBar bar, int barEighths, int[] tuning, string where)
     {
+        int barSixteenths = barEighths * SixteenthsPerEighth;
+        var starts = StartsOf(bar, barEighths);
         int cursor = 0;
-        for (int index = 0; index < onsets.Count; index++)
+        for (int index = 0; index < bar.Onsets.Count; index++)
         {
-            var onset = onsets[index];
-            AppendRests(text, onset.Eighth - cursor);
-            int end = index + 1 < onsets.Count ? onsets[index + 1].Eighth : barEighths;
-            var pieces = Split(Math.Max(1, end - onset.Eighth));
-            AppendNotes(text, onset, pieces[0], tuning, where);
+            int start = starts[index];
+            AppendRests(text, start - cursor);
+            int end = index + 1 < starts.Count ? starts[index + 1] : barSixteenths;
+            // A note behind the end of an overfull bar still gets an eighth.
+            var pieces = Split(end > start ? end - start : SixteenthsPerEighth);
+            AppendNotes(text, bar.Onsets[index], pieces[0], tuning, where);
             foreach (var piece in pieces.Skip(1))
             {
                 AppendRest(text, piece);
             }
 
-            cursor = onset.Eighth + pieces.Sum(piece => piece.Eighths);
+            cursor = start + pieces.Sum(piece => piece.Sixteenths);
         }
 
-        AppendRests(text, barEighths - cursor);
+        AppendRests(text, barSixteenths - cursor);
     }
 
-    /// <summary>A length in eighths as the longest note lengths that add up to it.</summary>
-    private static List<(int Eighths, int Duration, bool Dotted)> Split(int eighths)
+    /// <summary>
+    /// Where each chord starts, in sixteenths: its eighth. A bar with more notes than eighths is spread over its own width in sixteenths instead,
+    /// when all its notes fit that way.
+    /// </summary>
+    private static List<int> StartsOf(TabBar bar, int barEighths)
     {
-        var pieces = new List<(int Eighths, int Duration, bool Dotted)>();
-        while (eighths > 0)
+        List<int> onEighths = [.. bar.Onsets.Select(onset => onset.Eighth * SixteenthsPerEighth)];
+        if (bar.Onsets.Count == 0 || bar.Onsets[^1].Eighth < barEighths)
         {
-            var piece = Lengths.First(length => length.Eighths <= eighths);
+            return onEighths;
+        }
+
+        int barSixteenths = barEighths * SixteenthsPerEighth;
+        var onSixteenths = SpreadOverTheWidth(bar, barSixteenths);
+        return onSixteenths[^1] < barSixteenths ? onSixteenths : onEighths;
+    }
+
+    private static List<int> SpreadOverTheWidth(TabBar bar, int barSixteenths)
+    {
+        // Most tabs have a dash in front of the first note; a note in the very first column says that this one has none.
+        int origin = bar.Onsets[0].Column == 0 ? 0 : 1;
+        var starts = new List<int>();
+        int previous = -1;
+        foreach (var onset in bar.Onsets)
+        {
+            double place = (onset.Column - origin) / (double)(bar.Width - origin) * barSixteenths;
+            previous = Math.Max(previous + 1, (int)Math.Round(place));
+            starts.Add(previous);
+        }
+
+        return starts;
+    }
+
+    /// <summary>A length in sixteenths as the longest note lengths that add up to it.</summary>
+    private static List<(int Sixteenths, int Duration, bool Dotted)> Split(int sixteenths)
+    {
+        var pieces = new List<(int Sixteenths, int Duration, bool Dotted)>();
+        while (sixteenths > 0)
+        {
+            var piece = Lengths.First(length => length.Sixteenths <= sixteenths);
             pieces.Add(piece);
-            eighths -= piece.Eighths;
+            sixteenths -= piece.Sixteenths;
         }
 
         return pieces;
     }
 
-    private static void AppendRests(StringBuilder text, int eighths) => Split(Math.Max(0, eighths)).ForEach(piece => AppendRest(text, piece));
+    private static void AppendRests(StringBuilder text, int sixteenths) => Split(Math.Max(0, sixteenths)).ForEach(piece => AppendRest(text, piece));
 
-    private static void AppendRest(StringBuilder text, (int Eighths, int Duration, bool Dotted) piece) =>
+    private static void AppendRest(StringBuilder text, (int Sixteenths, int Duration, bool Dotted) piece) =>
         text.Append(CultureInfo.InvariantCulture, $"r.{piece.Duration} {(piece.Dotted ? "{d} " : "")}");
 
-    private static void AppendNotes(StringBuilder text, Onset onset, (int Eighths, int Duration, bool Dotted) piece, int[] tuning, string where)
+    private static void AppendNotes(StringBuilder text, Onset onset, (int Sixteenths, int Duration, bool Dotted) piece, int[] tuning, string where)
     {
         var notes = onset.Notes.Select(note => NoteText(note, tuning, where));
         text.Append(CultureInfo.InvariantCulture, $"({string.Join(" ", notes)}).{piece.Duration} {(piece.Dotted ? "{d} " : "")}");

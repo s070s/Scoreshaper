@@ -1135,7 +1135,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 
 /// <summary>
 /// Sets or removes (the bar takes the key before it) the key signature at a bar, for every track. It holds from that bar
-/// until the next bar with another key. Notes are frets and strings, so no note changes; only the written key does.
+/// until the next bar with another key. No pitch changes. A sign fixed on a note that only says what the old key says goes, so the new key names that note.
 /// </summary>
 public sealed class KeySignatureCommand : IEditCommand
 {
@@ -1147,6 +1147,7 @@ public sealed class KeySignatureCommand : IEditCommand
     private readonly bool remove;
     private List<(MasterBar MasterBar, KeySignature Key, KeySignatureType Type)> oldMasterKeys = [];
     private List<(Bar Bar, KeySignature Key, KeySignatureType Type)> oldBarKeys = [];
+    private List<(Note Note, NoteAccidentalMode Sign)> oldSigns = [];
 
     /// <summary>A major key and its relative minor are one key; <paramref name="isMinor"/> only says which one the bar shows.</summary>
     public KeySignatureCommand(int barIndex, MusicalKey key, bool isMinor = false)
@@ -1197,6 +1198,9 @@ public sealed class KeySignatureCommand : IEditCommand
         var bars = run.SelectMany(masterBar => BarLayout.StavesOf(score).Select(staff => staff.Bars[(int)masterBar.Index])).ToList();
         oldMasterKeys = run.Select(masterBar => (masterBar, masterBar.KeySignature, masterBar.KeySignatureType)).ToList();
         oldBarKeys = bars.Select(bar => (bar, bar.KeySignature, bar.KeySignatureType)).ToList();
+        // Asked while the bars still have their old key.
+        oldSigns = bars.SelectMany(SignsTheKeySays).ToList();
+        oldSigns.ForEach(old => old.Note.AccidentalMode = NoteAccidentalMode.Default);
         run.ForEach(masterBar => (masterBar.KeySignature, masterBar.KeySignatureType) = (newKey, newType));
         bars.ForEach(bar => (bar.KeySignature, bar.KeySignatureType) = (newKey, newType));
         return EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
@@ -1206,6 +1210,27 @@ public sealed class KeySignatureCommand : IEditCommand
     {
         oldMasterKeys.ForEach(old => (old.MasterBar.KeySignature, old.MasterBar.KeySignatureType) = (old.Key, old.Type));
         oldBarKeys.ForEach(old => (old.Bar.KeySignature, old.Bar.KeySignatureType) = (old.Key, old.Type));
+        oldSigns.ForEach(old => old.Note.AccidentalMode = old.Sign);
+    }
+
+    /// <summary>
+    /// The notes of the bar whose fixed sign gives the name the staff's key gives by itself. A file that stores note names fixes such a sign on every note.
+    /// A hidden sign stays.
+    /// </summary>
+    private static IEnumerable<(Note Note, NoteAccidentalMode Sign)> SignsTheKeySays(Bar bar)
+    {
+        var key = WrittenKeySignature.Shown(bar);
+        return bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(note => !note.IsPercussion && note.AccidentalMode is not (NoteAccidentalMode.Default or NoteAccidentalMode.ForceNone))
+            .Where(note => SaysOnlyTheKey(note, key))
+            .Select(note => (note, note.AccidentalMode));
+    }
+
+    private static bool SaysOnlyTheKey(Note note, KeySignature key)
+    {
+        int pitch = (int)note.DisplayValueWithoutBend;
+        int pitchClass = ((pitch % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave;
+        return WrittenNoteNames.Spell(pitchClass, key, note.AccidentalMode) == WrittenNoteNames.Spell(pitchClass, key, NoteAccidentalMode.Default);
     }
 
     /// <summary>The master bars from the bar to the next bar with another key.</summary>

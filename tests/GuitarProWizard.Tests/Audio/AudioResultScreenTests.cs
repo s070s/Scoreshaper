@@ -188,6 +188,19 @@ public sealed class AudioResultScreenTests : IDisposable
     }
 
     [Fact]
+    public void Key_APianoRecordingSavedWithAFlatKey_HasItsFlats()
+    {
+        var screen = ScreenOf(AudioKind.Piano, (65, true), (67, true), (69, true), (70, true));
+        Assert.True(screen.ChooseKey("F/Dm"));
+
+        var score = ScoreReader.LoadFile(screen.Leave(temp.Path).Path);
+
+        var note = GuitarProWizard.Core.Building.ScoreFacts.AllNotes(score).Single(found => (int)found.RealValue == 70);
+        var name = GuitarProWizard.Core.Music.WrittenNoteNames.Spell(10, note.Beat.Voice.Bar.KeySignature, note.AccidentalMode);
+        Assert.Equal(('B', -1), (name.Letter, name.Alter));
+    }
+
+    [Fact]
     public void Key_Tied_ChosenByTheUserIsShownAndWritten()
     {
         var screen = TiedKeyScreen();

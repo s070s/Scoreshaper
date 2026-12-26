@@ -16,6 +16,12 @@ internal static class NoteStrokes
     // alphaTab's own rule: no stroke starts in the last few ticks of a note.
     private const double ShortestRest = 10;
 
+    // alphaTab's own sounding times of a muted note.
+    private const double DeadMilliseconds = 30;
+    private const double PalmMuteMilliseconds = 80;
+    private const double MillisecondsPerMinute = 60000;
+    private const double TicksPerQuarter = TicksPerWholeNote / 4;
+
     private sealed class Sound(double start, double end, double key, double velocity)
     {
         public double Start { get; } = start;
@@ -76,11 +82,12 @@ internal static class NoteStrokes
             var index = new NotePerformanceMidi.TrackIndex(midiTrack);
             var removed = new HashSet<MidiEvent>();
             var added = new List<MidiEvent>();
+            var tempo = new TempoCurve(score);
             foreach (var tie in ties)
             {
                 foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == tie[0].Beat.Voice.Bar.MasterBar))
                 {
-                    RewriteTie(tie, pass.Start + tie[0].Beat.PlaybackStart + tickShift, index, removed, added, pairs);
+                    RewriteTie(tie, pass.Start + tie[0].Beat.PlaybackStart + tickShift, tempo, index, removed, added, pairs);
                 }
             }
 
@@ -101,14 +108,18 @@ internal static class NoteStrokes
         return parts;
     }
 
-    // Muted and staccato notes are cut short by alphaTab itself and stay as it writes them.
+    // alphaTab cuts the time of a muted or staccato note first and fills only that with strokes, although the short time belongs to each stroke.
+    private static bool IsCutShort(Note note) => note.IsDead || note.IsPalmMute || note.IsStaccato;
+
+    // A muted tie with a plain part stays as alphaTab writes it: the plain part would ring for its whole length.
     private static bool NeedsOwnStrokes(List<Note> tie) =>
-        tie.Exists(IsPlayedInStrokes) && !tie.Exists(part => part.IsDead || part.IsPalmMute || part.IsStaccato);
+        tie.Exists(IsPlayedInStrokes) && (!tie.Exists(IsCutShort) || tie.TrueForAll(IsPlayedInStrokes));
 
     /// <summary>
     /// alphaTab spaces the strokes of a tremolo note by its length (two marks on a half note are eighths). Guitar Pro's marks are fixed speeds (1, 2, 3 =
     /// eighth, sixteenth, thirty-second notes), so the strokes of each note that is not tied are written again at that speed, in the time alphaTab gave them
-    /// (which holds the swing of the bar and a palm mute's or staccato's early end). The song itself is not changed. Tied notes are done by <see cref="StopAtTies"/>.
+    /// (which holds the swing of the bar). A muted or staccato note, a trill too, gets strokes over its whole beat, each one short.
+    /// The song itself is not changed. Tied notes are done by <see cref="StopAtTies"/>.
     /// </summary>
     public static void AtPickingSpeed(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
@@ -124,11 +135,12 @@ internal static class NoteStrokes
             var index = new NotePerformanceMidi.TrackIndex(midiTrack);
             var taken = new HashSet<MidiEvent>();
             var added = new List<MidiEvent>();
+            var tempo = new TempoCurve(score);
             foreach (var note in picked)
             {
                 foreach (var pass in lookup.MasterBars.Where(pass => pass.MasterBar == note.Beat.Voice.Bar.MasterBar))
                 {
-                    RewritePicked(note, pass.Start + note.Beat.PlaybackStart + tickShift, index, taken, added, pairs);
+                    RewritePicked(note, pass.Start + note.Beat.PlaybackStart + tickShift, tempo, index, taken, added, pairs);
                 }
             }
 
@@ -137,12 +149,18 @@ internal static class NoteStrokes
     }
 
     private static bool IsPickedAlone(Note note) =>
-        IsPlayedInStrokes(note) && !HasTrill(note) && !note.IsTieDestination && note.TieDestination is null && note.Beat.TremoloPicking!.Marks >= 1;
+        IsPlayedInStrokes(note) && !note.IsTieDestination && note.TieDestination is null
+        && (HasTrill(note) ? IsCutShort(note) : note.Beat.TremoloPicking!.Marks >= 1);
 
-    private static void RewritePicked(Note note, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> taken, List<MidiEvent> added,
-        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    private static void RewritePicked(Note note, double start, TempoCurve tempo, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> taken,
+        List<MidiEvent> added, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var candidates = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(note)) ?? [];
+        if (HasTrill(note))
+        {
+            candidates = [.. candidates.Concat(index.OnByKey.GetValueOrDefault(note.TrillValue) ?? []).OrderBy(on => on.Tick)];
+        }
+
         // The window reaches over the delay a swung bar gives the note.
         var first = NotePerformanceMidi.Nearest(candidates, start, Math.Max(note.Beat.PlaybackDuration, 1), taken);
         if (first is null || !pairs.ContainsKey(first))
@@ -151,7 +169,8 @@ internal static class NoteStrokes
         }
 
         var old = StrokeChain(note, first, candidates, taken, pairs);
-        double end = pairs[old[^1]].Tick;
+        double writtenEnd = pairs[old[^1]].Tick;
+        double end = IsCutShort(note) ? Math.Max(writtenEnd, start + note.Beat.PlaybackDuration) : writtenEnd;
         foreach (var stroke in old)
         {
             taken.Add(stroke);
@@ -159,16 +178,16 @@ internal static class NoteStrokes
         }
 
         var sounds = new List<Sound>();
-        AddStrokes(sounds, note, first.Tick, end, first.NoteKey, first.NoteVelocity);
+        AddStrokes(sounds, note, tempo, first.Tick, end, first.NoteKey, first.NoteVelocity);
         Add(sounds, first, added, pairs);
     }
 
-    /// <summary>The strokes alphaTab wrote for the note: at most two to the power of its marks, each starting where the one before ends.</summary>
+    /// <summary>The strokes alphaTab wrote for the note: at most two to the power of its marks (any number for a trill), each starting where the one before ends.</summary>
     private static List<NoteOnEvent> StrokeChain(Note note, NoteOnEvent first, List<NoteOnEvent> candidates, HashSet<MidiEvent> taken,
         Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var chain = new List<NoteOnEvent> { first };
-        int most = 1 << (int)note.Beat.TremoloPicking!.Marks;
+        int most = HasTrill(note) ? int.MaxValue : 1 << (int)note.Beat.TremoloPicking!.Marks;
         while (chain.Count < most)
         {
             double end = pairs[chain[^1]].Tick;
@@ -198,8 +217,8 @@ internal static class NoteStrokes
     }
 
     /// <summary>Takes out every note event of the tie in one pass and writes the sounds of its parts instead.</summary>
-    private static void RewriteTie(List<Note> tie, double start, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> removed, List<MidiEvent> added,
-        Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    private static void RewriteTie(List<Note> tie, double start, TempoCurve tempo, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> removed,
+        List<MidiEvent> added, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
     {
         var head = tie[0];
         double key = head.IsPercussion ? MusicReader.SoundingPitch(head) : head.CalculateRealValue(true, true);
@@ -228,13 +247,13 @@ internal static class NoteStrokes
             }
         }
 
-        Add(SoundsOf(tie, start, key, first, old), first, added, pairs);
+        Add(SoundsOf(tie, tempo, start, key, first, old), first, added, pairs);
     }
 
     private static double StartOfPart(Note part, Note head, double headStart) =>
         headStart + part.Beat.AbsolutePlaybackStart - head.Beat.AbsolutePlaybackStart;
 
-    private static List<Sound> SoundsOf(List<Note> tie, double headStart, double key, NoteOnEvent first, List<NoteOnEvent> old)
+    private static List<Sound> SoundsOf(List<Note> tie, TempoCurve tempo, double headStart, double key, NoteOnEvent first, List<NoteOnEvent> old)
     {
         var sounds = new List<Sound>();
         foreach (var part in tie)
@@ -246,7 +265,7 @@ internal static class NoteStrokes
             double velocity = old.LastOrDefault(on => Math.Abs(on.Tick - start) < 1)?.NoteVelocity ?? first.NoteVelocity;
             if (IsPlayedInStrokes(part))
             {
-                AddStrokes(sounds, part, start, end, key, velocity);
+                AddStrokes(sounds, part, tempo, start, end, key, velocity);
             }
             else if (sounds.Count > 0 && sounds[^1].Key == key)
             {
@@ -262,7 +281,7 @@ internal static class NoteStrokes
     }
 
     /// <summary>The strokes of one beat, as alphaTab spaces them.</summary>
-    private static void AddStrokes(List<Sound> sounds, Note note, double start, double end, double key, double velocity)
+    private static void AddStrokes(List<Sound> sounds, Note note, TempoCurve tempo, double start, double end, double key, double velocity)
     {
         double step = StepTicks(note, end - start);
         if (step <= 0)
@@ -270,13 +289,34 @@ internal static class NoteStrokes
             return;
         }
 
+        double sounding = SoundingTicks(note, tempo, step);
         bool isSecondKey = false;
         for (double tick = start; tick + ShortestRest < end; tick += step)
         {
             double strokeKey = isSecondKey ? note.TrillValue : key;
-            sounds.Add(new Sound(tick, Math.Min(tick + step, end), strokeKey, velocity));
+            sounds.Add(new Sound(tick, Math.Min(tick + sounding, end), strokeKey, velocity));
             isSecondKey = HasTrill(note) && !isSecondKey;
         }
+    }
+
+    /// <summary>How long one stroke sounds: the whole time to the next one, less for a muted or staccato note.</summary>
+    private static double SoundingTicks(Note note, TempoCurve tempo, double step)
+    {
+        if (!IsCutShort(note))
+        {
+            return step;
+        }
+
+        // Whole ticks: the file cuts a fraction off every event, so the strokes behind it would move earlier and earlier.
+        if (note.IsStaccato && !note.IsDead && !note.IsPalmMute)
+        {
+            return Math.Round(step / 2);
+        }
+
+        var bar = note.Beat.Voice.Bar;
+        double beatsPerMinute = tempo.At(tempo.BarStart((int)bar.Index) + note.Beat.PlaybackStart);
+        double milliseconds = note.IsDead ? DeadMilliseconds : PalmMuteMilliseconds;
+        return Math.Min(step, Math.Round(milliseconds * beatsPerMinute * TicksPerQuarter / MillisecondsPerMinute));
     }
 
     /// <summary>The time from one stroke to the next, for a sound of <paramref name="length"/> ticks.</summary>

@@ -1,5 +1,9 @@
+using System.IO.Compression;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
@@ -50,6 +54,93 @@ public class ChordBoxTests
 
         Assert.Equal(1, box.Barre);
         Assert.Equal([1, 3, 3, 2, 1, 1], box.Frets);
+    }
+
+    /// <summary>A beat of the given notes with a box; the frets as alphaTab holds them, the highest string first.</summary>
+    private static Score WithBox(string notes, int firstFret, params double[] frets)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 {notes} r r r |");
+        var beat = BeatOf(score, 0, 0);
+        beat.Voice.Bar.Staff.AddChord("E5", new Chord { Name = "E5", FirstFret = firstFret, ShowDiagram = true, Strings = [.. frets] });
+        beat.ChordId = "E5";
+        return score;
+    }
+
+    /// <summary>The song as another program saves it: without the app's mark.</summary>
+    private static Score FromAnotherProgram(Score score) => ScoreReader.Load(AlphaTabBytes.ExportGuitarPro(score));
+
+    private static Score Saved(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+    private static string Gpif(byte[] file)
+    {
+        using var zip = new ZipArchive(new MemoryStream(file));
+        using var reader = new StreamReader(zip.GetEntry("Content/score.gpif")!.Open());
+        return reader.ReadToEnd();
+    }
+
+    [Fact]
+    public void OpenStringsOfABoxHighOnTheNeck_OpenAsOpen_AndStaySoThroughASave()
+    {
+        // The file holds 0, 1, 3, 3, 0, 0 from fret 7 on: alphaTab's writer makes that of these numbers.
+        var opened = FromAnotherProgram(WithBox("7.5", 7, 6, 6, 9, 9, 7, 6));
+
+        Assert.Equal("1=E5 0,7,9,9,0,0 first 7 barre none", Boxes(opened));
+        Assert.Equal("", ChordBox.Of(BeatOf(opened, 0, 0).Chord)!.Problem(6));
+        Assert.Equal(Boxes(opened), Boxes(Saved(opened)));
+    }
+
+    [Fact]
+    public void ABoxMadeInTheApp_IsSavedWithoutANegativeFret()
+    {
+        var score = WithBox("7.5", 7, 0, 0, 9, 9, 7, 0);
+
+        byte[] file = GuitarProWriter.ToBytes(score);
+
+        Assert.DoesNotContain("fret=\"-", Gpif(file), StringComparison.Ordinal);
+        Assert.Equal("1=E5 0,7,9,9,0,0 first 7 barre none", Boxes(ScoreReader.Load(file)));
+    }
+
+    [Fact]
+    public void ATranspose_MovesTheOpenStringsOfAHighBox_AsThoseOfABoxOnTheFirstFret()
+    {
+        var opened = FromAnotherProgram(WithBox("7.5", 7, 6, 6, 9, 9, 7, 6));
+
+        Repitcher.Apply(opened, new PitchPlan { Semitones = 2 });
+
+        Assert.Equal([2, 9, 11, 11, 2, 2], ChordBox.Of(BeatOf(opened, 0, 0).Chord)!.Frets);
+    }
+
+    [Fact]
+    public void AStringThatIsPlayedOnTheFretBelowTheBox_IsPressed_AndTheBoxStartsThere()
+    {
+        var opened = FromAnotherProgram(WithBox("6.6", 7, 6, 6, 9, 9, 7, 6));
+
+        Assert.Equal("1=E5 6,7,9,9,0,0 first 6 barre none", Boxes(opened));
+        Assert.Equal(Boxes(opened), Boxes(Saved(opened)));
+    }
+
+    [Fact]
+    public void InAFileOfTheApp_AnOpenStringStaysOpen_AlsoWhenTheFretBelowTheBoxIsPlayed()
+    {
+        var score = WithBox("6.6", 7, 0, 0, 9, 9, 7, 0);
+
+        Assert.Equal("1=E5 0,7,9,9,0,0 first 7 barre none", Boxes(Saved(score)));
+    }
+
+    [Fact]
+    public void ADotBelowTheFirstFret_MovesTheFirstFretDown()
+    {
+        var opened = FromAnotherProgram(WithBox("7.5", 7, 0, 0, 9, 9, 5, 0));
+
+        Assert.Equal("1=E5 0,5,9,9,0,0 first 5 barre none", Boxes(opened));
+    }
+
+    [Fact]
+    public void ABoxOnTheFirstFret_KeepsItsFrets()
+    {
+        var opened = FromAnotherProgram(WithBox("0.6", 1, 0, 0, 0, 2, 2, 0));
+
+        Assert.Equal("1=E5 0,2,2,0,0,0 first 1 barre none", Boxes(opened));
     }
 
     [Fact]

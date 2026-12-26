@@ -265,8 +265,8 @@ public sealed class TextTabReaderTests : IDisposable
     [Fact]
     public void OpenFile_ATextTab_OpensWithTheRhythmNotice_AndTheSongCheckRuns()
     {
-        // The second bar has five eighths of notes in a bar of four eighths: the Song check finds that.
-        string text = "Notes\n" + "e|-0--2--3--5-|-0--2--3--5--7|\nB|------------|--------------|\nG|------------|--------------|\nD|------------|--------------|\nA|------------|--------------|\nE|------------|--------------|\n";
+        // The second bar has nine notes in a bar of four eighths, more than sixteenths hold too: the Song check finds that.
+        string text = "Notes\n" + "e|-0--2--3--5-|-0-2-3-5-7-0-2-3-5-|\nB|------------|-------------------|\nG|------------|-------------------|\nD|------------|-------------------|\nA|------------|-------------------|\nE|------------|-------------------|\n";
         string path = Path.Combine(temp.Path, "riff.txt");
         File.WriteAllText(path, text);
 
@@ -274,7 +274,7 @@ public sealed class TextTabReaderTests : IDisposable
 
         Assert.Equal("", opened.Message);
         Assert.Equal("riff", opened.Song!.Score.Title);
-        Assert.Equal("Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth. 1 other line of the text was ignored. The Song check found 1 problem: open Check song… in the Check menu.", opened.Song.Notice);
+        Assert.Equal("Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth; a bar with more notes than eighths is read in sixteenths. 1 other line of the text was ignored. The Song check found 1 problem: open Check song… in the Check menu.", opened.Song.Notice);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class TextTabReaderTests : IDisposable
     [Fact]
     public void TextTabNotice_NamesOnlyWhatHappened()
     {
-        Assert.Equal("Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth.", EditorSongs.TextTabNotice(0, 0));
+        Assert.Equal("Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth; a bar with more notes than eighths is read in sixteenths.", EditorSongs.TextTabNotice(0, 0));
         Assert.Contains("3 other lines of the text were ignored.", EditorSongs.TextTabNotice(3, 0));
         Assert.Contains("The Song check found 4 problems:", EditorSongs.TextTabNotice(0, 4));
     }
@@ -338,6 +338,99 @@ public sealed class TextTabReaderTests : IDisposable
 
         Assert.Equal(Tuning(score), Tuning(read));
         Assert.Equal(StringsAndFrets(score, 0), StringsAndFrets(read, 0));
+    }
+
+    /// <summary>Each beat with notes of the first track: bar, start and length in ticks.</summary>
+    private static List<string> Times(Score score) =>
+    [
+        .. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats.Where(beat => !beat.IsRest)
+            .Select(beat => $"{bar.Index}@{beat.PlaybackStart}+{beat.PlaybackDuration}")),
+    ];
+
+    private static List<string> Signatures(Score score) => [.. score.MasterBars.Select(bar => $"{(int)bar.TimeSignatureNumerator}/{(int)bar.TimeSignatureDenominator}")];
+
+    [Theory]
+    [InlineData(":16 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 | :4 0.1 1.1 2.1 3.1 |")]
+    [InlineData(":16 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 | 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 0.1 1.1 2.1 3.1 |")]
+    public void Read_BarsOfSixteenths_ComeBackWithTheSameStarts_InFourFour(string bars)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"S\" . " + bars);
+
+        var read = Open(GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]).Text);
+
+        Assert.Equal(Times(score), Times(read));
+        Assert.Equal(["4/4", "4/4"], Signatures(read));
+    }
+
+    [Theory]
+    [InlineData("-0-0-0-0-0-0-0-0-")]
+    [InlineData("0-0-0-0-0-0-0-0--")]
+    public void Read_EightNotesTwoColumnsApart_AreEightEighthsInFourFour(string bar)
+    {
+        var read = Open(Tab(bar));
+
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => $"0@{index * Eighth}+{Eighth}"), Times(read));
+        Assert.Equal(["4/4"], Signatures(read));
+    }
+
+    [Theory]
+    // A bass of six strings, with a low A, and half a tone and a whole tone down.
+    [InlineData("C G D A E B", "48 43 38 33 28 23")]
+    [InlineData("C G D A E A", "48 43 38 33 28 21")]
+    [InlineData("B F# C# G# D# A#", "47 42 37 32 27 22")]
+    [InlineData("Bb F C G D A", "46 41 36 31 26 21")]
+    public void Read_SixLettersOfABass_AreABassOfSixStrings(string letters, string pitches)
+    {
+        var score = Open(string.Join("\n", letters.Split(' ').Select(letter => $"{letter}|-0-|")) + "\n");
+
+        Assert.Equal(33, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(pitches, string.Join(" ", Tuning(score)));
+    }
+
+    [Theory]
+    [InlineData("A E C G D G", "57 52 48 43 38 31")]
+    [InlineData("A E C G D A", "57 52 48 43 38 33")]
+    [InlineData("E B G D A E", "64 59 55 50 45 40")]
+    [InlineData("D A F C G D", "62 57 53 48 43 38")]
+    [InlineData("E B G D A D", "64 59 55 50 45 38")]
+    [InlineData("F C G D A E", "65 60 55 50 45 40")]
+    [InlineData("E B F# C# G# D#", "64 59 54 49 44 39")]
+    [InlineData("G E A D G C", "67 64 57 50 43 36")]
+    public void Read_SixLettersOfAGuitar_StayAGuitar(string letters, string pitches)
+    {
+        var score = Open(string.Join("\n", letters.Split(' ').Select(letter => $"{letter}|-0-|")) + "\n");
+
+        Assert.Equal(25, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(pitches, string.Join(" ", Tuning(score)));
+    }
+
+    [Theory]
+    [InlineData("B3 G3 D3 A2 E2")]
+    [InlineData("A#3 F#3 C#3 G#2 D#2")]
+    [InlineData("B3 G3 D3 A2 D2")]
+    [InlineData("E3 C3 G2 D2 A1")]
+    [InlineData("E4 B3 G3 D3 A2")]
+    public void Read_AGuitarOfFiveStringsThatScoreShaperWrote_IsAGuitarAgain(string tuning)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"F\" . \\track \"F\" \\instrument 25 \\tuning {tuning} :4 0.5 0.4 0.3 0.2 | 2.1 3.4 5.2 r |");
+
+        var read = Open(GuitarProWizard.Core.Export.TextTabWriter.Write(score.Tracks[0]).Text);
+
+        Assert.Equal(25, (int)read.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(Tuning(score), Tuning(read));
+        Assert.Equal(Pitches(score), Pitches(read));
+    }
+
+    [Theory]
+    [InlineData("G D A E A", "43 38 33 28 21")]
+    [InlineData("C G D A E", "48 43 38 33 28")]
+    [InlineData("E C G C", "40 36 31 24")]
+    public void Read_TheLettersOfAnotherBass_StayABass(string letters, string pitches)
+    {
+        var score = Open(string.Join("\n", letters.Split(' ').Select(letter => $"{letter}|-0-|")) + "\n");
+
+        Assert.Equal(33, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(pitches, string.Join(" ", Tuning(score)));
     }
 
     private static List<int> Pitches(Score score) =>

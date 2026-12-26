@@ -17,17 +17,19 @@ public static class MusicXmlNoteFixer
     private const string StepNames = "C.D.EF.G.A.B";
 
     /// <summary>What the file says about one note. Pitches are MIDI numbers: as written in the file, and as they sound after the part's transposition.</summary>
-    private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic);
+    private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger);
 
     // The highest place above a held fret that has a harmonic.
     private const int HighestHarmonicPlace = 24;
 
     /// <summary><paramref name="musicXml"/> is the file's XML, null when it cannot be read: then only the strings are repaired.</summary>
-    public static void Fix(Score score, byte[] fileBytes, XDocument? musicXml)
+    /// <returns>The notes that the file gives a finger, with its text; <see cref="MusicXmlFingerFixer"/> takes them once the sound of each part is known.</returns>
+    public static List<(Note Note, string Finger)> Fix(Score score, byte[] fileBytes, XDocument? musicXml)
     {
+        var fingers = new List<(Note Note, string Finger)>();
         if (!FileSignatures.IsMusicXml(fileBytes))
         {
-            return;
+            return fingers;
         }
 
         // alphaTab numbers the notes as it reads them, so in this order they stand as in the file.
@@ -45,9 +47,11 @@ public static class MusicXmlNoteFixer
             LinkTies(notes, facts);
             // After the ties, which give a held note its fret.
             MarkHarmonics(facts);
+            fingers.AddRange(facts.Where(pair => pair.Value.Finger is not null).Select(pair => (pair.Key, pair.Value.Finger!)));
         }
 
         score.Finish(ScoreReader.CreateAlphaTabSettings());
+        return fingers;
     }
 
     private static void EnterOnItsString(Note note)
@@ -264,7 +268,8 @@ public static class MusicXmlNoteFixer
             : Child(harmonic, "artificial") is not null ? HarmonicType.Artificial
             : HarmonicType.None;
         int sounding = written + (pitch is null ? 0 : transposition);
-        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind);
+        string? finger = technical.Find(mark => mark.Name.LocalName == "fingering")?.Value.Trim();
+        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind, finger);
     }
 
     private static int PitchNumber(XElement pitch, string stepName, string octaveName)

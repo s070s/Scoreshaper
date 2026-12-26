@@ -8,6 +8,7 @@ using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Validation;
+using GuitarProWizard.Tests.Midi;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
@@ -878,6 +879,54 @@ public class BarCommandTests
         Assert.Equal(EditTestHelper.NoteFacts(TestSongs.FromAlphaTex(song)), EditTestHelper.NoteFacts(reopened));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new KeySignatureCommand(1, new MusicalKey(7, 1), isMinor: true));
         EditTestHelper.AssertSavesAsMidi(TestSongs.FromAlphaTex(song), new KeySignatureCommand(1, new MusicalKey(7, 1)));
+    }
+
+    private static List<AlphaTab.Model.Note> AllNotesOf(Score score) => [.. ScoreFacts.AllNotes(score)];
+
+    /// <summary>The names the staff gives the notes, in song order.</summary>
+    private static string NamesOf(Score score) => string.Join(" ", AllNotesOf(score).Select(note =>
+    {
+        var name = WrittenNoteNames.Spell((int)note.DisplayValueWithoutBend % 12, note.Beat.Voice.Bar.KeySignature, note.AccidentalMode);
+        return name.Letter + (name.Alter > 0 ? "#" : name.Alter < 0 ? "b" : "");
+    }));
+
+    // D sharp, A sharp and an E flat spelled by hand, saved and opened again: the file fixes a sign on every note.
+    private static Score ReopenedSpellings()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 4.2 6.1 11.1 r |");
+        AllNotesOf(score)[2].AccidentalMode = NoteAccidentalMode.ForceFlat;
+        return Reopened(score);
+    }
+
+    [Theory]
+    [InlineData(10, -2, "Eb Bb Eb")]
+    [InlineData(4, 4, "D# A# Eb")]
+    public void KeySignature_ASignThatOnlySaysTheOldKeyGoes_AndAnotherSpellingStays(int tonic, int signature, string names)
+    {
+        var score = ReopenedSpellings();
+        Assert.Equal("D# A# Eb", NamesOf(score));
+        var signs = AllNotesOf(score).Select(note => note.AccidentalMode).ToList();
+        var command = new KeySignatureCommand(0, new MusicalKey(tonic, signature));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(names, NamesOf(score));
+        Assert.Equal([NoteAccidentalMode.Default, NoteAccidentalMode.Default, NoteAccidentalMode.ForceFlat], AllNotesOf(score).Select(note => note.AccidentalMode));
+        command.Undo(score);
+        Assert.Equal(signs, AllNotesOf(score).Select(note => note.AccidentalMode));
+    }
+
+    [Fact]
+    public void KeySignature_APianoNoteFromAMidiFileTakesTheNameOfTheNewKey()
+    {
+        var file = MidiTestFiles.BytesOf(MidiTestFiles.Chunk([MidiTestFiles.ProgramAt(0, 0), .. MidiTestFiles.NoteEvents(0, 480, 70)]));
+        var score = MidiImporter.ToScore(file, []);
+        Assert.Equal("A#", NamesOf(score));
+
+        Assert.True(new KeySignatureCommand(0, new MusicalKey(5, -1)).Apply(score).Success);
+
+        Assert.Equal("Bb", NamesOf(score));
+        Assert.Equal(NoteAccidentalMode.Default, AllNotesOf(score)[0].AccidentalMode);
     }
 
     [Fact]

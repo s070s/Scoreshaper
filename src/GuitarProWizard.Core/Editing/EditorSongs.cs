@@ -176,7 +176,7 @@ public static class EditorSongs
     /// </summary>
     public static string TextTabNotice(int ignoredLines, int checkProblems, int rowsWithoutNumbers = 0, int tracksOfThoseRows = 0)
     {
-        var sentences = new List<string> { "Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth." };
+        var sentences = new List<string> { "Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth; a bar with more notes than eighths is read in sixteenths." };
         // Only when rows were put together: two instruments without names cannot be told from two rows of one.
         if (rowsWithoutNumbers > tracksOfThoseRows)
         {

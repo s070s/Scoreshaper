@@ -41,6 +41,60 @@ public sealed class ScoreWritersTests : IDisposable
         return MidiWriter.ToBytes(score);
     }
 
+    private static Score PickedNote(Action<AlphaTab.Model.Note> mute)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r |");
+        var item = new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null);
+        Assert.True(new TremoloCommand([item], Duration.ThirtySecond).Apply(score).Success);
+        mute(NoteAt(score, 0, 0));
+        return score;
+    }
+
+    private static (bool, bool, bool) MutesOf(Score score) => (NoteAt(score, 0, 0).IsPalmMute, NoteAt(score, 0, 0).IsDead, NoteAt(score, 0, 0).IsStaccato);
+
+    [Theory]
+    // Eight thirty-seconds of 120 ticks at 120 BPM: a palm mute would last longer, a dead note 30 ms, a staccato one half of the way.
+    [InlineData("palm mute", 115, 120)]
+    [InlineData("dead", 55, 60)]
+    [InlineData("staccato", 60, 60)]
+    public void TremoloPickingOnAMutedNote_PlaysEveryStroke_EachOneShort(string mark, int shortest, int longest)
+    {
+        var score = PickedNote(note => (note.IsPalmMute, note.IsDead, note.IsStaccato) = (mark == "palm mute", mark == "dead", mark == "staccato"));
+        var mutes = MutesOf(score);
+
+        var strokes = NotesOf(MidiWriter.ToBytes(score));
+
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => index * 120L), strokes.Select(stroke => stroke.Time));
+        Assert.All(strokes, stroke => Assert.InRange(stroke.Length, shortest, longest));
+        Assert.Equal(mutes, MutesOf(score));
+    }
+
+    [Fact]
+    public void ATrillOnADeadNote_FillsTheWholeBeat_AndTheMarkStays()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r |");
+        var note = NoteAt(score, 0, 0);
+        note.TrillValue = note.StringTuning + 1;
+        note.TrillSpeed = Duration.Sixteenth;
+        note.IsDead = true;
+
+        var strokes = NotesOf(MidiWriter.ToBytes(score));
+
+        Assert.Equal([0L, 240, 480, 720], strokes.Select(stroke => stroke.Time));
+        Assert.Equal([40, 41, 40, 41], strokes.Select(stroke => (int)stroke.NoteNumber));
+        Assert.All(strokes, stroke => Assert.InRange(stroke.Length, 55, 60));
+        Assert.True(note.IsDead);
+    }
+
+    [Fact]
+    public void TremoloPickingWithoutAMute_SoundsAllTheWayToTheNextStroke()
+    {
+        var strokes = NotesOf(MidiWriter.ToBytes(PickedNote(_ => { })));
+
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => index * 120L), strokes.Select(stroke => stroke.Time));
+        Assert.All(strokes, stroke => Assert.Equal(120, stroke.Length));
+    }
+
     [Fact]
     public void EveryTrack_TheTempoTrackToo_EndsWithItsEndMarker()
     {
