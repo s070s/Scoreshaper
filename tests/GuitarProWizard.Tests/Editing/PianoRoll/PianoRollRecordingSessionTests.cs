@@ -449,4 +449,43 @@ public class PianoRollRecordingSessionTests
 
         Assert.Null(result.Command);
     }
+
+    // ----- A pedal pressed in the count-in (R1-U07-011) -----
+
+    private const string KeysBars = "\\title \"T\" . \\track \"Keys\" \\instrument 0 :4 r r r r | r r r r |";
+
+    private static List<(long Start, long? End)> PedalsAfter(RollRecordingResult result)
+    {
+        var screen = Open(KeysBars);
+        Assert.True(screen.Apply(result.Command!).Success);
+        return [.. RollSustainPedals.SpansOf(screen.Score, 0, 0, RollTimeMap.From(screen.Score)).Select(span => (span.Start, span.End))];
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-100)]
+    public void APedalPressedInTheCountInAndHeld_CountsFromTheStartOfTheTake(int offset)
+    {
+        var session = Started(offset: offset);
+        session.Feed(MidiInputEvent.SustainOn(2000));
+        Play(session, 60, 3000 + 500, 3000 + 1000);
+        session.Feed(MidiInputEvent.SustainOff(3000 + 2000));
+
+        var pedal = Assert.Single(PedalsAfter(session.Stop(3000 + 2500)));
+
+        Assert.Equal(0, pedal.Start);
+    }
+
+    [Theory]
+    [InlineData(2500)]
+    [InlineData(2980)]
+    public void APedalLiftedBeforeTheStart_IsForgotten(double liftedAt)
+    {
+        var session = Started();
+        session.Feed(MidiInputEvent.SustainOn(2000));
+        session.Feed(MidiInputEvent.SustainOff(liftedAt));
+        Play(session, 60, 3000 + 500, 3000 + 1000);
+
+        Assert.Empty(PedalsAfter(session.Stop(3000 + 2500)));
+    }
 }

@@ -139,7 +139,8 @@ public static class RollTies
     private const int TieGapToleranceTicks = 2;
 
     /// <summary>
-    /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. Only the strings of the found notes are tied: the other
+    /// Ties each selected note to the note of the same pitch (and string) that starts right where it ends. With two or more selected notes of one string and
+    /// pitch only these are tied, each to the next one, and the last is not tied on (R6-G15-001). Only the strings of the found notes are tied: the other
     /// notes of the next beat stay as they are.
     /// </summary>
     public static RollInPlaceEdit TieToNext(Score score, RollModel model, IEnumerable<SelectedItem> selection)
@@ -151,24 +152,36 @@ public static class RollTies
         }
 
         var candidates = RollKeyEdits.EditedNotes(model);
-        var targets = new List<RollNote>();
-        foreach (var note in notes)
+        var targets = notes.GroupBy(note => (note.StringNumber, note.Pitch))
+            .SelectMany(group => TiedNotesOf([.. group.OrderBy(note => note.WrittenStart)], candidates))
+            .ToList();
+        if (targets.Count == 0)
         {
-            long end = note.WrittenStart + note.WrittenTicks;
-            var next = candidates
-                .Where(other => other.Pitch == note.Pitch && other.StringNumber == note.StringNumber && Math.Abs(other.WrittenStart - end) <= TieGapToleranceTicks)
-                .MinBy(other => Math.Abs(other.WrittenStart - end));
-            if (next is null)
-            {
-                return RollInPlaceEdit.Refused($"The note {NoteNames.ToName(note.Pitch)} has no note of the same pitch right after it to tie to.");
-            }
-
-            targets.Add(next);
+            return RollInPlaceEdit.Refused($"The note {NoteNames.ToName(notes[0].Pitch)} has no note of the same pitch right after it to tie to.");
         }
 
         var stringsPerBeat = targets.GroupBy(target => target.Position)
             .ToDictionary(group => group.Key, group => (IReadOnlyCollection<int>)group.Select(target => target.NoteKey).ToList());
         return new RollInPlaceEdit(new TieCommand(stringsPerBeat.Keys.ToList(), null, stringsPerBeat), "");
+    }
+
+    /// <summary>The notes the selected ones of one string and pitch are tied to: a single one reaches any note after it, several only each other.</summary>
+    private static IEnumerable<RollNote> TiedNotesOf(List<RollNote> selected, IReadOnlyList<RollNote> candidates)
+    {
+        if (selected.Count == 1)
+        {
+            return new[] { NoteRightAfter(selected[0], candidates) }.OfType<RollNote>();
+        }
+
+        return selected.Zip(selected.Skip(1), (note, following) => NoteRightAfter(note, [following])).OfType<RollNote>();
+    }
+
+    private static RollNote? NoteRightAfter(RollNote note, IReadOnlyList<RollNote> candidates)
+    {
+        long end = note.WrittenStart + note.WrittenTicks;
+        return candidates
+            .Where(other => other.Pitch == note.Pitch && other.StringNumber == note.StringNumber && Math.Abs(other.WrittenStart - end) <= TieGapToleranceTicks)
+            .MinBy(other => Math.Abs(other.WrittenStart - end));
     }
 
     /// <summary>Takes every tie off the selected notes' chains, so each piece is a note of its own again (the pieces keep their pitch and time).</summary>

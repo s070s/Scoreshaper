@@ -89,7 +89,7 @@ public class RollRunningMarksTests
         }
 
         var first = NoteAt(score, 0);
-        Apply(score, Change([first.Item, NoteAt(score, Quarter).Item], new RollNoteChange(0, 1440, 1440, first.Pitch, first.Item)));
+        Apply(score, Change([first.Item, NoteAt(score, Quarter).Item], new RollNoteChange(0, 1200, 1200, first.Pitch, first.Item)));
 
         Assert.Equal(
             [DynamicValue.MF, DynamicValue.MF, DynamicValue.P, DynamicValue.P],

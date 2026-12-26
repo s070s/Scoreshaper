@@ -630,16 +630,23 @@ public class PianoRollGestureTests
         Assert.Equal(new RollGhost(Quarter, Quarter, 50, false), Assert.Single(rig.Gestures.Feedback.Ghosts));
     }
 
-    [Fact]
-    public void Move_AllTheWayToTheLowestRow_KeepsEveryPitchInRange()
+    [Theory]
+    [InlineData(55, -30, 0)]
+    [InlineData(FretThreeOnA, 160, 127)]
+    public void Move_AllTheWayToTheLowestRow_KeepsEveryPitchInRange(int grabbed, int draggedTo, int limit)
     {
         var rig = new Rig(ThreeNotes);
         rig.Gestures.Selection = new HashSet<SelectedItem> { rig.ItemAt(0, FretThreeOnA), rig.ItemAt(Quarter, 55) };
+        long at = grabbed == FretThreeOnA ? 0 : Quarter;
 
-        rig.Gestures.Press(rig.X(0) + 48, rig.Y(FretThreeOnA), RollButton.Left, RollModifiers.None, 1);
-        rig.Gestures.Move(rig.X(0) + 48 - 300, rig.Y(FretThreeOnA - 10), RollModifiers.None);
+        rig.Gestures.Press(rig.X(at) + 48, rig.Y(grabbed), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(at) + 48, rig.Y(draggedTo), RollModifiers.None);
 
-        Assert.All(rig.Gestures.Feedback.Ghosts, ghost => Assert.True(ghost.Start >= 0));
+        var pitches = rig.Gestures.Feedback.Ghosts.Select(ghost => ghost.Pitch).Order().ToList();
+        Assert.Equal(2, pitches.Count);
+        Assert.Contains(limit, pitches);
+        Assert.All(pitches, pitch => Assert.InRange(pitch, 0, 127));
+        Assert.Equal(55 - FretThreeOnA, pitches[1] - pitches[0]);
     }
 
     [Fact]

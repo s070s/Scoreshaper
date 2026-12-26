@@ -877,7 +877,8 @@ public class PianoRollReviewFixTests
     [Fact]
     public void Edit_InABarWithMarksOffTheGrid_Succeeds()
     {
-        var screen = Screen(":128 3.6 3.6 :2 r :4 r :8 r :16 r :32 r :64 r | r r r r |");
+        // Rests, not notes: a bar with untouched notes shorter than a 64th is refused (R1-C10-016).
+        var screen = Screen(":128 r r :2 r :4 r :8 r :16 r :32 r :64 r | r r r r |");
         var score = screen.Score;
         Assert.Equal(30, (int)VoiceOf(score, 0).Beats[1].DisplayDuration);
         VoiceOf(score, 0).Beats[1].Lyrics = ["la"];

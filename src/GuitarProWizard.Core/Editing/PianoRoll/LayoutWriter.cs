@@ -22,6 +22,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     private long[]? latestEndUpTo;
 
+    /// <summary>The written starts where a change of loudness still counts, because a note stays there; null = every old beat with notes.</summary>
+    public IReadOnlySet<long>? KeptPlaces { get; init; }
+
     /// <summary>One written beat: where it starts, its value, the beat it belongs to (null = a rest), and whether it opens or closes that beat's tie chain.</summary>
     private sealed record Piece(long Start, Duration Duration, int Dots, LayoutBeat? Beat, bool IsFirst, bool IsLast, TupletCell? InCell = null);
 
@@ -387,7 +390,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// Where the old beats of the bar had marks that belong to their tick (text, chord name, lyrics, automations, a change of dynamics), as offsets from
     /// the bar start: the pieces are split there, so the marks have a beat to stay on even when no note starts there any more (BR-GB47).
     /// </summary>
-    private static List<int> TickMarkOffsets(BarSpan bar, IReadOnlyDictionary<long, Beat> oldBeats)
+    private List<int> TickMarkOffsets(BarSpan bar, IReadOnlyDictionary<long, Beat> oldBeats)
     {
         var offsets = new List<int>();
         DynamicValue? previous = null;
@@ -395,6 +398,8 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
         {
             bool dynamicsChanged = old.Notes.Count > 0 && previous is not null && old.Dynamics != previous;
             previous = old.Notes.Count > 0 ? old.Dynamics : previous;
+            // Where the note moves away its loudness goes with it, so a note written across this place is not cut in two.
+            dynamicsChanged &= KeptPlaces?.Contains(start) != false;
             bool isInside = start > bar.Start && start < bar.End;
             if (isInside && (HasTickMarks(old) || dynamicsChanged))
             {

@@ -171,9 +171,23 @@ public class PlaybackEngineTests
         var (engine, _, output) = NewEngine();
         output.Holds.Add(0xC0 | (25 << 8));
 
-        engine.Play(Song(60, 62, 64), 700);
+        engine.Play(TwoInstruments(), 700);
 
-        Assert.Empty(output.Take());
+        Assert.Equal(["program 33 ch1"], output.Take());
+    }
+
+    /// <summary>Instrument 25 on the first channel and 33 on the second, then one note.</summary>
+    private static SoundTimeline TwoInstruments()
+    {
+        var chunk = new Dry.TrackChunk(
+            new Dry.ProgramChangeEvent((SevenBitNumber)25),
+            new Dry.ProgramChangeEvent((SevenBitNumber)33) { Channel = (FourBitNumber)1 },
+            new Dry.NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100),
+            new Dry.NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { DeltaTime = 4 * TicksPerQuarter });
+
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunk) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+        return SoundTimeline.From(stream.ToArray());
     }
 
     [Fact]

@@ -550,7 +550,7 @@ public static class EditorKeys
         new("V", false, false, EditorAction.RollPencil, RollGroup, "Pencil tool", EditorKeyScope.Roll),
         new("E", false, false, EditorAction.RollSelect, RollGroup, "Select tool", EditorKeyScope.Roll),
         new("S", false, false, EditorAction.RollStamp, RollGroup, "Stamp tool: click to place a whole chord", EditorKeyScope.Roll),
-        new("Enter", false, false, EditorAction.RollStampPlace, RollGroup, "Stamp tool: place the chord at the mouse (Esc cancels)", EditorKeyScope.Roll),
+        new("Enter", false, false, EditorAction.RollStampPlace, RollGroup, "Stamp tool: place the chord at the mouse (Esc cancels); any other tool: select the note at the cursor", EditorKeyScope.Roll),
         new("X", false, false, EditorAction.RollErase, RollGroup, "Erase tool while the key is held; the tool you had comes back when you let go", EditorKeyScope.Roll),
         new("C", false, false, EditorAction.RollCut, RollGroup, "Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before)", EditorKeyScope.Roll),
         new("B", false, false, EditorAction.RollBrush, RollGroup, "Brush tool: drag across rows to paint notes of the grid step", EditorKeyScope.Roll),

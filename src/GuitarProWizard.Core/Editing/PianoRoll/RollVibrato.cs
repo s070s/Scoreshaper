@@ -124,6 +124,8 @@ public enum RollCurveClear
 /// </summary>
 public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, RollCurveClear what) : IEditCommand
 {
+    private const string BeatMarkSentence = "A whammy-bar move or vibrato of a whole beat was taken off too, so notes of that beat that were not selected changed as well.";
+
     private BeatSnapshot? snapshot;
 
     public string Description => what switch
@@ -153,12 +155,15 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
         }
 
         snapshot = BeatSnapshot.Take(clearing.SelectMany(TieChain).Select(note => note.Beat).Distinct());
+        // Looked at before the marks are gone.
+        bool reachesOtherNotes = clearing.Any(note => ClearsBeatMark(note) && note.Beat.Notes.Any(other => !notes.Contains(other)));
         foreach (var note in clearing)
         {
             Clear(note);
         }
 
-        return BarRules.FinishAndCheck(snapshot);
+        var result = BarRules.FinishAndCheck(snapshot);
+        return result.Success && reachesOtherNotes ? result with { Message = BeatMarkSentence } : result;
     }
 
     public void Undo(Score score)
@@ -166,6 +171,14 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>True when clearing takes a mark that belongs to the whole beat: a whammy-bar move or the vibrato of the beat.</summary>
+    private bool ClearsBeatMark(Note note)
+    {
+        bool takesWhammy = what != RollCurveClear.Vibrato && note.Beat.WhammyBarType != WhammyType.None;
+        bool takesVibrato = what != RollCurveClear.Bends && note.Beat.Vibrato != VibratoType.None;
+        return takesWhammy || takesVibrato;
     }
 
     private string NothingToClear => what switch

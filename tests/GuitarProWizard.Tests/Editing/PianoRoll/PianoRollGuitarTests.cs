@@ -834,4 +834,36 @@ public class PianoRollGuitarTests
 
         Assert.Null(edit.Command);
     }
+
+    // ----- Tie to next with both notes selected (R6-G15-001) -----
+
+    [Theory]
+    [InlineData("5.6 5.6 r r |", 2)]
+    [InlineData("5.6 5.6 5.6 r |", 2)]
+    [InlineData("5.6 5.6 5.6 r |", 3)]
+    public void TieToNext_WithTheNotesToTieSelected_TiesOnlyThose(string bars, int selected)
+    {
+        var screen = Guitar(bars);
+        var notes = ModelOf(screen).NotesInBar(0).OrderBy(note => note.Start).ToList();
+        int count = notes.Count;
+
+        var tie = RollTies.TieToNext(screen.Score, ModelOf(screen), notes.Take(selected).Select(note => note.Item).ToList());
+
+        AssertDone(screen.Apply(tie.Command!));
+        var after = ModelOf(screen).NotesInBar(0).OrderBy(note => note.Start).ToList();
+        Assert.Equal(selected * Quarter, after[0].WrittenTicks);
+        Assert.Equal(count - selected + 1, after.Count);
+    }
+
+    [Fact]
+    public void TieToNext_WithSelectedNotesThatAreNoNeighbours_IsRefused()
+    {
+        var screen = Guitar("5.6 5.6 5.6 r |");
+        var notes = ModelOf(screen).NotesInBar(0).OrderBy(note => note.Start).ToList();
+
+        var tie = RollTies.TieToNext(screen.Score, ModelOf(screen), [notes[0].Item, notes[2].Item]);
+
+        Assert.Null(tie.Command);
+        Assert.Contains("no note of the same pitch right after it", tie.Message);
+    }
 }

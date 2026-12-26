@@ -1723,7 +1723,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `V` | Pencil tool |
 | `E` | Select tool |
 | `S` | Stamp tool: click to place a whole chord |
-| `Enter` | Stamp tool: place the chord at the mouse (Esc cancels) |
+| `Enter` | Stamp tool: place the chord at the mouse (Esc cancels); any other tool: select the note at the cursor |
 | `X` | Erase tool while the key is held; the tool you had comes back when you let go |
 | `C` | Cut tool: click a note to split it, drag across notes to slice them (Ctrl on release deletes the part after the cut, Shift the part before) |
 | `B` | Brush tool: drag across rows to paint notes of the grid step |
@@ -1883,6 +1883,7 @@ More ways to work:
 - Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool but **Cut**).
 - **Ctrl+A** selects all the notes of the track (on a piano with two staves, of the staff you are editing).
 - Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
+- **Enter** selects the note at the cursor, for example one note of a chord (while the **Stamp** tool is chosen it places the chord instead).
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.
 - With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
@@ -2060,6 +2061,7 @@ Good to know:
 - The whole take is one undo step: **Undo** removes all of it.
 - The take replaces the notes of the active track that are written in the time you recorded, also those that sound a little early or late.
   On a keyboard track it replaces the sustain pedal of that time too; a take without a pedal press keeps the old pedal where another voice has notes.
+  A pedal pressed in the count-in and still held when the music starts counts from the start of the take.
   Other tracks are not touched. The take is rounded to the grid you see, counted from the start of each bar.
 - On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note. The take is kept until the next one starts: choose the track it should go into and then **Note**, **Write last take**. The same holds for a take that reaches a bar with a grace note or an incomplete tuplet; when one of the first four bars is like that, the message line says so as soon as the recording starts.
   On a drum track, the keys are the General MIDI drum numbers.
@@ -2231,7 +2233,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato; above 100 a note rings on into the next ones, but no further than the next note of the same pitch or on the same string, and the tool says so when no selected note has room), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs
-  into the next one of the same pitch), **Set length** (one exact length), **Shorten by (piano roll)** and **Lengthen by (piano roll)** (each note gets its own length less or more an amount in grid steps, milliseconds or percent), **Join notes** (a note that two chords share is held under the other notes; refused when another note on its string stands in between), **Tie to next**, **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
+  into the next one of the same pitch), **Set length** (one exact length), **Shorten by (piano roll)** and **Lengthen by (piano roll)** (each note gets its own length less or more an amount in grid steps, milliseconds or percent), **Join notes** (a note that two chords share is held under the other notes; refused when another note on its string stands in between), **Tie to next** (with two or more notes of one string and pitch selected, only these are tied to each other), **Untie** and **Record while playing** (play along on a MIDI keyboard; the whole take is one undo step).
   **Chop notes** (**K**) slices each note into 2 to 256 even parts; parts shorter than a 1/64 note are refused.
   Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
   **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,
@@ -2308,6 +2310,7 @@ What the roll cannot do:
 - It edits one staff at a time. The notes of the other staff of a piano are drawn faintly and are not edited, and **Ctrl+A** does not select them.
 - **Move to track** puts the notes in the upper staff of the track you pick.
 - A change in a bar that holds a grace note, or a tuplet that is not whole groups of its ratio, is refused for time edits (pitch and loudness can still change).
+  So is a change that would write a bar again that holds notes shorter than a 64th (128ths) which you did not change.
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.
 - A **.gp** save rounds the exact values as described above.

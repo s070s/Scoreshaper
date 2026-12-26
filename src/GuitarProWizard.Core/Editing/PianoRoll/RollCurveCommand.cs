@@ -143,8 +143,22 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
             return null;
         }
 
+        var (glideStart, glideEnd) = end == RollRampEnd.Start ? (0, glideTicks) : (curveTicks - glideTicks, curveTicks);
+        if (HasAlready(current, glide, glideStart, glideEnd))
+        {
+            return null;
+        }
+
         var ticks = current.Select(point => point.Tick).Concat(glide.Select(point => point.Tick)).Append(0).Append(curveTicks).Distinct().Order();
         return [.. ticks.Select(tick => new PitchWheelPoint(tick, Glided(current, glide, tick)))];
+    }
+
+    /// <summary>True when the curve under the glide is the glide alone: the note has this ramp, so a second one is not piled on it (R6-G15-004).</summary>
+    private bool HasAlready(IReadOnlyList<PitchWheelPoint> current, IReadOnlyList<PitchWheelPoint> glide, int from, int to)
+    {
+        var there = current.Where(point => point.Tick >= from && point.Tick <= to).Select(point => (point.Tick, point.Value));
+        var alone = glide.Where(point => point.Tick >= from && point.Tick <= to).Select(point => (point.Tick, Value: limit.Clamp(point.Value)));
+        return there.SequenceEqual(alone);
     }
 
     /// <summary>The curve with the glide on it at a tick; the limit holds back the glide, never the curve the note has.</summary>

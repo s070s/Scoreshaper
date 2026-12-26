@@ -973,4 +973,15 @@ public class PianoRollEditCommandTests
         var written = Sorted(ModelOf(screen.Score)).Select(note => note.WrittenStart).Order();
         Assert.Equal([0L, Quarter, Quarter], written);
     }
+
+    [Fact]
+    public void AShortFirstNoteThatSoundsWellBeforeTheSong_IsFoundByTheRollTools()
+    {
+        var screen = OpenWithOffsets(":32 3.6 r r r r r r r :4 r r r |", -480);
+        var model = ModelOf(screen.Score);
+        var note = Assert.Single(RollKeyEdits.EditedNotes(model));
+
+        Assert.Equal(note, Assert.Single(RollOperationSupport.EditedNotes(model)));
+        Assert.Equal([note.Item], RollSelectionExtras.NotesOfPitch(model, note.Pitch));
+    }
 }

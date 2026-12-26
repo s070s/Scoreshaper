@@ -238,7 +238,7 @@ public sealed class RollChangeCommand(
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
-        string problem = ChangeNotes(staff, RollTimeMap.From(score), layout, out var plans);
+        string problem = ChangeNotes(staff, RollTimeMap.From(score), layout, out var plans, out var keptPlaces);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -246,7 +246,7 @@ public sealed class RollChangeCommand(
 
         var voices = Enumerable.Range(layout.FirstBar, layout.LastBar - layout.FirstBar + 1)
             .Select(index => staff.Bars[index].Voices.ElementAtOrDefault(voiceIndex)).OfType<Voice>().ToList();
-        var startsWithNotes = StartsWithNotes(voices);
+        layout.KeptPlaces = keptPlaces;
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = voices.Select(voice => voice.Bar).ToList();
@@ -258,7 +258,8 @@ public sealed class RollChangeCommand(
             return EditResult.Refused(written.Problem);
         }
 
-        var items = SetPlacedAndDynamics(score, plans, written, startsWithNotes);
+        var items = SetPlacedAndDynamics(score, plans, written, keptPlaces);
+        TakeLoudnessOverTies(voices, written.ChangedBars, keptPlaces);
         int looseJoins = staff.IsStringed ? TakeOffLooseJoins(score, plans, items) : 0;
         var barsWithoutBarre = MoveBarreLines(score, items);
         int fingersLost = TakeOffFingers(score, items);
@@ -327,25 +328,31 @@ public sealed class RollChangeCommand(
         return (Math.Max(inSong.Min() - 1, 0), Math.Min(inSong.Max() + 1, lastIndex));
     }
 
-    /// <summary>The ticks where a beat with notes starts in the voices now: a note added there joins a beat that has its own dynamic.</summary>
-    private static HashSet<long> StartsWithNotes(List<Voice> voices)
+    /// <summary>
+    /// The written starts where a beat keeps its own loudness, because a note stays there: a note the change does not take, or a changed note that
+    /// is written back where it was (a new pitch, string or length). A beat a note only leaves has no loudness of its own any more (R6-U07-001).
+    /// </summary>
+    private static HashSet<long> KeptPlaces(List<PlacedNote> staying, List<PlacedNote?> sources, List<PlacedNote> added)
     {
-        var starts = new HashSet<long>();
-        foreach (var voice in voices)
+        var writtenBack = added.Where((note, index) => sources[index]?.WrittenStart == note.WrittenStart);
+        var places = new HashSet<long>();
+        foreach (long start in staying.Concat(writtenBack).Select(note => note.WrittenStart))
         {
-            long barStart = (long)Math.Round(voice.Bar.MasterBar.Start);
-            starts.UnionWith(VoiceLayout.BeatsByStart(voice, barStart).Where(entry => entry.Value.Notes.Count > 0).Select(entry => entry.Key));
+            // A note read off the 64th grid is written on the nearest line of it.
+            places.Add(start);
+            places.Add((long)Math.Round(start / (double)LayoutPlanner.GridTicks, MidpointRounding.AwayFromZero) * LayoutPlanner.GridTicks);
         }
 
-        return starts;
+        return places;
     }
 
     // ----- Notes -----
 
     /// <summary>Removes and adds the notes in the layout. "" or the refusal sentence.</summary>
-    private string ChangeNotes(Staff staff, RollTimeMap time, VoiceLayout layout, out List<Plan> plans)
+    private string ChangeNotes(Staff staff, RollTimeMap time, VoiceLayout layout, out List<Plan> plans, out HashSet<long> keptPlaces)
     {
         plans = [];
+        keptPlaces = [];
         var badVelocity = additions.FirstOrDefault(change => change.Velocity is < NotePerformance.MinVelocity or > NotePerformance.MaxVelocity);
         if (badVelocity is not null)
         {
@@ -399,6 +406,7 @@ public sealed class RollChangeCommand(
         var moved = LeaveBarreLines(plans.Select(plan => plan.Note).ToList(), sources, notesAsRead, layout.Notes);
         RollTupletMoves.Apply(moved, notesAsRead, time, gridStepTicks, tripletGrid);
         plans = plans.Select((plan, index) => plan with { Note = moved[index] }).ToList();
+        keptPlaces = KeptPlaces(layout.Notes, sources, moved);
         layout.Notes.AddRange(plans.Select(plan => plan.Note));
         return "";
     }
@@ -603,10 +611,9 @@ public sealed class RollChangeCommand(
     // ----- After the write -----
 
     /// <summary>
-    /// Names the written notes in <see cref="Placed"/> and gives a beat that is new (no beat with notes started there before) the dynamic
-    /// nearest to its note's velocity.
+    /// Names the written notes in <see cref="Placed"/> and gives a beat where no note stayed the loudness of the notes that moved there.
     /// </summary>
-    private SelectedItem?[] SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> startsWithNotes)
+    private SelectedItem?[] SetPlacedAndDynamics(Score score, List<Plan> plans, LayoutWriteResult written, HashSet<long> keptPlaces)
     {
         var items = new SelectedItem?[plans.Count];
 
@@ -617,6 +624,8 @@ public sealed class RollChangeCommand(
             planIndexes.TryAdd(plans[planIndex].Note.Template, planIndex);
         }
 
+        var arriving = new Dictionary<Beat, List<Plan>>(ReferenceEqualityComparer.Instance);
+        var firstNotes = new List<Note>();
         foreach (var result in written.Placed)
         {
             if (!planIndexes.TryGetValue(result.Note.Template, out int index))
@@ -625,24 +634,51 @@ public sealed class RollChangeCommand(
             }
 
             items[index] = new SelectedItem(result.Position, result.NoteKey);
-            var beat = Selection.Find(score, result.Position);
-            // The exact start, as in StartsWithNotes: alphaTab's own is a tick or two early after a group of 7, 9, 11 or 13.
-            long start = beat is null ? 0 : NoteCopies.StartOf(beat);
-            if (beat is null)
+            if (Selection.Find(score, result.Position) is not { } beat)
             {
                 continue;
             }
 
-            if (plans[index].Velocity is { } velocity && !startsWithNotes.Contains(start))
+            if (Selection.NoteByKey(beat, result.NoteKey) is { } first)
             {
-                SetDynamics(beat, NotePerformanceRounding.NearestDynamics(velocity));
+                firstNotes.Add(first);
             }
 
-            GiveTiedPiecesTheDynamic(Selection.NoteByKey(beat, result.NoteKey));
+            // The exact start: alphaTab's own is a tick or two early after a group of 7, 9, 11 or 13.
+            if (plans[index].Velocity is null || keptPlaces.Contains(NoteCopies.StartOf(beat)))
+            {
+                continue;
+            }
+
+            if (!arriving.TryGetValue(beat, out var there))
+            {
+                there = [];
+                arriving.Add(beat, there);
+            }
+
+            there.Add(plans[index]);
         }
+
+        foreach (var (beat, there) in arriving)
+        {
+            SetDynamics(beat, NotePerformanceRounding.NearestDynamics(LoudestOf(there)));
+        }
+
+        // After every beat has its loudness, so a tie takes the final one of its first beat.
+        firstNotes.ForEach(GiveTiedPiecesTheDynamic);
 
         placed = [.. items.Take(OwnAdditions ?? items.Length).OfType<SelectedItem>()];
         return items;
+    }
+
+    /// <summary>
+    /// The velocity a beat's loudness follows: the loudest of the notes that have only a loudness mark, else (each has an exact velocity) the
+    /// loudest exact one (R12-N11-001).
+    /// </summary>
+    private static int LoudestOf(List<Plan> arriving)
+    {
+        var marked = arriving.Where(plan => NotePerformances.Get(plan.Note.Template)?.Velocity is null).ToList();
+        return (marked.Count > 0 ? marked : arriving).Max(plan => plan.Velocity!.Value);
     }
 
     // ----- Hammer-ons and slides -----
@@ -736,17 +772,29 @@ public sealed class RollChangeCommand(
     /// A tied piece sounds on as its note started, so it takes the loudness of the first beat (else a stray mark is drawn under the tie). A beat
     /// where another note starts keeps its own.
     /// </summary>
-    private static void GiveTiedPiecesTheDynamic(Note? first)
+    private static void GiveTiedPiecesTheDynamic(Note first)
     {
-        if (first is null)
-        {
-            return;
-        }
-
         var tiedBeats = SkipRules.TieOf(first).Skip(1).Select(piece => piece.Beat).Where(beat => beat.Notes.All(note => note.IsTieDestination));
         foreach (var beat in tiedBeats)
         {
             SetDynamics(beat, first.Beat.Dynamics);
+        }
+    }
+
+    /// <summary>
+    /// A note that stays may hold on over a place a note left: the tied piece written there takes the loudness of its own first beat, not the one
+    /// of the note that is gone.
+    /// </summary>
+    private static void TakeLoudnessOverTies(List<Voice> voices, IReadOnlyList<int> changedBars, HashSet<long> keptPlaces)
+    {
+        // The command's own bars in their order, so the first piece of a tie is done before the later ones.
+        foreach (var beat in voices.Where(voice => changedBars.Contains((int)voice.Bar.Index)).SelectMany(voice => voice.Beats))
+        {
+            bool isTiedOnly = beat.Notes.Count > 0 && beat.Notes.All(note => note.IsTieDestination);
+            if (isTiedOnly && !keptPlaces.Contains(NoteCopies.StartOf(beat)) && beat.Notes[0].TieOrigin is { } origin)
+            {
+                SetDynamics(beat, origin.Beat.Dynamics);
+            }
         }
     }
 

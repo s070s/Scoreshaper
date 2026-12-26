@@ -274,12 +274,12 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    /// <summary>Enter with the Stamp tool: the chord is placed where the mouse is (FR-B32). False with another tool, so the Editor may use the key.</summary>
+    /// <summary>Enter with the Stamp tool: the chord is placed where the mouse is (FR-B32). With another tool it selects the note under the cursor.</summary>
     private bool PlaceStampByKey()
     {
         if (Tool != RollTool.Stamp)
         {
-            return false;
+            return SelectNoteAtCursor();
         }
 
         if (ReadyGestures().StampPitchAtPointer() is { } pitch)

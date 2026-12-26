@@ -99,8 +99,8 @@ public sealed partial class PianoRollViewModel
         }
 
         var items = RollSelectionExtras.NotesOfPitch(Model!, hit.Pitch);
-        host.SelectFromRoll(items, SelectionMode.New);
-        StatusText = items.Count == 0 ? $"No note of {PitchName(hit.Pitch)} in this track." : $"{NoteCountText(items.Count)} of {PitchName(hit.Pitch)} selected.";
+        host.SelectFromRoll(items, screen!.Selection.Mode);
+        StatusText = items.Count == 0 ? $"No note of {PitchName(hit.Pitch)} in this track." : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch));
         return true;
     }
 
@@ -108,10 +108,15 @@ public sealed partial class PianoRollViewModel
     private void SelectBarByDoubleClick(double x)
     {
         var items = RollSelectionExtras.NotesOfBarAt(Model!, View.TickAt(x));
-        host.SelectFromRoll(items, SelectionMode.New);
+        host.SelectFromRoll(items, screen!.Selection.Mode);
         int bar = Model!.Time.BarAt(View.TickAt(x)) + 1;
-        StatusText = items.Count == 0 ? $"No note starts in bar {bar}." : $"{NoteCountText(items.Count)} of bar {bar} selected.";
+        StatusText = items.Count == 0 ? $"No note starts in bar {bar}." : SelectedAfterDoubleClick(items.Count, $"bar {bar}");
     }
+
+    /// <summary>How many notes are selected now: with Add or Subtract on the Select switch that is not the number the double-click found.</summary>
+    private string SelectedAfterDoubleClick(int found, string what) => screen!.Selection.Mode == SelectionMode.New
+        ? $"{NoteCountText(found)} of {what} selected."
+        : $"{NoteCountText(SelectedNotes().Count)} selected now.";
 
     private static string NoteCountText(int count) => count == 1 ? "1 note" : $"{count} notes";
 

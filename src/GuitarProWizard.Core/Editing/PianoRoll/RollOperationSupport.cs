@@ -35,12 +35,8 @@ internal static class RollOperationSupport
 {
     public const string NoneSelected = "Select notes first.";
 
-    private const int AnyPitch = int.MaxValue;
-    private const int MostTicksBeforeSong = 1 << 40;
-
     /// <summary>Every note of the edited voice, sorted by start, then pitch, then note key (the order a stack of equal notes is cycled in).</summary>
-    public static List<RollNote> EditedNotes(RollModel model) => OrderedByStart(
-        model.NotesIn(-MostTicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, AnyPitch).Where(note => !note.IsFaint));
+    public static List<RollNote> EditedNotes(RollModel model) => OrderedByStart(RollKeyEdits.EditedNotes(model));
 
     /// <summary>The first note of the list (sorted by start) that starts after the tick, or null; a binary search, not a scan of every note.</summary>
     public static RollNote? FirstStartingAfter(List<RollNote> sortedNotes, long tick) => sortedNotes.ElementAtOrDefault(CountStartingBy(sortedNotes, tick));

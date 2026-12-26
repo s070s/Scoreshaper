@@ -63,6 +63,9 @@ public sealed class VoiceLayout
     /// <summary>The grid step in ticks the notes were placed on (0 = none or free).</summary>
     public int GridStepTicks { get; set; }
 
+    /// <summary>The written starts where a note stays, so the old loudness there still counts (<see cref="LayoutWriter.KeptPlaces"/>); null = everywhere.</summary>
+    internal IReadOnlySet<long>? KeptPlaces { get; set; }
+
     /// <summary>The tuplet of the grid step (none for a straight step): a stretch of its places that the notes fill is written as a tuplet group, the places no note takes as rests (BR-GB5).</summary>
     public GridTuplet TripletGrid { get; set; }
 
@@ -165,7 +168,9 @@ public sealed class VoiceLayout
         string problem = planner.Plan(now.Where(note => !note.IsGrace), VoiceOf(staff.Bars[FirstBar])?.Beats.FirstOrDefault(), laidOutBefore);
         if (problem.Length > 0)
         {
-            return Failure(problem);
+            // Very short notes that nobody touched can be what meets on one place, so that is said instead of a chord nobody wrote.
+            string shortNotes = ShortNoteProblem(bars, BarsOfChangedNotes(bars, before, now), before, now);
+            return Failure(shortNotes.Length > 0 ? shortNotes : problem);
         }
 
         if (!RewriteEveryBar && RollRetune.IsRetune(before, now, planner.CutNotes))
@@ -191,6 +196,12 @@ public sealed class VoiceLayout
         if (unwritable is not null)
         {
             return Failure(unwritableBars[unwritable.Index]);
+        }
+
+        string tooShort = ShortNoteProblem(bars, changed, before, now);
+        if (tooShort.Length > 0)
+        {
+            return Failure(tooShort);
         }
 
         problem = changed.Count > 0 ? Rewrite(staff, planner, changed) : "";
@@ -404,6 +415,43 @@ public sealed class VoiceLayout
         };
     }
 
+    // ----- Notes shorter than the roll writes -----
+
+    /// <summary>The bars a note that was added or taken away starts or ends in.</summary>
+    private static List<BarSpan> BarsOfChangedNotes(List<BarSpan> bars, List<PlacedNote> before, List<PlacedNote> now)
+    {
+        var changedNotes = new HashSet<PlacedNote>(before, ReferenceEqualityComparer.Instance);
+        changedNotes.SymmetricExceptWith(now);
+        return changedNotes
+            .SelectMany(note => new[] { note.WrittenStart, note.WrittenStart + Math.Max(note.WrittenTicks, 1) - 1 })
+            .Select(tick => bars[BarSpan.PositionAt(bars, tick)])
+            .ToList();
+    }
+
+    /// <summary>
+    /// The sentence that refuses to write a bar again that holds an untouched note written as a 128th or shorter: the roll writes nothing shorter than
+    /// a 64th, so such notes would be joined into chords (R1-C10-016). "" when none of the written bars has one.
+    /// </summary>
+    private static string ShortNoteProblem(List<BarSpan> bars, List<BarSpan> written, List<PlacedNote> before, List<PlacedNote> now)
+    {
+        var asRead = new HashSet<PlacedNote>(before, ReferenceEqualityComparer.Instance);
+        var shortStarts = now.Where(asRead.Contains)
+            .SelectMany(note => (note.Pieces ?? [])
+                .Where(part => part.Duration is Duration.OneHundredTwentyEighth or Duration.TwoHundredFiftySixth)
+                .Select(part => note.WrittenStart + part.RelativeStart));
+        var writtenBars = written.Select(bar => bar.Index).ToHashSet();
+        foreach (long tick in shortStarts)
+        {
+            int bar = bars[BarSpan.PositionAt(bars, tick)].Index;
+            if (writtenBars.Contains(bar))
+            {
+                return $"Bar {bar + 1} has notes shorter than a 64th, which the piano roll cannot write again, so nothing was changed.";
+            }
+        }
+
+        return "";
+    }
+
     // ----- Write -----
 
     private static BarSpan SpanOf(Bar bar) =>
@@ -455,7 +503,7 @@ public sealed class VoiceLayout
 
         var voices = found.OfType<Voice>().ToList();
         var oldBeats = voices.Select(voice => voice.Beats.ToList()).ToList();
-        var writer = new LayoutWriter(staff, planner.Beats, RhythmCommand.NextBeatId(voices[0]));
+        var writer = new LayoutWriter(staff, planner.Beats, RhythmCommand.NextBeatId(voices[0])) { KeptPlaces = KeptPlaces };
         var newBeats = changed.Select((bar, index) => writer.BuildBar(bar, voices[index], BeatsByStart(voices[index], bar.Start))).ToList();
         PutBeats(voices, newBeats);
         NoteCommand.RenumberCopiedNotes(newBeats.SelectMany(beats => beats), new IdSource(staff.Track.Score));

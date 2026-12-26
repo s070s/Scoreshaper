@@ -78,6 +78,9 @@ public sealed class RollRecordingSession
     private double startSongMilliseconds;
     private Func<double?>? placeBeforeSleep;
 
+    /// <summary>The pedal pressed during the count-in and not lifted yet; null when there is none.</summary>
+    private MidiInputEvent? pedalFromCountIn;
+
     public bool IsRecording => recorder.IsRecording;
 
     /// <summary>
@@ -92,6 +95,7 @@ public sealed class RollRecordingSession
         RollRecordingTarget recordingTarget, int offsetMilliseconds, RollTidying tidying, RollPlayOrder? playOrder = null, Func<double?>? sleptAt = null)
     {
         this.startSongMilliseconds = startSongMilliseconds;
+        pedalFromCountIn = null;
         placeBeforeSleep = sleptAt;
         speedFactor = Math.Clamp(speedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent) / PercentPerWhole;
         startClock = clockMilliseconds + ((startSongMilliseconds - heardSongMilliseconds) / speedFactor);
@@ -106,15 +110,38 @@ public sealed class RollRecordingSession
 
     /// <summary>
     /// One event of a device. Ignored when no take runs, and a key or pedal that goes down before the music started (during the count-in), except within
-    /// <see cref="EarlyWindowMilliseconds"/> of the first beat: that one is taken as played on the beat.
+    /// <see cref="EarlyWindowMilliseconds"/> of the first beat: that one is taken as played on the beat. A pedal that is still held when the music starts
+    /// counts from the start of the take (R1-U07-011).
     /// </summary>
     public void Feed(MidiInputEvent input)
     {
         bool goesDown = input.Kind == MidiInputKind.NoteOn || (input.Kind == MidiInputKind.Sustain && input.IsSustainDown);
         bool isInCountIn = input.Milliseconds + offsetMilliseconds < startClock - EarlyWindowMilliseconds;
-        if (!recorder.IsRecording || (goesDown && isInCountIn))
+        if (!recorder.IsRecording)
         {
             return;
+        }
+
+        // A lift just before the first beat is still a lift before the start.
+        bool isLiftedBeforeStart = input.Kind == MidiInputKind.Sustain && !input.IsSustainDown && input.Milliseconds + offsetMilliseconds < startClock;
+        if (isLiftedBeforeStart)
+        {
+            pedalFromCountIn = null;
+        }
+
+        if (goesDown && isInCountIn)
+        {
+            if (input.Kind == MidiInputKind.Sustain)
+            {
+                pedalFromCountIn = input;
+            }
+
+            return;
+        }
+
+        if (!isInCountIn)
+        {
+            PressPedalFromCountIn();
         }
 
         double at = SongClock(input.Milliseconds);
@@ -151,6 +178,12 @@ public sealed class RollRecordingSession
             reason = reason.Length == 0 ? SleptSentence : Joined(SleptSentence, reason);
         }
 
+        // A take stopped during the count-in has no start for the pedal to count from.
+        if (clockMilliseconds >= startClock)
+        {
+            PressPedalFromCountIn();
+        }
+
         var take = recorder.Stop(EndOfTake(clockMilliseconds));
         if (take.Notes.Count == 0)
         {
@@ -163,6 +196,18 @@ public sealed class RollRecordingSession
 
     /// <summary>Drops the take without a result (the song was closed).</summary>
     public void Cancel() => recorder.Stop(startClock);
+
+    private void PressPedalFromCountIn()
+    {
+        if (pedalFromCountIn is not { } pedal)
+        {
+            return;
+        }
+
+        pedalFromCountIn = null;
+        // The recorder adds the timing offset to every time, so it is taken off here to land on the start.
+        recorder.Feed(pedal with { Milliseconds = startClock - offsetMilliseconds });
+    }
 
     /// <summary>A device clock time as the clock the recorder counts in: the time since the first beat, stretched by the play speed.</summary>
     private double SongClock(double clockMilliseconds) => startClock + ((clockMilliseconds - startClock) * speedFactor);

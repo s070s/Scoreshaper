@@ -451,4 +451,181 @@ public class PianoRollChangeCommandTests
         Assert.True(result.Success, result.Message);
         Assert.NotEqual(VibratoType.None, VoiceOf(screen.Score, 0).Beats[8].Notes[0].Vibrato);
     }
+
+    // ----- Loudness goes with the notes (R6-U07-001) -----
+
+    private const string SoftAndLoudDrums = "\\track \"Drums\" \\instrument percussion :8 36{dy p} 38{dy f} 36{dy p} 38{dy f} :2 r |";
+    private const string SoftAndLoudGuitar = ":8 0.6{dy p} 2.6{dy f} 3.6{dy p} 0.6{dy f} :2 r |";
+
+    private static EditorScreen SoftAndLoud(bool isDrum) =>
+        new(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + (isDrum ? SoftAndLoudDrums : SoftAndLoudGuitar)), "", SongPlace.New, [], []));
+
+    private static SelectedItem FirstNoteOfBeat(Score score, int beat) =>
+        new(new BeatPosition(0, 0, 0, 0, beat), Selection.NoteKey(VoiceOf(score, 0).Beats[beat].Notes[0]));
+
+    /// <summary>The notes of bar 1 as "start+length:loudness", so a tied cut or a changed loudness shows.</summary>
+    private static string Loudness(Score score)
+    {
+        var parts = new List<string>();
+        int cursor = 0;
+        foreach (var beat in VoiceOf(score, 0).Beats)
+        {
+            int length = (int)beat.DisplayDuration;
+            parts.AddRange(beat.Notes.Select(note => $"{cursor}+{length}:{(note.IsTieDestination ? "~" : "")}{note.Dynamics}"));
+            cursor += length;
+        }
+
+        return string.Join(" ", parts);
+    }
+
+    private static RollChangeCommand MoveAll(Score score, int ticks)
+    {
+        var notes = RollKeyEdits.EditedNotes(RollModel.Build(score, 0, 0));
+        var removals = notes.Select(note => note.Item).ToList();
+        var additions = notes.Select(note => Copied(note.Item, note.Start + ticks, note.WrittenTicks, note.Pitch)).ToList();
+        return Command(removals, additions);
+    }
+
+    [Theory]
+    [InlineData(false, Eighth)]
+    [InlineData(false, Eighth / 2)]
+    [InlineData(true, Eighth)]
+    [InlineData(true, Eighth / 2)]
+    public void Move_SoftAndLoudNotes_EachKeepsItsLoudnessAndStaysOneEighth(bool isDrum, int ticks)
+    {
+        var screen = SoftAndLoud(isDrum);
+
+        AssertDone(screen.Apply(MoveAll(screen.Score, ticks)));
+
+        string expected = $"{ticks}+480:P {ticks + 480}+480:F {ticks + 960}+480:P {ticks + 1440}+480:F";
+        Assert.Equal(expected, Loudness(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Move_SoftAndLoudNotesByASixteenth_UndoRestoresTheSavedBytes(bool isDrum) =>
+        EditTestHelper.AssertUndoRestoresBytes(SoftAndLoud(isDrum).Score, MoveAll(SoftAndLoud(isDrum).Score, Eighth / 2));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReverseOrder_OfSoftAndLoudNotes_TakesTheLoudnessAlong(bool isDrum)
+    {
+        var screen = SoftAndLoud(isDrum);
+        var model = RollModel.Build(screen.Score, 0, 0);
+
+        var result = RollOperations.FlipBackToFront(screen.Score, model, RollKeyEdits.SelectAll(model));
+        AssertDone(screen.Apply(result.Command!));
+
+        Assert.Equal("0+480:F 480+480:P 960+480:F 1440+480:P", Loudness(screen.Score));
+    }
+
+    // Only on a guitar track: a drum track cannot stretch (FR-D10).
+    [Fact]
+    public void Stretch_OfSoftAndLoudNotes_TakesTheLoudnessAlong()
+    {
+        var screen = SoftAndLoud(isDrum: false);
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var all = RollKeyEdits.SelectAll(model);
+        var box = RollNoteBox.Of(RollKeyEdits.EditedNotes(model))!;
+
+        var result = RollOperations.StretchBox(screen.Score, model, all, box with { EndTick = 2 * box.EndTick });
+        AssertDone(screen.Apply(result.Command!));
+
+        var loudness = VoiceOf(screen.Score, 0).Beats.SelectMany(beat => beat.Notes).Select(note => note.Dynamics);
+        Assert.Equal([DynamicValue.P, DynamicValue.F, DynamicValue.P, DynamicValue.F], loudness);
+    }
+
+    [Fact]
+    public void Move_ANoteFromOverAHeldNote_LeavesTheTiedPieceAsLoudAsItsNote()
+    {
+        var screen = Screen("3.5{dy p} (-.5 0.1){dy ff} r r |");
+        var score = screen.Score;
+        var high = new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), Selection.NoteKey(VoiceOf(score, 0).Beats[1].Notes.Single(note => !note.IsTieDestination)));
+
+        AssertDone(screen.Apply(Command([high], [Copied(high, 3 * Quarter, Quarter, E4)])));
+
+        Assert.Equal("0+960:P 960+960:~P 2880+960:FF", Loudness(score));
+    }
+
+    [Fact]
+    public void Up_OnALoudBeatWhoseNoteHasASoftExactVelocity_LeavesTheMark()
+    {
+        var screen = Screen("0.6{dy f} r r r |");
+        var score = screen.Score;
+        NotePerformances.Set(VoiceOf(score, 0).Beats[0].Notes[0], new NotePerformance(Velocity: 40));
+        var note = FirstNoteOfBeat(score, 0);
+
+        AssertDone(screen.Apply(Command([note], [Copied(note, 0, Quarter, OpenLowE + 1)])));
+
+        Assert.Equal(DynamicValue.F, VoiceOf(score, 0).Beats[0].Dynamics);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void Move_TwoNotesOntoOneFreePlace_TheLoudestCountsInEitherOrder(int first, int second)
+    {
+        var screen = Screen("0.6{dy f} 2.5{dy p} r r |");
+        var score = screen.Score;
+        SelectedItem[] notes = [FirstNoteOfBeat(score, 0), FirstNoteOfBeat(score, 1)];
+        int[] pitches = [OpenLowE, PitchOfB2];
+
+        AssertDone(screen.Apply(Command(
+            [notes[first], notes[second]],
+            [Copied(notes[first], 2 * Quarter, Quarter, pitches[first]), Copied(notes[second], 2 * Quarter, Quarter, pitches[second])])));
+
+        Assert.Equal(DynamicValue.F, BeatStartingAt(score, 0, 2 * Quarter).Dynamics);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void Move_AMarkedAndAnExactNoteOntoOneFreePlace_TheMarkCounts(int first, int second)
+    {
+        var screen = Screen("0.6{dy p} 2.5{dy p} r r |");
+        var score = screen.Score;
+        NotePerformances.Set(VoiceOf(score, 0).Beats[1].Notes[0], new NotePerformance(Velocity: 127));
+        SelectedItem[] notes = [FirstNoteOfBeat(score, 0), FirstNoteOfBeat(score, 1)];
+        int[] pitches = [OpenLowE, PitchOfB2];
+
+        AssertDone(screen.Apply(Command(
+            [notes[first], notes[second]],
+            [Copied(notes[first], 2 * Quarter, Quarter, pitches[first]), Copied(notes[second], 2 * Quarter, Quarter, pitches[second])])));
+
+        Assert.Equal(DynamicValue.P, BeatStartingAt(score, 0, 2 * Quarter).Dynamics);
+    }
+
+    // ----- Notes shorter than a 64th (R1-C10-016) -----
+
+    [Theory]
+    [InlineData("0.6 0.5 0.6 0.5")]
+    [InlineData("0.6 1.6 2.6 3.6")]
+    public void Change_InABarWithUntouched128ths_IsRefusedAndSaysWhy(string shortNotes)
+    {
+        var screen = Screen($":128 {shortNotes} :4 3.6 r r |");
+        var score = screen.Score;
+        var before = EditTestHelper.SavedContent(score);
+        var moved = FirstNoteOfBeat(score, 4);
+
+        var result = screen.Apply(Command([moved], [Copied(moved, 2 * Quarter, Quarter, OpenLowE + 3)]));
+
+        Assert.False(result.Success);
+        Assert.Equal("Bar 1 has notes shorter than a 64th, which the piano roll cannot write again, so nothing was changed.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Change_InABarWithKeptGroupsOf64ths_IsDoneAndTheGroupsStay()
+    {
+        string groups = string.Concat(Enumerable.Repeat("0.6{tu 3} ", 3)) + string.Concat(Enumerable.Repeat("2.6{tu 5} ", 5));
+        var screen = Screen($":64 {groups} :4 3.6 r r |");
+        var score = screen.Score;
+        var moved = FirstNoteOfBeat(score, 8);
+
+        AssertDone(screen.Apply(Command([moved], [Copied(moved, 2 * Quarter, Quarter, OpenLowE + 3)])));
+
+        Assert.Equal([3, 3, 3, 5, 5, 5, 5, 5], VoiceOf(score, 0).Beats.Where(beat => beat.TupletNumerator > 1).Select(beat => (int)beat.TupletNumerator));
+    }
 }

@@ -1053,4 +1053,76 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.Equal(-8 * Semitone, points.Min(point => point.Value));
         Assert.InRange(RollCurves.ValueAt(points, 3 * Quarter / 4), -8 * Semitone, -7 * Semitone);
     }
+
+    // ----- A mark of the whole beat (R1-C10-017) -----
+
+    [Theory]
+    [InlineData(EditorAction.RemoveBends)]
+    [InlineData(EditorAction.BentToPlain)]
+    public void Clearing_OneNoteOfAChordWithAWhammyDip_SaysThatTheBeatChanged(EditorAction action)
+    {
+        var screen = OpenSelected(Header + ":4 (3.5 5.4){tb (0 0 30 -4 60 0)} r r r | r.1 |", 0);
+
+        var result = Run(screen, action);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("notes of that beat that were not selected changed as well", result.Message);
+    }
+
+    [Fact]
+    public void RemoveBends_OnAllNotesOfTheChord_SaysNothing()
+    {
+        var screen = OpenSelected(Header + ":4 (3.5 5.4){tb (0 0 30 -4 60 0)} r r r | r.1 |", 0, 1);
+
+        var result = Run(screen, EditorAction.RemoveBends);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+    }
+
+    [Fact]
+    public void DeleteVibrato_OnOneNoteOfAChordWithABeatVibrato_SaysThatTheBeatChanged()
+    {
+        var screen = OpenSelected(Chord, 0);
+        Notes(screen)[0].Beat.Vibrato = VibratoType.Slight;
+
+        var result = Run(screen, EditorAction.DeleteVibrato);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("notes of that beat that were not selected changed as well", result.Message);
+    }
+
+    // ----- Ramp note a second time (R6-G15-004) -----
+
+    [Theory]
+    [InlineData(RollRampEnd.Start)]
+    [InlineData(RollRampEnd.End)]
+    public void Ramp_ASecondTimeWithTheSameSettings_IsRefusedAndMakesNoUndoStep(RollRampEnd end)
+    {
+        var screen = OpenSelected(OneNote, 0);
+        var ramp = new RollCurveRampCommand(ItemsOf(screen, 0), end, RampCurve.Straight, RollCurveLimit.Guitar);
+        Assert.True(screen.Apply(ramp).Success);
+        var once = Wheel(Notes(screen)[0]);
+
+        var again = screen.Apply(new RollCurveRampCommand(ItemsOf(screen, 0), end, RampCurve.Straight, RollCurveLimit.Guitar));
+
+        Assert.False(again.Success);
+        Assert.Equal("The selected notes are too short for a ramp, or have this ramp already.", again.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(once, Wheel(Notes(screen)[0]));
+    }
+
+    [Theory]
+    [InlineData(RollRampEnd.Start, RampCurve.SlowStart)]
+    [InlineData(RollRampEnd.End, RampCurve.Straight)]
+    public void Ramp_OfAnotherShapeOrAtTheOtherEnd_IsStillAdded(RollRampEnd end, RampCurve shape)
+    {
+        var screen = OpenSelected(OneNote, 0);
+        Assert.True(screen.Apply(new RollCurveRampCommand(ItemsOf(screen, 0), RollRampEnd.Start, RampCurve.Straight, RollCurveLimit.Guitar)).Success);
+
+        var second = screen.Apply(new RollCurveRampCommand(ItemsOf(screen, 0), end, shape, RollCurveLimit.Guitar));
+
+        Assert.True(second.Success, second.Message);
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
 }

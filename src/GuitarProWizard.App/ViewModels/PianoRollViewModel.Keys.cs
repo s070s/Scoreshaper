@@ -124,6 +124,20 @@ public sealed partial class PianoRollViewModel
         return ApplyKeyEdit(MoveInPitch(direction * RollKeyEdits.OctaveSemitones));
     }
 
+    /// <summary>Selects the one note under the cursor and says it (R1-U09-005). False when there is none, so the Editor may use the key.</summary>
+    private bool SelectNoteAtCursor()
+    {
+        if (screen?.Cursor.MatchingNote is not { } note)
+        {
+            return false;
+        }
+
+        screen.Selection.SelectNote(note);
+        host.ShowCursorFromRoll();
+        StatusText = $"{PitchName(EditorCursor.SoundOf(note))} selected.";
+        return true;
+    }
+
     /// <summary>Ctrl+A: every note of the active track is selected (BR-GE38).</summary>
     public bool SelectAllNotes()
     {

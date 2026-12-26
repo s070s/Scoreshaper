@@ -573,4 +573,54 @@ public class PianoRollSelectionExtrasTests
 
         Assert.Equal(isTaken, RollSelectionExtras.TakesPress(button, 15, 15, modifiers));
     }
+
+    // ----- The roll and the Select switch (R2-B11-009), and Enter on the note at the cursor (R1-U09-005) -----
+
+    [Fact]
+    public void ClickAndBoxOfTheRoll_FollowTheSelectSwitch()
+    {
+        string source = AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs");
+
+        Assert.Contains("var mode = select.Mode == SelectionMode.New ? screen!.Selection.Mode : select.Mode;", source);
+        Assert.Contains("isPlainClick && mode == SelectionMode.New && NoteUnderneathOfRepeatedClick", source);
+        Assert.Contains("host.SelectFromRoll(select.Items, mode);", source);
+    }
+
+    [Fact]
+    public void DoubleClicksOfTheRoll_FollowTheSelectSwitch()
+    {
+        string source = AppSource.File("ViewModels", "PianoRollViewModel.Extras.cs");
+
+        Assert.Equal(2, source.Split("host.SelectFromRoll(items, screen!.Selection.Mode);").Length - 1);
+        Assert.Contains("selected now.", source);
+    }
+
+    [Fact]
+    public void AClickOnAnEmptyPlace_ClearsOnlyWithTheSwitchOnNew_AndSelectAllAlwaysSelectsAll()
+    {
+        Assert.Contains("case RollClearSelection when screen?.Selection.Mode == SelectionMode.New:", AppSource.File("ViewModels", "PianoRollViewModel.Mouse.cs"));
+        Assert.Contains("host.SelectFromRoll(RollKeyEdits.SelectAll(Model), SelectionMode.New);", AppSource.File("ViewModels", "PianoRollViewModel.Keys.cs"));
+    }
+
+    [Fact]
+    public void Enter_WithoutTheStampTool_SelectsTheNoteAtTheCursorAndSaysIt()
+    {
+        Assert.Contains("return SelectNoteAtCursor();", AppSource.File("ViewModels", "PianoRollViewModel.Scale.cs"));
+        string keys = AppSource.File("ViewModels", "PianoRollViewModel.Keys.cs");
+        Assert.Contains("screen.Selection.SelectNote(note);", keys);
+        Assert.Contains("selected.\";", keys);
+        Assert.Contains("\"Select the note at the cursor\", \"Enter\"", AppSource.File("ViewModels", "PianoRollViewModel.Mouse.cs"));
+        var enter = Assert.Single(EditorKeys.All, row => row.Action == EditorAction.RollStampPlace);
+        Assert.Contains("select the note at the cursor", enter.Words);
+    }
+
+    [Fact]
+    public void TheNoteAtTheCursor_OfAChord_IsSelectedAlone()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 (3.1 3.2 3.3 3.4 3.5 3.6) r r r |"), "", SongPlace.New, [], []));
+
+        screen.Selection.SelectNote(screen.Cursor.MatchingNote!);
+
+        Assert.Single(screen.Selection.Items);
+    }
 }

@@ -202,7 +202,9 @@ public sealed partial class PianoRollViewModel
     private void SelectFromClick(RollSelect select)
     {
         bool isPlainClick = select.Mode == SelectionMode.New && select.Items.Count == 1;
-        if (isPlainClick && NoteUnderneathOfRepeatedClick(select.Items[0]) is { } underneath)
+        // A gesture without a key of its own asks for New: the Editor's Select switch decides then (R2-B11-009).
+        var mode = select.Mode == SelectionMode.New ? screen!.Selection.Mode : select.Mode;
+        if (isPlainClick && mode == SelectionMode.New && NoteUnderneathOfRepeatedClick(select.Items[0]) is { } underneath)
         {
             sync?.PlaceCursorOn(underneath);
             host.SelectFromRoll([underneath], SelectionMode.New);
@@ -216,7 +218,7 @@ public sealed partial class PianoRollViewModel
             sync?.PlaceCursorOn(select.Items[0]);
         }
 
-        host.SelectFromRoll(select.Items, select.Mode);
+        host.SelectFromRoll(select.Items, mode);
     }
 
     private SelectedItem? NoteUnderneathOfRepeatedClick(SelectedItem clicked)

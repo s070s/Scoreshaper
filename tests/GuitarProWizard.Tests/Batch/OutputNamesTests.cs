@@ -81,8 +81,13 @@ public sealed class OutputNamesTests : IDisposable
 
         var result = await Run(settings);
 
-        var names = result.Files.Single().Parts.SelectMany(part => part.Outputs).Select(Path.GetFileName).ToList();
-        Assert.DoesNotContain(names, name => name!.Contains("Bass") || name.Contains("Drums"));
+        var outputs = result.Files.Single().Parts.SelectMany(part => part.Outputs).ToList();
+        foreach (string track in new[] { "Guitar", "Bass", "Drums" })
+        {
+            Assert.Contains(outputs, path => Path.GetFileName(Path.GetDirectoryName(path)!).Contains(track, StringComparison.Ordinal));
+        }
+
+        Assert.DoesNotContain(outputs.Select(Path.GetFileName), name => name!.Contains("Bass") || name.Contains("Drums"));
     }
 
     [Fact]

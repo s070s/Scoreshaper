@@ -674,7 +674,8 @@ public sealed partial class PianoRollViewModel
             case RollSelect select:
                 SelectFromClick(select);
                 break;
-            case RollClearSelection:
+            // With the switch on Add or Subtract a click on an empty place keeps the selection, as in the score.
+            case RollClearSelection when screen?.Selection.Mode == SelectionMode.New:
                 host.ClearSelectionFromRoll();
                 break;
             case RollOpenNoteMenu noteMenu:
@@ -685,6 +686,9 @@ public sealed partial class PianoRollViewModel
                 break;
         }
     }
+
+    private RollMenuLine SelectAtCursorLine() => new(
+        "Select the note at the cursor", "Enter", Run: () => SelectNoteAtCursor(), IsEnabled: Tool != RollTool.Stamp);
 
     /// <summary>A right-click on a note: a note outside the selection becomes the selection first, so the menu acts on what was clicked.</summary>
     private void OpenNoteMenu(SelectedItem item)
@@ -703,6 +707,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: true, pasteTick);
         lines.AddRange(PitchedTieLines());
+        lines.Add(SelectAtCursorLine());
         if (GuitarMenuLine() is { } guitar)
         {
             lines.Add(guitar);
@@ -724,6 +729,7 @@ public sealed partial class PianoRollViewModel
     private void ShowEmptyMenu(long? pasteTick)
     {
         var lines = MenuLines(onNote: false, pasteTick);
+        lines.Add(SelectAtCursorLine());
         lines.Add(ZoomToFitLine());
         AddViewLines(lines);
         lines.Add(CurvePointsLine());
