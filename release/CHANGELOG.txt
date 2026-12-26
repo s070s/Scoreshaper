@@ -306,6 +306,14 @@ Piano roll
 - After a paste or Duplicate only the new notes are selected.
 - Reverse order and box stretching keep notes on the beat when they ring on or sound early or late.
 - A held note shows the bends, vibrato and slides of all its tied parts.
+- A pasted phrase stays on the beat when its first note sounds early or late.
+- Legato also lengthens notes that only sound short.
+- The guessed key follows the notes; the first note only decides between keys that fit about equally.
+- The Stamp's Guitar shape writes real guitar shapes, with the clicked note lowest.
+- Point is off while Fold is on and says why; choosing it shows hidden curve points.
+- Loudness bars of notes struck together stay apart after Humanize.
+- Note names are black or white, whichever reads better on the note.
+- The curve of a tied note with a custom sounding length no longer runs backwards in time.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
