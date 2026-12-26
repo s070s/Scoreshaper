@@ -198,6 +198,7 @@ Editing
 - Letters and shortcuts no longer change the song behind an open menu.
 - A value still being typed in Details stays with its own track and bar.
 - The screen reader names the notes of the beat, and Up and Down also reach notes outside the key.
+- A slur stays on its notes after Join and after drawing a note inside it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -277,6 +278,12 @@ Piano roll
 - Every piece of a cut note keeps its part of the bend.
 - Move to track says when a harmonic became a plain note.
 - Tap tempo goes to the bar where you began to tap, and one tap counts as that bar's beat.
+- After you correct a note while the song plays, Stop still goes back to where playing began.
+- Hi-hat edge hits (MIDI 22 and 26) play and record, and the status line names keys that have no drum.
+- Very short drum hits are now recorded.
+- Duplicate into time repeats whole bars on the bar lines.
+- Duplicate, paste, move and copy skip notes that are already there and say how many.
+- Undo of a sustain pedal leaves no pedal in the later bars.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
