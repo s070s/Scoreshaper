@@ -285,20 +285,42 @@ public static class RollCurves
         return part;
     }
 
-    /// <summary>Keeps the first <paramref name="ticks"/> of the note's Guitar Pro bend, which was drawn over <paramref name="oldTicks"/>.</summary>
-    public static void CutBend(Note note, int ticks, int oldTicks)
+    /// <summary>
+    /// Keeps the part of the note's Guitar Pro bend, which was drawn over <paramref name="oldTicks"/>, from <paramref name="from"/> on for
+    /// <paramref name="ticks"/>: it starts and ends at the height the bend has there. A part without any height has no bend.
+    /// </summary>
+    public static void CutBend(Note note, int ticks, int oldTicks, int from = 0)
     {
-        if (note.BendPoints is not { Count: > 0 } bend || ticks >= oldTicks)
+        if (note.BendPoints is not { Count: > 0 } bend || (from == 0 && ticks >= oldTicks))
         {
             return;
         }
 
         var points = bend.Select(point => new PitchWheelPoint(
             (int)Math.Round(point.Offset * oldTicks / BendPoint.MaxPosition), (int)Math.Round(point.Value * QuarterToneWheel))).ToList();
-        note.BendPoints = Part(points, 0, ticks)
+        int end = from + ticks;
+        var part = points.Where(point => point.Tick > from && point.Tick < end).Select(point => point with { Tick = point.Tick - from }).ToList();
+        part.Insert(0, new PitchWheelPoint(0, ValueAt(points, from)));
+        part.Add(new PitchWheelPoint(ticks, ValueAt(points, end)));
+        if (part.All(point => point.Value == 0))
+        {
+            RemoveBend(note);
+            return;
+        }
+
+        note.BendPoints = part
             .Select(point => new BendPoint(Math.Round((double)point.Tick * BendPoint.MaxPosition / ticks), Math.Round((double)point.Value / QuarterToneWheel)))
             .ToList();
         note.BendType = BendType.Custom;
+    }
+
+    private static void RemoveBend(Note note)
+    {
+        note.BendType = BendType.None;
+        note.BendPoints = null;
+        note.BendOrigin = null;
+        note.IsContinuedBend = false;
+        note.MaxBendPoint = null;
     }
 
     /// <summary>The curve stretched or squeezed from a note <paramref name="fromTicks"/> long to one <paramref name="toTicks"/> long: every tick scales, the values stay; points that land on the same tick keep the last.</summary>

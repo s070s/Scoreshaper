@@ -108,12 +108,12 @@ public partial class PianoRollView : UserControl
     }
 
     /// <summary>
-    /// With the computer keyboard as a piano, a plain key of its two octaves plays a note and wins over the roll's key of the same letter (FR-N01). The number pad is
+    /// The MIDI keyboard's rest key enters a rest. With the computer keyboard as a piano, a plain key of its two octaves plays a note and wins over the roll's key of the same letter (FR-N01). The number pad is
     /// left out: its digits are the same key names as the number row.
     /// </summary>
     private static bool HandlePianoKey(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
-        if (!model.IsKeyboardPiano || Keyboard.Modifiers != ModifierKeys.None || eventArgs.Key is >= Key.NumPad0 and <= Key.NumPad9)
+        if (Keyboard.Modifiers != ModifierKeys.None || eventArgs.Key is >= Key.NumPad0 and <= Key.NumPad9)
         {
             return false;
         }

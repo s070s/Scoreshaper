@@ -37,6 +37,9 @@ public sealed record PlayCounter(string Text, string Tempo);
 /// <summary>What the overlay draws while playing: the beats that sound in the shown tracks, the bar of the cursor's track, and the beat the play line stands on.</summary>
 public sealed record PlayHighlight(PlayLineStyle Style, int Bar, BeatPosition? LineBeat, IReadOnlyList<BeatPosition> Beats);
 
+/// <summary>What plays again after an edit: the written stretch, and whether it starts at its start or at the cursor inside it.</summary>
+public sealed record PlayReplay(RollTimeRange Stretch, bool FromRangeStart);
+
 /// <summary>
 /// The Editor's play controls for one open song: where playing starts (always the cursor), which beats sound at a time of
 /// the sound, whether the window follows the play line, when an entered note is heard, and which tracks are muted. The
@@ -61,6 +64,7 @@ public sealed class EditorTransport : IDisposable
         this.screen = screen;
         playback = new EditorPlayback(screen.Score, screen.History.ReadGate);
         screen.History.Changed += OnSongChanged;
+        screen.BarsChanged += KeepPlayedStretches;
     }
 
     /// <summary>Raised when an edit, undo or redo stopped the playing, because the sound no longer matches the song.</summary>
@@ -84,6 +88,53 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>The stretch of the piano roll's ruler the play that started last plays, or null when it plays something else.</summary>
     public RollTimeRange? PlayedTimeSelection { get; private set; }
+
+    // The written time of the selected beats that played, kept because an edit replaces or empties the selection.
+    private RollTimeRange? playedBeats;
+
+    /// <summary>
+    /// The same kind of play again after an edit: the stretch of the ruler, or that of the selected beats, from the cursor when it is inside
+    /// and else from its start. Null when a plain play ran (it starts at the cursor as usual).
+    /// </summary>
+    public PlayReplay? Replay()
+    {
+        if ((PlayedTimeSelection ?? playedBeats) is not { } stretch)
+        {
+            return null;
+        }
+
+        var cursor = screen.Cursor;
+        if (cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
+        {
+            return new PlayReplay(stretch, FromRangeStart: true);
+        }
+
+        long tick = (long)Math.Round(screen.Score.MasterBars[cursor.Bar].Start + beat.PlaybackStart);
+        var written = stretch.Normalized();
+        bool isInside = tick >= written.Start && tick < written.End;
+        return new PlayReplay(stretch, FromRangeStart: !isInside);
+    }
+
+    /// <summary>Bars were put in or taken out: the stretches that play again stay on the same music, as the loop does.</summary>
+    private void KeepPlayedStretches(RollBarChange change)
+    {
+        PlayedTimeSelection = RollSync.KeepTimeRange(PlayedTimeSelection, change);
+        playedBeats = RollSync.KeepTimeRange(playedBeats, change);
+    }
+
+    /// <summary>From the first selected beat's start to the last selected beat's end, in written ticks.</summary>
+    private RollTimeRange? WrittenRangeOfSelection()
+    {
+        var beats = screen.Selection.Items.Select(item => Selection.Find(screen.Score, item.Position)).OfType<Beat>().ToList();
+        if (beats.Count == 0)
+        {
+            return null;
+        }
+
+        double start = beats.Min(beat => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart);
+        double end = beats.Max(beat => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart + beat.PlaybackDuration);
+        return new RollTimeRange((long)Math.Round(start), (long)Math.Round(end));
+    }
 
     /// <summary>
     /// The loop set with "Loop these bars" (or on the roll's ruler), kept inside the song, or null when none is set. While <see cref="Loops"/> is on, F9 plays
@@ -165,6 +216,7 @@ public sealed class EditorTransport : IDisposable
     public void Dispose()
     {
         screen.History.Changed -= OnSongChanged;
+        screen.BarsChanged -= KeepPlayedStretches;
         openHolds = 0; // the song is closed: a hold given back later does nothing
     }
 
@@ -216,6 +268,7 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         PlaysSelection = selectionOnly;
         PlayedTimeSelection = null;
+        playedBeats = selectionOnly ? WrittenRangeOfSelection() : null;
         playingStretch = StretchOf(from, loop, range?.End);
         var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
         RememberStart(start);
@@ -339,6 +392,7 @@ public sealed class EditorTransport : IDisposable
         IsFollowPaused = false;
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
+        playedBeats = null;
         var loop = isLooped ? span : ((double, double)?)null;
         // A range played once stops at its end; a loop that was left out leaves the song to play to its own end.
         double? until = loops ? null : span.Until;

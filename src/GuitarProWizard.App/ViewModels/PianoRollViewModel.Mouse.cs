@@ -482,7 +482,17 @@ public sealed partial class PianoRollViewModel
     /// <summary>A key of the Editor passed on by the roll (<see cref="RollEditorKeys"/>): after a move in the song the roll follows the cursor.</summary>
     public bool PressEditorKey(EditorAction action, string keyName, bool ctrl, bool shift, bool alt)
     {
-        bool isUsed = host.PressKey(keyName, ctrl, shift, alt);
+        bool isUsed = false;
+        void Press() => isUsed = host.PressKey(keyName, ctrl, shift, alt);
+        if (RollEditorKeys.ChangesLength(action) && SelectedNotes().Count > 1)
+        {
+            host.SayEditedNotes(Press, () => [.. SelectedNotes()], "changed in");
+        }
+        else
+        {
+            Press();
+        }
+
         if (isUsed && RollEditorKeys.MovesCursor(action))
         {
             RevealCursor(includePitch: false);

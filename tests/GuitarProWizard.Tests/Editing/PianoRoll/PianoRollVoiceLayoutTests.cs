@@ -524,4 +524,62 @@ public class PianoRollVoiceLayoutTests
             .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(note => note.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
+
+    // ----- Tuplet groups of mixed lengths -----
+
+    private const string EighthEighthHalf = "3.6.8{tu 3} 3.6.8{tu 3} 5.6.2{tu 3} r.4 r.4 | 7.6.4 r r r |";
+    private const string DottedSixteenths = "3.6.16{d tu 3} 5.6.16{d tu 3} r.8 r.4 r.2 | 7.6.4 r r r |";
+    private const string QuartersAndEighths = "3.6.4{tu 3} 3.6.4{tu 3} 5.6.8{tu 3} 5.6.8{tu 3} r.2 | 7.6.4 r r r |";
+
+    private static string Written(Score score, int beats) => string.Join(" ", VoiceOf(score, 0).Beats.Take(beats).Select(beat =>
+        $"{beat.Duration}.{beat.Dots}.{beat.TupletNumerator}:{beat.TupletDenominator}:{string.Join(",", beat.Notes.Select(note => (int)note.RealValue))}"));
+
+    [Theory]
+    [InlineData(EighthEighthHalf, 3)]
+    [InlineData(DottedSixteenths, 2)]
+    [InlineData(QuartersAndEighths, 4)]
+    public void Write_AGroupOfMixedLengthsStaysAsItWasWhenOtherNotesChange(string bars, int beats)
+    {
+        foreach (var (bar, tick) in new[] { (0, 2880L), (1, 960L) })
+        {
+            var score = Song(bars);
+            string group = Written(score, beats);
+            var command = new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(BarStart(score, bar) + tick, Quarter, Quarter, SomeHigherPitch)], "Add note");
+            EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+            var result = command.Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal(group, Written(score, beats));
+        }
+    }
+
+    [Theory]
+    [InlineData(EighthEighthHalf, 3)]
+    [InlineData(DottedSixteenths, 2)]
+    [InlineData(QuartersAndEighths, 4)]
+    public void Write_APitchChangeInsideAGroupOfMixedLengthsKeepsItsRhythm(string bars, int beats)
+    {
+        var score = Song(bars);
+        var lengths = VoiceOf(score, 0).Beats.Take(beats).Select(beat => (beat.Duration, beat.Dots, beat.TupletNumerator, beat.TupletDenominator)).ToList();
+        var model = RollModel.Build(score, 0, 0);
+        var context = new RollKeyContext(0, 0, 0, false, 240, false);
+        var command = Assert.IsType<RollChangeCommand>(RollKeyEdits.MoveInPitch(model, [model.NotesInBar(0)[0].Item], context, 1).Command);
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(lengths, VoiceOf(score, 0).Beats.Take(beats).Select(beat => (beat.Duration, beat.Dots, beat.TupletNumerator, beat.TupletDenominator)));
+    }
+
+    [Fact]
+    public void Read_ALoneTripletEighthIsStillBroken()
+    {
+        var score = Song("3.6.8{tu 3} r.8 r.4 r.2 |");
+
+        TupletCells.Read(VoiceOf(score, 0).Beats.Select(beat => (beat, (long)beat.DisplayStart)), out var broken);
+
+        Assert.Same(VoiceOf(score, 0).Beats[0], broken);
+    }
 }

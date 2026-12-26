@@ -151,7 +151,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     public int PencilTicks => screen is null ? QuarterNoteTicks : RollChoices.PencilTicks(screen.Entry.Length);
 
     /// <summary>An edit of the roll runs like any other edit of the Editor; the notes it placed are selected afterwards (the same notes, in their new place).</summary>
-    public bool ApplyRollEdit(RollChangeCommand command)
+    public bool ApplyRollEdit(RollChangeCommand command, bool cursorFollows = false)
     {
         if (screen is null)
         {
@@ -170,6 +170,12 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         screen.Selection.Clear();
         ChangeSelection(command.Placed, SelectionMode.Add);
+        if (cursorFollows)
+        {
+            // Before Finished, so the status line is made and spoken once, from the new place.
+            toolbar?.Answer(RollKeyFollow.Follow(screen, command.Placed, wasPlaying));
+        }
+
         Finished(result);
         PlayAgainIfWasPlaying(wasPlaying);
         if (result.Message.Length > 0)
@@ -178,6 +184,26 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         return true;
+    }
+
+    public void SayEditedNotes(Action edit, Func<IReadOnlyList<SelectedItem>> notes, string did)
+    {
+        if (screen is null)
+        {
+            edit();
+            return;
+        }
+
+        var history = screen.History;
+        bool hasChanged = false;
+        void Note() => hasChanged = true;
+        history.Changed += Note;
+        edit();
+        history.Changed -= Note;
+        if (hasChanged && screen is not null)
+        {
+            SayAnswer(SpokenAnswers.OfNotes(screen, notes(), did));
+        }
     }
 
     /// <summary>A roll edit says its own notice and the warning of the edit, such as notes now outside the track's range.</summary>
@@ -203,12 +229,13 @@ public sealed partial class EditorViewModel : IPianoRollHost
         return true;
     }
 
-    /// <summary>An edit made while playing stops the sound with the change; playing starts again at the cursor so the new music is heard at once (FR-M14, BR-GL19, BR-GL51).</summary>
+    /// <summary>An edit made while playing stops the sound with the change; the same kind of play starts again so the new music is heard at once (FR-M14, BR-GL19, BR-GL51).</summary>
     private void PlayAgainIfWasPlaying(bool wasPlaying)
     {
         if (wasPlaying && transport?.IsPlaying == false)
         {
-            Play();
+            var replay = transport.Replay();
+            Play(timeSelection: replay?.Stretch, fromCursorInStretch: replay is { FromRangeStart: false });
         }
     }
 

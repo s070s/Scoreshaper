@@ -48,7 +48,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
             return EffectPlan.Skip;
         }
 
-        return notes.All(note => Has(note) == isOn) ? EffectPlan.Already : EffectPlan.Write;
+        return notes.SelectMany(PartsOf).All(note => Has(note) == isOn) ? EffectPlan.Already : EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
@@ -63,14 +63,25 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        foreach (var note in notes)
+        foreach (var note in notes.SelectMany(PartsOf))
         {
+            // The beat's own let ring would keep the mark drawn on a part of the chain.
+            if (technique == RollTechnique.LetRing && !isOn)
+            {
+                note.Beat.IsLetRing = false;
+            }
+
             Write(note);
         }
     }
 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.SelectMany(note => new[] { note.HammerPullDestination, NeedsTarget ? Note.NextNoteOnSameLine(note) : null }).OfType<Note>().Select(target => target.Beat);
+        notes.SelectMany(PartsOf)
+            .SelectMany(note => new[] { note, note.HammerPullDestination, NeedsTarget ? Note.NextNoteOnSameLine(note) : null })
+            .OfType<Note>().Select(target => target.Beat);
+
+    /// <summary>A tied note is one note in the roll, so palm mute, let ring and dead note are on all its written parts; a hammer-on is not.</summary>
+    private IEnumerable<Note> PartsOf(Note note) => technique == RollTechnique.HammerOnPullOff ? [note] : SkipRules.TieOf(note);
 
     /// <summary>Only turning a hammer-on on needs the note after it.</summary>
     private bool NeedsTarget => technique == RollTechnique.HammerOnPullOff && isOn;

@@ -560,7 +560,7 @@ public static class EditorKeys
         new("PageDown", false, false, EditorAction.RollScrollOn, RollGroup, "Scroll on by the width the roll shows", EditorKeyScope.Roll),
         new("Delete", false, false, EditorAction.RollDelete, RollGroup, "Delete the selected notes", EditorKeyScope.Roll),
         new("Escape", false, false, EditorAction.RollCancel, RollGroup, "Cancel the drag, else clear the selection", EditorKeyScope.Roll),
-        new("Insert", false, false, EditorAction.RollInsertNote, RollGroup, "Add a note of the current length at the cursor", EditorKeyScope.Roll),
+        new("Insert", false, false, EditorAction.RollInsertNote, RollGroup, "Add a note of the current length at the cursor (on a tab: the open string)", EditorKeyScope.Roll),
         new("Q", false, false, EditorAction.RollQuantize, RollGroup, "Quantize the selected notes with the Quantize settings", EditorKeyScope.Roll),
         new("Q", false, true, EditorAction.RollQuantizeSettings, RollGroup, "Quantize settings: open the Quantize tool with its settings", EditorKeyScope.Roll),
         new("G", false, false, EditorAction.RollStrum, RollGroup, "Strum the selected chords with the Strum settings", EditorKeyScope.Roll),

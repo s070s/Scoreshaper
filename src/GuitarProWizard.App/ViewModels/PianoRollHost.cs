@@ -10,7 +10,10 @@ public interface IPianoRollHost
     int PencilTicks { get; }
 
     /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. False when it was refused; the refusal is shown in the Editor's message line.</summary>
-    bool ApplyRollEdit(RollChangeCommand command);
+    bool ApplyRollEdit(RollChangeCommand command, bool cursorFollows = false);
+
+    /// <summary>Runs an edit of another path of the Editor and, when it changed the song, tells the screen reader what it did to <paramref name="notes"/>.</summary>
+    void SayEditedNotes(Action edit, Func<IReadOnlyList<SelectedItem>> notes, string did);
 
     /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollVelocity(SetVelocitiesCommand command);

@@ -1714,7 +1714,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Page Down` | Scroll on by the width the roll shows |
 | `Delete` | Delete the selected notes |
 | `Esc` | Cancel the drag, else clear the selection |
-| `Insert` | Add a note of the current length at the cursor |
+| `Insert` | Add a note of the current length at the cursor (on a tab: the open string) |
 | `Q` | Quantize the selected notes with the Quantize settings |
 | `Shift+Q` | Quantize settings: open the Quantize tool with its settings |
 | `G` | Strum the selected chords with the Strum settings |
@@ -1962,6 +1962,7 @@ one value. The height of the lane is kept. A new note takes the loudness of the 
   and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
 - Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
   The selection has an arrow at each end: drag an arrow to change the stretch, and click the **x** after it to clear it.
+- A change or Undo while a stretch or selected notes play starts that stretch again, from the play line when it is inside it and else from its start.
 - **Loop selection** loops the time selection, and **Clear the loop** takes it away. **F9** loops the selection or the whole
   song, as in the score.
 - The tempo button in the tool bar shows the tempo at the play line; click it to change the tempo of that bar.
@@ -1993,7 +1994,7 @@ Keys held together sound as a chord, and each note rings as long as its key is h
 **Computer keyboard velocity** (right-click menu, **Computer keyboard**; or **Tools**, **Piano roll playback**) sets how hard they are played, from 1 to 127 (100 to begin with).
 
 **Keyboard entry** (right-click menu, **Computer keyboard**, or **Tools**, **Piano roll playback**) makes each played key a note of the grid step at the cursor, and the cursor moves one step on. Keys held
-together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track.
+together enter one chord, and each key or chord is one undo step. It does not enter notes on a drum track. The letter keys play only while **Keyboard piano** is on; **Keyboard entry** never turns it on or off, because a MIDI keyboard needs no letter keys.
 
 ### MIDI keyboard
 
@@ -2011,7 +2012,7 @@ If another program is using the keyboard, its line in **MIDI input** says **In u
 unplug a keyboard, the list says so and the roll goes on working. Plug it back in and it is listed again.
 
 **Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**), and as the **MIDI keyboard** line of the **Note** menu in the score (see **MIDI keyboard in the score**). With it on, each key you play
-becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. The **R** key enters a rest. The sustain pedal is ignored here. Each note or chord is one undo step.
+becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. The **R** key enters a rest, with **Keyboard piano** on or off. The sustain pedal is ignored here. Each note or chord is one undo step.
 
 While you hold keys, the status line names the chord they make. This works with a MIDI keyboard and with the computer keyboard.
 

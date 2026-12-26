@@ -669,4 +669,79 @@ public class EditorTransportTests : IDisposable
         Assert.InRange(screen.Cursor.Track, 0, 1);
         Assert.Equal(0, shapesWhenHeard);
     }
+
+    // ----- Playing again after an edit -----
+
+    private static RollTimeRange Bars(int first, int count) => new(first * 3840L, (first + count) * 3840L);
+
+    [Fact]
+    public void Replay_OfAStretchStartsAtTheCursorInsideItAndAtItsStartOutside()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(0);
+        transport.BeginTicks(Bars(1, 2), loops: false, fromRangeStart: true, isTimeSelection: true);
+        transport.Pause();
+
+        var outside = transport.Replay();
+        screen.Cursor.GoToBar(2);
+        var inside = transport.Replay();
+
+        Assert.Equal((Bars(1, 2), true), (outside!.Stretch, outside.FromRangeStart));
+        Assert.Equal((Bars(1, 2), false), (inside!.Stretch, inside.FromRangeStart));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Replay_OfAStretchStillEndsOrLoopsAtItsEnd(bool loops)
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(2);
+        transport.BeginTicks(Bars(1, 2), loops, fromRangeStart: true, isTimeSelection: true);
+        transport.Pause();
+
+        var replay = transport.Replay()!;
+        var (start, _) = transport.BeginTicks(replay.Stretch, loops, replay.FromRangeStart, isTimeSelection: true);
+
+        double endOfBarThree = 2000 + 4000 + 4000;
+        Assert.InRange(Math.Abs(start!.Milliseconds - (2000 + 4000)), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs((loops ? start.Loop!.Value.End : start.Until!.Value) - endOfBarThree), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Replay_OfSelectedBeatsKeepsTheirWrittenStretchAfterADelete()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.Combine(screen.Score, [new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null), new SelectedItem(new BeatPosition(0, 0, 1, 0, 1), null)], SelectionCombine.Add);
+        transport.Begin(selectionOnly: true);
+        transport.Pause();
+
+        screen.Selection.Clear();
+
+        Assert.Equal(new RollTimeRange(3840, 3840 + 1920), transport.Replay()!.Stretch);
+    }
+
+    [Fact]
+    public void Replay_AfterAPlainPlayIsAPlainPlayAtTheCursor()
+    {
+        var (_, transport) = Open();
+        transport.Begin();
+        transport.Pause();
+
+        Assert.Null(transport.Replay());
+    }
+
+    [Fact]
+    public void Replay_OfAStretchStaysOnTheSameMusicWhenABarIsPutIn()
+    {
+        var (screen, transport) = Open();
+        using var sync = new RollSync(screen);
+        screen.RollSync = sync;
+        transport.BeginTicks(Bars(1, 2), loops: false, fromRangeStart: true, isTimeSelection: true);
+        transport.Pause();
+
+        screen.Apply(new InsertBarsCommand(0, 1));
+
+        Assert.Equal(Bars(2, 2), transport.Replay()!.Stretch);
+    }
 }

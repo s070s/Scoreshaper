@@ -180,7 +180,7 @@ public static class SpokenCursor
     }
 
     /// <summary>A note name with its octave as it is said: "C sharp 4". The bar spellings have no B sharp or C flat, so the octave is the pitch's own.</summary>
-    private static string OctaveName(int pitch, Bar bar) => $"{NameWords(pitch, bar)} {KeySpelling.OctaveOf(pitch)}";
+    internal static string OctaveName(int pitch, Bar bar) => $"{NameWords(pitch, bar)} {KeySpelling.OctaveOf(pitch)}";
 
     /// <summary>The note name as it is said, spelled for the bar's key: "C sharp", "B flat", "A".</summary>
     private static string NameWords(int pitch, Bar bar) =>

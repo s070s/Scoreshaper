@@ -166,12 +166,11 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    /// <summary>The rest key of the Editor (R) adds a rest while a MIDI keyboard is on and entering is on (BR-GH11); without a MIDI keyboard the letter stays a piano key.</summary>
-    private bool IsMidiRestKey(string keyName) =>
-        EntersKeyboardNotes
-        && !IsTakeRunning
-        && EditorKeys.Find(keyName, ctrl: false, shift: false)?.Action == EditorAction.Rest
-        && MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0);
+    /// <summary>What decides whether a letter key is the MIDI keyboard's rest (BR-GH11), a piano key or neither (<see cref="RollLetterKeys"/>).</summary>
+    private RollLetterKeySwitches LetterKeySwitches() => new(
+        isKeyboardPiano,
+        EntersKeyboardNotes && !IsTakeRunning,
+        MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0));
 
     /// <summary>A rest: the chord being played is entered first, then the step place moves one step on with no note.</summary>
     private void EnterMidiRest()

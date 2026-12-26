@@ -414,7 +414,7 @@ public class PianoRollReviewFixTests
     // ----- 6. Split at the grid -----
 
     [Fact]
-    public void Split_PutsTheBendAndSlideInOnTheFirstPieceAndTheSlideOutAndHammerOnTheLast()
+    public void Split_PutsTheSlideInOnTheFirstPieceAndTheSlideOutAndHammerOnTheLastAndBendsEveryPiece()
     {
         var screen = Screen(":1 5.6 | 7.6 |");
         var score = screen.Score;
@@ -430,7 +430,7 @@ public class PianoRollReviewFixTests
 
         var pieces = VoiceOf(score, 0).Beats.Select(beat => beat.Notes[0]).ToList();
         Assert.Equal(4, pieces.Count);
-        Assert.Equal([true, false, false, false], pieces.Select(note => note.HasBend));
+        Assert.Equal([true, true, true, true], pieces.Select(note => note.HasBend));
         Assert.Equal([SlideInType.IntoFromBelow, SlideInType.None, SlideInType.None, SlideInType.None], pieces.Select(note => note.SlideInType));
         Assert.Equal([SlideOutType.None, SlideOutType.None, SlideOutType.None, SlideOutType.Shift], pieces.Select(note => note.SlideOutType));
     }

@@ -2581,7 +2581,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
     /// first note of the track (Play from bar).
     /// </summary>
-    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null)
+    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null, bool fromCursorInStretch = false)
     {
         if (transport is null)
         {
@@ -2603,7 +2603,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         player.Stop();
         backingPlayer.Stop();
-        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor);
+        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch);
         Message = problem;
         if (start is null)
         {
@@ -2624,11 +2624,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowSpokenPlace();
     }
 
-    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor)
+    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor, bool fromCursorInStretch)
     {
         if (timeSelection is not null)
         {
-            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: true, isTimeSelection: true);
+            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: !fromCursorInStretch, isTimeSelection: true);
         }
 
         // The loop set with Loop these bars is the same one in the score and in the roll; the roll adds the whole song when looping is on and no flags are set.

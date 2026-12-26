@@ -133,6 +133,32 @@ public static class RollKeyEdits
         return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
     }
 
+    /// <summary>
+    /// The Insert key: on a tab it adds the open note of the cursor's string on that string (the capo counts), else a note at the cursor's pitch
+    /// as <see cref="Insert"/> does. A string that already has a note on the beat is refused.
+    /// </summary>
+    public static RollKeyEdit InsertAtCursor(RollModel model, RollKeyContext context, long tick, EditorCursor cursor, int ticks)
+    {
+        if (context.IsDrumStaff || cursor.Kind != StaffKind.Tab)
+        {
+            return Insert(model, context, tick, cursor.Pitch, ticks);
+        }
+
+        var staff = cursor.CurrentStaff;
+        int stringNumber = cursor.StringNumber;
+        bool isTaken = EditedNotes(model).Any(note => note.StringNumber == stringNumber
+            && note.WrittenStart <= tick && tick < note.WrittenStart + note.WrittenTicks);
+        if (isTaken)
+        {
+            return RollKeyEdit.Refused(NoteIsThere);
+        }
+
+        int pitch = StaffPitch.OpenPitch(staff, stringNumber) - (int)staff.TranspositionPitch;
+        var added = new RollNoteChange(tick, ticks, ticks, pitch) { StringNumber = stringNumber };
+        var command = NewCommand(context, [], [added], "Add note");
+        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
+    }
+
     private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>
         selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
 

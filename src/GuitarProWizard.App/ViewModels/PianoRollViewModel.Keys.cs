@@ -41,7 +41,7 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollBeatRight => MoveNotesOrScroll(1),
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
             EditorAction.RollCancel => CancelByKey(),
-            EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.Insert(rollModel, KeyContext(), CursorTick(), editor.Cursor.Pitch, host.PencilTicks), hearsOwnVelocity: false),
+            EditorAction.RollInsertNote => ApplyKeyEdit(RollKeyEdits.InsertAtCursor(rollModel, KeyContext(), CursorTick(), editor.Cursor, host.PencilTicks), hearsOwnVelocity: false),
             EditorAction.RollOctaveDown => ShiftKeyboardOctave(-1),
             EditorAction.RollOctaveUp => ShiftKeyboardOctave(1),
             EditorAction.RollQuantize or EditorAction.RollQuantizeSettings or EditorAction.RollStrum or EditorAction.RollStrumSettings => RunRollToolKey(row.Action),
@@ -62,6 +62,12 @@ public sealed partial class PianoRollViewModel
         if (EditorTools.Registry.ForAction(action) is null)
         {
             return false;
+        }
+
+        if (action == EditorAction.JoinRollNotes)
+        {
+            host.SayEditedNotes(() => host.RunTool(action), () => [.. SelectedNotes()], "joined in");
+            return true;
         }
 
         host.RunTool(action);
@@ -275,7 +281,7 @@ public sealed partial class PianoRollViewModel
         }
 
         int? velocity = hearsOwnVelocity ? SelectedNoteVelocity() : null;
-        ApplyToEditor(command);
+        ApplyToEditor(command, cursorFollows: true);
         if (edit.Message.Length > 0)
         {
             host.ShowMessage(edit.Message);

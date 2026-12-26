@@ -51,12 +51,13 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     public bool PianoKeyDown(string keyName)
     {
-        if (!isKeyboardPiano || Model is null || !RollComputerKeyboard.IsPianoKey(keyName))
+        var letterKey = Model is null ? RollLetterKey.NotUsed : RollLetterKeys.Of(LetterKeySwitches(), keyName);
+        if (letterKey == RollLetterKey.NotUsed)
         {
             return false;
         }
 
-        if (IsMidiRestKey(keyName))
+        if (letterKey == RollLetterKey.MidiRest)
         {
             EnterMidiRest();
             return true;
@@ -184,10 +185,6 @@ public sealed partial class PianoRollViewModel
         }
 
         isKeyboardPiano = !isKeyboardPiano;
-        if (!isKeyboardPiano)
-        {
-            EntersKeyboardNotes = false;
-        }
 
         ResetKeyboardInput();
         host.ShowNotice(isKeyboardPiano
@@ -204,10 +201,9 @@ public sealed partial class PianoRollViewModel
         }
 
         EntersKeyboardNotes = !EntersKeyboardNotes;
-        isKeyboardPiano |= EntersKeyboardNotes;
         ResetKeyboardInput();
         host.ShowNotice(EntersKeyboardNotes
-            ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord."
+            ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord." + (isKeyboardPiano ? " The letter keys play too." : "")
             : "Played keys no longer enter notes.");
         return EditResult.Done([]);
     }

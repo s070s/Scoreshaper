@@ -2,7 +2,10 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
 using SkiaSharp;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -658,5 +661,150 @@ public class PianoRollGuitarTests
 
         Assert.NotEqual(RollColours.Light.Sheet, inTail);
         Assert.Equal(RollColours.Light.Sheet, afterTail);
+    }
+
+    [Fact]
+    public void MoveToTrack_AHarmonicOnAnotherTuningSaysItBecameAPlainNote()
+    {
+        var screen = TwoGuitars(DropDTuning);
+        var note = FirstNote(screen.Score);
+        var command = RollOperations.MoveToTrack(screen.Score, ModelOf(screen), [note.Item], 1).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        var result = screen.Apply(command);
+
+        AssertDone(result);
+        Assert.Equal("Track 2: " + OtherPlaceNotice, result.Message);
+    }
+
+    // ----- Marks on a tied chain -----
+
+    private const string ChainOfTwo = "5.6 -.6 r r |";
+    private const string ChainOfThree = "5.6 -.6 -.6 r |";
+
+    private static List<Note> Chain(Score score, int length) => [.. Enumerable.Range(0, length).Select(beat => NoteOf(score, 0, beat, LowestString))];
+
+    private static void Mark(Note note, RollTechnique technique)
+    {
+        note.IsPalmMute = technique == RollTechnique.PalmMute;
+        note.IsLetRing = technique == RollTechnique.LetRing;
+        note.IsDead = technique == RollTechnique.DeadNote;
+    }
+
+    private static bool IsMarked(Note note, RollTechnique technique) => technique switch
+    {
+        RollTechnique.PalmMute => note.IsPalmMute,
+        RollTechnique.LetRing => note.IsLetRing,
+        _ => note.IsDead,
+    };
+
+    [Theory]
+    [InlineData(RollTechnique.PalmMute, 2, 0)]
+    [InlineData(RollTechnique.PalmMute, 2, 1)]
+    [InlineData(RollTechnique.LetRing, 3, 0)]
+    [InlineData(RollTechnique.LetRing, 3, 1)]
+    [InlineData(RollTechnique.DeadNote, 2, 1)]
+    [InlineData(RollTechnique.DeadNote, 3, 0)]
+    public void Technique_OnATiedNoteIsSetAndTakenOffOnEveryPart(RollTechnique technique, int length, int pressedPart)
+    {
+        var screen = Guitar(length == 2 ? ChainOfTwo : ChainOfThree);
+        Mark(Chain(screen.Score, length)[pressedPart], technique); // only one part has the mark
+        var pressed = Item(0, pressedPart);
+        var on = new RollTechniqueCommand([pressed], technique, isOn: true);
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, on);
+
+        AssertDone(screen.Apply(on));
+        Assert.All(Chain(screen.Score, length), note => Assert.True(IsMarked(note, technique)));
+
+        var off = new RollTechniqueCommand([pressed], technique, isOn: false);
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, off);
+        AssertDone(screen.Apply(off));
+        Assert.All(Chain(screen.Score, length), note => Assert.False(IsMarked(note, technique)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void PalmMuteKey_OnATiedNoteTogglesTheWholeChain(int selectedPart)
+    {
+        var screen = Guitar(ChainOfTwo);
+        Chain(screen.Score, 2)[0].IsPalmMute = true;
+        screen.Selection.Combine(screen.Score, [Item(0, selectedPart)], SelectionCombine.Add);
+
+        AssertDone(RollGuitarTools.PalmMute(screen, ToolValues.Defaults([])));
+        Assert.All(Chain(screen.Score, 2), note => Assert.True(note.IsPalmMute));
+
+        AssertDone(RollGuitarTools.PalmMute(screen, ToolValues.Defaults([])));
+        Assert.All(Chain(screen.Score, 2), note => Assert.False(note.IsPalmMute));
+    }
+
+    [Fact]
+    public void PalmMuteTakenOff_TheTiedNoteSoundsItsFullLength()
+    {
+        var screen = Guitar(ChainOfTwo);
+        var plain = MidiNoteLengths(screen.Score);
+        AssertDone(screen.Apply(new RollTechniqueCommand([Item(0, 0)], RollTechnique.PalmMute, isOn: true)));
+        Assert.NotEqual(plain, MidiNoteLengths(screen.Score));
+
+        AssertDone(screen.Apply(new RollTechniqueCommand([Item(0, 0)], RollTechnique.PalmMute, isOn: false)));
+
+        Assert.Equal(plain, MidiNoteLengths(screen.Score));
+    }
+
+    private static List<long> MidiNoteLengths(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).Select(note => note.Length)];
+
+    // ----- Bends on cut notes -----
+
+    private static Note Bent(params (int Offset, int Value)[] points)
+    {
+        var note = new Note { BendType = BendType.Custom };
+        note.BendPoints = points.Select(point => new BendPoint(point.Offset, point.Value)).ToList();
+        return note;
+    }
+
+    private static string BendOf(Note note) => string.Join(" ", (note.BendPoints ?? []).Select(point => $"{point.Offset}:{point.Value}"));
+
+    [Theory]
+    [InlineData(960, 960, "0:4 60:4")] // the later half of a held full bend
+    [InlineData(0, 960, "0:0 30:4 60:4")]
+    public void CutBend_GivesEachPartOfAHeldBendItsHeight(int from, int ticks, string expected)
+    {
+        var note = Bent((0, 0), (15, 4), (60, 4));
+
+        RollCurves.CutBend(note, ticks, 1920, from);
+
+        Assert.Equal(expected, BendOf(note));
+    }
+
+    [Theory]
+    [InlineData(0, 480, "0:0 60:2")]
+    [InlineData(480, 1440, "0:2 20:4 60:0")]
+    [InlineData(1440, 480, "0:2 60:0")]
+    public void CutBend_CutsABendWithReleaseBeforeAndAfterItsTop(int from, int ticks, string expected)
+    {
+        var note = Bent((0, 0), (30, 4), (60, 0));
+
+        RollCurves.CutBend(note, ticks, 1920, from);
+
+        Assert.Equal(expected, BendOf(note));
+    }
+
+    [Fact]
+    public void Split_AHeldBendIsBentFromTheStartOnEveryLaterPiece()
+    {
+        var screen = Guitar(":1 5.6 |");
+        var whole = NoteOf(screen.Score, 0, 0, LowestString);
+        whole.BendType = BendType.Bend;
+        whole.BendPoints = [new BendPoint(0, 0), new BendPoint(15, 4), new BendPoint(60, 4)];
+        var model = ModelOf(screen);
+        var command = RollOperations.SplitAtGrid(screen.Score, model, [model.NotesInBar(0)[0].Item], Quarter).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+
+        AssertDone(screen.Apply(command));
+
+        var pieces = Enumerable.Range(0, 4).Select(beat => NoteOf(screen.Score, 0, beat, LowestString)).ToList();
+        Assert.Equal("0:0 60:4", BendOf(pieces[0]));
+        Assert.All(pieces.Skip(1), piece => Assert.Equal("0:4 60:4", BendOf(piece)));
     }
 }

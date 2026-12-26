@@ -43,6 +43,11 @@ public static class RollEditorKeys
     /// <summary>The Editor's action for Ctrl+Up (direction above 0) or Ctrl+Down with no note selected: the cursor an octave.</summary>
     public static EditorAction OctaveActionFor(int direction) => direction > 0 ? EditorAction.OctaveUp : EditorAction.OctaveDown;
 
+    /// <summary>The length, dot and tuplet keys: they change every selected note, so the screen reader is told how many.</summary>
+    public static bool ChangesLength(EditorAction action) => action is EditorAction.ShorterNote or EditorAction.LongerNote or EditorAction.Dot
+        or EditorAction.DoubleDot or EditorAction.Quintuplet or EditorAction.Sextuplet or EditorAction.Septuplet or EditorAction.HalveLengths
+        or EditorAction.DoubleLengths;
+
     public static bool MovesCursor(EditorAction action) => CursorMoves.Contains(action);
 
     /// <summary>The actions the roll runs on its own notes with Ctrl (PianoRollView).</summary>

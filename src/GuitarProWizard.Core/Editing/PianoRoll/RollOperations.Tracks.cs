@@ -40,7 +40,9 @@ public sealed class MoveNotesToTrackCommand(RollChangeCommand removal, RollChang
             return EditResult.Refused(problem);
         }
 
-        return EditResult.Done([.. taken.ChangedBars.Union(written.ChangedBars).Order()]);
+        // What the notes lost there, such as a harmonic that does not ring on another tuning.
+        string notice = addition.Notice.Length > 0 ? $"Track {targetTrack + 1}: {addition.Notice}" : "";
+        return new EditResult(true, notice, [.. taken.ChangedBars.Union(written.ChangedBars).Order()]);
     }
 
     public void Undo(Score score)

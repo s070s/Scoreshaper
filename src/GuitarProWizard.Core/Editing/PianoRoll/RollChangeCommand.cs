@@ -520,11 +520,9 @@ public sealed class RollChangeCommand(
             NotePerformances.Set(template, values with { PitchWheel = RollCurves.Part(curve, change.CurveFrom, change.SoundTicks) });
         }
 
-        bool isStartOfOnePart = change.CurveFrom == 0 && source.Pieces is null or { Count: 1 };
-        if (isStartOfOnePart)
-        {
-            RollCurves.CutBend(template, change.SoundTicks, source.SoundTicks);
-        }
+        // The bend of a tied note is on its first part, so it was drawn over that part and holds its last height after it.
+        long bendTicks = source.Pieces is { Count: > 1 } parts ? parts[1].RelativeStart : source.SoundTicks;
+        RollCurves.CutBend(template, change.SoundTicks, (int)bendTicks, change.CurveFrom);
     }
 
     /// <summary>A note made from a detached template (a pasted clipboard note): a fresh copy of it, with the velocity the template carries.</summary>

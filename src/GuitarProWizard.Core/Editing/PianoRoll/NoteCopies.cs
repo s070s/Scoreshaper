@@ -52,17 +52,15 @@ internal static class NoteCopies
         return copy;
     }
 
-    /// <summary>Takes from the template what belongs to the other pieces of a cut note: no slide in or bend unless first, no slide out or hammer-on unless last.</summary>
+    /// <summary>
+    /// Takes from the template what belongs to the other pieces of a cut note: no slide in unless first, no slide out or hammer-on unless last. The
+    /// bend is not here: every struck piece gets its own part of it (<see cref="RollCurves.CutBend"/>).
+    /// </summary>
     internal static void KeepPartOnly(Note template, bool isFirst, bool isLast)
     {
         if (!isFirst)
         {
             template.SlideInType = SlideInType.None;
-            template.BendType = BendType.None;
-            template.BendPoints = null;
-            template.BendOrigin = null;
-            template.IsContinuedBend = false;
-            template.MaxBendPoint = null;
         }
 
         if (!isLast)

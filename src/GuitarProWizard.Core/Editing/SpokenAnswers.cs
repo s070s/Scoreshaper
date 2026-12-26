@@ -20,6 +20,35 @@ public static class SpokenAnswers
         return $"{SizeOf(screen.Score, items)} selected, {bars}";
     }
 
+    /// <summary>"4 notes moved to bar 2, beat 1, lowest E 2": what a key did to several notes, with the place of the first one.</summary>
+    public static string OfNotes(EditorScreen screen, IReadOnlyList<SelectedItem> items, string did)
+    {
+        var notes = new List<Note>();
+        foreach (var item in items)
+        {
+            if (Selection.Find(screen.Score, item.Position) is { } beat && item.NoteKey is { } key && Selection.NoteByKey(beat, key) is { } note)
+            {
+                notes.Add(note);
+            }
+        }
+
+        if (notes.Count == 0)
+        {
+            return "";
+        }
+
+        var first = notes.MinBy(note => note.Beat.Voice.Bar.MasterBar.Start + note.Beat.PlaybackStart)!.Beat;
+        string count = notes.Count == 1 ? "1 note" : $"{notes.Count} notes";
+        string sentence = $"{count} {did} bar {first.Voice.Bar.Index + 1}, beat {EditorToolbar.BeatNumber(first)}";
+        if (first.Voice.Bar.Staff.IsPercussion)
+        {
+            return sentence;
+        }
+
+        var lowest = notes.MinBy(EditorCursor.SoundOf)!;
+        return $"{sentence}, lowest {SpokenCursor.OctaveName(EditorCursor.SoundOf(lowest), lowest.Beat.Voice.Bar)}";
+    }
+
     public static string OfSelectionMode(SelectionMode mode) => mode switch
     {
         SelectionMode.Add => "Add to selection",

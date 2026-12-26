@@ -813,7 +813,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     private static void SetPlaces(LayoutBeat beat, TupletCell cell, long wantedEnd)
     {
         int first = cell.PlaceAt(beat.Start);
-        int end = Math.Clamp(cell.PlaceAt(wantedEnd), first + 1, cell.Notes);
+        int end = Math.Clamp(cell.PlaceAt(wantedEnd), first + 1, cell.Places);
         beat.Cell = cell;
         beat.FirstPlace = first;
         beat.Places = end - first;
@@ -834,7 +834,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
                 cursor = beat.FirstPlace + beat.Places;
             }
 
-            AddTupletRest(rests, cell, cursor, cell.Notes);
+            AddTupletRest(rests, cell, cursor, cell.Places);
         }
 
         Beats = [.. Beats.Concat(rests).OrderBy(beat => beat.Start)];

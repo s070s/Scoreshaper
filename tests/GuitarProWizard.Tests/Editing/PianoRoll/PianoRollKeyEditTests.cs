@@ -329,4 +329,71 @@ public class PianoRollKeyEditTests
         Assert.True(rig.Screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
     }
+
+    // ----- Insert on a tab writes the open string -----
+
+    private const string Bass = Header + "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 r 5.2 r r | r r r r |";
+
+    private static Rig OnString(string alphaTex, int stringNumber, int beat)
+    {
+        var rig = new Rig(alphaTex);
+        var target = rig.Screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat];
+        rig.Screen.Cursor.MoveTo(target, StaffKind.Tab, stringNumber, null);
+        return rig;
+    }
+
+    private static RollKeyEdit InsertAtCursor(Rig rig, long tick) =>
+        RollKeyEdits.InsertAtCursor(rig.Model, rig.Context, tick, rig.Screen.Cursor, Quarter);
+
+    [Theory]
+    [InlineData("", 28)]
+    [InlineData("\\capo 2 ", 30)]
+    public void Insert_OnATabWritesTheOpenNoteOfTheCursorsString(string capo, int pitch)
+    {
+        // The lowest string is the cursor's string 1 here: the fourth string of the bass.
+        var rig = OnString(Bass.Replace(":4 ", capo + ":4 ", StringComparison.Ordinal), 1, 0);
+
+        rig.Apply(InsertAtCursor(rig, 0));
+
+        var note = RollKeyEdits.EditedNotes(rig.Model)[0];
+        Assert.Equal((0L, pitch, 1, 0), (note.Start, note.Pitch, note.StringNumber!.Value, note.Fret!.Value));
+    }
+
+    [Fact]
+    public void Insert_OnAStringThatHasANoteOnTheBeatIsRefused()
+    {
+        var rig = OnString(Bass, 3, 1);
+
+        var edit = InsertAtCursor(rig, Quarter);
+
+        Assert.Null(edit.Command);
+        Assert.Equal("There is already a note here.", edit.Message);
+    }
+
+    [Fact]
+    public void Insert_OnATabDoesNotUseThePitchClickedElsewhere()
+    {
+        var rig = OnString(Bass, 3, 1);
+        rig.Screen.Cursor.MoveTo(rig.Screen.Cursor.CurrentBeat!, StaffKind.Tab, 3, 60);
+        rig.Screen.Cursor.MoveTo(rig.Screen.Cursor.CurrentBeat!, StaffKind.Tab, 2, null);
+
+        rig.Apply(InsertAtCursor(rig, Quarter));
+
+        Assert.Contains(RollKeyEdits.EditedNotes(rig.Model), note => note is { Pitch: 33, StringNumber: 2 });
+    }
+
+    [Fact]
+    public void Insert_OnTheStaffOrADrumTrackUsesTheCursorsPitch()
+    {
+        var staff = new Rig(Empty);
+        staff.Screen.Cursor.MoveTo(staff.Screen.Cursor.CurrentBeat!, StaffKind.Standard, null, 62);
+        var drums = new Rig(Drums, isDrumStaff: true);
+
+        var onStaff = InsertAtCursor(staff, Quarter);
+        var onDrums = RollKeyEdits.InsertAtCursor(drums.Model, drums.Context, Quarter, drums.Screen.Cursor, Quarter);
+
+        Assert.Equal(62, Assert.IsType<RollChangeCommand>(onStaff.Command).Additions[0].Pitch);
+        Assert.Null(Assert.IsType<RollChangeCommand>(Assert.IsType<RollChangeCommand>(onStaff.Command)).Additions[0].StringNumber);
+        Assert.Equal("This drum track has no rows in the piano roll yet.", onDrums.Message);
+    }
 }
