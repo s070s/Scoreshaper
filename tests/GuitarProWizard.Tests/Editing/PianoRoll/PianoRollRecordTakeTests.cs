@@ -239,6 +239,70 @@ public class PianoRollRecordTakeTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
+    private const string KeysWithNotes = Header + "\\track \"K\" \\instrument 0 :4 c4 c4 c4 c4 | r r r r |";
+
+    private static List<(long Start, long? End)> Pedals(EditorScreen screen) =>
+        [.. RollSustainPedals.SpansOf(screen.Score, 0, 0, RollTimeMap.From(screen.Score)).Select(span => (span.Start, span.End))];
+
+    private static void SetPedal(EditorScreen screen, long start, long end) =>
+        Assert.True(screen.Apply(new SustainPedalCommand(0, 0, start, end, isOn: true)).Success);
+
+    private static RollTake PedalTake(long start, long end, params RecordedPedal[] pedals) => new(start, end, [OnGrid(60, start, Quarter)], pedals);
+
+    [Fact]
+    public void ASecondTake_ReplacesThePedalOfTheFirst()
+    {
+        var screen = Open(Keys);
+        Assert.True(screen.Apply(Command(PedalTake(0, Bar, new RecordedPedal(0, 1900), new RecordedPedal(1950, 1850)))).Success);
+
+        Assert.True(screen.Apply(Command(PedalTake(0, Bar, new RecordedPedal(10, 1950), new RecordedPedal(2010, 1780)))).Success);
+
+        Assert.Equal([(10L, 1960L), (2010L, 3790L)], Pedals(screen));
+    }
+
+    [Fact]
+    public void ATakeWithoutAPress_InTheOnlyVoice_ClearsThePedalOfItsTime_AndUndoGivesItBack()
+    {
+        var screen = Open(Keys);
+        SetPedal(screen, 0, 2 * Bar);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(screen.Apply(Command(PedalTake(Quarter * 2, Bar))).Success);
+
+        Assert.Equal([(0L, 2L * Quarter), ((long)Bar, 2L * Bar)], Pedals(screen));
+        screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATakeWithoutAPress_InAnotherVoiceThanTheNotes_KeepsThePedal()
+    {
+        var screen = Open(KeysWithNotes);
+        SetPedal(screen, 0, Bar);
+
+        var result = screen.Apply(new RollRecordTakeCommand(0, 0, 1, PedalTake(0, Bar), Step));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(0L, (long)Bar)], Pedals(screen));
+    }
+
+    [Fact]
+    public void ThePressesOfATake_AreNotJoinedWithAPedalThatTheyOnlyTouch()
+    {
+        var screen = Open(Keys);
+        SetPedal(screen, 0, 2 * Bar);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.True(screen.Apply(Command(PedalTake(Bar, Bar + (2 * Quarter), new RecordedPedal(Bar, Quarter), new RecordedPedal(Bar + Quarter + 100, Quarter - 100)))).Success);
+
+        List<(long, long?)> expected = [(0, Bar), (Bar, Bar + Quarter), (Bar + Quarter + 100, Bar + (2 * Quarter)), (Bar + (2 * Quarter), 2 * Bar)];
+        Assert.Equal(expected, Pedals(screen));
+        var reopened = new EditorScreen(new EditorSong(TestSongs.RoundTrip(screen.Score), "", SongPlace.New, [], []));
+        Assert.Equal(expected, Pedals(reopened));
+        screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
     [Fact]
     public void OnAGuitar_ThePedalIsDropped_AndTheNoticeSaysSo()
     {

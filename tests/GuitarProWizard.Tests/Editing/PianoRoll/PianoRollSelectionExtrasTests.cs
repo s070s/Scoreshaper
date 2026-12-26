@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using SkiaSharp;
@@ -218,6 +219,38 @@ public class PianoRollSelectionExtrasTests
 
         Assert.Equal($"0+{2 * Quarter}:40 {2 * Quarter}+{2 * Quarter}:44", Text(screen.Score));
         Assert.All(Sorted(ModelOf(screen.Score)), note => Assert.Equal(1, note.StringNumber));
+    }
+
+    private const string FourQuartersInBarThree = ":4 r r r r | r r r r | 0.6 2.6 5.6 7.6 | r r r r | r r r r |";
+
+    /// <summary>The written starts after the box of the four quarters of bar 3 is stretched to these edges; one note sounds differently than written.</summary>
+    private static List<long> StartsAfterStretch(int noteIndex, NotePerformance played, long startTick, long endTick)
+    {
+        var screen = Open(FourQuartersInBarThree);
+        NotePerformances.Set(ScoreFacts.AllNotes(screen.Score).ElementAt(noteIndex), played);
+        var model = ModelOf(screen.Score);
+        var box = RollNoteBox.Of(Sorted(model))!;
+        Assert.Equal((2L * BarTicks, 3L * BarTicks), (box.StartTick, box.EndTick));
+
+        AssertDone(screen, RollOperations.StretchBox(screen.Score, model, PickAll(screen.Score), box with { StartTick = startTick, EndTick = endTick }));
+
+        return [.. Sorted(ModelOf(screen.Score)).Select(note => note.WrittenStart)];
+    }
+
+    [Theory]
+    [InlineData(3, 0, 1060)]
+    [InlineData(0, 20, null)]
+    [InlineData(0, -20, null)]
+    public void StretchBox_OfNotesThatSoundOffTheirWrittenPlace_KeepsThemOnTheBeats(int noteIndex, int offset, int? length)
+    {
+        var played = new NotePerformance(OffsetTicks: offset, LengthTicks: length);
+
+        long bar = 2 * BarTicks;
+
+        // The right handle to two bars and to half a bar, then the left handle one bar back.
+        Assert.Equal([bar, bar + 1920, bar + 3840, bar + 5760], StartsAfterStretch(noteIndex, played, bar, bar + (2 * BarTicks)));
+        Assert.Equal([bar, bar + 480, bar + 960, bar + 1440], StartsAfterStretch(noteIndex, played, bar, bar + 1920));
+        Assert.Equal([BarTicks, BarTicks + 1920, BarTicks + 3840, BarTicks + 5760], StartsAfterStretch(noteIndex, played, BarTicks, bar + BarTicks));
     }
 
     [Fact]

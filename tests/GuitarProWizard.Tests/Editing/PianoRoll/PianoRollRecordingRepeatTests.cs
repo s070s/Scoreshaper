@@ -523,6 +523,23 @@ public class PianoRollRecordingRepeatTests
         Assert.Equal(2L * BarTicks + Quarter, Assert.Single(take.Pedals).StartTick);
     }
 
+    [Fact]
+    public void ThePedalOfRoundOne_StaysWhenRoundTwoIsSilent()
+    {
+        var (order, _) = PlayOrderOf(EmptyBars, out var screen);
+        var recorder = new RollTakeRecorder();
+        recorder.Start(BarsOf(screen.Score), BarTicks, Clock(BarMilliseconds), Step, 0, RollTidying.Off, order, BarMilliseconds);
+        recorder.Feed(MidiInputEvent.SustainOn(Clock(2500)));
+        recorder.Feed(MidiInputEvent.SustainOff(Clock(3000)));
+        recorder.Feed(MidiInputEvent.NoteOn(PassOnePitch, 90, Clock(2500)));
+        recorder.Feed(MidiInputEvent.NoteOff(PassOnePitch, Clock(3000)));
+
+        var take = recorder.Stop(Clock(5 * BarMilliseconds));
+
+        Assert.Equal(BarTicks + Quarter, Assert.Single(take.Pedals).StartTick);
+        Assert.Single(take.Notes);
+    }
+
     // ----- A hit just before a jump belongs to the beat that is played next -----
 
     private const int EarlyPitch = 36;

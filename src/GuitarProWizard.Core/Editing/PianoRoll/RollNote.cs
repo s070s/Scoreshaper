@@ -92,7 +92,7 @@ public sealed record RollNote(
         bool isGrace = beat.GraceType != GraceType.None;
         int soundTicks = isGrace ? (int)Math.Round(beat.PlaybackDuration) : NoteLength.SoundTicks(note);
         long soundStart = isGrace ? GraceStart(beat, barStart) : writtenStart + (performance?.OffsetTicks ?? 0);
-        // A hammer-on or slide of a tied note is on its last part (old files often have it on the first).
+        // The roll draws a tie as one note, so it shows the marks of every part. A hammer-on or slide is on the last part (old files often have it on the first).
         var parts = note.TieDestination is null ? [note] : SkipRules.TieOf(note);
         var slidingOut = parts.LastOrDefault(part => part.SlideOutType != SlideOutType.None);
         return new RollNote(
@@ -114,8 +114,8 @@ public sealed record RollNote(
             note.IsDead,
             note.IsGhost,
             note.HarmonicType != HarmonicType.None,
-            note.HasBend,
-            note.Vibrato != VibratoType.None)
+            parts.Any(part => part.HasBend),
+            parts.Any(part => part.Vibrato != VibratoType.None))
         {
             IsPalmMute = note.IsPalmMute,
             IsLetRing = note.IsLetRing,
@@ -125,8 +125,8 @@ public sealed record RollNote(
             SlideOut = slidingOut?.SlideOutType ?? SlideOutType.None,
             LastPartBar = (int)parts[^1].Beat.Voice.Bar.Index,
             RingTicks = isStringed ? RingTicksOf(note, soundStart, soundTicks) : 0,
-            Curve = RollCurves.Of(note),
-            Marks = RollMarks.Of(note),
+            Curve = RollCurves.OfTie(note),
+            Marks = parts.Aggregate(RollMark.None, (marks, part) => marks | RollMarks.Of(part)),
             FretSpan = isStringed ? RollMarks.FretSpanOf(beat) : 0,
             RollStrokes = beat.Voice.Bar.Staff.IsPercussion && beat.TremoloPicking is { } roll ? (int)roll.Marks : 0,
         };

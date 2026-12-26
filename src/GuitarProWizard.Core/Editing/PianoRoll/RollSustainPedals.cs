@@ -129,9 +129,10 @@ public static class RollSustainPedals
 /// Sets or takes away the sustain pedal for a stretch of time on a keyboard track (FR-S02), as one undo step. Setting makes one pedal-down mark at the start and
 /// one pedal-up mark at the end of the stretch; a stretch that touches a pedal stretch that is down already joins it into one (so no pedal marks pile up). Taking
 /// away removes every pedal stretch that overlaps the stretch of time, with all its marks. A stretch of no time, a track that is not a keyboard and a stretch
-/// with nothing to change are refused. Undo puts the marks of the changed bars back as they were.
+/// with nothing to change are refused. With <paramref name="joinsTouching"/> off (a recorded take) only stretches that overlap are joined, and one that
+/// only touches stays a press of its own. Undo puts the marks of the changed bars back as they were.
 /// </summary>
-public sealed class SustainPedalCommand(int trackIndex, int staffIndex, long startTick, long endTick, bool isOn) : IEditCommand
+public sealed class SustainPedalCommand(int trackIndex, int staffIndex, long startTick, long endTick, bool isOn, bool joinsTouching = true) : IEditCommand
 {
     private readonly List<(Bar Bar, List<SustainPedalMarker> Before)> saved = [];
 
@@ -166,7 +167,7 @@ public sealed class SustainPedalCommand(int trackIndex, int staffIndex, long sta
             return Done();
         }
 
-        return SetPedal(staff, time, touching);
+        return SetPedal(staff, time, joinsTouching ? touching : overlapping);
     }
 
     public void Undo(Score score)

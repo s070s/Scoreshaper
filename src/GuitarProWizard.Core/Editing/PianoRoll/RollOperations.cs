@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// The piano roll's operations on the selected notes, each made as ONE <see cref="RollChangeCommand"/> (one undo step) or a refusal sentence. They
 /// work on the selected notes of the edited voice (D-multi, D-chord: each note on its own); a tie chain is one note (D-ties); faint notes are ignored.
 /// Nothing selected is refused with "Select notes first" (D-none). Tuplets and grace notes are left as they are and named (D-skip). The notes the
-/// operation changes are the first notes of <see cref="RollChangeCommand.Placed"/> (D-after); a same-pitch note the change makes overlap is
-/// shortened (D-overlap) and comes after them. The pieces that need no selection (paste, note underneath) are in the other parts of this class.
+/// operation changes are the notes of <see cref="RollChangeCommand.Placed"/> (D-after); a same-pitch note the change makes overlap is
+/// shortened (D-overlap) and is not among them. The pieces that need no selection (paste, note underneath) are in the other parts of this class.
 /// </summary>
 public static partial class RollOperations
 {

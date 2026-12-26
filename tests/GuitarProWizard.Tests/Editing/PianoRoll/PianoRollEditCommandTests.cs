@@ -881,4 +881,79 @@ public class PianoRollEditCommandTests
 
         AssertNudged(screen, SendTo(screen, 2080), "1920/2080");
     }
+
+    // ----- A neighbour that is only shortened is not selected -----
+
+    private const string HalfThenQuarter = ":2 0.6 :4 0.6 r | r r r r |";
+
+    [Fact]
+    public void DuplicateBefore_OverALongerNoteOfThePitch_ListsOnlyTheCopy()
+    {
+        var screen = Open(HalfThenQuarter);
+        var result = RollOperations.DuplicateBefore(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 1), Quarter);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:40 {2 * Quarter}+{Quarter}:40", Text(screen.Score));
+        var placed = Assert.Single(result.Command!.Placed);
+        Assert.Equal(Sorted(ModelOf(screen.Score))[1].Item, placed);
+    }
+
+    [Fact]
+    public void Paste_OverALongerNoteOfThePitch_ThenDelete_LeavesTheShortenedOldNote()
+    {
+        var screen = Open(":2 0.6 r | r r r r |");
+        var clipboard = RollOperations.Copy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score));
+        var paste = RollOperations.PasteAt(ModelOf(screen.Score), clipboard, Quarter);
+        AssertDone(screen, paste);
+
+        Assert.True(screen.Apply(new RollChangeCommand(0, 0, 0, [.. paste.Command!.Placed], [], "Delete notes")).Success);
+
+        Assert.Equal($"0+{Quarter}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void SetPitch_ThatShortensANeighbour_ListsOnlyTheChangedNote()
+    {
+        var screen = Open(":4 0.6 2.6 r r | r r r r |");
+        NotePerformances.Set(ScoreFacts.AllNotes(screen.Score).First(), new NotePerformance(LengthTicks: 3 * Quarter / 2));
+        var result = RollOperations.Transpose(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 1), -2, null);
+
+        AssertDone(screen, result);
+
+        Assert.Equal($"0+{Quarter}:40 {Quarter}+{Quarter}:40", Text(screen.Score));
+        Assert.Equal(Sorted(ModelOf(screen.Score))[1].Item, Assert.Single(result.Command!.Placed));
+    }
+
+    // ----- Reverse order of notes that ring on -----
+
+    private const string FourQuarters = ":4 0.6 2.6 5.6 7.6 | r r r r |";
+
+    private static string Written(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => $"{note.WrittenStart}:{note.Pitch}"));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ReverseOrder_WithANoteThatRingsOn_KeepsTheNotesOnTheBeats(int ringing)
+    {
+        var screen = Open(FourQuarters);
+        NotePerformances.Set(ScoreFacts.AllNotes(screen.Score).ElementAt(ringing), new NotePerformance(LengthTicks: 1060));
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0:47 {Quarter}:45 {2 * Quarter}:42 {3 * Quarter}:40", Written(screen.Score));
+    }
+
+    [Fact]
+    public void ReverseOrder_OfAChordWhoseNotesAreNotLetGoTogether_KeepsItOneBeat()
+    {
+        var screen = Open(":4 (0.6 0.5) 2.6 r r | r r r r |");
+        NotePerformances.Set(ScoreFacts.AllNotes(screen.Score).ElementAt(1), new NotePerformance(LengthTicks: 1000));
+
+        AssertDone(screen, RollOperations.FlipBackToFront(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        var written = Sorted(ModelOf(screen.Score)).Select(note => note.WrittenStart).Order();
+        Assert.Equal([0L, Quarter, Quarter], written);
+    }
 }

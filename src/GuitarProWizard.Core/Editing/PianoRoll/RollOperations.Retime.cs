@@ -27,7 +27,8 @@ public static partial class RollOperations
 
         // The mirror works on the written starts, so a strummed chord (one written start, its own offsets) stays one beat with its offsets.
         long first = chosen.Notes.Min(note => note.WrittenStart);
-        long last = chosen.Notes.Max(note => note.WrittenStart + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        // The written end: a note that rings on a little longer than written takes no more room.
+        long last = chosen.Notes.Max(note => note.WrittenStart + note.WrittenTicks);
         var changing = chosen.Notes.Where(note => MirroredWrittenStart(note, first, last) != note.WrittenStart).ToList();
         if (changing.Count == 0)
         {
@@ -240,7 +241,7 @@ public static partial class RollOperations
 
     /// <summary>Where the written start of the note lies when the time from first to last is turned round: its end takes the place of its start.</summary>
     private static long MirroredWrittenStart(RollNote note, long first, long last) =>
-        first + last - (note.WrittenStart + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
+        first + last - (note.WrittenStart + note.WrittenTicks);
 
     /// <summary>The note written at another place, keeping its length and its own timing offset.</summary>
     private static RollNoteChange MovedWritten(RollNote note, long writtenStart) =>

@@ -68,7 +68,7 @@ public sealed record RollVibratoSettings(BendShape Shape = BendShape.Sine, int D
 /// <summary>
 /// Add vibrato to the selected notes (FR-G01, G02, G03): each note gets a vibrato curve of the settings over its own length, written as its exact MIDI wheel; a Guitar
 /// Pro save rounds it to a slight or a wide vibrato mark and warns once. A note too short to swing is left alone, and so is a drum hit (it is refused).
-/// The swing is added to the bend the note has, point by point, and kept inside the bend limit (FR-F12); an earlier swing is replaced, not added to.
+/// The swing is added to the bend the note has, point by point, and kept inside the bend limit (FR-F12) or as far as the bend goes already; an earlier swing is replaced, not added to.
 /// </summary>
 public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVibratoSettings settings, RollCurveLimit limit) : RollCurveCommand(items)
 {
@@ -93,9 +93,15 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
         // The bend under an earlier swing stays, the new swing replaces the old one.
         var bend = BendUnder(current)!;
         var ticks = bend.Select(point => point.Tick).Concat(wave.Select(point => point.Tick)).Distinct().Order();
-        return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(bend, tick) + RollCurves.ValueAt(wave, tick))))];
+        return [.. ticks.Select(tick => new PitchWheelPoint(tick, Swung(bend, wave, tick)))];
     }
 
+    /// <summary>The bend with the swing on it at a tick; the limit holds back the swing, never the bend under it.</summary>
+    private int Swung(IReadOnlyList<PitchWheelPoint> bend, IReadOnlyList<PitchWheelPoint> wave, int tick)
+    {
+        int under = RollCurves.ValueAt(bend, tick);
+        return limit.ClampAround(under + RollCurves.ValueAt(wave, tick), under);
+    }
 }
 
 /// <summary>What <see cref="RollCurveClearCommand"/> takes off the selected notes.</summary>

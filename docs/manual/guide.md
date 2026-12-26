@@ -1884,7 +1884,8 @@ More ways to work:
   notes sit on top of each other.
 - With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
   time and in pitch; the box never gets smaller than a quarter of a beat by one semitone. A note on a guitar track keeps its string when the
-  new pitch plays there, and drum hits cannot be stretched. A handle goes as far as you move the mouse, so a click on it changes nothing; the
+  new pitch plays there, and drum hits cannot be stretched. The box goes round the notes as they are written, so a note that sounds a little
+  early or late can stick out of it. A handle goes as far as you move the mouse, so a click on it changes nothing; the
 arrows of the time selection do the same.
 - The **repeat button** beside the selected notes copies them: click it for one copy right after the selection, or drag it to the right
   for more copies. It is one undo step.
@@ -2053,6 +2054,7 @@ Good to know:
 
 - The whole take is one undo step: **Undo** removes all of it.
 - The take replaces the notes of the active track that are written in the time you recorded, also those that sound a little early or late.
+  On a keyboard track it replaces the sustain pedal of that time too; a take without a pedal press keeps the old pedal where another voice has notes.
   Other tracks are not touched. The take is rounded to the grid you see, counted from the start of each bar.
 - On a guitar or bass track, the strings and frets are chosen for you. If one note of the take cannot be played on any string of the track, the whole take is refused and the song stays as it was; the status line names the note. The take is kept until the next one starts: choose the track it should go into and then **Note**, **Write last take**. The same holds for a take that reaches a bar with a grace note or an incomplete tuplet; when one of the first four bars is like that, the message line says so as soon as the recording starts.
   On a drum track, the keys are the General MIDI drum numbers.
@@ -2191,7 +2193,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 - The **Point** tool (**P**) edits the points. Drag a point to move it: it snaps to a quarter tone, as Guitar Pro bends do, or to a semitone
   while you hold **Shift**, and it plays the pitch it reaches. A bend goes at most as far as the track's bend limit: **Bend up** and
   **down**, at the end of the tool bar while the Point tool is chosen, 0 to 12 semitones each (2 up and 1 down until you change them, as a guitar
-  string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. **Double-click** or
+  string bends). Each track keeps its own limit, remembered by the track's name; **Ramp note** and **Tension curve** keep inside it too. A dive or a bend that
+  goes further than the limit already keeps its depth when you add a vibrato or a ramp. **Double-click** or
   **Alt+click** a note to add a point; it lies on the curve as it is, also beyond the bend limit, so nothing sounds different until you drag it. **Right-click** or **double-click** a point to delete it; the first and the last point stay. Each
   change is one undo step. On a drum track the tool does nothing (the pointer shows a stop sign). A Guitar Pro vibrato mark is a wave with no points to edit.
 - A note that you make shorter keeps the start of its curve, up to its new end. Each part of a cut note keeps its own part of the curve.

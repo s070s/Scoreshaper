@@ -60,7 +60,10 @@ public sealed class RollHandlePress
     private static double RowUnder(RollViewport view, double y) => view.TopPitch - ((y - RollViewport.RulerHeight) / view.RowHeight);
 }
 
-/// <summary>The place the selected notes take: from the first start to the last end, and from the lowest to the highest pitch (ticks, a quarter note is 960).</summary>
+/// <summary>
+/// The place the selected notes take as they are written (not as they are heard): from the first written start to the last written end, and from the
+/// lowest to the highest pitch (ticks, a quarter note is 960).
+/// </summary>
 public sealed record RollNoteBox(long StartTick, long EndTick, int LowPitch, int HighPitch)
 {
     /// <summary>The box around the notes, or null when there are none.</summary>
@@ -71,8 +74,8 @@ public sealed record RollNoteBox(long StartTick, long EndTick, int LowPitch, int
             return null;
         }
 
-        long end = notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks));
-        return new RollNoteBox(notes.Min(note => note.Start), end, notes.Min(note => note.Pitch), notes.Max(note => note.Pitch));
+        long end = notes.Max(note => note.WrittenStart + note.WrittenTicks);
+        return new RollNoteBox(notes.Min(note => note.WrittenStart), end, notes.Min(note => note.Pitch), notes.Max(note => note.Pitch));
     }
 }
 

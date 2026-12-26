@@ -116,7 +116,7 @@ public enum RollRampEnd
 /// <summary>
 /// Ramp note (FR-F17): a pitch glide of a semitone at the start of each selected note (it rises into the note's own pitch) or at its end (it falls
 /// away from it), straight or slow or fast to start. The glide lasts half the note, at most an eighth note. It is added to the curve the note has: the two are
-/// summed and kept inside the bend limit (FR-F12).
+/// summed and kept inside the bend limit (FR-F12), or as far as the curve went already.
 /// </summary>
 public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, RollRampEnd end, RampCurve shape, RollCurveLimit limit) : RollCurveCommand(items)
 {
@@ -144,7 +144,14 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
         }
 
         var ticks = current.Select(point => point.Tick).Concat(glide.Select(point => point.Tick)).Append(0).Append(curveTicks).Distinct().Order();
-        return [.. ticks.Select(tick => new PitchWheelPoint(tick, limit.Clamp(RollCurves.ValueAt(current, tick) + RollCurves.ValueAt(glide, tick))))];
+        return [.. ticks.Select(tick => new PitchWheelPoint(tick, Glided(current, glide, tick)))];
+    }
+
+    /// <summary>The curve with the glide on it at a tick; the limit holds back the glide, never the curve the note has.</summary>
+    private int Glided(IReadOnlyList<PitchWheelPoint> current, IReadOnlyList<PitchWheelPoint> glide, int tick)
+    {
+        int under = RollCurves.ValueAt(current, tick);
+        return limit.ClampAround(under + RollCurves.ValueAt(glide, tick), under);
     }
 
     /// <summary>The glide alone: from a semitone below to the note's pitch at the start, or from the note's pitch to a semitone below at the end; flat (0) over the rest of the note.</summary>

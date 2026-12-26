@@ -133,6 +133,64 @@ public class PianoRollCurveTests
         Assert.True(wide.Points.Max(point => point.Value) > slight.Points.Max(point => point.Value));
     }
 
+    private const string HeldBendAndRelease = Header + ":4 3.5{b (0 4)} -.5{b (4 0)} r r | r.1 |";
+
+    [Fact]
+    public void Curve_OfAHeldNoteWithATiedRelease_HasBoth_AndTheWordsBendAndRelease()
+    {
+        var note = new Rig(HeldBendAndRelease).Note;
+
+        var curve = note.Curve!;
+
+        Assert.Equal("Bend and release", curve.KindText);
+        Assert.Equal((0, 0), TicksAndValues(curve)[0]);
+        Assert.Equal((2 * Quarter, 0), TicksAndValues(curve)[^1]);
+        Assert.Equal(2 * Semitone, curve.Points.Max(point => point.Value));
+        Assert.True(note.HasBend);
+    }
+
+    [Fact]
+    public void Curve_OfAVibratoOnTheTiedPartOnly_IsAWaveFromThereOn()
+    {
+        var note = new Rig(Header + ":4 3.5 -.5{v} r r | r.1 |").Note;
+
+        var curve = note.Curve!;
+
+        Assert.True(note.HasVibrato);
+        Assert.False(curve.HasPoints);
+        Assert.All(curve.Points.Where(point => point.Tick <= Quarter), point => Assert.Equal(0, point.Value));
+        Assert.Contains(curve.Points, point => point.Tick > Quarter && point.Value != 0);
+    }
+
+    [Fact]
+    public void ASlideOnTheLastTiedPart_IsAMarkOfTheWholeNote()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.5 -.5 5.5 r | r.1 |");
+        ScoreFacts.AllNotes(score).ElementAt(1).SlideOutType = SlideOutType.Shift;
+
+        var note = RollModel.Build(score, 0, 0).NotesInBar(0)[0];
+
+        Assert.Equal(SlideOutType.Shift, note.SlideOut);
+        Assert.True(RollMarks.IsLit(RollMarks.FromChoice("Slide"), note.Marks));
+        Assert.Null(note.Curve);
+    }
+
+    [Fact]
+    public void ThePointTool_OnAHeldNote_EditsTheCurveOfTheWholeTie_AndUndoRestoresTheSong()
+    {
+        var rig = new Rig(HeldBendAndRelease);
+        int last = rig.Note.Curve!.Points.Count - 1;
+        var command = new RollCurvePointCommand(rig.Note.Item, CurveEdit.Move, last, 2 * Quarter, Semitone, RollCurveLimit.Guitar);
+
+        EditTestHelper.AssertUndoRestoresBytes(rig.Score, command);
+        var result = command.Apply(rig.Score);
+
+        Assert.True(result.Success, result.Message);
+        var curve = RollModel.Build(rig.Score, 0, 0).NotesInBar(0)[0].Curve!;
+        Assert.Equal((2 * Quarter, Semitone), TicksAndValues(curve)[^1]);
+        Assert.Equal(2 * Semitone, curve.Points.Max(point => point.Value));
+    }
+
     [Fact]
     public void Curve_OfAWhammyBarDip_GoesBelowTheNote()
     {

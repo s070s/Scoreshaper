@@ -993,4 +993,64 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         double end = Enumerable.Range(3 * Quarter / 4, Quarter / 4).Average(tick => RollCurves.ValueAt(wheel, tick));
         Assert.True(end - start > Semitone / 2, $"{start} to {end}");
     }
+
+    // ----- A dive or a bend that is past the limit already -----
+
+    public static TheoryData<int, string> PastTheLimit()
+    {
+        var data = new TheoryData<int, string>();
+        foreach (var tool in new[] { "vibrato", "ramp in", "ramp out" })
+        {
+            data.Add(-8 * Semitone, tool);
+            data.Add(3 * Semitone, tool);
+        }
+
+        return data;
+    }
+
+    private static RollCurveCommand AddedTo(EditorScreen screen, string tool) => tool == "vibrato"
+        ? new RollVibratoCommand(ItemsOf(screen, 0), RollVibratoSettings.Default, RollCurveLimit.Guitar)
+        : new RollCurveRampCommand(ItemsOf(screen, 0), tool == "ramp in" ? RollRampEnd.Start : RollRampEnd.End, RampCurve.Straight, RollCurveLimit.Guitar);
+
+    [Theory]
+    [MemberData(nameof(PastTheLimit))]
+    public void ATool_OnACurvePastTheLimit_KeepsItsDepth_AndGoesNoFurther(int top, string tool)
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (Quarter / 2, top), (Quarter, top));
+        var old = NotePerformances.Get(Notes(screen)[0])!.Wheel;
+        var command = AddedTo(screen, tool);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, command);
+        Assert.True(command.Apply(screen.Score).Success);
+
+        var points = RollCurves.PointsOf(Notes(screen)[0]);
+        Assert.All(points, point =>
+        {
+            int before = RollCurves.ValueAt(old, point.Tick);
+            Assert.InRange(point.Value, Math.Min(-Semitone, before), Math.Max(2 * Semitone, before));
+        });
+        Assert.Equal(top, top < 0 ? points.Min(point => point.Value) : points.Max(point => point.Value));
+
+        // Where a ramp adds nothing the old curve is as it was.
+        int untouched = tool == "ramp in" ? 3 * Quarter / 4 : Quarter / 4;
+        if (tool != "vibrato")
+        {
+            Assert.Equal(RollCurves.ValueAt(old, untouched), RollCurves.ValueAt(points, untouched));
+        }
+    }
+
+    [Fact]
+    public void Vibrato_PressedTwiceOnADeepDive_KeepsTheDepthOfTheDive()
+    {
+        var screen = OpenSelected(OneNote, 0);
+        SetWheel(Notes(screen)[0], (0, 0), (Quarter / 2, -8 * Semitone), (Quarter, -8 * Semitone));
+
+        Assert.True(AddedTo(screen, "vibrato").Apply(screen.Score).Success);
+        AddedTo(screen, "vibrato").Apply(screen.Score);
+
+        var points = RollCurves.PointsOf(Notes(screen)[0]);
+        Assert.Equal(-8 * Semitone, points.Min(point => point.Value));
+        Assert.InRange(RollCurves.ValueAt(points, 3 * Quarter / 4), -8 * Semitone, -7 * Semitone);
+    }
 }

@@ -72,6 +72,12 @@ public sealed record RollCurveLimit(int UpSemitones, int DownSemitones)
 
     public int Clamp(int wheel) => Math.Clamp(wheel, LowestWheel, HighestWheel);
 
+    /// <summary>
+    /// The sum of the curve a note has and what a tool adds, kept inside the limit. A dive or a big bend that goes further already may stay as far as it
+    /// goes: <paramref name="curveValue"/> is its height at that point.
+    /// </summary>
+    public int ClampAround(int sum, int curveValue) => Math.Clamp(sum, Math.Min(LowestWheel, curveValue), Math.Max(HighestWheel, curveValue));
+
     /// <summary>True when the wheel value is inside the limit.</summary>
     public bool Allows(int wheel) => wheel >= LowestWheel && wheel <= HighestWheel;
 
@@ -129,6 +135,59 @@ public static class RollCurves
 
         var vibrato = note.Vibrato != VibratoType.None ? note.Vibrato : note.Beat.Vibrato;
         return vibrato == VibratoType.None ? null : Make(VibratoWave(vibrato, ticks), RollCurveSource.Vibrato);
+    }
+
+    /// <summary>
+    /// The curve of a whole tied note, as the roll draws it: the curves of its parts one after the other, each at its own start, with the last height held
+    /// over a part without one. An exact wheel on the first note is the curve of the whole tie already.
+    /// </summary>
+    public static RollCurve? OfTie(Note first)
+    {
+        var own = Of(first);
+        if (first.TieDestination is null || own is { Source: RollCurveSource.Wheel })
+        {
+            return own;
+        }
+
+        var points = new List<PitchWheelPoint>();
+        var sources = new List<RollCurveSource>();
+        foreach (var part in SkipRules.TieOf(first))
+        {
+            int start = (int)Math.Round(part.Beat.AbsoluteDisplayStart - first.Beat.AbsoluteDisplayStart);
+            if (Of(part) is { } curve)
+            {
+                AddPart(points, curve, start);
+                sources.Add(curve.Source);
+            }
+            else if (points.Count > 0)
+            {
+                points.Add(new PitchWheelPoint(start + (int)part.Beat.DisplayDuration, points[^1].Value));
+            }
+        }
+
+        if (sources.Count == 0)
+        {
+            return null;
+        }
+
+        // Only waves of vibrato marks: there is no point to pick.
+        var source = sources.Any(one => one != RollCurveSource.Vibrato) ? sources.First(one => one != RollCurveSource.Vibrato) : RollCurveSource.Vibrato;
+        return Make(points, source);
+    }
+
+    /// <summary>Puts the curve of a later part, which starts <paramref name="start"/> ticks into the tie, after the points there are.</summary>
+    private static void AddPart(List<PitchWheelPoint> points, RollCurve curve, int start)
+    {
+        int held = points.Count > 0 ? points[^1].Value : 0;
+        if (start > 0 && (points.Count == 0 || points[^1].Tick < start))
+        {
+            points.Add(new PitchWheelPoint(start, held));
+        }
+
+        // A vibrato mark swings round the height the note is held at.
+        int lift = curve.Source == RollCurveSource.Vibrato ? held : 0;
+        var later = curve.Points.Select(point => new PitchWheelPoint(start + point.Tick, point.Value + lift));
+        points.AddRange(later.Where(point => points.Count == 0 || point != points[^1]).ToList());
     }
 
     /// <summary>How long a curve a tool writes runs: the whole tied note (the exact sound length when it has one), the same as the bend tools use.</summary>

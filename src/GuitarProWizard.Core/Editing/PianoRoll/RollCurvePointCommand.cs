@@ -138,7 +138,7 @@ public sealed class RollCurvePointCommand(SelectedItem item, CurveEdit edit, int
             return EditResult.Refused("A drum hit has no pitch curve.");
         }
 
-        var curve = RollCurves.Of(note);
+        var curve = RollCurves.OfTie(note);
         if (curve is { HasPoints: false })
         {
             return EditResult.Refused("This note has a vibrato wave, not points. The vibrato tools change it.");

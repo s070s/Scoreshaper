@@ -251,8 +251,12 @@ internal static class RollOperationSupport
     public static RollOperationResult Make(
         RollModel model, ChosenNotes chosen, List<SelectedItem> removals, List<RollNoteChange> additions, string description, int stepTicks = 0, GridTuplet tripletGrid = default)
     {
+        int ownAdditions = additions.Count;
         ShortenEarlierOverlaps(model, removals, additions);
-        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, description, stepTicks, tripletGrid);
+        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, description, stepTicks, tripletGrid)
+        {
+            OwnAdditions = ownAdditions,
+        };
         return new RollOperationResult(command, "", chosen.Skips.Sentence());
     }
 

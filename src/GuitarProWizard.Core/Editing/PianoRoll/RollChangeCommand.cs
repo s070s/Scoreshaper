@@ -81,6 +81,12 @@ public sealed class RollChangeCommand(
 
     public string Description => description;
 
+    /// <summary>
+    /// How many of the additions, counted from the first, are the tool's own; the rest are neighbours that were only shortened and are not listed in
+    /// <see cref="Placed"/>. Null = all of them.
+    /// </summary>
+    internal int? OwnAdditions { get; init; }
+
     /// <summary>The notes the command adds, in the order given.</summary>
     public IReadOnlyList<RollNoteChange> Additions => additions;
 
@@ -617,7 +623,7 @@ public sealed class RollChangeCommand(
             GiveTiedPiecesTheDynamic(Selection.NoteByKey(beat, result.NoteKey));
         }
 
-        placed = [.. items.OfType<SelectedItem>()];
+        placed = [.. items.Take(OwnAdditions ?? items.Length).OfType<SelectedItem>()];
         return items;
     }
 

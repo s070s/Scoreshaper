@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// strings of a guitar or bass (the fret choice, FR-N19, BR-GH19) all come from <see cref="RollChangeCommand"/>; a note that no string can play refuses the
 /// whole take, as it does for any note of the roll. On a drum track a key is the General MIDI drum sound of a row of the roll (BR-GH20); keys without a row
 /// are left out and <see cref="Notice"/> says so. On a keyboard track the sustain pedal of the take is written as the roll's own pedal marks; the other
-/// tracks keep no pedal. A take without notes is refused, so it leaves no undo step.
+/// tracks keep no pedal. The take replaces the old pedal of the recorded time too, unless it has no press and another voice
+/// of the staff has notes there. A take without notes is refused, so it leaves no undo step.
 /// </summary>
 public sealed class RollRecordTakeCommand(
     int trackIndex, int staffIndex, int voiceIndex, RollTake take, int gridStepTicks = 0, GridTuplet tripletGrid = default) : IEditCommand
@@ -166,40 +167,77 @@ public sealed class RollRecordTakeCommand(
 
     // ----- Sustain pedal -----
 
-    /// <summary>Writes the pedal stretches of the take as the roll's pedal marks (keyboard tracks only); returns the notice for pedals that were dropped.</summary>
+    /// <summary>
+    /// Takes the old pedal out of the recorded time and writes the pedal stretches of the take as the roll's pedal marks (keyboard tracks only); returns
+    /// the notice for pedals that were dropped.
+    /// </summary>
     private string WritePedals(Score score, Staff staff, HashSet<int> changedBars)
     {
-        if (take.Pedals.Count == 0)
-        {
-            return "";
-        }
-
         if (!RollSustainPedals.IsKeyboard(staff.Track))
         {
-            return "The sustain pedal of the take was not kept: only keyboard tracks have a pedal.";
+            return take.Pedals.Count == 0 ? "" : "The sustain pedal of the take was not kept: only keyboard tracks have a pedal.";
         }
 
-        long songEnd = RollTimeMap.From(score).SongEnd;
+        var time = RollTimeMap.From(score);
+        var spans = take.PlayedSpans ?? [new RollTickSpan(take.StartTick, take.EndTick)];
+        // The pedal marks belong to the whole staff: a take without a press keeps them for the notes of another voice.
+        if (take.Pedals.Count > 0 || !spans.Any(span => HasNoteOfAnotherVoice(staff, time, span)))
+        {
+            foreach (var span in spans)
+            {
+                ClearPedal(score, span, changedBars);
+            }
+        }
+
         foreach (var pedal in take.Pedals)
         {
-            long start = Math.Max(pedal.StartTick, 0);
-            long end = Math.Min(pedal.StartTick + pedal.LengthTicks, songEnd);
-            if (end <= start)
-            {
-                continue;
-            }
-
-            var command = new SustainPedalCommand(trackIndex, staffIndex, start, end, isOn: true);
-            var result = command.Apply(score);
-            if (!result.Success)
-            {
-                continue;
-            }
-
-            pedals.Add(command);
-            changedBars.UnionWith(result.ChangedBars);
+            WritePedal(score, Math.Max(pedal.StartTick, 0), Math.Min(pedal.StartTick + pedal.LengthTicks, time.SongEnd), changedBars);
         }
 
         return "";
+    }
+
+    private bool HasNoteOfAnotherVoice(Staff staff, RollTimeMap time, RollTickSpan span) =>
+        staff.Bars.SelectMany(bar => bar.Voices.Where((_, index) => index != voiceIndex))
+            .SelectMany(voice => voice.Beats)
+            .Where(beat => beat.Notes.Count > 0)
+            .Select(beat => time.BarStart((int)beat.Voice.Bar.Index) + (long)Math.Round(beat.DisplayStart))
+            .Any(start => start >= span.FromTick && start < span.UntilTick);
+
+    /// <summary>Lifts the pedal for the stretch: an old press that began before it is cut at its start, one that goes on after it begins again at its end.</summary>
+    private void ClearPedal(Score score, RollTickSpan span, HashSet<int> changedBars)
+    {
+        var time = RollTimeMap.From(score);
+        var overlapping = RollSustainPedals.SpansOf(score, trackIndex, staffIndex, time)
+            .Where(old => old.Start < span.UntilTick && old.EndOrSongEnd(time.SongEnd) > span.FromTick).ToList();
+        if (overlapping.Count == 0)
+        {
+            return;
+        }
+
+        RunPedal(score, new SustainPedalCommand(trackIndex, staffIndex, span.FromTick, span.UntilTick, isOn: false), changedBars);
+        WritePedal(score, overlapping[0].Start, span.FromTick, changedBars);
+        WritePedal(score, span.UntilTick, overlapping[^1].EndOrSongEnd(time.SongEnd), changedBars);
+    }
+
+    /// <summary>One press from start to end, not joined with one that only touches it; nothing when the stretch has no time.</summary>
+    private void WritePedal(Score score, long start, long end, HashSet<int> changedBars)
+    {
+        if (end > start)
+        {
+            RunPedal(score, new SustainPedalCommand(trackIndex, staffIndex, start, end, isOn: true, joinsTouching: false), changedBars);
+        }
+    }
+
+    private void RunPedal(Score score, SustainPedalCommand command, HashSet<int> changedBars)
+    {
+        var result = command.Apply(score);
+        if (!result.Success)
+        {
+            return;
+        }
+
+        pedals.Add(command);
+        changedBars.UnionWith(result.ChangedBars);
     }
 }
