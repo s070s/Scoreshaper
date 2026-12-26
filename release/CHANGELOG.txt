@@ -546,6 +546,9 @@ Files
 - MusicXML songs with hidden notes convert and save, and the hidden notes are shown.
 - MIDI files with switch keys below C0 open, with a warning naming the notes left out.
 - MIDI tracks named drums, bass or guitar open as such, even when the file sets no instrument.
+- Printed sheets call wind, string, keyboard and synth parts by their track names, and keep the short names you chose.
+- With a fixed number of bars per line, busy music is drawn smaller, and a line that is still too full gets fewer bars.
+- Watching a folder on a shared drive asks for the songs and save folders once, not for every file.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
