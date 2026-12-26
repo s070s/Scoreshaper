@@ -177,6 +177,13 @@ Editing
 - Arrows, octave moves and Paste in the piano roll, and the beat buttons of the panes, work when you gave those actions other keys.
 - Keys of a MIDI keyboard no longer enter notes while Settings, another page or a window is in front.
 - A recording is ended from either the score or the piano roll, and keys are not entered as notes while it runs.
+- A copy of a track without strings has no strings either, so it can be edited.
+- A fermata moves with its note when an edit pushes it.
+- Deleting or moving the second note of a hammer-on or slide no longer stops the Guitar Pro save.
+- One staff keeps texts, chord names, lyrics, pedals and playing marks of the lower staff.
+- Repeat selected, Retrograde, displacement and Arrange into bars work when a voice is missing in some bars.
+- The copies of Repeat selected keep their texts, chord names, lyrics, bends and sound changes.
+- Remap pitches changes every part of a held drum hit.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -348,6 +355,7 @@ Files
 - In MusicXML songs, loudness, octave lines, hairpins and slash signs stay on their own part and staff.
 - Opening a .gp file now says when bends or whammy bar moves lose their middle points.
 - Old Guitar Pro songs with completely empty bars open, and a failed opening leaves the open song as it was.
+- New part leaves out a jump that leads outside the selection, and says so.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
