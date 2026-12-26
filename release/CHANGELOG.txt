@@ -549,6 +549,13 @@ Files
 - Printed sheets call wind, string, keyboard and synth parts by their track names, and keep the short names you chose.
 - With a fixed number of bars per line, busy music is drawn smaller, and a line that is still too full gets fewer bars.
 - Watching a folder on a shared drive asks for the songs and save folders once, not for every file.
+- Muted strings (x) in a MusicXML tab open as muted notes.
+- D.C., D.S., To Coda and Fine of MusicXML songs are kept and played.
+- Cue notes in MusicXML songs become rests, so the notes after them keep their place.
+- A MusicXML notes staff with a linked tab staff opens as one staff showing both.
+- Chord names over a held note in MusicXML songs are no longer lost.
+- Harmonics read from MusicXML keep their pitch.
+- A MusicXML export no longer writes half a tie at a grace note.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
