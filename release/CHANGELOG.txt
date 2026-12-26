@@ -511,6 +511,13 @@ Files
 - Merging tracks writes parts that play the same only once, so fewer songs fail for having too many voices.
 - A ticked track "Guitar 1" no longer keeps Guitar 10 to 14, and a song says when a ticked name found no track.
 - Digits of other scripts in a tuning or note range show the usual red message and no longer stop the app from starting.
+- A song whose key is nearly undecided (within half a percent) is listed for you to choose instead of being moved.
+- Chord names written with the printed flat and sharp signs are read and transposed.
+- Track changes made after the split treat a singer the same way in every part, also with Lyrics off.
+- Run again and replace says how many songs it will make again and touches only those.
+- In deep folders the long names (song, artist and so on) are shortened first, so every file keeps its track and part number.
+- Watching a folder no longer takes over the files of another song when their report is gone.
+- The Demo Preview shows how many parts the songs past the limit would have, and counts only the files the Demo would make.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
