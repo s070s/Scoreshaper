@@ -165,6 +165,9 @@ Editing
 - A length change skips the notes of a tuplet and notes that are already the shortest or longest, changes the others and says which were left.
 - A triplet of a quarter and an eighth, the shuffle rhythm, can be written and joined.
 - The tie button and Tie to next work on piano, strings, choir and flute tracks.
+- Chord names such as C6/9 and CmMaj7 now move with Transpose and Move to key.
+- A note moved to another pitch is spelled by the key again, and Undo gives its old sign back.
+- In a song without notes, "Song key" is the key you chose for it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -306,6 +309,8 @@ Files
 - Export selection MIDI with Leave out bends writes no slide glides, and the end note of a legato slide is in the file.
 - Sheets keep their joined rests in songs where the PDF and PNG lost all of them.
 - A drum name, tempo word or text with &, < or a hidden control letter no longer makes a Guitar Pro file that other programs cannot read.
+- A drive chosen as save folder works for dragging parts, and the Start page says when a folder could not be opened.
+- MusicXML songs keep the bass of slash chords, and their chord names move with Transpose.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -388,6 +393,8 @@ Results
 - Song check counts strings as Guitar Pro does: 1 is the highest.
 - Closing asks before it throws away the notes found in a sound file.
 - Selecting many songs no longer freezes the window: their MIDI files are made when you drag or copy them.
+- The catalogue's Length counts repeats, endings, jumps and pickup bars as played.
+- Move to key writes the chosen key's signature for songs that had none.
 
 Windows
 - Windows contrast themes keep their colours in the app.
