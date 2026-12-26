@@ -98,4 +98,47 @@ public class DrumKitTests
         Assert.True(staves[0].IsPercussion);
         Assert.False(staves[0].ShowTablature);
     }
+
+    [Theory]
+    [InlineData(3, 38)]
+    [InlineData(2, 38)]
+    [InlineData(-1, 42)]
+    [InlineData(-2, 49)]
+    [InlineData(0, 51)]
+    [InlineData(7, 36)]
+    public void SoundAt_OfSeveralDrumsOnOnePlace_TakesTheMainDrum(int line, int sound) =>
+        Assert.Equal(sound, DrumKit.SoundAt(DrumStaff(OpenWithDrumTrack()), line));
+
+    [Theory]
+    [InlineData(false, 40)]
+    [InlineData(true, 38)]
+    public void SoundAt_OnTheSnareLine_TakesTheSnareTheTrackUses(bool usesBoth, int sound)
+    {
+        var screen = OpenWithDrumTrack();
+        Assert.True(screen.Apply(new AddDrumHitCommand(new BeatPosition(DrumTrackNumber, 0, 0, 0, 0), 40)).Success);
+        if (usesBoth)
+        {
+            Assert.True(screen.Apply(new AddDrumHitCommand(new BeatPosition(DrumTrackNumber, 0, 0, 0, 0), 38)).Success);
+        }
+
+        Assert.Equal(sound, DrumKit.SoundAt(DrumStaff(screen), 3));
+    }
+
+    [Fact]
+    public void SoundAt_ASnareWithAnotherNumber_IsStillTheDrumOfTheSnareLine_AndADeletedOneLeavesTheSideStick()
+    {
+        var screen = OpenWithDrumTrack();
+        var state = new KitMapWindowState(screen, DrumTrackNumber);
+        state.Rows.Single(row => row.DrumId == 38).Sound = 34;
+        var moved = state.Commit();
+        Assert.True(moved.Success, moved.Message);
+        Assert.Equal(34, DrumKit.SoundAt(DrumStaff(screen), 3));
+
+        var second = new KitMapWindowState(screen, DrumTrackNumber);
+        Assert.True(second.Delete(second.Rows.Single(row => row.DrumId == 38)).Success);
+        var deleted = second.Commit();
+        Assert.True(deleted.Success, deleted.Message);
+
+        Assert.Equal(37, DrumKit.SoundAt(DrumStaff(screen), 3));
+    }
 }

@@ -575,6 +575,9 @@ public class EditorCursorTests
     public void ADrumOutsideThePieces_IsReachedOnItsBeat_AndNowhereElse()
     {
         var score = TestSongs.FromAlphaTex(DrumsWithATom);
+        // alphaTex gives the track only the drums it uses, a short list, where the tom would be a piece: the built-in list is added behind them.
+        var builtInList = Stage2.KitMapWindowTests.OpenNewDrums().Score.Tracks[1].PercussionArticulations.ToList();
+        builtInList.ForEach(score.Tracks[0].PercussionArticulations.Add);
         var cursor = new EditorCursor(score, 0, StaffKind.Standard, 0, 0);
         var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
 
@@ -733,4 +736,27 @@ public class EditorCursorTests
         Assert.Equal(67, cursor.Pitch);
     }
 
+
+    [Fact]
+    public void Status_WhileTheSongPlays_SpeaksNoPlace_AndTheLastPlaceComesAtPause()
+    {
+        var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+
+        var playing = toolbar.Status(isPlaying: true);
+        Assert.Equal("", playing.Spoken);
+        Assert.Equal("Bar 1 of " + screen.Score.MasterBars.Count, playing.Bar);
+        Assert.Equal("Beat 1", playing.Beat);
+        Assert.NotEqual("", playing.Position);
+        Assert.Equal("Bar 1, beat 1, string 6, fret 0, quarter note, E, chord of 2", toolbar.Status().Spoken);
+
+        toolbar.Status(isPlaying: true);
+        screen.Cursor.NextBeat();
+        Assert.Equal("", toolbar.Status(isPlaying: true).Spoken);
+        screen.Cursor.NextBeat();
+        Assert.Equal("", toolbar.Status(isPlaying: true).Spoken);
+        string heard = toolbar.Status().Spoken;
+
+        Assert.StartsWith("Bar 1, beat 3, string 6", heard);
+    }
 }

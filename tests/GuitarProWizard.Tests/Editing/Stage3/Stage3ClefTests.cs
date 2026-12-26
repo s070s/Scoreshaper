@@ -17,6 +17,9 @@ public class Stage3ClefTests
 
     private static readonly string FiftyBars = "\\title \"T\" . \\track \"G\" " + string.Concat(Enumerable.Repeat(":4 5.6 6.6 7.6 8.6 | ", LastBar + 1));
 
+    private const double HeadTolerance = 2;
+    private const int ViewportWidth = 1100;
+    private const int ViewportHeight = 700;
     private const string NotesThenRests = "\\title \"T\" . \\track \"G\" :4 3.6 0.5 2.4 5.3 | :4 r r r r |";
 
     /// <summary>The clefs the windows offer other than the treble clef every song starts with, with the symbol the page draws for each.</summary>
@@ -249,5 +252,104 @@ public class Stage3ClefTests
         screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[1].Bars[0].Voices[0].Beats[1]);
 
         Assert.Equal("Bass", Typed(screen, EditorAction.TrackClef).Text(ClefTool.ClefKey));
+    }
+
+    // ----- Octave lines (R11-M12-001): the staff is read with the line of the beat too -----
+
+    private const int OpenStringCount = 6;
+
+    /// <summary>The notes-then-rests song with an octave line over every beat, and the clef of both bars shifted when asked.</summary>
+    private static Score UnderALine(Ottavia line, Ottavia clef)
+    {
+        // Two octaves down on the page: only high notes stay near the staff, where a click finds them.
+        string song = line == Ottavia._15ma ? NotesThenRests.Replace("3.6 0.5 2.4 5.3", "12.1 15.1 17.1 19.1", StringComparison.Ordinal) : NotesThenRests;
+        var score = TestSongs.FromAlphaTex(song);
+        if (clef != Ottavia.Regular)
+        {
+            Assert.True(new SetClefCommand(0, 0, Clef.G2, clef).Apply(score).Success);
+        }
+
+        foreach (var beat in score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats))
+        {
+            beat.Ottava = line;
+        }
+
+        return score;
+    }
+
+    private static double CenterY(SpotBox box) => box.Y + (box.Height / 2);
+
+    [Theory]
+    [InlineData(Ottavia._8va, Ottavia.Regular)]
+    [InlineData(Ottavia._15ma, Ottavia.Regular)]
+    [InlineData(Ottavia._8vb, Ottavia.Regular)]
+    [InlineData(Ottavia._15mb, Ottavia.Regular)]
+    [InlineData(Ottavia._8va, Ottavia._8vb)]
+    public void UnderAnOctaveLine_AClickOnAHeadGivesItsPitch_AndEnterAndADigitWriteThatNote(Ottavia line, Ottavia clef)
+    {
+        var score = UnderALine(line, clef);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+        var drawn = page.DrawWindow(0)[0];
+        var restSpot = drawn.Beats.First(spot => spot.Kind == StaffKind.Standard && spot.Beat.Voice.Bar.Index == 1);
+        double restX = restSpot.Box.X + (restSpot.Box.Width / 2);
+        var heads = drawn.Notes.Where(spot => spot.Kind == StaffKind.Standard).ToList();
+
+        var pitches = heads.Select(head => HitTest.Find(drawn, restX, CenterY(head.Box), 1)?.Pitch).ToList();
+
+        Assert.Equal(4, heads.Count);
+        Assert.Equal(heads.Select(head => (int?)head.Note.RealValue), pitches);
+
+        double clickedY = CenterY(heads[0].Box);
+        int sounding = (int)heads[0].Note.RealValue;
+        AssertTheEnteredHeadStandsOn(score, entry => entry.EnterCursorPitch(), sounding, clickedY);
+
+        var again = UnderALine(line, clef);
+        using var screen = new EditorScreen(new EditorSong(again, "", SongPlace.New, [], []));
+        screen.Cursor.MoveTo(again.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0], StaffKind.Standard, null, sounding);
+        var typed = screen.Entry.TypeFret(0, choosesString: true);
+        Assert.True(typed.Success, typed.Message);
+        var open = again.Tracks[0].Staves[0].Tuning.Take(OpenStringCount).Select(pitch => (int)pitch).MinBy(pitch => Math.Abs(pitch - sounding));
+        Assert.Equal(open, (int)again.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].RealValue);
+    }
+
+    private static void AssertTheEnteredHeadStandsOn(Score score, Func<NoteEntry, EditResult> enter, int pitch, double clickedY)
+    {
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Cursor.MoveTo(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0], StaffKind.Standard, null, pitch);
+        var entered = enter(screen.Entry);
+        Assert.True(entered.Success, entered.Message);
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+        var head = page.DrawWindow(0)[0].Notes.Single(spot => spot.Kind == StaffKind.Standard && spot.Note.Beat.Voice.Bar.Index == 1);
+
+        Assert.Equal(pitch, (int)head.Note.RealValue);
+        Assert.InRange(CenterY(head.Box) - clickedY, -HeadTolerance, HeadTolerance);
+    }
+
+    [Theory]
+    [InlineData(Ottavia._8va, Ottavia.Regular)]
+    [InlineData(Ottavia._15ma, Ottavia.Regular)]
+    [InlineData(Ottavia._8vb, Ottavia.Regular)]
+    [InlineData(Ottavia._15mb, Ottavia.Regular)]
+    [InlineData(Ottavia._8va, Ottavia._8vb)]
+    public void UnderAnOctaveLine_TheCursorBoxOnARest_StandsWhereTheNoteStands(Ottavia line, Ottavia clef)
+    {
+        var score = UnderALine(line, clef);
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(ViewportWidth, ViewportHeight, 1);
+        screen.Draw().Dispose();
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        int sounding = (int)notes.Notes[0].RealValue;
+
+        double CursorY(Beat beat)
+        {
+            screen.Cursor.MoveTo(beat, StaffKind.Standard, null, sounding);
+            var box = EditorOverlay.Build(screen).Single(shape => shape.Kind == OverlayKind.CursorNote);
+            return box.Y + (box.Height / 2);
+        }
+
+        double onTheNote = CursorY(notes);
+        double onTheRest = CursorY(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0]);
+
+        Assert.InRange(onTheRest - onTheNote, -HeadTolerance, HeadTolerance);
     }
 }

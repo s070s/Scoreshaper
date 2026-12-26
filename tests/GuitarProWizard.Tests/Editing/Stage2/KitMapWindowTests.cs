@@ -344,4 +344,87 @@ public class KitMapWindowTests
     [InlineData("MIDI number", "Type the MIDI number as a whole number from 0 to 127.")]
     [InlineData("Staff line", "Type the staff line as a whole number from 0 to 12.")]
     public void NumberNeeded_SaysWhichNumberTheCellNeeds(string column, string sentence) => Assert.Equal(sentence, KitMapWindowState.NumberNeeded(column));
+
+    private const int ChineseCymbal = 52;
+    private const int MuteHighConga = 62;
+    private const int Bongo = 61;
+    private static readonly int[] PercussionExtras = [58, 69, 75];
+
+    private static Staff DrumStaff(Score score) => score.Tracks[DrumTrack].Staves[0];
+
+    [Fact]
+    public void VibraslapCabasaAndClaves_AddedToTheStandardKit_HaveTheirButtons()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.UseStandardKit();
+        Assert.All(PercussionExtras, sound => Assert.True(state.Add(sound).Success));
+        var committed = state.Commit();
+        Assert.True(committed.Success, committed.Message);
+
+        var pieces = DrumKit.PiecesOf(DrumStaff(screen.Score));
+
+        Assert.Equal(StandardKitSize + 3, pieces.Count);
+        Assert.Contains(new DrumPiece("Vibraslap", 58), pieces);
+        Assert.Contains(new DrumPiece("Cabasa", 69), pieces);
+        Assert.Contains(new DrumPiece("Claves", 75), pieces);
+    }
+
+    [Fact]
+    public void TheChineseCymbalNamedChina_HasAButtonCalledChina_AlsoAfterASaveAndReopening()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.UseStandardKit();
+        Assert.True(state.Add(ChineseCymbal).Success);
+        state.Rows[^1].Name = "China";
+        var committed = state.Commit();
+        Assert.True(committed.Success, committed.Message);
+
+        Assert.Contains(new DrumPiece("China", ChineseCymbal), DrumKit.PiecesOf(DrumStaff(screen.Score)));
+        Assert.Contains(new DrumPiece("China", ChineseCymbal), DrumKit.PiecesOf(DrumStaff(TestSongs.RoundTrip(screen.Score))));
+    }
+
+    [Fact]
+    public void AUsedDrumLeftAsOffered_KeepsItsName_InTheShortList()
+    {
+        var screen = OpenNewDrums(MuteHighConga);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.UseStandardKit();
+        var committed = state.Commit();
+        Assert.True(committed.Success, committed.Message);
+
+        Assert.Contains(new DrumPiece("Mute high conga", MuteHighConga), DrumKit.PiecesOf(DrumStaff(screen.Score)));
+    }
+
+    [Fact]
+    public void TheBuiltInList_ShowsThe18Pieces_AlsoWithANumberMissingOrADrumDeleted()
+    {
+        var screen = OpenNewDrums();
+        var list = screen.Score.Tracks[DrumTrack].PercussionArticulations;
+        Assert.Equal(StandardKitSize, DrumKit.PiecesOf(DrumStaff(screen.Score)).Count);
+
+        // A new drum takes the place in the list: the drum itself is alphaTab's shared one.
+        var drum = list.First(entry => (int)entry.OutputMidiNumber == MuteHighConga);
+        list[list.IndexOf(drum)] = new InstrumentArticulation { Id = drum.Id, ElementType = drum.ElementType, StaffLine = drum.StaffLine, OutputMidiNumber = Bongo };
+        Assert.Equal(StandardKitSize, DrumKit.PiecesOf(DrumStaff(screen.Score)).Count);
+
+        list.RemoveAt(list.Count - 1);
+        Assert.Equal(StandardKitSize, DrumKit.PiecesOf(DrumStaff(screen.Score)).Count);
+    }
+
+    [Fact]
+    public void ABuiltInWordTypedInTheBuiltInList_IsAnsweredOnOk_AndTheSongStaysAsItWas()
+    {
+        var screen = OpenNewDrums(KickHatSnareHat);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.Rows.First(row => row.Sound == ChineseCymbal).Name = "China";
+
+        var result = state.Commit();
+
+        Assert.False(result.Success);
+        Assert.Equal("China is the built-in name of this drum, so it gets no button. Add a word, such as China cymbal.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

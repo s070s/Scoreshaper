@@ -6,6 +6,7 @@ using System.Runtime;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
@@ -28,6 +29,18 @@ public sealed partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isRunning;
+
+    /// <summary>The PC does not go to sleep by itself while a run goes on.</summary>
+    partial void OnIsRunningChanged(bool value)
+    {
+        if (value)
+        {
+            StayAwake.Wishes.BeginWork();
+            return;
+        }
+
+        StayAwake.Wishes.EndWork();
+    }
 
     [ObservableProperty]
     private bool isStopping;

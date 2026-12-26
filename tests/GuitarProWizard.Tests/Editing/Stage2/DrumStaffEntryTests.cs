@@ -100,4 +100,61 @@ public class DrumStaffEntryTests
         Assert.Contains("Boom, MIDI 36", tips);
         Assert.Equal("Boom", DrumKit.NameOf(screen.Score.Tracks[0].Staves[0], MusicReader.SoundingPitch(hit)));
     }
+
+    /// <summary>A point of the drawn music, over the empty second bar, where the tooltip says these words; the first one from the left.</summary>
+    private static (double X, double Y) PointInTheEmptyBar(EditorScreen screen, string words)
+    {
+        for (int x = ViewportWidth - 1; x >= 0; x -= ProbeStep)
+        {
+            for (int y = 0; y < ViewportHeight; y += 2)
+            {
+                if (screen.HitAt(x, y) is { Note: null } hit && hit.Beat.Voice.Bar.Index == 1 && screen.DrumTipAt(x, y) == words)
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"No place in bar 2 says {words}.");
+    }
+
+    /// <summary>alphaTex gives a track only the drums it uses; a drum track of the app has the whole built-in list, with the side stick on the snare's line.</summary>
+    private static EditorScreen OpenWithTheBuiltInList(string song)
+    {
+        var screen = Open(song);
+        var builtInList = KitMapWindowTests.OpenNewDrums().Score.Tracks[1].PercussionArticulations.ToList();
+        builtInList.ForEach(screen.Score.Tracks[0].PercussionArticulations.Add);
+        return screen;
+    }
+
+    [Fact]
+    public void AClickOnTheSnaresPlaceInAnEmptyBar_NamesAndWritesTheSnare()
+    {
+        var screen = OpenWithTheBuiltInList(DrumSong);
+        screen.SetViewport(ViewportWidth, ViewportHeight, 1);
+        screen.Draw().Dispose();
+        var (x, y) = PointInTheEmptyBar(screen, "Snare, MIDI 38");
+
+        new EditorMouse(screen).Press(x, y, false, false);
+        var typed = new EditorKeyActions(screen, new EditorToolbar(screen)).Do(EditorAction.Fret);
+
+        Assert.True(typed.Success, typed.Message);
+        var hit = Assert.Single(screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats.SelectMany(beat => beat.Notes));
+        Assert.Equal(38, MusicReader.SoundingPitch(hit));
+    }
+
+    [Fact]
+    public void AClickOnASideStickThatIsThere_StillTakesTheSideStick()
+    {
+        var screen = OpenWithTheBuiltInList(DrumSong.Replace("r r r r", "37 r r r", StringComparison.Ordinal));
+        screen.SetViewport(ViewportWidth, ViewportHeight, 1);
+        screen.Draw().Dispose();
+        var points = Enumerable.Range(0, ViewportWidth).SelectMany(x => Enumerable.Range(0, ViewportHeight / 2).Select(y => (X: (double)x, Y: y * 2.0)));
+        var (noteX, noteY) = points.First(point => screen.HitAt(point.X, point.Y) is { Note: not null } hit && hit.Beat.Voice.Bar.Index == 1);
+
+        Assert.Equal("Side stick, MIDI 37", screen.DrumTipAt(noteX, noteY));
+        new EditorMouse(screen).Press(noteX, noteY, false, false);
+
+        Assert.Equal(37, screen.Cursor.Pitch);
+    }
 }

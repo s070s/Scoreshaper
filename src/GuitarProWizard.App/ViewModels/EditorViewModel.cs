@@ -2763,7 +2763,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PlayButtonText));
         OnPropertyChanged(nameof(ShowsFollowButton));
         RebuildOverlay();
+        KeepScreenOn();
     }
+
+    /// <summary>The screen stays on while a song plays where it can be seen.</summary>
+    private void KeepScreenOn() => StayAwake.Wishes.WantScreen(transport?.IsPlaying == true && !IsHiddenFromView);
 
     private void OnSoundFinished(string problem)
     {
@@ -2787,6 +2791,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void SetWindowMinimised(bool isMinimised)
     {
         windowIsMinimised = isMinimised;
+        KeepScreenOn();
         ShowAgainIfSeen();
     }
 
@@ -2794,6 +2799,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void SetPageShown(bool isShown)
     {
         pageIsShown = isShown;
+        KeepScreenOn();
         ShowAgainIfSeen();
     }
 

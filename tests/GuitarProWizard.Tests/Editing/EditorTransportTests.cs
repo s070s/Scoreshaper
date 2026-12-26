@@ -997,4 +997,85 @@ public class EditorTransportTests : IDisposable
         transport.Tick(2000 + 4000 + 4000 + 100);
         Assert.Equal(3, screen.Cursor.Bar);
     }
+
+    private static void GoToTheEnd(EditorScreen screen)
+    {
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Cursor.IsAtEnd);
+    }
+
+    private static void AssertTheNextFretStartsANewBar(EditorScreen screen)
+    {
+        Assert.True(screen.Cursor.IsAtEnd);
+        int bars = screen.Score.MasterBars.Count;
+        Assert.True(screen.Finish(screen.Entry.TypeFret(7)).Success);
+        Assert.Equal(bars + 1, screen.Score.MasterBars.Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stop_AfterPlayingFromTheEnd_GoesBackToTheEnd_AlsoAfterAPause(bool pausesFirst)
+    {
+        var (screen, transport) = Open();
+        GoToTheEnd(screen);
+        transport.Begin();
+        transport.Tick(10000 + 10);
+        Assert.False(screen.Cursor.IsAtEnd);
+
+        if (pausesFirst)
+        {
+            transport.Pause();
+        }
+
+        transport.Stop();
+
+        AssertTheNextFretStartsANewBar(screen);
+    }
+
+    [Fact]
+    public void Stop_AfterALoopedStretchStartedAtTheEnd_GoesBackToTheEnd()
+    {
+        var (screen, transport) = Open();
+        GoToTheEnd(screen);
+        transport.BeginTicks(new RollTimeRange(0, 4 * 3840), loops: true, fromRangeStart: false);
+        transport.Tick(10);
+        Assert.False(screen.Cursor.IsAtEnd);
+
+        transport.Stop();
+
+        AssertTheNextFretStartsANewBar(screen);
+    }
+
+    [Fact]
+    public void Stop_AtTheEnd_KeepsTheStringChosenWhileItPlayed()
+    {
+        var (screen, transport) = Open();
+        GoToTheEnd(screen);
+        transport.Begin();
+        transport.Tick(10000 + 10);
+        int before = screen.Cursor.StringNumber;
+        screen.Cursor.StringUp();
+
+        transport.Stop();
+
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.NotEqual(before, screen.Cursor.StringNumber);
+    }
+
+    [Fact]
+    public void Stop_GoesBackToTheEndOfTheTrackThePlayBeganIn()
+    {
+        var (screen, transport) = Open(TwoTracks);
+        GoToTheEnd(screen);
+        transport.Begin();
+        transport.Tick(10);
+        screen.Cursor.GoToTrack(1);
+
+        transport.Stop();
+
+        Assert.Equal(0, screen.Cursor.Track);
+        Assert.True(screen.Cursor.IsAtEnd);
+    }
 }

@@ -357,7 +357,7 @@ public static class EditorOverlay
             if (staff is not null)
             {
                 yield return Shape(OverlayKind.CursorColumn, placed, new SpotBox(spot.Box.X, staff.Box.Y, spot.Box.Width, staff.Box.Height), scale) with { Voice = cursor.ActiveVoice };
-                if (note is null && staff.Kind == cursor.Kind && HitTest.CursorBox(staff, HeadCenterX(placed, beat, spot), cursor.StringNumber, cursor.Pitch) is { } box)
+                if (note is null && staff.Kind == cursor.Kind && HitTest.CursorBox(staff, HeadCenterX(placed, beat, spot), cursor.StringNumber, cursor.Pitch, spot.Beat.Ottava) is { } box)
                 {
                     yield return Shape(OverlayKind.CursorNote, placed, box, scale) with { Voice = cursor.ActiveVoice };
                 }

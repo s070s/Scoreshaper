@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Settings;
 
@@ -150,6 +151,7 @@ public sealed partial class AudioViewModel
         ShowProgress();
         Page = AudioPage.Working;
         progressTimer.Start();
+        StayAwake.Wishes.BeginWork();
 
         // Progress<T> is made here, on the window's thread, so each report arrives on it; the job itself runs on another thread.
         AudioProgress running = progress;
@@ -203,6 +205,7 @@ public sealed partial class AudioViewModel
         }
         finally
         {
+            StayAwake.Wishes.EndWork();
             progressTimer.Stop();
             cancellation = null;
         }

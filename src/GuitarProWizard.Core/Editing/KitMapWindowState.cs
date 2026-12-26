@@ -49,6 +49,9 @@ public sealed class KitMapWindowState
 {
     private const string StaffLineHeading = "Staff line";
 
+    /// <summary>The General MIDI numbers of the cymbals outside the standard kit, for the example in the built-in name sentence.</summary>
+    private static readonly int[] CymbalSounds = [52, 59];
+
     private readonly EditorScreen screen;
     private readonly int trackIndex;
     private readonly IReadOnlyList<KitPiece> openedWith;
@@ -75,7 +78,35 @@ public sealed class KitMapWindowState
     public IReadOnlyList<KitPiece> Pieces => [.. Rows.Select(row => row.ToPiece())];
 
     /// <summary>"" when the rows can be a kit, else the sentence that says why not (two pieces on one number name both).</summary>
-    public string Problem => IsUnchanged ? "" : KitMap.Check(Pieces, openedWith);
+    public string Problem => IsUnchanged ? "" : CheckRows();
+
+    private string CheckRows()
+    {
+        string problem = KitMap.Check(Pieces, openedWith);
+        return problem.Length > 0 ? problem : BuiltInNameProblem();
+    }
+
+    /// <summary>In the built-in drum list a typed word that alphaTab has for that number cannot be told from the list's own, so the drum would get no button.</summary>
+    private string BuiltInNameProblem()
+    {
+        if (KitMap.IsShortList(Rows.Count))
+        {
+            return "";
+        }
+
+        var row = Rows.FirstOrDefault(candidate => IsTyped(candidate) && !KitMap.IsPanePiece(candidate.Sound) && DrumKitFixer.IsStandardName(candidate.Name, candidate.Sound));
+        if (row is null)
+        {
+            return "";
+        }
+
+        string example = CymbalSounds.Contains(row.Sound) ? $"{row.Name} cymbal" : $"My {row.Name}";
+        return $"{row.Name} is the built-in name of this drum, so it gets no button. Add a word, such as {example}.";
+    }
+
+    /// <summary>True when the name is not the one the row had when the window opened, or, for a new piece, not the offered one.</summary>
+    private bool IsTyped(KitRow row) =>
+        row.Name != (row.Source == KitMap.NewPiece ? RollDrumRows.NameOf(row.Sound) : openedWith[row.Source].Name);
 
     /// <summary>The sentence for a number cell that could not take the typed text; <paramref name="column"/> is its heading.</summary>
     public static string NumberNeeded(string column) => column == StaffLineHeading

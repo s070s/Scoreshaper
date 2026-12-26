@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Settings;
 
@@ -58,7 +59,7 @@ public sealed partial class MainViewModel
         Dispatcher dispatcher = Application.Current.Dispatcher;
         return new RunSizeGuard(
             RunSizeNotices.AskAboveFiles,
-            filesWritten => dispatcher.Invoke(() => Dialogs.Ask(RunSizeNotices.MidRunAskText(filesWritten, saveFolder), "Continue")),
+            filesWritten => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(RunSizeNotices.MidRunAskText(filesWritten, saveFolder), "Continue"))),
             () =>
             {
                 runCancellation.Cancel();
@@ -73,7 +74,7 @@ public sealed partial class MainViewModel
     private static RecycleBinQuestion NewRecycleBinQuestion()
     {
         Dispatcher dispatcher = Application.Current.Dispatcher;
-        return new RecycleBinQuestion(question => dispatcher.Invoke(() => Dialogs.Ask(question, "Move copies", removesFiles: true)));
+        return new RecycleBinQuestion(question => dispatcher.Invoke(() => StayAwake.Wishes.WhileAsking(() => Dialogs.Ask(question, "Move copies", removesFiles: true))));
     }
 
     /// <summary>The file count (after a Preview), the held-note sentence and the stopped-early sentence.</summary>

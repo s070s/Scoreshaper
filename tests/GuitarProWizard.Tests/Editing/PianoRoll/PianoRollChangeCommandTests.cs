@@ -628,4 +628,88 @@ public class PianoRollChangeCommandTests
 
         Assert.Equal([3, 3, 3, 5, 5, 5, 5, 5], VoiceOf(score, 0).Beats.Where(beat => beat.TupletNumerator > 1).Select(beat => (int)beat.TupletNumerator));
     }
+
+    /// <summary>A quarter chord at mf whose lowest or highest note got its own exact velocity in the velocity lane.</summary>
+    private static (EditorScreen Screen, List<SelectedItem> Chord, int ExactPitch) ChordWithOneExactNote(bool isHighest, int velocity)
+    {
+        // Not on the bar line: Duplicate after then puts the copy right behind the chord.
+        var screen = Screen("r (0.6 2.5 2.4){dy mf} r r |");
+        var notes = VoiceOf(screen.Score, 0).Beats[1].Notes.OrderBy(note => note.RealValue).ToList();
+        var exact = isHighest ? notes[^1] : notes[0];
+        NotePerformances.Set(exact, new NotePerformance(Velocity: velocity));
+        var chord = notes.Select(note => new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), Selection.NoteKey(note))).ToList();
+        return (screen, chord, (int)exact.RealValue);
+    }
+
+    private static void AssertTheOtherNotesKeepMezzoForte(Score score, int start, int exactPitch, int velocity)
+    {
+        var beat = BeatStartingAt(score, 0, start);
+        Assert.Equal(DynamicValue.MF, beat.Dynamics);
+        Assert.All(beat.Notes, note => Assert.Equal((int)note.RealValue == exactPitch ? velocity : (int?)null, NotePerformances.Get(note)?.Velocity));
+    }
+
+    [Theory]
+    [InlineData("move", false, 120)]
+    [InlineData("move", true, 120)]
+    [InlineData("move", false, 30)]
+    [InlineData("move", true, 30)]
+    [InlineData("duplicate", true, 120)]
+    [InlineData("duplicate", false, 30)]
+    [InlineData("paste", true, 120)]
+    [InlineData("paste", false, 30)]
+    [InlineData("split", true, 120)]
+    [InlineData("split", false, 30)]
+    [InlineData("chop", true, 120)]
+    [InlineData("chop", false, 30)]
+    public void AChordWithOneExactNote_KeepsTheLoudnessOfTheOtherNotes(string operation, bool isHighest, int velocity)
+    {
+        var (screen, chord, exactPitch) = ChordWithOneExactNote(isHighest, velocity);
+        var score = screen.Score;
+        var model = RollModel.Build(score, 0, 0);
+        (IEditCommand command, int start) = operation switch
+        {
+            "move" => (Command(chord, [.. chord.Select(item => Copied(item, 3 * Quarter, Quarter, PitchOf(score, item)))]), 3 * Quarter),
+            "duplicate" => (RollOperations.DuplicateAfter(score, model, chord, Quarter).Command!, 2 * Quarter),
+            "paste" => (RollOperations.PasteAt(model, RollOperations.Copy(score, model, chord), 3 * Quarter).Command!, 3 * Quarter),
+            "split" => (RollOperations.SplitAtGrid(score, model, chord, Eighth).Command!, Quarter + Eighth),
+            _ => (RollOperations.Chop(score, model, chord, 2).Command!, Quarter + Eighth),
+        };
+
+        AssertDone(screen.Apply(command));
+
+        AssertTheOtherNotesKeepMezzoForte(score, start, exactPitch, velocity);
+    }
+
+    private static int PitchOf(Score score, SelectedItem item) =>
+        (int)Selection.NoteByKey(Selection.Find(score, item.Position)!, item.NoteKey!.Value)!.RealValue;
+
+    [Fact]
+    public void Move_ADrumBeatWithASoftHiHatToAnEmptyBeat_KeepsTheKickForte()
+    {
+        var screen = new EditorScreen(new EditorSong(
+            TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 (36 42){dy f} r r r |"), "", SongPlace.New, [], []));
+        var score = screen.Score;
+        var notes = VoiceOf(score, 0).Beats[0].Notes.ToList();
+        NotePerformances.Set(notes[1], new NotePerformance(Velocity: 40));
+        var hits = notes.Select(note => new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), Selection.NoteKey(note))).ToList();
+
+        AssertDone(screen.Apply(Command(hits, [Copied(hits[0], 2 * Quarter, Quarter, 36), Copied(hits[1], 2 * Quarter, Quarter, 42)])));
+
+        Assert.Equal(DynamicValue.F, BeatStartingAt(score, 0, 2 * Quarter).Dynamics);
+    }
+
+    [Fact]
+    public void Move_AChordOfExactNotesOnly_TakesTheDynamicOfTheLoudest()
+    {
+        var screen = Screen("(0.6 2.5){dy mf} r r r |");
+        var score = screen.Score;
+        var notes = VoiceOf(score, 0).Beats[0].Notes.OrderBy(note => note.RealValue).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(Velocity: 30));
+        NotePerformances.Set(notes[1], new NotePerformance(Velocity: 127));
+        var chord = notes.Select(note => new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), Selection.NoteKey(note))).ToList();
+
+        AssertDone(screen.Apply(Command(chord, [Copied(chord[0], 2 * Quarter, Quarter, OpenLowE), Copied(chord[1], 2 * Quarter, Quarter, PitchOfB2)])));
+
+        Assert.Equal(DynamicValue.FFF, BeatStartingAt(score, 0, 2 * Quarter).Dynamics);
+    }
 }

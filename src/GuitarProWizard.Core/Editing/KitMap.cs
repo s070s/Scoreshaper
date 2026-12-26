@@ -54,7 +54,7 @@ public static class KitMap
 
     /// <summary>The pieces of the track's drum list, in list order. Empty for a track without a drum list.</summary>
     public static IReadOnlyList<KitPiece> Read(Track track) =>
-        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum), (int)drum.OutputMidiNumber, LineOf(drum), HeadOf(drum), index, (int)drum.Id))];
+        [.. track.PercussionArticulations.Select((drum, index) => new KitPiece(NameOf(drum, track.PercussionArticulations), (int)drum.OutputMidiNumber, LineOf(drum), HeadOf(drum), index, (int)drum.Id))];
 
     /// <summary>
     /// The standard kit of 18 with each piece's standard number, staff line and head. A piece the track has keeps its place in the list (so its hits stay);
@@ -115,8 +115,26 @@ public static class KitMap
     /// <summary>The piece's name: the one typed (stored as the drum's name), else the pane's word, else the General MIDI name, else "Drum 31".</summary>
     public static string NameOf(InstrumentArticulation drum) => IsTypedName(drum) ? drum.ElementType : RollDrumRows.NameOf((int)drum.OutputMidiNumber);
 
+    /// <summary><see cref="NameOf(InstrumentArticulation)"/> for a drum of this drum list, where <see cref="IsTypedName(InstrumentArticulation, IList{InstrumentArticulation})"/> decides.</summary>
+    public static string NameOf(InstrumentArticulation drum, IList<InstrumentArticulation> list) =>
+        IsTypedName(drum, list) ? drum.ElementType : RollDrumRows.NameOf((int)drum.OutputMidiNumber);
+
     /// <summary>True when the drum has a name somebody gave it (the Kit map, or a Guitar Pro file) and not one of alphaTab's standard names.</summary>
     public static bool IsTypedName(InstrumentArticulation drum) => !string.IsNullOrWhiteSpace(drum.ElementType) && !DrumKitFixer.IsStandardName(drum.ElementType, (int)drum.OutputMidiNumber);
+
+    /// <summary>
+    /// As <see cref="IsTypedName(InstrumentArticulation)"/>, and one of alphaTab's words counts too in a short list (a kit somebody put together) for a drum
+    /// that is not one of the pane's own pieces: such a drum was added on purpose, so it has a button and keeps its word.
+    /// </summary>
+    public static bool IsTypedName(InstrumentArticulation drum, IList<InstrumentArticulation> list) =>
+        IsTypedName(drum)
+        || (!string.IsNullOrWhiteSpace(drum.ElementType) && IsShortList(list.Count) && !IsPanePiece((int)drum.OutputMidiNumber));
+
+    /// <summary>True for a drum list with no more drums than Add piece can offer; alphaTab's built-in list has about twice as many.</summary>
+    internal static bool IsShortList(int drumCount) => drumCount <= GeneralMidi.Count;
+
+    /// <summary>True for the number of one of the 18 pieces of the standard kit.</summary>
+    internal static bool IsPanePiece(int sound) => EuclidTool.DrumSounds.Any(entry => entry.Sound == sound);
 
     /// <summary>
     /// "" when the pieces can be a kit, else a plain sentence for the first problem (two pieces on one number name both). <paramref name="listBefore"/> is the drum
@@ -203,12 +221,12 @@ public static class KitMap
     };
 
     /// <summary>A copy of the drum with the piece's words, number, staff line and head; everything else of the drum (technique symbol, its id) stays.</summary>
-    internal static InstrumentArticulation Made(KitPiece piece, InstrumentArticulation? from)
+    internal static InstrumentArticulation Made(KitPiece piece, InstrumentArticulation? from, bool isInShortList = false)
     {
         var drum = new InstrumentArticulation
         {
             Id = from?.Id ?? piece.DrumId,
-            ElementType = from is not null && KeepsElementType(piece, from) ? from.ElementType : piece.Name,
+            ElementType = from is not null && KeepsElementType(piece, from, isInShortList) ? from.ElementType : piece.Name,
             StaffLine = from is not null && piece.StaffLine == LineOf(from) ? from.StaffLine : piece.StaffLine - StaffLineOffset,
             OutputMidiNumber = piece.Sound,
             NoteHeadDefault = from?.NoteHeadDefault ?? MusicFontSymbol.NoteheadBlack,
@@ -227,8 +245,10 @@ public static class KitMap
     }
 
     /// <summary>True when the drum's own word still says what the piece is called: it was not typed, and it fits the piece's number.</summary>
-    private static bool KeepsElementType(KitPiece piece, InstrumentArticulation from) =>
-        piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from)
+    private static bool KeepsElementType(KitPiece piece, InstrumentArticulation from, bool isInShortList) =>
+        // In a short list the word is what gives a drum outside the standard kit its name, so the row's own word is written.
+        !(isInShortList && !IsPanePiece(piece.Sound))
+        && piece.Name == RollDrumRows.NameOf(piece.Sound) && !IsTypedName(from)
         && (string.IsNullOrWhiteSpace(from.ElementType) || DrumKitFixer.IsStandardName(from.ElementType, piece.Sound));
 
     internal static void SetHead(InstrumentArticulation drum, KitHead head)
@@ -266,7 +286,8 @@ public sealed class SetKitMapCommand(int trackIndex, IReadOnlyList<KitPiece> pie
 
         var track = score.Tracks[trackIndex];
         oldList = [.. track.PercussionArticulations];
-        var newList = pieces.Select(piece => KitMap.Made(piece, piece.Source == KitMap.NewPiece ? null : oldList[piece.Source])).ToList();
+        bool isShortList = KitMap.IsShortList(pieces.Count);
+        var newList = pieces.Select(piece => KitMap.Made(piece, piece.Source == KitMap.NewPiece ? null : oldList[piece.Source], isShortList)).ToList();
         moved = [.. ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => note.IsPercussion && (int)note.PercussionArticulation >= 0 && (int)note.PercussionArticulation < oldList.Count).Select(note => (note, (int)note.PercussionArticulation))];
         track.PercussionArticulations.Clear();
         newList.ForEach(track.PercussionArticulations.Add);
