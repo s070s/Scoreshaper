@@ -31,12 +31,13 @@ public static partial class RollOperations
         }
 
         var copies = chosen.Notes.Select(note => CopyMovedBy(note, -span)).ToList();
-        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate before", stepTicks, tripletGrid);
+        return MakeCopies(model, chosen, copies, "Duplicate before", stepTicks, tripletGrid);
     }
 
     /// <summary>
     /// Duplicate into time (FR-E44): the selected notes are copied one after the other, each copy as far on as the selection is long (rounded
-    /// up to the grid), starting at the start of the time selection, until the time selected is full. A note that would start after the end is left out and
+    /// up to the grid), starting at the start of the time selection, until the time selected is full. A phrase that starts on a bar line and fills its
+    /// bars is repeated on the bar lines instead. A note that would start after the end is left out and
     /// one that runs over the end is cut there; a copy that would sit exactly on a selected note is not made.
     /// </summary>
     public static RollOperationResult DuplicateIntoTimeSelection(
@@ -62,19 +63,22 @@ public static partial class RollOperations
         }
 
         long selectionStart = WrittenStartOf(chosen.Selected);
-        // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars.
+        // Filling a stretch of time repeats the notes themselves (a single note repeats every step), so it keeps the grid rule, not whole bars:
+        // only a phrase of whole bars, put from a bar line on, stays on the bar lines.
         long end = WrittenEnd(chosen.Selected);
-        long span = RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart;
-        long rounds = (windowEnd - windowStart + span - 1) / span;
-        if (rounds * chosen.Notes.Count > MostNotesIntoTime)
+        bool staysOnBarLines = FillsBars(model.Time, selectionStart, end) && StartsOnABarLine(model.Time, windowStart);
+        var copyStarts = staysOnBarLines
+            ? StartsOnBarLines(model.Time, windowStart, windowEnd, end - selectionStart)
+            : StartsEvery(RollOperationSupport.RoundUpToGrid(model.Time, end, tripletGrid.ExactStepTicks(stepTicks)) - selectionStart, windowStart, windowEnd);
+        if ((long)copyStarts.Count * chosen.Notes.Count > MostNotesIntoTime)
         {
             return RollOperationResult.Refused($"The copies would be more than {MostNotesIntoTime} notes. Select a shorter time or more notes.");
         }
 
         var copies = new List<RollNoteChange>();
-        for (long round = 0; round < rounds; round++)
+        foreach (long copyStart in copyStarts)
         {
-            long shift = windowStart + round * span - selectionStart;
+            long shift = copyStart - selectionStart;
             copies.AddRange(chosen.Notes.Select(note => CopyCutAt(note, shift, windowEnd)).OfType<RollNoteChange>().Where(copy => !IsOnASelectedNote(copy, chosen.Notes)));
         }
 
@@ -83,7 +87,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Nothing to copy. The selected notes already fill the time selected.");
         }
 
-        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate into time", stepTicks, tripletGrid);
+        return MakeCopies(model, chosen, copies, "Duplicate into time", stepTicks, tripletGrid);
     }
 
     /// <summary>
@@ -117,7 +121,7 @@ public static partial class RollOperations
 
         var made = shifts.SelectMany(shift => chosen.Notes.Select(note => CopyMovedBy(note, shift))).ToList();
 
-        return RollOperationSupport.Make(model, chosen, [], made, "Repeat", stepTicks, tripletGrid);
+        return MakeCopies(model, chosen, made, "Repeat", stepTicks, tripletGrid);
     }
 
     /// <summary>The faint marks of the copies <see cref="Repeat"/> would make, to show while the repeat button is dragged; none when the selection cannot be repeated.</summary>
@@ -146,6 +150,60 @@ public static partial class RollOperations
     }
 
     // ----- Helpers -----
+
+    private const string NotesThereAlready = "These notes are there already.";
+
+    /// <summary>
+    /// The command for the copies. On a track without strings a copy of a note that stands at its place already is left out as in a paste
+    /// (<see cref="JoinEqualNotes"/>), and the result says how many.
+    /// </summary>
+    private static RollOperationResult MakeCopies(
+        RollModel model, ChosenNotes chosen, List<RollNoteChange> copies, string description, int stepTicks, GridTuplet tripletGrid)
+    {
+        var removals = new List<SelectedItem>();
+        var lengthened = new List<RollNoteChange>();
+        int joined = 0;
+        if (model.Writing != NoteWriting.Strings)
+        {
+            // A copy carries no velocity of its own: it has that of the note it comes from. Two equal notes of one beat (a pad that fired twice) are one item.
+            var velocities = chosen.Notes.GroupBy(note => note.Item).ToDictionary(same => same.Key, same => same.Max(note => note.Velocity));
+            joined = JoinEqualNotes(model, copies, removals, lengthened, copy => velocities[copy.From!]);
+        }
+
+        if (copies.Count == 0 && lengthened.Count == 0)
+        {
+            return RollOperationResult.Refused(NotesThereAlready) with { Joined = joined, IsAllThere = true };
+        }
+
+        var made = RollOperationSupport.Make(model, chosen, removals, [.. copies, .. lengthened], description, stepTicks, tripletGrid);
+        return made with { Joined = joined, Skipped = RollEditorKeys.JoinedMessage(made.Skipped, JoinedSentence(joined)) };
+    }
+
+    /// <summary>True for a phrase that starts on a bar line and ends less than one beat before one.</summary>
+    private static bool FillsBars(RollTimeMap time, long start, long end)
+    {
+        int lastBar = time.BarAt(Math.Min(end, time.SongEnd) - 1);
+        return StartsOnABarLine(time, start) && BarEndAfter(time, end) - end < time.BeatTicks(lastBar);
+    }
+
+    /// <summary>The starts of the copies when each begins where the bar ends in which the one before it ends.</summary>
+    private static List<long> StartsOnBarLines(RollTimeMap time, long windowStart, long windowEnd, long length)
+    {
+        var starts = new List<long>();
+        for (long start = windowStart; start < windowEnd; start = BarEndAfter(time, start + length))
+        {
+            starts.Add(start);
+        }
+
+        return starts;
+    }
+
+    /// <summary>The starts of the copies one span apart, until the time selected is full.</summary>
+    private static List<long> StartsEvery(long span, long windowStart, long windowEnd)
+    {
+        int rounds = (int)((windowEnd - windowStart + span - 1) / span);
+        return [.. Enumerable.Range(0, rounds).Select(round => windowStart + (round * span))];
+    }
 
     // The start, end and bars of a selection are the written ones: a note only heard past a bar line does not make the selection a bar longer.
 

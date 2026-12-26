@@ -78,7 +78,7 @@ public sealed partial class EditorViewModel
 
         var track = screen.Score.Tracks[screen.Cursor.Track];
         bool isDrums = track.Staves[0].IsPercussion;
-        MidiInputHub.SetVoice(new LiveVoice(isDrums ? DrumChannel : (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.Program, isDrums));
+        MidiInputHub.SetVoice(new LiveVoice(isDrums ? DrumChannel : (int)track.PlaybackInfo.PrimaryChannel, (int)track.PlaybackInfo.Program, isDrums, RollDrumRows.EdgeKeysOf(track.Staves[0])));
     }
 
     // ----- Step entry -----

@@ -33,7 +33,7 @@ public static partial class RollOperations
         }
 
         var copies = chosen.Notes.Select(note => new RollNoteChange(note.Start + shift, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, WrittenStart: note.WrittenStart + shift)).ToList();
-        return RollOperationSupport.Make(model, chosen, [], copies, "Duplicate after", stepTicks, tripletGrid);
+        return MakeCopies(model, chosen, copies, "Duplicate after", stepTicks, tripletGrid);
     }
 
     /// <summary>Join notes (FR-E24): notes of the same pitch that touch or overlap become one note, from the first start to the last end.</summary>

@@ -235,7 +235,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         if (wasPlaying && transport?.IsPlaying == false)
         {
             var replay = transport.Replay();
-            Play(timeSelection: replay?.Stretch, fromCursorInStretch: replay is { FromRangeStart: false });
+            Play(timeSelection: replay?.Stretch, fromCursorInStretch: replay is { FromRangeStart: false }, continues: true);
         }
     }
 

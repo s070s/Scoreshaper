@@ -94,7 +94,8 @@ public sealed class RollRecordingSession
         this.offsetMilliseconds = RollTakeRecorder.ClampOffset(offsetMilliseconds);
         // The exact step of a tuplet grid (a 7:4 sixteenth is 137.14 ticks), so the lines do not drift along the bar.
         double step = recordingTarget.TripletGrid.ExactStepTicks(recordingTarget.GridStepTicks);
-        recorder.Start(tempoMap, startTick, startClock, step, offsetMilliseconds, tidying, playOrder, startSongMilliseconds, speedFactor);
+        bool isDrumTake = recordingTarget.Track is { } track && RollDrumRows.IsDrumView(track.Staves[recordingTarget.StaffIndex]);
+        recorder.Start(tempoMap, startTick, startClock, step, offsetMilliseconds, tidying, playOrder, startSongMilliseconds, speedFactor, isDrumTake);
     }
 
     /// <summary>

@@ -622,7 +622,7 @@ score takes it again when the roll is hidden.
 - On a guitar or bass track ScoreShaper chooses the strings together, so the notes sound exactly the keys you played and the hand stays near where it was. If one key cannot be played on a free string of the track,
   the whole chord is refused with a plain sentence that names the key, and the song stays as it was.
 - On a drum track the keys are General MIDI drum numbers: key 36 is the kick, 38 the snare, 42 the closed hi-hat. The **Percussion** pane (**Ctrl+0**) shows the key of each drum next to its button, for example **Kick 36 C2**.
-  A key that is not a drum of the track refuses the chord and says which key it is.
+  A key that is not a drum of the track refuses the chord and says which key it is. Keys 22 and 26, which many electronic kits send for a hit on the edge of the hi-hat, play the closed and the open hi-hat when the track has no drum of that number.
 - Each chord is one undo step.
 - If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
 
@@ -2020,6 +2020,9 @@ To connect a keyboard:
 If another program is using the keyboard, its line in **MIDI input** says **In use by another program**; close that program and the keyboard works. If you
 unplug a keyboard, the list says so and the roll goes on working. Plug it back in and it is listed again.
 
+On a drum track, keys 22 and 26 (the edge of the hi-hat on many electronic kits) play and record the closed and the open hi-hat when the track has no
+drum of that number. A drum hit counts however short the key is held, and two hits of one drum less than 20 milliseconds apart are one.
+
 **Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**), and as the **MIDI keyboard** line of the **Note** menu in the score (see **MIDI keyboard in the score**). With it on, each key you play
 becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. The **R** key enters a rest, with **Keyboard piano** on or off. The sustain pedal is ignored here. Each note or chord is one undo step.
 
@@ -2196,7 +2199,8 @@ On a track with strings, each note shows its fret, and the rows the strings can 
 notes, and each is one undo step. With no notes selected they say **Select notes first.**
 
 - **Roll rhythm**: **Duplicate after** (copies the notes after themselves), **Duplicate before** (copies them right
-  before), **Duplicate into time** (repeats them until the time chosen on the ruler is full),
+  before), **Duplicate into time** (repeats them until the time chosen on the ruler is full; a phrase that starts on a bar line and fills its bars is
+  repeated on the bar lines),
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
   you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
   bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
@@ -2251,7 +2255,8 @@ Pasted into a track of another kind, a note is written anew for it. Guitar and b
 note becomes the drum with the same number, and the paste is refused, naming the number, when the kit has no such drum. Drum hits keep their drums
 in another kit, and cannot be pasted into a track that is not a drum track. On a track without strings the same note can sound only once at a time:
 a note that is there already is not written twice, and the one that stands there gets the longer length and the louder velocity. **Move to track**
-and **Copy to tracks** follow the same rules.
+and **Copy to tracks** follow the same rules, and so do **Duplicate after**, **Duplicate before**, **Duplicate into time** and the repeat button; the
+status line says how many notes were not written twice.
 
 ### Find a key: the roll's help
 

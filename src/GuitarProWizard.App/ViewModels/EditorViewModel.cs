@@ -2557,9 +2557,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).
     /// With the piano roll shown and looping on, it loops the roll's loop and starts at its start when <paramref name="atLoopStart"/> (FR-M29);
     /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
-    /// first note of the track (Play from bar).
+    /// first note of the track (Play from bar). <paramref name="continues"/> is the same play again after an edit, so Stop keeps its start.
     /// </summary>
-    private void Play(bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null, bool fromCursorInStretch = false)
+    private void Play(
+        bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null,
+        bool fromCursorInStretch = false, bool continues = false)
     {
         if (transport is null)
         {
@@ -2581,7 +2583,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         player.Stop();
         backingPlayer.Stop();
-        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch);
+        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch, continues);
         Message = problem;
         if (start is null)
         {
@@ -2602,21 +2604,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowSpokenPlace();
     }
 
-    private (PlayStart? Start, string Problem) BeginPlay(EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor, bool fromCursorInStretch)
+    private (PlayStart? Start, string Problem) BeginPlay(
+        EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor, bool fromCursorInStretch, bool continues)
     {
         if (timeSelection is not null)
         {
-            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: !fromCursorInStretch, isTimeSelection: true);
+            return started.BeginTicks(timeSelection, started.Loops, fromRangeStart: !fromCursorInStretch, isTimeSelection: true, continues: continues);
         }
 
         // The loop set with Loop these bars is the same one in the score and in the roll; the roll adds the whole song when looping is on and no flags are set.
         var loop = ShowsRoll ? PianoRoll.EffectiveLoop() : started.LoopToPlay();
         if (!selectionOnly && started.Loops && loop is not null)
         {
-            return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart, playsFromCursor: atCursor);
+            return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart, playsFromCursor: atCursor, continues: continues);
         }
 
-        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll && !atCursor);
+        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll && !atCursor, continues: continues);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;

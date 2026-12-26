@@ -123,24 +123,30 @@ public static partial class RollOperations
         var pasted = clipboardNotes.Select(note => PastedNote(note, tick, shift)).ToList();
         var removals = new List<SelectedItem>();
         var lengthened = new List<RollNoteChange>();
-        int joined = model.Writing == NoteWriting.Strings ? 0 : JoinEqualNotes(model, pasted, removals, lengthened);
+        int joined = model.Writing == NoteWriting.Strings ? 0 : JoinEqualNotes(model, pasted, removals, lengthened, VelocityOf);
         if (pasted.Count == 0 && lengthened.Count == 0)
         {
-            return RollOperationResult.Refused("Those notes are there already, so nothing was changed.") with { Joined = joined, IsAllThere = true };
+            return RollOperationResult.Refused(NotesThereAlready) with { Joined = joined, IsAllThere = true };
         }
 
         var nothingChosen = new ChosenNotes([], new SkipReport(), "");
         var writtenPitches = pasted.Select(change => change.Pitch).ToList();
         var made = RollOperationSupport.Make(model, nothingChosen, removals, [.. pasted, .. lengthened], "Paste notes", stepTicks, tripletGrid);
-        return made with { Joined = joined, WrittenPitches = writtenPitches };
+        return made with { Joined = joined, WrittenPitches = writtenPitches, Skipped = JoinedSentence(joined) };
     }
+
+    /// <summary>How many notes were not written because the same note was there; "" when none.</summary>
+    private static string JoinedSentence(int count) => count == 0
+        ? ""
+        : $"{count} {(count == 1 ? "note was" : "notes were")} not written twice, because the same note was there already.";
 
     /// <summary>
     /// The rule for a track without strings, where one pitch can sound only once at a start: a note that is there already, in the track or among the
     /// pasted notes, is not written again. The note that stays gets the longer length and the louder velocity. A note of the track that changes for this is
     /// put in <paramref name="removals"/> and <paramref name="lengthened"/>. Gives back how many notes were there already.
     /// </summary>
-    private static int JoinEqualNotes(RollModel model, List<RollNoteChange> pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened)
+    private static int JoinEqualNotes(
+        RollModel model, List<RollNoteChange> pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened, Func<RollNoteChange, int> velocityOf)
     {
         int countBefore = pasted.Count;
         var standing = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace).ToLookup(note => (note.WrittenStart, note.Pitch));
@@ -148,10 +154,10 @@ public static partial class RollOperations
         pasted.Clear();
         foreach (var equal in different)
         {
-            var change = JoinedOf([.. equal]);
+            var change = JoinedOf([.. equal], velocityOf);
             if (standing[equal.Key].FirstOrDefault() is { } there)
             {
-                Lengthen(there, change, removals, lengthened);
+                Lengthen(there, change, velocityOf(change), removals, lengthened);
                 continue;
             }
 
@@ -164,21 +170,20 @@ public static partial class RollOperations
     private static int VelocityOf(RollNoteChange change) => change.Velocity ?? NoteFilter.VelocityOf(change.Template!);
 
     /// <summary>Equal pasted notes as one: the first, with the longest length and the loudest velocity.</summary>
-    private static RollNoteChange JoinedOf(List<RollNoteChange> equal)
+    private static RollNoteChange JoinedOf(List<RollNoteChange> equal, Func<RollNoteChange, int> velocityOf)
     {
         var first = equal[0];
-        int loudest = equal.Max(VelocityOf);
+        int loudest = equal.Max(velocityOf);
         return first with
         {
             WrittenTicks = equal.Max(change => change.WrittenTicks),
             SoundTicks = equal.Max(change => change.SoundTicks),
-            Velocity = loudest > VelocityOf(first) ? loudest : first.Velocity,
+            Velocity = loudest > velocityOf(first) ? loudest : first.Velocity,
         };
     }
 
-    private static void Lengthen(RollNote there, RollNoteChange pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened)
+    private static void Lengthen(RollNote there, RollNoteChange pasted, int velocity, List<SelectedItem> removals, List<RollNoteChange> lengthened)
     {
-        int velocity = VelocityOf(pasted);
         bool isLouder = velocity > there.Velocity;
         bool isLonger = pasted.WrittenTicks > there.WrittenTicks || pasted.SoundTicks > there.SoundTicks;
         if (!isLouder && !isLonger)

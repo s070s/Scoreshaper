@@ -132,9 +132,11 @@ public static partial class RollOperations
         var additions = new List<RollChangeCommand>();
         var tracks = new List<int>();
         var pitches = new List<IReadOnlyList<int>>();
+        int joined = 0;
         foreach (int track in targetTracks.Distinct())
         {
             var pasted = PasteAt(RollModel.Build(score, track, 0, model.EditedVoice), clipboard, chosen.Notes.Min(note => note.Start), stepTicks: stepTicks, tripletGrid: tripletGrid);
+            joined += pasted.Joined;
             if (pasted.IsAllThere)
             {
                 continue;
@@ -152,7 +154,7 @@ public static partial class RollOperations
 
         return additions.Count == 0
             ? new CopyResult(null, "Those notes are in the chosen tracks already, so nothing was changed.")
-            : new CopyResult(new CopyNotesToTracksCommand(additions, tracks, pitches), "", chosen.Skips.Sentence());
+            : new CopyResult(new CopyNotesToTracksCommand(additions, tracks, pitches), "", RollEditorKeys.JoinedMessage(chosen.Skips.Sentence(), JoinedSentence(joined)));
     }
 
     /// <summary>
@@ -184,7 +186,8 @@ public static partial class RollOperations
         }
 
         var removal = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [.. chosen.Notes.Select(note => note.Item)], [], "Move to track");
-        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, targetTrack, pasted.WrittenPitches), "", chosen.Skips.Sentence());
+        string skipped = RollEditorKeys.JoinedMessage(chosen.Skips.Sentence(), JoinedSentence(pasted.Joined));
+        return new MoveResult(new MoveNotesToTrackCommand(removal, pasted.Command, targetTrack, pasted.WrittenPitches), "", skipped);
     }
 
     /// <summary>

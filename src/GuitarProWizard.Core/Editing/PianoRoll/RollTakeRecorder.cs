@@ -77,6 +77,7 @@ public sealed class RollTakeRecorder
     private RollTidying tidying = RollTidying.Light;
     private RollPlayOrder? playOrder;
     private double playStartMilliseconds;
+    private bool isDrumTake;
 
     private readonly record struct HeldNote(double On, int Velocity);
 
@@ -95,10 +96,11 @@ public sealed class RollTakeRecorder
     /// take starts at the song time <paramref name="playStartSongMilliseconds"/> and every clock time becomes the written tick that was sounding; without one the
     /// song is taken as played in its written order, at the tempos of the map. <paramref name="clockSpeedFactor"/> is how much faster the song runs than the
     /// clock (play speed 150 percent = 1.5): the offset and the 20 ms rule are real time, so they are measured on the clock and not in song time.
+    /// On a drum take (<paramref name="isDrumTake"/>) a key counts however short it was held, and two hits of one drum under 20 ms apart are one.
     /// </summary>
     public void Start(
         RollTempoMap tempoMap, long startTickInSong, double clockMilliseconds, double gridStepTicks, int offsetMilliseconds = 0, RollTidying tidying = RollTidying.Light,
-        RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0, double clockSpeedFactor = 1)
+        RollPlayOrder? playOrderOfSong = null, double playStartSongMilliseconds = 0, double clockSpeedFactor = 1, bool isDrumTake = false)
     {
         ArgumentNullException.ThrowIfNull(tempoMap);
         tempo = tempoMap;
@@ -111,6 +113,7 @@ public sealed class RollTakeRecorder
         this.tidying = tidying;
         playOrder = playOrderOfSong;
         playStartMilliseconds = playStartSongMilliseconds;
+        this.isDrumTake = isDrumTake;
         heldNotes.Clear();
         finishedNotes.Clear();
         finishedPedals.Clear();
@@ -161,7 +164,7 @@ public sealed class RollTakeRecorder
         PedalUp(clockMilliseconds);
         IsRecording = false;
         var runs = RunsUntil(clockMilliseconds);
-        var taken = finishedNotes.Select(finished => TakeNote(finished, runs)).OfType<TakenNote>().ToList();
+        var taken = Presses().Select(finished => TakeNote(finished, runs)).OfType<TakenNote>().ToList();
         var playedBars = taken.SelectMany(BarsPlayedBy).ToHashSet();
         var kept = taken.Where(entry => !IsPlayedAgain(entry.Note.WrittenStartTick, entry.Round, runs, playedBars)).Select(entry => entry.Note);
         var notes = SeparateSharedPlaces([.. kept]).OrderBy(note => note.ExactStartTick).ThenBy(note => note.Pitch).ToList();
@@ -197,7 +200,7 @@ public sealed class RollTakeRecorder
     private RecordedNote? NoteOfTheNextRun((double On, double Off, int Pitch, int Velocity) finished, int round, IReadOnlyList<RollPlayedRun> runs)
     {
         long pressedTick = ExactTick(finished.On);
-        int playedLength = (int)LengthAlongRuns(pressedTick, finished.Off, round, runs);
+        int playedLength = HitLength((int)LengthAlongRuns(pressedTick, finished.Off, round, runs));
         if (playedLength <= 0)
         {
             return null;
@@ -286,7 +289,8 @@ public sealed class RollTakeRecorder
 
     /// <summary>
     /// The notes of the take so far, for drawing them while it runs (FR-N16): the finished notes and the keys held now, which end at the clock time. Exact ticks,
-    /// not rounded to the grid; nothing is changed. Empty when no take runs. A key held less than 20 ms is not shown yet, as it may be an accidental touch.
+    /// not rounded to the grid; nothing is changed. Empty when no take runs. A key held less than 20 ms is not shown yet, as it may be an accidental touch;
+    /// a drum hit is shown at once.
     /// </summary>
     public IReadOnlyList<RollLiveNote> LiveNotes(double clockMilliseconds)
     {
@@ -296,14 +300,14 @@ public sealed class RollTakeRecorder
         }
 
         var notes = new List<RollLiveNote>();
-        foreach (var finished in finishedNotes)
+        foreach (var finished in Presses())
         {
             AddLiveNote(notes, finished.On, finished.Off, finished.Pitch, finished.Velocity);
         }
 
         foreach (var (key, held) in heldNotes)
         {
-            if (IsLongEnough(held.On, clockMilliseconds))
+            if (isDrumTake || IsLongEnough(held.On, clockMilliseconds))
             {
                 AddLiveNote(notes, held.On, clockMilliseconds, key.Pitch, held.Velocity);
             }
@@ -315,7 +319,7 @@ public sealed class RollTakeRecorder
     private void AddLiveNote(List<RollLiveNote> notes, double onClock, double offClock, int pitch, int velocity)
     {
         long start = ExactTick(onClock);
-        long end = ExactTick(offClock);
+        long end = start + HitLength((int)(ExactTick(offClock) - start));
         if (end > start)
         {
             notes.Add(new RollLiveNote(pitch, velocity, start, end));
@@ -342,7 +346,8 @@ public sealed class RollTakeRecorder
         }
 
         // The 20 ms rule looks at how long the key was really held, before the timing offset moves anything.
-        if (!IsLongEnough(held.On, clockMilliseconds))
+        // A drum pad ends its note by itself, often at once, so there the length says nothing about a slip.
+        if (!isDrumTake && !IsLongEnough(held.On, clockMilliseconds))
         {
             return;
         }
@@ -352,6 +357,37 @@ public sealed class RollTakeRecorder
 
     /// <summary>The 20 ms rule in real time: the clock runs at the play speed, so the time held is divided by it.</summary>
     private bool IsLongEnough(double downClock, double upClock) => (upClock - downClock) / clockSpeed >= ShortestNoteMilliseconds;
+
+    /// <summary>A drum hit is at least one tick long; any other length stays as it is.</summary>
+    private int HitLength(int ticks) => isDrumTake ? Math.Max(ticks, 1) : ticks;
+
+    /// <summary>
+    /// The finished key presses. On a drum take two hits of one drum less than 20 ms apart are one (a pad that fires twice): the time of the first,
+    /// the louder velocity.
+    /// </summary>
+    private List<(double On, double Off, int Pitch, int Velocity)> Presses()
+    {
+        if (!isDrumTake)
+        {
+            return finishedNotes;
+        }
+
+        var hits = new List<(double On, double Off, int Pitch, int Velocity)>();
+        var lastHitOfDrum = new Dictionary<int, int>();
+        foreach (var press in finishedNotes.OrderBy(note => note.On))
+        {
+            if (lastHitOfDrum.TryGetValue(press.Pitch, out int last) && !IsLongEnough(hits[last].On, press.On))
+            {
+                hits[last] = hits[last] with { Velocity = Math.Max(hits[last].Velocity, press.Velocity) };
+                continue;
+            }
+
+            lastHitOfDrum[press.Pitch] = hits.Count;
+            hits.Add(press);
+        }
+
+        return hits;
+    }
 
     private void PedalUp(double clockMilliseconds)
     {
@@ -368,7 +404,7 @@ public sealed class RollTakeRecorder
     {
         long exactStart = ExactTick(note.On);
         long exactEnd = ExactTick(note.Off);
-        int exactLength = (int)(exactEnd - exactStart);
+        int exactLength = HitLength((int)(exactEnd - exactStart));
         if (exactLength <= 0)
         {
             return null;

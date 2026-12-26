@@ -158,6 +158,35 @@ public class PianoRollEditCommandTests
         Assert.Equal(3, result.Command!.Placed.Count);
     }
 
+    /// <summary>Two bars of eighths, the last one ending a sixteenth or nothing before the bar line, then eight empty bars.</summary>
+    private static string Groove(string lastHit) =>
+        ":8 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 0.6 0.6 0.6 " + lastHit + " | " + string.Concat(Enumerable.Repeat("r.1 | ", 8));
+
+    [Theory]
+    [InlineData(":16 0.6 r")] // the last hit stands on the last eighth: the written end is a sixteenth before the bar line
+    [InlineData(":16 r 0.6")]
+    public void DuplicateIntoTimeSelection_OfAPhraseOfWholeBars_RepeatsOnTheBarLines(string lastHit)
+    {
+        var screen = Open(Groove(lastHit));
+        var original = Sorted(ModelOf(screen.Score)).Select(note => note.Start).ToList();
+
+        AssertDone(screen, RollOperations.DuplicateIntoTimeSelection(
+            screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(2 * BarTicks, 10 * BarTicks), Quarter / 4));
+
+        var expected = Enumerable.Range(0, 5).SelectMany(copy => original.Select(start => start + (copy * 2 * BarTicks))).ToList();
+        Assert.Equal(expected, Sorted(ModelOf(screen.Score)).Select(note => note.Start));
+    }
+
+    [Fact]
+    public void DuplicateIntoTimeSelection_OfATwoBeatFigure_FollowsItself()
+    {
+        var screen = Open(":4 0.6 0.6 r r | r r r r |");
+
+        AssertDone(screen, RollOperations.DuplicateIntoTimeSelection(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), new RollTimeRange(BarTicks, 2 * BarTicks), Quarter));
+
+        Assert.Equal([0L, Quarter, BarTicks, BarTicks + Quarter, BarTicks + (2 * Quarter), BarTicks + (3 * Quarter)], Sorted(ModelOf(screen.Score)).Select(note => note.Start));
+    }
+
     [Fact]
     public void DuplicateIntoTimeSelection_AcceptsATimeSelectionDraggedBackwards()
     {

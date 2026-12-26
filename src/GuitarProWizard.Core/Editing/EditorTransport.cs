@@ -56,8 +56,11 @@ public sealed class EditorTransport : IDisposable
 
     private readonly EditorScreen screen;
     private readonly EditorPlayback playback;
-    private BeatPosition? origin;
+    private KeptStart? origin;
     private RollTimeMap? timeMap;
+
+    /// <summary>Where playing began, for Stop: the track and its beat; no beat means the end of the song.</summary>
+    private sealed record KeptStart(int Track, BeatPosition? Beat);
 
     public EditorTransport(EditorScreen screen)
     {
@@ -267,9 +270,10 @@ public sealed class EditorTransport : IDisposable
     /// <summary>
     /// Plays from the cursor's beat (the first time its bar is played; from the start of the last bar when the cursor is at the end of the song), or only the selected beats when
     /// <paramref name="selectionOnly"/>. With <paramref name="fromFirstNote"/> a cursor before the track's first note starts at that note (FR-M21).
-    /// Start is null, with a plain sentence, when there is nothing to play there.
+    /// Start is null, with a plain sentence, when there is nothing to play there. <paramref name="continues"/> is the same play started again after an edit:
+    /// Stop still goes back to where it began.
     /// </summary>
-    public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false, bool fromFirstNote = false)
+    public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false, bool fromFirstNote = false, bool continues = false)
     {
         var cursor = screen.Cursor;
         if (selectionOnly && screen.Selection.IsEmpty)
@@ -291,7 +295,7 @@ public sealed class EditorTransport : IDisposable
 
         double from = range?.Start ?? starts[0];
         var loop = Loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
-        origin = IsPlaying ? origin : cursor.Position;
+        KeepStart(continues);
         IsPlaying = true;
         IsFollowPaused = false;
         PlaysSelection = selectionOnly;
@@ -381,7 +385,7 @@ public sealed class EditorTransport : IDisposable
     /// loop's start, or with <paramref name="playsFromCursor"/> (Play from bar) the song plays from the cursor to its end without the loop.
     /// Start is null, with a plain sentence, when it cannot be played.
     /// </summary>
-    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false, bool playsFromCursor = false)
+    public (PlayStart? Start, string Problem) BeginTicks(RollTimeRange range, bool loops, bool fromRangeStart, bool isTimeSelection = false, bool playsFromCursor = false, bool continues = false)
     {
         if (!playback.TryPrepare(out var sound, out string problem))
         {
@@ -415,7 +419,7 @@ public sealed class EditorTransport : IDisposable
             }
         }
 
-        origin = IsPlaying ? origin : cursor.Position;
+        KeepStart(continues);
         IsPlaying = true;
         IsFollowPaused = false;
         PlaysSelection = false;
@@ -574,12 +578,38 @@ public sealed class EditorTransport : IDisposable
     public void Stop()
     {
         Pause();
-        var beat = origin is null ? null : Selection.Find(screen.Score, origin);
+        var kept = origin;
         origin = null;
-        if (beat is not null && !IsCursorHeld)
+        if (kept is not null && !IsCursorHeld)
+        {
+            GoBackTo(kept);
+        }
+    }
+
+    /// <summary>A beat that is gone leaves the cursor alone; the end of the song is the end as it is now, with the string and the staff as they are.</summary>
+    private void GoBackTo(KeptStart kept)
+    {
+        if (kept.Beat is null)
+        {
+            screen.Cursor.Restore(screen.Cursor.Place with { Track = kept.Track, IsAtEnd = true });
+            return;
+        }
+
+        if (Selection.Find(screen.Score, kept.Beat) is { } beat)
         {
             screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
         }
+    }
+
+    /// <summary>A play that goes on, or starts again after an edit, keeps the place where the person pressed Play.</summary>
+    private void KeepStart(bool continues)
+    {
+        if ((IsPlaying || continues) && origin is not null)
+        {
+            return;
+        }
+
+        origin = new KeptStart(screen.Cursor.Track, screen.Cursor.Position);
     }
 
     /// <summary>

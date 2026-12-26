@@ -208,7 +208,7 @@ public class PianoRollRecordTakeTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal([(0L, Kick), (Quarter, Snare)], Written(screen).Select(note => (note.Start, note.Pitch)));
-        Assert.Contains("1 played key was left out", command.Notice);
+        Assert.Contains("1 hit was left out: this track has no drum for MIDI key 20.", command.Notice);
     }
 
     [Fact]

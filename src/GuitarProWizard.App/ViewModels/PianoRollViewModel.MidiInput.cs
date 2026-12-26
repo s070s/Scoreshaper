@@ -73,9 +73,10 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        var playback = screen.Score.Tracks[ModelTrack].PlaybackInfo;
+        var track = screen.Score.Tracks[ModelTrack];
+        var playback = track.PlaybackInfo;
         int channel = IsDrumTrack ? DrumChannel : (int)playback.PrimaryChannel;
-        MidiInputHub.SetVoice(new LiveVoice(channel, (int)playback.Program, IsDrumTrack));
+        MidiInputHub.SetVoice(new LiveVoice(channel, (int)playback.Program, IsDrumTrack, RollDrumRows.EdgeKeysOf(track.Staves[0])));
     }
 
     private void LightMidi(string deviceName)

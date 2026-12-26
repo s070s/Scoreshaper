@@ -129,6 +129,24 @@ public class RollDoubleHitTests
         Assert.Equal(120, Assert.Single(Notes(screen)).Velocity);
     }
 
+    [Theory]
+    [InlineData(35, 0, 110, 0)] // after Quantize: a loud hit and the soft bounce that is the longer one, on one place
+    [InlineData(100, -60, 100, 0)] // equally loud: the hit that sounds where it is written stays
+    public void RemoveDuplicates_AfterAPadFiredTwice_LeavesTheHitThatCounts(int firstVelocity, int firstOffset, int secondVelocity, int secondOffset)
+    {
+        var screen = Open(Triple);
+        var hits = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        NotePerformances.Set(hits[0], new NotePerformance(Velocity: firstVelocity, OffsetTicks: firstOffset, LengthTicks: Quarter));
+        NotePerformances.Set(hits[1], new NotePerformance(Velocity: secondVelocity, OffsetTicks: secondOffset));
+        NotePerformances.Set(hits[2], new NotePerformance(Velocity: 1));
+
+        var result = RollOperations.RemoveDuplicates(screen.Score, ModelOf(screen), []);
+
+        Assert.True(screen.Apply(result.Command!).Success);
+        var left = Assert.Single(Notes(screen));
+        Assert.Equal((secondVelocity, (long)secondOffset), (left.Velocity, left.Start - left.WrittenStart));
+    }
+
     [Fact]
     public void RemoveDuplicates_OfASelectedDoubleHit_LeavesOne()
     {

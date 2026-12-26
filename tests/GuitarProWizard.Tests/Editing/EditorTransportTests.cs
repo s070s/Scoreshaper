@@ -360,6 +360,76 @@ public class EditorTransportTests : IDisposable
         Assert.Equal(3, screen.Cursor.Bar);
     }
 
+    /// <summary>What an edit while playing does: the sound stops with the change, and the window starts the same play again.</summary>
+    private static void EditAndRestart(EditorScreen screen, EditorTransport transport, IEditCommand edit)
+    {
+        var result = screen.Apply(edit);
+        Assert.True(result.Success, result.Message);
+        Assert.False(transport.IsPlaying);
+        Assert.NotNull(transport.Begin(continues: true).Start);
+    }
+
+    [Fact]
+    public void ARestartAfterAnEdit_KeepsThePlaceWherePlayingBegan()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(1);
+        transport.Begin();
+        transport.Tick(10000 + 10);
+
+        EditAndRestart(screen, transport, new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, null)]));
+        transport.Stop();
+
+        Assert.Equal((1, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void ARestartOfAStretchAfterAnEdit_KeepsThePlaceWherePlayingBegan()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(1);
+        var stretch = new RollTimeRange(3840, 4 * 3840);
+        transport.BeginTicks(stretch, loops: false, fromRangeStart: true);
+        transport.Tick(10000 + 10);
+        Assert.True(screen.Apply(new DeleteSelectionCommand([new SelectedItem(screen.Cursor.Position!, null)])).Success);
+
+        transport.BeginTicks(stretch, loops: false, fromRangeStart: false, continues: true);
+        transport.Stop();
+
+        Assert.Equal((1, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void ARestartAfterAnEdit_FromTheEndOfTheSong_StopsAtTheNewEnd()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        transport.Begin();
+        transport.Tick(10000 + 10);
+
+        EditAndRestart(screen, transport, new InsertBarsCommand(4, 1));
+        transport.Tick(10000 + 10);
+        transport.Stop();
+
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.Equal(5, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void ARestartAfterTheStartPlaceWasDeleted_LeavesTheCursorOnStop()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(3);
+        transport.Begin();
+        screen.Cursor.GoToBar(0);
+
+        EditAndRestart(screen, transport, new DeleteBarsCommand(3, 3));
+        transport.Stop();
+
+        Assert.Equal(0, screen.Cursor.Bar);
+    }
+
     [Fact]
     public void Following_StopsWhenTheUserScrollsAndGoesOnWhenResumed()
     {

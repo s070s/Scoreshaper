@@ -273,6 +273,43 @@ public class RollTrackCopyTests
 
     // ----- Notes of the same pitch and start on a track without strings -----
 
+    private const string TwoPianos = Header + "\\track \"A\" \\instrument piano \\tuning piano :4 c4 e4 r r | r r r r | "
+        + "\\track \"B\" \\instrument piano \\tuning piano :4 c4 r r r | r r r r |";
+
+    private const string TwoEqualPianos = Header + "\\track \"A\" \\instrument piano \\tuning piano :4 c4 e4 r r | "
+        + "\\track \"B\" \\instrument piano \\tuning piano :4 c4 e4 r r |";
+
+    [Theory]
+    [InlineData(TwoPianos, "1 note was not written twice, because the same note was there already.")]
+    [InlineData(TwoEqualPianos, "2 notes were not written twice, because the same note was there already.")]
+    public void MoveToTrack_OntoTheSameNotes_SaysHowMany_AndOneUndoBringsBothTracksBack(string song, string sentence)
+    {
+        var score = Song(song);
+        var before = EditTestHelper.SavedContent(score);
+
+        var made = RollOperations.MoveToTrack(score, ModelOf(score), PickAll(score), 1);
+        Apply(score, made.Command!);
+
+        Assert.Equal(sentence, made.Skipped);
+        Assert.Equal("", Text(score, 0));
+        Assert.Equal(2, Sorted(score, 1).Count);
+        Assert.Equal(Sorted(score, 1).Select(note => note.Pitch), Sorted(TestSongs.RoundTrip(score), 1).Select(note => note.Pitch));
+        made.Command!.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void CopyToTracks_OntoASharedNote_SaysHowMany()
+    {
+        var score = Song(TwoPianos);
+
+        var made = RollOperations.CopyToTracks(score, ModelOf(score), PickAll(score), [1]);
+        Apply(score, made.Command!);
+
+        Assert.Equal("1 note was not written twice, because the same note was there already.", made.Skipped);
+        Assert.Equal(2, Sorted(score, 1).Count);
+    }
+
     [Fact]
     public void TheSameNoteOnTwoStrings_BecomesOneNoteOnThePiano()
     {

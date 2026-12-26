@@ -17,6 +17,7 @@ internal static class MidiInputHub
     private const string NoDevicesSentence = "No MIDI keyboard found. Plug one in and it appears here.";
 
     private static readonly LiveKeyPlayer Keys = new(new LiveOutput(), () => SoundDevice.IsPlaying);
+    private static readonly HiHatEdgeKeyTranslator EdgeKeys = new();
     private static readonly DispatcherTimer RescanTimer = new() { Interval = TimeSpan.FromSeconds(RescanSeconds) };
     private static WindowsMidiInput? input;
     private static MidiInputDeviceList? list;
@@ -230,6 +231,8 @@ internal static class MidiInputHub
         long started = Stopwatch.GetTimestamp();
         // Without a track in the roll nothing new sounds, but a key or the pedal let go still ends what it started.
         LiveVoice? activeVoice = voice is LiveVoice current ? current : null;
+        // Before anything hears it, so the sound, the take, step entry and the running picture get the same drum.
+        played = EdgeKeys.Translate(played, activeVoice?.EdgeKeys ?? default);
         if (Keys.Play(played, activeVoice))
         {
             RecordLatency(played, started);

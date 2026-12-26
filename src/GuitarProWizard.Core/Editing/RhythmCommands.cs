@@ -1095,6 +1095,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         // Everything up to the last joined beat goes, the grace beats in between too.
         int removedBeats = voice.Beats.IndexOf(run[^1]) - at;
         var gone = WithStarts(voice.Beats.Skip(at).Take(removedBeats + 1)).Skip(1).ToList();
+        bool slurGoesOn = run[^1].IsLegatoOrigin;
         for (int removed = 0; removed < removedBeats; removed++)
         {
             voice.Beats.RemoveAt(at + 1);
@@ -1113,6 +1114,9 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         var joined = voice.Beats.Skip(at).Take(pieces.Count).ToList();
         CutPieces.Share(joined);
         HandOverMarks(gone, WithStarts(joined).ToList());
+        // The last piece ends the joined note; those before it need the mark when a slur comes in or goes on, so it reaches the end of the tie.
+        bool hasSlur = slurGoesOn || BarRules.BeatBefore(first)?.IsLegatoOrigin == true;
+        joined.ForEach(piece => piece.IsLegatoOrigin = piece == joined[^1] ? slurGoesOn : hasSlur);
     }
 
     /// <summary>Each beat with the ticks from the first one to its start; a grace note takes no time.</summary>

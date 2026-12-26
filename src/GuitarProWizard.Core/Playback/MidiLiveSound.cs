@@ -1,7 +1,10 @@
 namespace GuitarProWizard.Core.Playback;
 
-/// <summary>The sound the active track has: the MIDI channel (9 for drums), its instrument number, and whether the track is a drum kit.</summary>
-public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums);
+/// <summary>
+/// The sound the active track has: the MIDI channel (9 for drums), its instrument number, whether the track is a drum kit, and which hi-hat edge
+/// numbers the kit takes as its hi-hat.
+/// </summary>
+public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums, HiHatEdgeKeys EdgeKeys = default);
 
 /// <summary>
 /// Turns what is played on a MIDI keyboard into the messages that sound it on the Windows synth with the active track's instrument (FR-N17, BR-GH7, BR-GH8):

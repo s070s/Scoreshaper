@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -103,6 +104,18 @@ public sealed class RollDrumRows
 
     /// <summary>True when the roll shows the staff as drum rows: a drum staff, or a staff of a track on MIDI channel 10 that is not marked as drums (BR-GC28).</summary>
     public static bool IsDrumView(Staff staff) => staff.IsPercussion || staff.Track.PlaybackInfo.PrimaryChannel == DrumChannel;
+
+    /// <summary>The hi-hat edge numbers a drum track takes as its hi-hat: those its own drum list has no drum for. None on any other track.</summary>
+    public static HiHatEdgeKeys EdgeKeysOf(Staff staff)
+    {
+        if (!IsDrumView(staff))
+        {
+            return default;
+        }
+
+        var own = staff.Track.PercussionArticulations.Select(articulation => (int)articulation.OutputMidiNumber).ToHashSet();
+        return new HiHatEdgeKeys(!own.Contains(HiHatEdgeKeys.ClosedEdge), !own.Contains(HiHatEdgeKeys.OpenEdge));
+    }
 
     /// <summary>
     /// The rows of the staff for the notes of the model. With <paramref name="hideEmptyRows"/> only the drums with a hit in any voice are listed (FR-R02, FR-R16),

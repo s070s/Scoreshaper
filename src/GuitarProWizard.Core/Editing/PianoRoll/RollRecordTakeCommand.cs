@@ -22,6 +22,8 @@ public sealed class RollRecordTakeCommand(
     // The model finds notes by their sound: this far around a stretch is looked at for notes written inside it.
     private const long LookAroundTicks = 3840;
 
+    private const int MostKeysNamed = 5;
+
     private RollChangeCommand? notes;
     private readonly List<SustainPedalCommand> pedals = [];
 
@@ -60,7 +62,7 @@ public sealed class RollRecordTakeCommand(
         }
 
         var model = RollModel.Build(score, trackIndex, staffIndex, voiceIndex);
-        var playable = PlayableNotes(staff, model, out int leftOut);
+        var playable = PlayableNotes(staff, model, out var leftOut);
         if (playable.Count == 0)
         {
             return EditResult.Refused(NoDrumRow);
@@ -97,9 +99,9 @@ public sealed class RollRecordTakeCommand(
     // ----- Notes -----
 
     /// <summary>The notes of the take the track can hold: on a drum track only the keys that are a row of the roll (BR-GH20).</summary>
-    private List<RecordedNote> PlayableNotes(Staff staff, RollModel model, out int leftOut)
+    private List<RecordedNote> PlayableNotes(Staff staff, RollModel model, out List<int> leftOutKeys)
     {
-        leftOut = 0;
+        leftOutKeys = [];
         if (!RollDrumRows.IsDrumView(staff))
         {
             return [.. take.Notes];
@@ -107,7 +109,7 @@ public sealed class RollRecordTakeCommand(
 
         var rows = RollDrumRows.Build(staff, model);
         var onRows = take.Notes.Where(note => rows.SlotOf(note.Pitch) is not null).ToList();
-        leftOut = take.Notes.Count - onRows.Count;
+        leftOutKeys = [.. take.Notes.Where(note => rows.SlotOf(note.Pitch) is null).Select(note => note.Pitch)];
         return onRows;
     }
 
@@ -148,8 +150,19 @@ public sealed class RollRecordTakeCommand(
     private static IEnumerable<RollNote> NotesAround(RollModel model, long fromTick, long untilTick) =>
         model.NotesIn(fromTick - LookAroundTicks, untilTick + LookAroundTicks, 0, RollViewport.MaxPitch).Where(note => !note.IsFaint);
 
-    private static string DrumNotice(int leftOut) =>
-        leftOut == 0 ? "" : $"{leftOut} played {(leftOut == 1 ? "key was" : "keys were")} left out: not a drum of this track.";
+    /// <summary>How many hits were left out, and the numbers the kit sent for them (the first five), so the person can set the kit or the track up.</summary>
+    private static string DrumNotice(List<int> leftOutKeys)
+    {
+        if (leftOutKeys.Count == 0)
+        {
+            return "";
+        }
+
+        var keys = leftOutKeys.Distinct().Order().ToList();
+        string hits = leftOutKeys.Count == 1 ? "hit was" : "hits were";
+        string word = keys.Count == 1 ? "key" : "keys";
+        return $"{leftOutKeys.Count} {hits} left out: this track has no drum for MIDI {word} {string.Join(", ", keys.Take(MostKeysNamed))}.";
+    }
 
     // ----- Sustain pedal -----
 

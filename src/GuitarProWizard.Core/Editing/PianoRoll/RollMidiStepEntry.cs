@@ -79,6 +79,14 @@ public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiS
             chordStartMilliseconds = played.Milliseconds;
         }
 
+        // A number struck twice in one chord (two hi-hat numbers that are one drum) is one key, with the louder velocity.
+        int same = chord.FindIndex(key => key.Pitch == played.Key);
+        if (same >= 0)
+        {
+            chord[same] = new PlayedKey(played.Key, Math.Max(chord[same].Velocity, played.Velocity));
+            return finished;
+        }
+
         chord.Add(new PlayedKey(played.Key, played.Velocity));
         return finished;
     }

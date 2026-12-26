@@ -43,10 +43,12 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
         var made = new List<Beat>();
         Beat? continuationStyle = null;
-        foreach (var piece in pieces)
+        for (int index = 0; index < pieces.Count; index++)
         {
+            var piece = pieces[index];
             oldBeats.TryGetValue(piece.Start, out var old);
             var style = StyleFor(piece, old, ref continuationStyle);
+            style.IsLegatoOrigin = SlurMarkBefore(index + 1 < pieces.Count ? pieces[index + 1].Start : bar.End, oldBeats);
             if (old is null)
             {
                 TakeWhatGoesOn(style, SoundingAt(piece.Start, oldBeats), BeatBeforeNew(made, bar, voice));
@@ -66,6 +68,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             made.Add(beat);
         }
 
+        CarrySlurOverTies(pieces, made, bar, voice);
         lastBuilt = made;
         return made;
     }
@@ -152,6 +155,28 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
 
     private static Beat? SoundingAt(long tick, IReadOnlyDictionary<long, Beat> oldBeats) =>
         oldBeats.Where(entry => entry.Key < tick).OrderByDescending(entry => entry.Key).Select(entry => entry.Value).FirstOrDefault();
+
+    /// <summary>
+    /// A new beat takes the slur mark of the last old beat that started before its end: a note drawn inside a slur does not cut it, and a beat that
+    /// swallows the end of a slur ends it (R5-F01-002).
+    /// </summary>
+    private static bool SlurMarkBefore(long end, IReadOnlyDictionary<long, Beat> oldBeats) => SoundingAt(end, oldBeats)?.IsLegatoOrigin == true;
+
+    /// <summary>The tied pieces before the last one of a note have the mark when a slur comes into the note or goes on out of it, so it reaches the end of the tie.</summary>
+    private void CarrySlurOverTies(List<Piece> pieces, List<Beat> made, BarSpan bar, Voice voice)
+    {
+        var chains = Enumerable.Range(0, pieces.Count).Where(index => pieces[index].Beat is not null).GroupBy(index => pieces[index].Beat);
+        foreach (var chain in chains.Where(chain => chain.Count() > 1))
+        {
+            int first = chain.First();
+            var before = first > 0 ? made[first - 1] : BeatsOfBarBefore(bar, voice).LastOrDefault();
+            bool hasSlur = made[chain.Last()].IsLegatoOrigin || before?.IsLegatoOrigin == true;
+            foreach (int index in chain.SkipLast(1))
+            {
+                made[index].IsLegatoOrigin = hasSlur;
+            }
+        }
+    }
 
     /// <summary>
     /// The beat whose loudness a new beat goes on with: the last one with notes before it, in the bar or the bar before (a rest may only hold the
