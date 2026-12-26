@@ -319,6 +319,12 @@ Piano roll
 - Loudness bars of notes struck together stay apart after Humanize.
 - Note names are black or white, whichever reads better on the note.
 - The curve of a tied note with a custom sounding length no longer runs backwards in time.
+- Moving, copying and pasting between basses or guitars with more or fewer low strings keeps strings and frets, and says when a hammer-on or slide is lost.
+- The message about more than 2000 copies now asks for a shorter time only.
+- After a group of 7, 9 or 13 notes, a moved note keeps the chord's loudness and the cursor sits on the note.
+- Semi and feedback harmonics show as SH and FH and can be taken off.
+- With written pitch rows the status line names the written note; scrolling at strong zoom, removing a pedal and Tension curve are corrected.
+- The velocity lane no longer changes notes hidden under its name.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
