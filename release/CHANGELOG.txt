@@ -199,6 +199,8 @@ Editing
 - A value still being typed in Details stays with its own track and bar.
 - The screen reader names the notes of the beat, and Up and Down also reach notes outside the key.
 - A slur stays on its notes after Join and after drawing a note inside it.
+- After a pause, a single clicked note somewhere else is no longer selected, so the next key works where the music stopped.
+- Changing the length of one note of a chord keeps only that note selected.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -405,6 +407,9 @@ Files
 - A run or clean-up that fails says why in a red notice, and the earlier results come back.
 - After a Preview, Move chosen songs says how many songs were made and how many are only planned.
 - The Start page notices folders and songs that came or went when you return to the window.
+- Saving while the next song is still opening can no longer write the new song over the old file; Rename and Delete wait until the song is open.
+- Save says when the song's file was changed or removed outside ScoreShaper after you opened it, and asks first.
+- After Save as the message names the folder and has Open folder, and it says when an older file of the song (such as a .gp4) stays in your songs folder.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
