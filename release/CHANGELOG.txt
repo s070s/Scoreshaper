@@ -246,6 +246,11 @@ Editing
 - Cabasa, Claves, Vibraslap and a drum you name China or Tom High get their button in the Percussion pane.
 - A click on the snare's line of the drum staff means the snare, not the side stick.
 - Under an 8va or 15ma line, a click on the staff, Enter and typed frets write the note you clicked.
+- Lengthen into gaps holds a note only to the end of its bar when no note follows or a repeat, ending or jump comes first, and names the bar.
+- Duplicate section no longer copies half a repeat.
+- The pitch tools and Refret leave dead notes (x) where they are, and dead notes no longer hold a chord back.
+- Remap pitches, Rim shot and Hi-hat state change drums that are written twice.
+- One staff works again on tracks with grace notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -659,6 +664,7 @@ Sound
 - Arpeggios of Guitar Pro songs play string by string, and very short strummed notes no longer keep sounding.
 - Trills of Guitar Pro songs play at their own speed and keep it when saved.
 - The screen stays on while a song plays, and the PC does not go to sleep by itself during a run or Find the notes.
+- A new sound for a two-staff track is played, also in songs already saved with doubled sound marks.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
