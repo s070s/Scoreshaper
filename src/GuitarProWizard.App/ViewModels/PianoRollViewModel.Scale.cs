@@ -7,7 +7,11 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>One chord type of the Stamp tool's drop-down, with the family it is listed under (FR-I14).</summary>
-public sealed record StampChordItem(string Family, string Name);
+public sealed record StampChordItem(string Family, string Name)
+{
+    /// <summary>What a screen reader reads for the line of the list.</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>
 /// The scale, the chord stamp and the chord names of the piano roll (FR-I01 to I03, FR-B16, FR-B20, FR-B32, FR-I12 to I16): the choices are kept in the

@@ -18,7 +18,7 @@ public sealed record DetailLine(string Label, string Value)
 /// One row of the results table: a song row (the header of its parts, which can be opened and closed) or one part of a song.
 /// A song that has no parts (failed, skipped) is only its song row.
 /// </summary>
-public sealed partial class ResultRow : ObservableObject
+public sealed partial class ResultRow : ObservableObject, IResultRow
 {
     private const string NoteSeparator = "; ";
     private const string NameShortenedNote = "File name shortened to fit";

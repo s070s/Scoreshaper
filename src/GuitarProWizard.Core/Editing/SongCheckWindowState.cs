@@ -11,6 +11,9 @@ public sealed record SongCheckRow(SongCheckProblem Problem, string TrackName)
 
     /// <summary>What is wrong, and for a long bar that Fix all cannot change, why it is left.</summary>
     public string Text => Problem.NotFixedReason.Length > 0 ? $"{Problem.Detail}. {Problem.NotFixedReason}" : Problem.Detail;
+
+    /// <summary>What a screen reader reads for the row.</summary>
+    public override string ToString() => $"{Kind}, {TrackName}, bar {Bar}, voice {Voice}, {Text}";
 }
 
 /// <summary>

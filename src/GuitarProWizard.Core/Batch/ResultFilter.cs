@@ -39,6 +39,14 @@ public static class ResultFilter
         return new ResultChipCounts(all, failed, skipped);
     }
 
+    /// <summary>The counts after some rows were taken out of the table and others put in, without counting the whole table.</summary>
+    public static ResultChipCounts CountAfter(ResultChipCounts counts, IEnumerable<ResultLine> removed, IEnumerable<ResultLine> added)
+    {
+        ResultChipCounts gone = Count(removed);
+        ResultChipCounts come = Count(added);
+        return new ResultChipCounts(counts.All - gone.All + come.All, counts.Failed - gone.Failed + come.Failed, counts.Skipped - gone.Skipped + come.Skipped);
+    }
+
     /// <summary>A row is shown when it fits the chip and the search; a song row also when one of its parts does.</summary>
     public static bool IsShown(ResultChip chip, string search, ResultLine line, IEnumerable<ResultLine> partsOfSong)
     {

@@ -21,15 +21,25 @@ public sealed record ChordFingering(IReadOnlyList<int> Frets, IReadOnlyList<int>
     }
 
     /// <summary>The line of the list: the frets and where the hand is ("x32010   frets 1 to 3").</summary>
-    public string Label
+    public string Label => $"{Text}   {Where}";
+
+    private string Where
     {
         get
         {
             int highest = Frets.Max();
-            string where = highest <= 0 ? "open strings only" : LowestFret == highest ? $"fret {highest}" : $"frets {LowestFret} to {highest}";
-            return $"{Text}   {where}";
+            if (highest <= 0)
+            {
+                return "open strings only";
+            }
+
+            return LowestFret == highest ? $"fret {highest}" : $"frets {LowestFret} to {highest}";
         }
     }
+
+    /// <summary>What a screen reader reads for the line: the frets one by one, so "x32010" is not read as one number.</summary>
+    public override string ToString() =>
+        $"{string.Join(' ', Frets.Select(fret => fret < 0 ? "x" : fret.ToString(CultureInfo.InvariantCulture)))}, {Where}";
 
     /// <summary>The played strings with their frets and pitches, for writing (alphaTab's string numbers: 1 = lowest).</summary>
     internal IReadOnlyList<ChordPlace> Places(IReadOnlyList<int> openPitches) =>

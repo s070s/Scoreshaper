@@ -7,8 +7,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// Sets or takes off a playing technique of the selected notes (FR-Q15 to Q25): a natural, artificial, pinch or tapped harmonic, tapping, an accent, staccato,
 /// a pick stroke, slap or pop; and takes off a trill or tremolo picking (setting those is <see cref="TrillCommand"/> and <see cref="TremoloCommand"/>). The marks
 /// are the song's own note and beat settings, so a Guitar Pro save keeps them. Tapping, pick strokes, slap, pop and tremolo picking belong to the beat, so a
-/// selected note sets them for its whole chord. A harmonic keeps the pitch the note sounds now: the note moves to the fret of its string that rings that
-/// pitch as the harmonic (and a plain note goes back to the fret that sounds it), and a note that no such fret can give is skipped and named. A drum hit,
+/// selected note sets them for its whole chord. A harmonic moves the note to the fret of its string that rings the pitch it sounds now; when no fret does, it
+/// is set on the fret where the note is, as in Guitar Pro, and sounds higher. A fret where nothing rings is skipped and named. A drum hit,
 /// and a track without strings where the mark needs them, is skipped too. One undo step.
 /// </summary>
 public sealed class RollMarkCommand : NoteEffectCommand

@@ -431,6 +431,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
+        // A text worked out from the settings, not a setting: the change it came from is checked already.
+        if (eventArgs.PropertyName == nameof(SettingsViewModel.FileNameExample))
+        {
+            return;
+        }
+
         if (SettingsViewModel.IsLookProperty(eventArgs.PropertyName))
         {
             AppLook.Apply(Settings.CurrentSettings.Look);
@@ -490,7 +496,7 @@ public sealed partial class MainViewModel : ObservableObject
                 Settings.Songs.StopReading();
             }
 
-            SaveFolderExists = Directory.Exists(FolderPaths.Clean(Settings.OutputFolder));
+            AskFoldersAgain();
         }
 
         if (eventArgs.PropertyName == nameof(SelectedPreset))
@@ -549,7 +555,10 @@ public sealed partial class MainViewModel : ObservableObject
     private void CheckSettings()
     {
         WizardSettings current = Settings.ToSettings();
-        List<SettingsProblem> problems = WithUnreadableNumbers(ValidateSettings(current));
+        // The disk is asked in the background (a network drive that is away takes seconds); the answer calls this again.
+        _ = folders.AskAsync(current, ShowNewFolderAnswer);
+        FolderAnswer? folderAnswer = folders.AnswerFor(current);
+        List<SettingsProblem> problems = WithUnreadableNumbers(SettingsValidator.Validate(current, folderAnswer?.Problems ?? []));
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
@@ -565,14 +574,25 @@ public sealed partial class MainViewModel : ObservableObject
 
         HasListedProblems = listedProblems.Count > 0;
         List<SettingsProblem> stoppingProblems = problems.Where(problem => problem.StopsRun).ToList();
+        if (folderAnswer is null)
+        {
+            // Preview and Process wait for the answer; no red line shows under a box for this.
+            // An empty songs folder box is not looked for.
+            string waiting = current.Input.InputFolder.Length == 0 ? ChooseSongsCaption : FolderState.LookingText;
+            stoppingProblems.Insert(0, new SettingsProblem(InputFolderField, waiting));
+        }
+
         HasProblems = stoppingProblems.Count > 0;
         firstProblemMessage = stoppingProblems.Count > 0 ? stoppingProblems[0].Message : "";
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
         OnPropertyChanged(nameof(WatchButtonHint));
         ProblemsAreHidden = !IsSettingsOpen && listedProblems.Count > 0;
-        SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
-        seenFolders.Saw(Directory.Exists(FolderPaths.Clean(current.Input.InputFolder)), SaveFolderExists);
+        if (folderAnswer is not null)
+        {
+            SaveFolderExists = folderAnswer.SaveFolderExists;
+        }
+
         ShowStepStates(current, stoppingProblems);
         CountSongs(current);
     }
@@ -613,8 +633,6 @@ public sealed partial class MainViewModel : ObservableObject
         };
     }
 
-    private static List<SettingsProblem> ValidateSettings(WizardSettings settings) => SettingsValidator.Validate(settings);
-
     // ----- Folders -----
 
     [RelayCommand]
@@ -645,6 +663,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Directory.Exists(folder))
         {
             // The folder went away after the buttons last looked.
+            folders.SaveFolderIsGone();
             SaveFolderExists = false;
             AddLog("The save folder does not exist.");
             ShowProblemNotice("The save folder does not exist.");
@@ -703,6 +722,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         StopPlaying("");
         await MoveResultsAsync(plan);
+        AskFoldersAgain();
     }
 
     // ----- Start-up loading -----

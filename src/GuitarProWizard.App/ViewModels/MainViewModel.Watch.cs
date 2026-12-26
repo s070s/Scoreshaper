@@ -133,10 +133,25 @@ public sealed partial class MainViewModel : IDisposable
         folderWatcher?.Dispose();
         folderWatcher = null;
         waitingSongs.Clear();
-        watchSession = null;
+        EndWatchSession();
         IsWatching = false;
         cancellation?.Cancel();
         AddLog("Stopped watching the songs folder.");
+    }
+
+    /// <summary>The report of the session is written now: it waits up to half a minute while songs come in.</summary>
+    private void EndWatchSession()
+    {
+        try
+        {
+            watchSession?.End();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AddLog(ErrorText.Describe(error, "The report could not be saved"));
+        }
+
+        watchSession = null;
     }
 
     /// <summary>Called by the watcher on a background thread; the songs are handed to the window's thread.</summary>
@@ -195,6 +210,8 @@ public sealed partial class MainViewModel : IDisposable
         player.Dispose();
         folderWatcher?.Dispose();
         folderWatcher = null;
+        EndWatchSession();
+        folders.Stop();
         Editor.Dispose();
     }
 }

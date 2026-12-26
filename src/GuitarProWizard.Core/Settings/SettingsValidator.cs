@@ -49,6 +49,18 @@ public static class SettingsValidator
         return problems;
     }
 
+    /// <summary>The problems of the folders alone: the only ones that ask the disk, so the window asks for them in the background.</summary>
+    public static List<SettingsProblem> FolderProblems(WizardSettings settings)
+    {
+        var problems = new List<SettingsProblem>();
+        CheckFolders(settings, problems);
+        return problems;
+    }
+
+    /// <summary>All problems, with the folder problems that were asked for before.</summary>
+    public static List<SettingsProblem> Validate(WizardSettings settings, IReadOnlyList<SettingsProblem> folderProblems) =>
+        [.. folderProblems, .. Validate(settings, checkFolders: false)];
+
     /// <summary>
     /// The problem for a number box whose text is not a whole number (abc, 4.5, empty): the setting keeps its last good
     /// value, so only the window can see it. Null for a field that is not a number box.

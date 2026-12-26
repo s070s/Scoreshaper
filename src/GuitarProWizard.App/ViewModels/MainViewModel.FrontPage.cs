@@ -430,13 +430,15 @@ public sealed partial class MainViewModel
 
     private void ShowStepStates(WizardSettings current, List<SettingsProblem> problems)
     {
-        songsFolderIsFine = Directory.Exists(current.Input.InputFolder)
+        FolderAnswer? folderAnswer = folders.AnswerFor(current);
+        songsFolderIsFine = folderAnswer is { SongsFolderExists: true }
             && !problems.Any(problem => problem.Field is InputFolderField or "Input.FileTypes");
         saveFolderIsFine = current.Output.OutputFolder.Length > 0 && !problems.Any(problem => problem.Field == OutputFolderField);
         ShowStepCircles();
         OnPropertyChanged(nameof(HasSongsFolder));
         OnPropertyChanged(nameof(HasNoSongsFolder));
-        ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? $"Not ready yet: {problems[0].Message}" : ChooseSongsCaption;
+        string notReady = folderAnswer is null ? FolderState.LookingText : $"Not ready yet: {problems.FirstOrDefault()?.Message}";
+        ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? notReady : ChooseSongsCaption;
         isReadyToRun = problems.Count == 0;
         ShowExpectedTime();
     }
@@ -478,7 +480,8 @@ public sealed partial class MainViewModel
         string kinds = NoSongsNotice.KindsText(current.Input);
         FileTypesSummary = kinds.Length > 0 ? $"Reads {kinds}" : "Reads no file type";
 
-        string key = $"{current.Input.InputFolder}|{current.Input.IncludeSubfolders}|{string.Join(',', current.Input.FileTypes)}|{current.Output.OutputFolder}";
+        FolderAnswer? folderAnswer = folders.AnswerFor(current);
+        string key = $"{current.Input.InputFolder}|{current.Input.IncludeSubfolders}|{string.Join(',', current.Input.FileTypes)}|{current.Output.OutputFolder}|{folderAnswer?.SongsFolderExists}";
         if (key == songCountKey)
         {
             return;
@@ -490,13 +493,14 @@ public sealed partial class MainViewModel
         ShowExpectedTime();
         songCounting?.Cancel();
         songCounting = null;
-        if (!Directory.Exists(current.Input.InputFolder))
+        if (folderAnswer is not { SongsFolderExists: true })
         {
-            SongCountText = "";
-            SongCountShortText = "";
+            SongCountText = folderAnswer is null && HasSongsFolder ? FolderState.LookingText : "";
+            SongCountShortText = SongCountText;
             return;
         }
 
+        FolderPaths.CleanFolders(current);
         songCounting = new CancellationTokenSource();
         SongCountText = "Looking for songs…";
         SongCountShortText = SongCountText;
@@ -515,58 +519,45 @@ public sealed partial class MainViewModel
             StopPlaying("");
         }
 
-        if (value == AppArea.Start && !IsRunning)
+        if (value == AppArea.Start)
         {
-            CountSongsAgain();
+            LookAtFoldersAgain();
         }
     }
 
-    private readonly SeenFolders seenFolders = new();
+    private readonly FolderState folders = new();
 
     /// <summary>The window is the active one again: folders and songs may have come or gone outside the app meanwhile.</summary>
-    public void WindowActivated()
-    {
-        if (SelectedArea == AppArea.Start)
-        {
-            _ = LookAtFoldersAgainAsync();
-        }
-    }
+    public void WindowActivated() => LookAtFoldersAgain();
 
-    private async Task LookAtFoldersAgainAsync()
+    private void LookAtFoldersAgain()
     {
         if (SelectedArea != AppArea.Start || IsRunning || IsWatching)
         {
             return;
         }
 
-        string songsFolder = FolderPaths.Clean(Settings.InputFolder);
-        string saveFolder = FolderPaths.Clean(Settings.OutputFolder);
-        // Off the window's thread: a network drive that is away can take seconds to answer.
-        (bool songsFolderExists, bool saveFolderExists) = await Task.Run(() => (Directory.Exists(songsFolder), Directory.Exists(saveFolder)));
-        if (IsRunning || IsWatching)
-        {
-            return;
-        }
-
-        if (seenFolders.HasChanged(songsFolderExists, saveFolderExists))
-        {
-            // The same folders are counted again, because what is in them may be another thing now.
-            songCountKey = "";
-            CheckSettings();
-            return;
-        }
-
-        if (seenFolders.MayCountAgain())
+        AskFoldersAgain();
+        if (folders.MayCountAgain())
         {
             CountSongsAgain();
         }
+    }
+
+    private void AskFoldersAgain() => _ = folders.AskAgainAsync(Settings.ToSettings(), ShowNewFolderAnswer);
+
+    /// <summary>A folder came or went: the settings are checked and the songs counted again.</summary>
+    private void ShowNewFolderAnswer()
+    {
+        songCountKey = "";
+        CheckSettings();
     }
 
     private void CountSongsAgain()
     {
         WizardSettings current = Settings.ToSettings();
         FolderPaths.CleanFolders(current);
-        if (songCountKey.Length == 0 || !Directory.Exists(current.Input.InputFolder))
+        if (songCountKey.Length == 0 || folders.AnswerFor(current) is not { SongsFolderExists: true })
         {
             return;
         }

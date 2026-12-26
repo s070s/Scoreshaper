@@ -438,6 +438,8 @@ public sealed class WatchBatchTests : IDisposable
         var first = await Run(WatchSettings(), ["Scale.gp"], session);
         WriteSong("Riff.gp", OtherTab);
         var second = await Run(WatchSettings(), ["Riff.gp"], session);
+        // report.csv is written at most every half minute, and when watching stops.
+        session.End();
 
         Assert.NotEqual("", first.ReportFolder);
         Assert.Equal(first.ReportFolder, second.ReportFolder);
@@ -447,6 +449,25 @@ public sealed class WatchBatchTests : IDisposable
         Assert.Contains("Riff.gp", csv);
         string log = File.ReadAllText(Path.Combine(second.ReportFolder, ReportWriter.LogFileName));
         Assert.Equal(2, log.Split("Process started").Length - 1);
+    }
+
+    [Fact]
+    public async Task WatchSession_DeletedReportFolder_IsMadeAgainWithItsLists()
+    {
+        var session = new WatchSession();
+        WriteSong("Scale.gp", FirstTab);
+        var first = await Run(WatchSettings(), ["Scale.gp"], session);
+        Directory.Delete(first.ReportFolder, recursive: true);
+        WriteSong("Riff.gp", OtherTab);
+
+        var second = await Run(WatchSettings(), ["Riff.gp"], session);
+
+        Assert.NotEqual("", second.ReportFolder);
+        string csv = File.ReadAllText(Path.Combine(second.ReportFolder, ReportWriter.ReportFileName));
+        Assert.Contains("Scale.gp", csv);
+        Assert.Contains("Riff.gp", csv);
+        string written = File.ReadAllText(Path.Combine(second.ReportFolder, ReportWriter.WrittenFilesName));
+        Assert.Contains("Scale.gp", written);
     }
 
     [Fact]

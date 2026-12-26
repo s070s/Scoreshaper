@@ -238,7 +238,7 @@ public static class ScoreFacts
                 score.Finish(settings);
                 return true;
             },
-            "The finishing step did not finish after bars or tracks moved. Try again; if it happens again, send log.txt through Help > Support.",
+            "The finishing step did not finish after bars or tracks moved",
             limit);
     }
 

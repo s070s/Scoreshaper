@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -73,7 +74,7 @@ public static class SheetWriter
 
         if (drawing.Pieces.Count == 0)
         {
-            throw new InvalidDataException("No music could be drawn for this part. Try again; if it happens again, send log.txt through Help > Support.");
+            throw new InvalidDataException($"No music could be drawn for this part. {ErrorText.TryAgainOrSupport}");
         }
 
         if (drawing.MissingSymbols.Count > 0)

@@ -8,6 +8,9 @@ namespace GuitarProWizard.Core.Editing;
 public sealed record TempoChangeRow(int Bar, double BeatsPerMinute)
 {
     public string TempoText => BeatsPerMinute.ToString(EditorSidePanel.TempoFormat, CultureInfo.InvariantCulture);
+
+    /// <summary>What a screen reader reads for the row.</summary>
+    public override string ToString() => $"Bar {Bar}, tempo {TempoText}";
 }
 
 /// <summary>

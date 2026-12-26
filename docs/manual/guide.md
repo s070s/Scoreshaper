@@ -290,7 +290,7 @@ written like C/Am (a major key and its relative minor share the notes, so both m
    **Printable practice sheets, one per family**).
 2. Press **More** next to Process, then **Watch folder**. From now on every new or changed song in the folder is processed as soon
    as it is complete (copying or downloading has finished), with the settings of that moment. The results table and
-   the log keep growing. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
+   the log keep growing; a row you opened or chose stays as it is. The report on disk is brought up to date at most every half minute, and when watching stops. A green notice above the results names the watched folder and has the buttons **Open last report** (the folder with the newest report and log) and **Stop**.
    Songs that arrive later in a linked folder (a folder that only points to another place) are not noticed while
    watching; press **Process** for them.
    When the songs folder cannot be reached (a drive pulled out, the folder renamed), the green notice says so, and watching
@@ -1430,12 +1430,24 @@ adds a line to sound.log in the logs folder: how many notes were played and how 
 These keys work in ScoreShaper; the Editor's keys follow. Mouse and menu entries that have a key show it too. This list comes
 from the same table the program uses.
 
-**Score keys follow Guitar Pro 8.** Where ScoreShaper has the same action as Guitar Pro 8, the Editor's score uses Guitar Pro's key, so a Guitar Pro player finds the keys where they expect them. The ones you most need to know:
+**Score keys follow Guitar Pro 8.** The keys for moving, note lengths, files, copy and paste, zoom and Play follow Guitar Pro 8, so a Guitar Pro player finds them where they expect them. The ones you most need to know:
 
 - **+** makes the note shorter and **-** makes it longer (the other way round than before), **Ctrl+.** is a double dot, and **Ctrl+Up** and **Ctrl+Down** go to the previous and next track (the octave keys are now **Ctrl+Shift+Up** and **Ctrl+Shift+Down**).
-- The letters **A** to **G** write notes only on a track without strings, such as a piano. On a guitar or bass track, move the cursor with **Up** and **Down**, then press **Enter**, or press a number to write that fret.
+- The letters **A** to **G** write notes only on a track without strings, such as a piano. On a guitar or bass track press **Tab** to go to the staff, move the cursor with **Up** and **Down**, then press **Enter**; or stay on the tab and press a number to write that fret.
 - **F4** runs **Check bar lengths** and **Ctrl+F4** is **Keep note**; **F9** is **Loop**; **Ctrl+M** opens **Tempo**; **Alt+Enter** is full screen; **Ctrl+Shift+B** shows the mixer; **Shift+Up** and **Shift+Down** change the velocity; **B** opens the **Bend** window; **Delete** deletes and **Backspace** does nothing.
 - A few keys stay as they were because they would clash: the voices on **Ctrl+Alt+1** to **Ctrl+Alt+4**, **P** for palm mute, **Ctrl+P** for print, **Alt+Insert** for **Insert bars after**.
+
+**Different from Guitar Pro.** These keys do something else here than in Guitar Pro 8:
+
+- **H** halves and **Shift+H** doubles the length of the selected notes, **S** splits a note and **T** makes a triplet. Guitar Pro's hammer-on, legato slide and text are **Hammer-on/pull-off**, **Legato slide** and **Text** in the **Note** menu.
+- **Insert** switches Insert mode; **Insert bar** is **Ctrl+Insert**.
+- **Shift+Delete** clears the bar, **End** goes to the end of the bar, **Ctrl+R** is the repeat of the bar and **Ctrl+Space** plays the selection.
+- **F2** renames the song, **F3** switches between score and piano roll, **F6** moves to the next part of the Editor, **F7** is the selection mode, **F8** the next unsure note, **F11** the count-in and **Ctrl+F9** accepts all unsure notes.
+- **Ctrl+Shift+C** saves a copy and **Ctrl+Shift+D** shows the details panel.
+- **Ctrl+1**, **Ctrl+2** and **Ctrl+3** are **Start**, **Editor** and **Audio**, and **Ctrl+4** is **Fill with rests** (Guitar Pro's voices are here on **Ctrl+Alt+1** to **Ctrl+Alt+4**).
+- **Ctrl+M** opens **Tempo**, **Shift+Up** and **Shift+Down** change the velocity, **Ctrl+Shift+U** is **Retrograde inversion**, **Ctrl+Shift+V** **Half/double time**, **Ctrl+Shift+W** **Chord builder** and **Ctrl+Shift+X** **Harmonize**.
+
+To have **H** and **S** as in Guitar Pro, open **All settings**, **Editor keys**: first give the action that has the letter another key.
 
 You can also choose your own key for any score action: open **All settings** (**Ctrl+,**), **Editor keys**, find the action, press **Change**, then the key you want (**Esc** cancels). A key another action has is refused with its name, and **Reset** or **Reset all** gives the standard keys back.
 
@@ -2147,8 +2159,10 @@ On a track with strings, each note shows its fret, and the rows the strings can 
   groups of the **Tools** menu: **Roll rhythm**, **Pitch** and **Pitch bend**. A note with such a mark shows it in the roll; a let-ring note has a tail.
 - A hammer-on that no longer fits (for example after you moved a note) is dropped, and the status line names it.
 - **Hammer-on/pull-off** on several selected notes in a row on one string links them to each other (like 5h7p5): the last note of the row gets no mark. One selected note links to the next note on its string.
-- **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes. As a harmonic the note keeps its pitch and moves to the fret
-  where its string rings it (the 12th, 7th, 5th or 4th fret), so a pitch with no such place is skipped and named. Turning a harmonic off, here or in **Harmonic…**, leaves the note on its fret.
+- **Natural harmonic** turns the selected notes into natural harmonics, or back to plain notes. When another fret of the string rings the same pitch as a
+  harmonic (the 12th, 7th, 5th or 4th fret), the note moves there and keeps its pitch. Otherwise the harmonic is set on the fret where the note is, as in
+  Guitar Pro, and it sounds higher. A fret where nothing rings is skipped and named. To take a harmonic off, choose **Natural harmonic** again, **No harmonic**
+  or **None** in **Harmonic…**; the note stays on its fret.
   **Other harmonics** does the same with an octave-above harmonic of that kind, and **No harmonic** makes the notes plain.
   **Tapping**, **Pick stroke** (a down or up stroke) and **Slap and pop** mark the beat of the selected note, so a whole chord takes them together;
   such marks go along when you move the note, and a barre line goes along when the whole beat moves or the note lands where no other note is.
@@ -2653,10 +2667,10 @@ practice that riff once. The part is shown as skipped, not as an error. The file
 **Some files failed.** A few damaged or unusual files cannot be read; the results give the reason for each and the
 rest of the run carries on.
 
-**A save, backup or open fails with a short sentence.** ScoreShaper says in plain words what went wrong and what to do, and names the file. "It is read-only or open in another program" means: close the file in the other program (or clear its read-only mark), then try again. "The disk is full" means free up some space. "The folder or drive is not there any more" means check that it is connected, or choose another folder. "The path is too long" means choose a folder with a shorter path. Anything else says "an unexpected problem": try again, and if it happens again send `log.txt` through **Help → Support**; the technical text of the error is only in `log.txt`.
+**A save, backup or open fails with a short sentence.** ScoreShaper says in plain words what went wrong and what to do, and names the file. "It is read-only or open in another program" means: close the file in the other program (or clear its read-only mark), then try again. "The disk is full" means free up some space. "The folder or drive is not there any more" means check that it is connected, or choose another folder. "The path is too long" means choose a folder with a shorter path. Anything else says "an unexpected problem": try again, and if it happens again write to me through **Help → Support** and say what you did; the technical text of the error is only in `log.txt`.
 
 **A PDF sheet is missing.** The results show "PDF sheet not made" with the reason; the part's other files are
-complete. Please send the song and the log to support.
+complete. Write to me through **Help → Support** and say which song it was.
 
 **The catalogue opens in one column in Excel.** Open `catalog.html` in your browser instead, or import the CSV with
 comma as separator.

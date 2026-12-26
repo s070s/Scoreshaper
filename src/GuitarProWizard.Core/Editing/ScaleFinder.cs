@@ -14,6 +14,9 @@ public sealed record ScaleFit(ScaleChoice Choice, double Share, double RootShare
 
     /// <summary>The line of the list: "A Natural Minor (100% of the notes)".</summary>
     public string Label => $"{Name} ({ShareText} of the notes)";
+
+    /// <summary>What a screen reader reads for the line.</summary>
+    public override string ToString() => Label;
 }
 
 /// <summary>

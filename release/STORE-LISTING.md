@@ -151,7 +151,7 @@ Practice speeds · Convert MIDI to tab · Catalog and find duplicates
 > - A full illustrated user guide (F1) and a Help menu with support details.
 >
 > **Safe and transparent**
-> - Your original files are never changed.
+> - A run only reads your files. A song is changed only when you say so, for example with Save in the Editor.
 > - Every saved file is opened again and checked before it counts as done; every transposed or retuned
 >   song is compared note by note, and a note that cannot be played stops that song instead of changing it.
 > - A report lists every part, its original bars and anything unusual; unexpected problems are saved
@@ -498,7 +498,7 @@ paste over the old description). The blocks below are its source; change both to
 > sortable catalog by key, tuning, tempo and difficulty.
 >
 > **How it works:** 1. pick your songs folder · 2. pick what to do (40 ready-made presets) · 3. press Preview, then
-> Process. Your original files are never changed.
+> Process. A run only reads your files; the Editor changes a song only when you press Save.
 >
 > **Try it free:** the demo below has every setting and saves 10 songs per run; its Editor never saves, renames or deletes.
 >
@@ -695,7 +695,7 @@ one that does: posts must stay true.
 > Cutting songs into small practice parts by hand in Guitar Pro takes ages, so I wrote a Windows program that does it
 > for a whole folder: sections or 4-bar loops, each riff once, at 70/85/100 % speed, plus printable notes-and-tab
 > PDFs. It also retunes or transposes whole folders (every note keeps its pitch) and turns MIDI into tab.
-> Originals are never changed. There is a free demo that saves 10 songs per run: [link]. I'd really like to hear
+> A run never changes your originals (only the Editor's Save does). There is a free demo that saves 10 songs per run: [link]. I'd really like to hear
 > what breaks or what you'd want it to do.
 
 **r/guitarlessons – title:** How I practise riffs: every song cut into 4-bar loops at 70/85/100 % speed
@@ -737,8 +737,8 @@ transpose and retune for GP / MIDI / MusicXML files (free demo)
 
 > I made a Windows tool for batch work that Guitar Pro does one file at a time: split songs into practice
 > parts, transpose or move to one key, retune with exact pitches, practice speeds, MIDI to tab, duplicate finder,
-> catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML and alphaTex and never changes the
-> originals. Free demo (10 songs per run): [link]. Questions and bug reports welcome here.
+> catalog and printable PDF sheets. It reads GP3–8, MIDI, MusicXML and alphaTex; a run only reads the
+> originals (the Editor changes a song only when you save it). Free demo (10 songs per run): [link]. Questions and bug reports welcome here.
 
 **Discount announcement (store pages, end of each post, devlog comment):**
 
@@ -751,7 +751,7 @@ tags: guitar, midi, tablature, batch-processing, music-practice, transpose):
 
 > ScoreShaper batch-processes folders of Guitar Pro, MIDI and MusicXML songs: splits them into practice loops,
 > transposes or retunes them with exact pitches, makes practice-speed copies, converts MIDI to tab, finds
-> duplicates, writes a song catalog and prints notes-and-tab PDF sheets. Originals are never changed. Free demo
+> duplicates, writes a song catalog and prints notes-and-tab PDF sheets. A run only reads the originals. Free demo
 > (10 songs per run); full version USD 10.99 one-time.
 
 **KVR Audio product database** (category: Utility / Music software; format: Standalone, Windows): same text as

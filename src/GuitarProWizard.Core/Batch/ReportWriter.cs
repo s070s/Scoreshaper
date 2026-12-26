@@ -35,9 +35,13 @@ public static class ReportWriter
 
     public static void Write(string reportFolder, IEnumerable<FileReport> files, IReadOnlyList<string> logLines)
     {
-        SafeFile.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files, SaveFolderOf(reportFolder)), new UTF8Encoding(true));
+        WriteReport(reportFolder, files);
         SafeFile.WriteAllText(Path.Combine(reportFolder, LogFileName), string.Concat(logLines.Select(line => line + Environment.NewLine)), new UTF8Encoding(false));
     }
+
+    /// <summary>report.csv alone.</summary>
+    public static void WriteReport(string reportFolder, IEnumerable<FileReport> files) =>
+        SafeFile.WriteAllText(Path.Combine(reportFolder, ReportFileName), BuildCsv(files, SaveFolderOf(reportFolder)), new UTF8Encoding(true));
 
     /// <param name="outputFolder">The save folder: written files are named by their path inside it.</param>
     public static string BuildCsv(IEnumerable<FileReport> files, string outputFolder = "")

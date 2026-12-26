@@ -47,4 +47,11 @@ public sealed partial class KeyChoiceRow : ObservableObject
     private string chosenKey;
 
     partial void OnChosenKeyChanged(string value) => onChosen(File, value ?? "");
+
+    /// <summary>What a screen reader reads for the row.</summary>
+    public override string ToString()
+    {
+        string picked = string.IsNullOrEmpty(ChosenKey) ? "" : $", key {ChosenKey}";
+        return $"{File}, {InfoText}{picked}";
+    }
 }

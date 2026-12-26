@@ -23,8 +23,10 @@ do not agree, do not use the Software and ask the store you obtained it from for
    the THIRD-PARTY-NOTICES.txt in its folder). Nothing in this agreement limits the rights those licenses give you.
 
 4. YOUR FILES
-   The Software only reads your song files and never changes them. You are responsible for having
-   the right to use the songs you process. The Software does not collect, send or share any data.
+   A run only reads your song files. The Software changes, renames or removes a song file only when
+   you tell it to, for example with Save in the Editor or when you move exact copies to the Recycle
+   Bin. You are responsible for having the right to use the songs you process. The Software does not
+   collect, send or share any data.
 
 5. UPDATES
    Updates may be offered through the store you obtained the Software from. This agreement also

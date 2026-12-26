@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using AlphaTab.Midi;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -49,7 +50,7 @@ public static class GuitarProWriter
         SetSoundChangePlaces(score);
         try
         {
-            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.");
+            byte[] written = TimeLimit.Run(() => AlphaTabBytes.ExportGuitarPro(score), "The Guitar Pro file of this part could not be written");
             // alphaTab's zip writer stores a wrong CRC-32 for every entry (7-Zip and unzip say "bad CRC"); packing the same
             // entries again stores the right ones and changes no content.
             return GpifText.MakeReadable(ScoreReader.Repack(written, CompressionLevel.Optimal), text => Finished(text, score));
@@ -59,7 +60,7 @@ public static class GuitarProWriter
             string hint = HasPitchOutsideMidiRange(score)
                 ? " A note in this part is higher or lower than a MIDI file can hold (notes go from 0 to 127)."
                 : "";
-            throw new InvalidDataException($"The Guitar Pro file of this part could not be written.{hint} Try again; if it happens again, send log.txt through Help > Support.", error);
+            throw new InvalidDataException($"The Guitar Pro file of this part could not be written.{hint} {ErrorText.TryAgainOrSupport}", error);
         }
     }
 
@@ -140,7 +141,7 @@ public static class MidiWriter
 {
     public const string Extension = ".mid";
 
-    private const string WriterStuck = "The MIDI file of this part could not be written in time. Try again; if it happens again, send log.txt through Help > Support.";
+    private const string WriterStuck = "The MIDI file of this part could not be written";
 
     public static byte[] ToBytes(Score score) => TimeLimit.Run(() => Generate(score), WriterStuck);
 
@@ -403,7 +404,7 @@ public static class TimeLimit
                 Interlocked.Increment(ref stuckCount);
             }
 
-            throw new InvalidDataException($"{whatFailed} within {limit.TotalSeconds:0} seconds and was stopped.");
+            throw new InvalidDataException($"{whatFailed} within {limit.TotalSeconds:0} seconds, so ScoreShaper stopped it. {ErrorText.TryAgainOrSupport}");
         }
 
         if (failure != null)

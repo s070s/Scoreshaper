@@ -10,7 +10,7 @@ Rules that win over Guitar Pro (owner decisions):
 - **P** is palm mute, **Ctrl+P** prints, and the Voice menu opens on **Alt+O**.
 - The piano roll's keys are not in this table: they stay and work only in the roll.
 
-The letters A to G (the `Letter` action) write notes only on a track without strings, such as a piano; they are not a row of the table below. On a guitar or bass track, type staff notes with **Up** and **Down** and **Enter**, or with a number.
+The letters A to G (the `Letter` action) write notes only on a track without strings, such as a piano; they are not a row of the table below. On a guitar or bass track press **Tab** to go to the staff, move the cursor with **Up** and **Down**, then press **Enter**; or stay on the tab and press a number to write that fret.
 
 Keys that Guitar Pro writes with a symbol (`/`, `[`, `]`, `;`, `:`, `(`, `)`, `!`, `$`, `@`, `&`, `%`, `<`, `>`, `"`) are not bound: WPF reports them as another key on another keyboard layout (a `/` is Shift+7 on some layouts), so a key could mean two things. The two score actions that have such a Guitar Pro key keep their old key: Triplet (Guitar Pro `/`) stays **T**, Repeat of the bar (Guitar Pro `[` and `]`) stays **Ctrl+R**. The dot (Dotting), plus and minus are on every layout and are bound.
 
@@ -18,7 +18,22 @@ The table lists every score action of the Editor's key list (the tools with thei
 
 One tool takes a Guitar Pro letter too: **B** opens the Bend window (Guitar Pro: Bend). It is a tool, so it is not a row of the table below. In the piano roll **B** stays the Brush tool.
 
-Two tools take new keys that Guitar Pro 8 has no equal for: **Shift+Up** is Increase velocity and **Shift+Down** is Decrease velocity (they step by the Velocity step of the Settings page). They are tools, so they are not rows of the table below; they work in the score and in the piano roll.
+Two tools take new keys: **Shift+Up** is Increase velocity and **Shift+Down** is Decrease velocity (they step by the Velocity step of the Settings page). They are tools, so they are not rows of the table below; they work in the score and in the piano roll.
+
+The keys of tools that do something else in Guitar Pro 8:
+
+<!-- toolkeys:start -->
+| Key | ScoreShaper | Guitar Pro 8 |
+|---|---|---|
+| `Ctrl+4` | Fill with rests | Edit Voice 4 |
+| `Ctrl+M` | Tempo | Multivoice edition |
+| `Shift+Up` | Increase velocity | Select Beat |
+| `Shift+Down` | Decrease velocity | Select Beat |
+| `Ctrl+Shift+U` | Retrograde inversion | Arpeggio Up |
+| `Ctrl+Shift+V` | Half/double time | Special Paste |
+| `Ctrl+Shift+W` | Chord builder | Close All Files |
+| `Ctrl+Shift+X` | Harmonize | All-Track Cut |
+<!-- toolkeys:end -->
 
 **Tempo** is a tool too: a small window with the tempo number and **Same as the bar before**. Guitar Pro 8 has no key for it (it sets the tempo in Edit Automations, F10, which Windows keeps for its menu), so it keeps its old free key **Ctrl+M**; it is not a row of the table below. **Tempo ramp** and **Tempo changes** have no key.
 

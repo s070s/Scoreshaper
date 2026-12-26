@@ -12,6 +12,19 @@ public class TimeLimitTests
     }
 
     [Fact]
+    public void Run_StuckWork_SaysTheWholeSentence()
+    {
+        using var release = new ManualResetEventSlim();
+
+        var error = Assert.Throws<InvalidDataException>(() => TimeLimit.Run(
+            () => release.Wait(Timeout.Infinite), "The MIDI file of this part could not be written", TimeSpan.FromSeconds(1)));
+        release.Set();
+
+        Assert.Equal("The MIDI file of this part could not be written within 1 seconds, so ScoreShaper stopped it. " +
+            "Try again; if it happens again, write to me through Help > Support and say what you did.", error.Message);
+    }
+
+    [Fact]
     public void Run_PassesOnErrors()
     {
         Assert.Throws<FormatException>(() => TimeLimit.Run<int>(() => throw new FormatException("bad"), "x"));

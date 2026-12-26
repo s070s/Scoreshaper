@@ -26,7 +26,7 @@ public static class HarmonicTool
     [
         ToolField.Choice(TypeKey, "Type", Kinds[0].Words, [.. Kinds.Select(entry => entry.Words)]).WithKeys("natural", "artificial", "pinch", "tapped", "semi", "feedback", "none"),
         ToolField.Number(FretKey, "Fret", HarmonicCommand.OctaveTouch, LowestTouchFret, HighestTouchFret)
-            .Explained("How many frets above the note the string is touched; the note keeps its pitch.")
+            .Explained("How many frets above the note the string is touched. The note keeps its pitch where another fret rings it, else it sounds higher.")
             .ShownOnlyWhen(TypeKey, "Artificial", "Tapped"),
     ];
 

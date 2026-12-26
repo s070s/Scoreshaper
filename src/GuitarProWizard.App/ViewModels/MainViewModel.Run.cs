@@ -262,6 +262,58 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Puts the rows of a watch batch into the table in place of the old rows of its songs.</summary>
+    private void ReplaceRows(List<ResultRow> newRows)
+    {
+        ResultRow? chosen = SelectedResult;
+        var songs = newRows.Select(row => row.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var oldLines = Results.Where(row => songs.Contains(row.File)).Select(row => row.ToLine()).ToList();
+        foreach (ResultRow row in newRows.Where(row => row.IsSongRow))
+        {
+            openSongs.Remove(row.File);
+            partsOfSongs.Remove(row.File);
+        }
+
+        // Before the rows go in: the table's filter looks the parts up as soon as a row is added.
+        IndexParts(newRows);
+        ResultRow? newChoice = ResultRowMerge.Replace(Results, newRows, chosen);
+        RegisterOpenSongs(newRows);
+        ChipCounts = ResultFilter.CountAfter(ChipCounts, oldLines, newRows.Select(row => row.ToLine()));
+        ApplyResultFilter();
+        ChooseAgain(chosen, newChoice);
+    }
+
+    /// <summary>What was open and chosen before "Move chosen songs" emptied the table.</summary>
+    private RowMemory? memoryBeforeRun;
+
+    /// <summary>The table of a whole run is new; the songs that were open stay open and the chosen row stays chosen.</summary>
+    private void ShowNewRows(List<ResultRow> newRows)
+    {
+        ResultRow? chosen = SelectedResult;
+        var memory = RowMemory.Note(Results, chosen, memoryBeforeRun);
+        memoryBeforeRun = null;
+        ResultRow? newChoice = memory.GiveTo(newRows);
+        Results = new ObservableCollection<ResultRow>(newRows);
+        ChooseAgain(chosen, newChoice);
+    }
+
+    /// <summary>The part that is playing goes on playing, and the line of the player stays where it is.</summary>
+    private void ChooseAgain(ResultRow? chosen, ResultRow? newChoice)
+    {
+        bool isPlayingPart = chosen is not null && newChoice is not null && chosen == PlayingRow;
+        double line = PreviewSeconds;
+        if (isPlayingPart)
+        {
+            PlayingRow = newChoice;
+        }
+
+        SelectedResult = newChoice;
+        if (isPlayingPart)
+        {
+            PreviewSeconds = line;
+        }
+    }
+
     private void CountResults(IEnumerable<ResultRow> rows) => ChipCounts = ResultFilter.Count(rows.Select(row => row.ToLine()));
 
     private void RegisterOpenSongs(IEnumerable<ResultRow> rows)
@@ -613,6 +665,10 @@ public sealed partial class MainViewModel
             AddLog($"Undo failed: {ErrorText.Details(error)}");
             return;
         }
+        finally
+        {
+            AskFoldersAgain();
+        }
 
         if (result.Restored > 0)
         {
@@ -726,13 +782,15 @@ public sealed partial class MainViewModel
         resultsSaveFolder = FolderPaths.Clean(Settings.OutputFolder);
         resultsSettings = runSettings.Clone();
         resultsStartedUtc = DateTime.UtcNow;
-        PrepareForRun(previewOnly, keepLog: isWatchBatch);
+        memoryBeforeRun = onlyFiles == null || isWatchBatch ? null : RowMemory.Note(Results, SelectedResult);
+        PrepareForRun(previewOnly, isWatchBatch);
 
         using var runCancellation = new CancellationTokenSource();
         cancellation = runCancellation;
         CancellationToken token = runCancellation.Token;
         // Progress<T> is created here on the window's thread, so updates arrive on the window's thread.
-        var progress = new RowBuildingProgress(ShowProgress);
+        // A watch batch changes the table once, at its end: rows added before would stand beside the old rows of a changed song.
+        var progress = new RowBuildingProgress((value, rows) => ShowProgress(value, isWatchBatch ? [] : rows));
         var processor = new BatchProcessor();
         RunSizeGuard? sizeGuard = NewSizeGuard(previewOnly, isWatchBatch, runCancellation);
         using IDisposable? sizeGuardScope = sizeGuard?.Use();
@@ -747,6 +805,8 @@ public sealed partial class MainViewModel
                 result.Files.Where(file => file.ReplacedFiles).ToList().ForEach(file => AddLog(WatchBatch.ReplacedLine(file.RelativePath)));
             }
 
+            // Taken before the merge adds the other songs to the result.
+            IReadOnlyList<FileReport> batchFiles = result.Files;
             bool isSecondPass = onlyFiles != null;
             if (isSecondPass)
             {
@@ -761,7 +821,7 @@ public sealed partial class MainViewModel
                 RememberSavedFiles(result.Files.Where(file => !SecondPass.IsOnlyPlanned(file)).ToList(), isWholeFolder: !isSecondPass);
             }
 
-            ShowResult(result, isCatalogRun, isSecondPass);
+            ShowResult(result, isCatalogRun, isSecondPass, isWatchBatch ? batchFiles : null);
             isResultShown = true;
             // The songs that were not moved still have the settings they had.
             ResultsAreStale = isSecondPass && before.ResultsAreStale;
@@ -797,7 +857,7 @@ public sealed partial class MainViewModel
                 RunNotices.Insert(0, notSaved);
             }
 
-            _ = LookAtFoldersAgainAsync();
+            LookAtFoldersAgain();
             ReleaseRunMemory();
         }
     }
@@ -870,15 +930,20 @@ public sealed partial class MainViewModel
         GC.Collect();
     }
 
-    private void PrepareForRun(bool previewOnly, bool keepLog = false)
+    private void PrepareForRun(bool previewOnly, bool isWatchBatch)
     {
-        Results = [];
+        // The table of a watch session grows: its rows, their open state and the selection stay.
+        if (!isWatchBatch)
+        {
+            Results = [];
+        }
+
         RunNotices.Clear();
         PlanText = "";
         RunSizeNotice = "";
         IsKeysViewOpen = false;
         RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit);
-        if (!keepLog)
+        if (!isWatchBatch)
         {
             LogLines.Clear();
         }
@@ -983,10 +1048,20 @@ public sealed partial class MainViewModel
         savedFiles = [.. kept, .. runFiles];
     }
 
-    private void ShowResult(BatchResult result, bool isCatalogRun, bool isSecondPass)
+    /// <param name="watchBatchFiles">The songs of a watch batch: only their rows change. Null = the table is built anew.</param>
+    private void ShowResult(BatchResult result, bool isCatalogRun, bool isSecondPass, IReadOnlyList<FileReport>? watchBatchFiles)
     {
-        // Songs that could not be made come first, so they are never below the fold.
-        Results = new ObservableCollection<ResultRow>(ReportRows.FailedFirst(result.Files).SelectMany(ResultRow.FromFileReport));
+        if (watchBatchFiles is null)
+        {
+            // Songs that could not be made come first, so they are never below the fold.
+            ShowNewRows(ReportRows.FailedFirst(result.Files).SelectMany(ResultRow.FromFileReport).ToList());
+        }
+        else
+        {
+            var sorted = watchBatchFiles.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
+            ReplaceRows(ReportRows.FailedFirst(sorted).SelectMany(ResultRow.FromFileReport).ToList());
+        }
+
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         int partsMade = SecondPass.PartsMade(result, countPlanned: !isSecondPass || DoneLabel == ReadyWord);

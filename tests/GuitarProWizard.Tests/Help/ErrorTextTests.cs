@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Tests.Playback;
 
 namespace GuitarProWizard.Tests.Help;
 
@@ -72,7 +73,30 @@ public sealed class ErrorTextTests
     {
         string sentence = ErrorText.Describe(new InvalidOperationException("x"), "This part cannot be shown", ErrorText.TryAgainOrSupport);
 
-        Assert.Equal("This part cannot be shown: an unexpected problem. Try again; if it happens again, send log.txt through Help > Support.", sentence);
+        Assert.Equal("This part cannot be shown: an unexpected problem. Try again; if it happens again, write to me through Help > Support and say what you did.", sentence);
+    }
+
+    [Fact]
+    public void ProgramAndGuide_NeverAskToSendALogOrAFileThroughSupport()
+    {
+        IEnumerable<string> files = Directory.GetFiles(RepositoryFile.Path("src"), "*.cs", SearchOption.AllDirectories)
+            // The Support page explains itself when a log is asked for.
+            .Where(path => Path.GetFileName(path) != "SupportPage.cs")
+            .Append(RepositoryFile.Path("docs", "manual", "guide.md"));
+        string[] askings = ["log.txt through", "log.txt` through", "Send that file", "send the song and the log", "send log.txt", "send `log.txt`"];
+
+        var found = files.SelectMany(path => askings
+            .Where(asking => File.ReadAllText(path).Contains(asking, StringComparison.OrdinalIgnoreCase))
+            .Select(asking => $"{Path.GetFileName(path)}: {asking}"));
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void Unexpected_WithAProblemLog_NamesItAndAsksForTheSongsName()
+    {
+        Assert.Equal("ScoreShaper ran into an unexpected problem with this song. Details were saved in x.log. " +
+            "If it happens again, write to me through Help > Support and say which song it was.", ReadFailures.Unexpected("x.log"));
     }
 
     [Fact]

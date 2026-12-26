@@ -136,7 +136,8 @@ public sealed partial class BatchProcessor
             stop = runStop;
             token = runStop.Token;
             startedAt = DateTime.Now;
-            writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder);
+            writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder,
+                watchSession is null ? null : watchSession.NoteWritten);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
             var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: CancellationToken.None);
@@ -772,20 +773,18 @@ public sealed partial class BatchProcessor
             try
             {
                 // A watch session keeps one report folder with the newest row of every song; other runs make their own.
-                IReadOnlyList<FileReport> reportFiles = result.Files;
-                IReadOnlyList<string> reportLog = log.Lines;
+                result.ReportFolder = EnsureReportFolder();
                 if (watchSession != null)
                 {
                     watchSession.Add(result.Files, log.Lines);
-                    reportFiles = watchSession.Files;
-                    reportLog = watchSession.LogLines;
+                    watchSession.SaveReport(WantsCatalog);
+                    return;
                 }
 
-                result.ReportFolder = EnsureReportFolder();
-                ReportWriter.Write(result.ReportFolder, reportFiles, reportLog);
+                ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
                 if (WantsCatalog)
                 {
-                    CatalogWriter.Write(result.ReportFolder, reportFiles);
+                    CatalogWriter.Write(result.ReportFolder, result.Files);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)

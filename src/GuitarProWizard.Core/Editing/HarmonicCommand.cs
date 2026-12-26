@@ -5,9 +5,10 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Sets one harmonic kind on the selected notes, or takes the harmonics off (the Harmonic dialog; the roll's harmonic tools set the same marks).
-/// Taking a harmonic off leaves the note on its fret. Setting one keeps the pitch the note sounds now: the note moves to the fret of its string that rings that pitch as the harmonic, as the roll does. A natural
-/// harmonic goes to the 12th, 7th, 5th or 4th fret; every other kind is touched <paramref name="touchFret"/> frets above the fretted note (12 is the octave of a pinch,
-/// semi and feedback harmonic). A beat that has no such place (a drum hit, no strings, a tied note, no fret that rings the pitch) is skipped and named. One undo step.
+/// Taking a harmonic off leaves the note on its fret. Setting one moves the note to the fret of its string that rings the pitch it sounds now as the harmonic, as the
+/// roll does; when no fret does, the harmonic is set on the fret where the note is, as in Guitar Pro, and it sounds higher. A natural harmonic goes to the 12th, 7th,
+/// 5th or 4th fret; every other kind is touched <paramref name="touchFret"/> frets above the fretted note (12 is the octave of a pinch, semi and feedback harmonic).
+/// A beat that has no place (a drum hit, no strings, a tied note, a fret where nothing rings) is skipped and named. One undo step.
 /// </summary>
 public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicType kind, int touchFret = HarmonicCommand.OctaveTouch) : NoteEffectCommand(items)
 {

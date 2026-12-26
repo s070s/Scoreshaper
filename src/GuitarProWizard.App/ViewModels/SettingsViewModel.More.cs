@@ -298,12 +298,24 @@ public sealed partial class SettingsViewModel
         }
 
         exampleSongKey = key;
-        exampleSongName = FindFirstSongName(folder) ?? ExampleSongName;
+        exampleSongName = ExampleSongName;
+        _ = FindExampleSongAsync(key, folder, settings.Input.IncludeSubfolders, [.. settings.Input.FileTypes]);
         return exampleSongName;
     }
 
+    /// <summary>Off the window's thread: a network drive that is away takes seconds to answer.</summary>
+    private async Task FindExampleSongAsync(string key, string folder, bool includeSubfolders, List<string> fileTypes)
+    {
+        string? found = await Task.Run(() => FindFirstSongName(folder, includeSubfolders, fileTypes));
+        if (found != null && key == exampleSongKey)
+        {
+            exampleSongName = found;
+            OnPropertyChanged(nameof(FileNameExample));
+        }
+    }
+
     /// <summary>The name (without ending) of the first song file in the folder, cut like {song}; null when there is none.</summary>
-    private string? FindFirstSongName(string folder)
+    private static string? FindFirstSongName(string folder, bool includeSubfolders, List<string> fileTypes)
     {
         if (folder.Length == 0 || !Directory.Exists(folder))
         {
@@ -311,12 +323,12 @@ public sealed partial class SettingsViewModel
         }
 
         // Only the first files are looked at, so a huge folder (a whole drive) never makes the window wait.
-        var options = new EnumerationOptions { RecurseSubdirectories = settings.Input.IncludeSubfolders, IgnoreInaccessible = true };
+        var options = new EnumerationOptions { RecurseSubdirectories = includeSubfolders, IgnoreInaccessible = true };
         try
         {
             string? firstSong = Directory.EnumerateFiles(folder, "*", options)
                 .Take(MostFilesLookedAtForExample)
-                .FirstOrDefault(path => settings.Input.FileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+                .FirstOrDefault(path => fileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
             return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -56,7 +56,7 @@ public static class ReadFailures
     /// <param name="logFile">The problem log that was saved, or "" when it could not be saved.</param>
     public static string Unexpected(string logFile) => logFile.Length == 0
         ? "ScoreShaper ran into an unexpected problem with this song."
-        : $"ScoreShaper ran into an unexpected problem with this song. Details were saved in {logFile}. Send that file through Help > Support.";
+        : $"ScoreShaper ran into an unexpected problem with this song. Details were saved in {logFile}. If it happens again, write to me through Help > Support and say which song it was.";
 
     /// <summary>
     /// True when the error was thrown by ScoreShaper's own code, not by a library or Windows. A library's error says the

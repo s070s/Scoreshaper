@@ -1117,16 +1117,16 @@ public static class EditorTools
             Fields = RollMidiExportTool.Fields,
         })
         // The piano roll's guitar techniques and marks (RollMarkTools): each works on the selected notes of the active track, is one undo step and is shown as small letters over the note; a drum track refuses them, and a track without strings the ones that need strings.
-        // Natural harmonic: on or off for the selected notes; the note moves to the harmonic place of its string that sounds the same pitch (12th, 7th, 5th or 4th fret); turned off, it stays on that fret.
+        // Natural harmonic: on or off for the selected notes; the note moves to the harmonic place of its string that sounds the same pitch (12th, 7th, 5th or 4th fret), else stays and sounds higher; turned off, it stays on its fret.
         .RegisterRoll(new EditorTool("natural-harmonic", "Natural harmonic", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.NaturalHarmonic, "Turn natural harmonics on (keeping the pitch) or off (keeping the fret) for the selected notes"),
+            RollNoKey(EditorAction.NaturalHarmonic, "Turn natural harmonics on (same pitch where a fret rings it, else higher) or off for the selected notes"),
             RollMarkTools.NaturalHarmonic)
         {
             Needs = ToolNeeds.Song,
         })
-        // Other harmonics: the selected notes become the chosen kind (an octave above the fretted note, keeping their pitch), or plain notes again.
+        // Other harmonics: the selected notes become the chosen kind (an octave above the fretted note; the pitch is kept where another fret rings it), or plain notes again.
         .RegisterRoll(new EditorTool("other-harmonics", "Other harmonics", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.OtherHarmonics, "Make the selected notes artificial, pinch or tapped harmonics, keeping their pitch"),
+            RollNoKey(EditorAction.OtherHarmonics, "Make the selected notes artificial, pinch or tapped harmonics (same pitch where a fret rings it, else higher)"),
             RollMarkTools.OtherHarmonic)
         {
             Needs = ToolNeeds.Song,
@@ -1458,7 +1458,7 @@ public static class EditorTools
             Fields = WhammyTool.Fields,
             StartWith = WhammyTool.StartWith,
         })
-        // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none, keeping their pitch; a note with no place for it is skipped and named. One undo step.
+        // Harmonic (Technique menu): the selected notes get one harmonic kind (natural, artificial, pinch, tapped, semi, feedback) or none; the pitch is kept where another fret rings it; a note with no place for it is skipped and named. One undo step.
         .Register(new EditorTool("harmonic", "Harmonic", "Techniques",
             Key(EditorAction.Harmonic, EditorKeys.NoKey + EditorAction.Harmonic, false, false, "Choose the harmonic of the selected notes: natural, artificial, pinch, tapped, semi, feedback or none"),
             HarmonicTool.Run)

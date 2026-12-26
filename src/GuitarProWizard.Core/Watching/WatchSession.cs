@@ -1,4 +1,6 @@
+using System.Text;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Watching;
@@ -7,11 +9,23 @@ namespace GuitarProWizard.Core.Watching;
 /// Everything the songs of one watch session made: one report folder for the whole session, with the newest report of
 /// every song (a changed song replaces its earlier row) and the log of all its batches.
 /// </summary>
-public sealed class WatchSession
+public sealed class WatchSession(TimeProvider? clock = null)
 {
+    /// <summary>The report holds every song of the session, so it is not written again for each new song.</summary>
+    private static readonly TimeSpan ShortestTimeBetweenReports = TimeSpan.FromSeconds(30);
+
+    private readonly TimeProvider time = clock ?? TimeProvider.System;
+    private readonly object reportGate = new();
+    private DateTimeOffset? reportWrittenAt;
+    private bool isReportWaiting;
+    private bool isCatalogWanted;
+    private bool hasEnded;
     private readonly Dictionary<string, FileReport> files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FileReport> seededFiles = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The log lines that are not in log.txt yet.</summary>
     private readonly List<string> logLines = [];
+    /// <summary>The lines of written-files.tsv by the file they name, so a list that was deleted can be written again.</summary>
+    private readonly Dictionary<string, string> writtenLines = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, HashSet<string>> ownedPaths = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The session's report folder; "" until the first batch saved a report.</summary>
@@ -22,7 +36,7 @@ public sealed class WatchSession
     /// <summary>The songs a new song can be compared with for the same music: the run before watching, then the songs of this session (the newer run of a song wins).</summary>
     public IReadOnlyList<FileReport> SongsForComparison => [.. seededFiles.Values.Where(file => !files.ContainsKey(file.RelativePath)), .. files.Values];
 
-    public IReadOnlyList<string> LogLines => logLines;
+    public IReadOnlyList<string> UnwrittenLogLines => logLines;
 
     /// <summary>The report folder of the session: made by the first batch, the same one for every later batch.</summary>
     public string EnsureReportFolder(string outputFolder, DateTime startedAt)
@@ -32,19 +46,108 @@ public sealed class WatchSession
             ReportFolder = ReportWriter.CreateReportFolder(outputFolder, startedAt);
         }
 
+        lock (reportGate)
+        {
+            RepairReportFolder();
+        }
+
         return ReportFolder;
+    }
+
+    /// <summary>Told each line that goes into written-files.tsv.</summary>
+    internal void NoteWritten(string path, string line)
+    {
+        lock (reportGate)
+        {
+            writtenLines[path] = line;
+        }
+    }
+
+    /// <summary>The folder may be deleted or moved away while watching: it is made again, with the list of the files written so far.</summary>
+    private void RepairReportFolder()
+    {
+        Directory.CreateDirectory(ReportFolder);
+        string list = Path.Combine(ReportFolder, ReportWriter.WrittenFilesName);
+        if (!File.Exists(list) && writtenLines.Count > 0)
+        {
+            string text = string.Concat(writtenLines.Where(written => File.Exists(written.Key)).Select(written => written.Value + "\n"));
+            File.AppendAllText(list, text, new UTF8Encoding(false));
+        }
     }
 
     /// <summary>Adds one batch: its songs (a song already in the session is replaced) and its log lines.</summary>
     public void Add(IEnumerable<FileReport> batchFiles, IEnumerable<string> batchLog)
     {
-        foreach (FileReport file in batchFiles)
+        lock (reportGate)
         {
-            files[file.RelativePath] = file;
-            Remember(file.RelativePath, RealOutputs(file));
+            foreach (FileReport file in batchFiles)
+            {
+                files[file.RelativePath] = file;
+                Remember(file.RelativePath, RealOutputs(file));
+            }
+
+            logLines.AddRange(batchLog);
+            isReportWaiting = true;
+        }
+    }
+
+    /// <summary>
+    /// After a batch: the new log lines go to the end of log.txt, and report.csv (with the catalogue, when wanted) is written
+    /// again when the last time is half a minute ago or watching has ended.
+    /// </summary>
+    public void SaveReport(bool writeCatalog)
+    {
+        lock (reportGate)
+        {
+            isCatalogWanted = writeCatalog;
+            RepairReportFolder();
+            AppendLog();
+            bool isReportGone = !File.Exists(Path.Combine(ReportFolder, ReportWriter.ReportFileName));
+            bool isDue = hasEnded || isReportGone || reportWrittenAt is not { } last || time.GetUtcNow() - last >= ShortestTimeBetweenReports;
+            if (isDue)
+            {
+                WriteReport();
+            }
+        }
+    }
+
+    /// <summary>Watching stops or the app closes: what still waits is written now. A batch that is still going writes at once.</summary>
+    public void End()
+    {
+        lock (reportGate)
+        {
+            hasEnded = true;
+            if (ReportFolder.Length == 0)
+            {
+                return;
+            }
+
+            RepairReportFolder();
+            AppendLog();
+            if (isReportWaiting)
+            {
+                WriteReport();
+            }
+        }
+    }
+
+    private void AppendLog()
+    {
+        string text = string.Concat(logLines.Select(line => line + Environment.NewLine));
+        File.AppendAllText(Path.Combine(ReportFolder, ReportWriter.LogFileName), text, new UTF8Encoding(false));
+        logLines.Clear();
+    }
+
+    private void WriteReport()
+    {
+        ReportWriter.WriteReport(ReportFolder, Files);
+        if (isCatalogWanted)
+        {
+            CatalogWriter.Write(ReportFolder, Files);
         }
 
-        logLines.AddRange(batchLog);
+        reportWrittenAt = time.GetUtcNow();
+        isReportWaiting = false;
     }
 
     /// <summary>

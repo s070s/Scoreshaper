@@ -48,6 +48,9 @@ public sealed record RollGridStep(string Name, int Ticks, GridTuplet Tuplet, boo
     public int ValueTicks => Tuplet.PlaceTicksOf(Ticks);
 
     public double ExactTicks => Tuplet.ExactStepTicks(Ticks);
+
+    /// <summary>What a screen reader reads for the line of the list.</summary>
+    public override string ToString() => Name;
 }
 
 /// <summary>

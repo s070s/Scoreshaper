@@ -44,7 +44,7 @@ public sealed record WrittenFile(string Path, string SongsFolder, string Song, D
 /// still has it. Several songs write at the same time, so each line is added under one lock.
 /// </summary>
 /// <param name="reportFolder">Makes the run's report folder at the first file, and gives the same one after that.</param>
-public sealed class WrittenList(string outputFolder, string songsFolder, Func<string> reportFolder)
+public sealed class WrittenList(string outputFolder, string songsFolder, Func<string> reportFolder, Action<string, string>? noteLine = null)
 {
     private readonly object gate = new();
     private readonly string fullSongsFolder = FullFolder(songsFolder);
@@ -62,6 +62,7 @@ public sealed class WrittenList(string outputFolder, string songsFolder, Func<st
             var line = new WrittenFile(System.IO.Path.GetRelativePath(outputFolder, path), fullSongsFolder, song,
                 written.LastWriteTimeUtc, written.Length, sum, bars);
             Append(line.ToLine() + "\n");
+            noteLine?.Invoke(path, line.ToLine());
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -3,8 +3,9 @@ SCORESHAPER - QUICK START
 ScoreShaper cuts many Guitar Pro and MIDI songs into practice-sized parts at once, finds repeated
 riffs, leaves out repeated music, changes tracks, transposes and retunes, makes practice-speed versions,
 and saves the results as Guitar Pro (.gp) and/or MIDI (.mid). An Editor with a piano roll changes a song, and Audio
-turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. Your original files are only read,
-never changed (unless you choose to move exact copies to the Recycle Bin).
+turns a recording of one instrument, a guitar or piano playing chords, or drums into a song. A run only reads your song files.
+ScoreShaper changes, renames or removes one only when you tell it to, for example with Save in the Editor or when you move
+exact copies to the Recycle Bin.
 
 NEEDS
 - Windows 10 or 11, 64-bit. Nothing else to install for ScoreShaper itself.

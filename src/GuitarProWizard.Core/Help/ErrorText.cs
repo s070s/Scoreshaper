@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Help;
 public static class ErrorText
 {
     /// <summary>The next step for a problem that is not a file or folder problem (a reader or writer failure).</summary>
-    public const string TryAgainOrSupport = "Try again; if it happens again, send log.txt through Help > Support.";
+    public const string TryAgainOrSupport = "Try again; if it happens again, write to me through Help > Support and say what you did.";
 
     /// <summary>The key of <see cref="Exception.Data"/> where a writer leaves the path of the file it could not write, so the sentence can name the file.</summary>
     public const string PathKey = "Path";

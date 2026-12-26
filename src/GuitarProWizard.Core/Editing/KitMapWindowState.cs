@@ -34,6 +34,9 @@ public sealed class KitRow(KitPiece piece, int used)
     /// <summary>The hits of the song that play this piece (0 for a piece that is new).</summary>
     public int Used { get; } = used;
 
+    /// <summary>What a screen reader reads for the row.</summary>
+    public override string ToString() => $"{Name}, {Sound}, used {Used} {(Used == 1 ? "time" : "times")}";
+
     public KitPiece ToPiece() => new(Name, Sound, StaffLine, Head, Source, Id);
 }
 
