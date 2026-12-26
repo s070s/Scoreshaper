@@ -225,6 +225,10 @@ Editing
 - The guide is corrected on the range of bends, the technique groups for drums, your own keys, ghost notes and the names of the settings pages.
 - The cursor is no longer left in a hidden track: the track is shown again, or the cursor moves to one that shows.
 - A screen reader says how a note is played, with its fingers, barre, text and chord name.
+- A longer note no longer silences a note further on, and triplets no longer leave a bar short.
+- Inserted bars keep the swing feel, free time and the common time sign, and moving music no longer leaves a second fermata behind.
+- Hairpins, slurs, octave lines and loudness in a voice that pauses for a bar can be saved.
+- The message about too many tracks says what really ran out.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -495,6 +499,7 @@ Files
 - The line under your own preset also shows tuning notes, practice speeds, kept tracks, one file per track or family and a set filter; the 70/85/100 preset says that it leaves out repeated parts.
 - The guide, the quick starts and the page say how to change to the full or a new version and how to update the Audio Add-on.
 - MusicXML files in other alphabets, or with letters written as codes, keep their accented letters.
+- Songs with sf, sfz, fp, very soft or very loud marks, or unusual tremolos can be saved as Guitar Pro; a warning says how many marks were rounded.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
