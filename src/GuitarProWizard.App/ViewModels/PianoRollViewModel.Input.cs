@@ -279,7 +279,7 @@ public sealed partial class PianoRollViewModel
 
         var edit = dropTick is { } tick
             ? RollMidiImport.Drop(Model, KeyContext(), song, tick)
-            : RollMidiImport.Merge(Model, KeyContext(), song);
+            : RollMidiImport.Merge(Model, KeyContext(), song, screen!.Score);
         if (edit.Command is not { } command)
         {
             return EditResult.Refused(edit.Message);
@@ -293,7 +293,9 @@ public sealed partial class PianoRollViewModel
         }
 
         // Handed back, not shown here: the menu line shows the result it gets, over anything written before.
-        return RollMidiImport.AddedResult(isDone, host.RollEditSentence, command.Placed.Count, path, read.Warning);
+        // A merge into a song with repeats says how it read the file, before what the reading warned about.
+        string about = RollEditorKeys.JoinedMessage(edit.Message, read.Warning);
+        return RollMidiImport.AddedResult(isDone, host.RollEditSentence, command.Placed.Count, path, about);
     }
 
     // ----- Menu -----

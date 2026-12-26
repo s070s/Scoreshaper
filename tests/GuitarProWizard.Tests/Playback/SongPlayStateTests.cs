@@ -1,17 +1,22 @@
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Playback;
 
+[Collection(AlphaTabCollection.Name)]
 public class SongPlayStateTests
 {
     private static readonly TimeSpan Start = TimeSpan.FromSeconds(78);
+
+    private static WaitingStart From(TimeSpan start) => new(SoundTimeline.From(MidiWriter.ToBytes(TestSongs.FromAlphaTex(":4 3.6 r r r |"))), start, [], 100, null);
 
     [Fact]
     public void WhileASongWaitsForTheSounds_ItsPositionIsTheAskedStart()
     {
         var state = new SongPlayState();
 
-        state.Wait(Start);
+        state.Wait(From(Start));
 
         Assert.True(state.HasSound);
         Assert.False(state.HasStarted);
@@ -22,7 +27,7 @@ public class SongPlayStateTests
     public void AStartedAndAClearedSong_HaveNoWaitingPosition()
     {
         var state = new SongPlayState();
-        state.Wait(Start);
+        state.Wait(From(Start));
         state.Start();
         Assert.True(state.HasStarted);
         Assert.Equal(TimeSpan.Zero, state.WaitingPosition);

@@ -117,6 +117,19 @@ public class PatternMarksTests
     }
 
     [Fact]
+    public void AHalfOpenHiHat_IsInsertedHalfOpen_NotOpen()
+    {
+        var score = Open(Drums).Score;
+        Assert.True(new EditHistory(score).Do(new HiHatStateCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)])).Success);
+        Assert.Equal(HiHatState.HalfOpen, HiHatStates.Of(Beats(score, 0)[1].Notes[0]));
+
+        SaveReloadAndInsert(score, Capture(score));
+
+        Assert.Equal(HiHatState.HalfOpen, HiHatStates.Of(Beats(score, 1)[1].Notes[0]));
+        Assert.Equal(HiHatState.Closed, HiHatStates.Of(Beats(score, 1)[3].Notes[0]));
+    }
+
+    [Fact]
     public void SavingABarWithBendsAndASlide_NamesWhatWasLeftOut()
     {
         using var folder = new TempFolder("patternleftout");

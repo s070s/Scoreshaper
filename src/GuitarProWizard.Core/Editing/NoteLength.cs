@@ -41,6 +41,12 @@ public static class NoteLength
     internal static bool SoundsByItsMarks(Note note) => NotePerformances.Get(note)?.LengthTicks is null
         && (note.IsPalmMute || note.IsDead || note.IsStaccato || note.IsLetRing || GoesOnByLegatoSlide(note));
 
+    /// <summary>
+    /// A mark that decides how long the note sounds (palm mute, dead note, staccato or let ring) was turned on: the exact length, which would win over
+    /// the mark, goes. It stands for the whole tie on its first note, so the undo record must hold that note's beat too.
+    /// </summary>
+    internal static void LetMarkDecide(Note note) => ForgetExactLength(SkipRules.FirstOfTie(note));
+
     /// <summary>For Humanize and Randomize: also a grace note without an exact length keeps its short sound; only its start and velocity change.</summary>
     internal static bool KeepsItsLength(Note note) =>
         SoundsByItsMarks(note) || (note.Beat.GraceType != GraceType.None && NotePerformances.Get(note)?.LengthTicks is null);

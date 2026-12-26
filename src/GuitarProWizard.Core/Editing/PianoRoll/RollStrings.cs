@@ -86,26 +86,27 @@ public static class RollStrings
     public static string StringText(int stringNumber, RollStringView? strings) =>
         (strings?.DisplayNumber(stringNumber) ?? stringNumber).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>"" when some string plays the pitch, else the plain sentence that names the note and says why not (BR-GC4, D-unplay).</summary>
-    public static string WhyUnplayable(RollStringView strings, int pitch)
+    /// <summary>
+    /// "" when some string plays the pitch, else the plain sentence that names the note (<paramref name="noteWords"/>) and says why not (BR-GC4, D-unplay).
+    /// </summary>
+    public static string WhyUnplayable(RollStringView strings, int pitch, string noteWords)
     {
         if (strings.IsPlayable(pitch))
         {
             return "";
         }
 
-        string name = NoteNames.ToName(pitch);
         if (pitch < strings.Low)
         {
-            return $"The note {name} is lower than the lowest string of this track ({NoteNames.ToName(strings.Low)}).";
+            return $"The note {noteWords} is lower than the lowest string of this track ({NoteNames.ToName(strings.Low)}).";
         }
 
         if (pitch > strings.High)
         {
-            return $"The note {name} is higher than fret {strings.HighestFret} of the highest string ({NoteNames.ToName(strings.High)}).";
+            return $"The note {noteWords} is higher than fret {strings.HighestFret} of the highest string ({NoteNames.ToName(strings.High)}).";
         }
 
-        return $"The note {name} cannot be played on any string of this track.";
+        return $"The note {noteWords} cannot be played on any string of this track.";
     }
 
     // ----- Move to another string (FR-Q03) -----

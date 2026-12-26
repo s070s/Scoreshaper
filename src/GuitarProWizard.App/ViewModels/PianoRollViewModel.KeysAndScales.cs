@@ -98,8 +98,8 @@ public sealed partial class PianoRollViewModel
         settings.RollKeyGuessed = true;
         settings.RollScaleFromGuess = true;
         saveSettings();
-        editNotice = FirstGuessNoticeStart + best.Label + FirstGuessNoticeEnd;
-        SpokenKeyGuess = editNotice;
+        SpokenKeyGuess = FirstGuessNoticeStart + best.Label + FirstGuessNoticeEnd;
+        editNotice.Say(SpokenKeyGuess);
         OnPropertyChanged(nameof(SpokenKeyGuess));
         ShowScaleChanged();
     }

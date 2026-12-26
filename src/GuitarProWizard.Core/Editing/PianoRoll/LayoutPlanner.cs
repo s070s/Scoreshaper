@@ -954,6 +954,18 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return $"Two notes of one chord would be on string {StaffPitch.Label(staff, shared.Key!.Value)} (the note {Describe(note)}): move one to another string.";
     }
 
+    /// <summary>Why a note found no string: out of the strings' reach, or every string that plays it is taken.</summary>
+    private string NoStringSentence(PlacedNote note)
+    {
+        var view = RollStrings.ViewOf(staff);
+        string why = view is null ? "" : RollStrings.WhyUnplayable(view, note.Pitch, Describe(note));
+        string sentence = why.Length > 0 ? why : $"The note {Describe(note)} cannot be played on a free string of this track.";
+        // A piano or strings part that a Guitar Pro file keeps on strings is not played on them: advice about strings would not help there.
+        var family = InstrumentFamilies.Of(staff.Track);
+        bool isPlayedOnStrings = family is not (InstrumentFamily.Keys or InstrumentFamily.Vocals or InstrumentFamily.Strings or InstrumentFamily.Winds);
+        return isPlayedOnStrings ? $"{sentence} {SkipRules.FixFor(SkipReason.NoPlayablePlace)}" : sentence;
+    }
+
     /// <summary>The notes without a string get free strings chosen by the fret choice, the hand staying near its place.</summary>
     private string ChooseFreeStrings(LayoutBeat beat, int?[] strings, int[] frets, int hand)
     {
@@ -977,7 +989,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             {
                 var note = beat.Placed[freeIndexes[position]];
                 ReleaseHeld(beat, number => number is { } held && StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, held, note.Pitch)));
-                return $"The note {Describe(note)} cannot be played on a free string of this track. {SkipRules.FixFor(SkipReason.NoPlayablePlace)}";
+                return NoStringSentence(note);
             }
 
             strings[freeIndexes[position]] = stringNumber;

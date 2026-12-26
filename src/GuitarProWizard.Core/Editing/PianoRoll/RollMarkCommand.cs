@@ -103,6 +103,8 @@ public sealed class RollMarkCommand : NoteEffectCommand
         }
     }
 
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => SkipRules.FirstOfTie(note).Beat);
+
     /// <summary>Why the beat cannot take the mark: a drum hit, no strings, a tied note, or a harmonic with no place; null when it can.</summary>
     private SkipReason? WhyNot(Beat beat, IReadOnlyList<Note> notes)
     {
@@ -156,6 +158,10 @@ public sealed class RollMarkCommand : NoteEffectCommand
         else if ((mark & RollMark.Staccato) != RollMark.None)
         {
             note.IsStaccato = isOn;
+            if (isOn)
+            {
+                NoteLength.LetMarkDecide(note);
+            }
         }
         else
         {

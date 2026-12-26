@@ -127,7 +127,7 @@ public class RollWrittenPlaceTests
         var screen = Offset(LateString, offset);
         var context = Keys with { GridStepTicks = 960 };
 
-        ApplyAndCheckUndo(screen, RollMidiImport.Merge(ModelOf(screen), context, MidiOf(OpenB, HighE)).Command);
+        ApplyAndCheckUndo(screen, RollMidiImport.Merge(ModelOf(screen), context, MidiOf(OpenB, HighE), screen.Score).Command);
 
         Assert.Equal([$"0:{OpenB}", $"0:{HighE}"], Written(screen));
     }

@@ -107,6 +107,13 @@ public sealed partial class PianoRollViewModel
     /// <summary>A double-click on the ruler selects the notes that start in the bar under the mouse (FR-D18).</summary>
     private void SelectBarByDoubleClick(double x)
     {
+        string refusal = RollSelectionExtras.BarDoubleClickRefusal(Model!, View.TickAt(x));
+        if (refusal.Length > 0)
+        {
+            StatusText = refusal;
+            return;
+        }
+
         var items = RollSelectionExtras.NotesOfBarAt(Model!, View.TickAt(x));
         host.SelectFromRoll(items, screen!.Selection.Mode);
         int bar = Model!.Time.BarAt(View.TickAt(x)) + 1;
@@ -191,10 +198,15 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        ApplyToEditor(command);
+        // A refused change keeps its reason on screen; what a done one left out is news, not a failure.
+        if (!ApplyToEditor(command))
+        {
+            return;
+        }
+
         if (result.Skipped.Length > 0)
         {
-            host.ShowMessage(result.Skipped);
+            host.ShowNotice(RollEditorKeys.JoinedMessage(command.Notice, result.Skipped));
         }
     }
 

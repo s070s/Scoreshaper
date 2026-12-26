@@ -107,11 +107,11 @@ public class PianoRollGuitarTests
     {
         var strings = ViewOf(Guitar("0.6 r r r |"));
 
-        Assert.Equal("", RollStrings.WhyUnplayable(strings, OpenLowE));
-        string low = RollStrings.WhyUnplayable(strings, NoStringCanPlay);
+        Assert.Equal("", RollStrings.WhyUnplayable(strings, OpenLowE, "E2"));
+        string low = RollStrings.WhyUnplayable(strings, NoStringCanPlay, NoteNames.ToName(NoStringCanPlay));
         Assert.Contains(NoteNames.ToName(NoStringCanPlay), low);
         Assert.Contains("lower than the lowest string", low);
-        Assert.Contains("higher than fret 24", RollStrings.WhyUnplayable(strings, 100));
+        Assert.Contains("higher than fret 24", RollStrings.WhyUnplayable(strings, 100, "E7"));
     }
 
     // ----- Harmonics: move, paste (SS-QB5-C11-B01) -----
@@ -865,5 +865,50 @@ public class PianoRollGuitarTests
 
         Assert.Null(tie.Command);
         Assert.Contains("no note of the same pitch right after it", tie.Message);
+    }
+
+    // ----- Why a drawn note cannot be played (SS-QB9-C10-C07) -----
+
+    private const string FullChord = ":4 (0.1 0.2 0.3 0.4 0.5 0.6) r r r |";
+
+    private static EditResult Draw(EditorScreen screen, int pitch) =>
+        screen.Apply(new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(0, Quarter, Quarter, pitch)], "Add note"));
+
+    private static string Advice => SkipRules.FixFor(SkipReason.NoPlayablePlace);
+
+    [Fact]
+    public void DrawingBelowTheLowestString_NamesTheNoteTheBarAndTheString()
+    {
+        var result = Draw(Guitar("r r r r |"), 36);
+
+        Assert.False(result.Success);
+        Assert.Equal($"The note C2 in bar 1 is lower than the lowest string of this track (E2). {Advice}", result.Message);
+    }
+
+    [Fact]
+    public void DrawingAboveTheTopFret_NamesTheHighestString()
+    {
+        var result = Draw(Guitar("r r r r |"), 100);
+
+        Assert.False(result.Success);
+        Assert.Equal($"The note E7 in bar 1 is higher than fret 24 of the highest string (E6). {Advice}", result.Message);
+    }
+
+    [Fact]
+    public void ASeventhNoteOfAChord_StillSaysThereIsNoFreeString()
+    {
+        var result = Draw(Screen(Header + FullChord), 57);
+
+        Assert.False(result.Success);
+        Assert.Equal($"The note A3 in bar 1 cannot be played on a free string of this track. {Advice}", result.Message);
+    }
+
+    [Fact]
+    public void APianoPartOnStrings_GetsNoGuitarAdvice()
+    {
+        var result = Draw(Screen(Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r |"), 36);
+
+        Assert.False(result.Success);
+        Assert.Equal("The note C2 in bar 1 is lower than the lowest string of this track (E2).", result.Message);
     }
 }

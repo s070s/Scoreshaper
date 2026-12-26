@@ -412,6 +412,9 @@ public static class RollSelectionExtras
     public static IReadOnlyList<SelectedItem> NotesOfPitch(RollModel model, int pitch) =>
         [.. RollOperationSupport.EditedNotes(model).Where(note => note.Pitch == pitch).Select(note => note.Item)];
 
+    /// <summary>Why a double-click on the ruler at this tick selects no bar; "" when it does.</summary>
+    public static string BarDoubleClickRefusal(RollModel model, long tick) => tick >= model.Time.SongEnd ? "The song ends before this place." : "";
+
     /// <summary>The notes that start in the bar under the tick (a double-click on the ruler); none when the tick is outside the song.</summary>
     public static IReadOnlyList<SelectedItem> NotesOfBarAt(RollModel model, long tick)
     {

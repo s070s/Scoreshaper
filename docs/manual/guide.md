@@ -2084,7 +2084,9 @@ Good to know:
 
 Drag a **.mid** file onto the roll and its first track's notes are added with the first note at the drop point (on the grid when **Snap to grid** is on).
 **Merge MIDI** (right-click menu or **Tools**, **Edit**) asks for a MIDI file and adds the notes of its tracks to the active track at the
-time the file gives them. The notes keep their pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
+time the file gives them. On a song with repeats or jumps it reads the file with the repeats written out, as the song plays and as every MIDI file
+made from it has them. A clip made along the written bars is dropped on the roll at its place instead. The notes keep their
+pitch and loudness, their starts and lengths go on the grid, and the file's tempo is not used.
 A drum track takes the drum notes of the file (those on the drum channel, 10); a file with one part and no drum channel, as music programs
 write a drum clip, is read as drum numbers. Any other track takes the other notes. Either way it is one undo step.
 

@@ -47,7 +47,7 @@ public class RollDrumClipTests
         var merged = Open();
         var dropped = Open();
 
-        Assert.Equal($"0:{Kick} {Quarter}:{Snare}", Added(merged, RollMidiImport.Merge(ModelOf(merged), Context, clip)));
+        Assert.Equal($"0:{Kick} {Quarter}:{Snare}", Added(merged, RollMidiImport.Merge(ModelOf(merged), Context, clip, merged.Score)));
         Assert.Equal($"{4 * Quarter}:{Kick} {5 * Quarter}:{Snare}", Added(dropped, RollMidiImport.Drop(ModelOf(dropped), Context, clip, 4 * Quarter)));
     }
 
@@ -56,7 +56,7 @@ public class RollDrumClipTests
     {
         var screen = Open();
 
-        var edit = RollMidiImport.Merge(ModelOf(screen), Context, Song(Part(false, 60, 62), Part(true, Snare)));
+        var edit = RollMidiImport.Merge(ModelOf(screen), Context, Song(Part(false, 60, 62), Part(true, Snare)), screen.Score);
 
         Assert.Equal($"0:{Snare}", Added(screen, edit));
     }
@@ -64,7 +64,7 @@ public class RollDrumClipTests
     [Fact]
     public void Merge_OfSeveralPartsWithoutADrumChannel_IsRefused()
     {
-        var edit = RollMidiImport.Merge(ModelOf(Open()), Context, Song(Part(false, 60), Part(false, 40)));
+        var edit = RollMidiImport.Merge(ModelOf(Open()), Context, Song(Part(false, 60), Part(false, 40)), Open().Score);
 
         Assert.Null(edit.Command);
         Assert.Equal("This MIDI file has several parts and none of them is on the drum channel (10), so ScoreShaper cannot tell which one is the drums.", edit.Message);
@@ -73,7 +73,7 @@ public class RollDrumClipTests
     [Fact]
     public void Merge_OfAFileWithoutNotes_SaysSo()
     {
-        var edit = RollMidiImport.Merge(ModelOf(Open()), Context, Song(Part(false)));
+        var edit = RollMidiImport.Merge(ModelOf(Open()), Context, Song(Part(false)), Open().Score);
 
         Assert.Equal("This MIDI file has no notes.", edit.Message);
     }

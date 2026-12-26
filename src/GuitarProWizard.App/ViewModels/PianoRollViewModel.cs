@@ -155,7 +155,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         ResetKeyboardInput();
         screen = newScreen;
         PublishLiveVoice();
-        editNotice = "";
+        editNotice.Say("");
         if (newScreen is not null)
         {
             newScreen.RollView = this;
@@ -337,7 +337,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         settings.RollTipShown = true;
         saveSettings();
-        editNotice = FirstTimeTip;
+        editNotice.Say(FirstTimeTip);
         ShowIdleStatus();
     }
 
@@ -679,7 +679,14 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
     private void ShowIdleStatus()
     {
-        if (screen is null || Model is null || isHovering)
+        if (screen is null || Model is null)
+        {
+            return;
+        }
+
+        // Also while the mouse is over the roll: keys change the state there too.
+        string notice = NoticeToShow();
+        if (isHovering)
         {
             return;
         }
@@ -691,9 +698,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         // A notice is shown alone: next to the long wheel hint the status line is too short and cuts the hint off.
-        if (editNotice.Length > 0)
+        if (notice.Length > 0)
         {
-            StatusText = editNotice;
+            StatusText = notice;
             return;
         }
 
@@ -701,6 +708,18 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         string chord = ChordStatusText();
         string shown = chord.Length == 0 ? hint : $"{chord}   {hint}";
         StatusText = shown;
+    }
+
+    /// <summary>The sentence that still holds in the state the roll is in now; "" when none does.</summary>
+    private string NoticeToShow()
+    {
+        if (!editNotice.HasSentence)
+        {
+            return "";
+        }
+
+        var now = new RollNoticeState(ModelTrack, screen!.Cursor.Place, SelectedNotes(), $"{ScaleChoice} {ScaleRoot}", screen.History.SongRevision);
+        return editNotice.SentenceIn(now, isPlaying: playTick is not null);
     }
 
     /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>

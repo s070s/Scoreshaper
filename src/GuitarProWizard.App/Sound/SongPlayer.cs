@@ -96,12 +96,11 @@ public sealed class SongPlayer : IDisposable
         TimeSpan? until = null, CountIn? countIn = null, SpeedTrainer? trainer = null, Action? onStarted = null, double endOfMusic = 0)
     {
         Stop();
-        state.Wait(start);
+        state.Wait(new WaitingStart(timeline, start, [.. silentChunks], speedPercent, trainer));
         this.loopStart = loopStart;
         loopsItself = loopStart is not null && loopEnd is not null;
-        int[] silent = [.. silentChunks];
         TimeSpan? end = loopEnd;
-        void Begin() => StartSound(timeline, start, silent, end, speedPercent, until, countIn, trainer, onStarted, endOfMusic);
+        void Begin() => StartSound(end, until, countIn, onStarted, endOfMusic);
 
         if (SoundDevice.Prepare() is { } loading)
         {
@@ -123,9 +122,7 @@ public sealed class SongPlayer : IDisposable
         }
     }
 
-    private void StartSound(
-        SoundTimeline timeline, TimeSpan start, int[] silentChunks, TimeSpan? loopEnd, int speedPercent, TimeSpan? until, CountIn? countIn, SpeedTrainer? trainer, Action? onStarted,
-        double endOfMusic)
+    private void StartSound(TimeSpan? loopEnd, TimeSpan? until, CountIn? countIn, Action? onStarted, double endOfMusic)
     {
         if (!SoundDevice.IsAvailable)
         {
@@ -134,15 +131,23 @@ public sealed class SongPlayer : IDisposable
         }
 
         var engine = SoundDevice.Claim(this, OnTakenAway);
+        // What was changed while the sounds loaded is in here.
+        var waiting = state.Waiting!;
         state.Start();
         engineName = SoundDevice.EngineName;
-        engine.SetSpeed(speedPercent);
+        engine.SetSpeed(waiting.SpeedPercent);
         engine.OutputDelayMilliseconds = lineDelay + SoundDevice.EngineDelayMilliseconds;
         isLogged = false;
-        engine.SetSilentChunks(silentChunks);
+        engine.SetSilentChunks(waiting.SilentChunks);
         engine.SetLoop(loopsItself ? loopStart!.Value.TotalMilliseconds : null, loopsItself ? loopEnd!.Value.TotalMilliseconds : null);
-        engine.SetSpeedTrainer(loopsItself ? trainer : null);
-        engine.Play(timeline, start.TotalMilliseconds, until?.TotalMilliseconds, countIn, endOfMusic);
+        engine.SetSpeedTrainer(loopsItself ? waiting.Trainer : null);
+        engine.Play(waiting.Timeline, waiting.Start.TotalMilliseconds, until?.TotalMilliseconds, countIn, endOfMusic);
+        // After Play, which forgets the controllers moved in the play before.
+        foreach (var ((channel, controller, chunk), value) in waiting.Controllers)
+        {
+            engine.SetChannelController(channel, controller, value, chunk);
+        }
+
         SoundDevice.Started();
         onStarted?.Invoke();
     }
@@ -162,6 +167,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>A new speed (50 to 150 percent) while playing: the music goes on from where it is.</summary>
     public void SetSpeed(int percent)
     {
+        state.SetSpeed(percent);
         if (state.HasStarted)
         {
             SoundDevice.Engine.SetSpeed(percent);
@@ -171,6 +177,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>The same song with or without the metronome's clicks: it goes on at the same time.</summary>
     public void ChangeTimeline(SoundTimeline timeline)
     {
+        state.ChangeTimeline(timeline);
         if (state.HasStarted)
         {
             SoundDevice.Engine.ChangeTimeline(timeline);
@@ -180,6 +187,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Tracks were muted or soloed while playing: their notes stop or come back at once.</summary>
     public void SetSilentChunks(IEnumerable<int> chunks)
     {
+        state.SetSilentChunks(chunks);
         if (state.HasStarted)
         {
             SoundDevice.Engine.SetSilentChunks(chunks);
@@ -189,6 +197,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>A track's volume or pan moved while playing: the channel's controller changes at once.</summary>
     public void SetChannelController(int channel, int controller, int value, int chunk)
     {
+        state.SetChannelController(channel, controller, value, chunk);
         if (state.HasStarted)
         {
             SoundDevice.Engine.SetChannelController(channel, controller, value, chunk);
@@ -198,6 +207,7 @@ public sealed class SongPlayer : IDisposable
     /// <summary>Goes on from another place: the sounding notes end and the settings of the new place are sent first.</summary>
     public void Seek(TimeSpan position)
     {
+        state.Seek(position);
         if (state.HasStarted)
         {
             SoundDevice.Engine.Seek(position.TotalMilliseconds);

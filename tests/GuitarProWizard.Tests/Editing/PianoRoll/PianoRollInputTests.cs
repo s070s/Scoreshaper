@@ -351,7 +351,7 @@ public class PianoRollInputTests
         var before = EditTestHelper.SavedContent(rig.Screen.Score);
         var song = Song(480, [(0, 480, 60, 80), (480, 960, 62, 110)]);
 
-        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song));
+        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song, rig.Screen.Score));
 
         Assert.Equal($"0+{Quarter}:60 {Quarter}+{Quarter}:62", rig.Notes());
         Assert.Equal(MergedVelocities, RollKeyEdits.EditedNotes(rig.Model).Select(note => note.Velocity).ToArray());
@@ -366,7 +366,7 @@ public class PianoRollInputTests
         var rig = new Rig(Empty);
         var song = Song(960, [(100, 700, 60, 64), (1000, 1100, 64, 64)]);
 
-        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song));
+        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song, rig.Screen.Score));
 
         Assert.Equal($"0+{Eighth}:60 {Quarter}+{Eighth}:64", rig.Notes());
     }
@@ -378,7 +378,7 @@ public class PianoRollInputTests
         var merged = new Rig(Empty);
         var dropped = new Rig(Empty);
 
-        merged.Apply(RollMidiImport.Merge(merged.Model, merged.Context, song));
+        merged.Apply(RollMidiImport.Merge(merged.Model, merged.Context, song, merged.Screen.Score));
         dropped.Apply(RollMidiImport.Drop(dropped.Model, dropped.Context, song, 0));
 
         Assert.Equal($"0+{Quarter}:60 0+{Quarter}:67", merged.Notes());
@@ -417,7 +417,7 @@ public class PianoRollInputTests
         int existing = RollKeyEdits.EditedNotes(rig.Model).Single().Pitch;
         var song = Song(960, [(Quarter, 2 * Quarter, existing, 64)]);
 
-        var edit = RollMidiImport.Merge(rig.Model, rig.Context, song);
+        var edit = RollMidiImport.Merge(rig.Model, rig.Context, song, rig.Screen.Score);
 
         Assert.Null(edit.Command);
         Assert.Equal("These notes are already in the track.", edit.Message);
@@ -432,7 +432,7 @@ public class PianoRollInputTests
         drums.Notes.AddRange([new MidiNote(1901, 1911, 38, 30), new MidiNote(1920, 1930, 38, 115)]);
         song.Parts.Add(drums);
 
-        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song));
+        rig.Apply(RollMidiImport.Merge(rig.Model, rig.Context, song, rig.Screen.Score));
 
         var added = Assert.Single(RollKeyEdits.EditedNotes(rig.Model), note => note.Start == Bar);
         Assert.Equal(115, added.Velocity);
@@ -447,7 +447,7 @@ public class PianoRollInputTests
         drumPart.Notes.Add(new MidiNote(0, 960, 38));
         drumSong.Parts.Add(drumPart);
 
-        Assert.Equal("This MIDI file has no notes for this track.", RollMidiImport.Merge(pitchedRig.Model, pitchedRig.Context, drumSong).Message);
+        Assert.Equal("This MIDI file has no notes for this track.", RollMidiImport.Merge(pitchedRig.Model, pitchedRig.Context, drumSong, pitchedRig.Screen.Score).Message);
     }
 
     [Fact]
@@ -584,5 +584,107 @@ public class PianoRollInputTests
 
         Assert.Equal(("That note is too high.", true), (refused.Text, refused.IsError));
         Assert.Equal(("A note is out of range. Added 3 notes from song.mid.", false), (added.Text, added.IsError));
+    }
+
+    // ----- Merge MIDI on a song with repeats (SS-QB12-C04-B01) -----
+
+    // Written bars 1 to 5, played 1 2 3 2 3 4 5: written bar 4 is heard as the sixth bar.
+    private const string Repeated = Header + ":4 r r r r | \\ro r r r r | \\rc 2 r r r r | r r r r | r r r r |";
+    // Played 1 2 3 2 4 5: bar 3 is the first ending and bar 4 the second.
+    private const string Endings = Header + ":4 r r r r | \\ro r r r r | \\ae 1 \\rc 2 r r r r | \\ae 2 r r r r | r r r r |";
+    private const string ReadAsPlayed = "The file was read with the repeats written out, as the song plays.";
+
+    private static RollKeyEdit MergeInto(Rig rig, params (long Start, int Pitch)[] notes)
+    {
+        var song = Song(960, [.. notes.Select(note => (note.Start, note.Start + Quarter, note.Pitch, 64))]);
+        var edit = RollMidiImport.Merge(rig.Model, rig.Context, song, rig.Screen.Score);
+        rig.Apply(edit);
+        return edit;
+    }
+
+    [Fact]
+    public void Merge_OnARepeatedSong_PutsANoteBehindTheRepeatInItsWrittenBar_AndAddsNoBar()
+    {
+        var rig = new Rig(Repeated);
+
+        var edit = MergeInto(rig, (5 * Bar, C4));
+
+        Assert.Equal($"{3 * Bar}+{Quarter}:60", rig.Notes());
+        Assert.Equal(5, rig.Screen.Score.MasterBars.Count);
+        Assert.Equal(ReadAsPlayed, edit.Message);
+    }
+
+    [Fact]
+    public void Merge_TheSameNoteInBothPasses_IsWrittenOnce_AndNothingIsLeftOut()
+    {
+        var rig = new Rig(Repeated);
+
+        var edit = MergeInto(rig, (Bar, C4), (3 * Bar, C4));
+
+        Assert.Equal($"{Bar}+{Quarter}:60", rig.Notes());
+        Assert.Equal(ReadAsPlayed, edit.Message);
+    }
+
+    [Fact]
+    public void Merge_OtherNotesOfALaterPass_AreLeftOutAndCounted()
+    {
+        var one = MergeInto(new Rig(Repeated), (Bar, C4), (3 * Bar, C4), (3 * Bar + Quarter, 64));
+        var rig = new Rig(Repeated);
+        var two = MergeInto(rig, (Bar, C4), (3 * Bar, 62), (3 * Bar + Quarter, 64));
+
+        Assert.Equal($"{Bar}+{Quarter}:60", rig.Notes());
+        Assert.Equal($"{ReadAsPlayed} 1 note of later repeats was different and was left out. To keep it, write the repeats out first with the preset Whole songs, repeat signs written out.", one.Message);
+        Assert.Equal($"{ReadAsPlayed} 2 notes of later repeats were different and were left out. To keep them, write the repeats out first with the preset Whole songs, repeat signs written out.", two.Message);
+    }
+
+    [Fact]
+    public void Merge_NotesOnlyInTheSecondPass_AreTaken()
+    {
+        var rig = new Rig(Repeated);
+
+        var edit = MergeInto(rig, (3 * Bar, 67));
+
+        Assert.Equal($"{Bar}+{Quarter}:67", rig.Notes());
+        Assert.Equal(ReadAsPlayed, edit.Message);
+    }
+
+    [Fact]
+    public void Merge_WithAFirstAndASecondEnding_FollowsTheOrderThatIsPlayed()
+    {
+        var rig = new Rig(Endings);
+
+        MergeInto(rig, (2 * Bar, C4), (4 * Bar, 62), (5 * Bar, 64));
+
+        Assert.Equal($"{2 * Bar}+{Quarter}:60 {3 * Bar}+{Quarter}:62 {4 * Bar}+{Quarter}:64", rig.Notes());
+    }
+
+    [Fact]
+    public void Merge_BehindTheLastPlayedBar_GoesBehindTheLastWrittenBar_AtTheSameDistance()
+    {
+        var rig = new Rig(Repeated);
+
+        MergeInto(rig, (7 * Bar + Quarter, C4));
+
+        Assert.Equal($"{5 * Bar + Quarter}+{Quarter}:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Merge_ANoteAHairEarlyForARepeatedDownbeat_StaysWithThatDownbeat()
+    {
+        var rig = new Rig(Repeated);
+
+        MergeInto(rig, (3 * Bar - 5, C4));
+
+        Assert.Equal($"{Bar}+{Quarter}:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Drop_OnARepeatedSong_KeepsItsPlace_AsBefore()
+    {
+        var rig = new Rig(Repeated);
+
+        rig.Apply(RollMidiImport.Drop(rig.Model, rig.Context, Song(960, [(0, 960, C4, 64), (5 * Bar, 5 * Bar + 960, 62, 64)]), 0));
+
+        Assert.Equal($"0+{Quarter}:60 {5 * Bar}+{Quarter}:62", rig.Notes());
     }
 }

@@ -1,5 +1,10 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Note = AlphaTab.Model.Note;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -141,5 +146,133 @@ public class NotePerformanceTests
 
         delete.Undo(score);
         AssertSame(Values, NotePerformances.Get(NoteAt(score, 0, 2)));
+    }
+
+    // ----- A mark that decides the length takes the exact length away (SS-QB7-C01-B02) -----
+
+    private const string Riff = "\\title \"T\" . :4 3.6 5.6 7.6 8.6 | -.6 5.6 7.6 8.6 |";
+    private const int ExactLength = 400;
+
+    private static IEditCommand MarkCommand(string kind, IReadOnlyList<SelectedItem> items, bool isOn = true) => kind switch
+    {
+        "score palm mute" => new PalmMuteCommand(items, isOn),
+        "score let ring" => new LetRingCommand(items, isOn),
+        "score dead note" => new DeadNoteCommand(items, isOn),
+        "score staccato" => new ArticulationCommand(items, NoteFlag.Staccato, isOn),
+        "roll palm mute" => new RollTechniqueCommand(items, RollTechnique.PalmMute, isOn),
+        "roll let ring" => new RollTechniqueCommand(items, RollTechnique.LetRing, isOn),
+        "roll dead note" => new RollTechniqueCommand(items, RollTechnique.DeadNote, isOn),
+        _ => new RollMarkCommand(items, RollMark.Staccato, isOn),
+    };
+
+    private static void AssertValues(Note note, int? length)
+    {
+        var values = NotePerformances.Get(note)!;
+        Assert.Equal(length, values.LengthTicks);
+        Assert.Equal(90, values.Velocity);
+        Assert.Equal(10, values.OffsetTicks);
+    }
+
+    private static void GiveExactLength(Note note) => NotePerformances.Set(note, new NotePerformance(Velocity: 90, OffsetTicks: 10, LengthTicks: ExactLength));
+
+    [Theory]
+    [InlineData("score palm mute")]
+    [InlineData("score let ring")]
+    [InlineData("score dead note")]
+    [InlineData("score staccato")]
+    [InlineData("roll palm mute")]
+    [InlineData("roll let ring")]
+    [InlineData("roll dead note")]
+    [InlineData("roll staccato")]
+    public void TurningTheMarkOn_TakesTheExactLengthAway_AndUndoGivesItBack(string kind)
+    {
+        var score = TestSongs.FromAlphaTex(Riff);
+        GiveExactLength(NoteAt(score, 0, 1));
+        var command = MarkCommand(kind, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)]);
+
+        Assert.True(command.Apply(score).Success);
+        AssertValues(NoteAt(score, 0, 1), null);
+
+        command.Undo(score);
+        AssertValues(NoteAt(score, 0, 1), ExactLength);
+    }
+
+    [Theory]
+    [InlineData("score palm mute")]
+    [InlineData("score let ring")]
+    [InlineData("score dead note")]
+    [InlineData("score staccato")]
+    [InlineData("roll palm mute")]
+    [InlineData("roll let ring")]
+    [InlineData("roll dead note")]
+    [InlineData("roll staccato")]
+    public void TurningTheMarkOnALaterPieceOfATie_ClearsTheFirstNoteInItsOwnBar(string kind)
+    {
+        var score = TestSongs.FromAlphaTex(Riff);
+        Assert.True(NoteAt(score, 1, 0).IsTieDestination);
+        GiveExactLength(NoteAt(score, 0, 3));
+        var command = MarkCommand(kind, [new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null)]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertValues(NoteAt(score, 0, 3), null);
+        command.Undo(score);
+        AssertValues(NoteAt(score, 0, 3), ExactLength);
+    }
+
+    [Theory]
+    [InlineData("score palm mute")]
+    [InlineData("score staccato")]
+    [InlineData("roll palm mute")]
+    [InlineData("roll staccato")]
+    public void TakingAMarkOff_AndANoteWithoutValues_ChangeNoLength(string kind)
+    {
+        var score = TestSongs.FromAlphaTex(Riff);
+        var plain = NoteAt(score, 0, 2);
+        Assert.True(MarkCommand(kind, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null), new SelectedItem(new BeatPosition(0, 0, 0, 0, 2), null)]).Apply(score).Success);
+        Assert.Null(NotePerformances.Get(plain));
+        GiveExactLength(NoteAt(score, 0, 1));
+
+        Assert.True(MarkCommand(kind, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)], isOn: false).Apply(score).Success);
+
+        AssertValues(NoteAt(score, 0, 1), ExactLength);
+    }
+
+    private static long FirstMidiLength(Score score) =>
+        MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).First().Length;
+
+    [Theory]
+    [InlineData("score palm mute")]
+    [InlineData("roll palm mute")]
+    public void APalmMutedNoteWithAnExactLength_EndsAfter80Milliseconds_InTheMidiFile(string kind)
+    {
+        var score = TestSongs.FromAlphaTex(Riff);
+        NotePerformances.Set(NoteAt(score, 0, 0), new NotePerformance(LengthTicks: ExactLength));
+        var typed = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6{pm} 5.6 7.6 8.6 |");
+
+        Assert.True(MarkCommand(kind, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)]).Apply(score).Success);
+
+        // alphaTab's palm mute is 80 ms (about 160 ticks here), as for a note that never had an exact length.
+        Assert.Equal(FirstMidiLength(typed), FirstMidiLength(score));
+        Assert.InRange(FirstMidiLength(score), 140, 180);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("D")]
+    public void AStrumWithLetRing_TakesTheExactLengthAway_AndUndoGivesItBack(string rhythm)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . (0.6 2.5).2 3.6.2 |");
+        var chord = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        chord.Notes.ToList().ForEach(GiveExactLength);
+        var command = new StrumCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], new StrumSettings(StrumDirection.Keep, StrumSettings.MediumTicks, LetRingChoice.On, rhythm));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes, note => Assert.Null(NotePerformances.Get(note)?.LengthTicks));
+        command.Undo(score);
+        Assert.All(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes, note => AssertValues(note, ExactLength));
     }
 }

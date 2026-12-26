@@ -273,7 +273,13 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
         if (isSplit)
         {
             var strums = StrumRhythm.Parse(settings.Rhythm, out int slots);
-            return splitter.Apply(score, items, beat => Plan(beat, strums, slots));
+            var chords = new List<Beat>();
+            ChordWriting.CollectBeats(score, items, chords);
+            var toRing = NotesToStartRinging(chords);
+            var split = splitter.Apply(score, items, beat => Plan(beat, strums, slots));
+            // A chord the rhythm could not cut got no let ring, and keeps its length.
+            toRing.Where(note => note.IsLetRing).ToList().ForEach(NoteLength.LetMarkDecide);
+            return split;
         }
 
         var beats = new List<Beat>();
@@ -289,10 +295,17 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
             return EditResult.Refused("Nothing changes: the selected beats have this strum already, or have no chord.");
         }
 
-        snapshot = BeatSnapshot.Take(changed);
+        var newlyRinging = NotesToStartRinging(changed);
+        snapshot = BeatSnapshot.Take(changed.Concat(newlyRinging.Select(note => SkipRules.FirstOfTie(note).Beat)).Distinct());
         changed.ForEach(beat => settings.Write(beat, StringCount(beat)));
+        newlyRinging.ForEach(NoteLength.LetMarkDecide);
         return BarRules.FinishAndCheck(snapshot);
     }
+
+    /// <summary>The notes of the beats that do not ring on yet and are asked to.</summary>
+    private List<Note> NotesToStartRinging(List<Beat> beats) => settings.LetRing == LetRingChoice.On
+        ? [.. beats.SelectMany(beat => beat.Notes).Where(note => !note.IsLetRing)]
+        : [];
 
     public void Undo(Score score)
     {

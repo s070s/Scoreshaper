@@ -50,7 +50,7 @@ public class RollWindowMessageTests
         string view = AppSource.File("PianoRollView.xaml");
 
         Assert.Matches("Text=\"\\{Binding SpokenKeyGuess\\}\"[^>]*local:LiveText.Announces=\"True\"", view);
-        Assert.Contains("SpokenKeyGuess = editNotice;", ViewModel("KeysAndScales"));
+        Assert.Contains("editNotice.Say(SpokenKeyGuess);", ViewModel("KeysAndScales"));
     }
 
     [Theory]

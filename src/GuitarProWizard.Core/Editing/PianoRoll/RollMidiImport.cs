@@ -1,4 +1,6 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 
@@ -24,6 +26,7 @@ public static class RollMidiImport
     private const string AllThere = "These notes are already in the track.";
     private const string Changes = "Add notes from a MIDI file";
     private const int DefaultStepTicks = 240;
+    private const string ReadAsPlayed = "The file was read with the repeats written out, as the song plays.";
 
     private sealed record ClipNote(long Start, long Length, int Pitch, int Velocity);
 
@@ -66,13 +69,18 @@ public static class RollMidiImport
         return EditResult.Done([]) with { Message = RollEditorKeys.JoinedMessage(editSentence, added) };
     }
 
-    /// <summary>FR-N22: the notes of every part of the file that fits the track (<see cref="PartsFor"/>) go in at the time the file has them.</summary>
-    public static RollKeyEdit Merge(RollModel model, RollKeyContext context, MidiSong song) => Add(model, context, song, firstPartOnly: false, dropTick: null);
+    /// <summary>
+    /// FR-N22: the notes of every part of the file that fits the track (<see cref="PartsFor"/>) go in at the time the file has them. A MIDI file made
+    /// from a song has its repeats written out, so the file's time is counted along the bars of <paramref name="score"/> as they are played.
+    /// </summary>
+    public static RollKeyEdit Merge(RollModel model, RollKeyContext context, MidiSong song, Score score) =>
+        Add(model, context, song, firstPartOnly: false, dropTick: null, PlayedBarsOf(score));
 
     /// <summary>FR-N21: the notes of the file's first part that fits the track go in with the first note at <paramref name="dropTick"/>, the others after it as in the file.</summary>
-    public static RollKeyEdit Drop(RollModel model, RollKeyContext context, MidiSong song, long dropTick) => Add(model, context, song, firstPartOnly: true, dropTick);
+    public static RollKeyEdit Drop(RollModel model, RollKeyContext context, MidiSong song, long dropTick) => Add(model, context, song, firstPartOnly: true, dropTick, playedBars: null);
 
-    private static RollKeyEdit Add(RollModel model, RollKeyContext context, MidiSong song, bool firstPartOnly, long? dropTick)
+    private static RollKeyEdit Add(
+        RollModel model, RollKeyContext context, MidiSong song, bool firstPartOnly, long? dropTick, List<int>? playedBars)
     {
         var parts = PartsFor(song, context.IsDrumStaff);
         if (parts.Count == 0)
@@ -82,7 +90,16 @@ public static class RollMidiImport
 
         var chosen = firstPartOnly ? parts.Take(1) : parts;
         int stepTicks = context.GridStepTicks > 0 ? context.GridStepTicks : DefaultStepTicks;
-        var clip = ClipNotes(model.Time, song, chosen.SelectMany(part => part.Notes).ToList(), context.TripletGrid.ExactStepTicks(stepTicks), dropTick);
+        var fileNotes = chosen.SelectMany(part => part.Notes).ToList();
+        double exactStepTicks = context.TripletGrid.ExactStepTicks(stepTicks);
+        var placed = InRollTicks(song, fileNotes, dropTick);
+        var otherPasses = new List<MidiNote>();
+        if (playedBars is not null)
+        {
+            (placed, otherPasses) = AlongWrittenBars(model.Time, playedBars, placed, exactStepTicks);
+        }
+
+        var clip = ClipNotes(model.Time, placed, exactStepTicks);
         var added = clip.Where(note => !model.HasNoteWrittenAt(note.Start, note.Pitch)).ToList();
         if (added.Count == 0)
         {
@@ -93,7 +110,84 @@ public static class RollMidiImport
         var command = new RollChangeCommand(
             context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], changes, Changes, context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
         var area = new RollArea(added.Min(note => note.Start), added.Max(note => note.Start + note.Length), added.Min(note => note.Pitch), added.Max(note => note.Pitch));
-        return new RollKeyEdit(command, "", area);
+        string message = playedBars is null ? "" : RepeatsSentence(LeftOutCount(model.Time, clip, otherPasses, exactStepTicks));
+        return new RollKeyEdit(command, message, area);
+    }
+
+    /// <summary>The bars in the order they are played; null for a song that is played simply once from first to last.</summary>
+    private static List<int>? PlayedBarsOf(Score score)
+    {
+        var played = PlayedBarOrder.Read(score);
+        return played.SequenceEqual(Enumerable.Range(0, score.MasterBars.Count)) ? null : played;
+    }
+
+    /// <summary>The file's notes in the roll's ticks; a drop moves them so the first one stands at <paramref name="dropTick"/>.</summary>
+    private static List<MidiNote> InRollTicks(MidiSong song, List<MidiNote> notes, long? dropTick)
+    {
+        double toRoll = (double)BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
+        long firstStart = (long)Math.Round(notes.Min(note => note.StartTick) * toRoll);
+        long shift = dropTick is { } drop ? drop - firstStart : 0;
+        return [.. notes.Select(note =>
+        {
+            long start = Math.Max(0, (long)Math.Round(note.StartTick * toRoll) + shift);
+            long length = (long)Math.Round((note.EndTick - note.StartTick) * toRoll);
+            return note with { StartTick = start, EndTick = start + length };
+        })];
+    }
+
+    /// <summary>
+    /// Notes timed along the played bars, moved to the written bars. A bar that is played several times takes its notes from the first pass that has
+    /// any: two different passes on top of each other would give chords nobody played. The notes of the other passes are handed back too.
+    /// </summary>
+    private static (List<MidiNote> Taken, List<MidiNote> OtherPasses) AlongWrittenBars(
+        RollTimeMap time, List<int> playedBars, List<MidiNote> notes, double stepTicks)
+    {
+        var playedStarts = new long[playedBars.Count + 1];
+        for (int index = 0; index < playedBars.Count; index++)
+        {
+            int bar = playedBars[index];
+            playedStarts[index + 1] = playedStarts[index] + time.BarEnd(bar) - time.BarStart(bar);
+        }
+
+        var moved = notes.Select(note => ToWrittenPlace(time, playedBars, playedStarts, note, stepTicks)).ToList();
+        var firstPasses = moved.GroupBy(entry => entry.Bar).ToDictionary(group => group.Key, group => group.Min(entry => entry.PlayedIndex));
+        var taken = moved.Where(entry => entry.PlayedIndex == firstPasses[entry.Bar]).Select(entry => entry.Note).ToList();
+        var others = moved.Where(entry => entry.PlayedIndex != firstPasses[entry.Bar]).Select(entry => entry.Note).ToList();
+        return (taken, others);
+    }
+
+    /// <summary>The written bar of a note, its place among the played bars, and the note moved there; behind the last played bar it follows the last written one.</summary>
+    private static (int Bar, int PlayedIndex, MidiNote Note) ToWrittenPlace(
+        RollTimeMap time, List<int> playedBars, long[] playedStarts, MidiNote note, double stepTicks)
+    {
+        // A note a hair early snaps onto the next bar line, and the bar played next may be another than the one written next.
+        long snapsTo = note.StartTick + (long)(stepTicks / 2);
+        int found = Array.BinarySearch(playedStarts, snapsTo);
+        int index = found >= 0 ? found : ~found - 1;
+        bool isBehindTheEnd = index >= playedBars.Count;
+        int bar = isBehindTheEnd ? time.BarCount : playedBars[index];
+        long writtenStart = isBehindTheEnd ? time.SongEnd : time.BarStart(bar);
+        long playedStart = isBehindTheEnd ? playedStarts[^1] : playedStarts[index];
+        long start = writtenStart + Math.Max(0, note.StartTick - playedStart);
+        return (bar, index, note with { StartTick = start, EndTick = start + note.EndTick - note.StartTick });
+    }
+
+    /// <summary>The notes of later passes that no note taken stands for (same start on the grid and same pitch).</summary>
+    private static int LeftOutCount(RollTimeMap time, List<ClipNote> taken, List<MidiNote> otherPasses, double stepTicks)
+    {
+        var takenPlaces = taken.Select(note => (note.Start, note.Pitch)).ToHashSet();
+        return otherPasses.Select(note => OnGrid(time, note, stepTicks)).Count(note => !takenPlaces.Contains((note.Start, note.Pitch)));
+    }
+
+    private static string RepeatsSentence(int leftOut)
+    {
+        if (leftOut == 0)
+        {
+            return ReadAsPlayed;
+        }
+
+        string what = leftOut == 1 ? "note of later repeats was different and was left out. To keep it" : "notes of later repeats were different and were left out. To keep them";
+        return $"{ReadAsPlayed} {leftOut} {what}, write the repeats out first with the preset Whole songs, repeat signs written out.";
     }
 
     /// <summary>
@@ -122,13 +216,10 @@ public static class RollMidiImport
     /// The notes in the roll's ticks, on the grid, one per start and pitch (the longest wins, then the loudest), and no note running into the next note
     /// of its own pitch.
     /// </summary>
-    private static List<ClipNote> ClipNotes(RollTimeMap time, MidiSong song, List<MidiNote> notes, double stepTicks, long? dropTick)
+    private static List<ClipNote> ClipNotes(RollTimeMap time, List<MidiNote> notes, double stepTicks)
     {
-        double toRoll = (double)BeatChunker.TicksPerQuarter / song.TicksPerQuarter;
-        long firstStart = (long)Math.Round(notes.Min(note => note.StartTick) * toRoll);
-        long shift = dropTick is { } drop ? drop - firstStart : 0;
         var onGrid = notes
-            .Select(note => OnGrid(time, note, toRoll, shift, stepTicks))
+            .Select(note => OnGrid(time, note, stepTicks))
             .Where(note => note.Pitch is >= 0 and <= RollViewport.MaxPitch)
             .GroupBy(note => (note.Start, note.Pitch))
             .Select(group => group.OrderByDescending(note => note.Length).ThenByDescending(note => note.Velocity).First())
@@ -148,10 +239,10 @@ public static class RollMidiImport
         return [.. result.Where(note => note.Length > 0).OrderBy(note => note.Start).ThenBy(note => note.Pitch)];
     }
 
-    private static ClipNote OnGrid(RollTimeMap time, MidiNote note, double toRoll, long shift, double stepTicks)
+    private static ClipNote OnGrid(RollTimeMap time, MidiNote note, double stepTicks)
     {
-        long start = Math.Max(0, (long)Math.Round(note.StartTick * toRoll) + shift);
-        long length = (long)Math.Round((note.EndTick - note.StartTick) * toRoll);
+        long start = note.StartTick;
+        long length = note.EndTick - note.StartTick;
         long steps = Math.Max(1, (long)Math.Round(length / stepTicks));
         long snappedStart = time.BarCount == 0 ? start : RollGrid.Snap(time, start, stepTicks, allowsPastEnd: true);
         int velocity = Math.Clamp(note.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);

@@ -63,6 +63,8 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
 {
     private IReadOnlyList<NoteFlag> Known => knownMarks ?? NoteFlag.All;
 
+    private bool DecidesLength => mark == NoteFlag.PalmMute || mark == NoteFlag.LetRing || mark == NoteFlag.DeadNote || mark == NoteFlag.Staccato;
+
     public override string Description => $"{(isOn ? "Add" : "Remove")} {mark.Name.ToLowerInvariant()}";
 
     protected override string NothingChangesSentence => isOn ? $"The selected notes have {mark.Name.ToLowerInvariant()} already." : $"The selected notes have no {mark.Name.ToLowerInvariant()}.";
@@ -99,8 +101,15 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
             {
                 excluded.Set(note, false);
             }
+
+            if (DecidesLength)
+            {
+                NoteLength.LetMarkDecide(note);
+            }
         }
     }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => SkipRules.FirstOfTie(note).Beat);
 
     private IEnumerable<NoteFlag> ExcludedMarks() => Known.Where(other => mark.Excludes.Contains(other.Name));
 }

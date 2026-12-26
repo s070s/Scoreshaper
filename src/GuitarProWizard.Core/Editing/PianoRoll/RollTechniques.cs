@@ -72,6 +72,11 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
             }
 
             Write(note);
+            // A hammer-on changes no length; the other three do.
+            if (isOn && technique != RollTechnique.HammerOnPullOff)
+            {
+                NoteLength.LetMarkDecide(note);
+            }
         }
     }
 

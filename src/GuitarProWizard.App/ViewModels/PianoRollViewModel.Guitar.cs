@@ -21,8 +21,8 @@ public sealed partial class PianoRollViewModel : IRollViewHost
 
     private static readonly EditorAction[] TieActions = [EditorAction.TieToNext, EditorAction.Untie];
 
-    /// <summary>The sentence the last roll edit left (techniques dropped); the status line keeps it until the next edit.</summary>
-    private string editNotice = "";
+    /// <summary>The sentence the status line shows alone (what an edit dropped, the guessed key, the first tip), until something else is looked at.</summary>
+    private readonly RollNotice editNotice = new();
 
     /// <summary>The strings of the track in the roll, or null when it has none. The Editor keeps no fret count per track (FR-Q35), so the song's own highest fret rules.</summary>
     private RollStringView? StringsOfTrack(int track) =>
@@ -67,10 +67,12 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     {
         bool isDone = false;
         PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => isDone = host.ApplyRollEdit(command, cursorFollows));
-        editNotice = command.Notice;
-        if (editNotice.Length > 0)
+        editNotice.Say(command.Notice);
+        if (command.Notice.Length > 0)
         {
-            StatusText = editNotice;
+            // Remembers the state after the edit at once, so a later move of the cursor takes the sentence away.
+            ShowIdleStatus();
+            StatusText = command.Notice;
         }
 
         return isDone;

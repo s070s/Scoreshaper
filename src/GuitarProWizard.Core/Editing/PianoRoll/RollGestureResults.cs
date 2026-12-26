@@ -167,7 +167,7 @@ public sealed partial class RollGestures
         if (moveTicks == 0 && movePitch == 0)
         {
             // A drag that ends where it began is no click on a drum hit: that would remove it.
-            return isCopy || IsDrumHitToggle() ? null : ClickResult();
+            return isCopy || IsDrumHitToggle() ? null : TakenBackResult();
         }
 
         var strings = KeptStrings([.. movingNotes.Select(note => (note, MovedPitch(note, movePitch)))], Model.HighestFret);
@@ -221,12 +221,15 @@ public sealed partial class RollGestures
         return newFret >= 0 && newFret <= highestFret ? note.StringNumber : null;
     }
 
+    /// <summary>A drag that changed nothing: a selected note keeps the whole selection, another one is selected as by a click.</summary>
+    private RollAction? TakenBackResult() => pressHit.Note is { } note && Selection.Contains(note.Item) ? null : ClickResult();
+
     private RollAction? ResizeResult()
     {
         var note = pressHit.Note!;
         if (draftStart == note.Start && draftTicks == note.SoundTicks)
         {
-            return ClickResult();
+            return TakenBackResult();
         }
 
         var resized = new RollNoteChange(draftStart, draftWrittenTicks, draftTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: draftWrittenStart);

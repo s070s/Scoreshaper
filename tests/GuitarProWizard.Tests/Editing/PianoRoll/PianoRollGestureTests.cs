@@ -727,4 +727,76 @@ public class PianoRollGestureTests
 
         Assert.StartsWith("D4 ", rig.Gestures.Feedback.Status);
     }
+
+    // ----- A drag that changes nothing keeps the selection (SS-QB9-C10-C07) -----
+
+    private static (Rig Rig, List<SelectedItem> Three) ThreeSelected()
+    {
+        var rig = new Rig(ThreeNotes);
+        List<SelectedItem> three = [rig.ItemAt(0, 48), rig.ItemAt(Quarter, 55), rig.ItemAt(2 * Quarter, 48)];
+        rig.Gestures.Selection = three.ToHashSet();
+        return (rig, three);
+    }
+
+    [Fact]
+    public void ADragThereAndBack_OfASelectedNote_KeepsTheSelection()
+    {
+        var (rig, _) = ThreeSelected();
+        double x = rig.X(100);
+        double y = rig.Y(48);
+
+        rig.Gestures.Press(x, y, RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x + 200, y, RollModifiers.None);
+        rig.Gestures.Move(x, y, RollModifiers.None);
+        rig.Gestures.Release(x, y);
+
+        Assert.Null(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void AShortDragOfTenPixels_OfASelectedNote_KeepsTheSelection()
+    {
+        var (rig, _) = ThreeSelected();
+
+        var action = rig.Drag(rig.X(100), rig.Y(48), rig.X(100) + 10, rig.Y(48));
+
+        Assert.Null(action);
+    }
+
+    [Fact]
+    public void AResizeThatComesBack_KeepsTheSelection()
+    {
+        var (rig, _) = ThreeSelected();
+        double x = rig.X(Quarter) - 3;
+        double y = rig.Y(48);
+
+        rig.Gestures.Press(x, y, RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x + 200, y, RollModifiers.None);
+        rig.Gestures.Move(x, y, RollModifiers.None);
+        rig.Gestures.Release(x, y);
+
+        Assert.Null(rig.Gestures.Finished);
+    }
+
+    [Fact]
+    public void AShortDragOfANoteThatWasNotSelected_SelectsIt()
+    {
+        var (rig, three) = ThreeSelected();
+        rig.Gestures.Selection = new HashSet<SelectedItem> { three[1] };
+
+        var action = rig.Drag(rig.X(100), rig.Y(48), rig.X(100) + 10, rig.Y(48));
+
+        var select = Assert.IsType<RollSelect>(action);
+        Assert.Equal([three[0]], select.Items);
+    }
+
+    [Fact]
+    public void APlainClickOnOneOfSelectedNotes_StillSelectsOnlyThatOne()
+    {
+        var (rig, three) = ThreeSelected();
+
+        var action = rig.Click(100, 48);
+
+        Assert.Equal([three[0]], Assert.IsType<RollSelect>(action).Items);
+    }
 }
