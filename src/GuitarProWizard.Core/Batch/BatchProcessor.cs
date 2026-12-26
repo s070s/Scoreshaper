@@ -48,7 +48,7 @@ public sealed partial class BatchProcessor
         WizardSettings settings, bool previewOnly, IProgress<BatchProgress>? progress, CancellationToken cancellationToken,
         IReadOnlyCollection<string>? onlyFiles = null, WatchSession? watchSession = null)
     {
-        var problems = SettingsValidator.Validate(settings);
+        var problems = SettingsValidator.Validate(settings).Where(problem => problem.StopsRun).ToList();
         if (problems.Count > 0)
         {
             throw new ArgumentException(string.Join(Environment.NewLine, problems.Select(problem => problem.Message)));
@@ -335,7 +335,9 @@ public sealed partial class BatchProcessor
         {
             try
             {
-                return PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder);
+                var loaded = PartRegister.Load(settings.Output.OutputFolder, settings.Input.InputFolder);
+                loaded.KeepsRepeatsInSongs = settings.Duplicates.Mode == DuplicateRemovalMode.Off;
+                return loaded;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

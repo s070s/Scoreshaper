@@ -92,7 +92,9 @@ public sealed class FolderWatcher : IDisposable
     }
 
     /// <summary>A song file of a chosen type, outside the save folder, and not a temporary copy or download file.</summary>
-    public bool IsSongFile(string path)
+    public bool IsSongFile(string path) => IsWatchable(path) && !EarlierResults.IsMade(path, inputFolder);
+
+    private bool IsWatchable(string path)
     {
         if (outputFolder.Length > 0 && SourceScanner.IsSameOrInside(RealPaths.Of(Path.GetDirectoryName(path) ?? ""), RealPaths.Of(outputFolder)))
         {
@@ -300,7 +302,8 @@ public sealed class FolderWatcher : IDisposable
         }
 
         rescanNeeded = false;
-        var found = listFolder(inputFolder).Where(IsSongFile).Select(path => new FileInfo(path)).Where(info => info.Exists)
+        // The list is made by the scan, which leaves the results of earlier runs out itself.
+        var found = listFolder(inputFolder).Where(IsWatchable).Select(path => new FileInfo(path)).Where(info => info.Exists)
             .Select(info => (Path: info.FullName, info.Length, info.LastWriteTimeUtc))
             .ToList();
         lock (watchLock)

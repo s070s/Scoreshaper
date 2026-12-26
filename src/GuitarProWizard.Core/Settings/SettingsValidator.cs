@@ -13,6 +13,9 @@ namespace GuitarProWizard.Core.Settings;
 /// </summary>
 public sealed record SettingsProblem(string Field, string Message, bool IsMissingInput = false)
 {
+    /// <summary>False for a number only the Editor reads: it is shown on its row, but Preview, Process and the command line go on.</summary>
+    public bool StopsRun { get; init; } = true;
+
     /// <summary>The field name of track operation row "index", so the app can show the problem next to that row.</summary>
     public static string OperationField(int index) => $"Tracks.Operations[{index}]";
 }
@@ -36,7 +39,11 @@ public static class SettingsValidator
         CheckPractice(settings.Practice, problems);
         CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
-        CheckNumber(problems, "Sheets.BarsPerLine", settings.Sheets.BarsPerLine);
+        if (SettingRules.UsesSheets(settings.Sheets.MakeSheets, settings.Output.Format))
+        {
+            CheckNumber(problems, "Sheets.BarsPerLine", settings.Sheets.BarsPerLine);
+        }
+
         CheckNumber(problems, "Output.BackupMinutes", settings.Output.BackupMinutes);
         CheckNumber(problems, "Editor.VelocityStep", settings.Editor.VelocityStep);
         return problems;
@@ -53,7 +60,7 @@ public static class SettingsValidator
             return null;
         }
 
-        return new SettingsProblem(field, $"Type a whole number from {range.Minimum} to {range.Maximum}.");
+        return new SettingsProblem(field, $"Type a whole number from {range.Minimum} to {range.Maximum}.") { StopsRun = !IsEditorNumber(field) };
     }
 
     /// <summary>The same for the "Copies" box of the track operation in row "operationIndex" (shown next to that row).</summary>
@@ -220,6 +227,11 @@ public static class SettingsValidator
     private static void CheckPartRules(SplitSettings split, List<SettingsProblem> problems)
     {
         CheckNumber(problems, "Split.MinimumBarsPerPart", split.MinimumBarsPerPart);
+        if (!SettingRules.UsesLongestPart(split.Method))
+        {
+            return;
+        }
+
         CheckNumber(problems, "Split.MaximumBarsPerPart", split.MaximumBarsPerPart);
         if (split.MinimumBarsPerPart > split.MaximumBarsPerPart)
         {
@@ -241,7 +253,10 @@ public static class SettingsValidator
 
     private static void CheckDuplicates(DuplicateSettings duplicates, List<SettingsProblem> problems)
     {
-        CheckNumber(problems, "Duplicates.CopiesToKeep", duplicates.CopiesToKeep);
+        if (DuplicateRules.RepeatRowsAreUsed(duplicates.Mode, duplicates.AcrossSongs))
+        {
+            CheckNumber(problems, "Duplicates.CopiesToKeep", duplicates.CopiesToKeep);
+        }
     }
 
     private static void CheckTracks(TrackSettings tracks, List<SettingsProblem> problems)
@@ -291,6 +306,8 @@ public static class SettingsValidator
         ["Library.MinimumLevel"] = new("Lowest level", 0, SongLevels.Highest),
         ["Library.MaximumLevel"] = new("Highest level", 0, SongLevels.Highest),
     };
+
+    private static bool IsEditorNumber(string field) => field is "Output.BackupMinutes" or "Editor.VelocityStep";
 
     private static void CheckPitch(PitchSettings pitch, List<SettingsProblem> problems)
     {
@@ -355,6 +372,11 @@ public static class SettingsValidator
 
     private static void CheckOutput(OutputSettings output, List<SettingsProblem> problems)
     {
+        if (!SettingRules.WritesSongFiles(output.Format))
+        {
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(output.FileNameTemplate))
         {
             problems.Add(new("Output.FileNameTemplate", "Type a file name, for example {song} - {part:00}."));
@@ -394,7 +416,7 @@ public static class SettingsValidator
     {
         if (value < minimum || value > maximum)
         {
-            problems.Add(new(field, $"{label} must be between {minimum} and {maximum}."));
+            problems.Add(new(field, $"{label} must be between {minimum} and {maximum}.") { StopsRun = !IsEditorNumber(field) });
         }
     }
 }

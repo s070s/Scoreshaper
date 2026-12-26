@@ -56,6 +56,10 @@ page on the first run), **Show the Get started list** (brings back the checklist
 
 > Tip: try a preset on a small folder first. Preview is fast and shows exactly what Process will do.
 
+A save folder of an earlier run inside the songs folder is recognised by its reports: the files ScoreShaper made there are not
+read as songs, and the line under step 1 says how many were left out. Your own songs in it are read, and so is everything when
+you choose that folder itself as the songs folder.
+
 ### Which song files can I use?
 
 | Format | File endings | Read by default |
@@ -2439,6 +2443,7 @@ nothing), and write out repeats as plain bars, in the order in which the song pl
 shortest and longest part, keep repeats whole and allow a shorter last part.
 A part shorter than the shortest part joins the part before it (the first part joins the next one); with Every N bars the
 shortest part is never more than Bars per part. A part longer than the longest part is cut at the best place inside it.
+The preset **Practice parts between repeat signs** sets the shortest part to 1 bar, so every repeated block gets its own part.
 Keep repeats whole never cuts between repeat signs unless that section is longer than the longest part. A part keeps every repeat it holds completely, also a repeat inside a repeat, and gets a start sign where a repeat without one begins in it. Where a part is cut inside a repeat, or bars inside it are left out, the sign is taken off and the part says so; this alone is not something to check. A **D.C.**, **D.S.** or **To Coda** stays in a part only when the part holds the places it needs as the song has them (a D.C. needs the song's first bar); otherwise the jump and its signs are taken off and the part says so, which alone is not something to check either. A speed-up file keeps no jump, because a jump would go back to the slowest round. Every N beats writes out a bar with the percent sign as the notes it plays. Every N beats counts beats, not bars (a beat is a quarter note, and a dotted quarter in 6/8, 9/8 and 12/8); parts never
 cross a bar line. **Use section markers** and **Detect sections** (group **Sections**) work for every method except Whole song
 and Every N beats: markers written in Guitar Pro name the parts (with By sections they also start a new part; a section shorter than Shortest part joins its neighbour), and sections
@@ -2453,7 +2458,7 @@ repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **R
 an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
 earlier version as "After split" still works as before and shows as a fifth choice, **After cutting (older setting)**, only while it is the saved choice; choosing another choice hides it again. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or
 the last stays. **Also across songs** does not write a part whose music is the same as a part of another song (or
-another track of the same kind of instrument); **Which repeats** says whether the first or the last is kept. It works in this run or in an earlier run into
+another track of the same kind of instrument); **Which repeats** says whether the first or the last is kept. With **Off**, a part that comes back in the same song and track is written again. It works in this run or in an earlier run into
 the same save folder, uses Match by, Match transposed and Match octaves, and does not use How alike.
 
 **Tracks** – which tracks are kept: tick the tracks of the first song, or type a rule (All, families such as Guitars, Bass,

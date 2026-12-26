@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Settings;
@@ -17,6 +18,11 @@ public sealed class SettingsStore
     internal const string DamagedCopyLabel = "damaged";
     internal const string NewerVersionCopyLabel = "from-newer-version";
     private const string SavedCopyLabel = "saved";
+    private const string UnreadCopyLabel = "unread";
+
+    // Antivirus, backup and cloud programs hold a file for a moment only.
+    private const int ReadTries = 5;
+    private const int MillisecondsBetweenReadTries = 100;
 
     // Settings sections hold single values and lists, so two levels (file, section) reach every setting.
     private const int SalvageDepth = 2;
@@ -34,6 +40,9 @@ public sealed class SettingsStore
 
     private readonly string folder;
 
+    /// <summary>settings.json was there but could not be read, so what is on screen did not come from it.</summary>
+    private bool isLastSettingsUnread;
+
     public SettingsStore(string? folder = null)
     {
         this.folder = folder ?? Path.Combine(
@@ -43,10 +52,17 @@ public sealed class SettingsStore
     /// <summary>The folder that holds settings.json, presets.json and the other files the app keeps for the person (%AppData%\ScoreShaper).</summary>
     public string Folder => folder;
 
+    /// <summary>One sentence when the last <see cref="LoadLast"/> could not read the settings file, else "".</summary>
+    public string LoadProblem { get; private set; } = "";
+
     public WizardSettings LoadLast()
     {
         string path = Path.Combine(folder, LastSettingsFileName);
-        string? json = ReadText(path);
+        string? json = ReadText(path, out Exception? readError);
+        isLastSettingsUnread = readError != null;
+        LoadProblem = isLastSettingsUnread
+            ? $"Your settings could not be read (another program may have \"{path}\" open), so the default settings are shown. Your file is copied before it is written again."
+            : "";
         if (json == null)
         {
             return new WizardSettings();
@@ -63,13 +79,48 @@ public sealed class SettingsStore
         return settings;
     }
 
-    public void SaveLast(WizardSettings settings, bool flushToDisk = true) =>
-        WriteJson(Path.Combine(folder, LastSettingsFileName), Stamped(settings), SettingsJsonContext.Default.WizardSettings, flushToDisk);
+    public void SaveLast(WizardSettings settings, bool flushToDisk = true)
+    {
+        string path = Path.Combine(folder, LastSettingsFileName);
+        if (isLastSettingsUnread)
+        {
+            KeepUnreadSettings(path);
+        }
 
-    public Dictionary<string, WizardSettings> LoadUserPresets()
+        WriteJson(path, Stamped(settings), SettingsJsonContext.Default.WizardSettings, flushToDisk);
+    }
+
+    /// <summary>A file that was never read is copied before it is replaced; while no copy can be made it stays as it is.</summary>
+    private void KeepUnreadSettings(string path)
+    {
+        if (File.Exists(path) && !KeepCopy(path, UnreadCopyLabel))
+        {
+            throw new IOException($"\"{path}\" could not be read at the start and cannot be copied yet, so it was not changed.");
+        }
+
+        isLastSettingsUnread = false;
+    }
+
+    public Dictionary<string, WizardSettings> LoadUserPresets() => ReadUserPresets(out _);
+
+    /// <summary>The saved presets before a change. A file that cannot be read stops the change, so it is never written over.</summary>
+    private Dictionary<string, WizardSettings> LoadPresetsToChange()
+    {
+        var presets = ReadUserPresets(out Exception? readError);
+        if (readError != null)
+        {
+            // The path lets the window's sentence name the file.
+            readError.Data[ErrorText.PathKey] = Path.Combine(folder, PresetsFileName);
+            throw readError;
+        }
+
+        return presets;
+    }
+
+    private Dictionary<string, WizardSettings> ReadUserPresets(out Exception? readError)
     {
         string path = Path.Combine(folder, PresetsFileName);
-        string? json = ReadText(path);
+        string? json = ReadText(path, out readError);
         if (json == null)
         {
             return [];
@@ -117,7 +168,7 @@ public sealed class SettingsStore
 
     public void SaveUserPreset(string name, WizardSettings settings)
     {
-        var presets = LoadUserPresets();
+        var presets = LoadPresetsToChange();
         var copy = Stamped(settings);
         copy.PresetName = name;
         presets[name] = copy;
@@ -127,7 +178,7 @@ public sealed class SettingsStore
     /// <summary>Gives a saved preset another name. False when there is no preset with the old name or the new name is already taken.</summary>
     public bool RenameUserPreset(string oldName, string newName)
     {
-        var presets = LoadUserPresets();
+        var presets = LoadPresetsToChange();
         if (presets.ContainsKey(newName) || !presets.Remove(oldName, out WizardSettings? preset))
         {
             return false;
@@ -142,7 +193,7 @@ public sealed class SettingsStore
     /// <summary>Removes a saved preset. False when there is no preset with that name.</summary>
     public bool DeleteUserPreset(string name)
     {
-        var presets = LoadUserPresets();
+        var presets = LoadPresetsToChange();
         if (!presets.Remove(name))
         {
             return false;
@@ -165,7 +216,7 @@ public sealed class SettingsStore
             return null;
         }
 
-        string? json = ReadText(path);
+        string? json = ReadText(path, out _);
         if (json == null)
         {
             problem = $"The settings file \"{path}\" could not be read.";
@@ -231,6 +282,13 @@ public sealed class SettingsStore
             return settings;
         }
 
+        // The preset between repeat signs cut with 4 bars before, which joined short blocks. A value changed by hand made the name "Custom".
+        if ((BuiltInPresets.RenamedTo(presetName) ?? presetName) == BuiltInPresets.RepeatSignPartsPresetName
+            && settings.Split?.MinimumBarsPerPart == BuiltInPresets.EarlierShortestRepeatSignPart)
+        {
+            settings.Split.MinimumBarsPerPart = 1;
+        }
+
         if (BuiltInPresets.KeepsOldSettings(presetName))
         {
             // The saved values differ from the merged preset, and values that differ from a preset show as Custom.
@@ -277,17 +335,30 @@ public sealed class SettingsStore
         return copy;
     }
 
-    private static string? ReadText(string path)
+    /// <summary>The file's text; null when there is no file, or when it cannot be read (then <paramref name="readError"/> says why).</summary>
+    private static string? ReadText(string path, out Exception? readError)
     {
-        try
+        readError = null;
+        for (int attempt = 1; File.Exists(path); attempt++)
         {
-            return File.Exists(path) ? File.ReadAllText(path) : null;
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // A locked or unreadable file falls back to defaults instead of blocking the start.
+                if (attempt == ReadTries)
+                {
+                    readError = error;
+                    break;
+                }
+
+                Thread.Sleep(MillisecondsBetweenReadTries);
+            }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // A locked or unreadable file falls back to defaults instead of blocking the start.
-            return null;
-        }
+
+        return null;
     }
 
     private static WizardSettings? TryDeserialize(string json)

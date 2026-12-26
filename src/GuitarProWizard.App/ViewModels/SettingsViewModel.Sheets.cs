@@ -20,7 +20,7 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>The sheet settings only matter when sheets are made (and songs are written at all).</summary>
-    public bool UsesSheets => MakeSheets && Format != OutputFormat.CatalogOnly;
+    public bool UsesSheets => SettingRules.UsesSheets(MakeSheets, Format);
 
     /// <summary>Fit at least 2 bars per line is used only while Bars per line is 0.</summary>
     public bool UsesFitTwoBars => UsesSheets && SheetBarsPerLine == 0;

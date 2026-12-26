@@ -598,7 +598,13 @@ public sealed partial class MainViewModel
 
         string found = songs == 1 ? "1 song found" : $"{songs} songs found";
         long[] sizes = files.Order(StringComparer.OrdinalIgnoreCase).Select(SizeOf).ToArray();
-        return (songs, NoSongsNotice.WithUnopenedFolders(found, unopened.Count), found, sizes);
+        string countText = NoSongsNotice.WithUnopenedFolders(found, unopened.Count);
+        if (notRead.MadeByScoreShaperText.Length > 0)
+        {
+            countText = $"{countText.TrimEnd('.')}. {notRead.MadeByScoreShaperText}";
+        }
+
+        return (songs, countText, found, sizes);
     }
 
     /// <summary>The size of a song file; a file that cannot be read counts as the smallest size, since the look must not fail for it.</summary>

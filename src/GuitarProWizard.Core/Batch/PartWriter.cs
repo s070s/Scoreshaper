@@ -199,7 +199,10 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         byte[]? guitarProBytes = null;
         // The .gp file as read back by its check; the sheet uses it instead of reading the part once more.
         Score? readPart = null;
-        var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
+        var outputExpected = new ExpectedContent(score.MasterBars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score))
+        {
+            PitchSum = OutputValidator.PitchSumOf(score),
+        };
         var names = FileNamer.NameOutputs(plannedPaths, settings.Output.IfFileExists, usedPaths, ownedPaths, isUsersFile, isOtherSongs);
         for (int index = 0; index < plannedPaths.Count; index++)
         {

@@ -218,7 +218,7 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>Catalog only writes no song files, so the settings of those files (folders, names, sheets) have no effect.</summary>
-    public bool WritesSongFiles => Format != OutputFormat.CatalogOnly;
+    public bool WritesSongFiles => SettingRules.WritesSongFiles(Format);
 
     public bool FolderPerSong
     {

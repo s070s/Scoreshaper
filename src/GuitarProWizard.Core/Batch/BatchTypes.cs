@@ -100,8 +100,12 @@ public static class InformationNote
 
     public const string JumpNotInSpeedUp = "left out of the speed-up file: it would go back to the slowest round.";
 
+    /// <summary>The ending of the note about a track whose name and sound disagree, when that decides nothing in the run.</summary>
+    public const string CountsBySound = "so it counts by its sound, not by its name.";
+
     public static bool Is(string note) =>
         note is RepeatCut or RepeatBarsLeftOut
+        || note.EndsWith(CountsBySound, StringComparison.Ordinal)
         || note.EndsWith(JumpLeftOut, StringComparison.Ordinal) || note.EndsWith(JumpNotInSpeedUp, StringComparison.Ordinal);
 }
 

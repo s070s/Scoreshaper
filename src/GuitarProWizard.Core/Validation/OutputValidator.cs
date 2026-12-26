@@ -9,7 +9,11 @@ using Melanchall.DryWetMidi.Core;
 namespace GuitarProWizard.Core.Validation;
 
 /// <summary>What a part's output must contain.</summary>
-public sealed record ExpectedContent(int Bars, int Tracks, int Notes);
+public sealed record ExpectedContent(int Bars, int Tracks, int Notes)
+{
+    /// <summary>The sum of the sounding pitches (see <see cref="OutputValidator.PitchSumOf"/>); null = not compared.</summary>
+    public long? PitchSum { get; init; }
+}
 
 /// <summary>Checks outputs before they count as done (spec section 10, "Validate outputs"). "" = fine.</summary>
 public static class OutputValidator
@@ -195,6 +199,12 @@ public static class OutputValidator
         return open ? "A repeat start has no end." : "";
     }
 
+    /// <summary>What the notes of all tracks but drums sound like, added up: a shift that a file loses changes it.</summary>
+    public static long PitchSumOf(Score score) => score.Tracks
+        .SelectMany(track => track.Staves).Where(staff => !staff.IsPercussion)
+        .SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+        .Sum(note => (long)note.RealValueWithoutHarmonic);
+
     private static string CompareCounts(Score score, ExpectedContent expected, string what)
     {
         if (score.MasterBars.Count != expected.Bars)
@@ -208,6 +218,12 @@ public static class OutputValidator
         }
 
         int notes = ScoreFacts.CountNotes(score);
-        return notes == expected.Notes ? "" : $"The {what} has {notes} notes instead of {expected.Notes}.";
+        if (notes != expected.Notes)
+        {
+            return $"The {what} has {notes} notes instead of {expected.Notes}.";
+        }
+
+        bool pitchesChanged = expected.PitchSum is long pitchSum && PitchSumOf(score) != pitchSum;
+        return pitchesChanged ? $"The {what} has other pitches than the song." : "";
     }
 }

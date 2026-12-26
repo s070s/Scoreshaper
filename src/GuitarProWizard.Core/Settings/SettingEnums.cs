@@ -83,4 +83,12 @@ public static class SettingRules
 
     /// <summary>"Whole song" is a plain conversion and "Every N beats" parts are as short as asked: the part rules (shortest, longest, keep repeats whole, short last part) never apply to them.</summary>
     public static bool UsesPartRules(SplitMethod method) => method is not (SplitMethod.WholeSong or SplitMethod.EveryNBeats);
+
+    /// <summary>Equal parts are as long as the number of parts makes them.</summary>
+    public static bool UsesLongestPart(SplitMethod method) => UsesPartRules(method) && method != SplitMethod.EqualParts;
+
+    /// <summary>A catalogue-only run writes no song files.</summary>
+    public static bool WritesSongFiles(OutputFormat format) => format != OutputFormat.CatalogOnly;
+
+    public static bool UsesSheets(bool makeSheets, OutputFormat format) => makeSheets && WritesSongFiles(format);
 }

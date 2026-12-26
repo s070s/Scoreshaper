@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Loading;
@@ -32,6 +33,8 @@ public static class SourceScanner
         var visitedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // Each folder goes with its real path, so only the two start folders and each link are asked for it.
         string realOutputFolder = RealPaths.Of(outputFolder);
+        // Filled by each results folder before its files and subfolders are looked at.
+        var madeFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Stack<(string Folder, string RealFolder)>();
         pending.Push((input.InputFolder, RealPaths.Of(input.InputFolder)));
         while (pending.Count > 0 && files.Count < stopAfter)
@@ -51,10 +54,16 @@ public static class SourceScanner
                     continue;
                 }
 
-                AddMatchingFiles(folder, allowedTypes, files, skipped);
+                bool isEarlierResults = folder != input.InputFolder && EarlierResults.HoldsReports(folder);
+                if (isEarlierResults)
+                {
+                    madeFiles.UnionWith(SavedResults.Read(folder, cancel).NamedFiles);
+                }
+
+                AddMatchingFiles(folder, allowedTypes, madeFiles, files, skipped);
                 if (input.IncludeSubfolders)
                 {
-                    AddSubfolders(folder, realFolder, pending);
+                    AddSubfolders(folder, realFolder, isEarlierResults, pending);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -67,7 +76,8 @@ public static class SourceScanner
         return files.Count > stopAfter ? files.GetRange(0, stopAfter) : files;
     }
 
-    private static void AddMatchingFiles(string folder, HashSet<string> allowedTypes, List<string> files, SkippedFiles? skipped)
+    private static void AddMatchingFiles(
+        string folder, HashSet<string> allowedTypes, HashSet<string> madeFiles, List<string> files, SkippedFiles? skipped)
     {
         // The file info already holds the attributes, so a temp file that vanishes meanwhile cannot drop the folder.
         foreach (var info in new DirectoryInfo(folder).EnumerateFiles())
@@ -75,6 +85,12 @@ public static class SourceScanner
             string file = Path.Combine(folder, info.Name);
             string name = info.Name;
             string extension = info.Extension;
+            if (madeFiles.Count > 0 && madeFiles.Contains(Path.GetFullPath(file)))
+            {
+                skipped?.CountMadeByScoreShaper();
+                continue;
+            }
+
             if (!IsReadableType(extension, allowedTypes))
             {
                 // Hidden and system files (desktop.ini, Thumbs.db) are never song files and are not worth a word.
@@ -135,12 +151,13 @@ public static class SourceScanner
         allowedTypes.Contains(extension)
         || (extension.Equals(InputFileTypes.MidiRiff, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
 
-    private static void AddSubfolders(string folder, string realFolder, Stack<(string Folder, string RealFolder)> pending)
+    private static void AddSubfolders(
+        string folder, string realFolder, bool isEarlierResults, Stack<(string Folder, string RealFolder)> pending)
     {
         foreach (string subfolder in Directory.GetDirectories(folder))
         {
             var attributes = File.GetAttributes(subfolder);
-            if (IsHiddenOrSystem(attributes))
+            if (IsHiddenOrSystem(attributes) || (isEarlierResults && EarlierResults.IsOwnFolder(Path.GetFileName(subfolder))))
             {
                 continue;
             }
@@ -180,6 +197,7 @@ public sealed class SkippedFiles
     private int hidden;
     private int officeTemp;
     private int otherTypes;
+    private int madeByScoreShaper;
 
     public void CountOtherType(string extension)
     {
@@ -196,6 +214,13 @@ public sealed class SkippedFiles
     public void CountHidden() => hidden++;
 
     public void CountOfficeTemp() => officeTemp++;
+
+    public void CountMadeByScoreShaper() => madeByScoreShaper++;
+
+    /// <summary>"Left out: 214 files made by ScoreShaper.", or "" when there are none.</summary>
+    public string MadeByScoreShaperText => madeByScoreShaper == 0
+        ? ""
+        : $"Left out: {madeByScoreShaper:N0} {(madeByScoreShaper == 1 ? "file" : "files")} made by ScoreShaper.";
 
     /// <summary>"Not read: 2 .xml files (check .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
     public string Describe()
@@ -221,6 +246,7 @@ public sealed class SkippedFiles
             parts.Add(otherTypes == 1 ? "1 file of another type" : $"{otherTypes} files of other types");
         }
 
-        return parts.Count == 0 ? "" : $"Not read: {string.Join(", ", parts)}.";
+        string notRead = parts.Count == 0 ? "" : $"Not read: {string.Join(", ", parts)}.";
+        return string.Join(" ", new[] { notRead, MadeByScoreShaperText }.Where(sentence => sentence.Length > 0));
     }
 }

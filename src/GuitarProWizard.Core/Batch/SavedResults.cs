@@ -124,6 +124,9 @@ public sealed partial class SavedResults
         entries.Add(file);
     }
 
+    /// <summary>The full paths of every file a report names.</summary>
+    public IEnumerable<string> NamedFiles => files.Keys;
+
     /// <summary>What the reports say about a file, the newest last; empty when none names it.</summary>
     public IReadOnlyList<SavedFile> Naming(string path) =>
         files.TryGetValue(Path.GetFullPath(path), out var entries) ? entries : [];

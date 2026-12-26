@@ -281,6 +281,10 @@ public static class LibraryChecks
                 .OrderByDescending(WroteListedFile)
                 .Take(duplicates.CopiesToKeep)
                 .ToList();
+            // Remove = Off: the other parts of a kept part's song and track stay too.
+            kept.AddRange(written
+                .Where(entry => !kept.Contains(entry) && kept.Any(keeper => register.IsRepeatThatStays(Describe(keeper), Describe(entry))))
+                .ToList());
             string? earlierRun = kept.Count == 0 && written.Count > 0 ? OwnerBefore(written[0]) : null;
             string? original = earlierRun ?? (kept.Count > 0 ? Describe(kept[0]) : null);
             if (original == null)

@@ -74,6 +74,23 @@ public sealed class PartRegister
         return end < 0 ? "" : description[..end];
     }
 
+    /// <summary>Remove = Off: a part that comes back in its own song and track is written again.</summary>
+    public bool KeepsRepeatsInSongs { get; set; }
+
+    /// <summary>
+    /// The one rule for "that part has the music already, but it is no reason to leave this one out": repeats stay in and both
+    /// are parts of the same song and track. Another track of the song stays a reason.
+    /// </summary>
+    public bool IsRepeatThatStays(string owner, string description) =>
+        KeepsRepeatsInSongs && SongAndTrackOf(owner).Equals(SongAndTrackOf(description), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"Song.gp · Guitar Part 12" without the part number.</summary>
+    private static string SongAndTrackOf(string description)
+    {
+        int number = description.LastIndexOf(PartStart, StringComparison.Ordinal);
+        return number < 0 ? description : description[..number];
+    }
+
     /// <summary>True when the list has lines of another version only: a new list is started and riffs can be saved once more.</summary>
     public bool StartsNewList => earlierRuns.Count == 0 && otherVersionLines.Any(columns => File.Exists(FullPath(columns[3])));
 
@@ -126,6 +143,7 @@ public sealed class PartRegister
 
         // Capital letters do not make another song: Windows takes "riff.gp" and "Riff.gp" for one file.
         bool isOwnLine = entry.Description.Equals(description, StringComparison.OrdinalIgnoreCase)
+            || IsRepeatThatStays(entry.Description, description)
             || NamesGoneTrack(entry.Description, song)
             || NamesReplacedFile(entry.Description, song.RelativePath);
         return isOwnLine ? null : entry.Description;
@@ -206,7 +224,7 @@ public sealed class PartRegister
     {
         var mine = (order, description);
         var owner = claims.AddOrUpdate((instrument, music), mine, (_, earlier) => order.IsBefore(earlier.Order) ? mine : earlier);
-        return owner.Order.IsBefore(order) ? owner.Description : null;
+        return owner.Order.IsBefore(order) && !IsRepeatThatStays(owner.Description, description) ? owner.Description : null;
     }
 
     /// <summary>

@@ -39,6 +39,52 @@ public sealed class AcrossSongsTests : IDisposable
         Assert.Equal(KeyOf(Riff, octaveOnly), KeyOf(":8 12.6 12.6 15.6 12.6 17.6 12.6 15.6 12.6", octaveOnly));
     }
 
+    [Theory]
+    [InlineData(KeepWhichCopies.First, "a.gp", "b.gp")]
+    [InlineData(KeepWhichCopies.Last, "b.gp", "a.gp")]
+    public async Task RemoveOff_APartThatComesBackInItsSongIsWritten_AndTheOtherSongsIsNot(KeepWhichCopies keep, string twice, string once)
+    {
+        string input = Path.Combine(temp.Path, "in");
+        Directory.CreateDirectory(input);
+        WriteSong(input, twice, $"{Riff} | {Riff} |");
+        WriteSong(input, once, $"{Riff} |");
+
+        var result = await RunKeepingRepeats(input, Path.Combine(temp.Path, "out"), keep);
+
+        var withTwo = result.Files.Single(file => file.RelativePath == twice);
+        var withOne = result.Files.Single(file => file.RelativePath == once);
+        Assert.Equal([FileStatus.Success, FileStatus.Success], withTwo.Parts.Select(part => part.Status));
+        Assert.Equal(FileStatus.Skipped, withOne.Parts.Single().Status);
+    }
+
+    [Fact]
+    public async Task RemoveOff_SecondRunIntoTheSameFolder_WritesBothPartsOfTheSameSongAgain()
+    {
+        string input = Path.Combine(temp.Path, "in");
+        string output = Path.Combine(temp.Path, "out");
+        Directory.CreateDirectory(input);
+        WriteSong(input, "a.gp", $"{Riff} | {Riff} |");
+        await RunKeepingRepeats(input, output, KeepWhichCopies.First);
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var result = await RunKeepingRepeats(input, output, KeepWhichCopies.First);
+
+        var songA = result.Files.Single(file => file.RelativePath == "a.gp");
+        Assert.DoesNotContain(songA.Parts, part => part.SkippedAcrossSongs);
+        Assert.True(result.Files.Single(file => file.RelativePath == "b.gp").Parts.Single().SkippedAcrossSongs);
+    }
+
+    private static async Task<BatchResult> RunKeepingRepeats(string input, string output, KeepWhichCopies keep)
+    {
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = output;
+        settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+        settings.Duplicates.Keep = keep;
+        settings.Output.IfFileExists = ExistingFileMode.Overwrite;
+        return await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+    }
+
     [Fact]
     public async Task OneBarRiffs_SameRiffInTwoSongs_IsWrittenOnce()
     {

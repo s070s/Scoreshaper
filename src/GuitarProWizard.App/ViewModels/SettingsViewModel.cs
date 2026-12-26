@@ -192,7 +192,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool PartRulesAreUsed => SettingRules.UsesPartRules(Method);
 
     /// <summary>"Equal parts" makes the number of parts asked for, so "Longest part" is not used either.</summary>
-    public bool LongestPartIsUsed => PartRulesAreUsed && Method != SplitMethod.EqualParts;
+    public bool LongestPartIsUsed => SettingRules.UsesLongestPart(Method);
 
     private string methodSwitchNote = "";
 

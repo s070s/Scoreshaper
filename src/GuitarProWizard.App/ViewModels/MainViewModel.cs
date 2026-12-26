@@ -131,6 +131,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshPresetNames(startSettings.PresetName);
         LoadGetStartedRows();
         CheckSettings();
+        ShowSettingsLoadProblem();
     }
 
     public SettingsViewModel Settings { get; }
@@ -538,14 +539,15 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         HasListedProblems = listedProblems.Count > 0;
-        HasProblems = problems.Count > 0;
-        firstProblemMessage = problems.Count > 0 ? problems[0].Message : "";
+        List<SettingsProblem> stoppingProblems = problems.Where(problem => problem.StopsRun).ToList();
+        HasProblems = stoppingProblems.Count > 0;
+        firstProblemMessage = stoppingProblems.Count > 0 ? stoppingProblems[0].Message : "";
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
         OnPropertyChanged(nameof(WatchButtonHint));
         ProblemsAreHidden = !IsSettingsOpen && listedProblems.Count > 0;
         SaveFolderExists = Directory.Exists(current.Output.OutputFolder);
-        ShowStepStates(current, problems);
+        ShowStepStates(current, stoppingProblems);
         CountSongs(current);
     }
 
@@ -686,6 +688,17 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return new WizardSettings();
         }
+    }
+
+    private void ShowSettingsLoadProblem()
+    {
+        if (store.LoadProblem.Length == 0)
+        {
+            return;
+        }
+
+        SetRunNotices([new NoticeItem(store.LoadProblem, NoticeKind.Error)]);
+        AddLog(store.LoadProblem);
     }
 
     private Dictionary<string, WizardSettings> LoadUserPresets()

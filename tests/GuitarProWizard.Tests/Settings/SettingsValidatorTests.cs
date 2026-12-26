@@ -382,4 +382,60 @@ public sealed class SettingsValidatorTests : IDisposable
             Assert.Equal(5, BuiltInPresets.Create(name).Output.BackupMinutes);
         }
     }
+
+    [Theory]
+    [InlineData("Split.MaximumBarsPerPart", false)]
+    [InlineData("Split.MaximumBarsPerPart", true)]
+    [InlineData("Duplicates.CopiesToKeep", false)]
+    [InlineData("Duplicates.CopiesToKeep", true)]
+    [InlineData("Sheets.BarsPerLine", false)]
+    [InlineData("Sheets.BarsPerLine", true)]
+    [InlineData("Output.FileNameTemplate", false)]
+    [InlineData("Output.FileNameTemplate", true)]
+    public void AWrongValue_IsAProblemOnlyWhenItsRowIsUsed(string field, bool isUsed)
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Split.Method = SplitMethod.EqualParts;
+        settings.Duplicates.Mode = DuplicateRemovalMode.Off;
+        settings.Output.Format = OutputFormat.CatalogOnly;
+        switch (field)
+        {
+            case "Split.MaximumBarsPerPart":
+                settings.Split.Method = isUsed ? SplitMethod.EveryNBars : SplitMethod.EqualParts;
+                settings.Split.MinimumBarsPerPart = 20;
+                settings.Split.MaximumBarsPerPart = 16;
+                break;
+            case "Duplicates.CopiesToKeep":
+                settings.Duplicates.AcrossSongs = isUsed;
+                settings.Duplicates.CopiesToKeep = 0;
+                break;
+            case "Sheets.BarsPerLine":
+                settings.Output.Format = isUsed ? OutputFormat.GuitarPro : OutputFormat.CatalogOnly;
+                settings.Sheets.MakeSheets = true;
+                settings.Sheets.BarsPerLine = 99;
+                break;
+            default:
+                settings.Output.Format = isUsed ? OutputFormat.GuitarPro : OutputFormat.CatalogOnly;
+                settings.Output.FileNameTemplate = "{nothing}";
+                break;
+        }
+
+        Assert.Equal(isUsed, ProblemsOf(settings, field).Count > 0);
+    }
+
+    [Theory]
+    [InlineData("Output.BackupMinutes")]
+    [InlineData("Editor.VelocityStep")]
+    public void AWrongEditorNumber_ShowsOnItsRowButDoesNotStopARun(string field)
+    {
+        var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
+        settings.Output.BackupMinutes = field == "Output.BackupMinutes" ? 45 : 5;
+        settings.Editor.VelocityStep = field == "Editor.VelocityStep" ? 0 : settings.Editor.VelocityStep;
+
+        SettingsProblem problem = Assert.Single(SettingsValidator.Validate(settings));
+
+        Assert.Equal(field, problem.Field);
+        Assert.False(problem.StopsRun);
+        Assert.False(SettingsValidator.UnreadableNumberProblem(field)!.StopsRun);
+    }
 }

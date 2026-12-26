@@ -5,6 +5,9 @@ public static class BuiltInPresets
 {
     public const string DefaultPresetName = "Practice parts of about 16 bars, repeats left out";
     public const string CustomPresetName = "Custom";
+    internal const string RepeatSignPartsPresetName = "Practice parts between repeat signs";
+    /// <summary>The shortest part that preset had before it gave every repeated block its own part.</summary>
+    internal const int EarlierShortestRepeatSignPart = 4;
     public const string PrintableSheetsPresetName = "Printable practice sheets, whole band on one sheet";
     public const string PrintableSheetsPerInstrumentPresetName = "Printable practice sheets, one per family";
     public const string FilesPerInstrumentPresetName = "Practice parts of about 16 bars, repeats left out, one set of files per family";
@@ -108,7 +111,12 @@ public static class BuiltInPresets
             settings.Split.Method = SplitMethod.BySections;
             settings.Duplicates.Mode = DuplicateRemovalMode.RepeatedParts;
         },
-        ["Practice parts between repeat signs"] = settings => SetMethodOnly(settings, SplitMethod.ByRepeats),
+        [RepeatSignPartsPresetName] = settings =>
+        {
+            SetMethodOnly(settings, SplitMethod.ByRepeats);
+            // A repeated riff of 2 bars is common, and every repeated block gets its own part.
+            settings.Split.MinimumBarsPerPart = 1;
+        },
         ["Practice parts cut at empty bars"] = settings => SetMethodOnly(settings, SplitMethod.ByEmptyBars),
         ["Practice parts of equal length, 4 per song"] = settings =>
         {

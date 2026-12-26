@@ -440,4 +440,74 @@ public class SettingsCompatibilityTests
         LookSettings partial = new SettingsStore(temp.Path).LoadLast().Look;
         Assert.Equal((LookTheme.Light, LookColour.ScoreShaperBlue, LookMotion.FollowWindows), (partial.Theme, partial.MainColour, partial.Motion));
     }
+
+    [Fact]
+    public void LockedSettingsFile_KeepsItsContentAfterASave()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "settings.json");
+        File.WriteAllText(path, SavedByVersion11);
+        var store = new SettingsStore(temp.Path);
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            store.LoadLast();
+            Assert.Contains("could not be read", store.LoadProblem);
+            Assert.Throws<IOException>(() => store.SaveLast(new WizardSettings()));
+        }
+
+        Assert.Equal(SavedByVersion11, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void SettingsFileUnreadAtTheStart_IsCopiedBeforeItIsWrittenOver()
+    {
+        using var temp = new TempFolder("compat");
+        string path = Path.Combine(temp.Path, "settings.json");
+        File.WriteAllText(path, SavedByVersion11);
+        var store = new SettingsStore(temp.Path);
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            store.LoadLast();
+        }
+
+        store.SaveLast(new WizardSettings());
+
+        Assert.Equal(SavedByVersion11, File.ReadAllText(Assert.Single(Directory.GetFiles(temp.Path, "settings.unread-*.json"))));
+        Assert.NotEqual(SavedByVersion11, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void LockedPresetsFile_RefusesEveryChangeAndKeepsItsContent()
+    {
+        using var temp = new TempFolder("compat");
+        var store = new SettingsStore(temp.Path);
+        store.SaveUserPreset("Mine", new WizardSettings());
+        string path = Path.Combine(temp.Path, "presets.json");
+        string before = File.ReadAllText(path);
+
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => store.SaveUserPreset("Other", new WizardSettings()));
+            Assert.Throws<IOException>(() => store.RenameUserPreset("Mine", "Yours"));
+            Assert.Throws<IOException>(() => store.DeleteUserPreset("Mine"));
+        }
+
+        Assert.Equal(before, File.ReadAllText(path));
+    }
+
+    [Theory]
+    [InlineData("Practice parts between repeat signs", 4, 1)]
+    [InlineData("By repeats", 4, 1)]
+    [InlineData("Custom", 4, 4)]
+    public void RepeatSignPreset_SavedWithFourBars_LoadsWithOne(string presetName, int savedBars, int loadedBars)
+    {
+        using var temp = new TempFolder("compat");
+        string json = "{ \"PresetName\": \"" + presetName + "\", \"Split\": { \"Method\": \"ByRepeats\", \"MinimumBarsPerPart\": " + savedBars + " } }";
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), json);
+
+        var settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal(loadedBars, settings.Split.MinimumBarsPerPart);
+    }
 }

@@ -766,4 +766,85 @@ public sealed class LoadFixTests
         Assert.Equal(90, Core.Editing.PianoRoll.RollPlayLine.TempoAt(score, 1));
         Assert.Equal(90, Core.Music.BarInfoReader.TempoAtEnd(score.MasterBars[1]));
     }
+
+    private const string HighETuning = "\\tuning E4 B3 G3 D3 A2 E2";
+
+    private static List<AlphaTab.Model.Note> NotesOf(AlphaTab.Model.Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
+
+    /// <summary>The song opened as a text song, and again after saving it as a Guitar Pro file.</summary>
+    private static List<AlphaTab.Model.Score> OpenedAndReopened(string alphaTex)
+    {
+        var opened = TestSongs.FromAlphaTex(alphaTex);
+        return [opened, TestSongs.RoundTrip(opened)];
+    }
+
+    [Theory]
+    [InlineData("12.1 12.1{nh}", 74, 74)]
+    [InlineData("12.1 1.1", 74, 63)]
+    [InlineData("1.1 12.1", 63, 74)]
+    public void TransposedGuitarTrack_KeepsItsSoundingPitches(string frets, int first, int second)
+    {
+        string[] notes = frets.Split(' ');
+        var scores = OpenedAndReopened($"\\track \"Guitar\" \\transpose -2 {HighETuning} :2 {notes[0]} {notes[1]} |");
+
+        foreach (var score in scores)
+        {
+            Assert.Equal(0, score.Tracks[0].Staves[0].TranspositionPitch);
+            Assert.Equal([first, second], NotesOf(score).Select(note => (int)note.RealValue));
+        }
+    }
+
+    [Theory]
+    [InlineData("5.1{tr 7} 5.1")]
+    [InlineData("5.1{tr 7} 12.1{nh}")]
+    [InlineData("5.1{tr 7} 1.1")]
+    public void TransposedGuitarTrill_SoundsAsBefore(string frets)
+    {
+        string[] notes = frets.Split(' ');
+        var scores = OpenedAndReopened($"\\track \"Guitar\" \\transpose -2 {HighETuning} :2 {notes[0]} {notes[1]} |");
+
+        foreach (var score in scores)
+        {
+            var trilled = NotesOf(score)[0];
+            Assert.Equal(67, (int)trilled.RealValue);
+            Assert.Equal(69, (int)trilled.TrillValue);
+        }
+    }
+
+    [Fact]
+    public void TransposedPianoTrack_KeepsItsNotesAndTrill()
+    {
+        var scores = OpenedAndReopened("\\track \"Piano\" \\instrument 0 \\staff {score} \\tuning piano \\transpose -2 :2 C4{tr 62} E4 |");
+
+        foreach (var score in scores)
+        {
+            Assert.Equal([58, 62], NotesOf(score).Select(note => (int)note.RealValue));
+            Assert.Equal(60, (int)NotesOf(score)[0].TrillValue);
+        }
+    }
+
+    [Fact]
+    public void TransposedTrack_PartSavesTheSamePitchesAsGuitarProAndMidi()
+    {
+        var score = TestSongs.FromAlphaTex($"\\track \"Guitar\" \\transpose -2 {HighETuning} :2 12.1 5.1 |");
+
+        var reopened = TestSongs.RoundTrip(score);
+        var midi = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score)));
+        var midiKeys = midi.GetNotes().OrderBy(note => note.Time).Select(note => (int)note.NoteNumber);
+
+        Assert.Equal(NotesOf(reopened).Select(note => (int)note.RealValue), midiKeys);
+    }
+
+    [Fact]
+    public void SaveCheck_NoticesAChangedPitch()
+    {
+        var score = TestSongs.FromAlphaTex($"\\track \"Guitar\" {HighETuning} :2 12.1 5.1 |");
+        byte[] bytes = TestSongs.ToGuitarProBytes(score);
+        long pitchSum = NotesOf(score).Sum(note => (long)note.RealValueWithoutHarmonic);
+        var expected = new GuitarProWizard.Core.Validation.ExpectedContent(1, 1, 2) { PitchSum = pitchSum + 2 };
+
+        Assert.Contains("pitches", GuitarProWizard.Core.Validation.OutputValidator.CheckGuitarPro(bytes, expected));
+        Assert.Equal("", GuitarProWizard.Core.Validation.OutputValidator.CheckGuitarPro(bytes, expected with { PitchSum = pitchSum }));
+    }
 }

@@ -140,7 +140,7 @@ public sealed partial class SongProcessor
         }
 
         reportProgress(LoadShare);
-        report.Warnings.AddRange(SoundRemarkWarnings(song.Score));
+        report.Warnings.AddRange(SoundRemarkWarnings(song.Score, settings.Tracks));
         var outputTracks = KeptTracks.Select(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks));
         if (outputTracks.Count == 0)
         {
@@ -977,14 +977,17 @@ public sealed partial class SongProcessor
     }
 
     /// <summary>One note per track whose name and sound disagree: families come from the sound.</summary>
-    private static IEnumerable<string> SoundRemarkWarnings(Score score)
+    private static IEnumerable<string> SoundRemarkWarnings(Score score, TrackSettings tracks)
     {
+        // When the family decides which tracks are kept or which file they go into, the note is one to check.
+        bool familyDecides = tracks.OutputFiles == OutputFilesMode.OnePerFamily || TrackRule.Parse(tracks.KeepTracks).NamesFamily;
+        string check = familyDecides ? " Check that this is what you want." : "";
         foreach (var track in score.Tracks)
         {
             string remark = InstrumentFamilies.SoundRemark(track);
             if (remark.Length > 0)
             {
-                yield return $"\"{track.Name}\" has a {remark}, so it counts by its sound, not by its name.";
+                yield return $"\"{track.Name}\" has a {remark}, {InformationNote.CountsBySound}{check}";
             }
         }
     }

@@ -52,6 +52,7 @@ public static class ScoreReader
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
+            TranspositionFixer.Fix(score);
             MixedDrumTrackSplitter.Fix(score);
             return score;
         }
@@ -173,6 +174,7 @@ public static class ScoreReader
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
             OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
+            TranspositionFixer.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);
             ConcertKeyFixer.Fix(score, bytes, scoreText, musicXml);
             if (musicXml is not null)

@@ -79,6 +79,17 @@ public class SplitMethodTests
     }
 
     [Fact]
+    public void RepeatSignPreset_GivesEveryShortBlockItsOwnPart()
+    {
+        var analysis = Analysis(8);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 1, 2), new RepeatBlock(2, 3, 2), new RepeatBlock(4, 5, 2), new RepeatBlock(6, 7, 2)];
+
+        var result = Split(analysis, BuiltInPresets.Create("Practice parts between repeat signs").Split);
+
+        Assert.Equal([2, 2, 2, 2], PartSizes(result));
+    }
+
+    [Fact]
     public void EqualParts_NearEqualBarCounts()
     {
         var settings = Settings(SplitMethod.EqualParts);

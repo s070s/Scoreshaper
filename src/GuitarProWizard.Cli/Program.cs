@@ -60,7 +60,7 @@ public static class Program
             return ExitBadArguments;
         }
 
-        var problems = SettingsValidator.Validate(settings);
+        var problems = SettingsValidator.Validate(settings).Where(problem => problem.StopsRun).ToList();
         if (problems.Count > 0)
         {
             problems.ForEach(problem => Console.Error.WriteLine($"{problem.Field}: {problem.Message}"));

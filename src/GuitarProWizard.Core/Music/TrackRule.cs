@@ -23,6 +23,9 @@ public sealed class TrackRule
 
     public bool IsAll { get; private set; }
 
+    /// <summary>True when the rule picks tracks by family, such as "Bass".</summary>
+    public bool NamesFamily => families.Count > 0;
+
     public static bool TryParse(string? text, out TrackRule rule, out string error)
     {
         rule = new TrackRule();
