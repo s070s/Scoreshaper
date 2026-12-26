@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 
@@ -83,6 +84,20 @@ public class ChordProgressionTests
         Assert.True(ProgressionTool.Run(screen, values).Success);
         var staff = screen.Score.Tracks[0].Staves[0];
         return (preview, staff.Bars.SelectMany(bar => bar.Voices[0].Beats).Where(beat => beat.ChordId is not null).Select(beat => staff.Chords!.Get(beat.ChordId!)!.Name).ToList());
+    }
+
+    [Fact]
+    public void AnEmptySongInEFlat_TakesItsWrittenKeyAsTheSongKey()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(EmptyC), "", SongPlace.New, [], []));
+        foreach (var bar in screen.Score.Tracks[0].Staves[0].Bars)
+        {
+            bar.KeySignature = KeySignature.Eb;
+        }
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 3);
+
+        Assert.Contains("from Eb Cm Ab Bb,", ProgressionTool.Preview(screen, ToolValues.Defaults(ProgressionTool.Fields)), StringComparison.Ordinal);
     }
 
     [Theory]

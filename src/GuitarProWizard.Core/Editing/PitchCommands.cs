@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -89,14 +90,43 @@ internal static class StaffPitch
         SetWrittenPitch(note, staff, pitch);
     }
 
-    /// <summary>A trill's second note is stored as a pitch of its own, so every change of the note's pitch (without its harmonic) moves it too.</summary>
+    /// <summary>
+    /// What every change of a note's pitch (without its harmonic) takes along: a trill's second note is stored as a pitch of its own and moves too, and
+    /// a sharp or flat forced on the old note name is dropped.
+    /// </summary>
     public static void ShiftTrill(Note note, int semitones)
     {
+        DropSignWhenRenamed(note, semitones);
         if (note.IsTrill)
         {
             note.TrillValue += semitones;
         }
     }
+
+    /// <summary>A Guitar Pro file forces a sharp, flat or natural on every note; a note moved to another name (not by whole octaves) is spelled by the key again.</summary>
+    public static void DropSignWhenRenamed(Note note, int semitones)
+    {
+        if (semitones % MusicLimits.SemitonesPerOctave != 0)
+        {
+            note.AccidentalMode = NoteAccidentalMode.Default;
+        }
+    }
+
+    /// <summary>
+    /// For a change of the written pitch of a track, which renames its drawn notes: drops their forced signs and returns them, for
+    /// <see cref="GiveSignsBack"/>.
+    /// </summary>
+    internal static List<(Note Note, NoteAccidentalMode Sign)> DropSigns(Track track, int semitones)
+    {
+        var signed = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes)
+            .Where(note => note.AccidentalMode != NoteAccidentalMode.Default)
+            .Select(note => (Note: note, Sign: note.AccidentalMode))
+            .ToList();
+        signed.ForEach(entry => DropSignWhenRenamed(entry.Note, semitones));
+        return signed;
+    }
+
+    internal static void GiveSignsBack(List<(Note Note, NoteAccidentalMode Sign)> signs) => signs.ForEach(entry => entry.Note.AccidentalMode = entry.Sign);
 
     /// <summary>
     /// Whether the second note of a trill still has a fret when the note goes to <paramref name="fret"/>, on its own or another string:

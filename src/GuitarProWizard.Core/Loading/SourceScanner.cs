@@ -167,7 +167,8 @@ public static class SourceScanner
             return "";
         }
 
-        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+        // TrimEnd, because the top of a drive keeps its backslash under Path.TrimEndingDirectorySeparator and would get a second one.
+        return Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
     }
 }
 

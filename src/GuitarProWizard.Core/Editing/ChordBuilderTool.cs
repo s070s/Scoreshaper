@@ -150,8 +150,7 @@ public static class ChordBuilderTool
     /// <summary>The song's key as a chord tool uses it: the note of its major key (0-11) and whether its notes are written with flats.</summary>
     internal static (int Class, bool UseFlats) SongKey(Score score)
     {
-        var found = KeyFinder.Find(score);
-        MusicalKey? key = found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault();
-        return (key?.Class ?? 0, key?.Signature < 0);
+        var key = DiatonicStep.KeyOfSong(score);
+        return (key.Class, key.Signature < 0);
     }
 }

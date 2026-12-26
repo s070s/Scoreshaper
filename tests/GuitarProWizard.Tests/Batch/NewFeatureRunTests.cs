@@ -238,6 +238,22 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task MoveToKey_TheOtherWay_StillWritesTheChosenKeySignature()
+    {
+        // E major with an open low E and no signature: down 2 to D does not fit, so the song moves up 10 and must show D.
+        AddSong("e.gp", "\\title \"E\" . :4 0.6 2.5 4.5 2.4 | 4.4 1.4 1.3 2.3 |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "D Major";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Contains(file.Warnings, warning => warning.Contains("moved the other way"));
+        var written = ScoreReader.LoadFile(file.Parts.Single().Outputs.Single());
+        Assert.All(written.Tracks[0].Staves[0].Bars, bar => Assert.Equal(AlphaTab.Model.KeySignature.D, bar.KeySignature));
+    }
+
+    [Fact]
     public async Task SameFrets_TransposesDownWithEveryFretKept()
     {
         // The open low E cannot go 2 semitones down in standard tuning, but it can when the strings go down too.

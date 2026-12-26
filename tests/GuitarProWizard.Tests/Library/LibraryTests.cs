@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Library;
@@ -42,6 +43,38 @@ public sealed class LibraryTests
         Assert.Equal(["Bends"], facts.Techniques);
         Assert.Equal(2, facts.Level);
         Assert.Equal("Standard", Assert.Single(facts.TuningNames));
+    }
+
+    [Theory]
+    [InlineData("\\ro :4 3.6 5.6 3.6 5.6 | \\rc 4 3.6 5.6 3.6 5.6 |", 16)]
+    [InlineData("\\ro :4 3.6 5.6 3.6 5.6 | \\ae 1 \\rc 2 3.6 5.6 3.6 5.6 | \\ae 2 3.6 5.6 3.6 5.6 |", 8)]
+    public void Facts_CountTheLengthAsPlayed(string bars, int seconds)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"R\" \\tempo 120 . " + bars);
+
+        Assert.Equal(seconds, SongFacts.Read(score).LengthSeconds, 3);
+    }
+
+    [Fact]
+    public void Facts_CountTheLengthWithItsJumps()
+    {
+        // Played 1 2 3 4, then from the Segno on bar 2 to the Fine on bar 3: six bars of 2 seconds.
+        var score = TestSongs.FromAlphaTex("\\title \"J\" \\tempo 120 . :1 3.6 | 3.6 | 3.6 | 3.6 |");
+        score.MasterBars[1].AddDirection(Direction.TargetSegno);
+        score.MasterBars[2].AddDirection(Direction.TargetFine);
+        score.MasterBars[3].AddDirection(Direction.JumpDalSegnoAlFine);
+
+        Assert.Equal(12, SongFacts.Read(score).LengthSeconds, 3);
+    }
+
+    [Fact]
+    public void Facts_CountAPickupBarWithItsRealLength()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"P\" \\tempo 120 . \\ac :4 3.6 | 3.6 5.6 3.6 5.6 | 3.6 5.6 3.6 5.6 |");
+
+        Assert.Equal(4.5, SongFacts.Read(score).LengthSeconds, 3);
+        // The level is worked out from the written bars as before.
+        Assert.Equal([2.0, 2.0, 2.0], SongTiming.Read(score).BarSeconds);
     }
 
     [Theory]

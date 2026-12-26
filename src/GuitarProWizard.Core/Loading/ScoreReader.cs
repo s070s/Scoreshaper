@@ -115,7 +115,7 @@ public static class ScoreReader
             using (BigLoadMemory.StartFor(bytes))
             {
                 // alphaTab cuts the middle points of a bend while it reads, so their places are moved to the start or end before.
-                score = ScoreLoader.LoadScoreFromBytes(BendPlaceFixer.Fix(bytes), CreateAlphaTabSettings());
+                score = ScoreLoader.LoadScoreFromBytes(MusicXmlHarmonyFixer.Fix(BendPlaceFixer.Fix(bytes)), CreateAlphaTabSettings());
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 
@@ -156,6 +156,7 @@ public static class ScoreReader
             {
                 // Before the note repair, which finishes the song again and so links the pedal marks.
                 MusicXmlPedalFixer.Fix(score, musicXml);
+                MusicXmlHarmonyFixer.ReplaceSigns(score);
             }
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.

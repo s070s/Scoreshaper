@@ -27,6 +27,9 @@ public sealed class PitchPlan
     public MusicalKey? FromKey { get; init; }
     public MusicalKey? ToKey { get; init; }
 
+    /// <summary>True for "Move to key": the sheet must show the chosen key. A move by semitones also fills <see cref="ToKey"/>, but only moves what is there.</summary>
+    public bool IsKeyAsked { get; init; }
+
     public bool ChangesAnything => Semitones != 0 || NewTunings.Count > 0;
 
     /// <summary>True when written notes change name (a move by whole octaves keeps every note name).</summary>

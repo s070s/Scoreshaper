@@ -329,6 +329,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     private double oldShift;
     private List<(Automation Automation, double Value)> oldFirstSounds = [];
     private StaffLook? oldLook;
+    private List<(Note Note, NoteAccidentalMode Sign)> signsBefore = [];
 
     /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
     private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<Clef> Clefs);
@@ -353,6 +354,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         var track = score.Tracks[trackIndex];
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
         oldFirstSounds = FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
+        signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)TrackLayout.DisplayShift(program));
         Set(track, program, TrackLayout.DisplayShift(program));
         oldFirstSounds.ForEach(old => old.Automation.Value = program);
         oldLook = HasNotes(track) ? null : LookOf(track.Staves[0]);
@@ -368,6 +370,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     {
         var track = score.Tracks[trackIndex];
         Set(track, oldProgram, oldShift);
+        StaffPitch.GiveSignsBack(signsBefore);
         oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
         if (oldLook is not null)
         {

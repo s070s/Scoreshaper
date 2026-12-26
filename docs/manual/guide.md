@@ -32,6 +32,7 @@ that step is done.
 
 1. **Your songs** – press **Choose a folder, or drop one here**, or drag a folder from Explorer onto the card. The card then
    says how many songs it found, for example "12 songs found", or, when the folder holds none, which kinds of files are read.
+   It also says when a folder could not be opened.
    The line under it (for example "Reads Guitar Pro, MIDI and MusicXML") opens **Include subfolders** (on by default) and
    **File types**, which chooses which kinds of files are read (Guitar Pro 3–8, MIDI, MusicXML and alphaTex are all
    ticked by default). **Change…** picks another folder.
@@ -948,7 +949,7 @@ tools look at the active track.
 Several tools ask for a **Scale** (42 scales: the major and minor modes, the modes of harmonic and melodic minor, pentatonic,
 blues, bebop, symmetric and other scales) and a **Root note** (a black key is one entry under both spellings, such as **A#/Bb**). **Song key** as the scale (the first choice, and the start of
 every **Scale** row) is the scale of the key the notes suggest: major, or natural minor when the song is written in that minor
-key. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
+key. In a song with no notes yet, **Song key** is the key signature of the first bar. **Song key** as root uses the key's first note, starting on its minor note in such a song. **Custom** as scale uses
 **Custom notes**: twelve buttons, the steps above the root (**1** is the root, **b2** the next semitone, up to **7**); press the
 notes you want. They start as the major scale. The row shows only while **Custom** is the scale.
 

@@ -493,7 +493,7 @@ public sealed partial class SongProcessor
         var tunings = settings.Pitch.Retune == RetuneTarget.SameFrets
             ? PitchPlanner.PlanRetune(score, settings.Pitch, semitones, [])
             : plan.NewTunings;
-        return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey };
+        return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey, IsKeyAsked = plan.IsKeyAsked };
     }
 
     private static void DescribePitchChange(FileReport report, PitchPlan plan, Score changed, List<string> oldTunings)

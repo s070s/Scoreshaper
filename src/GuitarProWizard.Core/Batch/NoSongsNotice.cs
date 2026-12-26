@@ -16,6 +16,21 @@ public static class NoSongsNotice
         ("alphaTex", [InputFileTypes.AlphaTex, InputFileTypes.AlphaTexLong]),
     ];
 
+    /// <summary>Said instead of "No songs found" when the songs folder itself cannot be read.</summary>
+    public const string FolderNotOpened = "This folder could not be opened";
+
+    /// <summary>The count of songs, followed by how many folders could not be opened and so were not looked in.</summary>
+    public static string WithUnopenedFolders(string countText, int unopenedFolders)
+    {
+        if (unopenedFolders == 0)
+        {
+            return countText;
+        }
+
+        string folders = unopenedFolders == 1 ? "1 folder" : $"{unopenedFolders} folders";
+        return $"{countText.TrimEnd('.')}; {folders} could not be opened";
+    }
+
     /// <param name="filesOfOtherTypesWereLeftOut">The scan met files of other types; only then is the note about other formats useful.</param>
     public static string For(InputSettings input, bool filesOfOtherTypesWereLeftOut)
     {

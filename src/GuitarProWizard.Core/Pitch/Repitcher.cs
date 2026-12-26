@@ -313,10 +313,22 @@ public static class Repitcher
     {
         // Key signatures live on each staff's bars (the master bar only reads the first staff), drum staves included,
         // so the song's key signature is right whichever track comes first.
-        foreach (var bar in score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        var bars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        int? askedSignature = SignatureForUnsignedSong(bars, plan);
+        foreach (var bar in bars)
         {
-            bar.KeySignature = (KeySignature)NewSignature((int)bar.KeySignature, plan);
+            bar.KeySignature = (KeySignature)(askedSignature ?? NewSignature((int)bar.KeySignature, plan));
         }
+    }
+
+    /// <summary>
+    /// A song moved to a key whose signatures are all C although it is not in C/Am (most MIDI files) has no signature of its own, so every bar gets
+    /// the chosen key's. Null for every other song: its signatures move with it.
+    /// </summary>
+    private static int? SignatureForUnsignedSong(List<Bar> bars, PitchPlan plan)
+    {
+        bool isUnsigned = plan.IsKeyAsked && plan.FromKey is MusicalKey found && found.Class != 0 && bars.All(bar => (int)bar.KeySignature == 0);
+        return isUnsigned ? plan.ToKey!.Value.Signature : null;
     }
 
     private static int NewSignature(int signature, PitchPlan plan)

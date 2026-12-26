@@ -64,12 +64,27 @@ public static class DiatonicStep
     }
 
     /// <summary>
+    /// The song's key as "Song key" means it: the key the notes suggest (a tie: the one the file's signature names, else the first tied key). A song
+    /// with no sounding note has the key its first bar is written in, which is what the New song window chose.
+    /// </summary>
+    internal static MusicalKey KeyOfSong(Score score)
+    {
+        var found = KeyFinder.Find(score);
+        if (!found.HasNotes)
+        {
+            return SongKey.Of(score).Key;
+        }
+
+        return found.Key ?? found.FileSignatureKey ?? found.Candidates.Cast<MusicalKey?>().FirstOrDefault() ?? default;
+    }
+
+    /// <summary>
     /// The root "Song key" stands for: the first note of the key the notes suggest, or of its relative minor when the song's
     /// first bar is written as that minor key (A for a song in A minor, so Natural Minor on "Song key" is A natural minor).
     /// </summary>
     public static int SongRoot(Score score)
     {
-        int majorRoot = DefaultFor(KeyFinder.Find(score)).Root;
+        int majorRoot = KeyOfSong(score).Class;
         var written = SongKey.Of(score);
         bool isMinorSong = written.IsMinor && written.Key.Class == majorRoot;
         return isMinorSong ? KeyNames.Modulo(majorRoot + MinorAboveRelativeMajor, MusicLimits.SemitonesPerOctave) : majorRoot;
@@ -78,7 +93,7 @@ public static class DiatonicStep
     /// <summary>The scale of the song's key: major, or natural minor for a song written in the minor key (see <see cref="SongRoot"/>).</summary>
     public static ScaleChoice SongScaleOf(Score score)
     {
-        var major = DefaultFor(KeyFinder.Find(score));
+        var major = new ScaleChoice(ScaleTable.All[MajorScaleIndex], KeyOfSong(score).Class);
         int root = SongRoot(score);
         return root == major.Root ? major : new ScaleChoice(ScaleTable.Find(NaturalMinorName) ?? major.Scale, root);
     }

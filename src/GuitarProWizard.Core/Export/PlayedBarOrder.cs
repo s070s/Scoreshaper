@@ -29,6 +29,18 @@ internal static class PlayedBarOrder
         return JumpEndings.OrderWithoutEarlierEndings(score, playerOrder);
     }
 
+    /// <summary>
+    /// The bar indexes as a musician plays them, from the signs alone (no player run): repeats, endings and jumps. A song whose signs cannot be followed
+    /// gives its repeats only, and one whose repeats are too long to write out gives the written bars.
+    /// </summary>
+    public static List<int> Read(Score score)
+    {
+        var bars = BarInfoReader.Read(score);
+        return new Walk(score, bars).Read()
+            ?? new RepeatPlayOrder(bars).Read(Midi.BarLayout.MostBars)
+            ?? [.. Enumerable.Range(0, bars.Count)];
+    }
+
     private static Direction? JumpBackOf(MasterBar bar) =>
         JumpEndings.JumpsBack.Where(jump => bar.Directions?.Has(jump) == true).Select(jump => (Direction?)jump).FirstOrDefault();
 

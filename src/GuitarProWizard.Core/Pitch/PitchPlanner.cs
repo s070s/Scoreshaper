@@ -32,7 +32,8 @@ public static class PitchPlanner
         }
 
         var tunings = settings.Retune == RetuneTarget.Off ? [] : PlanRetune(score, settings, semitones, warnings);
-        var plan = new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = fromKey, ToKey = toKey };
+        bool isKeyAsked = settings.Mode == TransposeMode.ToKey && toKey is not null;
+        var plan = new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = fromKey, ToKey = toKey, IsKeyAsked = isKeyAsked };
         return new PlannedPitch { Plan = plan, Warnings = warnings };
     }
 

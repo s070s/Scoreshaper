@@ -7,11 +7,18 @@ public static partial class ChordNames
 {
     private static readonly Dictionary<char, int> LetterPitchClasses = new()
     {
-        ['C'] = 0, ['D'] = 2, ['E'] = 4, ['F'] = 5, ['G'] = 7, ['A'] = 9, ['B'] = 11,
+        ['C'] = 0,
+        ['D'] = 2,
+        ['E'] = 4,
+        ['F'] = 5,
+        ['G'] = 7,
+        ['A'] = 9,
+        ['B'] = 11,
     };
 
     // Root, the chord's kind (only usual chord words and signs, so "Bridge" is not read as a B chord), optional bass.
-    [GeneratedRegex(@"^([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|alt|omit|no|m|M|[0-9#b+\-°øΔ^()o,. ])*)(?:/([A-G])([#b]?))?$")]
+    // A "/" before a number belongs to the kind ("C6/9"); before a note it starts the bass.
+    [GeneratedRegex(@"^([A-G])([#b]?)((?:maj|min|dim|aug|sus|add|alt|omit|no|Maj|Min|Dim|Aug|Sus|Add|m|M|/[#b]?[0-9]+|[0-9#b+\-°øΔ^()o,. ])*)(?:/([A-G])([#b]?))?$")]
     private static partial Regex ChordPattern();
 
     /// <param name="useFlats">Spell new notes with flats (true), sharps (false), or like the old name (null).</param>

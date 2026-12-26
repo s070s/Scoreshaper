@@ -260,6 +260,69 @@ public sealed class RepitchTests
         Assert.Equal(KeySignature.Gb, changed.Tracks[0].Staves[0].Bars[0].KeySignature);
     }
 
+    [Theory]
+    [InlineData("C6/9", "D6/9")]
+    [InlineData("Am6/9", "Bm6/9")]
+    [InlineData("E7/#9", "F#7/#9")]
+    [InlineData("C6/9/G", "D6/9/A")]
+    [InlineData("CMaj7", "DMaj7")]
+    [InlineData("CMin7", "DMin7")]
+    [InlineData("CSus4", "DSus4")]
+    [InlineData("Bridge", "Bridge")]
+    [InlineData("N.C.", "N.C.")]
+    [InlineData("Dim lights", "Dim lights")]
+    [InlineData("Add bass", "Add bass")]
+    public void ChordNames_WithASlashNumberOrACapitalWordMove(string name, string expected)
+    {
+        Assert.Equal(expected, ChordNames.Transpose(name, 2, false));
+    }
+
+    [Fact]
+    public void EveryChordKindOnEveryRootMoves()
+    {
+        foreach (var quality in ChordQualities.All)
+        {
+            for (int root = 0; root < 12; root++)
+            {
+                string name = KeyNames.PitchClassName(root, false) + quality.Suffix;
+                Assert.Equal(KeyNames.PitchClassName(root + 2, false) + quality.Suffix, ChordNames.Transpose(name, 2, false));
+            }
+        }
+    }
+
+    // A song in D major whose file says C in every bar, as most MIDI files do.
+    private const string UnsignedDSong = "\\title \"T\" . \\track \"Piano\" \\instrument piano :4 D4 F#4 A4 D4 | G3 B3 D4 G4 | A3 C#4 E4 A4 | D4 F#4 A4 D4 |";
+
+    private static Score MoveToKey(Score score, string targetKey)
+    {
+        var settings = new PitchSettings { Mode = TransposeMode.ToKey, TargetKey = targetKey };
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+        Assert.Equal("", planned.NeedsKeyChoice);
+        return ChangeAndCheck(score, planned.Plan);
+    }
+
+    [Theory]
+    [InlineData("C Major", KeySignature.C)]
+    [InlineData("G Major", KeySignature.G)]
+    public void MoveToKey_OfASongWithoutASignatureOfItsOwn_WritesTheChosenKeys(string targetKey, KeySignature expected)
+    {
+        var changed = MoveToKey(TestSongs.FromAlphaTex(UnsignedDSong), targetKey);
+
+        Assert.All(changed.Tracks[0].Staves[0].Bars, bar => Assert.Equal(expected, bar.KeySignature));
+    }
+
+    [Fact]
+    public void MoveToKey_OfASongWithAKeyChange_StillShiftsEachSignature()
+    {
+        var score = TestSongs.FromAlphaTex(UnsignedDSong);
+        score.Tracks[0].Staves[0].Bars[2].KeySignature = KeySignature.G;
+
+        var changed = MoveToKey(score, "C Major");
+
+        // Two semitones down: C becomes B flat (two flats), G becomes F.
+        Assert.Equal([KeySignature.Bb, KeySignature.Bb, KeySignature.F, KeySignature.Bb], changed.Tracks[0].Staves[0].Bars.Select(bar => bar.KeySignature));
+    }
+
     private const string Title = "\\title \"T\" . ";
     private const string EbStandard = "\\tuning D#4 A#3 F#3 C#3 G#2 D#2 . ";
     private const string DStandard = "\\tuning D4 A3 F3 C3 G2 D2 . ";

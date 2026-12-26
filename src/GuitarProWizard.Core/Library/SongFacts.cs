@@ -3,9 +3,11 @@ using System.Security.Cryptography;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -67,7 +69,7 @@ public sealed class SongFacts
             MainTempo = (int)Math.Round(timing.MainTempo),
             LowestTempo = (int)Math.Round(timing.LowestTempo),
             HighestTempo = (int)Math.Round(timing.HighestTempo),
-            LengthSeconds = timing.TotalSeconds,
+            LengthSeconds = PlayedSeconds(score, timing),
             Bars = score.MasterBars.Count,
             Tracks = score.Tracks.Count,
             NotesPerSecond = notesPerSecond,
@@ -75,6 +77,28 @@ public sealed class SongFacts
             Level = SongLevel.Rate(notesPerSecond, techniques.Count),
             MusicFingerprint = Hash(FingerprintText(score)),
         };
+    }
+
+    /// <summary>
+    /// The written seconds of each bar, added up in the order the bars are played. A pickup bar counts with its real length, not its time signature's.
+    /// </summary>
+    private static double PlayedSeconds(Score score, SongTiming timing)
+    {
+        var barSeconds = score.MasterBars
+            .Select((bar, index) => timing.BarSeconds[index] * ShareOfFullBar(bar))
+            .ToList();
+        return PlayedBarOrder.Read(score).Sum(index => barSeconds[index]);
+    }
+
+    private static double ShareOfFullBar(MasterBar bar)
+    {
+        if (!bar.IsAnacrusis)
+        {
+            return 1;
+        }
+
+        double fullTicks = bar.TimeSignatureNumerator * MeterGrid.QuarterTicks * 4.0 / bar.TimeSignatureDenominator;
+        return bar.CalculateDuration() / fullTicks;
     }
 
     /// <summary>The guitar, bass and other stringed tracks (the ones that have a tuning).</summary>

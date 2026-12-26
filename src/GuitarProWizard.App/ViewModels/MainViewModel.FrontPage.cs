@@ -576,21 +576,29 @@ public sealed partial class MainViewModel
     private static (int Songs, string Text, string ShortText, long[] Sizes) LookForSongs(InputSettings input, string saveFolder, CancellationToken stop)
     {
         var notRead = new SkippedFiles();
-        List<string> files = SourceScanner.Scan(input, saveFolder, null, notRead, MostSongsCounted + 1, stop);
+        var unopened = new List<string>();
+        List<string> files = SourceScanner.Scan(input, saveFolder, unopened, notRead, MostSongsCounted + 1, stop);
         int songs = files.Count;
+        if (unopened.Contains(input.InputFolder))
+        {
+            return (0, NoSongsNotice.FolderNotOpened, NoSongsNotice.FolderNotOpened, []);
+        }
+
         if (songs == 0)
         {
-            return (0, NoSongsNotice.For(input, notRead.Describe().Length > 0), "No songs found", []);
+            string none = NoSongsNotice.For(input, notRead.Describe().Length > 0);
+            return (0, NoSongsNotice.WithUnopenedFolders(none, unopened.Count), "No songs found", []);
         }
 
         if (songs > MostSongsCounted)
         {
             string many = "More than 10,000 songs found";
-            return (songs, many, many, []);
+            return (songs, NoSongsNotice.WithUnopenedFolders(many, unopened.Count), many, []);
         }
 
         string found = songs == 1 ? "1 song found" : $"{songs} songs found";
-        return (songs, found, found, files.Order(StringComparer.OrdinalIgnoreCase).Select(SizeOf).ToArray());
+        long[] sizes = files.Order(StringComparer.OrdinalIgnoreCase).Select(SizeOf).ToArray();
+        return (songs, NoSongsNotice.WithUnopenedFolders(found, unopened.Count), found, sizes);
     }
 
     /// <summary>The size of a song file; a file that cannot be read counts as the smallest size, since the look must not fail for it.</summary>

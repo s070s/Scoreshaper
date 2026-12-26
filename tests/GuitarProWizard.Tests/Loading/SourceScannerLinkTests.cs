@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
@@ -104,6 +105,26 @@ public sealed class SourceScannerLinkTests : IDisposable
         string saveFolder = Link("save", Path.Combine(songs, "out"));
 
         Assert.Equal([song], Scan(songs, saveFolder));
+    }
+
+    [Fact]
+    public void AFolderThatCannotBeOpened_IsNamedInTheCount()
+    {
+        string songs = Folder("songs");
+        Song(songs);
+        string gone = Folder("gone");
+        // A link whose folder is deleted is still listed as a folder, but cannot be opened.
+        Link(@"songs\broken", gone);
+        Directory.Delete(gone);
+        var unreadable = new List<string>();
+
+        var files = SourceScanner.Scan(new InputSettings { InputFolder = songs }, Path.Combine(temp.Path, "out"), unreadable);
+
+        Assert.Single(files);
+        Assert.Single(unreadable);
+        Assert.Equal("1 song found; 1 folder could not be opened", NoSongsNotice.WithUnopenedFolders("1 song found", unreadable.Count));
+        Assert.Equal("1,150 songs found", NoSongsNotice.WithUnopenedFolders("1,150 songs found", 0));
+        Assert.Equal("This folder could not be opened", NoSongsNotice.FolderNotOpened);
     }
 
     [Fact]

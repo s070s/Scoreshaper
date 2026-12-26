@@ -232,16 +232,7 @@ public static class EditorSongs
         return IsInside(path, songsFolder) ? SongPlace.SongsFolder : SongPlace.Elsewhere;
     }
 
-    private static bool IsInside(string path, string folder)
-    {
-        if (string.IsNullOrWhiteSpace(folder))
-        {
-            return false;
-        }
-
-        string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        return Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool IsInside(string path, string folder) => SourceScanner.IsSameOrInside(path, folder);
 }
 
 /// <summary>

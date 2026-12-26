@@ -546,6 +546,7 @@ internal sealed class SecondVoiceWrite
                 host.IsEmpty = false;
                 host.Dynamics = placement.Note.Dynamics;
                 var added = new Note { String = placement.String, Fret = placement.Fret, Id = ids.TakeNoteId(), AccidentalMode = placement.Note.AccidentalMode };
+                StaffPitch.DropSignWhenRenamed(added, placement.Pitch - (int)placement.Note.RealValue);
                 NoteCommand.CopySound(placement.Note, added);
                 CopyTrill(placement, added, secondNotes);
                 host.AddNote(added);

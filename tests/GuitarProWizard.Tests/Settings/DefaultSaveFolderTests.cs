@@ -52,6 +52,46 @@ public sealed class DefaultSaveFolderTests
         Assert.False(SourceScanner.IsSameOrInside(songsFolder, saveFolder));
     }
 
+    [Theory]
+    [InlineData(@"E:\Songs", @"E:\", true)]
+    [InlineData(@"E:\", @"E:\", true)]
+    [InlineData(@"D:\Songs", @"E:\", false)]
+    public void IsSameOrInside_KnowsWhatIsOnADrive(string folder, string drive, bool expected)
+    {
+        Assert.Equal(expected, SourceScanner.IsSameOrInside(folder, drive));
+    }
+
+    [Fact]
+    public void NormalizeFolder_GivesTheTopOfADriveOneBackslash()
+    {
+        Assert.Equal(@"E:\", SourceScanner.NormalizeFolder(@"E:\"));
+    }
+
+    [Fact]
+    public void ASaveFolderThatIsTheDriveOfTheSongsFolder_IsRefused()
+    {
+        using var temp = new TempFolder("drivesave");
+        var settings = new WizardSettings();
+        settings.Input.InputFolder = temp.Path;
+        settings.Output.OutputFolder = Path.GetPathRoot(temp.Path)!;
+
+        var problems = SettingsValidator.Validate(settings);
+
+        Assert.Contains(problems, problem => problem.Field == "Output.OutputFolder");
+    }
+
+    [Fact]
+    public void TheTopOfADrive_IsItsOwnRealPathAndScansWithoutAnUnreadableFolder()
+    {
+        string drive = Path.GetPathRoot(Path.GetTempPath())!;
+        var unreadable = new List<string>();
+
+        SourceScanner.Scan(new InputSettings { InputFolder = drive, IncludeSubfolders = false }, Path.Combine(Path.GetTempPath(), "gpw-out"), unreadable);
+
+        Assert.Equal(drive, RealPaths.Of(drive));
+        Assert.Empty(unreadable);
+    }
+
     [Fact]
     public void AfterSongsFolderChange_FillsAnEmptySaveFolder()
     {

@@ -13,6 +13,7 @@ public sealed class SetWrittenPitchCommand(int trackIndex, int semitonesAbove) :
     public const int MostSemitones = 36;
 
     private List<(Staff Staff, double Shift)> before = [];
+    private List<(Note Note, NoteAccidentalMode Sign)> signsBefore = [];
 
     public string Description => semitonesAbove == 0 ? "Write the track at its sounding pitch" : $"Write the track {Words(semitonesAbove)}";
 
@@ -47,9 +48,14 @@ public sealed class SetWrittenPitchCommand(int trackIndex, int semitonesAbove) :
         }
 
         before = track!.Staves.Select(staff => (staff, staff.DisplayTranspositionPitch)).ToList();
+        signsBefore = StaffPitch.DropSigns(track, semitonesAbove - Of(track));
         track.Staves.ToList().ForEach(staff => staff.DisplayTranspositionPitch = -semitonesAbove);
         return EditResult.Done(Enumerable.Range(0, track.Staves[0].Bars.Count).ToList());
     }
 
-    public void Undo(Score score) => before.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
+    public void Undo(Score score)
+    {
+        before.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
+        StaffPitch.GiveSignsBack(signsBefore);
+    }
 }

@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
 
@@ -7,6 +8,25 @@ namespace GuitarProWizard.Tests.Pitch;
 public sealed class DiatonicStepTests
 {
     private static readonly ScaleChoice CMajor = new(ScaleTable.Find("Major")!, 0);
+
+    [Theory]
+    [InlineData(-3, false, 3, "Major")]
+    [InlineData(-3, true, 0, "Natural Minor")]
+    [InlineData(0, false, 0, "Major")]
+    public void SongKey_OfASongWithoutNotes_IsTheWrittenOne(int signature, bool isMinor, int root, string scale)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . r.1 | r.1 |");
+        foreach (var bar in score.Tracks[0].Staves[0].Bars)
+        {
+            bar.KeySignature = (KeySignature)signature;
+            bar.KeySignatureType = isMinor ? KeySignatureType.Minor : KeySignatureType.Major;
+        }
+
+        var found = DiatonicStep.SongScaleOf(score);
+
+        Assert.Equal(root, DiatonicStep.SongRoot(score));
+        Assert.Equal(scale, found.Scale.Name);
+    }
 
     [Fact]
     public void Step_UpOneFromEveryDegree_WrapsOverTheOctave()
