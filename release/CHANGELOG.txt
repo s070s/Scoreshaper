@@ -575,6 +575,10 @@ Sound
 - The page with the found notes says which start to use when the recording is added to the song.
 - The metronome sound "Wood block" is now called "Claves", which is what it plays.
 - An unexpected failure of the Audio Add-on writes a problem log, and too little memory at its start is said.
+- While notes are looked for in a recording, the time left counts down and the progress bar no longer goes back.
+- When no notes or no drum hits are found, the message says to try another file.
+- A recording of guitar chords gives a track called "Guitar (from audio)".
+- A note to check says truly why it is unsure, and the check bar of the Demo no longer tells you to save.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
