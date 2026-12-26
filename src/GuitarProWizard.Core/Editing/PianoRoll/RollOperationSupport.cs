@@ -252,13 +252,13 @@ internal static class RollOperationSupport
     /// <summary>
     /// Where a changed or new note runs into a later note of the same pitch, the earlier of the two ends where the later starts. Notes with the same
     /// written start are not shortened (exact duplicates stay, GL60). An untouched note that is shortened joins the change as a resize; such notes come
-    /// after the notes of the caller in the additions.
+    /// after the notes of the caller in the additions. A grace note takes no written time, so it shortens nothing.
     /// </summary>
     private static void ShortenEarlierOverlaps(RollModel model, List<SelectedItem> removals, List<RollNoteChange> additions)
     {
         var removed = removals.ToHashSet();
         var spans = additions.Select((change, index) => new Span(change.Start, change.WrittenStart ?? change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, null, index)).ToList();
-        spans.AddRange(EditedNotes(model).Where(note => !removed.Contains(note.Item))
+        spans.AddRange(EditedNotes(model).Where(note => !note.IsGrace && !removed.Contains(note.Item))
             .Select(note => new Span(note.Start, note.WrittenStart, note.WrittenTicks, note.SoundTicks, note.Pitch, note, -1)));
 
         foreach (var samePitch in spans.GroupBy(span => span.Pitch))
