@@ -595,6 +595,15 @@ public class PianoRollReviewFixTests
     [Fact]
     public void SelectAllAndMoveOneGridStep_InAThousandBarSong_IsQuick()
     {
+        // Another program can slow a single try, a slow move is slow every time: the fastest of three counts.
+        const int tries = 3;
+        long fastest = Enumerable.Range(0, tries).Min(_ => MillisecondsToMoveAThousandBars());
+
+        Assert.True(fastest < MostMilliseconds, $"the fastest move took {fastest} ms");
+    }
+
+    private static long MillisecondsToMoveAThousandBars()
+    {
         string bars = string.Concat(Enumerable.Repeat(":4 r 2.6 3.6 5.6 | ", LongSongBars));
         var screen = Screen(bars);
         var model = ModelOf(screen);
@@ -606,8 +615,8 @@ public class PianoRollReviewFixTests
 
         watch.Stop();
         AssertDone(result);
-        Assert.True(watch.ElapsedMilliseconds < MostMilliseconds, $"the move took {watch.ElapsedMilliseconds} ms");
         Assert.StartsWith("0+720:r 720+960:42", Describe(screen.Score, 0));
+        return watch.ElapsedMilliseconds;
     }
 
     // ----- Every roll operation keeps a Chord to strum chord one beat with its offsets -----
