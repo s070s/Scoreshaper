@@ -22,7 +22,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
     private const string OutOfRange = "A note in this song is lower than C0 or higher than B9, which MusicXML cannot hold. Nothing was written.";
 
     /// <summary>How many semitones the staff is written above its sound (its notes are written at the written pitch); 0 for a tab or drum staff.</summary>
-    public static int WrittenShiftOf(Staff staff) => staff.IsStringed || staff.IsPercussion ? 0 : -(int)staff.DisplayTranspositionPitch;
+    public static int WrittenShiftOf(Staff staff) => MusicXmlPart.IsTabStaff(staff) || staff.IsPercussion ? 0 : -(int)staff.DisplayTranspositionPitch;
 
     public void WriteRest(Beat beat, MusicXmlSlot slot)
     {
@@ -257,7 +257,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         var marks = new List<Action>();
         var staff = sounding.Beat.Voice.Bar.Staff;
         int stringNumber = staff.Tuning.Count - (int)sounding.String + 1;
-        if (staff.IsStringed && sounding.IsStringed && stringNumber >= 1 && stringNumber <= staff.Tuning.Count)
+        if (MusicXmlPart.IsTabStaff(staff) && sounding.IsStringed && stringNumber >= 1 && stringNumber <= staff.Tuning.Count)
         {
             marks.Add(() => WriteNumber("string", stringNumber));
             marks.Add(() => WriteNumber("fret", (int)sounding.Fret));

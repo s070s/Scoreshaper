@@ -113,6 +113,36 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Contains("note in voice 5 or higher (2)", Assert.Single(notices));
     }
 
+    [Theory]
+    [InlineData(0, "Piano")]
+    [InlineData(53, "Lead Vocals")]
+    public void ATrackNotPlayedOnStrings_WithSixStrings_IsWrittenAsNotes(int program, string name)
+    {
+        var score = Song($"\\track \"{name}\" \\instrument {program} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 2.5 3.4 0.1 |");
+
+        var xml = Xml(score);
+
+        Assert.DoesNotContain(xml.Descendants("sign"), sign => sign.Value == "TAB");
+        Assert.Empty(xml.Descendants("staff-lines"));
+        Assert.Empty(xml.Descendants("string"));
+        Assert.Empty(xml.Descendants("fret"));
+        Assert.Equal(TrackSongs.SortedPitches(score.Tracks[0]), TrackSongs.SortedPitches(ThroughMusicXml(score).Tracks[0]));
+    }
+
+    [Theory]
+    [InlineData(25, "Guitar", "E4 B3 G3 D3 A2 E2")]
+    [InlineData(33, "Bass", "G2 D2 A1 E1")]
+    [InlineData(105, "Banjo", "D4 B3 G3 D3 G4")]
+    public void AGuitarABassAndABanjo_KeepTheTab(int program, string name, string tuning)
+    {
+        var score = Song($"\\track \"{name}\" \\instrument {program} \\tuning {tuning} :4 0.1 2.1 3.1 0.1 |");
+
+        var xml = Xml(score);
+
+        Assert.Equal("TAB", Assert.Single(xml.Descendants("sign")).Value);
+        Assert.Equal(4, xml.Descendants("fret").Count());
+    }
+
     // ----- The file -----
 
     [Fact]

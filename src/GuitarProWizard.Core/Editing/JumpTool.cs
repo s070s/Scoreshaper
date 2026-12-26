@@ -125,7 +125,7 @@ public static class JumpTool
         ToolField.Choice(InstructionKey, "Instruction", KeepChoice, [KeepChoice, NoneChoice, .. Instructions.Select(JumpCheck.Words)])
             .WithKeys("keep", "none", "dc", "dc-coda", "dc-double-coda", "dc-fine", "ds", "ds-coda", "ds-double-coda", "ds-fine",
                 "dss", "dss-coda", "dss-double-coda", "dss-fine", "to-coda", "to-double-coda")
-            .Explained("The player goes back at the end of this bar, once."),
+            .Explained("The player jumps once at the end of this bar; To Coda and To Double Coda only after a jump back."),
         ToolField.Choice(TargetKey, "Target", KeepChoice, [KeepChoice, NoneChoice, .. Targets.Select(JumpCheck.Words)])
             .WithKeys("keep", "none", "segno", "segno-segno", "coda", "double-coda", "fine")
             .Explained("The sign on this bar that a jump goes to or ends at."),

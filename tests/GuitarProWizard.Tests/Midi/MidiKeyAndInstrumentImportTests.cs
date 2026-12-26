@@ -83,6 +83,8 @@ public sealed class MidiKeyAndInstrumentImportTests
         [
             ProgramAt(0, 30, 0), ProgramAt(0, 30, 1), ProgramAt(OneBar, 33, 0), ProgramAt(OneBar, 33, 1),
             .. NoteEvents(0, OneBar, 45, 0), .. NoteEvents(OneBar, 2 * OneBar, 47, 1),
+            // The bend that makes the second channel the guitar's helper.
+            Wheel(OneBar + 10, 2000, 1),
         ]);
 
         var score = SavedAndReloaded(BytesOf(guitar));

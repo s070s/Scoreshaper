@@ -97,7 +97,7 @@ public sealed class RepeatAndJumpOrderTests
     {
         var instruction = Assert.Single(JumpTool.Fields, field => field.Label == "Instruction");
 
-        Assert.Equal("The player goes back at the end of this bar, once.", instruction.Explanation);
+        Assert.Equal("The player jumps once at the end of this bar; To Coda and To Double Coda only after a jump back.", instruction.Explanation);
     }
 
     [Fact]

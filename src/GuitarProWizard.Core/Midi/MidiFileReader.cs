@@ -15,6 +15,10 @@ public static class MidiFileReader
     private const int DefaultDenominator = 4;
     private const double DefaultBeatsPerMinute = 120;
 
+    // A guitar with one MIDI channel for each string has four to eight of them.
+    private const int FewestStringChannels = 4;
+    private const int MostStringChannels = 8;
+
     // Many MIDI files in the wild break small rules (an instrument number above 127, a wrong chunk size). Reading them
     // anyway, with such values corrected, is more useful than refusing the whole song.
     internal static ReadingSettings TolerantReading => TolerantReadingFor(OldTextCodePage.OfThisPc);
@@ -250,7 +254,8 @@ public static class MidiFileReader
     /// <summary>
     /// One part per MIDI track and instrument. Channels of one track that set the same instrument are joined: some
     /// writers (alphaTab too) put bent notes of a guitar on a second channel, which is still the same guitar. Channels
-    /// that never set an instrument stay apart, since nothing says they are the same instrument.
+    /// that never set an instrument stay apart, since nothing says they are the same instrument. In a file with only one
+    /// track all instruments stand in it, so fewer channels are joined there (<see cref="KeepInstrumentsApart"/>).
     /// </summary>
     private static void AddParts(MidiSong song, MidiFile file)
     {
@@ -264,6 +269,11 @@ public static class MidiFileReader
             var notes = chunk.GetNotes().ToList();
             // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
             var keyOfChannel = KeysOfChannels(notes, InTimeOrder([chunk]), allEvents);
+            if (chunks.Count == 1)
+            {
+                KeepInstrumentsApart(keyOfChannel, notes, wheel);
+            }
+
             var instruments = notes
                 .GroupBy(note => keyOfChannel[note.Channel])
                 .ToList();
@@ -296,6 +306,86 @@ public static class MidiFileReader
                 song.Parts.Add(part);
             }
         }
+    }
+
+    /// <summary>
+    /// In a file with only one track the same sound does not say the same instrument (two guitars of a song). Channels stay joined only when the next one is
+    /// the helper channel for bends of the one before, or when they are one guitar or bass with a channel for each string.
+    /// </summary>
+    private static void KeepInstrumentsApart(Dictionary<int, InstrumentKey> keys, List<Melanchall.DryWetMidi.Interaction.Note> notes, MidiWheel wheel)
+    {
+        var notesOf = notes.ToLookup(note => (int)note.Channel);
+        var joinable = keys.Keys.Where(channel => !keys[channel].IsDrums && keys[channel].Channel == JoinedChannels).Order().ToList();
+        var leaderOf = joinable.ToDictionary(channel => channel, channel => channel);
+        JoinStringChannels(leaderOf, keys, notesOf);
+        JoinBendChannels(leaderOf, keys, notesOf, wheel);
+        foreach (var (channel, leader) in leaderOf)
+        {
+            keys[channel] = keys[channel] with { Channel = leader };
+        }
+    }
+
+    private static void JoinStringChannels(
+        Dictionary<int, int> leaderOf, Dictionary<int, InstrumentKey> keys, ILookup<int, Melanchall.DryWetMidi.Interaction.Note> notesOf)
+    {
+        var strings = leaderOf.Keys
+            .Where(channel => InstrumentFamilies.OfProgram(keys[channel].Program) is InstrumentFamily.Guitars or InstrumentFamily.Bass)
+            .Where(channel => !HasTwoNotesAtOnce(notesOf[channel]))
+            .ToHashSet();
+        var taken = new HashSet<int>();
+        foreach (int first in strings.Order().Where(channel => !taken.Contains(channel)))
+        {
+            List<int> run = [first];
+            while (strings.Contains(NextChannel(run[^1])) && keys[NextChannel(run[^1])] == keys[first])
+            {
+                run.Add(NextChannel(run[^1]));
+            }
+
+            taken.UnionWith(run);
+            if (run.Count is >= FewestStringChannels and <= MostStringChannels)
+            {
+                run.ForEach(channel => leaderOf[channel] = first);
+            }
+        }
+    }
+
+    private static void JoinBendChannels(
+        Dictionary<int, int> leaderOf, Dictionary<int, InstrumentKey> keys, ILookup<int, Melanchall.DryWetMidi.Interaction.Note> notesOf, MidiWheel wheel)
+    {
+        foreach (int channel in leaderOf.Keys.Order().ToList())
+        {
+            int next = NextChannel(channel);
+            if (leaderOf.ContainsKey(next) && keys[next] == keys[channel] && IsMostlyBent(notesOf[next], wheel) && !IsMostlyBent(notesOf[channel], wheel))
+            {
+                leaderOf[next] = leaderOf[channel];
+            }
+        }
+    }
+
+    // The drum channel is no channel of a guitar.
+    private static int NextChannel(int channel) => channel + 1 == DrumChannel ? channel + 2 : channel + 1;
+
+    private static bool HasTwoNotesAtOnce(IEnumerable<Melanchall.DryWetMidi.Interaction.Note> notes)
+    {
+        long end = 0;
+        foreach (var note in notes.OrderBy(note => note.Time))
+        {
+            if (note.Time < end)
+            {
+                return true;
+            }
+
+            end = note.Time + note.Length;
+        }
+
+        return false;
+    }
+
+    private static bool IsMostlyBent(IEnumerable<Melanchall.DryWetMidi.Interaction.Note> notes, MidiWheel wheel)
+    {
+        var all = notes.ToList();
+        int bent = all.Count(note => wheel.CurveOf(note.Channel, note.Time, note.Time + note.Length).Any(point => point.Value != 0));
+        return bent * 2 > all.Count;
     }
 
     private static bool LeavesInstrumentOpen(int channel, List<TimedEvent> allEvents) =>

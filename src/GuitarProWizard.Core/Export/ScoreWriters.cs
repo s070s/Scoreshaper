@@ -43,7 +43,7 @@ public static class GuitarProWriter
 
     /// <summary>What alphaTab's writer cannot put into score.gpif. The song is only read.</summary>
     private static string Finished(string scoreText, Score score) =>
-        WithAppMark(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score));
+        WithAppMark(GpifNoteNames.Write(GpifPlayingTimes.Write(GpifConcertKeys.Write(GpifStartLevels.Write(scoreText, score), score), score), score));
 
     public static byte[] ToBytes(Score score)
     {
@@ -222,6 +222,7 @@ public static class MidiWriter
         LegatoSlideWheel.Apply(score, midiFile, generator.TickLookup, tickShift, handler.WheelKeys);
         // After the strokes and before the exact values, which look for the grace notes at their new times.
         OpeningGraces.Apply(score, midiFile, handler.Pairs);
+        ArpeggioSpread.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         // Before the fermatas, which slow the tempo the gradual change has reached.
         GradualTempo.Apply(score, midiFile, generator.TickLookup, tickShift);

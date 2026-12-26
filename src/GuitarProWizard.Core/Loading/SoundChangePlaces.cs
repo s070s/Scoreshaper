@@ -82,7 +82,8 @@ internal static class SoundChangePlaces
         }
     }
 
-    private static Beat BeatFor(Staff staff, int barIndex, double ticks)
+    /// <summary>The first beat that starts at or after the place in the bar; the first of the next bar when none does.</summary>
+    internal static Beat BeatFor(Staff staff, int barIndex, double ticks)
     {
         var heard = SoundPlace.HeardBeat(staff.Bars[barIndex])!;
         var following = heard.Voice.Beats.FirstOrDefault(beat => beat.PlaybackStart >= ticks - TupletSlackTicks);

@@ -236,10 +236,13 @@ internal sealed class MusicXmlPart
 
     private readonly record struct ClefMark(string Sign, int Line, int OctaveChange);
 
-    /// <summary>A staff with strings is a tab staff, a drum staff has the percussion clef; any other staff has the clef of its bar.</summary>
+    /// <summary>A staff is written as tab when it has strings and its track is played on them.</summary>
+    internal static bool IsTabStaff(Staff staff) => staff.IsStringed && InstrumentFamilies.PlaysOnStrings(staff.Track);
+
+    /// <summary>A tab staff has the TAB clef, a drum staff has the percussion clef; any other staff has the clef of its bar.</summary>
     private static ClefMark ClefOf(Staff staff, Bar bar)
     {
-        if (staff.IsStringed)
+        if (IsTabStaff(staff))
         {
             return new ClefMark("TAB", TabClefLine, 0);
         }
@@ -290,7 +293,7 @@ internal sealed class MusicXmlPart
         for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
         {
             var staff = staves[staffIndex];
-            if (!staff.IsStringed)
+            if (!IsTabStaff(staff))
             {
                 continue;
             }

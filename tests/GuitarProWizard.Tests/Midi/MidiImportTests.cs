@@ -160,8 +160,10 @@ public class MidiImportTests
         return tempos;
     }
 
-    [Fact]
-    public void Import_JoinsChannelsOfTheSameInstrumentAndNamesUnnamedTracks()
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 4)]
+    public void Import_JoinsChannelsOfTheSameInstrumentAndNamesUnnamedTracks(bool firstChannelSlidesOnce, int guitarNotes)
     {
         // One unnamed MIDI track: a guitar on channels 1 and 2 (bent notes on the second channel) plus a bass on channel 3.
         var events = new List<(long Tick, MidiEvent Event)>
@@ -176,6 +178,17 @@ public class MidiImportTests
             events.Add((start + Quarter, new NoteOffEvent((SevenBitNumber)pitch, (SevenBitNumber)0) { Channel = (FourBitNumber)channel }));
         }
 
+        // The second channel is the guitar's helper for bent notes.
+        events.Add(MidiTestFiles.Wheel(Quarter + 10, 2000, channel: 1));
+        events.Add(MidiTestFiles.Wheel(2 * Quarter, 0, channel: 1));
+        if (firstChannelSlidesOnce)
+        {
+            events.AddRange(MidiTestFiles.NoteEvents(2 * Quarter, 3 * Quarter, 53));
+            events.AddRange(MidiTestFiles.NoteEvents(3 * Quarter, 4 * Quarter, 54));
+            events.Add(MidiTestFiles.Wheel(2 * Quarter + 10, 1000));
+            events.Add(MidiTestFiles.Wheel(2 * Quarter + 200, 0));
+        }
+
         var file = new MidiFile(Chunk([.. events])) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
         using var stream = new MemoryStream();
         // Format 0 keeps all channels in one MIDI track, as many older files do.
@@ -184,7 +197,7 @@ public class MidiImportTests
         var song = MidiFileReader.Read(stream.ToArray());
 
         Assert.Equal(["Distortion Guitar, channel 1", "Electric Bass (finger), channel 3"], song.Parts.Select(part => part.Name));
-        Assert.Equal(2, song.Parts[0].Notes.Count);
+        Assert.Equal(guitarNotes, song.Parts[0].Notes.Count);
     }
 
     [Fact]
@@ -631,6 +644,83 @@ public class MidiImportTests
     {
         Assert.True(MidiImporter.IsMidi(BandMidi()));
         Assert.False(MidiImporter.IsMidi("PK"u8.ToArray()));
+    }
+
+    /// <summary>One MIDI track with a guitar sound on each of the channels (counted from 0), each playing its pitch for one quarter at its start.</summary>
+    private static List<(long Tick, MidiEvent Event)> Guitars(params (int Channel, int Pitch, long Start)[] notes)
+    {
+        var events = notes.Select(note => note.Channel).Distinct().Select(channel => MidiTestFiles.ProgramAt(0, 30, channel)).ToList();
+        foreach (var (channel, pitch, start) in notes)
+        {
+            events.AddRange(MidiTestFiles.NoteEvents(start, start + Quarter, pitch, channel));
+        }
+
+        return events;
+    }
+
+    private static List<string> PartsOf(byte[] midi) =>
+        [.. MidiFileReader.Read(midi).Parts.Select(part => $"{part.Name}: {string.Join(" ", part.Notes.Select(note => note.Pitch).Order())}")];
+
+    private static byte[] OneTrack(List<(long Tick, MidiEvent Event)> events) => MidiTestFiles.BytesOf(MidiTestFiles.Chunk(events));
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(0, 1)]
+    public void Import_OneTrackFile_KeepsTwoGuitarsApart(int first, int second)
+    {
+        byte[] midi = OneTrack(Guitars((first, 52, 0), (second, 52, 0), (second, 55, Quarter)));
+
+        var parts = PartsOf(midi);
+
+        Assert.Equal([$"Distortion Guitar, channel {first + 1}: 52", $"Distortion Guitar, channel {second + 1}: 52 55"], parts);
+    }
+
+    [Fact]
+    public void Import_OneTrackFile_KeepsFourGuitarChannelsApartWhenOnePlaysChords()
+    {
+        byte[] midi = OneTrack(Guitars((0, 40, 0), (1, 45, 0), (2, 50, 0), (3, 55, 0), (3, 59, 0)));
+
+        Assert.Equal(4, PartsOf(midi).Count);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 2, 3, 4, 5)]
+    [InlineData(6, 7, 8, 10, 11, 12)]
+    public void Import_OneTrackFile_JoinsOneChannelForEachString(int first, int second, int third, int fourth, int fifth, int sixth)
+    {
+        int[] channels = [first, second, third, fourth, fifth, sixth];
+        byte[] midi = OneTrack(Guitars([.. channels.Select((channel, index) => (channel, 40 + index, (long)index * Quarter))]));
+
+        Assert.Equal([$"Distortion Guitar, channel {first + 1}: 40 41 42 43 44 45"], PartsOf(midi));
+    }
+
+    [Fact]
+    public void Import_OneTrackFile_TheBendChannelAfterTheDrumChannelIsTheNextOne()
+    {
+        var events = Guitars((8, 52, 0), (10, 55, Quarter));
+        events.Add(MidiTestFiles.Wheel(Quarter + 10, 2000, channel: 10));
+
+        Assert.Equal(["Distortion Guitar, channel 9: 52 55"], PartsOf(OneTrack(events)));
+    }
+
+    [Fact]
+    public void Import_AFileWithATrackForEachGuitar_GroupsItsChannelsAsBefore()
+    {
+        var chunks = Enumerable.Range(0, 6).Select(channel => MidiTestFiles.Chunk(Guitars((channel, 40 + channel, 0)))).ToArray();
+
+        var parts = MidiFileReader.Read(MidiTestFiles.BytesOf(chunks)).Parts;
+
+        Assert.Equal(6, parts.Count);
+    }
+
+    [Fact]
+    public void Import_AOneTrackFileWithAnUnknownFormatNumber_IsStillRead()
+    {
+        const int FormatByte = 9;
+        byte[] midi = OneTrack(Guitars((0, 52, 0)));
+        midi[FormatByte] = 7;
+
+        Assert.Equal(["Distortion Guitar, channel 1: 52"], PartsOf(midi));
     }
 
     private static byte[] BytesOf(MidiFile file)

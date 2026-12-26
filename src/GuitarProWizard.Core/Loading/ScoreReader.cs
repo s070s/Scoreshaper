@@ -218,6 +218,9 @@ public static class ScoreReader
                 // After every repair that finishes the song again.
                 MusicXmlTempoFixer.Fix(score, musicXml);
                 MusicXmlLoudnessFixer.Fix(score, musicXml);
+                // Before the start volume repair, which sees the volume changes it adds.
+                MusicXmlSoundFixer.Fix(score, musicXml);
+                MusicXmlArpeggioFixer.Fix(score, musicXml);
             }
 
             // After every repair that adds tempo marks.

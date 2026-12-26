@@ -1,6 +1,7 @@
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
@@ -13,6 +14,31 @@ public class LeftOutMarkTests
     private const double Semitone = 512;
 
     private const string Bent = ":1 7.3{be (0 0 15 4 60 4)";
+
+    /// <summary>A song with no left-out mark, or with one mark alone, has the wheel events alphaTab makes itself.</summary>
+    [Theory]
+    [InlineData(":4 0.6 2.6 3.6 0.6 |")]
+    [InlineData(":1 7.3{be (0 0 15 4 60 4)} |")]
+    [InlineData(":1 7.3{sod} |")]
+    [InlineData(":1 7.3{v} |")]
+    [InlineData(":1 (7.3){tb (0 -4)} |")]
+    [InlineData(":1 7.3 |")]
+    public void OneMarkAlone_KeepsTheWheelOfAlphaTab(string bars)
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . " + bars);
+        var file = new AlphaTab.Midi.MidiFile();
+        new AlphaTab.Midi.MidiFileGenerator(score, ScoreReader.CreateAlphaTabSettings(), new AlphaTab.Midi.AlphaSynthMidiFileHandler(file, true)).Generate();
+
+        var theirs = WheelEvents(AlphaTabBytes.ToArray(file.ToBinary()));
+
+        Assert.Equal(theirs, WheelEvents(MidiWriter.ToBytes(score)));
+    }
+
+    private static List<string> WheelEvents(byte[] midi) =>
+        [.. MidiFile.Read(new MemoryStream(midi)).GetTimedEvents()
+            .Where(timed => timed.Event is PitchBendEvent)
+            .Select(timed => $"{timed.Time} {(int)((PitchBendEvent)timed.Event).Channel} {((PitchBendEvent)timed.Event).PitchValue}")
+            .Order(StringComparer.Ordinal)];
 
     [Fact]
     public void ABendWithVibrato_ShakesAroundTheBend()

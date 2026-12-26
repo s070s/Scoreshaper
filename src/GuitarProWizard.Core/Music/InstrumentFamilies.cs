@@ -53,6 +53,12 @@ public static class InstrumentFamilies
     // General MIDI 85 "Lead 6 (voice)" sits among the synth sounds, but Guitar Pro files mostly use it for the singer.
     private const int VoiceLeadProgram = 85;
 
+    // The sounds played on strings with frets: guitars and basses (24 to 39) and the plucked ones from sitar to koto.
+    private const int FirstGuitarProgram = 24;
+    private const int LastBassProgram = 39;
+    private const int FirstPluckedProgram = 104;
+    private const int LastPluckedProgram = 107;
+
     // A sung line has a syllable under most of its notes; lyrics copied onto a busy instrument part run out early.
     private const double MinimumLyricShare = 0.5;
 
@@ -120,6 +126,14 @@ public static class InstrumentFamilies
         bool singsMelody = program == VoiceLeadProgram || SingsLyrics(track);
         return singsMelody ? InstrumentFamily.Vocals : soundFamily;
     }
+
+    /// <summary>
+    /// True when the track is played on strings, so that a string and a fret mean something to its player: its sound is a guitar, a bass or a plucked
+    /// instrument, or its name says guitar or bass. Guitar Pro files give strings to pianos and singers too.
+    /// </summary>
+    public static bool PlaysOnStrings(Track track) =>
+        (int)track.PlaybackInfo.Program is >= FirstGuitarProgram and <= LastBassProgram or >= FirstPluckedProgram and <= LastPluckedProgram
+        || FamilyNamedBy(track.Name ?? "") is InstrumentFamily.Guitars or InstrumentFamily.Bass;
 
     /// <summary>True for a piano or organ sound, whose fingers are counted 1 to 5 from the thumb; the others count the thumb apart and then 1 to 4.</summary>
     public static bool CountsThumbAsOne(int program) => program is >= 0 and <= LastPianoProgram or >= FirstOrganProgram and <= LastOrganProgram;
