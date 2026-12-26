@@ -205,6 +205,8 @@ Editing
 - Screen readers read the rows of the chord, scale, drum kit, song check and tempo lists by name.
 - The harmonic tools say when a note keeps its pitch, and that taking a harmonic off leaves it on its fret.
 - Saving a tuning under a name that exists asks before it replaces the old one.
+- Hammer-on and slides work on tied notes.
+- Removing or saving a vibrato keeps the bend under it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -290,6 +292,10 @@ Piano roll
 - Duplicate into time repeats whole bars on the bar lines.
 - Duplicate, paste, move and copy skip notes that are already there and say how many.
 - Undo of a sustain pedal leaves no pedal in the later bars.
+- Tap tempo names the tapped beat and accepts very slow tempos.
+- Drawing in an empty pickup bar no longer freezes the window.
+- Nudging or dragging a late note back onto the beat keeps it written there.
+- Copying with grace notes pastes the other notes and says what was left out.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
