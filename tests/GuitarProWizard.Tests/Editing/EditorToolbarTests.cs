@@ -622,4 +622,71 @@ public class EditorToolbarTests
 
         Assert.Equal(drum, Assert.Single(screen.Selection.Items).NoteKey);
     }
+
+    private static EditorScreen Screen(string song)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static List<Beat> Chosen(EditorScreen screen) =>
+        [.. screen.Selection.Items.Select(item => item.Position).Distinct().Select(position => Selection.Find(screen.Score, position)!)];
+
+    [Fact]
+    public void Tuplet_NineInEightToTriplets_KeepsExactlyTheChangedNotesChosen()
+    {
+        string nine = string.Concat(Enumerable.Repeat("3.6{tu 9} ", 9));
+        var screen = Screen("\\title \"N\" . :16 " + nine + "r.2 |");
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 8));
+
+        var result = new EditorToolbar(screen).Triplet();
+
+        Assert.True(result.Success, result.Message);
+        var chosen = Chosen(screen);
+        Assert.Equal(9, chosen.Count);
+        Assert.All(chosen, beat => Assert.True(beat.Notes.Count == 1 && beat.TupletNumerator == 3));
+        Assert.Equal(1, screen.History.UndoSteps);
+        // What is chosen is what the next key changes: no note of the tuplet is left after Rest.
+        Assert.True(new EditorToolbar(screen).Rest().Success);
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => Assert.Empty(beat.Notes));
+    }
+
+    [Fact]
+    public void Tuplet_TwoSextupletsAcrossABarLine_BecomeTriplets_AndAllTwelveStayChosen()
+    {
+        string sextuplet = string.Concat(Enumerable.Repeat("3.6{tu 6} ", 6));
+        var screen = Screen("\\title \"S\" . :4 r r r :16 " + sextuplet + "| " + sextuplet + ":4 r r r |");
+        screen.Selection.SelectRange(BeatAt(screen, 0, 3), BeatAt(screen, 1, 5));
+
+        var result = new EditorToolbar(screen).Triplet();
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(12, Chosen(screen).Count);
+        Assert.All(Chosen(screen), beat => Assert.True(beat.Notes.Count == 1 && beat.TupletNumerator == 3));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Tuplet_ThreeDupletsInAFullNineEightBar_BecomeTwoTripletsAndRests()
+    {
+        string duplets = string.Concat(Enumerable.Repeat("3.6{tu (2 3)} ", 6));
+        var screen = Screen("\\title \"D\" . \\ts 9 8 :8 " + duplets + "| 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 5));
+
+        var result = new EditorToolbar(screen).Triplet();
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.All(beats.Take(6), beat => Assert.Equal(3, (int)beat.TupletNumerator));
+        var rests = beats.Skip(6).ToList();
+        Assert.All(rests, rest => Assert.Empty(rest.Notes));
+        Assert.Equal(2400, rests.Sum(rest => rest.PlaybackDuration));
+        Assert.Equal(9, screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats.Count);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

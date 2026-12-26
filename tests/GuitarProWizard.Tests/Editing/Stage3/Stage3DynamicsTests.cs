@@ -192,4 +192,79 @@ public class Stage3DynamicsTests
         Assert.False(score.Stylesheet.HideDynamics);
         Assert.False(new ShowDynamicsCommand(true).Apply(score).Success);
     }
+
+    // Four quarters in voice 1 of two bars, over the second voice the test names.
+    private static Score Over(string secondVoice) =>
+        TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice " + secondVoice);
+
+    private static void Mark(Score score, int voice, int beat, DynamicValue? value, DynamicScope scope) =>
+        Assert.True(new DynamicCommand([Item(0, voice, beat)], value, scope).Apply(score).Success);
+
+    private static string SecondRow(Score score) =>
+        string.Join(",", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[1].Beats).Select(beat => beat.Dynamics));
+
+    [Theory]
+    [InlineData(":2 7.5 7.5 | 7.5 7.5 |", "F,PP,PP,PP")]
+    [InlineData(":1 7.5 | 7.5 |", "F,PP")]
+    public void AllVoices_ALongNoteOverTheMark_TakesItFromItsNextNote_AndUndoGivesTheSongBack(string secondVoice, string expected)
+    {
+        var score = Over(secondVoice);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP, DynamicScope.AllVoices);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(expected, SecondRow(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AllVoices_ALaterNoteKeepsItsOwnMark()
+    {
+        var score = Over(":2 7.5 7.5 | 7.5 7.5 |");
+        Mark(score, 1, 1, DynamicValue.FF, DynamicScope.ThisVoice);
+
+        Mark(score, 0, 1, DynamicValue.PP, DynamicScope.AllVoices);
+
+        Assert.Equal("F,FF,FF,FF", SecondRow(score));
+    }
+
+    [Fact]
+    public void AllVoices_WhenTheSelectedVoiceChangesItsLoudnessFirst_TheLaterNoteStays()
+    {
+        var score = Over(":2 7.5 7.5 | 7.5 7.5 |");
+        Mark(score, 0, 2, DynamicValue.FF, DynamicScope.ThisVoice);
+
+        Mark(score, 0, 1, DynamicValue.PP, DynamicScope.AllVoices);
+
+        Assert.Equal("F,F,F,F", SecondRow(score));
+    }
+
+    [Fact]
+    public void AllVoices_None_TakesOffWhatTheChoiceHasSet_AndNoOtherMark()
+    {
+        var score = Over(":2 7.5 7.5 | 7.5 7.5 |");
+        Mark(score, 0, 1, DynamicValue.PP, DynamicScope.AllVoices);
+        Mark(score, 0, 1, null, DynamicScope.AllVoices);
+        Assert.Equal("F,F,F,F", SecondRow(score));
+
+        Mark(score, 0, 1, DynamicValue.PP, DynamicScope.ThisVoice);
+        Mark(score, 1, 1, DynamicValue.FF, DynamicScope.ThisVoice);
+        Mark(score, 0, 1, null, DynamicScope.AllVoices);
+        Assert.Equal("F,FF,FF,FF", SecondRow(score));
+    }
+
+    [Fact]
+    public void AllVoices_AfterASeptupletAndAGraceNote_FindsTheNoteAtTheSamePlace()
+    {
+        string seven = string.Concat(Enumerable.Repeat("7.5{tu 7} ", 7));
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :2 5.6 6.6 | r.1 | \\voice :8 " + seven + "7.5{gr} 7.5.2 | r.1 |");
+        var half = BeatOf(score, 0, 1, 8);
+        Mark(score, 1, 8, DynamicValue.FF, DynamicScope.ThisVoice);
+
+        Mark(score, 0, 1, DynamicValue.PP, DynamicScope.AllVoices);
+
+        Assert.Equal(DynamicValue.PP, half.Dynamics);
+    }
 }

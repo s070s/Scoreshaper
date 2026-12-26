@@ -142,6 +142,7 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new UntieCommand([Beat(1, 1)]), score => new TieCommand([Beat(1, 1)]).Apply(score)),
         OnThreeTracks(() => new TupletCommand(At(0, 1, 2), 3, 2)),
         OnThreeTracks(() => new RemoveTupletCommand(At(1)), score => new TupletCommand(At(0, 1, 2), 3, 2).Apply(score)),
+        On(NoteCommandTests.Song("3.6{tu 3} 5.6{tu 3} 7.6{tu 3} 3.5{tu 3} 5.5{tu 3} 7.5{tu 3} |"), () => new ReplaceTupletCommand(At(0, 1, 2, 3, 4, 5), 6, 4)),
         OnThreeTracks(() => new InsertBarsCommand(1, 1)),
         OnThreeTracks(() => new DeleteBarsCommand(1, 1)),
         OnThreeTracks(() => new EntryCommand([RestCommand.ToRest(At(0), Duration.Eighth), new SetFretCommand(Beat(0, 0), 1, 5)])),

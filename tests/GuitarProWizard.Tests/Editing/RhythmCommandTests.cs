@@ -465,23 +465,6 @@ public class RhythmCommandTests
     }
 
     [Fact]
-    public void TheTripletKey_OnThreeDuplets_ChangesNothing()
-    {
-        const string duplets = "0.6 {tu (2 3)} 2.6 {tu (2 3)} 3.6 {tu (2 3)} 4.6 {tu (2 3)} |";
-        var song = TestSongs.FromAlphaTex(DupletBar + duplets + " 0.6 {tu (2 3)} 2.6 {tu (2 3)} r r r |");
-        var screen = new EditorScreen(new EditorSong(song, "", SongPlace.New, [], []));
-        var bars = song.Tracks[0].Staves[0].Bars;
-        screen.Selection.SelectRange(bars[0].Voices[0].Beats[0], bars[1].Voices[0].Beats[1]);
-        var before = EditTestHelper.SavedContent(song);
-
-        var result = new EditorToolbar(screen).Triplet();
-
-        Assert.Equal("Take the tuplet off first.", result.Message);
-        Assert.Equal(before, EditTestHelper.SavedContent(song));
-        Assert.Equal(0, screen.History.UndoSteps);
-    }
-
-    [Fact]
     public void ADuplet_TypedInTheOtherTupletWindow_IsOneUndoStep_AndIsSaved()
     {
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(DupletBar + "0.6 2.6 r r r r |"), "", SongPlace.New, [], []));
@@ -509,5 +492,24 @@ public class RhythmCommandTests
     public void AnUnknownRatio_IsRefusedWithTheRangeAndTheDuplet(string text)
     {
         Assert.Equal("ScoreShaper makes tuplets from 3:2 to 13:8, and the duplet 2:3.", CustomTuplet.Fields.Single().Problem(text));
+    }
+
+    [Fact]
+    public void ATripletOverTwelveThousandNotes_DoesNotSearchTheSelectionForEveryNote()
+    {
+        const int Bars = 2000;
+        const int BeatsInBar = 6;
+        string song = "\\title \"T\" . \\ts 6 8 :8 " + string.Concat(Enumerable.Repeat("3.6 3.6 3.6 3.6 3.6 3.6 | ", Bars));
+        var score = TestSongs.FromAlphaTex(song);
+        var positions = Enumerable.Range(0, Bars).SelectMany(bar => Enumerable.Range(0, BeatsInBar).Select(beat => Beat(bar, beat))).ToList();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = new TupletCommand(positions, 3, 2).Apply(score);
+
+        watch.Stop();
+        Assert.True(result.Success, result.Message);
+        Assert.True(watch.Elapsed.TotalSeconds < 6, $"took {watch.Elapsed.TotalSeconds:0.0} s");
+        // Two triplets and a rest behind each, in the first bar as in the last.
+        Assert.All([0, Bars - 1], bar => Assert.Equal(8, score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Count));
     }
 }

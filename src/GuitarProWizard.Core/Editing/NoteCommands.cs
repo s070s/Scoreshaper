@@ -162,6 +162,62 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         }
     }
 
+    /// <summary>
+    /// A typed or clicked note sounds like the music around it. In a chord it takes the exact velocity and the start shift of the nearest struck note (on a
+    /// drum beat of the loudest hit). On a beat of its own it takes only the exact velocity of the struck note before it, unless another loudness mark was
+    /// set in between. A source without exact values gives none, so a song with loudness marks stays as it is.
+    /// </summary>
+    internal static void TakeSurroundingSound(Note added)
+    {
+        var struck = added.Beat.Notes.Where(note => note != added && !note.IsTieDestination).ToList();
+        if (struck.Count == 0)
+        {
+            TakeVelocityFromBefore(added);
+            return;
+        }
+
+        if (NotePerformances.Get(NearestOf(struck, added)) is { } values)
+        {
+            NotePerformances.Set(added, new NotePerformance(values.Velocity, values.OffsetTicks, SwingTicks: values.SwingTicks));
+        }
+    }
+
+    private static void TakeVelocityFromBefore(Note added)
+    {
+        var before = BarRules.BeatBefore(added.Beat);
+        while (before is not null && before.Notes.Count == 0)
+        {
+            before = BarRules.BeatBefore(before);
+        }
+
+        if (before is null)
+        {
+            return;
+        }
+
+        var struck = before.Notes.Where(note => !note.IsTieDestination).ToList();
+        // A held note sounds as loud as the note it is held from.
+        var source = SkipRules.FirstOfTie(NearestOf(struck.Count > 0 ? struck : [.. before.Notes], added));
+        if (source.Beat.Dynamics == added.Beat.Dynamics && NotePerformances.Get(source)?.Velocity is { } velocity)
+        {
+            NotePerformances.Set(added, new NotePerformance(Velocity: velocity));
+        }
+    }
+
+    /// <summary>The note on the nearest string, without strings of the nearest pitch, of two equally near ones the lower; on drums the loudest hit.</summary>
+    private static Note NearestOf(List<Note> notes, Note added)
+    {
+        var staff = added.Beat.Voice.Bar.Staff;
+        if (staff.IsPercussion)
+        {
+            return notes.MaxBy(NoteFilter.VelocityOf)!;
+        }
+
+        return staff.IsStringed
+            ? notes.OrderBy(note => Math.Abs(note.String - added.String)).ThenBy(note => note.String).First()
+            : notes.OrderBy(note => Math.Abs(note.RealValue - added.RealValue)).ThenBy(note => note.RealValue).First();
+    }
+
     /// <summary>alphaTab's numbers new notes from one shared counter; the saved file needs every id once, so take the next free one.</summary>
     internal static double NextNoteId(Beat beat) => NextNoteId(beat.Voice.Bar.Staff.Track.Score);
 
@@ -297,7 +353,7 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
         var note = beat.GetNoteOnString(stringNumber);
         if (note is null)
         {
-            AddNote(beat, stringNumber, fret, IdSource.For(beat));
+            TakeSurroundingSound(AddNote(beat, stringNumber, fret, IdSource.For(beat)));
             return;
         }
 
@@ -445,7 +501,7 @@ public sealed class AddChordNoteCommand(BeatPosition position, int stringNumber,
         return problem.Length > 0 ? problem : CheckStringFree(beat, stringNumber);
     }
 
-    protected override void Change(Beat beat) => AddNote(beat, stringNumber, fret, IdSource.For(beat));
+    protected override void Change(Beat beat) => TakeSurroundingSound(AddNote(beat, stringNumber, fret, IdSource.For(beat)));
 }
 
 /// <summary>

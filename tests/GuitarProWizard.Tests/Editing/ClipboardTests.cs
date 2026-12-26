@@ -406,4 +406,46 @@ public class ClipboardTests
         Assert.DoesNotContain(part!.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => beat.GraceType != GraceType.None);
         Assert.Contains(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => beat.GraceType != GraceType.None);
     }
+
+    private const string ToDropD = "\\track \"B\" \\tuning e4 b3 g3 d3 a2 d2 :4 r r r r |";
+
+    [Fact]
+    public void Paste_HarmonicsOnOtherStrings_StayWhereAStringCanPlayThem_ElseBecomePlainAndAreNamed()
+    {
+        // G string 12th fret (the same string there), low E 5th fret (the A string plays it), low E 12th fret (no string does).
+        const string song = Header + "\\track \"A\" :4 12.3{nh} 5.6{nh} 12.6{nh} r | " + ToDropD;
+        var score = TestSongs.FromAlphaTex(song);
+        var command = PasteOf(song, WholeBar(0, 0, 3), new BeatPosition(1, 0, 0, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("1 harmonic became a plain note: bar 1.", result.Message);
+        var notes = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.Take(3).Select(beat => beat.Notes[0]).ToList();
+        Assert.Equal([67, 64, 52], notes.Select(note => (int)note.RealValue));
+        Assert.Equal([HarmonicType.Natural, HarmonicType.Natural, HarmonicType.None], notes.Select(note => note.HarmonicType));
+        Assert.Equal([12, 7], notes.Take(2).Select(note => (int)note.Fret));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), PasteOf(song, WholeBar(0, 0, 3), new BeatPosition(1, 0, 0, 0, 0)));
+    }
+
+    [Fact]
+    public void Paste_AHeldHarmonic_MovesWithTheNoteItIsHeldFrom()
+    {
+        const string song = Header + "\\track \"A\" :4 5.6{nh} -.6 r r | " + ToDropD;
+        var source = TestSongs.FromAlphaTex(song);
+        var played = source.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        played[1].Notes[0].HarmonicType = HarmonicType.Natural;
+        played[1].Notes[0].HarmonicValue = 5;
+        var copied = ClipboardContent.Copy(source, WholeBar(0, 0, 2), out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var held = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+        Assert.True(held.IsTieDestination);
+        Assert.Equal(7, (int)held.Fret);
+        Assert.Equal(HarmonicType.Natural, held.HarmonicType);
+    }
 }

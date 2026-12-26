@@ -137,32 +137,29 @@ public sealed class EditorToolbar(EditorScreen screen)
     public EditResult ScaleLengths(bool longer) => OnTargets(targets => new ScaleLengthsCommand(targets, longer));
 
     /// <summary>A toggle: the beats from the cursor (or the selection) become a tuplet of <paramref name="notes"/> in the time of four, or stop being one. A tuplet of another kind is replaced in one step.</summary>
-    public EditResult Tuplet(int notes) => TupletKey(notes, LongTupletInTimeOf);
+    public EditResult Tuplet(int notes) => Tuplet(notes, LongTupletInTimeOf);
 
     /// <summary>The same toggle for any ratio the Other tuplet dialog allows: <paramref name="notes"/> in the time of <paramref name="inTimeOf"/>.</summary>
-    public EditResult Tuplet(int notes, int inTimeOf) => TupletKey(notes, inTimeOf);
+    public EditResult Tuplet(int notes, int inTimeOf) => OnTargets(targets => TupletStep(notes, inTimeOf, targets));
 
-    /// <summary>The command of a tuplet key: takes the tuplet off when it is the same kind, else makes it (a tuplet of another kind goes first, in the same undo step).</summary>
+    /// <summary>The command of a tuplet key: changes a tuplet of another kind into this one, takes the tuplet off when it is the same kind, else makes it.</summary>
     private IEditCommand TupletStep(int notes, int inTimeOf, List<BeatPosition> targets)
     {
-        var make = new TupletCommand(GroupOf(notes, targets), notes, inTimeOf);
-        if (!IsTuplet)
+        bool isSameKind = IsTupletOf(notes) && Current!.TupletDenominator == inTimeOf;
+        // With nothing selected the key on a tuplet of its own kind takes it off, whatever follows the cursor's beat.
+        bool isRemoval = isSameKind && screen.Selection.IsEmpty;
+        var group = GroupOf(notes, targets);
+        if (!isRemoval && group.Any(position => IsOtherTuplet(position, notes, inTimeOf)))
         {
-            return make;
+            return new ReplaceTupletCommand(group, notes, inTimeOf);
         }
 
-        bool isSameRatio = IsTupletOf(notes) && Current!.TupletDenominator == inTimeOf;
-        return isSameRatio ? new RemoveTupletCommand(targets) : new EntryCommand([new RemoveTupletCommand(targets), make], make);
+        return isSameKind ? new RemoveTupletCommand(targets) : new TupletCommand(group, notes, inTimeOf);
     }
 
-    /// <summary>One tuplet key or ratio on the selection (or the cursor's beat).</summary>
-    private EditResult TupletKey(int notes, int inTimeOf)
-    {
-        // Taking a duplet off puts rests behind it, so the beats after it get new places and the second step would change other beats.
-        bool replacesDuplet = IsTuplet && !(IsTupletOf(notes) && Current!.TupletDenominator == inTimeOf)
-            && Targets().Any(position => Selection.Find(screen.Score, position) is { } beat && beat.TupletDenominator > beat.TupletNumerator);
-        return replacesDuplet ? EditResult.Refused("Take the tuplet off first.") : OnTargets(targets => TupletStep(notes, inTimeOf, targets));
-    }
+    private bool IsOtherTuplet(BeatPosition position, int notes, int inTimeOf) =>
+        Selection.Find(screen.Score, position) is { } beat && VoiceFlow.IsTuplet(beat)
+        && (beat.TupletNumerator != notes || beat.TupletDenominator != inTimeOf);
 
     /// <summary>The bars of the selection (or the cursor's bar) become whole-bar rests.</summary>
     public EditResult ClearBar() => OnTargets(targets => new ClearBarsCommand(targets));
@@ -236,7 +233,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return NewTriplet();
         }
 
-        return TupletKey(FirstTupletNotes, FirstTupletInTimeOf);
+        return Tuplet(FirstTupletNotes, FirstTupletInTimeOf);
     }
 
     /// <summary>With a selection every selected beat becomes a rest of its own length; else a rest of the current length goes in at the cursor.</summary>

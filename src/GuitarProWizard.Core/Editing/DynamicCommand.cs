@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -40,7 +41,7 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
             targets.Add(beat);
             if (scope == DynamicScope.AllVoices)
             {
-                targets.AddRange(OtherVoicesAtTheSameTime(beat));
+                targets.AddRange(OtherVoicesFromThisTime(beat));
             }
         }
 
@@ -116,12 +117,78 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
         return (position.Track, position.Staff, position.Voice, position.Bar, position.Beat);
     }
 
-    /// <summary>The beats of the other voices of the bar that start when this beat starts (rests count, voice fillers do not).</summary>
-    private static IEnumerable<Beat> OtherVoicesAtTheSameTime(Beat beat) =>
-        beat.Voice.Bar.Voices
-            .Where(voice => voice.Index != beat.Voice.Index)
-            .SelectMany(voice => voice.Beats)
-            .Where(other => !other.IsEmpty && Math.Abs(other.PlaybackStart - beat.PlaybackStart) < 1);
+    /// <summary>
+    /// For each other voice of the staff the beat from which it takes the choice: the one that starts where this beat starts, else the next one (also in a
+    /// later bar). Rests count, voice fillers and grace beats do not.
+    /// </summary>
+    private IEnumerable<Beat> OtherVoicesFromThisTime(Beat beat)
+    {
+        double start = TupletTime.StartInBar(beat);
+        foreach (var voice in beat.Voice.Bar.Voices.Where(voice => voice.Index != beat.Voice.Index))
+        {
+            var same = voice.Beats.FirstOrDefault(other => IsReal(other) && Math.Abs(TupletTime.StartInBar(other) - start) < 1);
+            if (same is not null)
+            {
+                yield return same;
+            }
+            else if (LaterBeat(beat, (int)voice.Index, start) is { } later && TakesTheChoice(beat, later))
+            {
+                yield return later;
+            }
+        }
+    }
+
+    private static bool IsReal(Beat beat) => !beat.IsEmpty && beat.GraceType == GraceType.None;
+
+    /// <summary>The first beat of the voice that starts after this time of this beat's bar; null when the voice has none left.</summary>
+    private static Beat? LaterBeat(Beat beat, int voiceIndex, double start)
+    {
+        var bars = beat.Voice.Bar.Staff.Bars;
+        for (int bar = (int)beat.Voice.Bar.Index; bar < bars.Count; bar++)
+        {
+            var voice = bars[bar].Voices.ElementAtOrDefault(voiceIndex);
+            if (voice is null || BarRebuild.IsUnused(voice))
+            {
+                continue;
+            }
+
+            bool isFirstBar = bar == (int)beat.Voice.Bar.Index;
+            var found = voice.Beats.FirstOrDefault(other => IsReal(other) && (!isFirstBar || TupletTime.StartInBar(other) > start));
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A later beat keeps a mark of its own, and it is left alone when the selected voice changes its loudness before it. None takes off only what the choice
+    /// has set: a mark of the same loudness as the one on the selected beat.
+    /// </summary>
+    private bool TakesTheChoice(Beat selected, Beat later)
+    {
+        var next = UsedAfter(selected);
+        while (next is not null && (next.Voice.Index != selected.Voice.Index || MarkOf(next) is null))
+        {
+            next = UsedAfter(next);
+        }
+
+        if (next is not null && PlaceInSong(next).CompareTo(PlaceInSong(later)) <= 0)
+        {
+            return false;
+        }
+
+        if (value is null)
+        {
+            return MarkOf(selected) is not null && later.Dynamics == selected.Dynamics;
+        }
+
+        return MarkOf(later) is null;
+    }
+
+    private static (int Bar, double Start) PlaceInSong(Beat beat) => ((int)beat.Voice.Bar.Index, TupletTime.StartInBar(beat));
 
     /// <summary>The beats that change and their new loudness. The beats are handled in time order and see the changes made before them (a later mark ends an earlier one).</summary>
     private Dictionary<Beat, DynamicValue> Plan(IEnumerable<Beat> targets)

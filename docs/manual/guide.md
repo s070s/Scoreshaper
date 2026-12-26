@@ -659,7 +659,7 @@ While you hold keys, the message line names the chord they make.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song, also after you close this one.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
-  is not possible the paste is refused. Music copied from one voice goes into the voice you have chosen; music copied from several voices keeps its voices. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
+  is not possible the paste is refused. A harmonic that has no place on the other strings becomes a plain note at the same pitch, and the message after the paste names its bar. Music copied from one voice goes into the voice you have chosen; music copied from several voices keeps its voices. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
   Notes keep their time: where you left out notes or rests between them, the paste writes rests. A held (tied) note stays
   held when you copy both of its parts; a copy that starts on the second part writes a new note. A tie that reaches into or out of the music you paste over is taken off, so a held note after it becomes a new note. The sound changes of a
   track are not copied, and the ones under the pasted music stay where they are. A bar copied whole brings its time signature to a bar the paste adds, and its tempo mark to a bar that has none; the key is not taken over, and the tempo only when its mark stands in the copied bars. Bars that are there already keep their time signature: the message says it when the copied bars are shorter, and a paste of longer bars is refused. A swing sign goes along in the same way to bars the paste adds (the message says it when bars that are there have another one), but repeat signs and endings are not pasted, so a repeated part plays once.
@@ -697,7 +697,7 @@ sound changes.
 
 Right-click for the menu. One menu opens on a note, a rest or an empty spot in a beat, and it uses the same words and
 shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, **Select all**, the lengths, **Rest**, **Tie**,
-**Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another kind it makes the triplet instead), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
+**Dot**, **Triplet** (**Remove triplet** on a triplet; on a tuplet of another kind it makes the triplet instead, in a full bar too), **Insert mode**, **Accidental** (**Spell sharp**, **Spell flat**,
 **Spell natural** or **Spell automatic**) and the submenus **Bar** and **Track**. A right-click inside the selection keeps
 the selection. Selecting a whole bar (or a range, a track or the whole song) leaves out voices that have nothing at all in a bar, so tools such as the
 lengths, **Clear bar** and **Chord builder** work on the voices that have music. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending** (it makes the bar the

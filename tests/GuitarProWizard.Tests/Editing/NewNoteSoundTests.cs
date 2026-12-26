@@ -104,4 +104,115 @@ public class NewNoteSoundTests
         Assert.Equal(2, last.Notes.Count);
         Assert.All(last.Notes, note => Assert.Equal(DynamicValue.PP, note.Dynamics));
     }
+
+    private const string Rests = "\\title \"S\" . :4 0.6 r r r |";
+
+    private static Note NoteOn(Score score, int beat, int stringNumber) => BeatOf(score, 0, beat).GetNoteOnString(stringNumber)!;
+
+    private static NotePerformance? ValuesAfter(Score score, IEditCommand command, Func<Note> added)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        return NotePerformances.Get(added());
+    }
+
+    [Fact]
+    public void AFretAddedToAChord_TakesTheVelocityAndStartOfTheChord()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"S\" . :4 (0.6 2.5) r r r |");
+        BeatOf(score, 0, 0).Notes.ToList().ForEach(note => NotePerformances.Set(note, new NotePerformance(45, 38)));
+
+        var values = ValuesAfter(score, new AddChordNoteCommand(NoteCommandTests.Beat(0, 0), 3, 2), () => NoteOn(score, 0, 3));
+
+        Assert.Equal(45, values?.Velocity);
+        Assert.Equal(38, values?.OffsetTicks);
+    }
+
+    [Fact]
+    public void AFretTypedIntoAStrummedChord_StartsWithTheNearestString()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"S\" . :4 (0.6 2.5 2.4) r r r |");
+        foreach (var note in BeatOf(score, 0, 0).Notes)
+        {
+            NotePerformances.Set(note, new NotePerformance(45, ((int)note.String - 1) * 20));
+        }
+
+        var values = ValuesAfter(score, new SetFretCommand(NoteCommandTests.Beat(0, 0), 4, 0), () => NoteOn(score, 0, 4));
+
+        Assert.Equal(40, values?.OffsetTicks);
+    }
+
+    [Fact]
+    public void ALetterOnAPianoTrack_TakesTheVelocityOfTheChord()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"P\" \\instrument piano \\tuning piano :4 C4 r r r |");
+        var first = BeatOf(score, 0, 0).Notes[0];
+        NotePerformances.Set(first, new NotePerformance(45));
+
+        var values = ValuesAfter(score, new SetPitchCommand(NoteCommandTests.Beat(0, 0), 64, StaffPitch.ChooseString), () => BeatOf(score, 0, 0).Notes.Single(note => note != first));
+
+        Assert.Equal(45, values?.Velocity);
+    }
+
+    [Fact]
+    public void ADrumHitAddedToABeat_IsAsLoudAsTheLoudestHit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 (36 42) r 38 r |");
+        var hits = BeatOf(score, 0, 0).Notes.ToList();
+        NotePerformances.Set(hits[0], new NotePerformance(100));
+        NotePerformances.Set(hits[1], new NotePerformance(40));
+
+        var values = ValuesAfter(score, new AddDrumHitCommand(NoteCommandTests.Beat(0, 0), 38), () => BeatOf(score, 0, 0).Notes.Single(note => !hits.Contains(note)));
+
+        Assert.Equal(100, values?.Velocity);
+    }
+
+    [Fact]
+    public void AFretOnARest_TakesOnlyTheVelocityOfTheNoteBefore_AndUndoTakesItAway()
+    {
+        static Score Soft()
+        {
+            var song = TestSongs.FromAlphaTex(Rests);
+            NotePerformances.Set(BeatOf(song, 0, 0).Notes[0], new NotePerformance(45, 38));
+            return song;
+        }
+
+        var score = Soft();
+
+        var values = ValuesAfter(score, new SetFretCommand(NoteCommandTests.Beat(0, 1), 1, 5), () => NoteOn(score, 1, 1));
+
+        Assert.Equal(45, values?.Velocity);
+        Assert.Equal(0, values?.OffsetTicks);
+        EditTestHelper.AssertUndoRestoresBytes(Soft(), new SetFretCommand(NoteCommandTests.Beat(0, 1), 1, 5));
+    }
+
+    [Fact]
+    public void ANoteBesideAHeldNote_TakesTheVelocityOfTheStartOfThatNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"S\" . :4 0.6 -.6 r r |");
+        NotePerformances.Set(BeatOf(score, 0, 0).Notes[0], new NotePerformance(45, 38));
+
+        var values = ValuesAfter(score, new AddChordNoteCommand(NoteCommandTests.Beat(0, 1), 3, 2), () => NoteOn(score, 1, 3));
+
+        Assert.Equal(45, values?.Velocity);
+        Assert.Equal(0, values?.OffsetTicks);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ANewNoteAfterAMarkSetInBetween_OrInASongWithMarksOnly_HasNoExactValues(bool hasExactValues)
+    {
+        var score = TestSongs.FromAlphaTex(Rests);
+        if (hasExactValues)
+        {
+            NotePerformances.Set(BeatOf(score, 0, 0).Notes[0], new NotePerformance(45));
+        }
+
+        Assert.True(new DynamicCommand([new SelectedItem(NoteCommandTests.Beat(0, 1), null)], DynamicValue.P).Apply(score).Success);
+
+        var values = ValuesAfter(score, new SetFretCommand(NoteCommandTests.Beat(0, 2), 1, 5), () => NoteOn(score, 2, 1));
+
+        Assert.Null(values);
+    }
 }

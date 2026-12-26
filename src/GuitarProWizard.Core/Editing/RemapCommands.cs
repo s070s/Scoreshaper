@@ -142,19 +142,21 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
         var overflow = new SecondVoiceWrite();
         var secondNotes = new Dictionary<Note, int>();
+        var placed = new Dictionary<Note, int>();
         foreach (var (beat, notes) in notesByBeat)
         {
             var pitches = pitchesByBeat[beat];
             var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
             var moves = new List<NoteMove>();
             var trills = NewSecondNotes(beat, notes, pitches);
-            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches)) || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
+            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed)) || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
             {
                 skipped.Add(beat);
             }
             else if (changing.Count > 0 || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
             {
                 plan.Add((beat, moves));
+                moves.ForEach(move => placed[move.Note] = move.String);
                 trills.ToList().ForEach(trill => secondNotes[trill.Key] = trill.Value);
             }
         }
@@ -260,7 +262,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     private bool ResizedSoundRight() =>
         resized.All(change => change.Add.All(place => ChordWriting.Sounds(change.Beat, place)));
 
-    private bool TryPlan(Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches)
+    private bool TryPlan(
+        Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed)
     {
         bool isPlayable = changing.All(entry => entry.Pitch >= MusicLimits.LowestMidiNumber && entry.Pitch <= MusicLimits.HighestMidiNumber && IsMovable(entry.Note, entry.Pitch, newPitches));
         if (!isPlayable)
@@ -276,10 +279,10 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         if (changing.Any(entry => !ChordWriting.IsRemovable(entry.Note)))
         {
             // A tied note keeps its string, so every note of the tie gets the same fret; the beat cannot send notes to voice 2.
-            return MovePlanner.PlanBeat(beat, changing, moves).Length == 0;
+            return MovePlanner.PlanBeat(beat, changing, moves, placed: placed).Length == 0;
         }
 
-        if (MovePlanner.PlanBeat(beat, changing, moves).Length == 0)
+        if (MovePlanner.PlanBeat(beat, changing, moves, placed: placed).Length == 0)
         {
             return true;
         }
@@ -288,7 +291,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         for (int staying = changing.Count - 1; CanUseSecondVoice && staying >= 0; staying--)
         {
             moves.Clear();
-            if (MovePlanner.PlanBeat(beat, changing.Take(staying).ToList(), moves, changing.Skip(staying).Select(entry => entry.Note).ToList()).Length == 0)
+            var leaving = changing.Skip(staying).Select(entry => entry.Note).ToList();
+            if (MovePlanner.PlanBeat(beat, changing.Take(staying).ToList(), moves, leaving, placed: placed).Length == 0)
             {
                 return overflow.TryAdd(beat, changing.Skip(staying).ToList());
             }

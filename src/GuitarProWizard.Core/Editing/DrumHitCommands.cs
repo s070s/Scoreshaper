@@ -38,6 +38,7 @@ public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCo
         beat.IsEmpty = false;
         beat.AddNote(note);
         NumberNotes(beat);
+        TakeSurroundingSound(note);
     }
 }
 

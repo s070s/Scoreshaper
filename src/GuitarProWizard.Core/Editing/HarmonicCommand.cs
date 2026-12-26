@@ -81,19 +81,23 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
 
         // How far above the open string the note sounds now, whatever its fret and harmonic.
         int reach = (int)note.Fret + (int)(note.RealValue - note.RealValueWithoutHarmonic);
-        (int Fret, HarmonicType Type, double Value)? place;
-        if (kind == HarmonicType.Natural)
+        var place = SoundingPlace(kind, reach, IsTouchChosen ? touchFret : OctaveTouch);
+        return place is { } found && StaffPitch.FretFits(note.Beat.Voice.Bar.Staff, found.Fret) ? (found.Fret, kind, found.Value) : KeepFret(note);
+    }
+
+    /// <summary>
+    /// The fret and value of a harmonic of this kind that sounds <paramref name="reach"/> semitones above the open string; a natural one has a place of its
+    /// own, every other kind is touched <paramref name="touch"/> frets above the fretted note. Null when there is none; the fret may be off the neck.
+    /// </summary>
+    internal static (int Fret, double Value)? SoundingPlace(HarmonicType type, int reach, double touch)
+    {
+        if (type == HarmonicType.Natural)
         {
-            place = HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, HarmonicType.Natural, node) : null;
-        }
-        else
-        {
-            int touch = IsTouchChosen ? touchFret : OctaveTouch;
-            int above = HarmonicPitches.Above(touch);
-            place = above == 0 ? null : (reach - above, kind, touch);
+            return HarmonicPitches.TryNaturalNode(reach, out int node) ? (node, node) : null;
         }
 
-        return place is { } found && StaffPitch.FretFits(note.Beat.Voice.Bar.Staff, found.Fret) ? place : KeepFret(note);
+        int above = HarmonicPitches.Above(touch);
+        return above == 0 ? null : (reach - above, touch);
     }
 
     /// <summary>

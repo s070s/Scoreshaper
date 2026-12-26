@@ -194,10 +194,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         string barProblem = BarRules.Check(bars, snapshot.PickupTicks);
         if (barProblem.Length > 0)
         {
+            var refusedBar = bars.First(bar => BarRules.Check([bar], snapshot.PickupTicks).Length > 0);
+            string refusal = BarRefusal(refusedBar, barProblem);
             Undo(score);
             // The undo put copies of the beats back, so they are looked up again. Rests alone never push music.
             var again = LeaveOutRefused(TargetBeats(score).OfType<Beat>().ToList());
-            return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(barProblem);
+            return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(refusal);
         }
 
         lengths.ForgetWhereChanged();
@@ -206,6 +208,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         RememberChanged(chosen);
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = message };
     }
+
+    /// <summary>The refusal for a bar that is not right after the change: by default what the bar check says.</summary>
+    protected virtual string BarRefusal(Bar bar, string barProblem) => barProblem;
 
     /// <summary>A rest that only keeps the length it has stays as it is written.</summary>
     private bool ChangesLength(Beat beat)
@@ -1441,6 +1446,16 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
     /// <summary>The time each group no longer needs, under its last beat (negative for a duplet).</summary>
     private readonly Dictionary<Beat, int> gapAfter = [];
 
+    /// <summary>The selected places of each bar and voice (beat 0 as the key), first to last: a search of the whole selection for every beat took seconds.</summary>
+    private Dictionary<BeatPosition, List<int>> selectedByVoice = [];
+
+    public override EditResult Apply(Score score)
+    {
+        selectedByVoice = Positions.Distinct().GroupBy(position => position with { Beat = 0 })
+            .ToDictionary(group => group.Key, group => group.Select(position => position.Beat).Order().ToList());
+        return base.Apply(score);
+    }
+
     public override string Description => Allowed.Contains((notes, inTimeOf)) ? notes switch
     {
         2 => "Make duplet",
@@ -1511,6 +1526,12 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
             return null;
         }
 
+        return CutIntoGroups(selected, notes);
+    }
+
+    /// <summary>Cuts beats that stand in a row into groups of the ratio; null when they do not make whole groups.</summary>
+    internal static List<List<Beat>>? CutIntoGroups(List<Beat> selected, int notes)
+    {
         bool oneLength = selected.All(beat => beat.Duration == selected[0].Duration && beat.Dots == selected[0].Dots);
         var lengths = selected.Select(beat => Ticks(beat.Duration, (int)beat.Dots)).ToList();
         var groups = new List<List<Beat>>();
@@ -1531,12 +1552,8 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
     }
 
     /// <summary>The selected beats of one voice, first to last.</summary>
-    private List<Beat> SelectedIn(Voice voice)
-    {
-        var place = BeatPosition.Of(voice.Beats[0]);
-        return Positions.Distinct().Where(position => position with { Beat = place.Beat } == place)
-            .OrderBy(position => position.Beat).Select(position => voice.Beats[position.Beat]).ToList();
-    }
+    private List<Beat> SelectedIn(Voice voice) =>
+        selectedByVoice[BeatPosition.Of(voice.Beats[0]) with { Beat = 0 }].Select(index => voice.Beats[index]).ToList();
 }
 
 /// <summary>

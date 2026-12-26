@@ -100,4 +100,55 @@ public class FarTieTests
         Assert.True(result.Success, result.Message);
         Assert.False(NoteAt(score, 2, 0).IsTieDestination);
     }
+
+    [Fact]
+    public void ATieIntoALongHeldNote_GivesEveryPartTheNewFret_AndUndoTheOldOne()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :1 5.3 | 3.3 | -.3 | -.3 | -.3 | -.3 | -.3 |");
+        var command = new TieCommand([Beat(1, 0)]);
+        int[] Frets() => [.. Enumerable.Range(1, 6).Select(bar => (int)NoteAt(score, bar, 0).Fret)];
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Enumerable.Repeat(5, 6), Frets());
+        Assert.All(Enumerable.Range(1, 6), bar => Assert.Contains(bar, result.ChangedBars));
+        command.Undo(score);
+        Assert.Equal(Enumerable.Repeat(3, 6), Frets());
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal(Enumerable.Repeat(5, 6), Frets());
+    }
+
+    [Fact]
+    public void ALongNoteTiedAndThenTypedOver_KeepsOneFretInAllItsParts_ThroughUndoAndRedo()
+    {
+        // In 5/8 the 3 goes on over two bar lines.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ts 5 8 :4 10.3 15.3 :8 3.3 | :2 -.3 :8 -.3 | :4 -.3 r r.8 |");
+        var history = new EditHistory(score);
+        Note[] Parts() => [NoteAt(score, 0, 0, 2), NoteAt(score, 1, 0, 0), NoteAt(score, 1, 0, 1), NoteAt(score, 2, 0, 0)];
+        string Frets() => string.Join(" ", Parts().Select(note => (int)note.Fret));
+        void AssertOneFretPerHeldNote() => Assert.All(Parts().Where(note => note.IsTieDestination), note => Assert.Equal(note.TieOrigin!.Fret, note.Fret));
+        var states = new List<string> { Frets() };
+
+        Assert.True(history.Do(new TieCommand([Beat(0, 2)])).Success);
+        Assert.Equal("15 15 15 15", Frets());
+        states.Add(Frets());
+        Assert.True(history.Do(new SetFretCommand(Beat(0, 2), 4, 3)).Success);
+        AssertOneFretPerHeldNote();
+        states.Add(Frets());
+
+        for (int step = 1; step >= 0; step--)
+        {
+            Assert.True(history.Undo().Success);
+            AssertOneFretPerHeldNote();
+            Assert.Equal(states[step], Frets());
+        }
+
+        for (int step = 1; step <= 2; step++)
+        {
+            Assert.True(history.Redo().Success);
+            AssertOneFretPerHeldNote();
+            Assert.Equal(states[step], Frets());
+        }
+    }
 }

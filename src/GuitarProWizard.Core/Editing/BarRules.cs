@@ -18,7 +18,8 @@ public static class BarRules
     internal const double TickTolerance = 1;
 
     /// <summary>Finishes only the given bars again (voice by voice), so beats, durations and links are right after a change.</summary>
-    public static void Finish(IEnumerable<Bar> bars)
+    /// <returns>The bars in which a held note got another fret or pitch from the note it is held from; they are drawn again.</returns>
+    public static IReadOnlyList<Bar> Finish(IEnumerable<Bar> bars)
     {
         var settings = ScoreReader.CreateAlphaTabSettings();
         var barList = bars.ToList();
@@ -28,7 +29,7 @@ public static class BarRules
             ChainBeats(voice);
         }
 
-        LinkTies(barList);
+        var retied = LinkTies(barList);
         NoteLinks.DropStale(barList);
         var curves = KeptBendCurves.Of(voices);
         // Finishing only ever adds these marks to a beat, so they start off and come from the notes alone.
@@ -49,6 +50,8 @@ public static class BarRules
         {
             BarLayout.SetStarts(pickup.Staff.Track.Score);
         }
+
+        return retied;
     }
 
     /// <summary>
@@ -175,8 +178,9 @@ public static class BarRules
     /// and a copy of a beat (undo) has lost its links. A tie without a note before it is dropped, as alphaTab does. The link to the bend that a held note
     /// goes on from follows its tie (<see cref="LinkBend"/>).
     /// </summary>
-    private static void LinkTies(List<Bar> bars)
+    private static List<Bar> LinkTies(List<Bar> bars)
     {
+        var retied = new HashSet<Bar>();
         var linked = bars.SelectMany(bar => bar.Staff.Bars.Skip((int)bar.Index).Take(NoteLinks.ReachInBars + 1)).Distinct();
         var notes = linked.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).ToList();
         foreach (var note in notes.Where(note => note.IsTieDestination))
@@ -196,12 +200,40 @@ public static class BarRules
             }
 
             origin.TieDestination = note;
-            note.Fret = origin.Fret;
-            note.Octave = origin.Octave;
-            note.Tone = origin.Tone;
+            if (TakePlaceOf(origin, note))
+            {
+                retied.Add(note.Beat.Voice.Bar);
+                FollowTie(note, retied);
+            }
         }
 
         notes.ForEach(LinkBend);
+        return [.. retied];
+    }
+
+    /// <summary>A held note can go on far past the bars that are linked again: every later part gets the new place too.</summary>
+    private static void FollowTie(Note note, HashSet<Bar> retied)
+    {
+        for (var next = note.TieDestination; next is { IsTieDestination: true } && next.TieOrigin == note; next = next.TieDestination)
+        {
+            if (!TakePlaceOf(note, next))
+            {
+                return;
+            }
+
+            retied.Add(next.Beat.Voice.Bar);
+            note = next;
+        }
+    }
+
+    /// <summary>Gives a held note the fret and pitch of the note it is held from; true when that changed something.</summary>
+    private static bool TakePlaceOf(Note origin, Note held)
+    {
+        bool isOtherPlace = held.Fret != origin.Fret || held.Octave != origin.Octave || held.Tone != origin.Tone;
+        held.Fret = origin.Fret;
+        held.Octave = origin.Octave;
+        held.Tone = origin.Tone;
+        return isOtherPlace;
     }
 
     /// <summary>
@@ -269,11 +301,11 @@ public static class BarRules
     public static EditResult FinishAndCheck(BeatSnapshot snapshot)
     {
         var bars = snapshot.Bars;
-        Finish(bars);
+        var retied = Finish(bars);
         string problem = Check(bars, snapshot.PickupTicks);
         if (problem.Length == 0)
         {
-            return EditResult.Done(snapshot.BarIndexes);
+            return EditResult.Done([.. snapshot.BarIndexes.Concat(retied.Select(bar => (int)bar.Index)).Distinct().Order()]);
         }
 
         snapshot.Restore();

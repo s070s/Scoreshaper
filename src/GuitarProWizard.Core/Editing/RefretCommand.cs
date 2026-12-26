@@ -70,7 +70,8 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         while (true)
         {
             plan.Clear();
-            var failed = movableByBeat.Keys.Where(beat => !stuck.Contains(beat) && !TryPlan(beat, movableByBeat[beat], deadByBeat[beat], oneString, plan)).ToList();
+            var placed = new Dictionary<Note, int>();
+            var failed = movableByBeat.Keys.Where(beat => !stuck.Contains(beat) && !TryPlan(beat, movableByBeat[beat], deadByBeat[beat], oneString, placed, plan)).ToList();
             var held = groups.Where(group => group.Any(note => failed.Contains(note.Beat))).SelectMany(group => group.Select(note => note.Beat)).ToList();
             stuck.UnionWith(failed);
             int before = stuck.Count;
@@ -88,18 +89,21 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
     private static bool IsFreeDeadNote(Note note) => note.IsDead && note.Beat.Voice.Bar.Staff.IsStringed && ChordWriting.IsRemovable(note);
 
     /// <summary>Adds the beat's changes to the plan; false when one of its notes has no place.</summary>
-    private bool TryPlan(Beat beat, List<Note> movable, List<Note> dead, Dictionary<Note, int> oneString, List<(Beat Beat, List<NoteMove> Moves)> plan)
+    private bool TryPlan(
+        Beat beat, List<Note> movable, List<Note> dead, Dictionary<Note, int> oneString, Dictionary<Note, int> placed, List<(Beat Beat, List<NoteMove> Moves)> plan)
     {
         if (movable.Count == 0 && dead.Count == 0)
         {
             return true;
         }
 
-        var moves = PlanBeat(beat, movable, dead, oneString);
+        var moves = PlanBeat(beat, movable, dead, oneString, MovePlanner.StringsOfOtherVoices(beat, movable, placed));
         if (moves is null)
         {
             return false;
         }
+
+        moves.ForEach(move => placed[move.Note] = move.String);
 
         var changes = moves.Where(move => move.String != (int)move.Note.String || move.Fret != (int)move.Note.Fret).ToList();
         if (changes.Count > 0)
@@ -111,13 +115,13 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
     }
 
     /// <summary>The new places of the beat's notes, or null when a sounding one has none inside the range and the area. The sounding notes are placed first.</summary>
-    private List<NoteMove>? PlanBeat(Beat beat, List<Note> movable, List<Note> dead, Dictionary<Note, int> oneString)
+    private List<NoteMove>? PlanBeat(Beat beat, List<Note> movable, List<Note> dead, Dictionary<Note, int> oneString, List<int> otherVoices)
     {
-        var moves = PlaceSounding(beat, movable, [], oneString);
+        var moves = PlaceSounding(beat, movable, [], oneString, otherVoices);
         bool isInTheWay = moves is null || moves.Any(move => dead.Any(note => (int)note.String == move.String));
         if (dead.Count > 0 && isInTheWay)
         {
-            moves = PlaceSounding(beat, movable, dead, oneString);
+            moves = PlaceSounding(beat, movable, dead, oneString, otherVoices);
         }
 
         return moves is not null && TryPlaceDeadNotes(beat, dead, moves) ? moves : null;
@@ -150,7 +154,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
     }
 
     /// <summary>The new place of each sounding note, the strings of <paramref name="freed"/> counting as free; null when one of them has none.</summary>
-    private List<NoteMove>? PlaceSounding(Beat beat, List<Note> movable, List<Note> freed, Dictionary<Note, int> oneString)
+    private List<NoteMove>? PlaceSounding(Beat beat, List<Note> movable, List<Note> freed, Dictionary<Note, int> oneString, List<int> otherVoices)
     {
         var staff = beat.Voice.Bar.Staff;
         var moves = movable.Where(oneString.ContainsKey)
@@ -158,6 +162,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         var free = movable.Where(note => !oneString.ContainsKey(note)).ToList();
         var taken = beat.Notes.Except(movable).Except(freed).Select(note => (int)note.String).Concat(moves.Select(move => move.String)).ToHashSet();
         taken.UnionWith(Enumerable.Range(1, staff.Tuning.Count).Where(number => !IsInRange(staff, number)));
+        taken.UnionWith(otherVoices);
 
         var pitches = free.Select(note => (int)note.RealValue).ToList();
         bool TrillFits(int index, int number) => StaffPitch.TrillFits(free[index], staff, StaffPitch.FretFor(staff, number, pitches[index]));

@@ -296,13 +296,14 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
             beat.IsEmpty = false;
             beat.AddNote(added);
             NumberNotes(beat);
+            TakeSurroundingSound(added);
             return;
         }
 
         var note = beat.GetNoteOnString(placedString);
         if (note is null)
         {
-            AddNote(beat, placedString, placedFret, IdSource.For(beat));
+            TakeSurroundingSound(AddNote(beat, placedString, placedFret, IdSource.For(beat)));
         }
         else
         {
@@ -547,17 +548,19 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
     private static string PlanBeats(
         Dictionary<Beat, List<Note>> notesByBeat, Dictionary<Note, int> pitches, Dictionary<Note, int> oneString, List<(Beat Beat, List<NoteMove> Moves)> plan)
     {
+        var placed = new Dictionary<Note, int>();
         foreach (var (beat, notes) in notesByBeat)
         {
             var moves = new List<NoteMove>();
             var targets = notes.Select(note => (note, pitches[note])).ToList();
-            string problem = MovePlanner.PlanBeat(beat, targets, moves, fixedStrings: oneString);
+            string problem = MovePlanner.PlanBeat(beat, targets, moves, fixedStrings: oneString, placed: placed);
             if (problem.Length > 0)
             {
                 return problem;
             }
 
             plan.Add((beat, moves));
+            moves.ForEach(move => placed[move.Note] = move.String);
         }
 
         return "";
@@ -673,6 +676,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
 
     private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
     {
+        var placed = new Dictionary<Note, int>();
         foreach (var (beat, notes) in notesByBeat)
         {
             var targets = notes.Select(note => (Note: note, Pitch: NewPitch(note))).Where(target => target.Pitch != (int)target.Note.RealValue).ToList();
@@ -687,13 +691,14 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             }
 
             var moves = new List<NoteMove>();
-            string problem = beat.Voice.Bar.Staff.IsStringed ? MovePlanner.PlanBeat(beat, targets, moves) : PlanPitchedBeat(beat, targets);
+            string problem = beat.Voice.Bar.Staff.IsStringed ? MovePlanner.PlanBeat(beat, targets, moves, placed: placed) : PlanPitchedBeat(beat, targets);
             if (problem.Length > 0)
             {
                 return problem;
             }
 
             plan.Add((beat, moves));
+            moves.ForEach(move => placed[move.Note] = move.String);
         }
 
         return "";
@@ -792,16 +797,18 @@ internal static class MovePlanner
 
     /// <summary>
     /// Plans the new string and fret of these notes of one beat (each with its new pitch): a note keeps its string when the new fret
-    /// fits, else goes to a free string. Notes of the beat that are not listed stay where they are, except those in <paramref name="leaving"/> (on their way to another voice), whose strings are free. A dead note that is not listed gives its string up only when a listed note has no place without it. "" or the refusal sentence.
+    /// fits, else goes to a free string. A string that another voice uses at the same time (at its new place, from <paramref name="placed"/>) is not free.
+    /// Notes of the beat that are not listed stay where they are, except those in <paramref name="leaving"/> (on their way to another voice), whose strings are free. A dead note that is not listed gives its string up only when a listed note has no place without it. "" or the refusal sentence.
     /// </summary>
     public static string PlanBeat(
         Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves, IReadOnlyCollection<Note>? leaving = null,
-        IReadOnlyDictionary<Note, int>? fixedStrings = null)
+        IReadOnlyDictionary<Note, int>? fixedStrings = null, IReadOnlyDictionary<Note, int>? placed = null)
     {
         var gone = leaving ?? [];
+        var otherVoices = StringsOfOtherVoices(beat, targets.Select(target => target.Note), placed);
         var deadNotes = beat.Notes.Where(note => note.IsDead && ChordWriting.IsRemovable(note) && !gone.Contains(note) && targets.All(target => target.Note != note)).ToList();
         int before = moves.Count;
-        string problem = PlaceTargets(beat, targets, moves, gone, fixedStrings);
+        string problem = PlaceTargets(beat, targets, moves, gone, fixedStrings, otherVoices);
         bool isInTheWay = problem.Length > 0 || moves.Skip(before).Any(move => deadNotes.Any(note => (int)note.String == move.String));
         if (deadNotes.Count == 0 || !isInTheWay)
         {
@@ -809,8 +816,23 @@ internal static class MovePlanner
         }
 
         moves.RemoveRange(before, moves.Count - before);
-        problem = PlaceTargets(beat, targets, moves, [.. gone, .. deadNotes], fixedStrings);
+        problem = PlaceTargets(beat, targets, moves, [.. gone, .. deadNotes], fixedStrings, otherVoices);
         return problem.Length > 0 ? problem : PlaceDeadNotes(beat, targets, gone, deadNotes, moves);
+    }
+
+    /// <summary>
+    /// The strings the other voices use while this beat sounds: the new one of a note that is planned already, else the one it is on. A string two of
+    /// these notes shared before stays as it was.
+    /// </summary>
+    internal static List<int> StringsOfOtherVoices(Beat beat, IEnumerable<Note> moving, IReadOnlyDictionary<Note, int>? placed)
+    {
+        var oldStrings = moving.Select(note => (int)note.String).ToHashSet();
+        return VoiceOverlaps.Of(beat.Voice.Bar)
+            .Where(pair => pair.First == beat || pair.Second == beat)
+            .SelectMany(pair => (pair.First == beat ? pair.Second : pair.First).Notes)
+            .Where(note => !note.IsDead && !oldStrings.Contains((int)note.String))
+            .Select(note => placed is not null && placed.TryGetValue(note, out int planned) ? planned : (int)note.String)
+            .ToList();
     }
 
     /// <summary>Puts the dead notes whose string a sounding note took on strings that are left over, on fret 0.</summary>
@@ -839,7 +861,7 @@ internal static class MovePlanner
     /// <summary>The listed notes on their new strings and frets; the other notes of the beat, but for those in <paramref name="leaving"/>, keep their strings.</summary>
     private static string PlaceTargets(
         Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves, IReadOnlyCollection<Note> leaving,
-        IReadOnlyDictionary<Note, int>? fixedStrings)
+        IReadOnlyDictionary<Note, int>? fixedStrings, List<int> otherVoices)
     {
         var staff = beat.Voice.Bar.Staff;
         var waiting = new List<(Note Note, int Pitch)>();
@@ -870,7 +892,7 @@ internal static class MovePlanner
 
         // Strings of the notes that stay, and of those that keep their string, are not free; the waiting notes' old strings are.
         var taken = beat.Notes.Except(targets.Select(entry => entry.Note)).Except(leaving).Select(note => (int)note.String)
-            .Concat(moves.Select(move => move.String)).ToHashSet();
+            .Concat(moves.Select(move => move.String)).Concat(otherVoices).ToHashSet();
         var pitches = waiting.Select(entry => entry.Pitch).ToList();
         bool trillTurnedDown = false;
         bool CanTake(int index, int number)
