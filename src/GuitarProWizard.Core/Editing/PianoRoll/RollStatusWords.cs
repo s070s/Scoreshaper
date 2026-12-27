@@ -34,7 +34,7 @@ public static class RollStatusWords
             return "";
         }
 
-        var outside = Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).Where(note => chosen.Contains(note.Item) && IsOutside(note, range)).ToList();
+        var outside = Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).Where(note => !note.IsRepeated && chosen.Contains(note.Item) && IsOutside(note, range)).ToList();
         return outside.Count switch
         {
             0 => "",

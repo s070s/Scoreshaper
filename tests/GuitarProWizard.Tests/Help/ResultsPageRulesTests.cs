@@ -48,7 +48,7 @@ public sealed class ResultsPageRulesTests
         int ask = tuning.IndexOf("Replace the tuning {name}?", StringComparison.Ordinal);
 
         Assert.True(ask > 0 && ask < tuning.IndexOf("state.SaveAs(", StringComparison.Ordinal));
-        Assert.Contains("This cannot be undone.", AppFile("PresetNameWindow.xaml.cs"), StringComparison.Ordinal);
+        Assert.Contains("DeleteQuestions.SavedPreset(name)", AppFile("PresetNameWindow.xaml.cs"), StringComparison.Ordinal);
     }
 
     [Theory]

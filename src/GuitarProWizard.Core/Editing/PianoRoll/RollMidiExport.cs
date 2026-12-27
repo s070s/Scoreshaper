@@ -153,13 +153,16 @@ public static class RollMidiExport
         return ItemsStartingIn(source, Enumerable.Range(0, source.Tracks.Count), span);
     }
 
-    /// <summary>Every note of the track: all its staves and voices, not only those the roll is editing.</summary>
+    /// <summary>
+    /// Every note of the track: all its staves and voices, not only those the roll is editing. The faint copies in a bar with the percent sign are left
+    /// out: they stand for the notes of another bar, and the new song writes such a bar out by itself.
+    /// </summary>
     private static IEnumerable<RollNote> AllNotes(Score source, int track)
     {
         for (int staff = 0; staff < source.Tracks[track].Staves.Count; staff++)
         {
             var model = RollModel.Build(source, track, staff);
-            foreach (var note in Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar))
+            foreach (var note in Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).Where(note => !note.IsRepeated))
             {
                 yield return note;
             }

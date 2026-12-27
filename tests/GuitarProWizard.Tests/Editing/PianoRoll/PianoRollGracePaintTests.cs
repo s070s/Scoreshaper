@@ -138,6 +138,19 @@ public class PianoRollGracePaintTests
     }
 
     [Fact]
+    public void ANoteThatALaterBarRepeats_IsCountedOnceInTheStatusLine()
+    {
+        var score = TestSongs.FromAlphaTex(":4 3.6 r r r | r r r r |");
+        score.Tracks[0].Staves[0].Bars[1].SimileMark = AlphaTab.Model.SimileMark.Simple;
+        var model = RollModel.Build(score, 0, 0);
+        var note = Assert.Single(model.NotesInBar(0));
+        var range = new PitchRange(note.Pitch + 1, note.Pitch + 12);
+
+        Assert.Single(model.NotesInBar(1));
+        Assert.Equal(RollStatusWords.OutsideOf(note, range), RollStatusWords.OutsideAmong(model, new HashSet<SelectedItem> { note.Item }, range));
+    }
+
+    [Fact]
     public void TheApp_SaysWhyANoteIsRed_AndMarksScaleRowsWithLinesInAContrastTheme()
     {
         string viewModel = AppSource.File("ViewModels", "PianoRollViewModel.cs");
