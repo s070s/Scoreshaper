@@ -1408,6 +1408,12 @@ Results
 - A catalogue of a stopped run says how many songs it holds.
 - A short first bar is still a pickup when its time signature comes back here and there later.
 - A muted hit (x) counts as the same whatever fret stands under it, and never as a note with a pitch, also in Compare and the Riff library.
+- The search of the results finds a part by its number (part 3), its section and the name of its file, also with words from the song's name.
+- Delete results counts only the files it really moved when the drive goes away meanwhile, and keeps the table.
+- Many notices above the results scroll, so the table keeps its rows.
+- Show the failed songs closes the key choices that covered them.
+- While the disk is nearly full, new songs in the watch folder wait and are made as soon as there is room.
+- Watching starts at once also after a very large run, and the memory clean-up waits until no song plays.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1522,6 +1528,12 @@ Windows
 - Details, the track list and the Sound window call every sound by the same name.
 - No in the question after a tool window, also in Tuning, brings the window back with what you had set.
 - Only questions that remove something have a red button.
+- Save as preset stands in the same three-dot menu as Watch folder and Delete results, beside Process.
+- The grey buttons for the save folder say what to do when the folder was renamed or moved.
+- Process and Watch folder say at once when Windows does not allow writing in the save folder.
+- An older ScoreShaper keeps a copy of settings and presets that a newer one saved.
+- Preset names that differ only in capitals count as the same name.
+- The last ticked track says why it stays ticked, a comma too many in Family order or Note ranges is named, and Verify files says what is checked.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
