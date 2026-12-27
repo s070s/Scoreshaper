@@ -43,13 +43,16 @@ public static class VoiceBuilder
     // A drum hit is written until the next hit, but never longer than a quarter note.
     private const int LongestDrumHit = BarLayout.StepsPerQuarter;
 
-    /// <summary><paramref name="lengthenShortEnds"/> is for MIDI files: notes that sound short get their full written length (<see cref="WrittenEnds"/>).</summary>
+    /// <summary>
+    /// <paramref name="lengthenShortEnds"/> is for MIDI files: notes that sound short get their full written length (<see cref="WrittenEnds"/>).
+    /// <paramref name="isShortGap"/> is for a single line: it tells whether the time from a note's end to the next start (in MIDI ticks) is no real pause.
+    /// </summary>
     public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings, SingleLine? singleLine = null,
-        bool lengthenShortEnds = true)
+        bool lengthenShortEnds = true, Func<long, long, bool>? isShortGap = null)
     {
         if (singleLine is not null && !part.IsDrums)
         {
-            return [LineChords(part, grid, singleLine)];
+            return [LineChords(part, grid, singleLine, isShortGap)];
         }
 
         var chords = part.IsDrums ? DrumChords(part, grid) : PitchedChords(part, grid);
@@ -102,10 +105,13 @@ public static class VoiceBuilder
     private sealed record PlacedNote(int Start, int End, MidiNote Source)
     {
         public long PlayedTicks => Source.EndTick - Source.StartTick;
+
+        // The latest end heard at this place: a note found twice keeps the end of the copy that lasted longer.
+        public long HeardEndTick { get; init; } = Source.EndTick;
     }
 
     // One voice: the notes keep the order they were played in, each gets its own place and ends where the next one starts.
-    private static List<Chord> LineChords(MidiPart part, RhythmGrid grid, SingleLine singleLine)
+    private static List<Chord> LineChords(MidiPart part, RhythmGrid grid, SingleLine singleLine, Func<long, long, bool>? isShortGap)
     {
         var rounded = part.Notes.OrderBy(note => note.StartTick).Select(note => Place(note, grid.ToStep(note.StartTick), grid)).ToList();
         var roundedStarts = rounded.Select(note => note.Start).ToHashSet();
@@ -117,9 +123,21 @@ public static class VoiceBuilder
 
         return line.Select((note, index) =>
         {
-            int nextStart = index + 1 < line.Count ? line[index + 1].Start : int.MaxValue;
-            return MakeChord(note.Start, Math.Min(note.End, nextStart), [note.Source]);
+            var next = index + 1 < line.Count ? line[index + 1] : null;
+            return MakeChord(note.Start, EndInLine(note, next, isShortGap), [note.Source]);
         }).ToList();
+    }
+
+    // Between two notes the pitch cannot be heard for a moment, so a note is found to end early: it lasts until the next one.
+    private static int EndInLine(PlacedNote note, PlacedNote? next, Func<long, long, bool>? isShortGap)
+    {
+        if (next is null)
+        {
+            return note.End;
+        }
+
+        bool lastsToTheNext = isShortGap?.Invoke(note.HeardEndTick, next.Source.StartTick) == true;
+        return lastsToTheNext ? next.Start : Math.Min(note.End, next.Start);
     }
 
     private static PlacedNote Place(MidiNote source, int start, RhythmGrid grid) =>
@@ -139,7 +157,8 @@ public static class VoiceBuilder
         if (note.Source.Pitch == before.Source.Pitch)
         {
             var louder = note.Source.Velocity > before.Source.Velocity ? note.Source : before.Source;
-            line[^1] = new PlacedNote(before.Start, Math.Max(before.End, note.End), louder);
+            long heardEnd = Math.Max(before.HeardEndTick, note.HeardEndTick);
+            line[^1] = new PlacedNote(before.Start, Math.Max(before.End, note.End), louder) { HeardEndTick = heardEnd };
             return;
         }
 

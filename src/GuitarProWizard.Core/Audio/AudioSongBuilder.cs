@@ -49,8 +49,11 @@ public static class AudioSongBuilder
     // 8 of the 48 steps of a quarter note) of its time: that is the note it was rounded to.
     private const int MatchToleranceTicks = SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter / 2 + 1;
 
-    // A note of a single line can stand one place (at most a triplet step) from the one it was rounded to.
-    private const int MovedToleranceTicks = MatchToleranceTicks + (SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter);
+    // A single line can be rounded to 16th notes, so a note can lie half a 16th from its song note.
+    private const int LineToleranceTicks = SongTicksPerQuarter / 8 + 1;
+
+    // A note of a single line can stand one place (at most a 16th) from the one it was rounded to.
+    private const int MovedToleranceTicks = LineToleranceTicks + (SongTicksPerQuarter / 4);
 
     // So many notes, and this share of all notes, must lie below the normal lowest string before an unsure one of them decides the tuning.
     private const int FewestLowNotes = 3;
@@ -146,6 +149,7 @@ public static class AudioSongBuilder
         SingleLine? singleLine)
     {
         var foundBySongNote = new Dictionary<SongNote, List<FoundNote>>();
+        int toleranceTicks = singleLine is null ? MatchToleranceTicks : LineToleranceTicks;
         int unmatched = 0;
         foreach (var found in result.Notes)
         {
@@ -156,7 +160,7 @@ public static class AudioSongBuilder
             }
 
             long tick = midiTick * SongTicksPerQuarter / AudioTimeline.TicksPerQuarter;
-            var songNote = Nearest(songNotes, found.Pitch, tick, MatchToleranceTicks);
+            var songNote = Nearest(songNotes, found.Pitch, tick, toleranceTicks);
             if (songNote is null && singleLine is not null)
             {
                 songNote = Nearest(songNotes, found.Pitch, tick, MovedToleranceTicks);

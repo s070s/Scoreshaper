@@ -175,6 +175,65 @@ public sealed class TextTabWriterTests : IDisposable
         Assert.Equal("  1", lines[1]);
     }
 
+    // The column a text starts at in the first line that holds it.
+    private static int ColumnOf(string tab, string text) =>
+        tab.Split("\r\n").First(line => line.Contains(text, StringComparison.Ordinal)).IndexOf(text, StringComparison.Ordinal);
+
+    [Fact]
+    public void Write_ChordNamesInACrowdedBar_StandOverTheirNotes()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 \\chord \"G7\" 3 2 0 0 0 1 "
+            + ":16 0.6{ch \"Am\"} 0.6 0.6 0.6 0.6 0.6 0.6 0.6 5.6{ch \"G7\"} 0.6 0.6 0.6 0.6 0.6 0.6 0.6 |");
+
+        string text = TabOf(score);
+
+        Assert.Equal(ColumnOf(text, "5"), ColumnOf(text, "G7"));
+        Assert.Equal(3, ColumnOf(text, "Am"));
+    }
+
+    [Fact]
+    public void Write_AChordNameOnARestBehindCrowdedNotes_StandsBehindTheLastOfThem()
+    {
+        var score = Song("\\chord \"G7\" 3 2 0 0 0 1 :16 0.6 0.6 0.6 0.6 0.6 0.6 0.6 5.6 :2 r{ch \"G7\"} |");
+
+        string text = TabOf(score);
+
+        Assert.Equal(ColumnOf(text, "5") + 2, ColumnOf(text, "G7"));
+    }
+
+    [Fact]
+    public void Write_AChordNameOnARestOnBeatOne_DoesNotGoOnToTheNextNote()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 :4 r{ch \"Am\"} r 5.6 r |");
+
+        Assert.Equal(3, ColumnOf(TabOf(score), "Am"));
+    }
+
+    [Fact]
+    public void Write_AChordNameOnANoteTiedFromTheBarBefore_StaysAtItsBeat()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 :4 5.6 r r 3.6 | -.6{ch \"Am\"} r 7.6 r |");
+
+        // The second bar starts after the string letter, the first bar (25 characters) and two bar lines.
+        Assert.Equal(29, ColumnOf(TabOf(score), "Am"));
+    }
+
+    [Fact]
+    public void Write_ABarWithOnlyARestAndAChordName_HasTheNameAtItsStart()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 :1 r{ch \"Am\"} |");
+
+        Assert.Equal(3, ColumnOf(TabOf(score), "Am"));
+    }
+
+    [Fact]
+    public void Write_ChordNamesCloseTogether_NeverRunIntoEachOther()
+    {
+        var score = Song("\\chord \"Am\" 0 1 2 2 0 0 \\chord \"G7\" 3 2 0 0 0 1 :16 0.6{ch \"Am\"} 0.6{ch \"G7\"} r r :4 r r r |");
+
+        Assert.StartsWith("   Am G7", TabOf(score), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Write_RowsAreAtMost80Characters_BarsAreNotSplit_AndTheBarNumbersCarryOn()
     {

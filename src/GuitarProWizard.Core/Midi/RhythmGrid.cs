@@ -10,8 +10,8 @@ public sealed record BeatWindow(int Start, int Length, bool IsTriplet, int Step)
     /// <summary>The steps written on their own in a beat that is not plain, so that every triplet group in them is complete.</summary>
     public int Span { get; init; } = Length;
 
-    /// <summary>A straight beat on the 32nd grid, which is written together with the plain beats beside it.</summary>
-    public bool IsPlain => !IsTriplet && Step == RhythmGrid.StraightStep;
+    /// <summary>A straight beat on the 32nd or 16th grid, which is written together with the plain beats beside it.</summary>
+    public bool IsPlain => !IsTriplet && Step >= RhythmGrid.StraightStep;
 }
 
 /// <summary>A written note length: 1 = whole note, 4 = quarter note; Triplet = three in the time of two.</summary>
@@ -21,7 +21,8 @@ public readonly record struct NoteLength(int Value, bool Dotted, bool Triplet);
 /// Decides beat by beat whether a track plays straight or in triplets, then rounds note times to that beat's grid:
 /// 32nd notes for straight beats, 16th-note triplets for triplet beats (this also covers swing). A beat is a triplet beat
 /// only when its notes clearly fit the triplet grid better, so slightly uneven straight playing stays straight. Where notes that
-/// start clearly apart would still fall on one place, that beat alone can get 64th notes or 32nd-note triplets.
+/// start clearly apart would still fall on one place, that beat alone can get 64th notes or 32nd-note triplets. A recording of
+/// single notes gets 16th places in the straight beats whose times allow it (<see cref="WithSixteenthBeats"/>).
 /// </summary>
 public sealed class RhythmGrid
 {
@@ -32,6 +33,10 @@ public sealed class RhythmGrid
     private const int FinerStraightStep = BarLayout.StepsPerQuarter / 16;
     private const int FinerTripletStep = BarLayout.StepsPerQuarter / 12;
     private const int HalfBeat = BarLayout.StepsPerQuarter / 2;
+
+    // The grid of a recording's plain playing, and how far from a 16th place a start may be heard and still belong to it.
+    private const int SixteenthStep = BarLayout.StepsPerQuarter / 4;
+    private const double MostSixteenthErrorSeconds = 0.045;
 
     // A finer grid is taken only when every note lies this near to it (in steps): nine evenly spread notes, for example, do not.
     private const double MostFinerError = 1 + 1e-9;
@@ -100,6 +105,38 @@ public sealed class RhythmGrid
         }).ToList();
         var grid = new RhythmGrid(windows, ticksPerQuarter);
         return isClearlyApart is null ? grid : grid.WithFinerBeats(part.Notes, ticksPerQuarter, isClearlyApart);
+    }
+
+    /// <summary>
+    /// The grid of a recording of single notes: a straight beat is rounded to 16th notes when every start in it was heard near a
+    /// 16th place and no two starts, the next beat's first one included, share one. The other beats stay as they are: a start heard
+    /// clearly on a 32nd place keeps it.
+    /// </summary>
+    public RhythmGrid WithSixteenthBeats(List<MidiNote> notes, int ticksPerQuarter, Func<long, double> secondsPerQuarterAt)
+    {
+        var startsByBeat = notes.Select(note => note.StartTick).Order().ToLookup(tick => WindowIndexAt(tick * stepsPerTick));
+        var coarser = windows.Select((window, index) =>
+            HoldsSixteenths(window, startsByBeat[index].ToList(), startsByBeat[index + 1].Take(1), secondsPerQuarterAt)
+                ? window with { Step = SixteenthStep }
+                : window);
+        return new RhythmGrid(coarser.ToList(), ticksPerQuarter);
+    }
+
+    private bool HoldsSixteenths(BeatWindow window, List<long> starts, IEnumerable<long> nextStart, Func<long, double> secondsPerQuarterAt)
+    {
+        if (window.IsTriplet || window.Length % SixteenthStep != 0)
+        {
+            return false;
+        }
+
+        bool allNear = starts.TrueForAll(tick =>
+        {
+            double steps = DistanceToGrid(tick * stepsPerTick - window.Start, SixteenthStep);
+            return steps / BarLayout.StepsPerQuarter * secondsPerQuarterAt(tick) <= MostSixteenthErrorSeconds;
+        });
+        var sixteenths = window with { Step = SixteenthStep };
+        var places = starts.Concat(nextStart).Select(tick => SnapIn(sixteenths, tick * stepsPerTick)).ToList();
+        return allNear && places.Distinct().Count() == places.Count;
     }
 
     /// <summary>A length in MIDI ticks as grid steps, not rounded.</summary>

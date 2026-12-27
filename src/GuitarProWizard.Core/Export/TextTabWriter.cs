@@ -215,7 +215,7 @@ public static class TextTabWriter
         int width = LeadingFillers + Math.Max(nominalColumns, placed.Count == 0 ? 0 : placed[^1].Column + placed[^1].Width + NoteGap);
         var lines = Enumerable.Range(0, stringCount).Select(_ => Enumerable.Repeat(Filler, width).ToArray()).ToArray();
         BlankEmptySpace(lines, played, beats);
-        foreach (var (column, _, tokens) in placed)
+        foreach (var (_, column, _, tokens) in placed)
         {
             foreach (var (line, token, _) in tokens)
             {
@@ -223,10 +223,10 @@ public static class TextTabWriter
             }
         }
 
-        return new BarText(width, lines, ChordNamesOf(beats));
+        return new BarText(width, lines, ChordNamesOf(beats, placed));
     }
 
-    private sealed record Placed(int Column, int Width, List<(int Line, string Token, int Fret)> Tokens);
+    private sealed record Placed(long Start, int Column, int Width, List<(int Line, string Token, int Fret)> Tokens);
 
     /// <summary>
     /// The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text). A note whose line
@@ -272,7 +272,7 @@ public static class TextTabWriter
         {
             int column = Math.Max(ColumnOf(start), free);
             int width = tokens.Max(item => item.Token.Length);
-            placed.Add(new Placed(column, width, tokens));
+            placed.Add(new Placed(start, column, width, tokens));
             free = column + width + NoteGap;
         }
 
@@ -312,9 +312,26 @@ public static class TextTabWriter
         return Enumerable.Range(from, Math.Max(0, to - from));
     }
 
-    private static List<(int Column, string Text)> ChordNamesOf(List<Beat> beats) =>
+    private static List<(int Column, string Text)> ChordNamesOf(List<Beat> beats, List<Placed> placed) =>
         [.. beats.Where(beat => !string.IsNullOrWhiteSpace(beat.Chord?.Name))
-            .Select(beat => (LeadingFillers + ColumnOf(beat.PlaybackStart), beat.Chord!.Name.Trim()))];
+            .Select(beat => (LeadingFillers + NameColumn((long)Math.Round(beat.PlaybackStart), placed), beat.Chord!.Name.Trim()))];
+
+    /// <summary>
+    /// A name stands over the notes of its time. A beat without notes of its own (a rest, or notes tied from before) keeps the column
+    /// of its time, and moves right only as far as the notes before it reach.
+    /// </summary>
+    private static int NameColumn(long start, List<Placed> placed)
+    {
+        var own = placed.Find(group => group.Start == start);
+        if (own is not null)
+        {
+            return own.Column;
+        }
+
+        var before = placed.FindLast(group => group.Start < start);
+        int free = before is null ? 0 : before.Column + before.Width + NoteGap;
+        return Math.Max(ColumnOf(start), free);
+    }
 
     /// <summary>The note and the notes tied to it, which have no text of their own. In a bar with the percent sign the chain ends with the repeated bar.</summary>
     private static List<Note> HeldParts(Bar writtenBar, Note first)

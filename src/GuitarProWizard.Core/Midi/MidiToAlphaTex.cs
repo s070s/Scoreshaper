@@ -22,6 +22,10 @@ public static class MidiToAlphaTex
     // Notes that start no further apart than this are meant as one chord (a strum, uneven playing).
     private const int StrumMilliseconds = 15;
 
+    // In a single line a gap shorter than this, or than this share of a beat when that is longer, is no pause.
+    private const double ShortGapSeconds = 0.08;
+    private const int ShortGapsInABeat = 8;
+
     // A setting such as \tuning or \tempo would read a following "(chord)" as more of its own values, so every bar starts
     // with a duration marker after its settings (settings must come before it). Every beat carries its own length anyway.
     private const string BarContentStart = ":4 ";
@@ -63,7 +67,14 @@ public static class MidiToAlphaTex
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
             var grid = RhythmGrid.Build(bars, parts[index], song.TicksPerQuarter, isClearlyApart);
-            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces, tuningLowestNote);
+            // A single line comes from a recording: its times are heard ones, so its beats take 16th places where they can.
+            if (singleLine is not null && !parts[index].IsDrums)
+            {
+                grid = grid.WithSixteenthBeats(parts[index].Notes, song.TicksPerQuarter, tick => SecondsPerQuarter(song, tick));
+            }
+
+            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces, tuningLowestNote,
+                (endTick, nextStartTick) => IsShortGap(song, endTick, nextStartTick));
             WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
             written.Add(track);
         }
@@ -104,10 +115,10 @@ public static class MidiToAlphaTex
     }
 
     private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, RhythmGrid grid, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
-        SingleLine? singleLine, bool isMidiFile, int? tuningLowestNote)
+        SingleLine? singleLine, bool isMidiFile, int? tuningLowestNote, Func<long, long, bool> isShortGap)
     {
         // Only a song made from a recording is written without finer places; its note ends are heard ones and stay.
-        var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile);
+        var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile, isShortGap);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, tuningLowestNote ?? part.Notes.Min(note => note.Pitch));
         var barsLeftOut = new SortedSet<int>();
@@ -177,6 +188,15 @@ public static class MidiToAlphaTex
         double beatsPerMinute = song.Tempos.Last(tempo => tempo.Tick <= fromTick).BeatsPerMinute;
         double milliseconds = (toTick - fromTick) * 60_000.0 / (beatsPerMinute * song.TicksPerQuarter);
         return milliseconds > StrumMilliseconds;
+    }
+
+    private static double SecondsPerQuarter(MidiSong song, long tick) => 60 / song.Tempos.Last(tempo => tempo.Tick <= tick).BeatsPerMinute;
+
+    private static bool IsShortGap(MidiSong song, long endTick, long nextStartTick)
+    {
+        double secondsPerQuarter = SecondsPerQuarter(song, endTick);
+        double gapSeconds = (nextStartTick - endTick) * secondsPerQuarter / song.TicksPerQuarter;
+        return gapSeconds < Math.Max(ShortGapSeconds, secondsPerQuarter / ShortGapsInABeat);
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>

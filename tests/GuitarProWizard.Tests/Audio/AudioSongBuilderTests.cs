@@ -740,4 +740,159 @@ public sealed class AudioSongBuilderTests
         Assert.Equal("", song.LeftOutNotice);
     }
 
+    // --- SS-QB13-C12-B02: a found note ends early, and its start is only nearly known ---
+
+    // Notes of alternating pitch, each found so much later than it was played and ending so much earlier than the next one starts.
+    private static List<FoundNote> Line(int count, double spacing, double late = 0, double early = 0, double from = 0) =>
+        [.. Enumerable.Range(0, count).Select(index =>
+            Found(52 + (index % 2 * 3), from + (index * spacing) + late, from + ((index + 1) * spacing) - early))];
+
+    // A job with a steady beat of this many seconds.
+    private static AudioJobResult Heard(List<FoundNote> notes, double seconds, double? firstBarStart = null)
+    {
+        var tempo = new TempoChoice(60 / seconds, Beats(16, seconds));
+        return new AudioJobResult(notes, Beats(16, seconds), 60 / seconds, tempo, tempo, FirstBarStartSeconds: firstBarStart);
+    }
+
+    // The written beats of one bar: the note value, a dot, "t3" for a triplet, "r" for a rest, "~" for a tied note.
+    private static List<string> Written(AlphaTab.Model.Score score, int bar) =>
+        [.. score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat =>
+            string.Concat(
+                ((int)beat.Duration).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                beat.Dots > 0 ? "." : "",
+                beat.HasTuplet ? "t3" : "",
+                beat.Notes.Count == 0 ? "r" : "",
+                beat.Notes.Any(note => note.IsTieDestination) ? "~" : ""))];
+
+    private static string[] EightEighths => [.. Enumerable.Repeat("8", 8)];
+
+    [Theory]
+    [InlineData(AudioKind.Guitar)]
+    [InlineData(AudioKind.Bass)]
+    [InlineData(AudioKind.Voice)]
+    public void Line_EighthsFoundShort_AreEightPlainEighths(AudioKind kind)
+    {
+        var song = AudioSongBuilder.Build(Heard(Line(8, 0.25, early: 0.04), 0.5), kind);
+
+        Assert.Single(song.Score.MasterBars);
+        Assert.Equal(EightEighths, Written(song.Score, 0));
+        Assert.Equal(8, song.Marks.Count);
+    }
+
+    [Fact]
+    public void Line_EighthsAt160WithLateStarts_AreEightPlainEighths()
+    {
+        var song = AudioSongBuilder.Build(Heard(Line(8, 0.1875, late: 0.04), 0.375), AudioKind.Guitar);
+
+        Assert.Equal(EightEighths, Written(song.Score, 0));
+    }
+
+    [Fact]
+    public void Line_UnsureMarkOfALateNote_IsOnItsNote()
+    {
+        var notes = Line(8, 0.1875, late: 0.04);
+        notes[1] = notes[1] with { Sure = false, HeardAsPitch = 67 };
+
+        var song = AudioSongBuilder.Build(Heard(notes, 0.375), AudioKind.Guitar);
+
+        var unsure = Assert.Single(song.UnsureMarks);
+        Assert.Equal((0, 480, 55, 67), (unsure.Bar, unsure.TickInBar, unsure.Pitch, unsure.HeardAsPitch));
+        Assert.Equal(8, song.Marks.Count);
+    }
+
+    [Fact]
+    public void Line_TheFirstBarAfterATempoChange_HasPlainEighths()
+    {
+        // A bar at 120 beats a minute, then bars at 90.
+        List<double> beats = [.. Beats(4), .. Enumerable.Range(0, 12).Select(index => 2.0 + (index * 2.0 / 3))];
+        List<FoundNote> notes = [.. Line(8, 0.25, early: 0.04), .. Line(8, 1.0 / 3, early: 0.04, from: 2.0)];
+
+        var song = AudioSongBuilder.Build(Result(notes, beats), AudioKind.Guitar);
+
+        Assert.Equal(90, song.Score.MasterBars[1].TempoAutomations[0].Value, 1);
+        Assert.Equal(EightEighths, Written(song.Score, 0));
+        Assert.Equal(EightEighths, Written(song.Score, 1));
+    }
+
+    [Fact]
+    public void Line_TheFirstBarAfterAPickupBar_HasPlainEighths()
+    {
+        var song = AudioSongBuilder.Build(Heard(Line(12, 0.25, early: 0.04), 0.5, firstBarStart: 1.0), AudioKind.Guitar);
+
+        Assert.Equal((2, 4), BarSignatures(song)[0]);
+        Assert.Equal(["8", "8", "8", "8"], Written(song.Score, 0));
+        Assert.Equal(EightEighths, Written(song.Score, 1));
+    }
+
+    [Fact]
+    public void Line_ARealPause_StaysARest()
+    {
+        var song = AudioSongBuilder.Build(Heard([Found(52, 0, 0.25), Found(55, 0.375, 0.5)], 0.5), AudioKind.Guitar);
+
+        Assert.Equal(["8", "16r", "16"], Written(song.Score, 0).Take(3));
+    }
+
+    [Fact]
+    public void Line_A32ndBeforeTheNextBeatAtASlowTempo_StaysAsPlayed()
+    {
+        var song = AudioSongBuilder.Build(Heard([Found(52, 0, 0.5), Found(55, 0.5, 0.875), Found(52, 0.875, 1.0), Found(55, 1.0, 1.5)], 1.0), AudioKind.Guitar);
+
+        Assert.Equal(["8", "16.", "32", "8"], Written(song.Score, 0).Take(4));
+    }
+
+    [Fact]
+    public void Line_ARunOf32nds_Stays32nds()
+    {
+        var song = AudioSongBuilder.Build(Heard(Line(8, 0.0625), 0.5), AudioKind.Guitar);
+
+        Assert.Equal(Enumerable.Repeat("32", 8), Written(song.Score, 0).Take(8));
+    }
+
+    [Fact]
+    public void Line_ATripletBeat_StaysATriplet()
+    {
+        var song = AudioSongBuilder.Build(Heard([.. Line(3, 0.5 / 3, early: 0.04), Found(59, 0.5, 1.0)], 0.5), AudioKind.Guitar);
+
+        Assert.Equal(["8t3", "8t3", "8t3", "4"], Written(song.Score, 0).Take(4));
+    }
+
+    [Fact]
+    public void Line_UnevenTimes_NeverPutTwoNotesOnOnePlaceOrGiveOneNoLength()
+    {
+        // A quick pair over a beat line, a pair inside a beat and late and early starts.
+        List<FoundNote> notes =
+        [
+            Found(52, 0, 0.22), Found(55, 0.29, 0.46), Found(57, 0.47, 0.51), Found(59, 0.51, 0.74), Found(60, 0.77, 0.80),
+            Found(62, 0.81, 1.02), Found(64, 1.04, 1.21), Found(65, 1.27, 2.0),
+        ];
+
+        var song = AudioSongBuilder.Build(Heard(notes, 0.5), AudioKind.Guitar);
+
+        var places = Places(song.Score);
+        Assert.Equal(places.Count, places.Select(place => place.Tick).Distinct().Count());
+        Assert.All(ScoreFacts.AllBeats(song.Score.Tracks[0]), beat => Assert.True(beat.PlaybackDuration > 0));
+        Assert.Equal(notes.Count, places.Count);
+        Assert.Equal("", song.LeftOutNotice);
+    }
+
+    [Theory]
+    [InlineData(AudioKind.Chords)]
+    [InlineData(AudioKind.Piano)]
+    public void Line_ChordsAndPiano_KeepTheShortRests(AudioKind kind)
+    {
+        var song = AudioSongBuilder.Build(Heard(Line(8, 0.25, early: 0.04), 0.5), kind);
+
+        Assert.Equal(Enumerable.Range(0, 16).Select(index => index % 2 == 0 ? "16." : "32r"), Written(song.Score, 0));
+    }
+
+    [Fact]
+    public void Line_AMidiFileOfTheSameNotes_KeepsIts32ndPlaces()
+    {
+        var result = Heard(Line(8, 0.1875, late: 0.04), 0.375);
+        byte[] midi = AudioMidiWriter.ToBytes(result, AudioKind.Guitar, AudioTimeline.Build(result, 1.5));
+
+        var places = Places(MidiImporter.ToScore(midi, []));
+
+        Assert.Equal([120.0, 600.0, 1080.0], places.Take(3).Select(place => place.Tick));
+    }
 }

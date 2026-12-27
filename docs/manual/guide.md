@@ -2509,6 +2509,9 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
   are not found.
 - **Very short notes** such as ornaments, with **One instrument**, are written one after the other. A note that has no room
   beside its neighbour is left out and counted on the result page.
+- **Short gaps** between the notes of **One instrument** are not written as rests: a note lasts until the next one when the gap is
+  shorter than 0.08 seconds (at a slow tempo, than a 32nd note), and a beat is written no finer than 16th notes unless the notes
+  heard need it. A longer pause stays a rest.
 - **Strings, frets and tuning** are ScoreShaper's choice: it picks one playable way, and the lowest note decides between
   standard tuning and a lower one (for a guitar six strings tuned lower, or a seventh and eighth string when the music goes
   below C). A few unsure notes below the normal lowest string do not decide: they are left out and counted on the result page.
