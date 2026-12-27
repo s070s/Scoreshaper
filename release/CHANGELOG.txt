@@ -400,6 +400,9 @@ Editing
 - Double staff gives a bass-clef track a treble upper staff and refuses a track with three staves.
 - Swing now stays on its place in the bar when notes are typed, pasted, moved, split or made longer or shorter.
 - Apply swing at 50% now says that it takes the swing away, and Groove and swing no longer mentions swing at 50%.
+- New track keeps held notes whole and tied, also when they are chosen in the piano roll.
+- Release on several parts of a held note after a bend no longer ends in the unexpected-problem box.
+- Pickup bar takes off ties to notes it cuts, Move to voice takes grace notes along, and Copy voice no longer doubles texts, chord names and lyrics.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
