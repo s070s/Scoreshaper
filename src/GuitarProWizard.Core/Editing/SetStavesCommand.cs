@@ -394,14 +394,10 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         return groups;
     }
 
-    /// <summary>Makes the second staff as a copy of the first with a bass clef, then each staff keeps its side of the split pitch.</summary>
-    private void Split(Score score, Track track)
+    /// <summary>Gives the track a second staff without tablature, written like the first, with one bar with a bass clef and no beats for every bar of the song.</summary>
+    internal static Staff AddEmptyLowerStaff(Score score, Track track)
     {
         var first = track.Staves[0];
-        firstBars = [.. first.Bars];
-        voiceBeats = [.. firstBars.SelectMany(bar => bar.Voices).Select(voice => (voice, VoiceSlots.Beats(voice)))];
-        firstBefore = BeatSnapshot.Take(voiceBeats.SelectMany(entry => entry.Beats).Where(beat => beat.Notes.Count > 0));
-
         var second = new Staff
         {
             ShowTablature = false,
@@ -411,6 +407,18 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         };
         track.AddStaff(second);
         TrackLayout.AddBars(score, second, InstrumentFamily.Bass);
+        return second;
+    }
+
+    /// <summary>Makes the second staff as a copy of the first with a bass clef, then each staff keeps its side of the split pitch.</summary>
+    private void Split(Score score, Track track)
+    {
+        var first = track.Staves[0];
+        firstBars = [.. first.Bars];
+        voiceBeats = [.. firstBars.SelectMany(bar => bar.Voices).Select(voice => (voice, VoiceSlots.Beats(voice)))];
+        firstBefore = BeatSnapshot.Take(voiceBeats.SelectMany(entry => entry.Beats).Where(beat => beat.Notes.Count > 0));
+
+        var second = AddEmptyLowerStaff(score, track);
         var copies = DuplicateTrackCommand.CopyMusic(score, first, second);
         copies.ForEach(DuplicateTrackCommand.RemoveBeatWords);
         // Every sound tool reads the first staff; a mark left on the second one would go on sounding after a change.

@@ -6,26 +6,33 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// One track a song template starts with: its name, family and General MIDI sound (a sound of the 128-sound list, see <see cref="AddTrackChoices"/>), and for a guitar or bass the
-/// open strings, lowest first (null: the usual tuning). A drum track has no sound or tuning of its own.
+/// open strings, lowest first (null: the usual tuning). A drum track has no sound or tuning of its own. <paramref name="Capo"/> goes with the strings,
+/// <paramref name="HasTwoStaves"/> with a track that is kept without them.
 /// </summary>
-public sealed record TemplateTrack(string Name, InstrumentFamily Family, int Program, IReadOnlyList<int>? Tuning = null)
+public sealed record TemplateTrack(string Name, InstrumentFamily Family, int Program, IReadOnlyList<int>? Tuning = null, int Capo = 0, bool HasTwoStaves = false)
 {
     private const string UnnamedTrack = "Track";
 
-    /// <summary>The track as a template keeps it: the name (a blank name becomes "Track"), the sound and the tuning of its strings; null for a track that has strings but no guitar or bass sound.</summary>
-    public static TemplateTrack? Of(Track track)
+    /// <summary>The track as a template keeps it: the name (a blank name becomes "Track"), the sound, and either the tuning and capo of its strings or whether it has two staves.</summary>
+    public static TemplateTrack Of(Track track)
     {
         bool isDrums = track.IsPercussion;
         int program = isDrums ? 0 : (int)track.PlaybackInfo.Program;
         var family = isDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program);
         string name = string.IsNullOrWhiteSpace(track.Name) ? UnnamedTrack : track.Name.Trim();
-        var stringedStaff = track.Staves.FirstOrDefault(staff => staff.IsStringed);
-        if (stringedStaff is null)
+        if (isDrums)
         {
             return new TemplateTrack(name, family, program);
         }
 
-        return family is InstrumentFamily.Guitars or InstrumentFamily.Bass ? new TemplateTrack(name, family, program, Tunings.LowToHigh(stringedStaff)) : null;
+        // Guitar Pro gives strings to pianos and singers too: only a track that is played on them keeps them.
+        var stringedStaff = track.Staves.FirstOrDefault(staff => staff.IsStringed);
+        if (stringedStaff is not null && InstrumentFamilies.PlaysOnStrings(track))
+        {
+            return new TemplateTrack(name, family, program, Tunings.LowToHigh(stringedStaff), (int)stringedStaff.Capo);
+        }
+
+        return new TemplateTrack(name, family, program, HasTwoStaves: track.Staves.Count > 1);
     }
 
     /// <summary>"Guitar: Acoustic guitar (steel)" or "Drums: drums": the line of the Start from list's description.</summary>

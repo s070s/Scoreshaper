@@ -51,7 +51,7 @@ internal static class RollSelectionPainter
         }
 
         using var paint = new SKPaint { Color = VibratoHandleColour, IsAntialias = false, StrokeWidth = VibratoHandleWidth / scale, Style = SKPaintStyle.Stroke };
-        foreach (var note in input.Selected.Select(input.Model.Find).OfType<RollNote>().Where(note => !note.IsFaint && !note.IsGrace))
+        foreach (var note in RollVibratoHandle.NotesWithALine(input.Model, input.View, input.Selected))
         {
             float left = (float)RollHitTest.DrawnLeft(input.View, note);
             float right = left + (float)RollHitTest.DrawnWidth(input.View, note);

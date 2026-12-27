@@ -15,16 +15,69 @@ public class RollDrumMenuTests
     [InlineData(EditorAction.SlapAndPop)]
     public void CurveAndStringLines_AreGreyedOutOnADrumTrack_ButNotOnAStringTrack(EditorAction action)
     {
-        Assert.True(RollDrumMenu.IsGreyedOut(action, isDrumTrack: true));
-        Assert.False(RollDrumMenu.IsGreyedOut(action, isDrumTrack: false));
+        Assert.True(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Drums));
+        Assert.False(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Strings));
+    }
+
+    [Theory]
+    [InlineData(EditorAction.ChangeStringUp)]
+    [InlineData(EditorAction.ChangeStringDown)]
+    [InlineData(EditorAction.MoveToString)]
+    [InlineData(EditorAction.SetFret)]
+    [InlineData(EditorAction.HammerPullOff)]
+    [InlineData(EditorAction.PalmMute)]
+    [InlineData(EditorAction.LetRing)]
+    [InlineData(EditorAction.DeadNote)]
+    [InlineData(EditorAction.NaturalHarmonic)]
+    [InlineData(EditorAction.OtherHarmonics)]
+    [InlineData(EditorAction.RollTapping)]
+    [InlineData(EditorAction.RollTrill)]
+    [InlineData(EditorAction.PickStroke)]
+    [InlineData(EditorAction.SlapAndPop)]
+    public void StringOnlyLines_AreGreyedOutOnADrumTrackAndAPianoTrack(EditorAction action)
+    {
+        Assert.True(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Drums));
+        Assert.True(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Neither));
+        Assert.False(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Strings));
+    }
+
+    [Theory]
+    [InlineData(EditorAction.RollAccent)]
+    [InlineData(EditorAction.RollStaccato)]
+    [InlineData(EditorAction.RollTremoloPicking)]
+    public void AccentStaccatoAndTremoloPicking_AreGreyedOutOnADrumTrackOnly(EditorAction action)
+    {
+        Assert.True(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Drums));
+        Assert.False(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Neither));
+    }
+
+    [Theory]
+    [InlineData(false, RollTrackKind.Strings, false)]
+    [InlineData(false, RollTrackKind.Drums, false)]
+    [InlineData(true, RollTrackKind.Strings, true)]
+    public void ALineTheEditorHasOff_StaysOff(bool isOnInTheEditor, RollTrackKind track, bool isOn)
+    {
+        var entry = new MenuEntry("Paste lane values", IsEnabled: isOnInTheEditor);
+
+        Assert.Equal(isOn, RollDrumMenu.IsLineOn(entry, track));
+    }
+
+    [Fact]
+    public void TheScoreAndTheRoll_DrawTheirMenuLinesWithTheirState()
+    {
+        string score = AppSource.Method(AppSource.File("EditorView.xaml.cs"), "private MenuItem MenuItemOf(MenuEntry entry)");
+        string roll = AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs");
+
+        Assert.Contains("IsEnabled = entry.IsEnabled", score, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled = RollDrumMenu.IsLineOn(entry, TrackKind)", roll, StringComparison.Ordinal);
     }
 
     [Fact]
     public void OtherLines_StayUsableOnADrumTrack()
     {
-        Assert.False(RollDrumMenu.IsGreyedOut(EditorAction.SetVelocity, isDrumTrack: true));
-        Assert.False(RollDrumMenu.IsGreyedOut(EditorAction.SplitAtGrid, isDrumTrack: true));
-        Assert.False(RollDrumMenu.IsGreyedOut(null, isDrumTrack: true));
+        Assert.False(RollDrumMenu.IsGreyedOut(EditorAction.SetVelocity, RollTrackKind.Drums));
+        Assert.False(RollDrumMenu.IsGreyedOut(EditorAction.SplitAtGrid, RollTrackKind.Drums));
+        Assert.False(RollDrumMenu.IsGreyedOut(null, RollTrackKind.Drums));
     }
 
     [Theory]

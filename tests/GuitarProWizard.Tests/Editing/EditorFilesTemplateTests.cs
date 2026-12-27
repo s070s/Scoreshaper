@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Tests.Tracks;
@@ -166,16 +167,116 @@ public class EditorFilesTemplateTests
     }
 
     [Fact]
-    public void AStringedTrackWithoutAGuitarOrBassSound_CannotBeKept_AndTheSentenceNamesTheTrack()
+    public void AStringsTrackWithSixStrings_IsKeptAsAStringsTrackWithoutStrings()
     {
         using var folder = new TempFolder("templates-strings");
         var store = StoreIn(folder);
-        var song = Song("\\title \"S\" . \\track \"Odd\" \\instrument 48 \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |");
 
-        string problem = store.Save("Odd", song);
+        Assert.Equal("", store.Save("Odd", Song("\\title \"S\" . \\track \"Odd\" \\instrument 48 \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |")));
+        var made = EditorSongs.CreateEmpty("New", template: store.Own().Single()).Song!.Score.Tracks.Single();
 
-        Assert.Equal("The track \"Odd\" has strings but not a guitar or bass sound, so a template cannot keep it. Change its sound first.", problem);
-        Assert.False(Directory.Exists(store.Folder));
+        Assert.Equal(("Odd", 48, false), (made.Name, (int)made.PlaybackInfo.Program, made.Staves[0].IsStringed));
+    }
+
+    [Fact]
+    public void ASongWithAKeyboardOnStringsAndABanjo_IsSaved_AndOnlyTheStringInstrumentsKeepTheirTunings()
+    {
+        using var folder = new TempFolder("templates-lineup");
+        var store = StoreIn(folder);
+        var source = Song("\\title \"S\" . \\track \"Lead\" \\instrument 27 \\tuning D#4 A#3 F#3 C#3 G#2 D#2 :4 3.6 r r r | " +
+            "\\track \"Keys\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 0.1 r r r | \\track \"Banjo\" \\instrument 105 \\tuning D4 B3 G3 D3 G4 :4 0.1 r r r | " +
+            "\\track \"Low\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 r r r | \\track \"Drums\" \\instrument percussion :4 36 38 r r |");
+
+        Assert.Equal("", store.Save("Line-up", source));
+        var made = EditorSongs.CreateEmpty("New", template: store.Own().Single()).Song!.Score;
+
+        Assert.Equal(["Lead", "Keys", "Banjo", "Low", "Drums"], made.Tracks.Select(track => track.Name));
+        Assert.Equal([27, 0, 105, 33], made.Tracks.Take(4).Select(track => (int)track.PlaybackInfo.Program));
+        Assert.True(made.Tracks[4].IsPercussion);
+        Assert.False(made.Tracks[1].Staves[0].IsStringed);
+        foreach (int index in new[] { 0, 2, 3 })
+        {
+            Assert.Equal(Tunings.LowToHigh(source.Tracks[index].Staves[0]), Tunings.LowToHigh(made.Tracks[index].Staves[0]));
+        }
+
+        Assert.Equal(5, made.Tracks[2].Staves[0].Tuning.Count);
+        Assert.All(made.Tracks, track => Assert.Single(track.Staves));
+    }
+
+    [Fact]
+    public void ACapoAndASecondStaff_ComeBackInTheNewSong()
+    {
+        using var folder = new TempFolder("templates-capo");
+        var store = StoreIn(folder);
+        var source = Song("\\title \"S\" . \\track \"Piano\" \\instrument 0 :4 c5 c3 r r | \\track \"Guitar\" \\instrument 25 \\tuning E4 B3 G3 D3 A2 E2 :4 3.6 r r r | " +
+            "\\track \"Grand\" \\instrument 0 \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 0.1 r r r | \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |");
+        Assert.True(new SetStavesCommand(0, true).Apply(source).Success);
+        source.Tracks[1].Staves[0].Capo = 2;
+
+        Assert.Equal("", store.Save("Duo", source));
+        var key = new MusicalKey(KeyNames.ClassOfSignature(2), 2);
+        var made = EditorSongs.CreateEmpty("New", key: key, beats: 3, unit: 4, template: store.Own().Single()).Song!.Score;
+
+        Assert.Equal([2, 1, 2], made.Tracks.Select(track => track.Staves.Count));
+        Assert.Equal(2, (int)made.Tracks[1].Staves[0].Capo);
+        Assert.Equal(Tunings.LowToHigh(source.Tracks[1].Staves[0]), Tunings.LowToHigh(made.Tracks[1].Staves[0]));
+        AssertEmptyBassStaff(made.Tracks[0]);
+        AssertEmptyBassStaff(made.Tracks[2]);
+    }
+
+    [Fact]
+    public void ATwoStaffTrackThatIsNoKeyboard_KeepsBothStaves()
+    {
+        using var folder = new TempFolder("templates-two-staves");
+        var store = StoreIn(folder);
+        var source = Song("\\title \"S\" . \\track \"Brass\" \\instrument 0 :4 c5 c3 r r | \\track \"Lead\" \\instrument 0 :4 c5 c3 r r |");
+        Assert.True(new SetStavesCommand(0, true).Apply(source).Success);
+        Assert.True(new SetStavesCommand(1, true).Apply(source).Success);
+        source.Tracks[0].PlaybackInfo.Program = 62;
+        source.Tracks[1].PlaybackInfo.Program = 86;
+
+        Assert.Equal("", store.Save("Synths", source));
+        var made = EditorSongs.CreateEmpty("New", template: store.Own().Single()).Song!.Score;
+
+        Assert.Equal([62, 86], made.Tracks.Select(track => (int)track.PlaybackInfo.Program));
+        Assert.All(made.Tracks, AssertEmptyBassStaff);
+    }
+
+    private static void AssertEmptyBassStaff(Track track)
+    {
+        Assert.Equal(2, track.Staves.Count);
+        var bars = track.Staves[1].Bars;
+        Assert.All(bars, bar => Assert.Equal(Clef.F4, bar.Clef));
+        Assert.All(bars, bar => Assert.NotEmpty(bar.Voices[0].Beats));
+        Assert.DoesNotContain(bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats), beat => beat.Notes.Count > 0);
+    }
+
+    [Fact]
+    public void ATemplateFileSavedByAnOlderVersion_StillOpens_WithoutCapoOrSecondStaff()
+    {
+        using var folder = new TempFolder("templates-older");
+        var store = StoreIn(folder);
+        var older = Song("\\title \"Old\" . \\track \"Guitar\" \\instrument 25 \\tuning E4 B3 G3 D3 A2 E2 :1 r | \\track \"Piano\" \\instrument 0 :1 r |");
+        Directory.CreateDirectory(store.Folder);
+        File.WriteAllBytes(Path.Combine(store.Folder, "Old.gp"), GuitarProWriter.ToBytes(older));
+
+        var made = EditorSongs.CreateEmpty("New", template: store.Own().Single()).Song!.Score;
+
+        Assert.Equal(["Guitar", "Piano"], made.Tracks.Select(track => track.Name));
+        Assert.All(made.Tracks, track => Assert.Single(track.Staves));
+        Assert.Equal(0, (int)made.Tracks[0].Staves[0].Capo);
+    }
+
+    [Fact]
+    public void TheFourReadyTemplates_GiveOneStaffPerTrack_AndNoCapo()
+    {
+        foreach (var template in SongTemplates.BuiltIn)
+        {
+            var made = EditorSongs.CreateEmpty("New", template: template).Song!.Score;
+
+            Assert.All(made.Tracks, track => Assert.Single(track.Staves));
+            Assert.All(made.Tracks, track => Assert.Equal(0, (int)track.Staves[0].Capo));
+        }
     }
 
     [Theory]

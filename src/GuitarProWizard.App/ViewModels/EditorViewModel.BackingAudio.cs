@@ -21,9 +21,6 @@ public sealed partial class EditorViewModel
     private const int MostWaveformChecks = 40;
     private const int FullVolumePercent = 100;
 
-    /// <summary>The speed the audio plays at, and the only one while it is added.</summary>
-    private const int NormalSpeedPercent = 100;
-
     private readonly BackingAudioStore backingAudioStore = BackingAudioStore.Store;
     private readonly BackingAudioPlayer backingPlayer = new();
     private readonly DispatcherTimer waveformTimer = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromMilliseconds(WaveformCheckMilliseconds) };
@@ -32,6 +29,10 @@ public sealed partial class EditorViewModel
     private BackingAudioEntry? missingEntry;
     private BackingAudioData? backingData;
     private CancellationTokenSource? backingLoad;
+    /// <summary>The file that is being read now, or null.</summary>
+    private BackingAudioRead? backingRead;
+    /// <summary>The song goes on that was started while its audio file was not there: it keeps its speed.</summary>
+    private bool playStartedBeforeAudio;
     private int waveformChecks;
 
     /// <summary>The waveform of the audio file: the loudest sample of every 20 ms (empty while no audio file is added).</summary>
@@ -178,10 +179,11 @@ public sealed partial class EditorViewModel
         backingLoad?.Cancel();
         var source = new CancellationTokenSource();
         backingLoad = source;
-        string name = Path.GetFileName(path);
-        if (isNew)
+        var read = new BackingAudioRead(path, offsetSeconds, isNew);
+        backingRead = read;
+        if (read.LineAtStart(Message) is { } line)
         {
-            ShowNotice(BackingAudioText.Reading(name));
+            ShowNotice(line);
         }
 
         string problem = "";
@@ -212,9 +214,16 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        backingRead = null;
+        Message = read.LineAfter(Message);
         if (data is null)
         {
             Message = problem;
+            if (read.AfterFailure(backingEntry, backingAudioStore.Load(SongFilePath), File.Exists) is { } again)
+            {
+                _ = LoadBackingAudioAsync(again.Path, again.OffsetSeconds, again.IsNew);
+            }
+
             return;
         }
 
@@ -223,8 +232,10 @@ public sealed partial class EditorViewModel
 
     private void UseBackingAudio(BackingAudioData data, double offsetSeconds, bool isNew)
     {
+        var read = new BackingAudioRead(data.Path, offsetSeconds, isNew);
+        double start = read.StartToUse(backingEntry);
         backingData = data;
-        backingEntry = new BackingAudioEntry(data.Path, offsetSeconds);
+        backingEntry = new BackingAudioEntry(data.Path, start);
         if (isNew)
         {
             backingAudioStore.Save(SongFilePath, data.Path, offsetSeconds);
@@ -232,10 +243,13 @@ public sealed partial class EditorViewModel
         }
 
         WaveformPeaks = data.Peaks;
-        WaveformOffset = offsetSeconds;
+        WaveformOffset = start;
         ShowBackingAudioState();
         RequestWaveformBars();
-        RestartIfPlaying();
+        if (read.RestartsSong)
+        {
+            RestartIfPlaying();
+        }
     }
 
     /// <summary>Lets go of the audio file without forgetting it in the settings (another song opens, the song closes, or the file is removed after its entry was).</summary>
@@ -243,6 +257,12 @@ public sealed partial class EditorViewModel
     {
         backingLoad?.Cancel();
         backingLoad = null;
+        if (backingRead is { } read)
+        {
+            Message = read.LineAfter(Message);
+        }
+
+        backingRead = null;
         waveformTimer.Stop();
         backingPlayer.Stop();
         (backingEntry, backingData, missingEntry) = (null, null, null);
@@ -268,7 +288,7 @@ public sealed partial class EditorViewModel
     /// <summary>A song saved under a new name keeps its audio file there too.</summary>
     private void KeepBackingAudioFor(string songPath)
     {
-        if (backingEntry is { } entry)
+        if (BackingAudioRead.EntryToKeep(backingEntry, backingRead) is { } entry)
         {
             backingAudioStore.Save(songPath, entry.Path, entry.OffsetSeconds);
         }
@@ -312,14 +332,14 @@ public sealed partial class EditorViewModel
     /// </summary>
     private Action? PrepareBackingAudio(PlayStart start)
     {
-        if (backingEntry is null)
+        if (backingEntry is not { } entry || backingData is not { } data)
         {
-            return null;
-        }
+            string waiting = BackingAudioRead.SentenceAtPlay(backingRead, isReady: false);
+            if (waiting.Length > 0)
+            {
+                ShowNotice(waiting);
+            }
 
-        if (backingData is not { } data)
-        {
-            ShowNotice(BackingAudioText.StillReading);
             return null;
         }
 
@@ -333,7 +353,12 @@ public sealed partial class EditorViewModel
         {
             // The speakers play at another rate than the one the file was read for: it is read again for them, and plays from the next Play.
             ShowNotice(problem);
-            _ = LoadBackingAudioAsync(data.Path, backingEntry.OffsetSeconds, isNew: false);
+            // A read that runs goes on: starting it again would only make it take longer.
+            if (backingRead is null)
+            {
+                _ = LoadBackingAudioAsync(data.Path, entry.OffsetSeconds, isNew: false);
+            }
+
             return null;
         }
 

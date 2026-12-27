@@ -2440,7 +2440,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The speed the Editor plays at, in percent of the song's tempo; a change while playing goes on without a jump.</summary>
     public int PlaySpeedPercent
     {
-        get => HasBackingAudio ? NormalSpeedPercent : Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
+        get => BackingAudioRead.ShownSpeed(HasBackingAudio, playStartedBeforeAudio,
+            Math.Clamp(editorSettings().PlaySpeedPercent, PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent));
         set
         {
             if (HasBackingAudio)
@@ -2662,6 +2663,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         lastPlayStart = start;
         // The audio output is opened now and starts when the song's sound does, so both begin together (the count-in comes first).
         var startAudio = PrepareBackingAudio(start);
+        playStartedBeforeAudio = startAudio is null && !HasBackingAudio;
+        OnPropertyChanged(nameof(PlaySpeedPercent));
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
             PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio, start.EndOfMusic);
         playTimer.Start();
@@ -2764,6 +2767,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PianoRoll.ShowPlayLine(null, follows: false);
             PianoRoll.PlaybackStopped();
             ScorePlaybackStopped();
+            // The speed goes back to 100% when the play that started without the audio ends.
+            playStartedBeforeAudio = false;
+            OnPropertyChanged(nameof(PlaySpeedPercent));
         }
 
         OnPropertyChanged(nameof(PlayButtonText));

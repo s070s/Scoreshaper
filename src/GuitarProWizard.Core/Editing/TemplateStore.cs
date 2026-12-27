@@ -48,7 +48,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         return found;
     }
 
-    /// <summary>Saves the tracks of the song (name, sound and tuning of each; no notes) as a template of this name. "" when it worked, else why not; nothing is written then.</summary>
+    /// <summary>Saves the tracks of the song (name, sound, tuning, capo and staves of each; no notes) as a template of this name. "" when it worked, else why not; nothing is written then.</summary>
     public string Save(string name, Score song)
     {
         string problem = NameProblem(name);
@@ -57,18 +57,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
             problem = DemoMessage;
         }
 
-        var tracks = new List<TemplateTrack>();
-        foreach (var track in song.Tracks)
-        {
-            var kept = TemplateTrack.Of(track);
-            if (kept is null && problem.Length == 0)
-            {
-                problem = $"The track \"{track.Name}\" has strings but not a guitar or bass sound, so a template cannot keep it. Change its sound first.";
-            }
-
-            tracks.AddRange(kept is null ? [] : [kept]);
-        }
-
+        var tracks = song.Tracks.Select(TemplateTrack.Of).ToList();
         string path = PathOf(name);
         if (problem.Length == 0 && File.Exists(path))
         {
@@ -131,7 +120,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         try
         {
             var score = ScoreReader.Load(File.ReadAllBytes(path));
-            return [.. score.Tracks.Select(TemplateTrack.Of).OfType<TemplateTrack>()];
+            return [.. score.Tracks.Select(TemplateTrack.Of)];
         }
         catch (Exception)
         {

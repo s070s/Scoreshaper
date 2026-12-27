@@ -77,6 +77,7 @@ public static class EditorSongs
             steps.Add(new KeySignatureCommand(0, key ?? default, isMinor));
         }
 
+        int addedTracks = 0;
         foreach (var step in steps)
         {
             var result = step.Apply(score);
@@ -85,11 +86,37 @@ public static class EditorSongs
                 return new EditorSongResult(null, result.Message);
             }
 
+            if (step is AddTrackCommand)
+            {
+                GiveCapoAndSecondStaff(score, tracks[addedTracks++]);
+            }
+
             // Numbered again after every step, so the next track always finds a free channel.
             ChannelFixer.Number(score);
         }
 
         return new EditorSongResult(new EditorSong(score, "", SongPlace.New, [], []), "");
+    }
+
+    /// <summary>What a template keeps beside the sound and tuning, for the track that was just added: the capo on its strings, or else an empty second staff.</summary>
+    private static void GiveCapoAndSecondStaff(Score score, TemplateTrack kept)
+    {
+        var track = score.Tracks[^1];
+        var first = track.Staves[0];
+        if (first.IsStringed)
+        {
+            first.Capo = kept.Capo;
+            return;
+        }
+
+        if (!kept.HasTwoStaves)
+        {
+            return;
+        }
+
+        var lower = SetStavesCommand.AddEmptyLowerStaff(score, track);
+        InsertBarsCommand.FillWithRests(lower.Bars.ToList());
+        BarRules.Finish(lower.Bars);
     }
 
     /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>

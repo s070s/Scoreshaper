@@ -134,7 +134,8 @@ public static class RollSelectionExtras
         }
 
         var notes = NotesOf(model, selected);
-        var box = RollNoteBox.Of(notes);
+        // With folded rows the selected notes may all be hidden: then there is nothing to draw a box round.
+        var box = notes.Any(note => view.ValueOf(note.Pitch) >= 0) ? RollNoteBox.Of(notes) : null;
         return box is null ? null : new RollSelectionChrome(box, notes.Count >= FewestNotesForHandles);
     }
 
@@ -142,9 +143,9 @@ public static class RollSelectionExtras
     public static List<RollNote> NotesOf(RollModel model, IEnumerable<SelectedItem> selected) =>
         RollOperationSupport.OrderedByStart(selected.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct());
 
-    /// <summary>The box on the screen: from the top of the highest pitch's row to the bottom of the lowest pitch's row.</summary>
+    /// <summary>The box on the screen: from the top of the highest pitch's row to the bottom of the lowest pitch's row; a pitch whose row is folded away takes the nearest shown one.</summary>
     public static RollScreenRect AreaOf(RollViewport view, RollNoteBox box) =>
-        new(view.XOf(box.StartTick), view.YOf(box.HighPitch), view.XOf(box.EndTick), view.YOf(box.LowPitch) + view.RowHeight);
+        new(view.XOf(box.StartTick), view.YOfValue(view.RowValueNear(box.HighPitch)), view.XOf(box.EndTick), view.YOfValue(view.RowValueNear(box.LowPitch)) + view.RowHeight);
 
     /// <summary>The middle of the handle on the box's edge or corner.</summary>
     public static (double X, double Y) HandleCentre(RollScreenRect area, RollBoxHandle handle)

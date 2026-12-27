@@ -623,4 +623,44 @@ public class PianoRollSelectionExtrasTests
 
         Assert.Single(screen.Selection.Items);
     }
+
+    // ----- Fold: notes on hidden rows -----
+
+    private static RollViewport FoldedViewOf(RollModel model)
+    {
+        var view = ViewOf(model);
+        view.FoldTo(RollFold.Of(RollScale.MajorOn(0)));
+        return view;
+    }
+
+    [Theory]
+    [InlineData(":4 2.6 3.5 r r")]
+    [InlineData(":4 3.5 2.1 r r")]
+    public void WithFoldOn_ABoxWithAHiddenLowestOrHighestNote_StaysOnShownRows(string bar)
+    {
+        var model = ModelOf(Open(bar).Score);
+        var view = FoldedViewOf(model);
+
+        var area = RollSelectionExtras.AreaOf(view, RollNoteBox.Of(Sorted(model))!);
+
+        Assert.True(area.Top < area.Bottom);
+        Assert.NotEqual(-1, view.ValueOf(48));
+        // From the C to the row next to the F sharp, never to the end of the whole roll.
+        Assert.InRange(area.Height / view.RowHeight, 2, 14);
+        Assert.InRange(view.YOf(48), area.Top - 0.001, area.Bottom);
+    }
+
+    [Fact]
+    public void WithFoldOn_OnlyHiddenNotesSelected_HaveNoBoxAndNoVibratoLine()
+    {
+        var model = ModelOf(Open(":4 2.6 3.5 r r").Score);
+        var view = FoldedViewOf(model);
+        var hidden = Sorted(model)[0];
+        var selection = new HashSet<SelectedItem> { hidden.Item };
+        double x = RollHitTest.DrawnLeft(view, hidden) + 1;
+
+        Assert.Null(RollSelectionExtras.ChromeOf(model, view, selection, isDrumStaff: false));
+        Assert.Empty(RollVibratoHandle.NotesWithALine(model, view, selection));
+        Assert.Null(RollVibratoHandle.At(model, view, selection, x, RollVibratoHandle.LineY(view, hidden)));
+    }
 }

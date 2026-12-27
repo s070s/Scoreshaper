@@ -89,7 +89,7 @@ internal static class TrackLayout
     public static (int Primary, int Secondary)? ChannelsFor(Score score, InstrumentFamily family) =>
         family == InstrumentFamily.Drums ? (PercussionChannel, PercussionChannel) : FreeChannels(score);
 
-    /// <summary>A new track with whole-bar places in every bar; <paramref name="lowToHigh"/> tunes a guitar or bass (its usual tuning when null).</summary>
+    /// <summary>A new track with whole-bar places in every bar; <paramref name="lowToHigh"/> tunes a guitar or bass (its usual tuning when null) and gives strings to any other family.</summary>
     public static Track NewTrack(Score score, InstrumentFamily family, int program, string name, (int Primary, int Secondary) channels, IReadOnlyList<int>? lowToHigh = null)
     {
         bool isDrums = family == InstrumentFamily.Drums;
@@ -99,7 +99,8 @@ internal static class TrackLayout
         track.PlaybackInfo.SecondaryChannel = channels.Secondary;
         var staff = new Staff { DisplayTranspositionPitch = isDrums ? 0 : DisplayShift(program), IsPercussion = isDrums };
         staff.ShowTablature = false;
-        if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass)
+        // A tuning that is handed over gives strings to another family too (a banjo from a template).
+        if (family is InstrumentFamily.Guitars or InstrumentFamily.Bass || lowToHigh is { Count: > 0 })
         {
             staff.StringTuning = lowToHigh is null
                 ? UsualTuning(family)

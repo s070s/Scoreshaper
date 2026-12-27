@@ -7,9 +7,6 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>Compare… of the files panel: a second song is chosen, and a window lists the bars that differ (SongCompare); a link opens a song in the piano roll at that bar.</summary>
 public sealed partial class EditorViewModel
 {
-    /// <summary>The window lists this many differences at most (a transposed copy differs in every bar); the text says how many more there are.</summary>
-    private const int MostDifferencesListed = 60;
-
     /// <summary>Asks for the second song, reads both (neither is changed) and shows the list of differing bars; a song that cannot be read gets its plain sentence in the status line.</summary>
     public async Task CompareAsync(string firstPath)
     {
@@ -29,44 +26,14 @@ public sealed partial class EditorViewModel
         string firstName = Path.GetFileName(firstPath);
         string secondName = Path.GetFileName(secondPath);
         var extras = new PageExtras { Links = LinksOf(comparison, firstPath, secondPath, firstName, secondName) };
-        Dialogs.ShowTextBeside("Compare songs", TextOf(comparison, firstName, secondName), extras);
-    }
-
-    private static string TextOf(SongComparison comparison, string firstName, string secondName)
-    {
-        var lines = new List<string> { $"First song: {firstName}", $"Second song: {secondName}" };
-        if (comparison.TracksCompared == 0)
-        {
-            lines.Add("The two songs have no track with the same name, so there is nothing to compare.");
-        }
-        else if (comparison.Differences.Count == 0)
-        {
-            lines.Add(comparison.CountSentence);
-        }
-        else
-        {
-            string shown = comparison.Differences.Count > MostDifferencesListed ? $" The first {MostDifferencesListed} are listed." : "";
-            lines.Add($"{comparison.CountSentence}{shown} A link opens that song in the piano roll at the bar.");
-        }
-
-        if (comparison.TracksOnlyInFirst.Count > 0)
-        {
-            lines.Add($"Only in the first song (not compared): {string.Join(", ", comparison.TracksOnlyInFirst)}.");
-        }
-
-        if (comparison.TracksOnlyInSecond.Count > 0)
-        {
-            lines.Add($"Only in the second song (not compared): {string.Join(", ", comparison.TracksOnlyInSecond)}.");
-        }
-
-        return string.Join("\n\n", lines) + "\n";
+        Dialogs.ShowTextBeside("Compare songs", SongCompare.Sentences(comparison, firstName, secondName), extras);
     }
 
     /// <summary>Two links for each difference: the first song and the second song, each opened in the piano roll at the bar.</summary>
     private List<PageLink> LinksOf(SongComparison comparison, string firstPath, string secondPath, string firstName, string secondName)
     {
         var links = new List<PageLink>();
-        foreach (var difference in comparison.Differences.Take(MostDifferencesListed))
+        foreach (var difference in comparison.Differences.Take(SongCompare.MostDifferencesListed))
         {
             string words = $"{difference.TrackName}, bar {difference.BarNumber}: {difference.What}";
             int bar = difference.BarNumber - 1;

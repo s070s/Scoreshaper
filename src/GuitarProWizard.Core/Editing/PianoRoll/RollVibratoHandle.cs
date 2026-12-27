@@ -23,6 +23,10 @@ public static class RollVibratoHandle
     /// <summary>The y of the line above the note.</summary>
     public static double LineY(RollViewport view, RollNote note) => view.YOf(note.Pitch) - Gap;
 
+    /// <summary>The selected notes that have the line: those of the edited voice that show (no grace note, and none whose row is folded away).</summary>
+    public static IEnumerable<RollNote> NotesWithALine(RollModel model, RollViewport view, IEnumerable<SelectedItem> selection) =>
+        selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint && !note.IsGrace && view.ValueOf(note.Pitch) >= 0);
+
     /// <summary>The first selected note (of the edited voice) whose line is under the point, or null.</summary>
     public static RollNote? At(RollModel model, RollViewport view, IReadOnlySet<SelectedItem> selection, double x, double y)
     {
@@ -31,14 +35,8 @@ public static class RollVibratoHandle
             return null;
         }
 
-        foreach (var item in selection)
+        foreach (var note in NotesWithALine(model, view, selection))
         {
-            var note = model.Find(item);
-            if (note is null || note.IsFaint || note.IsGrace)
-            {
-                continue;
-            }
-
             double left = RollHitTest.DrawnLeft(view, note);
             bool isOnLine = x >= left && x < left + RollHitTest.DrawnWidth(view, note) && Math.Abs(y - LineY(view, note)) <= Reach;
             if (isOnLine)

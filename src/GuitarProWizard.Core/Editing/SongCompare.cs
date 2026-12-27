@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -37,6 +38,9 @@ public static class SongCompare
 {
     /// <summary>The sentence when the same file is chosen twice.</summary>
     public const string SameFile = "Choose two different songs to compare.";
+
+    /// <summary>The Compare window lists this many differences at most (a transposed copy differs in every bar); the text says how many more there are.</summary>
+    public const int MostDifferencesListed = 60;
 
     private const string OnlyInFirst = "notes only in the first song";
     private const string OnlyInSecond = "notes only in the second song";
@@ -89,6 +93,37 @@ public static class SongCompare
 
         differences.Sort((left, right) => left.BarNumber != right.BarNumber ? left.BarNumber.CompareTo(right.BarNumber) : left.FirstTrack.CompareTo(right.FirstTrack));
         return new SongComparison(differences, onlyInFirst, secondTracks.Select(track => track.Name).ToList(), compared, "");
+    }
+
+    /// <summary>The sentences of the Compare window, each a paragraph of its own: track names come from the songs, so no sign in them is read as layout.</summary>
+    public static IReadOnlyList<HelpBlock> Sentences(SongComparison comparison, string firstName, string secondName)
+    {
+        var lines = new List<string> { $"First song: {firstName}", $"Second song: {secondName}" };
+        if (comparison.TracksCompared == 0)
+        {
+            lines.Add("The two songs have no track with the same name, so there is nothing to compare.");
+        }
+        else if (comparison.Differences.Count == 0)
+        {
+            lines.Add(comparison.CountSentence);
+        }
+        else
+        {
+            string shown = comparison.Differences.Count > MostDifferencesListed ? $" The first {MostDifferencesListed} are listed." : "";
+            lines.Add($"{comparison.CountSentence}{shown} A link opens that song in the piano roll at the bar.");
+        }
+
+        if (comparison.TracksOnlyInFirst.Count > 0)
+        {
+            lines.Add($"Only in the first song (not compared): {string.Join(", ", comparison.TracksOnlyInFirst)}.");
+        }
+
+        if (comparison.TracksOnlyInSecond.Count > 0)
+        {
+            lines.Add($"Only in the second song (not compared): {string.Join(", ", comparison.TracksOnlyInSecond)}.");
+        }
+
+        return lines.Select(line => new HelpBlock(HelpBlockKind.Paragraph, line)).ToList();
     }
 
     private static SongComparison Failed(string message) => new([], [], [], 0, message);

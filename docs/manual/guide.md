@@ -352,10 +352,10 @@ Nothing changes in a song file until you save.
     acoustic guitar and an electric bass, both in standard tuning; **Band** is an electric guitar, an electric bass, a piano and drums;
     **Piano** and **Drums** are one track each. The key, time and tempo always come from the boxes of the window. The list starts on
     the template you used last time (**Guitar and bass** the first time).
-  - **Save as template…** (**File** menu; off in the Demo; no key) asks a name and keeps the tracks of the open song, with their names, sounds
-    and tunings but none of the music, as a **.gp** file in the **templates** folder next to the settings file (the folder of
+  - **Save as template…** (**File** menu; off in the Demo; no key) asks a name and keeps the tracks of the open song, with their names, sounds,
+    tunings, capos and second staves but none of the music, as a **.gp** file in the **templates** folder next to the settings file (the folder of
     **settings.json**). The templates are listed in **Start from** after the four ready ones. A name that a ready template has, or that
-    another saved template has, is refused with a sentence, and so is a song with a track that has strings but not a guitar or bass sound.
+    another saved template has, is refused with a sentence.
     Right-click a saved template in the list for **Rename** or **Delete**; **Delete** moves the file to the Recycle Bin, so you can get it back from there.
 
 ### The screen

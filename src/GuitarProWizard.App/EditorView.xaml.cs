@@ -1423,7 +1423,7 @@ public partial class EditorView : UserControl
 
     private MenuItem MenuItemOf(MenuEntry entry)
     {
-        var item = new MenuItem { Header = entry.Label, InputGestureText = entry.Shortcut, Style = (Style)FindResource("IconMenuItem") };
+        var item = new MenuItem { Header = entry.Label, InputGestureText = entry.Shortcut, IsEnabled = entry.IsEnabled, Style = (Style)FindResource("IconMenuItem") };
         if (entry.Children is null)
         {
             item.Click += (sender, eventArgs) => Model?.RunMenu(entry);
