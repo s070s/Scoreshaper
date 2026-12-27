@@ -383,6 +383,9 @@ Editing
 - The Chord library says where a click writes the chord, and why when it could not.
 - The chord box says which dots are too far apart for one box.
 - A minus sign in Fingering takes off the finger of the hand you are typing, not both.
+- In a song that changes key, "Song key" is the key of the selected passage, in Harmonize, Remap pitches, the chord tools, the pattern tools and the Fretboard; Harmonize says where the key changes.
+- Keyswitch maps have a "Normal" line, so a sample library goes back to its usual sound after a muted note.
+- Random pattern with "Chord tones only" holds a chord until the next chord name, says which bars have none, and shows the scale it uses there.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
