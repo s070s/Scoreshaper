@@ -198,6 +198,22 @@ public sealed class ConvertOnlyTests : IDisposable
         Assert.Equal(FileStatus.Skipped, preview.Parts.Single(part => part.Group == "Drums").Status);
     }
 
+    [Fact]
+    public async Task TextTab_TheSecondPartOfACutSong_StartsWithItsBarOfTheSong()
+    {
+        File.WriteAllBytes(Path.Combine(input, SongName + ".gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 1, 2, 3)));
+        var settings = Settings(OutputFormat.TextTab);
+        settings.Split.Method = SplitMethod.EveryNBars;
+        settings.Split.BarsPerPart = 2;
+        settings.Split.MinimumBarsPerPart = 1;
+
+        var report = await Run(settings);
+
+        string text = File.ReadAllText(report.Parts[1].Outputs.Single());
+        Assert.Contains("\n  3 ", text);
+        Assert.DoesNotContain("Bars of the song", text);
+    }
+
     [Theory]
     [InlineData(OutputFormat.MusicXml, ".musicxml")]
     [InlineData(OutputFormat.TextTab, ".txt")]

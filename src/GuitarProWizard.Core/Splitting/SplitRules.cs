@@ -213,6 +213,13 @@ public static class SplitRules
 
     private static bool IsTooLong(RepeatBlock block, SplitContext context) => block.BarCount > LongestPart(context, 0);
 
+    /// <summary>
+    /// True when "Keep repeats whole" keeps this repeat in one part. A repeat that is longer than a part may be is cut anyway; a whole song has no
+    /// such limit.
+    /// </summary>
+    public static bool IsKeptWhole(RepeatBlock block, SplitContext context) =>
+        context.Settings.KeepRepeatBlocksWhole && (context.Settings.Method == SplitMethod.WholeSong || !IsTooLong(block, context));
+
     /// <summary>Warns once per block when a cut really lands inside a repeat block that should be kept whole.</summary>
     private static void WarnIfRepeatBlockIsCut(List<int> bars, int position, SplitContext context, List<string> warnings)
     {

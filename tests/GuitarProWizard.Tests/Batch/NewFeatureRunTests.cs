@@ -431,6 +431,35 @@ public sealed class NewFeatureRunTests : IDisposable
     }
 
     [Fact]
+    public async Task TuningNotice_CountsTheSongThatCouldNotBeRead_ButNotAnExactCopy()
+    {
+        AddSong("a.gp", CMajorRiff);
+        File.Copy(Path.Combine(input, "a.gp"), Path.Combine(input, "a copy.gp"));
+        File.WriteAllText(Path.Combine(input, "damaged.gp5"), "not a guitar pro file");
+        var settings = WholeSongSettings();
+        settings.Library.ExactCopies = CopyMode.Skip;
+        settings.Library.Tunings = "Dorp D";
+
+        var result = await Run(settings, previewOnly: true);
+
+        Assert.Contains(
+            "The 1 song that was read does not have the tuning \"Dorp D\"; 1 song was not read. Tunings found in your songs: Standard.",
+            result.Notices);
+    }
+
+    [Fact]
+    public async Task TuningNotice_IsNotGivenWhenNoSongCouldBeRead()
+    {
+        File.WriteAllText(Path.Combine(input, "damaged.gp5"), "not a guitar pro file");
+        var settings = WholeSongSettings();
+        settings.Library.Tunings = "Dorp D";
+
+        var result = await Run(settings, previewOnly: true);
+
+        Assert.DoesNotContain(result.Notices, notice => notice.Contains("Dorp D", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task TuningNotice_IsOnlyGivenWhenTheWholeFolderWasRead()
     {
         AddSong("a.gp", CMajorRiff);

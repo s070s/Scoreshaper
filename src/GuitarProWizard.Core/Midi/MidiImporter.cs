@@ -15,7 +15,7 @@ public static class MidiImporter
     {
         var song = MidiFileReader.Read(midiBytes, warnings);
         string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written, singleLine, finerPlaces, tuningLowestNote);
-        var score = ScoreReader.ImportAlphaTex(alphaTex);
+        var score = ReadSongText(alphaTex);
         MidiNoteValues.Attach(score, song, written);
         AddTempoChanges(score, song);
         AddKeys(score, song);
@@ -24,6 +24,9 @@ public static class MidiImporter
         AddMixer(score, song);
         return score;
     }
+
+    /// <summary>Reads the song text made from a MIDI file (also the opening for tests).</summary>
+    internal static Score ReadSongText(string alphaTex) => ScoreReader.ImportOwnAlphaTex(alphaTex);
 
     /// <summary>
     /// The volume and pan of each part, in the song's 17 steps. When one part of the file sets a volume, the others play with the start volume of MIDI, so the

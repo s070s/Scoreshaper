@@ -195,6 +195,31 @@ public class RobustnessTests
             result.Notices);
     }
 
+    [Theory]
+    [InlineData("song.gp", false, "Not read: 1 hidden folder.")]
+    [InlineData("album/song.gp", false, "Not read: 1 hidden folder.")]
+    [InlineData("cover.jpg", false, "")]
+    [InlineData("song.gp", true, "")]
+    public void AHiddenFolderWithASong_IsCounted_ButNotRead(string fileInFolder, bool isSystemToo, string expected)
+    {
+        using var temp = new TempFolder("hiddenfolder");
+        string input = Path.Combine(temp.Path, "in");
+        string hidden = Path.Combine(input, "hidden");
+        string file = Path.Combine(hidden, fileInFolder);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "x");
+        File.WriteAllText(Path.Combine(input, "seen.gp"), "x");
+        File.SetAttributes(hidden, isSystemToo ? FileAttributes.Hidden | FileAttributes.System : FileAttributes.Hidden);
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        var skipped = new SkippedFiles();
+
+        var files = SourceScanner.Scan(settings.Input, Path.Combine(temp.Path, "out"), skipped: skipped);
+
+        Assert.Equal("seen.gp", Path.GetFileName(Assert.Single(files)));
+        Assert.Equal(expected, skipped.Describe());
+    }
+
     [Fact]
     public async Task NoSongFilesFound_NamesTheKindsThatCanBeRead()
     {

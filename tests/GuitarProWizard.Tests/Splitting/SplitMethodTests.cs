@@ -9,6 +9,74 @@ namespace GuitarProWizard.Tests.Splitting;
 
 public class SplitMethodTests
 {
+    private static SongAnalysis RepeatWithSilentBars(int barCount, RepeatBlock block, params int[] silentBars)
+    {
+        var analysis = Analysis(barCount);
+        analysis.RepeatBlocks = [block];
+        foreach (int bar in silentBars)
+        {
+            analysis.EmptyBars[bar] = true;
+            analysis.EmptyInOutputTracks[bar] = true;
+        }
+
+        return analysis;
+    }
+
+    [Theory]
+    [InlineData(true, 0, 8)]
+    [InlineData(false, 1, 6)]
+    public void TrimEmptyBars_ARepeatThatPlays_StaysWholeAtBothEnds(bool keepWhole, int firstBar, int barCount)
+    {
+        // Bars 1-4 and 5-8 are repeats; bar 1 and bar 8 are silent.
+        var analysis = RepeatWithSilentBars(8, new RepeatBlock(0, 3, 2), 0, 7);
+        analysis.RepeatBlocks.Add(new RepeatBlock(4, 7, 2));
+        var settings = Settings(SplitMethod.WholeSong);
+        settings.KeepRepeatBlocksWhole = keepWhole;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(firstBar, result.Parts[0].Bars[0]);
+        Assert.Equal(barCount, result.Parts[0].Bars.Count);
+    }
+
+    [Fact]
+    public void TrimEmptyBars_ASilentRepeat_AndSilentBarsOutsideRepeats_AreStillTrimmed()
+    {
+        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 1, 2), 0, 1, 2, 5);
+
+        var result = Split(analysis, Settings(SplitMethod.WholeSong));
+
+        Assert.Equal([3, 4], result.Parts[0].Bars);
+    }
+
+    [Theory]
+    [InlineData(true, 1, 6)]
+    [InlineData(false, 2, 4)]
+    public void ByEmptyBars_SilentBarsInsideARepeat_DoNotCutIt(bool keepWhole, int parts, int barsWritten)
+    {
+        var analysis = RepeatWithSilentBars(6, new RepeatBlock(0, 5, 2), 2, 3);
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 2;
+        settings.KeepRepeatBlocksWhole = keepWhole;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(parts, result.Parts.Count);
+        Assert.Equal(barsWritten, result.Parts.Sum(part => part.Bars.Count));
+    }
+
+    [Fact]
+    public void TrimEmptyBars_ARepeatLongerThanAPart_GivesNoSilentPart()
+    {
+        var analysis = RepeatWithSilentBars(40, new RepeatBlock(0, 39, 2), [.. Enumerable.Range(0, 34)]);
+        var settings = Settings(SplitMethod.ByRepeats);
+        settings.MaximumBarsPerPart = 32;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([34, 35, 36, 37, 38, 39], Assert.Single(result.Parts).Bars);
+    }
+
     [Fact]
     public void WholeSong_IsOnePart_EvenWhenLongerThanMaximum()
     {

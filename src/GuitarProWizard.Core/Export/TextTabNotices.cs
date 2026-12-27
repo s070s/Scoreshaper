@@ -15,6 +15,11 @@ internal sealed class TextTabLostNotes
 
     /// <summary>The track of each written note above the highest fret that can be opened again.</summary>
     public List<Track> AboveHighestFret { get; } = [];
+
+    /// <summary>The song's own number of each bar of the score; null when the score's own numbers are the song's.</summary>
+    public IReadOnlyList<int>? SongBars { get; init; }
+
+    public int NumberOf(Bar bar) => SongBars?[(int)bar.Index] ?? (int)bar.Index + 1;
 }
 
 /// <summary>What a text tab cannot hold of the staves it is written from, counted for the sentences that tell the musician.</summary>

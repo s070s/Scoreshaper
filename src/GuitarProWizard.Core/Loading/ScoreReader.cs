@@ -67,6 +67,30 @@ public static class ScoreReader
         }
     }
 
+    /// <summary>
+    /// Reads alphaTex that ScoreShaper wrote itself from a file. A text the library refuses is then our fault, not the file's, and is told as one.
+    /// </summary>
+    internal static Score ImportOwnAlphaTex(string alphaTex)
+    {
+        try
+        {
+            return ImportAlphaTex(alphaTex);
+        }
+        catch (Exception error) when (error is not (InvalidDataException or OutOfMemoryException))
+        {
+            throw new InvalidOperationException("The song text made from this file could not be read.", error);
+        }
+    }
+
+    // A MusicXML file can give single bars a numbering rule, which would win over the choice of the song on the page.
+    private static void LeaveBarNumbersToTheSong(Score score)
+    {
+        foreach (var bar in score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
+        {
+            bar.BarNumberDisplay = null;
+        }
+    }
+
     private const int MostReadings = 3;
 
     /// <summary>
@@ -280,6 +304,7 @@ public static class ScoreReader
             {
                 bool isOwnFile = scoreText is not null && Export.GuitarProWriter.HasAppMark(scoreText);
                 ChordBoxFixer.OpenTheOpenStrings(score, isOwnFile);
+                RingBarreFixer.Fix(score, scoreText);
             }
 
             // D. The XML of a MusicXML file, read and taken apart once for the repairs below; null for any other file.
@@ -331,6 +356,8 @@ public static class ScoreReader
                 MusicXmlSpaceFixer.Fix(score);
             }
 
+            // Before the drum and name rules read the names.
+            MusicXmlSpaceFixer.TidyTrackNames(score);
             MusicXmlInstrumentFixer.Fix(score, bytes);
             // After the sound of the parts: a piano counts its fingers another way.
             MusicXmlFingerFixer.Fix(fingers);
@@ -377,6 +404,7 @@ public static class ScoreReader
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
             NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
+            LeaveBarNumbersToTheSong(score);
             if (musicXml is not null)
             {
                 // After the keys: the written octave of guitar and bass, which the file does not name for a tab staff.

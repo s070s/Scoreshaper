@@ -142,7 +142,7 @@ public static class TextTabReader
             int barEighths = BarEighthsOf(tracks);
             int? pickupEighths = PickupEighthsOf(tracks, barEighths);
             string alphaTex = AlphaTexOf(tracks, title, barEighths, pickupEighths);
-            var score = ScoreReader.ImportAlphaTex(alphaTex);
+            var score = ReadSongText(alphaTex);
             string readerNotice = string.Join(" ", new[] { pickupEighths is null ? "" : PickupSentence, leftOutSentence }.Where(sentence => sentence.Length > 0));
             return new TextTabResult(score, "", otherLines.Count, rowsWithoutNumbers, tracksOfThoseRows, UnusedSettingLineOf(score, otherLines), readerNotice);
         }
@@ -151,6 +151,9 @@ public static class TextTabReader
             return new TextTabResult(null, problem.Message, 0);
         }
     }
+
+    /// <summary>Reads the song text made from a text tab (also the opening for tests).</summary>
+    internal static Score ReadSongText(string alphaTex) => ScoreReader.ImportOwnAlphaTex(alphaTex);
 
     /// <summary>Look-alikes of the signs of a tab, as word processors make them, as the plain ones; one for one, so no column moves.</summary>
     private static string PlainSigns(string text) => new([.. text.Select(PlainSign)]);

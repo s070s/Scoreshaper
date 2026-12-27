@@ -454,7 +454,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     {
         if (Path.GetExtension(finalPath).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            var written = TextTabWriter.WriteAll(score);
+            var written = TextTabWriter.WriteAll(score, sheetSongBars);
             if (written.Text.Length == 0)
             {
                 if (namedGroupBesideStrings.Length == 0)

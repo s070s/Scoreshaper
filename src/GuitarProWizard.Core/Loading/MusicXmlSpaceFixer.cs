@@ -32,6 +32,23 @@ internal static partial class MusicXmlSpaceFixer
         }
     }
 
+    // A run of blanks that holds a line break or a tab.
+    [GeneratedRegex("\\s*[\\t\\r\\n]\\s*")]
+    private static partial Regex BrokenBlanks();
+
+    /// <summary>
+    /// For every kind of song file: some programs write line breaks and tabs around a track name. Such a run becomes one space and the blanks at
+    /// both ends go; spaces typed inside a name stay.
+    /// </summary>
+    public static void TidyTrackNames(Score score)
+    {
+        foreach (var track in score.Tracks)
+        {
+            track.Name = BrokenBlanks().Replace(track.Name, " ").Trim();
+            track.ShortName = BrokenBlanks().Replace(track.ShortName, " ").Trim();
+        }
+    }
+
     /// <summary>The text with every run of spaces and line breaks as one space.</summary>
     public static string Plain(string text) => Blanks().Replace(text, " ").Trim();
 }

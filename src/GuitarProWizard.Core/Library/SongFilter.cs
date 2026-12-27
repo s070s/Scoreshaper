@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
 
@@ -61,11 +62,18 @@ public sealed class SongFilter
 
     /// <summary>
     /// "" when every typed tuning is one some song has; otherwise one line naming the typed tunings no song has and the
-    /// tunings the songs do have (a tuning typed wrong would otherwise just match nothing).
+    /// tunings the songs do have (a tuning typed wrong would otherwise just match nothing). "" when no song was read.
     /// </summary>
-    public string UnknownTuningNotice(IEnumerable<SongFacts> allFacts)
+    /// <param name="songsNotRead">Songs whose tuning is not known: one of them may have a typed tuning.</param>
+    public string UnknownTuningNotice(IEnumerable<SongFacts> allFacts, int songsNotRead = 0)
     {
-        var songsTunings = allFacts.SelectMany(facts => facts.TuningNames).ToList();
+        var readSongs = allFacts.ToList();
+        if (readSongs.Count == 0)
+        {
+            return "";
+        }
+
+        var songsTunings = readSongs.SelectMany(facts => facts.TuningNames).ToList();
         var foundMainNames = songsTunings.Select(Tunings.MainName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unknown = SplitList(settings.Tunings).Where(typed => !foundMainNames.Contains(Tunings.MainName(typed))).ToList();
         if (unknown.Count == 0)
@@ -74,9 +82,16 @@ public sealed class SongFilter
         }
 
         string names = string.Join(", ", unknown.Select(typed => $"\"{typed}\""));
-        string notice = $"No song has the {(unknown.Count == 1 ? "tuning" : "tunings")} {names}.";
+        string tunings = $"{(unknown.Count == 1 ? "tuning" : "tunings")} {names}";
+        string notice = songsNotRead == 0 ? $"No song has the {tunings}." : NoReadSongHas(tunings, readSongs.Count, songsNotRead);
         var found = songsTunings.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
         return found.Count == 0 ? notice : $"{notice} Tunings found in your songs: {string.Join(", ", found)}.";
+    }
+
+    private static string NoReadSongHas(string tunings, int songsRead, int songsNotRead)
+    {
+        string read = songsRead == 1 ? "The 1 song that was read does not have" : $"None of the {Counts.Of(songsRead, "song")} that were read has";
+        return $"{read} the {tunings}; {Counts.Of(songsNotRead, "song", "was", "were")} not read.";
     }
 
     /// <summary>"tuning filter", "key filter" … from the reason <see cref="Check"/> gave, or "" when the reason is not a filter's.</summary>

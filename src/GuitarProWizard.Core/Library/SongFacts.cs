@@ -31,6 +31,9 @@ public sealed class SongFacts
     public int LowestTempo { get; init; }
     public int HighestTempo { get; init; }
 
+    /// <summary>See <see cref="SongTiming.TempoSecondsOfBars"/>.</summary>
+    private IReadOnlyList<Dictionary<double, double>> TempoSecondsOfBars { get; init; } = [];
+
     public double LengthSeconds { get; init; }
     public int Bars { get; init; }
     public int Tracks { get; init; }
@@ -67,6 +70,7 @@ public sealed class SongFacts
             MainTempo = (int)Math.Round(timing.MainTempo),
             LowestTempo = (int)Math.Round(timing.LowestTempo),
             HighestTempo = (int)Math.Round(timing.HighestTempo),
+            TempoSecondsOfBars = timing.TempoSecondsOfBars,
             LengthSeconds = timing.PlayedSeconds,
             Bars = score.MasterBars.Count,
             Tracks = score.Tracks.Count,
@@ -75,6 +79,24 @@ public sealed class SongFacts
             Level = SongLevel.Rate(notesPerSecond, techniques.Count),
             MusicFingerprint = Hash(FingerprintText(score)),
         };
+    }
+
+    /// <summary>
+    /// The tempo that sounds longest in these written bars, counted in seconds; on a tie the one that comes first. The main tempo of the song when the bars
+    /// are not known.
+    /// </summary>
+    public int TempoOfBars(IEnumerable<int> bars)
+    {
+        var secondsPerTempo = new Dictionary<double, double>();
+        foreach (int bar in bars.Where(bar => bar < TempoSecondsOfBars.Count))
+        {
+            foreach (var (tempo, seconds) in TempoSecondsOfBars[bar])
+            {
+                secondsPerTempo[tempo] = secondsPerTempo.GetValueOrDefault(tempo) + seconds;
+            }
+        }
+
+        return secondsPerTempo.Count == 0 ? MainTempo : (int)Math.Round(secondsPerTempo.MaxBy(pair => pair.Value).Key);
     }
 
     /// <summary>The guitar, bass and other stringed tracks (the ones that have a tuning).</summary>

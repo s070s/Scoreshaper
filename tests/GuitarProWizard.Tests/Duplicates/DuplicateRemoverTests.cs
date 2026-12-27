@@ -66,6 +66,28 @@ public class DuplicateRemoverTests
         Assert.Equal("6 bars left out: 3 repeats of bars 1-2", RemovedRepeat.Summarize(copies, bar => bar % 2));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("P1")]
+    public void DescribeMerged_AWrittenOutRepeat_IsKeptOnce(string patternId)
+    {
+        // A block of bars 1-2 played three times: the working bars 3-6 are the same bars of the song.
+        var copies = new[] { new RemovedRepeat([2, 3], [0, 1], patternId), new RemovedRepeat([4, 5], [0, 1], patternId) };
+
+        Assert.Equal(["bars 1-2 kept once (2 more passes left out)"], RemovedRepeat.DescribeMerged(copies, bar => bar % 2));
+    }
+
+    [Fact]
+    public void DescribeMerged_ARepeatThatAlsoComesBackElsewhere_GivesBothClauses()
+    {
+        // Bars 1-2 written out twice (working bars 1-4), and their music again at song bars 9-10 (working bars 5-6).
+        var copies = new[] { new RemovedRepeat([2, 3], [0, 1], "P1"), new RemovedRepeat([4, 5], [0, 1], "P1") };
+
+        var clauses = RemovedRepeat.DescribeMerged(copies, bar => bar < 4 ? bar % 2 : bar + 4);
+
+        Assert.Equal(["bars 1-2 kept once (1 more pass left out)", "bars 9-10 left out (copy of P1)"], clauses);
+    }
+
     [Fact]
     public void Summarize_NamesEveryRepeatedBlock()
     {

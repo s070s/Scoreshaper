@@ -13,6 +13,15 @@ public static class SourceScanner
     // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: reading the file fetches it from the cloud. .NET has no name for it.
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
 
+    // A look into a hidden folder for a song file, two levels down; folders with the system mark stay closed.
+    private static readonly EnumerationOptions HiddenFolderLook = new()
+    {
+        RecurseSubdirectories = true,
+        MaxRecursionDepth = 2,
+        IgnoreInaccessible = true,
+        AttributesToSkip = FileAttributes.System,
+    };
+
     /// <summary>
     /// Folders that cannot be opened are skipped and added to unreadableFolders, so one locked folder never stops a run.
     /// Files that are left out are counted in skipped, so the run can say what was not read.
@@ -63,7 +72,7 @@ public static class SourceScanner
                 AddMatchingFiles(folder, allowedTypes, madeFiles, files, skipped);
                 if (input.IncludeSubfolders)
                 {
-                    AddSubfolders(folder, realFolder, isEarlierResults, pending);
+                    AddSubfolders(folder, realFolder, isEarlierResults, allowedTypes, pending, skipped);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -152,19 +161,44 @@ public static class SourceScanner
         || (InputFileTypes.GoesWithMidi(extension) && allowedTypes.Contains(InputFileTypes.Midi));
 
     private static void AddSubfolders(
-        string folder, string realFolder, bool isEarlierResults, Stack<(string Folder, string RealFolder)> pending)
+        string folder, string realFolder, bool isEarlierResults, HashSet<string> allowedTypes, Stack<(string Folder, string RealFolder)> pending,
+        SkippedFiles? skipped)
     {
         foreach (string subfolder in Directory.GetDirectories(folder))
         {
             var attributes = File.GetAttributes(subfolder);
-            if (IsHiddenOrSystem(attributes) || (isEarlierResults && EarlierResults.IsOwnFolder(Path.GetFileName(subfolder))))
+            if (isEarlierResults && EarlierResults.IsOwnFolder(Path.GetFileName(subfolder)))
             {
+                continue;
+            }
+
+            if (IsHiddenOrSystem(attributes))
+            {
+                // The Recycle Bin and System Volume Information of a drive have both marks, so they are never named.
+                if ((attributes & FileAttributes.System) == 0 && HoldsSongFile(subfolder, allowedTypes))
+                {
+                    skipped?.CountHiddenFolder();
+                }
+
                 continue;
             }
 
             bool isLink = (attributes & FileAttributes.ReparsePoint) != 0;
             string realSubfolder = isLink ? RealPaths.Of(subfolder) : Path.Combine(realFolder, Path.GetFileName(subfolder));
             pending.Push((subfolder, realSubfolder));
+        }
+    }
+
+    private static bool HoldsSongFile(string folder, HashSet<string> allowedTypes)
+    {
+        try
+        {
+            return new DirectoryInfo(folder).EnumerateFiles("*", HiddenFolderLook).Any(file => IsReadableType(file.Extension, allowedTypes));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The folder is left out either way; the folder around it was read well.
+            return false;
         }
     }
 
@@ -195,6 +229,7 @@ public sealed class SkippedFiles
     // Kinds the app can read but that are not ticked (.xml by default), by ending in lower case.
     private readonly SortedDictionary<string, int> untickedTypes = [];
     private int hidden;
+    private int hiddenFolders;
     private int officeTemp;
     private int otherTypes;
     private int madeByScoreShaper;
@@ -241,6 +276,8 @@ public sealed class SkippedFiles
 
     public void CountHidden() => hidden++;
 
+    public void CountHiddenFolder() => hiddenFolders++;
+
     public void CountOfficeTemp() => officeTemp++;
 
     public void CountMadeByScoreShaper() => madeByScoreShaper++;
@@ -258,6 +295,11 @@ public sealed class SkippedFiles
         if (hidden > 0)
         {
             parts.Add($"{hidden} hidden {(hidden == 1 ? "file" : "files")}");
+        }
+
+        if (hiddenFolders > 0)
+        {
+            parts.Add($"{hiddenFolders} hidden {(hiddenFolders == 1 ? "folder" : "folders")}");
         }
 
         if (officeTemp > 0)

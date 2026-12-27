@@ -926,7 +926,8 @@ public sealed partial class BatchProcessor
             // Only a run of the whole songs folder knows every song's tuning.
             bool sawAllSongs = onlyFiles == null && watchSession == null && leftOutByLimit == 0 && !token.IsCancellationRequested;
             string tuningNotice = sawAllSongs
-                ? new SongFilter(settings.Library).UnknownTuningNotice(result.Files.Select(file => file.Facts).OfType<SongFacts>())
+                ? new SongFilter(settings.Library).UnknownTuningNotice(
+                    result.Files.Select(file => file.Facts).OfType<SongFacts>(), result.Files.Count(file => file.Facts == null && file.ExactCopyOf.Length == 0))
                 : "";
             if (tuningNotice.Length > 0)
             {

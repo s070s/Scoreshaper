@@ -32,6 +32,7 @@ public static class Splitter
             KeptBars = LeaveOutEmptyBars(analysis, bars, settings),
             Boundaries = new SplitBoundaries(analysis),
         };
+        context = WithTrimmedRepeatsWhole(context);
 
         var parts = CreateMethod(settings.Method).FindParts(context);
         if (parts.Count == 0)
@@ -106,6 +107,42 @@ public static class Splitter
         }
 
         return bars.Skip(first).Take(last - first + 1).ToList();
+    }
+
+    /// <summary>A repeat that plays somewhere inside is not trimmed in the middle, which would take its signs and silent bars away.</summary>
+    private static SplitContext WithTrimmedRepeatsWhole(SplitContext context)
+    {
+        var bars = context.AllBars;
+        var kept = context.KeptBars;
+        if (kept.Count == 0 || kept.Count == bars.Count)
+        {
+            return context;
+        }
+
+        var positions = Enumerable.Range(0, bars.Count).ToList();
+        int first = positions.Find(position => bars[position] == kept[0]);
+        int last = positions.FindLast(position => bars[position] == kept[^1]);
+        foreach (var block in context.Analysis.RepeatBlocks.Where(block => SplitRules.IsKeptWhole(block, context)))
+        {
+            if (block.Contains(kept[0]))
+            {
+                first = positions.Find(position => block.Contains(bars[position]));
+            }
+
+            if (block.Contains(kept[^1]))
+            {
+                last = positions.FindLast(position => block.Contains(bars[position]));
+            }
+        }
+
+        return new SplitContext
+        {
+            Analysis = context.Analysis,
+            Settings = context.Settings,
+            AllBars = bars,
+            KeptBars = bars.Skip(first).Take(last - first + 1).ToList(),
+            Boundaries = context.Boundaries,
+        };
     }
 
     private static List<PartDraft> ApplyRules(List<PartDraft> parts, SplitContext context, List<string> warnings)

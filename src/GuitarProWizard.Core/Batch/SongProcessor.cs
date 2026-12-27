@@ -1181,6 +1181,12 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         AddSongValues(values, report);
+        // The name belongs to this part, so it says the tempo of the part.
+        if (report.Facts is { } facts && settings.Split.Method != SplitMethod.WholeSong)
+        {
+            values.Bpm = facts.TempoOfBars(originalBars);
+        }
+
         // The tracks of this file: of the copy when a change after the split made one.
         var fileScore = job.ChangedLater ?? song.Score;
         IReadOnlyList<int> fileTracks = job.ChangedLater is { } changed ? AllTracks(changed) : job.Group.TrackIndexes;

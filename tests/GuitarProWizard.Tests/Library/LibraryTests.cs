@@ -588,6 +588,21 @@ public sealed class LibraryTests
         Assert.Contains("aria-sort", html, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Dorp D", 1, 0, "No song has the tuning \"Dorp D\". Tunings found in your songs: Standard.")]
+    [InlineData("Dorp D", 1, 1, "The 1 song that was read does not have the tuning \"Dorp D\"; 1 song was not read. Tunings found in your songs: Standard.")]
+    [InlineData("Dorp D", 2, 12, "None of the 2 songs that were read has the tuning \"Dorp D\"; 12 songs were not read. Tunings found in your songs: Standard.")]
+    [InlineData("Dorp D, Open X", 2, 1,
+        "None of the 2 songs that were read has the tunings \"Dorp D\", \"Open X\"; 1 song was not read. Tunings found in your songs: Standard.")]
+    [InlineData("Dorp D", 0, 3, "")]
+    public void Filter_TuningNotice_SaysWhenSongsWereNotRead(string typed, int songsRead, int songsNotRead, string expected)
+    {
+        var read = SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 0.4 2.4 3.4 |"));
+        var facts = Enumerable.Repeat(read, songsRead);
+
+        Assert.Equal(expected, new SongFilter(new LibrarySettings { Tunings = typed }).UnknownTuningNotice(facts, songsNotRead));
+    }
+
     [Fact]
     public void Filter_WithATuningNoSongHas_NamesTheTuningsFound()
     {

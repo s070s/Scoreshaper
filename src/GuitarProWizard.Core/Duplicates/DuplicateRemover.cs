@@ -24,13 +24,31 @@ public sealed record RemovedRepeat(IReadOnlyList<int> Bars, IReadOnlyList<int> C
         // Pieces of one bar share its number, so they are told apart by their own numbers, not by the block's name.
         foreach (var copies in repeats.GroupBy(repeat => pieceLabels is null ? repeat.BlockName(toOriginal, null) : repeat.CopiedPieces))
         {
-            var barsLeftOut = copies.SelectMany(copy => copy.Bars).Distinct().Order().ToList();
-            string leftOut = NameOf(barsLeftOut, toOriginal, pieceLabels);
-            string copyText = copies.Count() == 1 ? "copy" : $"{copies.Count()} copies";
-            clauses.Add($"{leftOut} left out ({copyText} of {copies.First().BlockName(toOriginal, pieceLabels)})");
+            // A written out repeat stands at the same bars of the song as the block it copies: the part does not miss these bars.
+            var isSamePlace = copies.ToLookup(copy => NameOf(copy.Bars, toOriginal, pieceLabels) == NameOf(copy.CopyOf, toOriginal, pieceLabels));
+            var passes = isSamePlace[true].ToList();
+            if (passes.Count > 0)
+            {
+                string kept = NameOf(passes[0].CopyOf, toOriginal, pieceLabels);
+                clauses.Add($"{kept} kept once ({Count(passes.Count, "more pass", "more passes")} left out)");
+            }
+
+            var elsewhere = isSamePlace[false].ToList();
+            if (elsewhere.Count > 0)
+            {
+                clauses.Add(LeftOutClause(elsewhere, toOriginal, pieceLabels));
+            }
         }
 
         return clauses;
+    }
+
+    private static string LeftOutClause(List<RemovedRepeat> copies, Func<int, int> toOriginal, IReadOnlyList<string>? pieceLabels)
+    {
+        var barsLeftOut = copies.SelectMany(copy => copy.Bars).Distinct().Order().ToList();
+        string leftOut = NameOf(barsLeftOut, toOriginal, pieceLabels);
+        string copyText = copies.Count == 1 ? "copy" : $"{copies.Count} copies";
+        return $"{leftOut} left out ({copyText} of {copies[0].BlockName(toOriginal, pieceLabels)})";
     }
 
     /// <summary>One short sentence for the Notes column: "20 bars left out: 5 repeats of bars 1-4", or "" when nothing was left out.</summary>

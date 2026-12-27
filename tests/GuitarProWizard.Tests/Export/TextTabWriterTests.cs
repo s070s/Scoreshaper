@@ -418,6 +418,79 @@ public sealed class TextTabWriterTests : IDisposable
 
     private static string WarningOf(Score score) => EditorTextTab.Make(score, 0, isDemo: false).Warning;
 
+    private const string FourBars = ":4 0.6 r r r | 1.6 r r r | 2.6 r r r | 3.6 r r r |";
+
+    private static int BarsReadFrom(string text) =>
+        TextTabReader.Read(TextTabWriter.ToBytes(text), "R").Score!.MasterBars.Count;
+
+    [Fact]
+    public void WriteAll_APartOfASong_CountsWithTheSongsBarNumbers()
+    {
+        var score = Song(":4 0.6 r r r | 1.6 r r r |");
+
+        string text = TextTabWriter.WriteAll(score, [17, 18]).Text;
+
+        Assert.Contains("\n  17" + new string(' ', 24) + "18\r\n", text);
+        Assert.DoesNotContain("Bars of the song", text);
+        Assert.Equal(2, BarsReadFrom(text));
+    }
+
+    [Fact]
+    public void WriteAll_ASongFromBarOne_GivesTheSameText()
+    {
+        var score = Song(FourBars);
+
+        Assert.Equal(TextTabWriter.WriteAll(score).Text, TextTabWriter.WriteAll(score, [1, 2, 3, 4]).Text);
+    }
+
+    [Fact]
+    public void WriteAll_AWrittenOutRepeat_CountsOnAndNamesTheBarsAtTheTop()
+    {
+        var score = Song(FourBars + " 4.6 r r r |");
+
+        string text = TextTabWriter.WriteAll(score, [1, 2, 1, 2, 3]).Text;
+
+        Assert.StartsWith("Bars of the song: 1-2, 1-3\r\n\r\n", text);
+        Assert.Contains("\n  1" + new string(' ', 25) + "2", text);
+        Assert.Equal(5, BarsReadFrom(text));
+    }
+
+    [Fact]
+    public void WriteAll_APartWrittenAtTwoSpeeds_NamesItsBarsTwice()
+    {
+        var score = Song(FourBars);
+
+        string text = TextTabWriter.WriteAll(score, [17, 18]).Text;
+
+        Assert.StartsWith("Bars of the song: 17-18, 17-18\r\n", text);
+        Assert.Equal(4, BarsReadFrom(text));
+    }
+
+    [Fact]
+    public void WriteAll_ALongListOfBars_IsBrokenAtACommaToRowsOfEightyCharacters()
+    {
+        var score = Song(":4 " + string.Join(" | ", Enumerable.Repeat("0.6 r r r", 30)) + " |");
+
+        string text = TextTabWriter.WriteAll(score, [.. Enumerable.Range(0, 30).Select(index => 1 + (index * 2))]).Text;
+
+        var lines = text.Split("\r\n");
+        Assert.All(lines, line => Assert.True(line.Length <= TextTabWriter.RowWidth, line));
+        Assert.EndsWith(",", lines[0]);
+        Assert.Equal(30, BarsReadFrom(text));
+    }
+
+    [Fact]
+    public void WriteAll_ANoteThatIsLeftOut_IsNamedByTheBarOfTheSong()
+    {
+        var score = Song("\\voice :4 7.6 r r r | \\voice :4 5.6 r r r |");
+
+        var notices = TextTabWriter.WriteAll(score, [17]).Notices;
+
+        Assert.Contains(
+            "1 note of a second voice is not in the text tab, because another note stands on the same string at the same time (first in bar 17).",
+            notices);
+    }
+
     [Fact]
     public void Make_ASecondVoiceOnATakenString_IsCountedWithItsFirstBar()
     {

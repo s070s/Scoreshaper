@@ -100,7 +100,7 @@ public sealed partial class BatchProcessor
             if (fromEarlierVersion > 0)
             {
                 result.Notices.Add($"Files of {SongCount(fromEarlierVersion)} from an earlier version of ScoreShaper are still in the save folder. " +
-                    "This version can cut and name parts in another way, so old and new parts can be mixed. " +
+                    "This version can cut and name parts in another way ({bpm} is now the tempo of the part), so old and new parts can be mixed. " +
                     CommandLineNotices.OldFilesAdvice.App);
             }
         }

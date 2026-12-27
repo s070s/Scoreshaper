@@ -18,6 +18,9 @@ public sealed class SongTiming
 
     /// <summary>The seconds of the song in the order the bars are played; a pickup bar counts with its real length.</summary>
     public double PlayedSeconds { get; init; }
+
+    /// <summary>For each written bar: the seconds each tempo sounds in it, the tempos in the order they start.</summary>
+    public IReadOnlyList<Dictionary<double, double>> TempoSecondsOfBars { get; init; } = [];
     public double MainTempo { get; init; }
     public double LowestTempo { get; init; }
     public double HighestTempo { get; init; }
@@ -53,6 +56,7 @@ public sealed class SongTiming
         {
             BarSeconds = barSeconds,
             PlayedSeconds = playedPerTempo.Values.Sum(),
+            TempoSecondsOfBars = tempoSecondsOfBars,
             MainTempo = playedPerTempo.Count == 0 ? score.Tempo : playedPerTempo.MaxBy(pair => pair.Value).Key,
             LowestTempo = tempos.Min(),
             HighestTempo = tempos.Max(),

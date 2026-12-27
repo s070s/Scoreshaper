@@ -13,6 +13,7 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
     {
         var allBars = context.AllBars;
         bool[] inLongRun = FindLongEmptyRuns(context);
+        LeaveRepeatsWhole(context, inLongRun);
         var keptBars = context.KeptBars.ToHashSet();
         var parts = new List<PartDraft>();
         var current = new PartDraft([], BoundaryReason.SongStart);
@@ -49,6 +50,22 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
 
     /// <summary>True when the song has a run of empty bars that is long enough, wherever it stands.</summary>
     public static bool HasLongEmptyRun(SplitContext context) => FindLongEmptyRuns(context).Any(inRun => inRun);
+
+    // A silent stretch inside a repeat that plays is no place to cut and stays in: its signs hold the music together.
+    private static void LeaveRepeatsWhole(SplitContext context, bool[] inLongRun)
+    {
+        var allBars = context.AllBars;
+        foreach (var block in context.Analysis.RepeatBlocks.Where(block => SplitRules.IsKeptWhole(block, context)))
+        {
+            var positions = Enumerable.Range(0, allBars.Count).Where(position => block.Contains(allBars[position])).ToList();
+            if (positions.All(position => IsEmptyInOutput(context.Analysis, allBars[position])))
+            {
+                continue;
+            }
+
+            positions.ForEach(position => inLongRun[position] = false);
+        }
+    }
 
     /// <summary>result[position] = the bar is part of a run of at least "Empty bars" empty bars.</summary>
     private static bool[] FindLongEmptyRuns(SplitContext context)

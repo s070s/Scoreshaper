@@ -125,7 +125,7 @@ The **Help** button (F1 = user guide; F1 in the Editor or Audio area opens its c
 - **Filters**: only songs with one of the given tunings ("Standard, Drop D"; "Half step down" = "Eb standard"), keys ("C Major, G Major"; "A Minor" matches the same songs as "C Major", and the older "C/Am" and "C-Am" still work; unclear keys never match), main tempo (the tempo held longest) and level in range are processed; the others are Skipped with the reason. Empty or 0 = any, for tempo and level. A tuning no song has is named in a notice together with the tunings your songs do have.
 - **Level** (1 easy to 10 hard) is a fixed formula, so the same file always gets the same level: notes per second ÷ 2 + kinds of playing techniques ÷ 2, rounded. Notes per second: for each pitched track, the notes started per second in each bar (a chord counts once, tied notes do not count); the speed that only the fastest 10% of bars go above; the busiest track counts. Techniques: bends, slides, hammer-ons, tapping, harmonics, palm mute, vibrato, whammy bar, tremolo picking, trills, slap and pop.
 
-File name codes for these: `{artist}`, `{album}`, `{key}` (like `C-Am`, after any move), `{tuning}`, `{bpm}`, `{level}`.
+File name codes for these: `{artist}`, `{album}`, `{key}` key of the song (like `C-Am`, after any move), `{tuning}`, `{bpm}` tempo of the part (the one that sounds longest in its bars; the song's main tempo for a whole song), `{level}` level of the song.
 
 ## Other input files
 
@@ -160,7 +160,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - Parts start at the tempo, instrument, volume and pan in effect at their first bar, and held notes never reach outside a part.
 - When no section, repeat or 4-bar boundary fits, a long part is cut into even pieces that keep the minimum length. Moving a cut to a nearby section never makes a part longer than the maximum, and a cut never goes through a repeat block that fits in one part.
 - A pickup bar does not count in "Every N bars" or the 4-bar grid, so parts start on the first full bar of a phrase. A section that starts inside a part starts the 4-bar grid again.
-- **Trim empty bars** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept.
+- **Trim empty bars** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept. With **Keep repeats whole** a repeat that plays somewhere inside is neither trimmed nor cut at its silent bars, unless it is longer than a part may be.
 - A bar marked "repeat the previous bar" (or the previous two) counts as the bars it repeats when the song is analysed (empty bars, same music, patterns). In a part it stays a mark only when those bars come right before it; otherwise `SimileWriter` writes the repeated notes into it, so the part never plays an empty bar. A slur (Guitar Pro "legato") from the part's last note is removed, like a tie out of the part.
 - A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "By repeats", "Write out repeats" and the checks).
 
