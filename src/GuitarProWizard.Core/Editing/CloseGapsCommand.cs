@@ -9,7 +9,8 @@ namespace GuitarProWizard.Core.Editing;
 /// again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces) and the space that opens at the end is filled with
 /// rests. Each voice is changed on its own. A tuplet group moves as one piece (a bar line exactly in its middle writes it as two groups), a rest inside
 /// it stays, and a grace note goes with the start of its note. Refused: a selection with only part of a tuplet, a tuplet that is not complete, a bar
-/// line anywhere else in one, a tie that reaches out of the changed range, and a selection with no rest in any voice (a voice without one stays as it is). When the voices close different amounts, the result message says how far each one moved. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// line anywhere else in one, a tie that reaches into the changed range behind its first beat (a note held over either edge stays held or is struck
+/// again), and a selection with no rest in any voice (a voice without one stays as it is). When the voices close different amounts, the result message says how far each one moved. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
@@ -18,6 +19,10 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
     protected override bool HandsOverRestMarks => true;
 
     protected override bool ClosesGaps => true;
+
+    protected override bool KeepsFirstBeat => true;
+
+    protected override bool TakesRestingVoices => true;
 
     private readonly List<(string Voice, int Ticks, int BeatTicks)> moves = [];
 
@@ -98,6 +103,7 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
             return [];
         }
 
+        MovedBy = -removed;
         AddRest(spans, start, total);
         return spans;
     }

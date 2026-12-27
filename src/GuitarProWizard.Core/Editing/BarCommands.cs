@@ -758,8 +758,8 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 /// out again in the new bars (<see cref="ArrangeIntoBarsCommand"/>): notes keep their order, cross the new bar lines tied, and bars are added after the
 /// run when the music is longer now. Every voice with music starts each bar with the others: silent, short and long bars are evened first and repeat-the-bar
 /// signs written out (<see cref="SilentVoiceBars"/>); a bar with more notes than it can hold refuses the change. The whole change is refused when a
-/// new bar line would cut a tuplet or a grace note. A voice that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is
-/// refused for a tie) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
+/// new bar line would cut a tuplet or a grace note. A note held over an edge of the run stays held, or is struck again and counted in the message. A voice
+/// that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is refused) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
 public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
 {
@@ -917,7 +917,10 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         silent.RecountVoices();
 
         trim = null;
-        string message = arrangeResult.Success ? arrange?.MarksMessage ?? "" : $"The notes stay where they were: {arrangeResult.Message}";
+        // The reason of the layout speaks of a selection and of nothing being changed, and here there is neither.
+        string message = arrangeResult.Success
+            ? $"{arrange?.StruckSentence} {arrange?.MarksMessage}".Trim()
+            : $"The notes stay where they were: they could not be laid out in {newBeats}/{newUnit} bars.";
         if (arrangeResult.Success)
         {
             string keptMessage = TakeOutNewEmptyBars(score, barIndex + run.Count - 1 + (arrange?.AddedBars ?? 0), emptyBefore);

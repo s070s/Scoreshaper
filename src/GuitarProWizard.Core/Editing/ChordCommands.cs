@@ -6,7 +6,7 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What one beat gets: the notes taken out and the notes put in, each on a string and fret. The new notes take their loudness and techniques from <paramref name="SoundFrom"/>, or the beat's dynamics when it is null (a rest).</summary>
-internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add, Note? SoundFrom = null);
+internal sealed record BeatChange(Beat Beat, IReadOnlyList<Note> Remove, IReadOnlyList<ChordPlace> Add, Note? SoundFrom = null, ChordPlace? SoundFromMovesTo = null);
 
 /// <summary>What the commands that build chords on beats (Chord builder, Harmonize) share: the selected beats, the check that a note can go, and the write.</summary>
 internal static class ChordWriting
@@ -40,6 +40,17 @@ internal static class ChordWriting
 
     /// <summary>A tied note cannot be taken out (a tie keeps the pitch of the note before it).</summary>
     public static bool IsRemovable(Note note) => !(note.IsTieDestination || note.TieOrigin is not null || note.TieDestination is not null);
+
+    /// <summary>Puts a note of a beat on the string and fret of the place.</summary>
+    private static void MoveToString(Note note, ChordPlace place)
+    {
+        // Taking it off and putting it on again keeps the beat's list of strings right.
+        var beat = note.Beat;
+        beat.RemoveNote(note);
+        note.String = place.String;
+        note.Fret = place.Fret;
+        beat.AddNote(note);
+    }
 
     /// <summary>Puts the note of the place on the beat: on its string and fret, or by its pitch on a staff without strings.</summary>
     public static Note AddAt(Beat beat, ChordPlace place, IdSource ids) => beat.Voice.Bar.Staff.IsStringed
@@ -76,11 +87,16 @@ internal static class ChordWriting
     {
         snapshot = BeatSnapshot.Take(plan.Select(change => change.Beat));
         var ids = sharedIds ?? (plan.Count > 0 ? IdSource.For(plan[0].Beat) : null);
-        foreach (var (beat, remove, add, soundFrom) in plan)
+        foreach (var (beat, remove, add, soundFrom, movesTo) in plan)
         {
             foreach (var note in remove)
             {
                 beat.RemoveNote(note);
+            }
+
+            if (soundFrom is not null && movesTo is not null)
+            {
+                MoveToString(soundFrom, movesTo);
             }
 
             var dynamicsWithoutSource = NoteCommand.DynamicsAt(beat);
@@ -107,7 +123,7 @@ internal static class ChordWriting
             alsoChange?.Invoke(beat);
         }
 
-        var wrong = plan.SelectMany(change => change.Add.Select(place => (change.Beat, Place: place)))
+        var wrong = plan.SelectMany(change => change.Add.Append(change.SoundFromMovesTo).OfType<ChordPlace>().Select(place => (change.Beat, Place: place)))
             .FirstOrDefault(entry => !Sounds(entry.Beat, entry.Place));
         if (wrong.Beat is not null)
         {

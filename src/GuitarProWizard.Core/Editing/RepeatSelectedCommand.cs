@@ -9,13 +9,18 @@ namespace GuitarProWizard.Core.Editing;
 /// signatures say; a beat that crosses a bar line is cut there into tied pieces, and bars with the time signature of the last bar are added at the end of
 /// the song (in every track) when the music is longer. Only the selected tracks move; the others keep their bars. A tuplet group, and a grace note with
 /// its note, move as one piece. Refused: a count outside 1-64, a selection with only part of such a piece, a bar line inside one, a tuplet that is not
-/// complete, a tie into the selection from outside, a bar with no notes or rests in the voice, a length that cannot be written. Undo takes the added bars out and puts every beat back.
+/// complete, a bar with no notes or rests in the voice, a length that cannot be written. A note held into the selection stays held (the further copies
+/// strike it). A voice that only rests in the selection moves on by the same length as the lowest selected voice of its staff. Undo takes the added bars out and puts every beat back.
 /// </summary>
 public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, int count) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
     protected override bool KeepsChangesAtTheirTime => false;
 
     protected override bool RepeatsMusic => true;
+
+    protected override bool KeepsFirstBeat => true;
+
+    protected override bool TakesRestingVoices => true;
 
     protected override bool SplitsGroups => false;
 
@@ -125,6 +130,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             SpanProblem = "The music does not fit the bars, so nothing was changed.";
         }
 
+        MovedBy = count * selection.Sum(MovedBlocks.LengthOf);
         AddRest(spans, start, total);
         return spans;
     }
@@ -175,6 +181,46 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             double music = Math.Round(selectedTicks * (count + 1) + afterTicks);
             double lastBarLength = voices[^1]!.Bar.MasterBar.CalculateDuration();
             needed = Math.Max(needed, music > room ? (int)Math.Ceiling((music - room) / lastBarLength) : 0);
+        }
+
+        return Math.Max(needed, BarsNeededByRestingVoices(score));
+    }
+
+    /// <summary>The same for the voices that go along: their last note moves on by the length of the copies.</summary>
+    private int BarsNeededByRestingVoices(Score score)
+    {
+        int needed = 0;
+        foreach (var staffItems in Items.GroupBy(item => (item.Position.Track, item.Position.Staff)))
+        {
+            var staff = score.Tracks[staffItems.Key.Track].Staves[staffItems.Key.Staff];
+            int lowest = staffItems.Min(item => item.Position.Voice);
+            var selected = staffItems.Where(item => item.Position.Voice == lowest).Select(item => Selection.Find(score, item.Position)).OfType<Beat>()
+                .OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index).ToList();
+            if (selected.Count == 0)
+            {
+                continue;
+            }
+
+            int firstBar = (int)selected[0].Voice.Bar.Index;
+            var bars = staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1).ToList();
+            static double LengthOf(Bar bar) => bar.MasterBar.CalculateDuration();
+            var leadTimes = TimesOf(bars, lowest, LengthOf);
+            double from = leadTimes[selected[0]];
+            double to = leadTimes[selected[^1]] + BarRules.WrittenLength(selected[^1]);
+            double room = bars.Sum(LengthOf);
+            foreach (int voiceIndex in UnselectedVoices(staff, firstBar, lastBar))
+            {
+                var times = TimesOf(bars, voiceIndex, LengthOf);
+                double lastEnd = times.Where(entry => entry.Key.Notes.Count > 0)
+                    .Select(entry => entry.Value + BarRules.WrittenLength(entry.Key)).DefaultIfEmpty(0).Max();
+                double music = Math.Round(lastEnd + ((to - from) * count));
+                // No end here: the bars for it are added now.
+                bool goesAlong = lastEnd > to && !MustStay(times, from, to, (int)Math.Round((to - from) * count), double.MaxValue);
+                if (goesAlong && music > room)
+                {
+                    needed = Math.Max(needed, (int)Math.Ceiling((music - room) / staff.Bars[lastBar].MasterBar.CalculateDuration()));
+                }
+            }
         }
 
         return needed;

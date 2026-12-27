@@ -96,6 +96,60 @@ public class TrackToolsRefretTests
         Assert.Equal([(4, 5), (4, 7)], Places(screen).Take(2).ToList());
     }
 
+    // String 5 is the A string: a tied note there, beside a note on string 4 (the D string).
+    private const string WithHeldNote = Header + "\\track \"A\" :4 12.5 (14.4 -.5) 3.2 r |";
+
+    private static List<(int String, int Fret)> Chord(EditorScreen screen) =>
+        [.. Beats(screen)[1].Notes.Select(note => (6 - (int)note.String + 1, (int)note.Fret)).Order()];
+
+    private static void SelectChord(EditorScreen screen, bool withTheNextBeat) =>
+        screen.Selection.SelectNotes([.. Beats(screen)[1].Notes, .. withTheNextBeat ? Beats(screen)[2].Notes : []]);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Refret_BesideAHeldNote_TakesThePlaceTheHandCanHold(bool isSeveralBeats)
+    {
+        var screen = Open(WithHeldNote);
+        var before = Content(screen);
+        SelectChord(screen, isSeveralBeats);
+
+        var result = Run(screen, ("lowestFret", "5"), ("highestFret", "9"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(3, 9), (5, 12)], Chord(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Refret_BesideAHeldNote_LeavesTheChordWhenNoPlaceIsPlayable_AndCountsIt(bool isSeveralBeats)
+    {
+        var screen = Open(WithHeldNote);
+        SelectChord(screen, isSeveralBeats);
+
+        var result = Run(screen, ("lowestFret", "5"), ("highestFret", "8"));
+
+        Assert.Equal([(4, 14), (5, 12)], Chord(screen));
+        Assert.Contains(isSeveralBeats ? "could not move and stayed" : "No note could move", result.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("7.5 (9.4 -.5)", 4, 9, 7)]
+    [InlineData("0.5 (14.4 -.5)", 2, 5, 0)]
+    public void Refret_AChordThatStaysPlayable_OrIsHeldByAnOpenString(string beats, int stringNumber, int fret, int heldFret)
+    {
+        var screen = Open(Header + "\\track \"A\" :4 " + beats + " r r |");
+        screen.Selection.SelectNotes([.. Beats(screen)[1].Notes]);
+
+        Run(screen, ("lowestFret", "5"), ("highestFret", "9"));
+
+        Assert.Equal([(stringNumber, fret), (5, heldFret)], Chord(screen));
+    }
+
     [Fact]
     public void Refret_IsRefused_WhenNoNoteCanMove_AndTheSongIsAsItWas()
     {

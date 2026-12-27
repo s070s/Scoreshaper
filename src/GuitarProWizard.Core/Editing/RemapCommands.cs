@@ -299,7 +299,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     private void WriteResized(IdSource ids)
     {
-        foreach (var (beat, remove, add, _) in resized)
+        foreach (var (beat, remove, add, _, _) in resized)
         {
             remove.ToList().ForEach(beat.RemoveNote);
             var dynamics = NoteCommand.DynamicsAt(beat);

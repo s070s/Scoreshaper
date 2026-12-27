@@ -1232,7 +1232,7 @@ public class BarCommandTests
         Assert.Equal(endings, string.Join(",", part!.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings)));
     }
 
-    /// <summary>A pickup of so many quarters; the last bar has another time signature and is held from the bar before, so the notes cannot be laid out again.</summary>
+    /// <summary>A pickup of so many quarters; the last bar has another time signature and is held from the bar before.</summary>
     private static Score PickupBeforeAHeldNote(string pickup)
     {
         var score = TestSongs.FromAlphaTex(
@@ -1243,13 +1243,13 @@ public class BarCommandTests
     }
 
     [Fact]
-    public void TimeSignature_ThatLeavesTheNotes_DoesNotFillThePickupBarUp()
+    public void TimeSignature_BeforeAHeldNote_DoesNotFillThePickupBarUp()
     {
         var score = PickupBeforeAHeldNote("3.6");
 
         var result = new TimeSignatureCommand(0, 5, 4).Apply(score);
 
-        Assert.StartsWith("The notes stay where they were:", result.Message);
+        Assert.True(result.Success, result.Message);
         Assert.Single(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats);
         Assert.Equal(960, score.MasterBars[0].CalculateDuration());
         EditTestHelper.AssertUndoAndRedo(PickupBeforeAHeldNote("3.6"), new TimeSignatureCommand(0, 5, 4));

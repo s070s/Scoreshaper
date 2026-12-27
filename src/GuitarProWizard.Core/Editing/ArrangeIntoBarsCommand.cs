@@ -11,11 +11,13 @@ namespace GuitarProWizard.Core.Editing;
 /// signature of the last selected bar are added after it (in every track) as far as needed; when it is shorter, the bars at the end are left empty.
 /// Section markers, repeats, endings, jumps, tempo and key changes and double lines go with their music (<see cref="MovedMarks"/>).
 /// A tuplet group, and a grace note with its main note, move as one piece. Refused: a new bar line that would cut such a piece, a tuplet group that is
-/// not complete, a tie that reaches out of the range, a bar of the range that has no notes or rests in one of its voices, a length that cannot be written. Built on <see cref="DisplaceCommand"/>; undo takes the added bars out and puts every beat back.
+/// not complete, a tie that reaches into the range behind its first beat (a note held over either edge stays held or is struck again), a bar of the range that has no notes or rests in one of its voices, a length that cannot be written. Built on <see cref="DisplaceCommand"/>; undo takes the added bars out and puts every beat back.
 /// </summary>
 public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
     protected override bool KeepsChangesAtTheirTime => false;
+
+    protected override bool KeepsFirstBeat => true;
 
     private InsertBarsCommand? insertedBars;
     private int addedBars;
@@ -54,6 +56,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         addedBars = 0;
         marks = null;
         CutsAGroup = false;
+        HeldOverAddedBars.Clear();
         if (Items.Count == 0)
         {
             return base.Apply(score);
@@ -72,7 +75,10 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         int barsNeeded = BarsNeeded(score);
         if (barsNeeded > 0)
         {
-            var insert = new InsertBarsCommand(LastBar + 1, barsNeeded);
+            // A note held on behind the selection does not refuse the new bars: the layout keeps it held or strikes it again.
+            var held = BarLayout.TiesCut(score, LastBar + 1, LastBar)
+                .Where(note => note.TieOrigin is not null).Select(note => (note, note.TieOrigin!)).ToList();
+            var insert = new InsertBarsCommand(LastBar + 1, barsNeeded) { LeavesTiesToCaller = true };
             var inserted = insert.Apply(score);
             if (!inserted.Success)
             {
@@ -83,7 +89,9 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
             insertedBars = insert;
             addedBars = barsNeeded;
+            HeldOverAddedBars.AddRange(held);
             FillSelectedVoices(score, Items, LastBar + 1, barsNeeded);
+            BarLayout.Settle(score, LastBar + 1, barsNeeded);
         }
 
         var result = base.Apply(score);

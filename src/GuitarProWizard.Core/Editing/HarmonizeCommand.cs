@@ -6,8 +6,9 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Adds harmony notes to the selected beats (<see cref="Harmonize"/>): a diatonic third, fourth, fifth, sixth or octave above or below
-/// the note, or the triad or seventh chord built on it in the scale. The note stays where it is and the new notes go on free strings
-/// near the hand (on a track without strings they are just written). A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
+/// the note, or the triad or seventh chord built on it in the scale. The new notes go on free strings near the hand (on a track without strings
+/// they are just written). When one hand cannot hold the chord so, other strings are searched; then the note itself may go to another string too,
+/// with the same pitch, unless it is tied or has a harmonic, bend, slide or hammer-on. A beat that is already a chord (more than one note) is left as it is, or with <paramref name="rebuildChords"/> its highest selected
 /// note is harmonized and the chord's other notes are taken out. A beat where a new note has no playable string or fret, or a note to take out is
 /// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed. A muted hit (dead note) has no
 /// pitch: it is never harmonized, and a beat whose selected notes are all muted stays as it is.
@@ -16,10 +17,17 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
 {
+    /// <summary>A chord over more frets than this is not reached: the note itself changes its string, or the bar is named.</summary>
+    private const int WidestStretch = 5;
+
     private const string OnlyMutedHits = "The selected notes are muted hits (x): they have no pitch to harmonize.";
 
     private BeatSnapshot? snapshot;
     private readonly HashSet<Beat> otherBendBeats = [];
+    private readonly SortedSet<int> wideBars = [];
+
+    /// <summary>The strings of the new notes (in the order of their pitches) and of the harmonized note, and the frets the chord spans.</summary>
+    private sealed record HandShape(int Stretch, int SourceString, IReadOnlyList<int> Strings);
 
     public string Description => "Harmonize";
 
@@ -47,7 +55,8 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         var sources = plan.ToDictionary(change => change.Beat, change => change.SoundFrom!);
         var result = ChordWriting.Write(plan, out var before, beat => CopyBends(beat, sources[beat]));
         snapshot = before;
-        return result.Success && sentence.Length > 0 ? result with { Message = sentence } : result;
+        string message = string.Join(" ", new[] { sentence, ShapeSentences(plan) }.Where(part => part.Length > 0));
+        return result.Success && message.Length > 0 ? result with { Message = message } : result;
     }
 
     public void Undo(Score score)
@@ -77,6 +86,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         var planned = new Dictionary<Note, IReadOnlyList<ChordPlace>>(ReferenceEqualityComparer.Instance);
         var skipped = new List<Beat>();
         otherBendBeats.Clear();
+        wideBars.Clear();
         int left = 0;
         foreach (var (beat, notes) in notesByBeat)
         {
@@ -165,9 +175,8 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         var freePitches = pitches.Where(pitch => !tiedStrings.ContainsKey(pitch)).ToList();
-        var usedStrings = tiedStrings.Values.Append((int)source.String).ToHashSet();
-        var strings = StaffPitch.ChooseStrings(staff, freePitches, usedStrings, StaffPitch.HandPositionBefore(beat));
-        if (strings.Any(stringNumber => stringNumber is null))
+        var shape = ChooseShape(beat, source, freePitches, tiedStrings);
+        if (shape is null)
         {
             return null;
         }
@@ -184,13 +193,109 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             bool isTied = tiedStrings.TryGetValue(pitch, out int stringNumber);
             if (!isTied)
             {
-                stringNumber = strings[freePitches.IndexOf(pitch)]!.Value;
+                stringNumber = shape.Strings[freePitches.IndexOf(pitch)];
             }
 
             places.Add(new ChordPlace(pitch, stringNumber, StaffPitch.FretFor(staff, stringNumber, pitch), isTied));
         }
 
-        return new BeatChange(beat, remove, places, source);
+        if (shape.Stretch > WidestStretch)
+        {
+            wideBars.Add((int)beat.Voice.Bar.Index + 1);
+        }
+
+        var movesTo = shape.SourceString == (int)source.String
+            ? null
+            : new ChordPlace(sourcePitch, shape.SourceString, StaffPitch.FretFor(staff, shape.SourceString, sourcePitch));
+        return new BeatChange(beat, remove, places, source, movesTo);
+    }
+
+    /// <summary>
+    /// The strings near the hand when one hand can hold them; else the narrowest ones, with the harmonized note on its string; else, for a plain note,
+    /// the narrowest ones with that note free too. Null when a new note has no string.
+    /// </summary>
+    private static HandShape? ChooseShape(Beat beat, Note source, List<int> freePitches, Dictionary<int, int> tiedStrings)
+    {
+        var staff = beat.Voice.Bar.Staff;
+        var tiedFrets = tiedStrings.Select(tied => StaffPitch.FretFor(staff, tied.Value, tied.Key)).ToList();
+        var heldFrets = tiedFrets.Append((int)source.Fret).ToList();
+        var usedStrings = tiedStrings.Values.Append((int)source.String).ToHashSet();
+        var near = StaffPitch.ChooseStrings(staff, freePitches, usedStrings, StaffPitch.HandPositionBefore(beat));
+        HandShape? kept = null;
+        if (near.All(number => number is not null))
+        {
+            var numbers = near.Select(number => number!.Value).ToList();
+            var frets = numbers.Select((number, index) => StaffPitch.FretFor(staff, number, freePitches[index]));
+            kept = new HandShape(ChordSearch.StretchOf(heldFrets.Concat(frets)), (int)source.String, numbers);
+        }
+
+        if (kept is { Stretch: <= ChordSearch.HandStretch })
+        {
+            return kept;
+        }
+
+        var narrower = Narrowest(staff, freePitches, usedStrings, heldFrets, null);
+        if (narrower is not null && (kept is null || narrower.Value.Stretch < kept.Stretch))
+        {
+            kept = new HandShape(narrower.Value.Stretch, (int)source.String, narrower.Value.Strings);
+        }
+
+        // A pitch without any string beside the note skips the beat: only a chord that is too wide frees the note.
+        if (kept is null || kept.Stretch <= WidestStretch || !MayChangeString(source))
+        {
+            return kept;
+        }
+
+        var freed = Narrowest(staff, [(int)source.RealValue, .. freePitches], tiedStrings.Values.ToHashSet(), tiedFrets, source);
+        bool isBetter = freed is not null && freed.Value.Stretch < kept.Stretch;
+        return isBetter ? new HandShape(freed!.Value.Stretch, freed.Value.Strings[0], freed.Value.Strings[1..]) : kept;
+    }
+
+    /// <summary>
+    /// A free string for each pitch with the smallest stretch, then the lowest frets; null when one has none. With <paramref name="source"/> the first
+    /// pitch is that note's own, which keeps its string when another is no better.
+    /// </summary>
+    private static (int Stretch, int[] Strings)? Narrowest(Staff staff, List<int> pitches, HashSet<int> usedStrings, List<int> heldFrets, Note? source)
+    {
+        bool Fits(int index, int number)
+        {
+            int fret = StaffPitch.FretFor(staff, number, pitches[index]);
+            return StaffPitch.FretFits(staff, fret) && (index > 0 || source is null || StaffPitch.TrillFits(source, staff, fret));
+        }
+
+        var choices = pitches.Select((_, index) => Enumerable.Range(1, staff.Tuning.Count)
+            .Where(number => !usedStrings.Contains(number) && Fits(index, number)).ToList()).ToList();
+        var taken = new HashSet<int>();
+        var best = ChordSearch.Best(choices, (_, number) => taken.Add(number), (_, number) => taken.Remove(number), strings =>
+        {
+            var frets = heldFrets.Concat(strings.Select((number, index) => StaffPitch.FretFor(staff, number, pitches[index]))).ToList();
+            int moved = source is null ? 0 : Math.Abs(strings[0] - (int)source.String);
+            return (Stretch: ChordSearch.StretchOf(frets), Highest: frets.DefaultIfEmpty(0).Max(), Sum: frets.Sum(), Moved: moved);
+        });
+        return best is { } found ? (found.Cost.Stretch, found.Chosen) : null;
+    }
+
+    /// <summary>A tie, a harmonic, a bend, a slide and a hammer-on belong to the string the note is on.</summary>
+    private static bool MayChangeString(Note note) =>
+        !TieRelease.IsTied(note) && StaffPitch.IsPlain(note) && !note.HasBend && note.SlideInType == SlideInType.None
+        && note.SlideOutType == SlideOutType.None && note.SlideOrigin is null && !note.IsHammerPullOrigin && note.HammerPullOrigin is null;
+
+    /// <summary>What the player should know about the strings: how many notes changed theirs, and the bars no hand reaches.</summary>
+    private string ShapeSentences(List<BeatChange> plan)
+    {
+        var sentences = new List<string>();
+        int moved = plan.Count(change => change.SoundFromMovesTo is not null);
+        if (moved > 0)
+        {
+            sentences.Add($"{moved} {(moved == 1 ? "note" : "notes")} went to another string so that one hand can reach the chord.");
+        }
+
+        if (wideBars.Count > 0)
+        {
+            sentences.Add($"One hand cannot reach the chord in {(wideBars.Count == 1 ? "bar" : "bars")} {string.Join(", ", wideBars)}.");
+        }
+
+        return string.Join(" ", sentences);
     }
 
     /// <summary>For a source note that is tied to the note before it: the string of each of these pitches that note got in the beat before (none when that beat was not harmonized).</summary>

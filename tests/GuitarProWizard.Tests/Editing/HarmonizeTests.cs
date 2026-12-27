@@ -88,6 +88,63 @@ public class HarmonizeTests
         Assert.Equal([64], Harmonize.Added(61, scale, HarmonyKind.Third, true, OutsideDirection.Down));
     }
 
+    private const string HalfStepDown = "\\title \"H\" . \\track \"G\" \\tuning Eb4 Bb3 Gb3 Db3 Ab2 Eb2 ";
+
+    private static ScaleChoice Major(int root) => new(ScaleTable.Find("Major")!, root);
+
+    private static EditResult ThirdAbove(EditorScreen screen, int beat, ScaleChoice scale)
+    {
+        screen.Selection.SelectNotes([.. BeatOf(screen, 0, beat).Notes]);
+        return screen.Apply(new HarmonizeCommand(screen.Selection.Items, scale, HarmonyKind.Third, true, OutsideDirection.Up, false));
+    }
+
+    /// <summary>The string as Guitar Pro numbers it (1 = the highest) and the fret of each note.</summary>
+    private static List<(int String, int Fret)> Places(Beat beat) =>
+        [.. beat.Notes.Select(note => (6 - (int)note.String + 1, (int)note.Fret)).Order()];
+
+    [Theory]
+    // The hand is at fret 10 before both: the old choice was fret 14 beside 7, and fret 11 beside 3.
+    [InlineData(HalfStepDown + ":4 10.1 7.2 r r |", 1, 5, 2, 7)]
+    [InlineData("\\title \"H\" . :4 10.1 3.2 r r |", 7, 2, 2, 3)]
+    public void TheNewNoteStaysWithinReachOfTheOldOne(string song, int root, int newFret, int oldString, int oldFret)
+    {
+        var screen = Open(song);
+
+        var result = ThirdAbove(screen, 1, Major(root));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, newFret), (oldString, oldFret)], Places(BeatOf(screen, 0, 1)));
+    }
+
+    [Fact]
+    public void ANoteOnTheHighestString_GoesToAnotherOne_SoThatOneHandReachesBoth()
+    {
+        var screen = Open("\\title \"H\" . :4 5.1 r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = ThirdAbove(screen, 0, CMajor());
+
+        Assert.True(result.Success, result.Message);
+        var places = Places(BeatOf(screen, 0, 0));
+        Assert.Equal([69, 72], PitchesOf(BeatOf(screen, 0, 0)));
+        Assert.True(places.Max(place => place.Fret) - places.Min(place => place.Fret) <= 5);
+        Assert.Contains("1 note went to another string so that one hand can reach the chord.", result.Message, StringComparison.Ordinal);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATiedNoteStaysOnItsString_AndItsBarIsNamed()
+    {
+        var screen = Open("\\title \"H\" . :4 5.1 -.1 r r |");
+
+        var result = ThirdAbove(screen, 1, CMajor());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains((1, 5), Places(BeatOf(screen, 0, 1)));
+        Assert.Contains("One hand cannot reach the chord in bar 1.", result.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Command_AddsTheThirdAboveEveryNote_KeepsTheNotesAndTheRhythm_AndOneUndoRestoresTheSong()
     {

@@ -31,15 +31,13 @@ public class HeldNoteBarTests
     [InlineData(Guitar + "\\ts 4 4 :4 1.6 2.6 3.6 4.6 | 4.6 2.6 3.6 4.6 | :8 3.6{tu 3} 3.6{tu 3} 3.6{tu 3} :4 1.6 2.6 3.6 | \\ts 2 4 3.6 4.6 |", 5)]
     [InlineData(Piano + "\\ts 3 4 :4 c4 d4 e4 | e4 d4 e4 | :8 e4{tu 3} e4{tu 3} e4{tu 3} :4 c4 d4 | \\ts 2 4 d4 f4 |", 4)]
     [InlineData(Piano + "\\ts 4 4 :4 c4 d4 e4 f4 | f4 d4 e4 f4 | :8 e4{tu 3} e4{tu 3} e4{tu 3} :4 c4 d4 e4 | \\ts 2 4 e4 f4 |", 5)]
-    public void ALongerTimeSignatureThatLeavesTheNotes_GivesEveryTieBackOnUndo(string song, int beats)
+    public void ALongerTimeSignature_StrikesTheNoteHeldOutOfTheRun_AndGivesEveryTieBackOnUndo(string song, int beats)
     {
         var score = Held(song, 1, 3);
 
         var result = new TimeSignatureCommand(0, beats, 4).Apply(score);
 
-        Assert.StartsWith("The notes stay where they were:", result.Message);
-        Assert.False(FirstNote(score, 1).IsTieDestination);
-        Assert.Null(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Last(beat => beat.Notes.Count > 0).Notes[0].TieDestination);
+        Assert.Contains("1 held note is struck again after the changed bars", result.Message, StringComparison.Ordinal);
         Assert.False(FirstNote(score, 3).IsTieDestination);
         EditTestHelper.AssertUndoAndRedo(Held(song, 1, 3), new TimeSignatureCommand(0, beats, 4));
     }

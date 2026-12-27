@@ -54,6 +54,19 @@ public class ScoreMidiStepEntryTests
     // ----- Chords -----
 
     [Fact]
+    public void KeysAfterOpenStrings_ComeAtTheFretsNearTheHandOfTheLastFrettedChord()
+    {
+        const int DSharp3 = 51;
+        const int ASharp3 = 58;
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 (7.5 5.6) (x.5 x.6) r r |");
+        screen.Cursor.MoveTo(BeatAt(screen, 0, 2), screen.Cursor.Kind, null, null);
+
+        Play(screen, TurnedOn(), On(DSharp3, 0), On(ASharp3, 5), Off(DSharp3, 200), Off(ASharp3, 205));
+
+        Assert.Equal([6, 8], BeatAt(screen, 0, 2).Notes.Select(note => (int)note.Fret).Order().ToArray());
+    }
+
+    [Fact]
     public void KeysHeldTogether_BecomeOneChordInTheCursorsBeat_WhenEveryKeyIsUp_AndTheCursorMovesOn()
     {
         var screen = Open();

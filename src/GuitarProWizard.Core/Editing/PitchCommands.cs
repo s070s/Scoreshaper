@@ -233,14 +233,14 @@ internal static class StaffPitch
         return places.Select(place => place is not null && FretFits(staff, place.Fret) ? freeStrings[place.String - 1] : (int?)null).ToArray();
     }
 
-    /// <summary>The hand position of the nearest earlier beat of the voice that has notes (0 when there is none).</summary>
+    /// <summary>The hand position of the nearest earlier beat of the voice with a fretted note; open strings say nothing about the hand (0 when there is none).</summary>
     public static int HandPositionBefore(Beat beat)
     {
         var bar = beat.Voice.Bar;
         var staff = bar.Staff;
         var voices = staff.Bars.Take((int)bar.Index + 1).Reverse().Select(other => other.Voices.ElementAtOrDefault((int)beat.Voice.Index)).OfType<Voice>();
         var earlier = voices.SelectMany(voice => voice.Beats.Reverse()).SkipWhile(other => other != beat).Skip(1);
-        var previous = earlier.FirstOrDefault(other => other.Notes.Count > 0);
+        var previous = earlier.FirstOrDefault(other => other.Notes.Any(note => note.Fret > 0));
         if (previous is null)
         {
             return NoHand;

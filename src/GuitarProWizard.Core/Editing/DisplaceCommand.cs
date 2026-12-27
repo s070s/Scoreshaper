@@ -21,13 +21,23 @@ public enum DisplaceEdge
 /// at it into tied pieces. Pitch, string and fret never change, so no beat can be skipped. A tuplet group moves as one piece and a grace note goes with
 /// the start of its note; a bar line or edge exactly in the middle of a group writes it as two groups of half the note value. Refused: a selection with
 /// only part of a tuplet, a tuplet that is not complete, a bar line or edge anywhere else in one, a tie that
-/// reaches out of the range, a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
+/// reaches out of the range (the tools built on this one keep the first beat first, so they allow a tie over either edge, <see cref="KeepsFirstBeat"/>), a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
 /// A slide, hammer-on or pull-off whose next note is no longer the next note is dropped and counted in the message. Undo puts every beat back.
 /// </summary>
 public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, DisplaceEdge edge) : IEditCommand, ICarriesMarks
 {
     /// <summary>The displaced music of one voice: its bars, and its beats in their original order.</summary>
-    private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats);
+    private sealed record VoiceRange(List<Bar> Bars, int VoiceIndex, List<Beat> Beats, Follow? Follow = null);
+
+    /// <summary>A voice that goes along with a selected one: its music from <paramref name="At"/> on moves by <paramref name="By"/> ticks.</summary>
+    private sealed record Follow(int At, int By);
+
+    private sealed record VoicePlan(VoiceRange Range, List<List<Piece>> PerBar, int MovedBy);
+
+    /// <summary>A note that is held from <paramref name="Origin"/> over an edge of the changed bars.</summary>
+    private sealed record HeldOn(Note Held, Note Origin);
+
+    private readonly List<string> stayedVoices = [];
 
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
@@ -54,6 +64,23 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private int droppedLinks;
 
     public virtual string Description => "Rhythmic displacement";
+
+    /// <summary>True for a tool that leaves the first beat of its range where it is: a note held over an edge of the range does not refuse it.</summary>
+    protected virtual bool KeepsFirstBeat => false;
+
+    /// <summary>True for a tool that moves the later music of a voice that only rests in the selection along with the selected voice.</summary>
+    protected virtual bool TakesRestingVoices => false;
+
+    /// <summary>Set while one voice is laid out: by how many ticks its later music moves (negative: earlier).</summary>
+    protected int MovedBy { get; set; }
+
+    /// <summary>
+    /// Notes behind bars that a command added before them, each with the note it was held from: read before the bars went in (linking them then loses the tie).
+    /// </summary>
+    protected List<(Note Held, Note Origin)> HeldOverAddedBars { get; } = [];
+
+    /// <summary>After Apply: "" or how many held notes are struck again.</summary>
+    internal string StruckSentence { get; private set; } = "";
 
     /// <summary>The selected items, for a command that builds on this one.</summary>
     protected IReadOnlyList<SelectedItem> Items => wholeItems ?? items;
@@ -122,6 +149,68 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         wholeItems = repeats.WholeBars(score, items);
     }
 
+    /// <summary>The voices of the staff that have notes in these bars and are not selected.</summary>
+    protected List<int> UnselectedVoices(Staff staff, int firstBar, int lastBar)
+    {
+        var selected = items.Select(item => item.Position)
+            .Where(position => position.Track == (int)staff.Track.Index && position.Staff == (int)staff.Index)
+            .Select(position => position.Voice).ToHashSet();
+        return [.. staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1).SelectMany(bar => bar.Voices)
+            .Where(voice => !selected.Contains((int)voice.Index) && voice.Beats.Any(beat => beat.Notes.Count > 0))
+            .Select(voice => (int)voice.Index).Distinct().Order()];
+    }
+
+    /// <summary>Whether a note of the beat, which starts at <paramref name="start"/>, sounds between the two times.</summary>
+    protected static bool SoundsWithin(Beat beat, double start, double from, double to)
+    {
+        if (beat.Notes.Count == 0)
+        {
+            return false;
+        }
+
+        bool startsInside = start >= from - BarRules.TickTolerance && start < to - BarRules.TickTolerance;
+        bool reachesIn = start < from && start + BarRules.WrittenLength(beat) > from + BarRules.TickTolerance;
+        return startsInside || reachesIn;
+    }
+
+    /// <summary>The time each beat of the voice starts at, in ticks from the first of these bars, in one pass.</summary>
+    protected static Dictionary<Beat, double> TimesOf(List<Bar> rangeBars, int voiceIndex, Func<Bar, double> lengthOf)
+    {
+        var times = new Dictionary<Beat, double>(ReferenceEqualityComparer.Instance);
+        double barStart = 0;
+        foreach (var bar in rangeBars)
+        {
+            double time = barStart;
+            foreach (var beat in bar.Voices.ElementAtOrDefault(voiceIndex)?.Beats ?? [])
+            {
+                times[beat] = time;
+                time += BarRules.WrittenLength(beat);
+            }
+
+            barStart += lengthOf(bar);
+        }
+
+        return times;
+    }
+
+    /// <summary>
+    /// Whether a voice that goes along has to stay after all: it sounds between <paramref name="from"/> and <paramref name="to"/>, or a tuplet with
+    /// notes lies across the place where its music would be parted, or its last note would be moved past <paramref name="end"/>.
+    /// </summary>
+    protected static bool MustStay(Dictionary<Beat, double> times, double from, double to, int movedBy, double end)
+    {
+        double keptTo = to + Math.Min(movedBy, 0);
+        bool IsAcross(List<Beat> block) => MovedBlocks.IsTupletGroup(block) && block.Any(beat => beat.Notes.Count > 0)
+            && times[block[0]] < to - BarRules.TickTolerance && times[block[0]] + MovedBlocks.LengthOf(block) > keptTo + BarRules.TickTolerance;
+        bool IsPushedOut(Beat beat) => beat.Notes.Count > 0 && times[beat] >= to - BarRules.TickTolerance
+            && times[beat] + BarRules.WrittenLength(beat) + movedBy > end + BarRules.TickTolerance;
+        return times.Keys.Any(beat => SoundsWithin(beat, times[beat], from, to) || IsPushedOut(beat))
+            || MovedBlocks.Of(times.Keys.OrderBy(beat => times[beat]).ThenBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index)).Any(IsAcross);
+    }
+
+    /// <summary>True for a bar that a voice takes as room for longer notes: it has nothing in it.</summary>
+    protected virtual bool IsRoomFor(Bar bar, int voiceIndex) => false;
+
     /// <summary>Takes the rests of <see cref="FillSilentBars"/> away again, for a command that stops before the music moves.</summary>
     protected void TakeBackSilentBars()
     {
@@ -137,6 +226,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     {
         Note = "";
         SpanProblem = "";
+        StruckSentence = "";
+        stayedVoices.Clear();
         string settingsProblem = CheckSettings();
         if (settingsProblem.Length > 0)
         {
@@ -151,12 +242,13 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             problem = GroupProblem(ranges[index].Beats, ranges[index].Bars);
         }
 
-        var plans = new List<(VoiceRange Range, List<List<Piece>> PerBar)>();
+        var plans = new List<VoicePlan>();
         string idleSentence = "";
         for (int index = 0; index < ranges.Count && problem.Length == 0; index++)
         {
             var perBar = new List<List<Piece>>();
             NothingToDo = "";
+            MovedBy = 0;
             problem = CheckRange(ranges[index]);
             problem = problem.Length > 0 ? problem : Layout(ranges[index], perBar);
             if (NothingToDo.Length > 0)
@@ -165,8 +257,18 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             }
             else
             {
-                plans.Add((ranges[index], perBar));
+                plans.Add(new VoicePlan(ranges[index], perBar, MovedBy));
             }
+        }
+
+        var resting = problem.Length == 0 && TakesRestingVoices ? RestingRanges(plans, ranges) : [];
+        for (int index = 0; index < resting.Count && problem.Length == 0; index++)
+        {
+            var perBar = new List<List<Piece>>();
+            problem = GroupProblem(resting[index].Beats, resting[index].Bars);
+            problem = problem.Length > 0 ? problem : CheckRange(resting[index]);
+            problem = problem.Length > 0 ? problem : Layout(resting[index], perBar);
+            plans.Add(new VoicePlan(resting[index], perBar, 0));
         }
 
         if (problem.Length == 0 && plans.Count == 0)
@@ -180,7 +282,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         var changedRanges = plans.Select(plan => plan.Range).ToList();
-        var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat }).OfType<Beat>().ToList();
+        var heldOn = HeldOverAddedBars.Select(tie => new HeldOn(tie.Held, tie.Origin)).Concat(changedRanges.SelectMany(HeldOutOf)).DistinctBy(tie => tie.Held).ToList();
+        var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat })
+            .Concat(heldOn.Select(tie => tie.Held.Beat)).OfType<Beat>().ToList();
         var voices = changedRanges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(neighbours).Distinct());
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
@@ -195,10 +299,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
         var copies = new List<Beat>();
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
-        foreach (var (range, perBar) in plans)
+        foreach (var plan in plans)
         {
-            Commit(range, perBar, copies, copiedFrom, ref nextBeatId);
+            Commit(plan.Range, plan.PerBar, copies, copiedFrom, ref nextBeatId);
         }
+
+        HoldOrStrike(heldOn, plans);
 
         NoteCommand.RenumberCopiedNotes(copies, new IdSource(score));
         if (heldChanges is not null)
@@ -217,14 +323,143 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return EditResult.Refused(barProblem);
         }
 
+        StruckSentence = Struck(heldOn);
         lengths.ForgetWhereChanged();
         lengths.ForgetOnCopies(copiedFrom);
         var saidOfMarks = restMarks?.Place(ClosesGaps) ?? [];
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
         string dropped = LooseJoins.Sentence(droppedLinks);
-        string message = string.Join(" ", new[] { dropped, Note }.Concat(saidOfMarks).Where(sentence => sentence.Length > 0));
+        var sentences = new[] { dropped, StruckSentence, Note }.Concat(stayedVoices).Concat(saidOfMarks);
+        string message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
+    }
+
+    /// <summary>The notes of the range that are held on into a beat behind it.</summary>
+    private static List<HeldOn> HeldOutOf(VoiceRange range)
+    {
+        var inside = range.Beats.ToHashSet();
+        return [.. range.Beats.SelectMany(beat => beat.Notes)
+            .Where(note => note.TieDestination is { } held && !inside.Contains(held.Beat))
+            .Select(note => new HeldOn(note.TieDestination!, note))];
+    }
+
+    /// <summary>A note stays held only when the note it is held from still ends right before it, as the last beat of its new range.</summary>
+    private static void HoldOrStrike(List<HeldOn> heldOn, List<VoicePlan> plans)
+    {
+        var lastBeats = plans.Select(plan => plan.PerBar.SelectMany(pieces => pieces).LastOrDefault()?.Source).OfType<Beat>().ToHashSet();
+        foreach (var (held, origin) in heldOn)
+        {
+            bool stays = lastBeats.Contains(origin.Beat);
+            held.IsTieDestination = stays;
+            held.TieOrigin = null;
+            if (!stays)
+            {
+                origin.TieDestination = null;
+            }
+        }
+    }
+
+    private static string Struck(List<HeldOn> heldOn)
+    {
+        var struck = heldOn.Where(tie => !tie.Held.IsTieDestination).ToList();
+        if (struck.Count == 0)
+        {
+            return "";
+        }
+
+        var names = struck.Select(tie => ArrangeIntoBarsCommand.NameOf(tie.Held.Beat.Voice.Bar.Staff.Track)).Distinct();
+        string notes = struck.Count == 1 ? "held note is" : "held notes are";
+        return $"{struck.Count} {notes} struck again after the changed bars ({string.Join(", ", names)}).";
+    }
+
+    /// <summary>
+    /// For each staff: the other voices that rest from the first to the last selected beat and have notes behind it go along with the lowest selected voice.
+    /// A voice that sounds there stays, and is named.
+    /// </summary>
+    private List<VoiceRange> RestingRanges(List<VoicePlan> plans, List<VoiceRange> selected)
+    {
+        var resting = new List<VoiceRange>();
+        foreach (var staffPlans in plans.GroupBy(plan => plan.Range.Bars[0].Staff))
+        {
+            var lead = staffPlans.MinBy(plan => plan.Range.VoiceIndex)!;
+            if (lead.MovedBy == 0)
+            {
+                continue;
+            }
+
+            var bars = lead.Range.Bars;
+            foreach (int voiceIndex in UnselectedVoices(staffPlans.Key, (int)bars[0].Index, (int)bars[^1].Index))
+            {
+                var range = RestingRange(lead, voiceIndex);
+                if (range is not null)
+                {
+                    resting.Add(range);
+                }
+            }
+        }
+
+        return resting;
+    }
+
+    /// <summary>The range with which this voice goes along, or null when it stays.</summary>
+    private VoiceRange? RestingRange(VoicePlan lead, int voiceIndex)
+    {
+        var bars = lead.Range.Bars;
+        // The voice may not use some of the bars: they get rests, which are taken away again where nothing else lands.
+        restVoices.Fill(bars[0].Staff, voiceIndex, (int)bars[0].Index, (int)bars[^1].Index);
+        var beats = bars.SelectMany(bar => bar.Voices[voiceIndex].Beats).ToList();
+        double LengthOf(Bar bar) => CapacityOf(bar, bar.Voices[voiceIndex].Beats);
+        var times = TimesOf(bars, voiceIndex, LengthOf);
+        var leadTimes = TimesOf(bars, lead.Range.VoiceIndex, LengthOf);
+        var selected = SelectedIn(lead.Range.Beats);
+        double from = leadTimes[selected[0]];
+        double to = leadTimes[selected[^1]] + BarRules.WrittenLength(selected[^1]);
+        // Notes in a bar the selected voice only takes as room are in time with the music behind it, which does not move.
+        bool playsInRoom = bars.Any(bar => IsRoomFor(bar, lead.Range.VoiceIndex) && bar.Voices[voiceIndex].Beats.Any(beat => beat.Notes.Count > 0));
+        if (playsInRoom || MustStay(times, from, to, lead.MovedBy, bars.Sum(LengthOf)))
+        {
+            var track = bars[0].Staff.Track;
+            stayedVoices.Add($"Voice {voiceIndex + 1} of {ArrangeIntoBarsCommand.NameOf(track)} was not selected and stayed where it was.");
+            return null;
+        }
+
+        bool hasNotesBehind = beats.Any(beat => beat.Notes.Count > 0 && times[beat] >= to - BarRules.TickTolerance);
+        return hasNotesBehind ? new VoiceRange(bars, voiceIndex, beats, new Follow((int)Math.Round(to), lead.MovedBy)) : null;
+    }
+
+    /// <summary>The music of a voice that goes along: one change at <see cref="Follow.At"/>, where rests go in or are taken out.</summary>
+    private List<Span> FollowSpans(List<Beat> beats, int total, Follow follow)
+    {
+        var unmoved = new List<Span>();
+        int start = 0;
+        foreach (var block in MovedBlocks.Of(beats))
+        {
+            start = AddBlock(unmoved, block, start);
+        }
+
+        // Rests taken out are those right before the place.
+        int keptTo = follow.At + Math.Min(follow.By, 0);
+        var filled = new List<Span>();
+        int cursor = 0;
+        foreach (var span in unmoved)
+        {
+            int end = span.Start + span.Length;
+            int from = span.Start >= follow.At ? span.Start + follow.By : Math.Min(span.Start, keptTo);
+            int to = span.Length == 0 ? from : end > follow.At ? end + follow.By : Math.Min(end, keptTo);
+            // Only rests can reach past the end or lie across the place: a voice with notes there stays (MustStay).
+            to = Math.Min(to, total);
+            bool isGone = span.Length > 0 && (to <= from || (span.Whole is not null && to - from != span.Length));
+            if (!isGone)
+            {
+                AddRest(filled, cursor, from);
+                filled.Add(span with { Start = from, Length = to - from });
+                cursor = to;
+            }
+        }
+
+        AddRest(filled, cursor, total);
+        return filled;
     }
 
     /// <summary>
@@ -366,8 +601,12 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         var inside = range.Beats.ToHashSet();
-        var reaching = range.Beats.SelectMany(beat => beat.Notes)
-            .FirstOrDefault(note => new[] { note.TieOrigin, note.TieDestination }.OfType<Note>().Any(partner => !inside.Contains(partner.Beat)));
+        bool IsOutside(Note? partner) => partner is not null && !inside.Contains(partner.Beat);
+        // The first beat stays first, so a tie into it stays true; a tie out of the range is judged once the music has its new place.
+        bool Refuses(Note note) => KeepsFirstBeat
+            ? IsOutside(note.TieOrigin) && note.Beat != range.Beats[0]
+            : IsOutside(note.TieOrigin) || IsOutside(note.TieDestination);
+        var reaching = range.Beats.SelectMany(beat => beat.Notes).FirstOrDefault(Refuses);
         return reaching is null
             ? ""
             : $"A tied note in bar {reaching.Beat.Voice.Bar.Index + 1} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).";
@@ -452,7 +691,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return shiftProblem;
         }
 
-        var allSpans = Spans(range.Beats, total);
+        var allSpans = range.Follow is { } follow ? FollowSpans(range.Beats, total, follow) : Spans(range.Beats, total);
         if (SpanProblem.Length > 0 || NothingToDo.Length > 0)
         {
             return SpanProblem;
@@ -741,6 +980,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var followers = range.Beats.Zip(range.Beats.Skip(1).Append(afterRange)).ToDictionary(pair => pair.First, pair => pair.Second);
         var ties = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.IsTieDestination ? note.TieOrigin?.Beat : null);
         var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
+        var inside = range.Beats.ToHashSet();
+        // The first beat may be held from before the range: that mark stays on it.
+        var heldIntoFirst = range.Beats[0].Notes.Where(note => ties[note] is { } origin && !inside.Contains(origin)).ToHashSet();
 
         DropOutsideLinks(beforeRange, pieces[0].Source, range.Beats[0]);
         foreach (var note in afterRange?.Notes ?? [])
@@ -765,7 +1007,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             var (piece, beat) = placed[index];
             var previous = index > 0 ? placed[index - 1].Piece.Source : null;
             var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : null;
-            SetLinks(piece, beat, ties, previous);
+            SetLinks(piece, beat, ties, previous, index == 0 ? heldIntoFirst : []);
             DropLostLinks(piece, beat, next, followers);
         }
 
@@ -839,12 +1081,13 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     }
 
     /// <summary>A note is tied when its piece continues a beat cut at a bar line, or when the note it was tied to is still the beat before it. Links are rebuilt when the bars are finished.</summary>
-    private static void SetLinks(Piece piece, Beat beat, Dictionary<Note, Beat?> ties, Beat? previous)
+    private static void SetLinks(Piece piece, Beat beat, Dictionary<Note, Beat?> ties, Beat? previous, HashSet<Note> heldFromBefore)
     {
         for (int index = 0; index < beat.Notes.Count && piece.Source is not null; index++)
         {
             var note = beat.Notes[index];
-            bool wasTiedToPrevious = ties[piece.Source.Notes[index]] is { } origin && origin == previous;
+            var source = piece.Source.Notes[index];
+            bool wasTiedToPrevious = heldFromBefore.Contains(source) || (ties[source] is { } origin && origin == previous);
             note.IsTieDestination = piece.IsContinuation || wasTiedToPrevious;
             note.TieOrigin = null;
             note.TieDestination = null;

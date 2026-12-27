@@ -932,7 +932,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         }
 
         var places = beat.Notes.Select(note => new FretPlace(StaffPitch.Label(staff, note.StringNumber), note.Fret));
-        return TabPlanner.HandPositionAfter(places, NoHand);
+        return TabPlanner.HandPositionAfter(places, before);
     }
 
     private string ResolveStringed(LayoutBeat beat, int hand)

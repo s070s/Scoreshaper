@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -41,6 +42,39 @@ public class PitchCommandTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(pitch, NoteOnString(score, bar, beat, stringNumber).RealValue);
         Assert.Equal(pitch, NoteOnString(TestSongs.RoundTrip(score), bar, beat, stringNumber).RealValue);
+    }
+
+    // ----- The hand is remembered over open strings -----
+
+    [Theory]
+    [InlineData("12.3 0.1 r r |", 0, 2)]
+    [InlineData("12.3 0.1 0.1 0.1 | 0.1 0.1 0.1 0.1 | 0.1 r r r |", 2, 1)]
+    public void ANoteWithoutAString_AfterOpenStrings_GoesWhereTheHandWas(string bars, int bar, int beat)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 " + bars);
+        const int G4 = 67;
+
+        var result = new SetPitchCommand(new BeatPosition(0, 0, bar, 0, beat), G4, 0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var note = Assert.Single(score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes);
+        // Fret 12 of the G string, which alphaTab numbers 4.
+        Assert.Equal((4, 12), ((int)note.String, (int)note.Fret));
+    }
+
+    [Fact]
+    public void ANoteDrawnInTheRoll_AfterAFrettedAndAnOpenNote_StaysNearTheHand()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 7.5 0.6 r r |");
+        const int E3 = 52;
+        const int Quarter = 960;
+
+        var result = new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(2 * Quarter, Quarter, Quarter, E3)], "Add note", Quarter).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var note = Assert.Single(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes);
+        // Fret 7 of the A string, which alphaTab numbers 2.
+        Assert.Equal((2, 7), ((int)note.String, (int)note.Fret));
     }
 
     // ----- Strings for several notes at once (ukulele and banjo: the first string is a high one) -----

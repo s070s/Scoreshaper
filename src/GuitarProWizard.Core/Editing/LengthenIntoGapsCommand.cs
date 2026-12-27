@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// up to the next note; to the end of its own bar only when no note follows or a repeat sign, ending or jump lies first) are taken into its length, so notes stay where they are and the rests disappear; a length that is
 /// not one written note value is cut into tied pieces (and at a bar line). Each voice is changed on its own, from its first selected beat. A rest
 /// before a selected note stays, as does the rest after a note that is not selected. Refused: a voice with a tuplet or a grace note in the changed
-/// range, a tie that reaches out of it, and a selection with no rest after any selected note (a voice without one stays as it is). Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// range, a tie that reaches into it behind its first beat (a note held over either edge stays held), and a selection with no rest after any selected note (a voice without one stays as it is). Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
@@ -18,6 +18,8 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
     private readonly SortedDictionary<string, SortedSet<int>> cutShort = [];
 
     protected override bool IsBehindLongNotes => true;
+
+    protected override bool KeepsFirstBeat => true;
 
     // It makes notes longer beat by beat, so it takes plain beats only.
     protected override bool MovesGroupsWhole => false;

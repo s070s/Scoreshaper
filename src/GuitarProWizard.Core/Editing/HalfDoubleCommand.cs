@@ -12,13 +12,20 @@ namespace GuitarProWizard.Core.Editing;
 /// filled with rests). Pushed music may only run out of the song's end as rests: music that would not fit refuses the change. A selected beat whose new
 /// length cannot be written stays as long as it was and is named after the run. Pitch, string and fret never change. A tuplet group, and a grace note
 /// with its note, after the selection move as one piece. Refused: a selected tuplet, a bar line inside such a piece, a tuplet that is not complete, a tie
-/// that reaches out of the range. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// that reaches into the range behind its first beat (a note held over either edge stays held or is struck again). A voice that only rests in
+/// the selection moves by the same length as the lowest selected voice of its staff. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
     protected override bool KeepsChangesAtTheirTime => false;
 
     protected override bool SplitsGroups => false;
+
+    protected override bool KeepsFirstBeat => true;
+
+    protected override bool TakesRestingVoices => true;
+
+    protected override bool IsRoomFor(Bar bar, int voiceIndex) => roomBars.Contains((bar, voiceIndex));
 
     // Over all voices: one report names every beat that stayed as it was.
     private readonly List<Beat> skipped = [];
@@ -161,11 +168,13 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         int start = 0;
         // The rests that stand in for an empty bar behind the selection are room, not music that moves.
         var music = beats.Where(beat => !roomBars.Contains((beat.Voice.Bar, (int)beat.Voice.Index)));
+        int resizedBefore = resized.Count;
         foreach (var block in MovedBlocks.Of(music))
         {
             start = AddBlock(stretched, block, start, beat => Resized(beat, selectedBeats.Contains(beat)));
         }
 
+        MovedBy = resized.Skip(resizedBefore).Sum(beat => NewLength((int)Math.Round(beat.DisplayDuration)) - (int)Math.Round(beat.DisplayDuration));
         Note = SkippedSentence(skipped);
         // Sets, not lists: a whole-song selection holds tens of thousands of beats, and a list search per beat took over a second.
         var beatsInRange = beats.ToHashSet();
