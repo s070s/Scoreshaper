@@ -732,6 +732,8 @@ Files
 - Words of an old Guitar Pro song that belong to no track are now kept under Notice in Song information.
 - MusicXML parts that name their instrument in words now get its sound, and their drums play.
 - Splitting a track by pitch no longer cuts let-ring notes short: they are written on as held notes, up to the end of the ring or of the bar.
+- A sustain pedal in a MusicXML song is lifted where the file lifts it, also over bar lines, and pedal changes are kept.
+- Every bar of a row of percent signs in a MusicXML song repeats; signs of four bars are written out.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -866,6 +868,9 @@ Sound
 - Sound change finds, changes and takes off a sound change on any beat, voice or staff, and the marks that only repeat it.
 - Split voices into tracks and Remove voice keep the sound, volume and pan changes.
 - New track plays each copied note with the sound, volume and pan it has in the source.
+- A change to an instrument in another pitch inside a MusicXML part sounds right.
+- A MIDI file opens with the volume and pan of each track.
+- A tremolo between two notes of a MusicXML song goes to and fro.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
