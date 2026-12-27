@@ -468,6 +468,13 @@ Editing
 - Hammer-on/pull-off is no longer set on a note whose next note on the string is on the same fret; the status line names it.
 - Ctrl+click on a note of a selected chord never leaves a note selected twice.
 - The overview strip shows bars with the percent sign as bars with notes, and marks a tempo that changes and comes back inside one bar.
+- Split on a note that is held into the next one keeps the tie, now from the second half.
+- Tie on the note a hammer-on or slide leads to takes that mark along to the end of the held note, or takes it off and says so.
+- Typing notes over old ones no longer stops on their grace notes.
+- A bend on several notes skips those shorter than 1/16 and names them. Name from notes writes a name only where the chord changes.
+- Fix all of the Song check keeps texts, chord names, lyrics and sound changes of the rests it takes away.
+- A saved arpeggio also keeps its velocity and swing. A double whole note can be made shorter or longer. The drum Hi-hat splash is called Splash cymbal.
+- The line under a tool says when its settings change nothing.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1082,6 +1089,10 @@ Sound
 - A crescendo or diminuendo over one long tied note is heard, as long as no other voice of the track sounds under it.
 - Play selection of a swung note before a grace note no longer stops early.
 - When every track with notes is muted or hidden, playing says so.
+- Randomize and Humanize never make a note shorter than a 1/128 or its own length.
+- Quantize that also moves written notes leaves the sound of a note it cannot move, and says why.
+- A note is not cut short by a grace note or a group of seven in the other voice at the same place.
+- Swing with 1/8 is refused in 6/8, 9/8 and 12/8, where a beat has three eighths; 1/16 works.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
