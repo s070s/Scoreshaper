@@ -171,7 +171,14 @@ public sealed class PartStore
     }
 
     private static StoreFile? Parse(string json) =>
-        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null, Views: not null } read ? read : null;
+        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null, Views: not null } read ? WithoutEmptyEntries(read) : null;
+
+    private static StoreFile WithoutEmptyEntries(StoreFile read)
+    {
+        read.Songs = KeptEntries.WholeLists(read.Songs, entry => entry.Name is not null && entry.Tracks is not null);
+        read.Views = KeptEntries.Whole(read.Views, view => true);
+        return read;
+    }
 
     private static string Format(StoreFile kept) => JsonSerializer.Serialize(kept);
 

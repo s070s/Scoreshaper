@@ -424,7 +424,7 @@ Nothing changes in a song file until you save.
   written at 13 of 16 levels that is 123), so a track that was saved quieter can be turned up again after you open the song. A track that is silent
   in the song shows 0, and there 100 is the loudest level. A track that only starts at 0 and is turned up by a volume change before anything is heard opens with the level of that change. The pan slider goes from
   **Left 100** over **Centre** (0) to **Right 100**. Both are narrow; while the mouse is over them or the keyboard is in them, full-size sliders also stand in a small box just above the track, where the pan says
-  **C**, **L** or **R** with its number. Click and drag, or click a slider and use the arrow keys; they move in the steps Guitar Pro has (16 levels), so what you hear is what is saved.
+  **C**, **L** or **R** with its number. Click and drag, or click a slider and use the arrow keys (a click on the music gives the arrow keys back to it); they move in the steps Guitar Pro has (16 levels), so what you hear is what is saved.
   The sound changes at once, also while the song plays, and the play line and a recording go on. One drag is one undo step. **Mute** only silences the track: its slider keeps its value.
   **Reset mixer** in the track's menu (or the **Track** menu) gives back the volume and pan the song had when you opened it. A volume or pan change later in the song follows the sliders: it is scaled with the volume and moved with the pan, in what you hear and in an exported .mid, while the change in the song stays as it is. The volume and pan changes of a Guitar Pro 6, 7 or 8 song (a fade-out, too) are played in this way and written into MIDI and audio files; a **.gp** save cannot keep them, and over a .gp file the save question names them. In a Guitar Pro 3, 4 or 5 song a volume or pan change that takes some time moves beat by beat, and one meant for all tracks reaches every track. Each drum track has its own volume; drum tracks which play together share one pan, that of the last one you hear. The volume and pan are saved in
   the song: a .gp file keeps them, and a .mid file gets them as controller 7 (volume) and 10 (pan) at the start of the track's channel. The **Mixer**
@@ -451,6 +451,7 @@ Nothing changes in a song file until you save.
     ("1 b2 b3 4 5 b6 b7") and its note names for that root. The **Find** box narrows the **Scale** list by what you type, and **Hear**
     plays the scale up from its root with the sound of the track (a note the track's strings cannot play is refused with a sentence, and
     nothing plays). **Frets** (two boxes, 0 to 24; they start at 0 and 24) limit the drawing to those frets: a mark outside them is not drawn.
+    In the **Find** box and the two **Frets** boxes **Enter** or **Esc** gives the keyboard back to the music.
     **Selected notes** (a choice in **Scale**, after **Song key**) marks the scale found from the notes that are selected,
     built on the lowest of them. **Chord** and its root drop-down mark
     the tones of a chord; a chord tone shows over a scale tone. **Song key** (the first choice in **Scale**) marks the scale

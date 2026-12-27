@@ -73,7 +73,17 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private const int ChannelCount = 16;
     private const int ResetAllControllers = 121;
     private const int AllNotesOff = 123;
+    private const int ModulationController = 1;
+    private const int ExpressionController = 11;
+    private const int SustainController = 64;
+    private const int FullControllerValue = 127;
+    // The two data bytes of a pitch bend at rest (8192: the middle).
+    private const int BendMiddleLow = 0;
+    private const int BendMiddleHigh = 64;
     private const double PercentPerWhole = 100;
+
+    /// <summary>A time round of a loop that was sent to its end but may still be heard (the output's delay).</summary>
+    private sealed record Round(double SongStart, double ClockStart, double Speed, double Floor, double End, double HeardUntil);
 
     private readonly object gate = new();
     private readonly SoundingKeys sounding = new();
@@ -108,6 +118,16 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private bool hasLostOutput;
     private double lastPumpEnd;
     private double reachedPlace;
+    private Round? roundBefore;
+
+    /// <summary>Whether a person holds the key on the channel (a MIDI keyboard or the keyboard piano): its note is then left sounding.</summary>
+    public Func<int, int, bool> IsKeyHeld { get; set; } = (_, _) => false;
+
+    /// <summary>Whether a person holds a key or the pedal on the channel: it is then not cleared as a whole.</summary>
+    public Func<int, bool> IsAnythingHeld { get; set; } = _ => false;
+
+    /// <summary>Whether a person's foot holds the sustain pedal of the channel down.</summary>
+    public Func<int, bool> IsPedalDown { get; set; } = _ => false;
 
     /// <summary>True when the play since the last <see cref="Play"/> was ended because the PC was asleep.</summary>
     public bool StoppedAfterSleep { get; private set; }
@@ -177,7 +197,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         {
             lock (gate)
             {
-                return SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds);
+                return RoundBeforeHeard() ?? SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds);
             }
         }
     }
@@ -502,6 +522,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             SendUpTo(range.End, songTime - LateLimitMilliseconds, includesLimit: false, noteOnsBefore: NoteOnsBefore());
             SilenceNotes();
             double wrapClock = clockStart + ((range.End - songStart) / speed);
+            var ending = new Round(songStart, clockStart, speed, floor, range.End, HeardUntil: 0);
             loopPass++;
             if (trainer is { } running)
             {
@@ -513,6 +534,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             // Far behind (the PC slept): start the loop now instead of going round it many times at once.
             // A loop with nothing but notes in it leaves the channels as they were, so the next round needs no reset and no chase: they would make its first notes late.
             StartAt(range.Start, now - wrapClock > range.End - range.Start ? now : wrapClock, sendsSettings: LoopHasSettings(range));
+            roundBefore = ending with { HeardUntil = clockStart };
             songTime = SongTimeAt(now);
         }
 
@@ -588,7 +610,9 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
             SendFullDrumVolume();
         }
 
-        var chase = ChannelState.ChaseBefore(timeline, next, message => DrumMix.IsOtherPan(message, drumPanChunk));
+        // The song's pedal does not lift the pedal a person holds down.
+        var chase = ChannelState.ChaseBefore(timeline, next, message => DrumMix.IsOtherPan(message, drumPanChunk))
+            .Where(message => !(message.Kind == SoundEvent.ControllerKind && message.Data1 == SustainController && IsPedalDown(message.Channel)));
         foreach (var setting in chase.Select(message => WithLiveValue(drums.AsSent(-1, message, drumPanChunk) ?? message)))
         {
             SendSetting(setting);
@@ -651,7 +675,27 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
     private bool HasSlept() => IsPlaying && clock.Milliseconds - lastPumpEnd > SleepGapMilliseconds;
 
     // After a sleep the clock has run on without any music, so the place reached stands.
-    private double HeardPlace() => Math.Clamp(HasSlept() ? reachedPlace : SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
+    private double HeardPlace()
+    {
+        if (HasSlept())
+        {
+            return Math.Clamp(reachedPlace, floor, endAt);
+        }
+
+        return RoundBeforeHeard() ?? Math.Clamp(SongTimeAt(clock.Milliseconds - OutputDelayMilliseconds), floor, endAt);
+    }
+
+    // While the delayed sound of the round before is still heard, the place is one of that round; null when the present round is heard.
+    private double? RoundBeforeHeard()
+    {
+        double heardClock = clock.Milliseconds - OutputDelayMilliseconds;
+        if (roundBefore is not { } round || heardClock >= round.HeardUntil)
+        {
+            return null;
+        }
+
+        return Math.Clamp(round.SongStart + ((heardClock - round.ClockStart) * round.Speed), round.Floor, round.End);
+    }
 
     /// <summary>
     /// Sets the channels for the place and starts the clock there. The clock starts one lead after the settings are sent (when <paramref name="clockMilliseconds"/> is null),
@@ -678,6 +722,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         (floor, lastPosition) = (from, from);
         countInClicks = [];
         countInNext = 0;
+        roundBefore = null;
         (reachedPlace, lastPumpEnd) = (from, clock.Milliseconds);
     }
 
@@ -768,12 +813,18 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         return message.Kind == SoundEvent.ControllerKind && liveControllers.TryGetValue((message.Channel, message.Data1), out int value) ? message with { Data2 = (byte)value } : message;
     }
 
-    /// <summary>Ends every note the engine started (a note struck twice gets two note-offs).</summary>
+    /// <summary>
+    /// Ends every note the engine started (a note struck twice gets two note-offs). A key a person holds gets none: a note-off would end their note too,
+    /// and letting the key go ends both.
+    /// </summary>
     private void SilenceNotes()
     {
         foreach (var (channel, key, offs) in sounding.EndAll())
         {
-            SendNoteOffs(channel, key, offs);
+            if (!IsKeyHeld(channel, key))
+            {
+                SendNoteOffs(channel, key, offs);
+            }
         }
     }
 
@@ -785,17 +836,26 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
         }
     }
 
-    /// <summary>Ends every note, also one the engine does not know of (all notes off on every channel).</summary>
+    /// <summary>Ends every note, also one the engine does not know of (all notes off on every channel where a person holds nothing).</summary>
     private void SilenceAll()
     {
         SilenceNotes();
-        SendToEveryChannel(AllNotesOff);
+        // An output that is not open has no sound to end and no channel to reset, and opening it costs about 400 ms (at the app's close too).
+        if (!output.IsOpen)
+        {
+            return;
+        }
+
+        for (int channel = 0; channel < ChannelCount; channel++)
+        {
+            if (!IsAnythingHeld(channel))
+            {
+                SendController(channel, AllNotesOff, 0);
+            }
+        }
     }
 
-    private void ResetControllers() => SendToEveryChannel(ResetAllControllers);
-
-    // An output that is not open has no sound to end and no channel to reset, and opening it costs about 400 ms (at the app's close too).
-    private void SendToEveryChannel(int controller)
+    private void ResetControllers()
     {
         if (!output.IsOpen)
         {
@@ -804,7 +864,26 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
         for (int channel = 0; channel < ChannelCount; channel++)
         {
-            output.Send(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, 0).Packed);
+            if (IsAnythingHeld(channel))
+            {
+                ResetWhatTheSongLeft(channel);
+            }
+            else
+            {
+                SendController(channel, ResetAllControllers, 0);
+            }
         }
     }
+
+    // A reset of all controllers would lift the person's pedal: only what the song may have left behind is set back.
+    private void ResetWhatTheSongLeft(int channel)
+    {
+        output.Send(SoundEvent.Of(0, 0, SoundEvent.PitchBendKind, channel, BendMiddleLow, BendMiddleHigh).Packed);
+        SendController(channel, ModulationController, 0);
+        SendController(channel, ExpressionController, FullControllerValue);
+        SendController(channel, SustainController, IsPedalDown(channel) ? FullControllerValue : 0);
+    }
+
+    private void SendController(int channel, int controller, int value) =>
+        output.Send(SoundEvent.Of(0, 0, SoundEvent.ControllerKind, channel, controller, value).Packed);
 }

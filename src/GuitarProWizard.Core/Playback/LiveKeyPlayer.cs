@@ -29,6 +29,15 @@ public sealed class LiveKeyPlayer(ISoundOutput output, Func<bool> songPlays)
         return true;
     }
 
+    /// <summary>Whether a person holds the key on the channel: the song's player then leaves its note sounding.</summary>
+    public bool IsKeyHeld(int channel, int key) => live.IsKeyHeld(channel, key);
+
+    /// <summary>Whether a person holds a key or the pedal on the channel.</summary>
+    public bool IsAnythingHeld(int channel) => live.IsAnythingHeld(channel);
+
+    /// <summary>Whether a person holds the pedal of the channel down.</summary>
+    public bool IsPedalDown(int channel) => live.IsPedalDown(channel);
+
     /// <summary>Ends every key still held and every pedal still down (a keyboard was unplugged, or the track changed under the fingers).</summary>
     public void ReleaseAll()
     {

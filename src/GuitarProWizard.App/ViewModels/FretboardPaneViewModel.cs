@@ -49,7 +49,19 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     }
 
     /// <summary>My scales changed: the Scale list is read again.</summary>
-    public void RefreshScaleChoices() => OnPropertyChanged(nameof(ScaleChoices));
+    public void RefreshScaleChoices()
+    {
+        string chosen = ScaleName;
+        ScaleName = PaneHighlight.StillListed(chosen);
+        if (ScaleName != chosen)
+        {
+            HearProblem = $"The scale {chosen} is gone, so the pane uses {ScaleName}.";
+        }
+
+        OnPropertyChanged(nameof(ScaleChoices));
+        // The scale of this name may have other notes now.
+        RebuildHighlight();
+    }
 
     public IReadOnlyList<string> ChordChoices => PaneHighlight.ChordChoices;
 

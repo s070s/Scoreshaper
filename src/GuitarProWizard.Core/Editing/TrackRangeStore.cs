@@ -75,7 +75,7 @@ public sealed class TrackRangeStore
     }
 
     private static Dictionary<string, List<Entry>>? Parse(string json) =>
-        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;
+        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? KeptEntries.WholeLists(read.Songs, entry => true) : null;
 
     private static string Format(Dictionary<string, List<Entry>> songs) => JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Songs = songs });
 

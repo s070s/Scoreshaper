@@ -465,8 +465,8 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// </summary>
     public long? WrittenTickAt(double milliseconds) => WrittenTickIn(clock, playedBars.Select(SpanOf), milliseconds);
 
-    /// <summary>The last written tick of the bar that is played last; null before <see cref="TryPrepare"/>.</summary>
-    public long? LastPlayedTick => playedBars.Count == 0 ? null : (long)Math.Round(playedBars[^1].Bar.Start + playedBars[^1].Bar.CalculateDuration()) - 1;
+    /// <summary>The end (milliseconds) of the bar that is played last, without working out the other bars; null before <see cref="TryPrepare"/>.</summary>
+    public double? LastPlayedBarEnd => clock is null || playedBars.Count == 0 ? null : MillisecondsOn(clock, playedBars[^1].EndTick);
 
     /// <summary><see cref="WrittenTickAt"/> as the song is now, for a recording: a fixed copy, which no later change of the song alters.</summary>
     public Func<double, long?> FixedWrittenTickMap()
@@ -636,16 +636,45 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
 
         long tick = clock.TickAt(milliseconds / MillisecondsPerSecond);
-        var played = playedBars.FirstOrDefault(candidate => tick >= candidate.StartTick && tick < candidate.EndTick);
-        if (played is null)
+        int index = Enumerable.Range(0, playedBars.Count).FirstOrDefault(bar => tick >= playedBars[bar].StartTick && tick < playedBars[bar].EndTick, -1);
+        if (index < 0)
         {
             return null;
         }
 
+        // Grace notes before the beat sound while the bar before still runs, but they belong to their own bar.
+        if (index + 1 < playedBars.Count
+            && VoiceOf(BarOf(track, (int)playedBars[index + 1].Bar.Index, staffIndex), voiceIndex) is { } following
+            && following.Beats.LastOrDefault(candidate => SoundStartTickOf(playedBars[index + 1], candidate) <= tick) is { } early)
+        {
+            return PlaceOf(early);
+        }
+
+        var played = playedBars[index];
         var voice = VoiceOf(BarOf(track, (int)played.Bar.Index, staffIndex), voiceIndex);
         var beat = voice?.Beats.LastOrDefault(candidate => SoundStartTickOf(played, candidate) <= tick);
         return beat is null ? null : PlaceOf(beat);
     }
+
+    /// <summary>
+    /// The start (milliseconds) of the played bar whose grace note before the beat in the track sounds at the time; null when the time is not that of such a note.
+    /// </summary>
+    public double? BarStartBehindGrace(int track, double milliseconds)
+    {
+        if (clock is null)
+        {
+            return null;
+        }
+
+        long tick = clock.TickAt(milliseconds / MillisecondsPerSecond);
+        var bar = playedBars.FirstOrDefault(played => played.StartTick > tick && HasEarlyBeatAt(track, played, tick));
+        return bar is null ? null : MillisecondsAt(bar.StartTick);
+    }
+
+    private bool HasEarlyBeatAt(int track, PlayedMasterBar played, long tick) => score.Tracks[track].Staves
+        .SelectMany(staff => staff.Bars[(int)played.Bar.Index].Voices)
+        .SelectMany(voice => voice.Beats)
+        .Any(beat => SoundStartTickOf(played, beat) < played.StartTick && Math.Abs(SoundStartTickOf(played, beat) - tick) <= 1);
 
     /// <summary>
     /// A short MIDI (one quarter note) that plays the notes of the beat together on the track's own instrument, for

@@ -593,6 +593,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // A held key of the window acts once: the repeated message goes no further.
+        if (e.IsRepeat && AppKeys.ActsOncePerPress(e.Key.ToString(), System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control))
+        {
+            e.Handled = true;
+            return;
+        }
+
         // The Editor's keys for Open and Save also work while the keyboard is on a button of the window's header or nowhere.
         if (viewModel.ShowEditorArea && !EditorArea.IsKeyboardFocusWithin && EditorArea.Page is EditorView editor && editor.RunFileKey(e))
         {

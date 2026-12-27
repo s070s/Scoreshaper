@@ -1600,4 +1600,133 @@ public class EditorTransportTests : IDisposable
         Assert.StartsWith("Bar 4 beat 4", counter.Text, StringComparison.Ordinal);
         Assert.Equal("200 BPM", counter.Tempo);
     }
+
+    // Bar 1 is five beats of 500 ms; bar 2 starts with a grace note before its first beat, so it sounds shortly before 2500 ms.
+    private const string GraceAtABar = "\\ts 5 4 :4 1.6 1.6 1.6 1.6 1.6 | \\ts 2 4 :4 3.6{gr} 5.6 5.6 |";
+
+    [Fact]
+    public void Begin_AtABarThatStartsWithAGraceNote_PlaysAndShowsThatBar_AlsoAfterAPause()
+    {
+        var (screen, transport) = Open(GraceAtABar);
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+        double from = start!.Milliseconds;
+        transport.Tick(from);
+
+        Assert.InRange(from, 2300, 2499);
+        Assert.Equal(1, screen.Cursor.Bar);
+        Assert.StartsWith("Bar 2 beat 1", transport.CounterAt(from, 100).Text, StringComparison.Ordinal);
+        transport.Pause();
+        var (again, _) = transport.Begin();
+        Assert.InRange(Math.Abs(again!.Milliseconds - from), 0, TheSameMillisecond);
+        transport.Tick(from - 5);
+        Assert.Equal(0, screen.Cursor.Bar);
+        Assert.StartsWith("Bar 1 beat 5", transport.CounterAt(from - 5, 100).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CountIn_AtABarThatStartsWithAGraceNote_IsTheClicksOfThatBar_ShortByTheGraceNote()
+    {
+        var (screen, transport) = Open(GraceAtABar);
+        transport.HasCountIn = true;
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+
+        Assert.Equal(2, start!.CountIn!.Clicks.Count(click => click.IsNoteOn));
+        Assert.InRange(Math.Abs(start.CountIn.LengthMilliseconds - (1000 - (2500 - start.Milliseconds))), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_AtABarWithoutAGraceNote_StartsAndCountsInAsBefore()
+    {
+        var (screen, transport) = Open();
+        transport.HasCountIn = true;
+        screen.Cursor.GoToBar(1);
+
+        var (start, _) = transport.Begin();
+
+        Assert.InRange(Math.Abs(start!.Milliseconds - 2000), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs(start.CountIn!.LengthMilliseconds - 4000), 0, TheSameMillisecond);
+    }
+
+    [Theory]
+    [InlineData(3, 6000, 3, "Bar 2 beat 4")]
+    [InlineData(1, 4000, 1, "Bar 2 beat 2")]
+    public void APlayedSelection_ThatReachedItsEnd_StaysOnItsLastBeat_AndTheDotIsDark(int lastBeat, double end, int shownBeat, string counter)
+    {
+        var (screen, transport) = Open();
+        transport.HasMetronome = true;
+        screen.Selection.SelectRange(BeatAt(screen, 1, 0), BeatAt(screen, 1, lastBeat));
+        var (start, _) = transport.Begin(selectionOnly: true);
+        Assert.InRange(Math.Abs(start!.Until!.Value - end), 0, TheSameMillisecond);
+
+        transport.Tick(end + 1);
+
+        Assert.Equal((1, shownBeat), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.Equal(shownBeat, transport.Highlight!.LineBeat!.Beat);
+        Assert.StartsWith(counter, transport.CounterAt(end + 1, 100).Text, StringComparison.Ordinal);
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(end + 1));
+    }
+
+    [Fact]
+    public void CountIn_WithALoop_LightsTheDotBeforeTheStartOnly_NotWhenTheLoopComesByAgain()
+    {
+        var (screen, transport) = Open();
+        transport.HasCountIn = true;
+        transport.Loops = true;
+        screen.Cursor.GoToBar(2);
+        var (start, _) = transport.Begin();
+        Assert.InRange(Math.Abs(start!.Milliseconds - 6000), 0, TheSameMillisecond);
+
+        Assert.Equal(ClickBeat.FirstBeat, transport.BeatDotAt(2010));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(6010));
+        Assert.Equal(ClickBeat.None, transport.BeatDotAt(3010));
+        transport.HasMetronome = true;
+        Assert.Equal(ClickBeat.Beat, transport.BeatDotAt(3010));
+    }
+
+    [Fact]
+    public void AGraceNoteAtABar_BelongsToThatBar_AlsoInTheSecondRoundOfARepeat()
+    {
+        var (screen, transport) = Open("\\ts 5 4 \\ro :4 1.6 1.6 1.6 1.6 1.6 | \\ts 2 4 \\rc 2 :4 3.6{gr} 5.6 5.6 |");
+        screen.Cursor.GoToBar(1);
+        var (start, _) = transport.Begin();
+        // A round is 2500 ms of bar 1 and 1000 ms of bar 2.
+        double secondRound = start!.Milliseconds + 3500;
+
+        transport.Tick(secondRound);
+        Assert.Equal(1, screen.Cursor.Bar);
+        Assert.StartsWith("Bar 2 beat 1", transport.CounterAt(secondRound, 100).Text, StringComparison.Ordinal);
+        transport.Tick(secondRound - 5);
+        Assert.Equal(0, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void AtTheEndOfTheSong_TheLastBeatStaysLit()
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.GoToBar(3);
+        transport.Begin();
+
+        // The song ends at 11,200 ms.
+        transport.Tick(11_300);
+
+        Assert.Equal((3, 3), (screen.Cursor.Bar, screen.Cursor.Beat));
+        Assert.NotNull(transport.Highlight);
+    }
+
+    [Fact]
+    public void ALoop_GoesToItsFirstBeatAgain()
+    {
+        var (screen, transport) = Open();
+        transport.Loops = true;
+        transport.Begin();
+        transport.Tick(11_100);
+
+        transport.Tick(10);
+
+        Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
 }

@@ -43,6 +43,33 @@ public sealed class MidiLiveSound
         }
     }
 
+    /// <summary>Whether the key is held and sounds on the channel.</summary>
+    public bool IsKeyHeld(int channel, int key)
+    {
+        lock (gate)
+        {
+            return channelOfHeldKey.TryGetValue(key, out int held) && held == channel;
+        }
+    }
+
+    /// <summary>Whether a key or the pedal is held on the channel.</summary>
+    public bool IsAnythingHeld(int channel)
+    {
+        lock (gate)
+        {
+            return channelsWithPedalDown.Contains(channel) || channelOfHeldKey.ContainsValue(channel);
+        }
+    }
+
+    /// <summary>Whether the pedal is held down on the channel.</summary>
+    public bool IsPedalDown(int channel)
+    {
+        lock (gate)
+        {
+            return channelsWithPedalDown.Contains(channel);
+        }
+    }
+
     /// <summary>
     /// Releases every key still held and every pedal still down (a keyboard was unplugged or switched off, or the track changed under the fingers), so nothing
     /// hangs in the synth.

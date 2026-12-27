@@ -156,7 +156,7 @@ public sealed class BackingAudioStore
     }
 
     private static Dictionary<string, Entry>? Parse(string json) =>
-        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? read.Songs : null;
+        JsonSerializer.Deserialize<StoreFile>(json) is { Version: FileVersion, Songs: not null } read ? KeptEntries.Whole(read.Songs, entry => entry.Path is not null) : null;
 
     private static string Format(Dictionary<string, Entry> songs) => JsonSerializer.Serialize(new StoreFile { Version = FileVersion, Songs = songs });
 

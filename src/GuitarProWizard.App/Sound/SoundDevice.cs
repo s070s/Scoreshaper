@@ -79,6 +79,9 @@ internal static class SoundDevice
         return Engine;
     }
 
+    /// <summary>The keys a person holds on the MIDI keyboard or the keyboard piano; the engine leaves them sounding.</summary>
+    public static LiveKeyPlayer? HeldKeys { get; set; }
+
     /// <summary>True while a song plays through the engine (read from any thread).</summary>
     public static bool IsPlaying => Engine.IsPlaying;
 
@@ -149,7 +152,12 @@ internal static class SoundDevice
         var output = new SwitchedOutput(windows);
         var sampled = new SampledSound(output);
         sampled.Notice += sentence => Notice?.Invoke(sentence);
-        var engine = new PlaybackEngine(output, new StopwatchClock());
+        var engine = new PlaybackEngine(output, new StopwatchClock())
+        {
+            IsKeyHeld = (channel, key) => HeldKeys?.IsKeyHeld(channel, key) == true,
+            IsAnythingHeld = channel => HeldKeys?.IsAnythingHeld(channel) == true,
+            IsPedalDown = channel => HeldKeys?.IsPedalDown(channel) == true,
+        };
         return (engine, new SoundThread(engine), windows, output, sampled);
     }
 }

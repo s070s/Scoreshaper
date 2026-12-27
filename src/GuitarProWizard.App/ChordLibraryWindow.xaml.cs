@@ -88,7 +88,8 @@ public partial class ChordLibraryWindow : Window
 
     private void OnLineClick(object sender, MouseButtonEventArgs eventArgs)
     {
-        if (sender is FrameworkElement { DataContext: ChordFingering fingering })
+        // The second press of a double click writes nothing.
+        if (eventArgs.ClickCount == 1 && sender is FrameworkElement { DataContext: ChordFingering fingering })
         {
             Write(fingering);
         }

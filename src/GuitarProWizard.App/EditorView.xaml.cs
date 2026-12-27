@@ -629,7 +629,7 @@ public partial class EditorView : UserControl
 
     private void GiveKeyboardToMusic(object source)
     {
-        bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton;
+        bool takesKeyboardItself = source is CheckBox || source == TracksButton || source == GoToButton || source == GoBarButton;
         if (source is ButtonBase button && !takesKeyboardItself && !IsPartOfAControl(button))
         {
             FocusMusicFrom(source);
@@ -644,6 +644,16 @@ public partial class EditorView : UserControl
 
     /// <summary>A drop-down of the fretboard pane gives the keyboard back to the music once its list closes.</summary>
     private void OnPaneChoiceClosed(object sender, EventArgs eventArgs) => FocusMusic();
+
+    /// <summary>Enter and Esc in the Find and Frets boxes of the fretboard pane give the keyboard back to the music; what was typed counts already.</summary>
+    private void OnPaneTextKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key is Key.Enter or Key.Escape)
+        {
+            FocusMusic();
+            eventArgs.Handled = true;
+        }
+    }
 
     /// <summary>The My scales button of the Fretboard pane: the scales window, then the Scale list read again.</summary>
     private void OnMyScalesClick(object sender, RoutedEventArgs eventArgs) => OpenMyScales();
@@ -663,15 +673,15 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
-    /// A click on a choice of the Tab/Staff or New/Add/Subtract switch. Their choices cannot take the keyboard (the keys stay with the music), and
-    /// a ListBoxItem only selects itself on a click when it can, so the click selects the choice here.
+    /// A click on a choice of the Layout, Tab/Staff or New/Add/Subtract switch. The click leaves the keyboard with the music: the choice is selected
+    /// here, without the focus a ListBoxItem would take. Its binding stays.
     /// </summary>
     private void OnUnfocusableChoiceMouseDown(object sender, MouseButtonEventArgs eventArgs)
     {
         if (sender is ListBox list && eventArgs.OriginalSource is DependencyObject source
             && ItemsControl.ContainerFromElement(list, source) is ListBoxItem { IsEnabled: true } choice)
         {
-            choice.IsSelected = true;
+            choice.SetCurrentValue(ListBoxItem.IsSelectedProperty, true);
             eventArgs.Handled = true;
         }
     }
@@ -836,7 +846,7 @@ public partial class EditorView : UserControl
 
     private void OnSongTreeDoubleClick(object sender, MouseButtonEventArgs eventArgs)
     {
-        if ((eventArgs.OriginalSource as FrameworkElement)?.DataContext is SongEntry song)
+        if (eventArgs.ChangedButton == MouseButton.Left && (eventArgs.OriginalSource as FrameworkElement)?.DataContext is SongEntry song)
         {
             Model?.Files.Open(song);
             eventArgs.Handled = true;
@@ -1175,6 +1185,13 @@ public partial class EditorView : UserControl
 
     private void OnMusicAreaSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
 
+    /// <summary>The window went to a screen with another scaling: the score is drawn again for it, also when the size stays.</summary>
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        SendSize();
+    }
+
     private void SendSize()
     {
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -1373,7 +1390,15 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
-    private void OnFoundToolDoubleClick(object sender, MouseButtonEventArgs eventArgs) => RunFoundToolLater();
+    private void OnFoundToolDoubleClick(object sender, MouseButtonEventArgs eventArgs)
+    {
+        // A double click on the scroll bar or the free part of the list runs nothing.
+        if (Model is { } model && ClickedRow.OfLeftClick(ToolFinderList, eventArgs) is FoundItem row)
+        {
+            model.ChosenFoundTool = row;
+            RunFoundToolLater();
+        }
+    }
 
     /// <summary>Runs the chosen tool after this key or click is done, so its Enter never reaches the dialog the tool opens.</summary>
     private void RunFoundToolLater() => Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Model?.RunFoundTool());
@@ -1381,11 +1406,24 @@ public partial class EditorView : UserControl
     /// <summary>The Go to box closed: the keyboard goes back to the music.</summary>
     private void OnGoToClosed(object sender, EventArgs eventArgs) => FocusMusic();
 
+    // The click comes before the button's command runs.
+    private void OnGoClick(object sender, RoutedEventArgs eventArgs) => Dispatcher.BeginInvoke(DispatcherPriority.Input, SelectRefusedBarNumber);
+
+    /// <summary>The box stayed open, so the number was refused: the next one typed replaces it.</summary>
+    private void SelectRefusedBarNumber()
+    {
+        if (Model is { IsGoToOpen: true })
+        {
+            GoToBox.SelectAll();
+        }
+    }
+
     private void OnGoToKeyDown(object sender, KeyEventArgs eventArgs)
     {
         if (eventArgs.Key == Key.Enter)
         {
             Model?.GoToBarCommand.Execute(null);
+            SelectRefusedBarNumber();
             eventArgs.Handled = true;
         }
         else if (eventArgs.Key == Key.Escape && Model is not null)
@@ -1559,6 +1597,12 @@ public partial class EditorView : UserControl
         string keyName = PressedKey.Of(eventArgs).ToString();
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
+        if (IsHeldOnceKey(eventArgs, EditorKeys.FindInScore(keyName, ctrl, shift, alt, Model?.TrackTakesLetters == true)?.Action))
+        {
+            eventArgs.Handled = true;
+            return;
+        }
+
         var action = EditorKeys.Find(keyName, ctrl, shift, alt: alt)?.Action;
         if (action == EditorAction.ContextMenu)
         {
@@ -1571,6 +1615,25 @@ public partial class EditorView : UserControl
         {
             eventArgs.Handled = true;
         }
+    }
+
+    /// <summary>A repeated message of a key that acts once per press: it is taken and nothing runs.</summary>
+    private static bool IsHeldOnceKey(KeyEventArgs eventArgs, EditorAction? action) =>
+        eventArgs.IsRepeat && action is { } found && EditorKeys.ActsOncePerPress(found);
+
+    private BesidePlace PlaceBesideTheMusic()
+    {
+        if (Overview.IsKeyboardFocusWithin)
+        {
+            return BesidePlace.OverviewStrip;
+        }
+
+        return Keyboard.FocusedElement switch
+        {
+            Slider => BesidePlace.Slider,
+            ButtonBase => BesidePlace.Button,
+            _ => BesidePlace.Elsewhere,
+        };
     }
 
     /// <summary>
@@ -1623,9 +1686,26 @@ public partial class EditorView : UserControl
 
         string keyName = PressedKey.Of(eventArgs).ToString();
         var action = EditorKeys.FindInScore(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt), Model.TrackTakesLetters)?.Action;
-        if (action is not { } found || !EditorKeys.IsRunByWindow(found))
+        if (action is not { } found)
         {
             return false;
+        }
+
+        // Space, Undo and Redo are meant for the song also while a slider, the overview strip or (Undo and Redo) a button has the keyboard.
+        bool isBesideTheMusic = KeyOwnership.RunsBesideTheMusic(PlaceBesideTheMusic(), found, keyName, Model.IsDraggingLevel);
+        if (!isBesideTheMusic && !EditorKeys.IsRunByWindow(found))
+        {
+            return false;
+        }
+
+        if (IsHeldOnceKey(eventArgs, found))
+        {
+            return true;
+        }
+
+        if (isBesideTheMusic)
+        {
+            return Model.PressKey(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt));
         }
 
         Model.RunWindowAction(found);

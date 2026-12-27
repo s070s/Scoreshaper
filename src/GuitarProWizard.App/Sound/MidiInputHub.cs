@@ -74,6 +74,7 @@ internal static class MidiInputHub
         }
 
         dispatcher = Dispatcher.CurrentDispatcher;
+        SoundDevice.HeldKeys = Keys;
         MidiInputHub.settingsOf = settingsOf;
         list = new MidiInputDeviceList(settingsOf);
         input = new WindowsMidiInput();

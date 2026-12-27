@@ -89,7 +89,8 @@ public partial class DetailsWindow : Window
     /// <summary>A double-click on the log's "Report saved in ..." line opens that report folder.</summary>
     private void OnLogDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
     {
-        if (LogList.SelectedItem is not string line || !line.StartsWith(MainViewModel.ReportSavedPrefix, StringComparison.Ordinal))
+        // Only a double click on the line itself: not one on the scroll bar while that line happens to be chosen.
+        if (ClickedRow.OfLeftClick(LogList, eventArgs) is not string line || !line.StartsWith(MainViewModel.ReportSavedPrefix, StringComparison.Ordinal))
         {
             return;
         }

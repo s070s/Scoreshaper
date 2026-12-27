@@ -445,4 +445,21 @@ public class EditorFilesTemplateTests
         Assert.Equal("not a song", File.ReadAllText(path));
     }
 
+
+    [Fact]
+    public void ATemplateThatIsNestedTooDeeply_IsNotListed_AndTheGoodOnesStay()
+    {
+        using var folder = new TempFolder("templates-deep");
+        var store = StoreIn(folder);
+        Assert.Equal("", store.Save("Good", Song()));
+        string templates = Path.GetDirectoryName(store.Own().Single().FilePath)!;
+        const int Depth = 200_000;
+        using (var archive = System.IO.Compression.ZipFile.Open(Path.Combine(templates, "Deep.gp"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(archive.CreateEntry("Content/score.gpif").Open());
+            writer.Write("<?xml version=\"1.0\"?>" + string.Concat(Enumerable.Repeat("<a>", Depth)) + string.Concat(Enumerable.Repeat("</a>", Depth)));
+        }
+
+        Assert.Equal(["Good"], store.Own().Select(template => template.Name));
+    }
 }

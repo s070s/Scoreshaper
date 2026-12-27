@@ -618,6 +618,24 @@ public static class EditorKeys
         _ => keyName,
     };
 
+    // Play and stop, the on and off keys, what writes or changes one thing per press, and the roll's keys that run a tool.
+    private static readonly HashSet<EditorAction> OncePerPress =
+    [
+        EditorAction.PlayPause, EditorAction.StopPlay, EditorAction.PlaySelection, EditorAction.ToggleLoop, EditorAction.ToggleMetronome, EditorAction.ToggleCountIn,
+        EditorAction.SwitchPianoRoll, EditorAction.SplitPianoRoll, EditorAction.ToggleLayout, EditorAction.ToggleFiles, EditorAction.ToggleDetails,
+        EditorAction.ToggleFullScreen, EditorAction.ToggleFretboard, EditorAction.TogglePercussion, EditorAction.ToggleMixer, EditorAction.Follow,
+        EditorAction.Fret, EditorAction.Letter, EditorAction.EnterNote, EditorAction.Dot, EditorAction.DoubleDot, EditorAction.Triplet, EditorAction.Quintuplet,
+        EditorAction.Sextuplet, EditorAction.Septuplet, EditorAction.Tie, EditorAction.SplitNote, EditorAction.JoinNotes, EditorAction.InsertMode,
+        EditorAction.SwitchStaff, EditorAction.SelectionMode, EditorAction.CheckBarLengths, EditorAction.Ending, EditorAction.InsertBar,
+        EditorAction.InsertBarAfter, EditorAction.DeleteBar, EditorAction.KeepUnsure, EditorAction.DeleteUnsure, EditorAction.ShowInFolder,
+        EditorAction.OpenSong, EditorAction.Save, EditorAction.TapTempo, EditorAction.JoinRollNotes, EditorAction.ChopNotes, EditorAction.RampNote,
+        EditorAction.VibratoQuick, EditorAction.RollQuantize, EditorAction.RollQuantizeSettings, EditorAction.RollStrum, EditorAction.RollStrumSettings,
+        EditorAction.ToggleCurvePoints,
+    ];
+
+    /// <summary>True for an action that runs once however long its key is held; every other one repeats with the key (arrows, Undo, Delete, the length keys).</summary>
+    public static bool ActsOncePerPress(EditorAction action) => OncePerPress.Contains(action);
+
     /// <summary>The row of the scope for a pressed key, or null when the key does nothing here. Ctrl must match; Shift must match for named keys (arrows, Home) and is free for characters (a plus is Shift and the equals key).</summary>
     public static EditorKey? Find(string keyName, bool ctrl, bool shift, EditorKeyScope scope = EditorKeyScope.Editor, bool alt = false) =>
         Find(All, keyName, ctrl, shift, scope, alt);

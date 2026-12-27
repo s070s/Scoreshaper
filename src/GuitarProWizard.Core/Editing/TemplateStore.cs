@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
@@ -126,7 +127,8 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     {
         try
         {
-            var score = ScoreReader.Load(File.ReadAllBytes(path));
+            // The same door as every run: the size limit and the depth check come before alphaTab reads.
+            var score = SongProcessor.ReadScore(ScoreReader.ReadSongFile(path), [], out _);
             return [.. score.Tracks.Select(TemplateTrack.Of)];
         }
         catch (Exception)

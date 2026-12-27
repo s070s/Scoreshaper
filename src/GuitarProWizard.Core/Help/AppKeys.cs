@@ -77,6 +77,10 @@ public static class AppKeys
         new(StartGroup, "Clear the marked bars (click the notes strip first)", "Esc"),
     ];
 
+    /// <summary>True for a key of the window that acts once however long it is held: the Everywhere keys, Open, Save, Preview and Process.</summary>
+    public static bool ActsOncePerPress(string keyName, bool ctrl) => (ctrl && keyName is "O" or "S" or "OemQuestion" or "Oem2")
+        || Find(keyName, ctrl) is { Group: EverywhereGroup } or { Action: AppKeyAction.Preview or AppKeyAction.Process };
+
     /// <summary>The row for a pressed key, or null when the key has no job in the main window.</summary>
     public static AppKey? Find(string keyName, bool ctrl)
     {

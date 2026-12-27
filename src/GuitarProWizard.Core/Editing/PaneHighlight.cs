@@ -71,6 +71,9 @@ public sealed class PaneHighlight
         _ => ScaleCatalog.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null,
     };
 
+    /// <summary>The choice to keep when the Scale list is read again: a scale that is gone from it (renamed or deleted in My scales) gives way to Song key.</summary>
+    public static string StillListed(string scaleName) => ScaleChoices.Contains(scaleName) ? scaleName : SongKey;
+
     /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>; C for any other text.</summary>
     public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().IndexOf(name));
 

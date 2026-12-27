@@ -1219,4 +1219,36 @@ public class EditorScreenTests(ITestOutputHelper output)
         Assert.DoesNotContain("SetTracks", method);
         Assert.Contains("ShowTrackStates();\n        UpdateSilentTracks();\n        Redraw();", method);
     }
+
+    /// <summary>The first point of the window, row by row, where a click finds a note.</summary>
+    private static (double X, double Y) FirstNotePoint(EditorScreen screen)
+    {
+        for (int y = 0; y < screen.HeightPixels; y += 3)
+        {
+            for (int x = 0; x < screen.WidthPixels; x += 3)
+            {
+                if (screen.HitAt(x, y) is { Note: not null })
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No note is drawn.");
+    }
+
+    [Fact]
+    public void TheSameSizeAtAnotherScaling_MakesANewPicture_AndAClickFindsTheNoteAtItsNewPlace()
+    {
+        using var screen = OpenScreen(Band(4));
+        screen.Draw().Dispose();
+        var before = FirstNotePoint(screen);
+
+        screen.SetViewport(AreaWidth, AreaHeight, 2);
+        screen.Draw().Dispose();
+        var after = FirstNotePoint(screen);
+
+        Assert.NotEqual(before, after);
+        Assert.NotNull(screen.HitAt(after.X, after.Y)!.Note);
+    }
 }

@@ -156,6 +156,11 @@ public partial class PianoRollView : UserControl
         }
 
         var row = RollEditorKeys.RollRowOf(EditorKeys.All, PressedKey.Of(eventArgs).ToString(), modifiers == ModifierKeys.Shift, model.IsKeyboardPiano);
+        if (row is not null && eventArgs.IsRepeat && EditorKeys.ActsOncePerPress(row.Action))
+        {
+            return true;
+        }
+
         return row is not null && model.RunRollKey(row);
     }
 
@@ -197,7 +202,13 @@ public partial class PianoRollView : UserControl
         // With Alt held Windows reports a system key: the key itself is in SystemKey.
         string keyName = PressedKey.Of(eventArgs).ToString();
         var row = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
-        return row is not null && RollEditorKeys.PassesOn(row.Action) && model.PressEditorKey(row.Action, keyName, ctrl, shift, alt);
+        if (row is null || !RollEditorKeys.PassesOn(row.Action))
+        {
+            return false;
+        }
+
+        // A held key of the once-per-press list is taken and not run again.
+        return (eventArgs.IsRepeat && EditorKeys.ActsOncePerPress(row.Action)) || model.PressEditorKey(row.Action, keyName, ctrl, shift, alt);
     }
 
     private void OnModifierKeyChanged(object sender, KeyEventArgs eventArgs)
@@ -306,8 +317,16 @@ public partial class PianoRollView : UserControl
         _ => null,
     };
 
-    private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs eventArgs) =>
-        Model?.SetSize(Surface.ActualWidth, Surface.ActualHeight, VisualTreeHelper.GetDpi(this).DpiScaleX);
+    private void OnSurfaceSizeChanged(object sender, SizeChangedEventArgs eventArgs) => SendSize();
+
+    private void SendSize() => Model?.SetSize(Surface.ActualWidth, Surface.ActualHeight, VisualTreeHelper.GetDpi(this).DpiScaleX);
+
+    /// <summary>The window went to a screen with another scaling: the picture is made again for it, also when the size stays.</summary>
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        SendSize();
+    }
 
     private void OnSurfaceWheel(object sender, MouseWheelEventArgs eventArgs)
     {

@@ -226,6 +226,9 @@ public sealed class EditorTransport : IDisposable
     public int CountInBars { get; set; } = ClickSounds.OneBar;
 
     private double playFrom;
+    // Where the play that started last ends (null: the end of the last played bar), and whether it goes round.
+    private double? playsUntil;
+    private bool isLooped;
     private SoundStretch? playingStretch;
     private (SoundTimeline Plain, SoundStretch? Stretch, SoundTimeline Fitted)? lastFit;
     private IReadOnlyList<PlayedBar> playedBars = [];
@@ -355,8 +358,10 @@ public sealed class EditorTransport : IDisposable
         PlayedTimeSelection = null;
         playedBeats = selectionOnly ? WrittenRangeOfSelection() : null;
         playingStretch = StretchOf(from, loop, range?.End);
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
-        RememberStart(start);
+        int countedTrack = selectionOnly ? screen.Selection.Items[0].Position.Track : track;
+        var countIn = HasCountIn ? CountInAt(from, countedTrack, MetronomeVolumePercent) : null;
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, countIn, SongEndMilliseconds(sound!));
+        RememberStart(start, countedTrack);
         return (start, "");
     }
 
@@ -387,7 +392,8 @@ public sealed class EditorTransport : IDisposable
         }
 
         var sound = until is { } end ? playback.Fit(PlainSoundNow(), new SoundStretch([from], end, HeldAt: from)) : PlainSoundNow();
-        return (new PlayStart(sound, from, SilentChunks(), until, null, HasCountIn ? CountInAt(from) : null), "");
+        var countIn = HasCountIn ? CountInAt(from, screen.Cursor.Track, MetronomeVolumePercent) : null;
+        return (new PlayStart(sound, from, SilentChunks(), until, null, countIn), "");
     }
 
     /// <summary>The time of the selected bars (the first selected bar to the end of the last one), with the repeats inside them played as written; null when nothing is selected.</summary>
@@ -488,7 +494,7 @@ public sealed class EditorTransport : IDisposable
 
         var cursor = screen.Cursor;
         double from = span.From;
-        bool isLooped = loops;
+        bool goesRound = loops;
         if (!fromRangeStart)
         {
             var (track, place) = StartPlace(fromFirstNote: false);
@@ -501,7 +507,7 @@ public sealed class EditorTransport : IDisposable
             from = StartAfterPause(starts);
             if (loops && from >= span.Until - PlaybackEngine.EdgeToleranceMilliseconds)
             {
-                isLooped = !playsFromCursor;
+                goesRound = !playsFromCursor;
                 from = playsFromCursor ? from : span.From;
             }
         }
@@ -512,12 +518,13 @@ public sealed class EditorTransport : IDisposable
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
         playedBeats = null;
-        var loop = isLooped ? span : ((double, double)?)null;
+        var loop = goesRound ? span : ((double, double)?)null;
         // A range played once stops at its end; a loop that was left out leaves the song to play to its own end.
         double? until = loops ? null : span.Until;
         playingStretch = StretchOf(from, loop, until);
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), until, loop, HasCountIn ? CountInAt(from) : null, SongEndMilliseconds(sound!));
-        RememberStart(start);
+        var countIn = HasCountIn ? CountInAt(from, cursor.Track, MetronomeVolumePercent) : null;
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), until, loop, countIn, SongEndMilliseconds(sound!));
+        RememberStart(start, cursor.Track);
         return (start, "");
     }
 
@@ -528,10 +535,29 @@ public sealed class EditorTransport : IDisposable
     public PlayCounter CounterAt(double heardMilliseconds, int speedPercent)
     {
         double songMilliseconds = Math.Max(0, heardMilliseconds);
-        // At and past the end no tick sounds: the counter stays on the last beat of the bar that was played last (a jump can end before the last written bar).
-        long tick = playback.WrittenTickAt(songMilliseconds) ?? (songMilliseconds > 0 ? playback.LastPlayedTick ?? Math.Max(0, TimeMap.SongEnd - 1) : 0);
+        double shown = ShownTime(songMilliseconds);
+        long tick = playback.WrittenTickAt(shown) ?? 0;
+        // A grace note before the beat belongs to the bar it stands in, though the bar before still runs.
+        var place = playback.PositionAt(screen.Cursor.Track, shown, screen.Cursor.ActiveVoice, screen.Cursor.StaffIndex);
+        if (place is not null && !IsInBar(screen.Score.MasterBars[place.Bar], tick))
+        {
+            string firstBeat = string.Create(CultureInfo.InvariantCulture, $"Bar {place.Bar + 1} beat 1");
+            return CounterFor(firstBeat, screen.Score, tick, songMilliseconds, speedPercent);
+        }
+
         return CounterOf(TimeMap, screen.Score, tick, songMilliseconds, speedPercent);
     }
+
+    private static bool IsInBar(MasterBar bar, long tick) => tick >= bar.Start && tick < bar.Start + bar.CalculateDuration();
+
+    /// <summary>
+    /// The time whose beat is shown: the time heard, but once a play that does not go round has reached its end, the last moment before it, so the last
+    /// played beat stays shown while the sound dies away.
+    /// </summary>
+    private double ShownTime(double heardMilliseconds) =>
+        EndOfPlay() is { } end && heardMilliseconds >= end ? end - 1 : heardMilliseconds;
+
+    private double? EndOfPlay() => isLooped ? null : playsUntil ?? playback.LastPlayedBarEnd;
 
     /// <summary>The same counter while nothing plays: the bar and beat of the cursor, and its time when the song's sound is made (a fresh edit leaves it out: 0:00).</summary>
     public PlayCounter CounterAtCursor(int speedPercent)
@@ -613,9 +639,15 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public ClickBeat BeatDotAt(double heardMilliseconds)
     {
-        if (!IsPlaying)
+        if (!IsPlaying || heardMilliseconds >= EndOfPlay())
         {
             return ClickBeat.None;
+        }
+
+        // Once the start is reached the count-in is over: a loop comes by the same song times again without it.
+        if (heardMilliseconds >= playFrom)
+        {
+            countInAtFullVolume = null;
         }
 
         if (countInAtFullVolume is { } countIn && heardMilliseconds < playFrom && heardMilliseconds >= playFrom - countIn.LengthMilliseconds)
@@ -632,11 +664,13 @@ public sealed class EditorTransport : IDisposable
     /// Keeps what <see cref="BeatDotAt"/> needs of the play that started last, so a tick does not make it again: where it begins, the bars, and its count-in made again at full volume
     /// (the dot follows the beats even when the click volume is Off, which leaves the real count-in without clicks).
     /// </summary>
-    private void RememberStart(PlayStart start)
+    private void RememberStart(PlayStart start, int countedTrack)
     {
         playFrom = start.Milliseconds;
+        playsUntil = start.Until;
+        isLooped = start.Loop is not null;
         playedBars = playback.PlayedBars();
-        countInAtFullVolume = start.CountIn is null ? null : ClickTrack.CountInBefore(playedBars, playFrom, ClickTrack.LoudestVolumePercent, MetronomeSound, CountInBars);
+        countInAtFullVolume = start.CountIn is null ? null : CountInAt(playFrom, countedTrack, ClickTrack.LoudestVolumePercent);
     }
 
     /// <summary>The song's sound as it plays now: with the metronome's clicks when it is on, and the edges of what is played put right (call after Begin).</summary>
@@ -659,8 +693,16 @@ public sealed class EditorTransport : IDisposable
         ? new SoundStretch([from, range.Start], range.End, range.Start)
         : new SoundStretch([from], until ?? double.PositiveInfinity, HeldAt: null);
 
-    /// <summary>One or two bars of clicks before the start, on the song's own beats (the same ones the metronome clicks).</summary>
-    private CountIn? CountInAt(double milliseconds) => ClickTrack.CountInBefore(playback.PlayedBars(), milliseconds, MetronomeVolumePercent, MetronomeSound, CountInBars);
+    /// <summary>
+    /// One or two bars of clicks before the start, on the song's own beats (the same ones the metronome clicks). A start at a grace note before the beat
+    /// counts for the bar of that note, and the music comes in the grace note's time early.
+    /// </summary>
+    private CountIn? CountInAt(double milliseconds, int track, int volumePercent)
+    {
+        double counted = playback.BarStartBehindGrace(track, milliseconds) ?? milliseconds;
+        var countIn = ClickTrack.CountInBefore(playback.PlayedBars(), counted, volumePercent, MetronomeSound, CountInBars);
+        return countIn is null ? null : countIn with { LengthMilliseconds = countIn.LengthMilliseconds - (counted - milliseconds) };
+    }
 
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>
     public void Pause()
@@ -733,8 +775,9 @@ public sealed class EditorTransport : IDisposable
     /// Moves the cursor (unless it is held) and the highlight to the beats that sound at the time (milliseconds into the sound). True when
     /// they changed since the last call, so the overlay is drawn again only then.
     /// </summary>
-    public bool Tick(double milliseconds)
+    public bool Tick(double heardMilliseconds)
     {
+        double milliseconds = ShownTime(heardMilliseconds);
         if (IsPlaying)
         {
             heardAt = milliseconds;

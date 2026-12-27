@@ -201,6 +201,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The slider thumb the mouse holds in the track strip: the track, whether it is the volume (else the pan), and the levels from before the drag.</summary>
     private (int Track, bool IsVolume, TrackLevels Before)? levelDrag;
 
+    /// <summary>True while the mouse drags the thumb of a volume or pan slider.</summary>
+    public bool IsDraggingLevel => levelDrag is not null;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSong))]
     [NotifyPropertyChangedFor(nameof(HasNoSong))]

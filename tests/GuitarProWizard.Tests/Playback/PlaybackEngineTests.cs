@@ -1128,4 +1128,151 @@ public class PlaybackEngineTests
         PumpEvery10(engine, clock, clock.Milliseconds + 100);
         Assert.False(engine.IsPlaying);
     }
+
+    private static (PlaybackEngine Engine, HandClock Clock, SentList Output) DelayedLoop(double loopEnd, double delayMilliseconds)
+    {
+        var (engine, clock, output) = NewEngine();
+        engine.OutputDelayMilliseconds = delayMilliseconds;
+        engine.SetLoop(0, loopEnd);
+        engine.Play(Song(60, 62), 0);
+        return (engine, clock, output);
+    }
+
+    [Fact]
+    public void ADelayedOutput_AfterTheLoopWentRound_ShowsTheEndOfTheRoundThatIsStillHeard()
+    {
+        var (engine, clock, _) = DelayedLoop(1000, 200);
+        PumpAt(engine, clock, 1010);
+
+        PumpAt(engine, clock, 2060);
+        Assert.Equal(850, engine.Position, 1.0);
+        Assert.Equal(850, engine.HeardSongTime, 1.0);
+        PumpAt(engine, clock, 2210);
+        Assert.Equal(0, engine.Position, 1.0);
+    }
+
+    [Fact]
+    public void Stop_WhileTheRoundBeforeIsStillHeard_KeepsThatPlace()
+    {
+        var (engine, clock, _) = DelayedLoop(1000, 200);
+        PumpAt(engine, clock, 2060);
+
+        engine.Stop();
+
+        Assert.Equal(850, engine.Position, 1.0);
+    }
+
+    [Fact]
+    public void ADelayedOutput_WithAFasterNextRound_GoesOnFromThereAtThatSpeed()
+    {
+        var (engine, clock, _) = NewEngine();
+        engine.OutputDelayMilliseconds = 200;
+        engine.SetLoop(0, 1000);
+        engine.SetSpeedTrainer(new SpeedTrainer(100, 120));
+        engine.Play(Song(60, 62), 0);
+
+        PumpAt(engine, clock, 2060);
+        Assert.Equal(850, engine.Position, 1.0);
+        PumpAt(engine, clock, 2410);
+        Assert.Equal(210, engine.Position, 1.0);
+    }
+
+    [Fact]
+    public void ADelayLongerThanTheLoop_KeepsThePlaceInsideTheLoop()
+    {
+        var (engine, clock, _) = DelayedLoop(60, 300);
+
+        for (double now = 1010; now < 1500; now += 10)
+        {
+            PumpAt(engine, clock, now);
+            Assert.InRange(engine.Position, 0, 60);
+        }
+    }
+
+    /// <summary>An engine and a keyboard piano on one output and one channel, wired as the app wires them.</summary>
+    private static (PlaybackEngine Engine, HandClock Clock, SentList Output, LiveKeyPlayer Keys) NewEngineWithKeys()
+    {
+        var (engine, clock, output) = NewEngine();
+        var keys = new LiveKeyPlayer(output, () => true);
+        engine.IsKeyHeld = keys.IsKeyHeld;
+        engine.IsAnythingHeld = keys.IsAnythingHeld;
+        engine.IsPedalDown = keys.IsPedalDown;
+        return (engine, clock, output, keys);
+    }
+
+    private static readonly LiveVoice KeyboardVoice = new(Channel: 0, Program: 25, IsDrums: false);
+
+    [Fact]
+    public void Stop_LeavesAKeyThePersonHoldsSounding_AndClearsTheOtherChannels()
+    {
+        var (engine, clock, output, keys) = NewEngineWithKeys();
+        keys.Play(MidiInputEvent.NoteOn(60, 90, 0), KeyboardVoice);
+        engine.Play(Song(60), 0);
+        PumpAt(engine, clock, 1010);
+        output.Sent.Clear();
+
+        engine.Stop();
+
+        Assert.DoesNotContain("off 60", output.Sent);
+        Assert.DoesNotContain("cc 123=0", output.Sent);
+        Assert.DoesNotContain("cc 121=0", output.Sent);
+        Assert.Contains("other E0", output.Sent);
+        Assert.Contains("cc 123=0 ch1", output.Sent);
+        Assert.Contains("cc 121=0 ch1", output.Sent);
+    }
+
+    [Fact]
+    public void TheEndOfTheSong_DoesNotClearTheChannelThePersonPlaysOn()
+    {
+        var (engine, clock, output, keys) = NewEngineWithKeys();
+        keys.Play(MidiInputEvent.NoteOn(72, 90, 0), KeyboardVoice);
+        engine.Play(Song(60), 0);
+        output.Sent.Clear();
+
+        for (double now = 1010; now < 4000; now += 100)
+        {
+            PumpAt(engine, clock, now);
+        }
+
+        Assert.False(engine.IsPlaying);
+        Assert.DoesNotContain("cc 123=0", output.Sent);
+        Assert.DoesNotContain("cc 121=0", output.Sent);
+    }
+
+    [Fact]
+    public void ThePedalThePersonHoldsDown_StaysDownThroughAPlayAndAStop()
+    {
+        var (engine, clock, output, keys) = NewEngineWithKeys();
+        keys.Play(MidiInputEvent.SustainOn(0), KeyboardVoice);
+        output.Sent.Clear();
+        var chunk = new Dry.TrackChunk(new Dry.ControlChangeEvent((SevenBitNumber)64, (SevenBitNumber)0));
+        chunk.Events.Add(new Dry.NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100) { DeltaTime = 960 });
+        chunk.Events.Add(new Dry.NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { DeltaTime = 384 });
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunk) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+
+        engine.Play(SoundTimeline.From(stream.ToArray()), 700);
+        PumpAt(engine, clock, 1100);
+        engine.Stop();
+
+        Assert.DoesNotContain("cc 64=0", output.Sent);
+        Assert.Contains("cc 64=127", output.Sent);
+    }
+
+    [Fact]
+    public void ALoopJump_SetsBackTheBendOfAChannelWithAHeldKey_WithoutResettingIt()
+    {
+        var (engine, clock, output, keys) = NewEngineWithKeys();
+        keys.Play(MidiInputEvent.NoteOn(72, 90, 0), KeyboardVoice);
+        engine.SetLoop(0, 1000);
+        engine.Play(Song(60, 62), 0);
+        PumpAt(engine, clock, 1610);
+        output.Sent.Clear();
+
+        PumpAt(engine, clock, 2020);
+
+        Assert.Contains("other E0", output.Sent);
+        Assert.DoesNotContain("cc 121=0", output.Sent);
+        Assert.Contains("cc 121=0 ch1", output.Sent);
+    }
 }
