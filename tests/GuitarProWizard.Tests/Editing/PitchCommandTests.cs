@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
@@ -958,5 +959,35 @@ public class PitchCommandTests
         Assert.True(new TransposeNotesCommand(AllBeats, -1).Apply(editor).Success);
 
         Assert.Equal(Places(batch), Places(editor));
+    }
+
+    [Fact]
+    public void RemapPitches_TheNoteThatGoesToVoice2_TakesItsMarksAlong()
+    {
+        // D3>F2: the new F2 has only the low string, which is taken, so the D string's note goes to voice 2. The top of its bend, E3, goes to G2.
+        var score = TestSongs.FromAlphaTex(Song("(0.6 0.4{v lf 2 b (0 4)}) 0.6 0.6 0.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(score, RemapPitches("D3>F2, E3>G2", WholeBeat(0, 0)));
+
+        Assert.True(RemapPitches("D3>F2, E3>G2", WholeBeat(0, 0)).Apply(score).Success);
+
+        var moved = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Notes[0];
+        Assert.NotEqual(VibratoType.None, moved.Vibrato);
+        Assert.NotEqual(Fingers.Unknown, moved.LeftHandFinger);
+        Assert.NotEmpty(moved.BendPoints!);
+    }
+
+    [Theory]
+    [InlineData("(0.6 0.4{h}) 2.4 0.6 0.6 |", 0)]
+    [InlineData("2.4{h} (0.6 0.4) 0.6 0.6 |", 1)]
+    public void RemapPitches_AHammerOnFromOrIntoTheNoteThatGoesToVoice2_IsTakenOffAndCounted(string bar, int chordBeat)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bar));
+        EditTestHelper.AssertUndoRestoresBytes(score, RemapPitches("D3>E2", WholeBeat(0, chordBeat)));
+
+        var result = RemapPitches("D3>E2", WholeBeat(0, chordBeat)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 hammer-on, pull-off or slide was taken off: voice 2 has only rests around the moved note.", result.Message);
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), note => note.IsHammerPullOrigin);
     }
 }

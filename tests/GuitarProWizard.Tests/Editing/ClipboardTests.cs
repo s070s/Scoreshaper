@@ -870,4 +870,106 @@ public class ClipboardTests
         var pasted = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
         Assert.True(pasted.IsHammerPullOrigin || pasted.SlideOutType != SlideOutType.None);
     }
+
+    [Fact]
+    public void Delete_FiveThousandSingleNotes_InOneStep_GivesTheRightSong_AndUndoGivesTheOldOne()
+    {
+        const int bars = 250;
+        const int beatsInABar = 4;
+        const int stringsOfAChord = 6;
+        string chords = string.Concat(Enumerable.Repeat("(0.1 0.2 0.3 0.4 0.5 0.6) (0.1 0.2 0.3 0.4 0.5 0.6) (0.1 0.2 0.3 0.4 0.5 0.6) (0.1 0.2 0.3 0.4 0.5 0.6) | ", bars));
+        var score = TestSongs.FromAlphaTex(Song(chords));
+        var before = EditTestHelper.SavedContent(score);
+        // Every string but the lowest of every chord.
+        var items = Enumerable.Range(0, bars).SelectMany(bar => Enumerable.Range(0, beatsInABar).SelectMany(beat =>
+            Enumerable.Range(2, stringsOfAChord - 1).Select(number => new SelectedItem(new BeatPosition(0, 0, bar, 0, beat), number)))).ToList();
+        var delete = new DeleteSelectionCommand(items);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = delete.Apply(score);
+        var applyTime = watch.Elapsed;
+
+        Assert.True(result.Success, result.Message);
+        var expected = TestSongs.FromAlphaTex(Song(string.Concat(Enumerable.Repeat("0.6 0.6 0.6 0.6 | ", bars))));
+        Assert.Equal(EditTestHelper.NoteFacts(expected), EditTestHelper.NoteFacts(score));
+        watch.Restart();
+        delete.Undo(score);
+        var undoTime = watch.Elapsed;
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        // Loose bounds: the step is to stay far from the minutes one command for each note can take.
+        Assert.True(applyTime < TimeSpan.FromSeconds(5) && undoTime < TimeSpan.FromSeconds(5), $"delete {applyTime}, undo {undoTime}");
+    }
+
+    [Fact]
+    public void Delete_SingleTiedNotes_GivesTheSameAsRemovingThemOneByOne()
+    {
+        const string song = "\\title \"T\" . :4 (0.6 2.5) (-.6 2.5) (0.6 2.5) r |";
+        var together = TestSongs.FromAlphaTex(song);
+        var oneByOne = TestSongs.FromAlphaTex(song);
+        BeatPosition[] places = [new(0, 0, 0, 0, 0), new(0, 0, 0, 0, 2)];
+
+        Assert.True(new DeleteSelectionCommand([.. places.Select(place => new SelectedItem(place, 1))]).Apply(together).Success);
+        Assert.All(places, place => Assert.True(new RemoveNoteCommand(place, 1).Apply(oneByOne).Success));
+
+        Assert.Equal(EditTestHelper.NoteFacts(oneByOne), EditTestHelper.NoteFacts(together));
+        Assert.Equal(EditTestHelper.TieLinks(oneByOne), EditTestHelper.TieLinks(together));
+    }
+
+    private const int NewDrumTrack = 1;
+
+    /// <summary>Puts another drum in the place of every one with this number: the drums themselves are shared by alphaTab and are never changed.</summary>
+    private static void ReplaceDrum(Score score, int sound, string name, int newSound)
+    {
+        var list = score.Tracks[NewDrumTrack].PercussionArticulations;
+        foreach (int place in Enumerable.Range(0, list.Count).Where(index => (int)list[index].OutputMidiNumber == sound).ToList())
+        {
+            var drum = list[place];
+            list[place] = new InstrumentArticulation(name, drum.StaffLine, newSound, drum.NoteHeadDefault, drum.NoteHeadHalf, drum.NoteHeadWhole, drum.TechniqueSymbol, drum.TechniqueSymbolPlacement, drum.Id);
+        }
+    }
+
+    private static ClipboardContent CopyFirstHit(Score source)
+    {
+        var copied = ClipboardContent.Copy(source, [Whole(NewDrumTrack, 0, 0)], out string problem);
+        Assert.Equal("", problem);
+        return copied!;
+    }
+
+    [Fact]
+    public void Paste_AMissingCowbell_SaysToAddItInTheKitMap()
+    {
+        const int cowbell = 56;
+        var source = Stage2.KitMapWindowTests.OpenNewDrums(cowbell).Score;
+        var target = Stage2.KitMapWindowTests.OpenNewDrums().Score;
+        ReplaceDrum(target, cowbell, "Other", 34);
+
+        var result = new PasteCommand(CopyFirstHit(source), new BeatPosition(NewDrumTrack, 0, 0, 0, 0)).Apply(target);
+
+        Assert.Equal("This drum track has no cowbell to paste into, so nothing was pasted. Add the drum in the Kit map first.", result.Message);
+    }
+
+    [Fact]
+    public void Paste_AMissingNumberThatTheAddListLacks_NamesTheNumber_AndAnUnusedDrumWithItTakesTheHit()
+    {
+        const int cowbell = 56;
+        var source = Stage2.KitMapWindowTests.OpenNewDrums(cowbell).Score;
+        ReplaceDrum(source, cowbell, "Noise", 0);
+        var screen = Stage2.KitMapWindowTests.OpenNewDrums();
+        var paste = new PasteCommand(CopyFirstHit(source), new BeatPosition(NewDrumTrack, 0, 0, 0, 0));
+
+        Assert.Equal("This drum track has no noise to paste into, so nothing was pasted. To paste it, open the Kit map, give a drum that you do not use the MIDI number 0, and paste again.",
+            paste.Apply(screen.Score).Message);
+
+        var kit = new KitMapWindowState(screen, NewDrumTrack);
+        kit.Rows.First(row => row.Sound == cowbell).Sound = 0;
+        var committed = kit.Commit();
+        Assert.True(committed.Success, committed.Message);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var pasted = screen.Apply(paste);
+
+        Assert.True(pasted.Success, pasted.Message);
+        Assert.Equal(0, Assert.Single(Stage2.KitMapWindowTests.Hits(screen.Score)).Sound);
+        screen.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

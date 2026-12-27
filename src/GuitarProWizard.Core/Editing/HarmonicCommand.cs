@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
@@ -18,11 +19,30 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
     // Worked out before anything is written, for the first note of each tie: a note that has its harmonic may give another place.
     private readonly Dictionary<Note, (int Fret, HarmonicType Type, double Value)> places = [];
 
+    private const int NoTrill = -1;
+
+    // The trills this run took off, for the message.
+    private int trillsTaken;
+
     public override string Description => kind == HarmonicType.None ? "Remove harmonic" : $"Set {KindWords} harmonic";
 
     protected override string NothingChangesSentence => kind == HarmonicType.None ? "The selected notes have no harmonic." : $"The selected notes have this {KindWords} harmonic already.";
 
     private string KindWords => kind == HarmonicType.Tap ? "tapped" : kind.ToString().ToLowerInvariant();
+
+    public override EditResult Apply(Score score)
+    {
+        trillsTaken = 0;
+        var result = base.Apply(score);
+        if (!result.Success || trillsTaken == 0)
+        {
+            return result;
+        }
+
+        string taken = trillsTaken == 1 ? "1 trill was" : $"{trillsTaken.ToString(CultureInfo.InvariantCulture)} trills were";
+        string sentence = $"{taken} taken off: the harmonic sounds another note than the trill was made for.";
+        return result with { Message = string.Join(" ", new[] { result.Message, sentence }.Where(part => part.Length > 0)) };
+    }
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
@@ -51,11 +71,25 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
             var place = places[tie[0]];
             foreach (var part in tie)
             {
+                double soundedBefore = part.RealValue;
                 part.Fret = place.Fret;
                 part.HarmonicType = place.Type;
                 part.HarmonicValue = place.Value;
+                TakeOffRetunedTrill(part, soundedBefore);
             }
         }
+    }
+
+    // A trill plays its second note as written, so it is wrong once the harmonic has given the note another pitch.
+    private void TakeOffRetunedTrill(Note note, double soundedBefore)
+    {
+        if (kind == HarmonicType.None || !note.IsTrill || note.RealValue == soundedBefore)
+        {
+            return;
+        }
+
+        note.TrillValue = NoTrill;
+        trillsTaken++;
     }
 
     private bool HasItsPlace(Note note)

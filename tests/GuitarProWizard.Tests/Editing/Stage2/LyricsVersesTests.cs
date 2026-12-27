@@ -117,4 +117,70 @@ public class LyricsVersesTests
         screen.History.Undo();
         Assert.Equal(before, Syllables(screen.Score));
     }
+
+    // Bar 2 has only rests, so no word can stand there.
+    private const string NoNotesInBarTwo = "\\title \"T\" . \\track \"G\" :4 1.6 2.6 3.6 4.6 | r r r r |";
+
+    private const string NoWhere = "This track has no notes from bar 2 on, so the words have nowhere to go. Choose an earlier bar or another track.";
+
+    private const string ChangeNothing = "These words change nothing.";
+
+    [Theory]
+    [InlineData("la la", NoWhere)]
+    [InlineData("- -", ChangeNothing)]
+    public void WordsThatChangeNothing_AreRefusedInThePreviewAndOnOk_WithNoUndoStep_AndRedoIsKept(string typed, string sentence)
+    {
+        using var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(NoNotesInBarTwo), "", SongPlace.New, [], []));
+        var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
+        Assert.True(tool.Run(screen, Values(screen, tool).With("text1", "a b")).Success);
+        screen.History.Undo();
+        var values = Values(screen, tool).With("bar", "2").With("text1", typed);
+
+        Assert.Equal(sentence, tool.Preview!(screen, values));
+        var result = tool.Run(screen, values);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal((0, 1), (screen.History.UndoSteps, screen.History.RedoSteps));
+    }
+
+    [Fact]
+    public void WordsTypedWhereNoNoteIs_LeaveTheOldWordsBeforeThatBar()
+    {
+        var score = TestSongs.FromAlphaTex(NoNotesInBarTwo);
+        Assert.True(new SetLyricsCommand(0, 0, 0, "a b").Apply(score).Success);
+
+        var result = new SetLyricsCommand(0, 0, 1, "x").Apply(score);
+
+        Assert.Equal(NoWhere, result.Message);
+        Assert.Equal("1.1:1=a;1.2:1=b", Syllables(score));
+    }
+
+    [Fact]
+    public void AVerseThatChangesNothing_IsLeftOut_AndTheOtherVerseIsWrittenInOneUndoStep()
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
+        Assert.True(new SetLyricsCommand(0, 1, 0, "x y").Apply(screen.Score).Success);
+
+        var result = tool.Run(screen, Values(screen, tool).With("text1", "a").With("text2", "x y -"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1.1:1=a;1.1:2=x;1.2:2=y", Syllables(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void WordsAllInPlaceAndOneTooMany_AreRefused_AndTheLeftOverWordIsNamed()
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
+        Assert.True(new SetLyricsCommand(0, 1, 2, "x y").Apply(screen.Score).Success);
+        var values = Values(screen, tool).With("bar", "3").With("text2", "x y zz");
+        string sentence = ChangeNothing + " 1 syllable has no note left to go on, so it was left out: \"zz\".";
+
+        Assert.Equal(sentence, tool.Preview!(screen, values));
+        Assert.Equal(sentence, tool.Run(screen, values).Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

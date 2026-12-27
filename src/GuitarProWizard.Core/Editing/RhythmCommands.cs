@@ -62,6 +62,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     /// <summary>A longer length that does not fit its bar pushes the music after it (<see cref="VoiceFlow"/>) instead of being refused.</summary>
     protected virtual bool PushesMusic => false;
 
+    /// <summary>The runs of rests that a push divides anew instead of giving every rest the length, by the first rest of each.</summary>
+    private protected virtual IReadOnlyDictionary<Beat, VoiceFlow.RestRun> RestRunsForPush => new Dictionary<Beat, VoiceFlow.RestRun>();
+
     /// <summary>A rest the command uses up hands its text, chord name and lyrics on; false for a command that does that itself or clears them.</summary>
     protected virtual bool HandsOverRestMarks => true;
 
@@ -315,10 +318,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         var changed = new List<int>(tiesBefore.BarIndexes);
         var voices = beats.GroupBy(beat => (beat.Voice.Bar.Staff.Track.Index, beat.Voice.Bar.Staff.Index, beat.Voice.Index)).OrderBy(group => group.Key).ToList();
         restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices.SelectMany(VoicesFromFirstBar).ToList()) : null;
+        // The beats were looked up again after the first try, so what belongs together is worked out again.
+        Prepare(beats);
         foreach (var voice in voices)
         {
             var lengths = voice.ToDictionary(beat => beat, beat => (LengthFor(beat).Duration, LengthFor(beat).Dots));
-            var flow = VoiceFlow.ForLengths(lengths, out string problem);
+            var flow = VoiceFlow.ForLengths(lengths, RestRunsForPush, out string problem);
             if (flow is not null)
             {
                 problem = flow.Plan();
@@ -747,7 +752,11 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         }
     }
 
-    protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats.Where(beat => !inRuns.Contains(beat)).Concat(divided);
+    // After a push no rest is divided here: the chosen beats, the first rest of a run among them, stay the result.
+    protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => divided.Count == 0 ? beats : beats.Where(beat => !inRuns.Contains(beat)).Concat(divided);
+
+    private protected override IReadOnlyDictionary<Beat, VoiceFlow.RestRun> RestRunsForPush =>
+        restRuns.ToDictionary(entry => entry.Key, entry => new VoiceFlow.RestRun(entry.Value.Count, PiecesOfRun(entry.Value)));
 
     protected override void Change(Beat beat)
     {
@@ -769,6 +778,7 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
     {
         var voice = run[0].Voice;
         int total = run.Sum(rest => Ticks(rest.Duration, (int)rest.Dots));
+        var pieces = PiecesOfRun(run);
         int first = voice.Beats.IndexOf(run[0]);
         for (int count = 0; count < run.Count; count++)
         {
@@ -776,27 +786,28 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
         }
 
         Renumber(voice, first);
-        int length = Ticks(duration, 0);
-        if (total < length)
-        {
-            InsertRest(voice, first, duration, 0, Ids);
-            divided.Add(voice.Beats[first]);
-            UseRestsAfter(voice, first + 1, length - total);
-            return;
-        }
-
         int at = first;
-        for (int count = 0; count < total / length; count++)
+        foreach (var (pieceDuration, pieceDots) in pieces)
         {
-            InsertRest(voice, at++, duration, 0, Ids);
-        }
-
-        foreach (var piece in BeatChunker.RestPieces(total % length))
-        {
-            InsertRest(voice, at++, piece.Duration, piece.Dots, Ids);
+            InsertRest(voice, at++, pieceDuration, pieceDots, Ids);
         }
 
         divided.AddRange(voice.Beats.Skip(first).Take(at - first));
+        UseRestsAfter(voice, at, Ticks(duration, 0) - total);
+    }
+
+    private List<(Duration Duration, int Dots)> PiecesOfRun(List<Beat> run)
+    {
+        int total = run.Sum(rest => Ticks(rest.Duration, (int)rest.Dots));
+        int length = Ticks(duration, 0);
+        if (total < length)
+        {
+            return [(duration, 0)];
+        }
+
+        var pieces = Enumerable.Repeat((duration, 0), total / length).ToList();
+        pieces.AddRange(BeatChunker.RestPieces(total % length).Select(piece => (piece.Duration, piece.Dots)));
+        return pieces;
     }
 
     protected override string Check(Beat beat)

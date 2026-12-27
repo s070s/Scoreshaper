@@ -528,7 +528,9 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
 
     protected override void Change(Beat beat)
     {
-        beat.RemoveNote(Selection.NoteByKey(beat, noteKey)!);
+        var note = Selection.NoteByKey(beat, noteKey)!;
+        StrumSettings.CloseUp(beat, [note]);
+        beat.RemoveNote(note);
         NumberNotes(beat);
         if (beat.Notes.Count == 0)
         {

@@ -387,4 +387,10 @@ public sealed class EditorGuideTests
 
         Assert.Contains("file:///C:/Users/%CE%93%CE%B9%CF%8E%CF%81%CE%B3%CE%BF%CF%82%20Help/Guide.html#editor", page);
     }
+
+    [Fact]
+    public void TheGuide_SaysThatALetterOnTheStaffReplacesTheBeat()
+    {
+        Assert.Contains("a letter or **Enter** replaces the notes of the beat; to add a note to a chord", ReadGuide(), StringComparison.Ordinal);
+    }
 }

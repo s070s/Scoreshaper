@@ -24,7 +24,7 @@ public static class LyricsTool
     [
         ToolField.Number(BarKey, "From bar", 1, 1, MostBars).Explained("The bar of the first syllable. It goes on the first note from this bar on; each next syllable goes on the next note."),
         .. Enumerable.Range(0, LyricsText.MostVerses).Select(verse => ToolField.MultilineText(TextKey(verse), VerseName(verse), "", LyricsText.Problem)
-            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A + puts two words on one note (te+a). A line break is a space. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
+            .Explained("A space splits words and a hyphen splits syllables (hel-lo). An underscore is an extension line and a lone - skips a note. A + puts two words on one note (te+a). A line break is a space. Rests, held notes and grace notes are skipped. Empty the box to take the verse off from the From bar; a verse you leave as it is stays as it is.")),
     ];
 
     /// <summary>The window never remembers what was typed: it always opens with the song's own lyrics.</summary>
@@ -86,7 +86,14 @@ public static class LyricsTool
         var parts = new List<string>();
         foreach (int verse in ChangedVerses(staff, bar, values))
         {
-            var plan = LyricsPlan.Make(staff, bar, verse, LyricsText.Split(values.Text(TextKey(verse))));
+            var syllables = LyricsText.Split(values.Text(TextKey(verse)));
+            var plan = LyricsPlan.Make(staff, bar, verse, syllables);
+            if (syllables.Count > 0 && !plan.Changes(verse))
+            {
+                parts.Add(plan.NothingSentence(bar));
+                continue;
+            }
+
             parts.Add(plan.Placed.Count == 0
                 ? $"Takes verse {verse + 1} off from bar {bar + 1} to the end of the song."
                 : WritesSentence(plan.Placed.Count, verse, bar, (int)plan.Placed[^1].Beat.Voice.Bar.Index));
@@ -106,8 +113,16 @@ public static class LyricsTool
             return bar < 0 || bar >= staff.Bars.Count ? EditResult.Refused($"There is no bar {bar + 1}.") : new EditResult(true, "No verse was changed.", []);
         }
 
-        var steps = changed.Select(verse => (IEditCommand)new SetLyricsCommand(screen.Cursor.Track, verse, bar, values.Text(TextKey(verse)))).ToList();
-        var leftOver = changed.SelectMany(verse => LyricsPlan.Make(staff, bar, verse, LyricsText.Split(values.Text(TextKey(verse)))).LeftOver).ToList();
+        var plans = changed.Select(verse => (Verse: verse, Plan: LyricsPlan.Make(staff, bar, verse, LyricsText.Split(values.Text(TextKey(verse)))))).ToList();
+        // A verse whose words change nothing is left out, so it does not stop the others; only when no verse changes anything is the run refused.
+        var writing = plans.Where(entry => entry.Plan.Changes(entry.Verse)).Select(entry => entry.Verse).ToList();
+        if (writing.Count == 0)
+        {
+            return EditResult.Refused(string.Join(" ", plans.Select(entry => entry.Plan.NothingSentence(bar)).Distinct()));
+        }
+
+        var steps = writing.Select(verse => (IEditCommand)new SetLyricsCommand(screen.Cursor.Track, verse, bar, values.Text(TextKey(verse)))).ToList();
+        var leftOver = plans.SelectMany(entry => entry.Plan.LeftOver).ToList();
         var result = screen.Apply(steps.Count == 1 ? steps[0] : new EntryCommand(steps));
         return result.Success ? result with { Message = LyricsText.LeftOverSentence(leftOver) } : result;
     }

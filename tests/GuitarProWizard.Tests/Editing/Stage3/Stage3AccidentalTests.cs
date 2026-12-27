@@ -150,4 +150,26 @@ public class Stage3AccidentalTests
         Assert.True(tool.Run(screen, ToolValues.Defaults(tool.Fields)).Success);
         Assert.Equal("ForceNone,ForceNone,Default,-,Default,Default,Default,-", Modes(screen.Score));
     }
+
+    // Beat 1 is a C sharp (fret 4 on the A string), beat 2 a B (the open B string).
+    private const string SharpAndB = "\\title \"T\" . \\track \"G\" :4 4.5 0.2 r r |";
+
+    [Theory]
+    [InlineData(KeySignature.F, -2, 0, NoteAccidentalMode.ForceFlat)]
+    [InlineData(KeySignature.Bb, -9, 0, NoteAccidentalMode.ForceFlat)]
+    [InlineData(KeySignature.Gb, -12, 1, NoteAccidentalMode.ForceNatural)]
+    public void AsTheKeySays_LooksAtTheNoteAsTheStaffWritesIt(KeySignature key, int shift, int beat, NoteAccidentalMode forced)
+    {
+        var score = TestSongs.FromAlphaTex(SharpAndB);
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        score.MasterBars[0].KeySignature = key;
+        bar.KeySignature = key;
+        bar.Staff.DisplayTranspositionPitch = shift;
+        BeatOf(score, 0, beat).Notes[0].AccidentalMode = forced;
+
+        var result = new AccidentalCommand([Item(0, beat)], AccidentalShow.Automatic).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(NoteAccidentalMode.Default, BeatOf(score, 0, beat).Notes[0].AccidentalMode);
+    }
 }

@@ -76,7 +76,7 @@ public static class EditorExport
         var notices = new HashSet<string>();
         try
         {
-            byte[] songBytes = (writeSong ?? GuitarProWriter.ToBytes)(score);
+            byte[] songBytes = EmptySpaceFile.Write(score, () => (writeSong ?? GuitarProWriter.ToBytes)(score));
             files = request.Format == ExportFormat.Pdf
                 ? MakePdfFiles(score, request, sheet, bars, notices, songBytes, show, cancel)
                 : MakePngFiles(score, request, sheet, bars, notices, songBytes, show, cancel);

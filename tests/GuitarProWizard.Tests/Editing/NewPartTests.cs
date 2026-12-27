@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -258,5 +259,64 @@ public class NewPartTests
 
         Assert.Equal("", problem);
         Assert.Equal(30, part!.Tracks[0].PlaybackInfo.Program);
+    }
+
+    // Bar 2 is deleted twice: first it becomes rests, then empty space.
+    private static Score SongWithAnEmptiedBar()
+    {
+        var score = TestSongs.FromAlphaTex(":4 1.6 2.6 3.6 4.6 | 5.6 5.6 5.6 5.6 | 7.6 7.6 7.6 7.6 |");
+        Assert.True(new DeleteSelectionCommand(Beats(0, 1, 0, 1, 2, 3)).Apply(score).Success);
+        Assert.True(new DeleteSelectionCommand(Beats(0, 1, 0, 1, 2, 3)).Apply(score).Success);
+        return score;
+    }
+
+    private static List<SelectedItem> ThreeBars() => [.. Beats(0, 0, 0, 1, 2, 3), .. Beats(0, 1, 0, 1, 2, 3), .. Beats(0, 2, 0, 1, 2, 3)];
+
+    private static void AssertFourRests(Score score)
+    {
+        var beats = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        Assert.Equal(4, beats.Count);
+        Assert.All(beats, beat => Assert.Equal((false, 0), (beat.IsEmpty, beat.Notes.Count)));
+    }
+
+    [Fact]
+    public void AnEmptiedBar_IsRestsInTheNewPart_InTheMidiExportOfTheSelection_AndOnPaper()
+    {
+        var score = SongWithAnEmptiedBar();
+
+        var part = NewPart.Build(score, ThreeBars(), out string problem);
+        var exported = RollMidiExport.Build(score, ThreeBars(), null, 0, new RollMidiExportOptions(), out string exportProblem);
+        var printed = ScoreReader.Load(SongParts.PrintableBytes(score, null));
+
+        Assert.Equal("", problem);
+        Assert.Equal("", exportProblem);
+        AssertFourRests(part!);
+        Assert.NotNull(exported);
+        AssertFourRests(printed);
+        Assert.All(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats, beat => Assert.True(beat.IsEmpty));
+    }
+
+    [Fact]
+    public void ASelectionOfNothingButEmptySpace_IsRefused()
+    {
+        var part = NewPart.Build(SongWithAnEmptiedBar(), Beats(0, 1, 0, 1, 2, 3), out string problem);
+
+        Assert.Null(part);
+        Assert.Equal("Select notes or rests first.", problem);
+    }
+
+    [Fact]
+    public void ASecondVoiceOfEmptyBeats_DoesNotStopTheNewPart()
+    {
+        var score = TestSongs.FromAlphaTex(":4 1.6 2.6 3.6 4.6 | 1.6 2.6 3.6 4.6 | \\voice r r r r |");
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        bar.Voices[1].Beats.ToList().ForEach(beat => beat.IsEmpty = true);
+        bar.Finish(ScoreReader.CreateAlphaTabSettings());
+        var secondVoice = Enumerable.Range(0, 4).Select(beat => new SelectedItem(new BeatPosition(0, 0, 0, 1, beat), null));
+
+        var part = NewPart.Build(score, [.. Beats(0, 0, 0, 1, 2, 3), .. secondVoice], out string problem);
+
+        Assert.Equal("", problem);
+        Assert.NotNull(part);
     }
 }

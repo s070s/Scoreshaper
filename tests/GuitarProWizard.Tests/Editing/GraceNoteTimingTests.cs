@@ -48,7 +48,7 @@ public class GraceNoteTimingTests
         screen.Cursor.MoveTo(cursorBeat, StaffKind.Tab, null, null);
         screen.Selection.SelectRange(selected, selected);
         var tool = EditorTools.Registry.ForId("split-notes")!;
-        return tool.Run(screen, ToolValues.Defaults(tool.Fields));
+        return tool.Run(screen, ToolValues.Defaults(tool.Fields).With("place", "At the cursor (over another voice)"));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class GraceNoteTimingTests
 
         var result = SplitAtCursor(score, main, main);
 
-        Assert.Equal("No selected note lasts over a split point, so nothing was changed.", result.Message);
+        Assert.Equal("The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.", result.Message);
     }
 
     [Theory]

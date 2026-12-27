@@ -648,4 +648,65 @@ public class NoteToolFixTests
 
         Assert.All(Delays(score), delay => Assert.Equal(0, delay));
     }
+
+    [Theory]
+    [InlineData("7.5.1 |", true)]
+    [InlineData("15.5.1 |", false)]
+    public void AnArtificialHarmonic_TakesTheTrillOffOnlyWhenTheNoteSoundsAnotherPitch(string bar, bool losesTheTrill)
+    {
+        var score = Open(bar);
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.TrillValue = note.RealValue + 1;
+        note.TrillSpeed = Duration.Sixteenth;
+        var before = EditTestHelper.SavedContent(score);
+        var command = new HarmonicCommand([new SelectedItem(Beat(0, 0), null)], HarmonicType.Artificial);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(HarmonicType.Artificial, note.HarmonicType);
+        Assert.Equal(!losesTheTrill, note.IsTrill);
+        Assert.Equal(losesTheTrill ? "1 trill was taken off: the harmonic sounds another note than the trill was made for." : "", result.Message);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    /// <summary>Loads a pattern that was saved with these settings only, as an older version or an older name wrote it.</summary>
+    private static ToolValues LoadSaved(string kind, string folderName, ISavedToolItems saved, IReadOnlyList<ToolField> fields, Dictionary<string, string> settings)
+    {
+        using var folder = new TempFolder("oldpattern");
+        var old = PatternLibraryTool.Store;
+        PatternLibraryTool.Store = new PatternLibraryStore(folder.Path);
+        try
+        {
+            Assert.Equal("", PatternLibraryTool.Store.Save(new LibraryPattern("Old", folderName, kind, settings)));
+            var (loaded, problem) = saved.Load("Old", ToolValues.Defaults(fields));
+            Assert.Equal("", problem);
+            return loaded;
+        }
+        finally
+        {
+            PatternLibraryTool.Store = old;
+        }
+    }
+
+    [Fact]
+    public void AnArpeggioPatternSavedWithoutVelocityAndSwing_StillLoads_WithTheDefaults()
+    {
+        var defaults = ToolValues.Defaults(ArpeggioTool.Fields);
+
+        var loaded = LoadSaved(PatternKinds.Arpeggio, "Arpeggios", ArpeggioTool.Saved, ArpeggioTool.Fields, new() { ["pattern"] = defaults.Text("pattern") });
+
+        Assert.Equal((defaults.Text("velocity"), defaults.Text("velocityValue"), defaults.Text("swingAmount")),
+            (loaded.Text("velocity"), loaded.Text("velocityValue"), loaded.Text("swingAmount")));
+    }
+
+    [Fact]
+    public void APatternWithTheDrumNameHiHatSplash_LoadsAsTheSplashCymbal()
+    {
+        var loaded = LoadSaved(PatternKinds.Euclid, "Euclidean patterns", EuclidTool.Saved, EuclidTool.Fields, new() { ["drum"] = "Hi-hat splash" });
+
+        Assert.Equal("Splash cymbal", loaded.Text("drum"));
+        Assert.Equal(55, EuclidTool.DrumSounds.Single(drum => drum.Words == loaded.Text("drum")).Sound);
+    }
 }

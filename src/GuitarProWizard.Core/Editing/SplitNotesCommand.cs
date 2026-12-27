@@ -49,10 +49,10 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
             return EditResult.Refused(problem);
         }
 
-        var crossing = beats.Where(beat => beat.Notes.Count > 0 && CutPoints(beat).Count > 0).ToList();
+        var crossing = Crossing(beats);
         if (crossing.Count == 0)
         {
-            return EditResult.Refused("No selected note lasts over a split point, so nothing was changed.");
+            return EditResult.Refused(NothingToCut);
         }
 
         var crossingItems = crossing.Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).ToList();
@@ -73,6 +73,21 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
         keptSwing = null;
         splitter.Undo();
     }
+
+    /// <summary>Why no note is cut: at the cursor the usual reason is that the cursor stands at the edge of the notes.</summary>
+    internal string NothingToCut => place == SplitPlace.Cursor
+        ? "The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat."
+        : "No selected note lasts over a split point, so nothing was changed.";
+
+    /// <summary>How many selected notes a split point cuts, for the window; <paramref name="problem"/> says why the selection cannot be read.</summary>
+    internal int CountCutNotes(Score score, out string problem)
+    {
+        var beats = new List<Beat>();
+        problem = ChordWriting.CollectBeats(score, items, beats);
+        return problem.Length > 0 ? 0 : Crossing(beats).Sum(beat => beat.Notes.Count);
+    }
+
+    private List<Beat> Crossing(List<Beat> beats) => [.. beats.Where(beat => beat.Notes.Count > 0 && CutPoints(beat).Count > 0)];
 
     /// <summary>The ticks from the bar start where the note is cut: the split points strictly inside the beat.</summary>
     private List<int> CutPoints(Beat beat)

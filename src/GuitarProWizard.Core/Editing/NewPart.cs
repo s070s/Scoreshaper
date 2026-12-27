@@ -73,9 +73,18 @@ public static class NewPart
             return null;
         }
 
-        var part = ScoreReader.Load(GuitarProWriter.ToBytes(source));
+        if (items.All(item => IsEmptySpace(source, item)))
+        {
+            problem = "Select notes or rests first.";
+            return null;
+        }
+
+        // Written as a save writes it: a bar that was emptied holds rests in the copy, as long as its empty beats.
+        var part = ScoreReader.Load(EmptySpaceFile.Write(source, () => GuitarProWriter.ToBytes(source)));
         EditorExtras.CopyAll(source, part);
-        problem = items.Any(item => Selection.Find(part, item.Position) is null) ? "A selected beat is no longer in the song." : "";
+        // An unused voice of empty beats is not written, so the copy need not have the place of an empty beat.
+        bool hasLostABeat = items.Any(item => !IsEmptySpace(source, item) && Selection.Find(part, item.Position) is null);
+        problem = hasLostABeat ? "A selected beat is no longer in the song." : "";
         if (problem.Length == 0)
         {
             // Before the bars are cut: the places of the jumps are bar numbers of the whole song.
@@ -86,6 +95,8 @@ public static class NewPart
 
         return problem.Length > 0 ? null : part;
     }
+
+    private static bool IsEmptySpace(Score source, SelectedItem item) => Selection.Find(source, item.Position) is { IsEmpty: true };
 
     /// <summary>The path for the new song: "Title part.gp" in the folder, with " 2", " 3" ... after it while that name is taken.</summary>
     public static string FreePath(string folder, string title)

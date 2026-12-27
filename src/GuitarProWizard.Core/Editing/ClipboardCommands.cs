@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -921,16 +922,30 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
         }
 
-        var missing = new List<string>();
+        var missing = new List<ClipDrum>();
         foreach (var group in Music.Groups.Where(group => group.Source.IsPercussion && !group.IsSilent))
         {
             var staff = StaffFor(score, group);
             var lacking = staff.IsPercussion ? group.Beats.SelectMany(beat => beat.Drums ?? []).Where(drum => TargetPlace(staff, drum) < 0) : [];
-            missing.AddRange(lacking.Select(drum => drum.Name.ToLowerInvariant()));
+            missing.AddRange(lacking);
         }
 
-        var names = missing.Distinct().ToList();
-        return names.Count == 0 ? "" : $"This drum track has no {string.Join(", ", names)} to paste into, so nothing was pasted. Add the drum in the Kit map first.";
+        if (missing.Count == 0)
+        {
+            return "";
+        }
+
+        var names = missing.Select(drum => drum.Name.ToLowerInvariant()).Distinct();
+        return $"This drum track has no {string.Join(", ", names)} to paste into, so nothing was pasted. {WayToTheDrum(missing)}";
+    }
+
+    // The Add list of the Kit map offers only the General MIDI drums, so any other number has to be typed into a row that is not used.
+    private static string WayToTheDrum(List<ClipDrum> missing)
+    {
+        var notOffered = missing.FirstOrDefault(drum => KitMap.GeneralMidi.All(offered => offered.Sound != drum.Sound));
+        return notOffered is null
+            ? "Add the drum in the Kit map first."
+            : $"To paste it, open the Kit map, give a drum that you do not use the MIDI number {notOffered.Sound.ToString(CultureInfo.InvariantCulture)}, and paste again.";
     }
 
     /// <summary>The place in the target kit of a copied drum: the same drum (id and number), else a drum with its number, else a drum with its name; -1 when the kit has none.</summary>
@@ -1759,12 +1774,13 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 }
 
-/// <summary>Deletes the selection: a selected beat becomes a rest of its length and a selected rest becomes empty space (DeleteBeatsCommand), a selected note is taken out of its chord (RemoveNoteCommand).</summary>
+/// <summary>Deletes the selection: a selected beat becomes a rest of its length and a selected rest becomes empty space (DeleteBeatsCommand), a selected note is taken out of its chord (SingleNoteRemoval).</summary>
 public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private List<IEditCommand> applied = [];
     private readonly SlurFollowsDelete slurs = new();
     private readonly EmptyGraceBeats graces = new();
+    private readonly SingleNoteRemoval singleRemoval = new();
 
     public string Description => "Delete selection";
 
@@ -1790,7 +1806,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).ToList();
         var singleNotes = widened.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
-        commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value) { KeepsEmptyGraceBeats = true, LeavesLostMarksToCaller = true }));
+        var removals = singleNotes.ToList();
         if (noteBeats.Count > 0)
         {
             commands.Add(DeleteBeatsCommand.LeaveRests(noteBeats, keepsEmptyGraceBeats: true));
@@ -1801,7 +1817,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
             commands.Add(DeleteBeatsCommand.LeaveSpace(restBeats));
         }
 
-        if (commands.Count == 0)
+        if (commands.Count == 0 && removals.Count == 0)
         {
             // Only empty space was selected: the delete says so, as before.
             commands.Add(DeleteBeatsCommand.LeaveRests(spaceBeats));
@@ -1810,6 +1826,18 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         // Found before any step, while every place still names its beat.
         var touched = widened.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToList();
         var changedBars = new SortedSet<int>();
+        if (removals.Count > 0)
+        {
+            // All single notes in one step: one command for each note finished and drew its bar again for every note.
+            var taken = singleRemoval.Apply(score, removals);
+            if (!taken.Success)
+            {
+                return taken;
+            }
+
+            changedBars.UnionWith(taken.ChangedBars);
+        }
+
         foreach (var command in commands)
         {
             var result = command.Apply(score);
@@ -1852,6 +1880,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         }
 
         applied = [];
+        singleRemoval.Undo();
     }
 
     /// <summary>A rest that can become empty space: not part of a tuplet (that group would break) and not an empty voice.</summary>

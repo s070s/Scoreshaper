@@ -215,7 +215,7 @@ public static class SongParts
     public static byte[] PrintableBytes(Score score, SongPart? part, (int First, int Last)? bars = null, byte[]? songBytes = null)
     {
         // Who makes several parts passes the bytes of the whole song, so it is written only once.
-        var copy = ScoreReader.Load(songBytes ?? GuitarProWriter.ToBytes(score));
+        var copy = ScoreReader.Load(songBytes ?? EmptySpaceFile.Write(score, () => GuitarProWriter.ToBytes(score)));
         var indexes = IndexesOf(score, part).ToHashSet();
         TrackListEditor.KeepTracks(copy, indexes.Contains, TrackOperationKind.KeepOnly);
         if (bars is { } span)

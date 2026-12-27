@@ -151,4 +151,69 @@ public class StrumToolTests
         Assert.Equal(BrushType.BrushDown, Beats(screen)[0].BrushType);
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    private const string SixStrings = "\\title \"S\" . :4 (0.6 2.5 2.4 1.3 0.2 0.1).1 |";
+    private const string TwoStrings = "\\title \"S\" . :4 (0.6 2.5).1 |";
+    private const string ThreeStrings = "\\title \"S\" . :4 (0.6 2.5 2.4).1 |";
+
+    private static Beat Chord(Score score) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+    /// <summary>The chord with these start delays, lowest string first.</summary>
+    private static Score Delayed(string song, int swing, params int[] delays)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var notes = Chord(score).Notes;
+        for (int index = 0; index < delays.Length; index++)
+        {
+            NotePerformances.Set(notes[index], new NotePerformance(OffsetTicks: delays[index], SwingTicks: swing));
+        }
+
+        return score;
+    }
+
+    private static List<int> Delays(Score score) => [.. Chord(score).Notes.OrderBy(note => note.String).Select(note => NotePerformances.Get(note)?.OffsetTicks ?? 0)];
+
+    [Theory]
+    [InlineData(SixStrings, 0, new[] { 0, 48, 96, 144, 192, 240 }, 1, new[] { 0, 48, 96, 144, 192 })]
+    [InlineData(SixStrings, 0, new[] { 0, 48, 96, 144, 192, 240 }, 3, new[] { 0, 48, 144, 192, 240 })]
+    [InlineData(SixStrings, 100, new[] { 100, 148, 196, 244, 292, 340 }, 1, new[] { 100, 148, 196, 244, 292 })]
+    [InlineData(TwoStrings, 0, new[] { 0, 240 }, 1, new[] { 0 })]
+    [InlineData(ThreeStrings, 0, new[] { -100, 0, 0 }, 1, new[] { 0, 0 })]
+    public void ANoteTakenOutOfAStrummedChord_MovesTheRestUpOnlyForAStringOrder(string song, int swing, int[] delays, int removedString, int[] expected)
+    {
+        var score = Delayed(song, swing, delays);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new RemoveNoteCommand(new BeatPosition(0, 0, 0, 0, 0), removedString);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(expected, Delays(score));
+        Assert.All(Chord(score).Notes, note => Assert.Equal(swing, NotePerformances.Get(note)?.SwingTicks ?? 0));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SoloizeAndDelete_OfAStrummedChord_LeaveNoLateNote_AndUndoGivesTheDelaysBack()
+    {
+        int[] delays = [0, 48, 96, 144, 192, 240];
+        var place = new BeatPosition(0, 0, 0, 0, 0);
+        IEditCommand[] commands =
+        [
+            new SoloizeCommand([new SelectedItem(place, null)], SoloizeKeep.Highest),
+            new DeleteSelectionCommand([.. Enumerable.Range(1, 5).Select(number => new SelectedItem(place, number))]),
+        ];
+
+        foreach (var command in commands)
+        {
+            var score = Delayed(SixStrings, 0, delays);
+            var before = EditTestHelper.SavedContent(score);
+
+            Assert.True(command.Apply(score).Success);
+
+            Assert.Equal([0], Delays(score));
+            command.Undo(score);
+            Assert.Equal(before, EditTestHelper.SavedContent(score));
+        }
+    }
 }

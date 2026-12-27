@@ -53,7 +53,8 @@ public class SplitNotesCommandTests
     public void ANoteThatDoesNotCrossAPointIsLeft_AndASelectionWithNoneIsRefused()
     {
         AssertRefused(Song("1.6 2.6 3.6 4.6 |"), Split(SplitPlace.Beats, 0, 0, 0, 1), "No selected note lasts over a split point, so nothing was changed.");
-        AssertRefused(Song("1.6.1 |"), Split(SplitPlace.Cursor, 0, 0, 0), "No selected note lasts over a split point, so nothing was changed.");
+        AssertRefused(Song("1.6.1 |"), Split(SplitPlace.Cursor, 0, 0, 0),
+            "The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.");
         AssertRefused(Song("1.6.1 |"), Split(SplitPlace.Subdivision, 0, 0, 0), "Pick a subdivision to split at.");
         AssertRefused(Song("1.6.1 |"), Split(SplitPlace.Beats, 0, 0), "Nothing is selected.");
     }

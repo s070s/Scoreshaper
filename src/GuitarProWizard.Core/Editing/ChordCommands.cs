@@ -89,6 +89,7 @@ internal static class ChordWriting
         var ids = sharedIds ?? (plan.Count > 0 ? IdSource.For(plan[0].Beat) : null);
         foreach (var (beat, remove, add, soundFrom, movesTo) in plan)
         {
+            StrumSettings.CloseUp(beat, remove);
             foreach (var note in remove)
             {
                 beat.RemoveNote(note);

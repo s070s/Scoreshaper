@@ -56,7 +56,7 @@ internal static class OldLyricsFixer
         syllables.RemoveRange(used, syllables.Count - used);
         given.ForEach(beat => LyricsText.SetLine(beat, verse, null));
 
-        var targets = from.Where(beat => beat.GraceType == GraceType.None && LyricsText.TakesASyllable(beat)).ToList();
+        var targets = from.Where(LyricsText.TakesASyllable).ToList();
         for (int index = 0; index < Math.Min(syllables.Count, targets.Count); index++)
         {
             LyricsText.SetLine(targets[index], verse, syllables[index]);

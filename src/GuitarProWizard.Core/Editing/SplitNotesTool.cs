@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
@@ -8,7 +9,7 @@ public static class SplitNotesTool
     private const string PlaceKey = "place";
     private const string GridKey = "grid";
     private const string PiecesKey = "pieces";
-    private const string CursorChoice = "At the cursor";
+    private const string CursorChoice = "At the cursor (over another voice)";
     private const string BeatsChoice = "At every beat";
     private const string GridChoice = "At every subdivision";
     private const string AttackChoice = "Played again";
@@ -20,7 +21,7 @@ public static class SplitNotesTool
     /// <summary>The settings of the Split notes dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(PlaceKey, "Split at", CursorChoice, CursorChoice, BeatsChoice, GridChoice).WithKeys("cursor", "beats", "grid"),
+        ToolField.Choice(PlaceKey, "Split at", BeatsChoice, BeatsChoice, GridChoice, CursorChoice).WithKeys("beats", "grid", "cursor"),
         ToolField.Choice(GridKey, "Subdivision", DefaultGrid, [.. QuantizeGrid.Names.Take(PlainGridCount)]).WithKeys([.. QuantizeGrid.Keys.Take(PlainGridCount)]).ShownOnlyWhen(PlaceKey, GridChoice),
         ToolField.Choice(PiecesKey, "Pieces", AttackChoice, AttackChoice, TiedChoice).WithKeys("attack", "tied"),
     ];
@@ -35,11 +36,13 @@ public static class SplitNotesTool
             return EditResult.Refused(CursorProblem);
         }
 
-        var command = new SplitNotesCommand(screen.Selection.Items, place, QuantizeGrid.Ticks(values.Text(GridKey)), cursorTick, values.Text(PiecesKey) == TiedChoice);
-        return screen.Apply(command);
+        return screen.Apply(CommandFor(screen, values));
     }
 
-    /// <summary>The sentence under the settings: where the notes are cut and how the pieces are written.</summary>
+    private static SplitNotesCommand CommandFor(EditorScreen screen, ToolValues values) =>
+        new(screen.Selection.Items, PlaceOf(values), QuantizeGrid.Ticks(values.Text(GridKey)), CursorTick(screen), values.Text(PiecesKey) == TiedChoice);
+
+    /// <summary>The sentence under the settings: how many notes are cut where and how the pieces are written, or why none is.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         if (screen.Selection.IsEmpty)
@@ -47,14 +50,28 @@ public static class SplitNotesTool
             return "Select the notes to split first.";
         }
 
-        string where = PlaceOf(values) switch
+        var place = PlaceOf(values);
+        if (place == SplitPlace.Cursor && CursorTick(screen) < 0)
+        {
+            return CursorProblem;
+        }
+
+        var command = CommandFor(screen, values);
+        int cutNotes = command.CountCutNotes(screen.Score, out string problem);
+        if (cutNotes == 0)
+        {
+            return problem.Length > 0 ? problem : command.NothingToCut;
+        }
+
+        string where = place switch
         {
             SplitPlace.Cursor => "at the cursor",
             SplitPlace.Beats => "at every beat",
             _ => $"at every {values.Text(GridKey)}",
         };
         string pieces = values.Text(PiecesKey) == TiedChoice ? "tied to each other" : "attacked again";
-        return $"The selected notes are cut {where}; the pieces are {pieces}.";
+        string counted = cutNotes == 1 ? "1 selected note is" : $"{cutNotes.ToString(CultureInfo.InvariantCulture)} selected notes are";
+        return $"{counted} cut {where}; the pieces are {pieces}.";
     }
 
     private static SplitPlace PlaceOf(ToolValues values) => values.Text(PlaceKey) switch

@@ -7,6 +7,8 @@ namespace GuitarProWizard.Tests.Editing;
 public class SplitNotesToolTests
 {
     private const string OneBar = "\\title \"T\" . \\track \"A\" :4 1.6.1 |";
+    private const string CursorChoice = "At the cursor (over another voice)";
+    private const string CursorAtTheEdge = "The cursor stands at the edge of the selected notes. Put it on a note of another voice, or choose At every beat.";
 
     private static EditorScreen Open()
     {
@@ -37,8 +39,11 @@ public class SplitNotesToolTests
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
 
-        Assert.Equal("The selected notes are cut at the cursor; the pieces are attacked again.", Tool().Preview!(screen, defaults));
-        Assert.Equal("The selected notes are cut at every 1/16; the pieces are tied to each other.",
+        Assert.Equal("1 selected note is cut at every beat; the pieces are attacked again.", Tool().Preview!(screen, defaults));
+        Assert.Equal(CursorAtTheEdge, Tool().Preview!(screen, defaults.With("place", CursorChoice)));
+        // A settings file keeps the key, so a choice used before comes back.
+        Assert.Equal(CursorChoice, Tool().Fields.Single(field => field.Key == "place").ShownTextOf("cursor"));
+        Assert.Equal("1 selected note is cut at every 1/16; the pieces are tied to each other.",
             Tool().Preview!(screen, defaults.With("place", "At every subdivision").With("grid", "1/16").With("pieces", "Tied")));
     }
 
@@ -54,7 +59,8 @@ public class SplitNotesToolTests
 
         Assert.Equal([false, false, false, false], IsTied(attacked));
         Assert.Equal([false, true, true, true], IsTied(tied));
-        Assert.False(Tool().Run(Open(), ToolValues.Defaults(Tool().Fields)).Success);
+        Assert.True(Tool().Run(Open(), ToolValues.Defaults(Tool().Fields)).Success);
+        Assert.Equal(CursorAtTheEdge, Tool().Run(Open(), ToolValues.Defaults(Tool().Fields).With("place", CursorChoice)).Message);
     }
 
     [Fact]
@@ -106,7 +112,7 @@ public class SplitNotesToolTests
         PutCursorOnTheNoteBehindTheGrace(screen);
         screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]);
 
-        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("place", CursorChoice));
 
         Assert.True(result.Success, result.Message);
         var pieces = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
@@ -121,9 +127,9 @@ public class SplitNotesToolTests
         var beat = PutCursorOnTheNoteBehindTheGrace(screen);
         screen.Selection.SelectNote(beat.Notes[0]);
 
-        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("place", CursorChoice));
 
         Assert.False(result.Success);
-        Assert.Equal("No selected note lasts over a split point, so nothing was changed.", result.Message);
+        Assert.Equal(CursorAtTheEdge, result.Message);
     }
 }

@@ -232,10 +232,10 @@ public class LyricsTests
         var first = new SetLyricsCommand(0, 0, 0, text.Replace("hello", "hi"));
         Assert.True(first.Apply(score).Success);
         var second = new SetLyricsCommand(0, 1, 0, LyricsText.Read(staff, 1, 0));
-        Assert.True(second.Apply(score).Success);
+        // Verse 2 as it was read changes nothing, so it is refused and no word of it moves.
+        Assert.Equal("These words change nothing.", second.Apply(score).Message);
 
         Assert.Equal(before.Replace("hello", "hi"), Lyrics(score));
-        second.Undo(score);
         first.Undo(score);
         Assert.Equal(before, Lyrics(score));
         Assert.Equal(bytesBefore, TestSongs.ToGuitarProBytes(score));
@@ -292,5 +292,32 @@ public class LyricsTests
         Assert.Equal("", Lyrics(score));
         command.Undo(score);
         Assert.Equal(WordsOfThatSong, Lyrics(score));
+    }
+
+    // A grace note before the first of four quarter notes.
+    private const string GraceNotes = "\\title \"T\" . \\track \"G\" :4 1.6.8{gr} 2.6.4 3.6 4.6 5.6 |";
+
+    [Fact]
+    public void WordsAreNotPutOnAGraceNote()
+    {
+        var score = TestSongs.FromAlphaTex(GraceNotes);
+
+        Assert.True(new SetLyricsCommand(0, 0, 0, "1 2 3").Apply(score).Success);
+
+        Assert.Equal("1.2=1;1.3=2;1.4=3", Lyrics(score));
+    }
+
+    [Fact]
+    public void AGraceNoteWithAWord_IsInTheText_KeepsItWhenAnotherWordChanges_AndTheSameTextChangesNothing()
+    {
+        var score = TestSongs.FromAlphaTex(GraceNotes);
+        Put(score, 0, ("1.1", "ta"), ("1.3", "ke"));
+        string text = LyricsText.Read(score.Tracks[0].Staves[0], 0, 0);
+        Assert.Equal("ta - ke", text);
+
+        Assert.Equal("These words change nothing.", new SetLyricsCommand(0, 0, 0, text).Apply(score).Message);
+        Assert.True(new SetLyricsCommand(0, 0, 0, text.Replace("ke", "ko")).Apply(score).Success);
+
+        Assert.Equal("1.1=ta;1.3=ko", Lyrics(score));
     }
 }

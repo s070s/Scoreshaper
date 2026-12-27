@@ -23,6 +23,7 @@ internal sealed class VoiceFlow
     private readonly List<Bar> from;
     private readonly IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> newLengths;
     private readonly bool cutsNotes;
+    private readonly IReadOnlyDictionary<Beat, RestRun> restRuns;
     private readonly List<(Voice Voice, List<Beat> Beats)> saved = [];
     private List<List<Slot>> layout = [];
     private List<Bar> bars = [];
@@ -57,8 +58,16 @@ internal sealed class VoiceFlow
         public static Slot NewRest(Duration length) => new(null, length, 0, BeatChunker.TicksPerWhole / (int)length);
     }
 
-    private VoiceFlow(Voice voice, IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> newLengths, bool cutsNotes)
+    /// <summary>
+    /// A run of rests that gets a new length as a whole: it is <see cref="Count"/> beats long and becomes rests of these lengths. When they last
+    /// longer than the run did, the last one takes the time from the plain rests after it.
+    /// </summary>
+    internal sealed record RestRun(int Count, IReadOnlyList<(Duration Duration, int Dots)> Pieces);
+
+    private VoiceFlow(Voice voice, IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> newLengths, bool cutsNotes,
+        IReadOnlyDictionary<Beat, RestRun>? restRuns = null)
     {
+        this.restRuns = restRuns ?? new Dictionary<Beat, RestRun>();
         voiceIndex = (int)voice.Index;
         from = voice.Bar.Staff.Bars.Skip((int)voice.Bar.Index).ToList();
         this.newLengths = newLengths;
@@ -84,10 +93,11 @@ internal sealed class VoiceFlow
     /// longer one first takes the rests right after it in its bar, then pushes the music after it. A note that no longer
     /// fits its bar is cut into tied pieces. Null (with the sentence in <paramref name="problem"/>) when a bar cannot be laid out.
     /// </summary>
-    public static VoiceFlow? ForLengths(IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> lengths, out string problem)
+    public static VoiceFlow? ForLengths(IReadOnlyDictionary<Beat, (Duration Duration, int Dots)> lengths, IReadOnlyDictionary<Beat, RestRun> restRuns,
+        out string problem)
     {
         var first = lengths.Keys.OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index).First();
-        var flow = new VoiceFlow(first.Voice, lengths, cutsNotes: true);
+        var flow = new VoiceFlow(first.Voice, lengths, cutsNotes: true, restRuns);
         problem = flow.AddBar(flow.Start, flow.from[0], isFirst: true);
         return problem.Length == 0 ? flow : null;
     }
@@ -428,6 +438,12 @@ internal sealed class VoiceFlow
         for (int index = firstOfBar; index < queue.Count; index++)
         {
             var slot = queue[index];
+            if (slot.Old is not null && restRuns.TryGetValue(slot.Old, out var run))
+            {
+                index = GiveRunPieces(queue, index, run);
+                continue;
+            }
+
             if (slot.Old is null || !newLengths.TryGetValue(slot.Old, out var length))
             {
                 continue;
@@ -441,14 +457,32 @@ internal sealed class VoiceFlow
                 queue.InsertRange(index + 1, RestSlots(-extra));
             }
 
-            while (extra > 0 && index + 1 < queue.Count && IsFreeRest(queue[index + 1]))
-            {
-                var rest = queue[index + 1];
-                queue.RemoveAt(index + 1);
-                int taken = Math.Min(rest.Ticks, extra);
-                extra -= taken;
-                queue.InsertRange(index + 1, RestSlots(rest.Ticks - taken));
-            }
+            TakeFromRestsAfter(queue, index, extra);
+        }
+    }
+
+    /// <summary>Puts the new rests of a run in its place (the first rest stays, with its marks) and returns the place of the last one.</summary>
+    private int GiveRunPieces(List<Slot> queue, int index, RestRun run)
+    {
+        var old = queue.GetRange(index, run.Count);
+        queue.RemoveRange(index, run.Count);
+        var pieces = run.Pieces.Select((piece, number) =>
+            new Slot(number == 0 ? old[0].Old : null, piece.Duration, piece.Dots, RhythmCommand.Ticks(piece.Duration, piece.Dots))).ToList();
+        queue.InsertRange(index, pieces);
+        int last = index + pieces.Count - 1;
+        TakeFromRestsAfter(queue, last, pieces.Sum(piece => piece.Ticks) - old.Sum(rest => rest.Ticks));
+        return last;
+    }
+
+    private void TakeFromRestsAfter(List<Slot> queue, int index, int extra)
+    {
+        while (extra > 0 && index + 1 < queue.Count && IsFreeRest(queue[index + 1]))
+        {
+            var rest = queue[index + 1];
+            queue.RemoveAt(index + 1);
+            int taken = Math.Min(rest.Ticks, extra);
+            extra -= taken;
+            queue.InsertRange(index + 1, RestSlots(rest.Ticks - taken));
         }
     }
 

@@ -478,7 +478,7 @@ Nothing changes in a song file until you save.
 ### Enter notes
 
 Click a note or a place in a bar to put the cursor there (the faint note over an empty string only shows where; type a fret, or press Enter on the staff, to write it). **Tab** switches where typing goes: to the tab or to the
-staff. Both do the same work, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
+staff. Both write into the same song, so you can use either. The cursor is a box on its string (tab) or its note line (staff),
 also where there is no note yet, and a column after the last bar at the end of the song. Typing goes to the track of the
 cursor: click the track's name in the track strip (the cursor goes there, to the same moment of the same bar), click its staff, or press
 **Ctrl+Down** for the next track and **Ctrl+Up** for the previous one. A piano track with two staves has one stop for each: click the lower staff for the left hand, or step to it with **Ctrl+Down** (see
@@ -489,6 +489,7 @@ cursor: click the track's name in the track strip (the cursor goes there, to the
   between the digits. **Right** goes to the next beat. A second digit within a second makes a two-digit fret on the same
   note, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
 - On the staff, a digit **0** to **9** writes that fret on the string where it sounds nearest the cursor's line or space.
+- On the staff, a letter or **Enter** replaces the notes of the beat; to add a note to a chord, click its key in the **Fretboard** pane or play the chord on a MIDI keyboard.
 - On the staff, **Up** and **Down** move the cursor to the next higher or lower line or space of the key, and
   **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave (on the standard staff of a pitched track; the tab and a drum track have none). **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
   that line or space (also in Insert mode); it never adds a note.
@@ -628,7 +629,7 @@ usual head of that drum.
 - **Two snares and two kicks**: General MIDI has the snare on 38 and on 40, and the kick on 36 and on 35. The buttons **Snare** and **Kick** use the one the track plays (38 and 36 when it plays both or none), and a track that plays both shows the second one as a button of its own. **Rim shot** works on either snare.
 - **Paste** keeps the rhythm between drum and other tracks. Melodic music pasted into a drum track asks **Piece**: the rhythm becomes hits of the drum you choose (a chord
   is one hit, rests stay rests). Drum music pasted into a track with strings or keys becomes rests of the same lengths; drums copied together with other tracks are not pasted there at all. Drum music pasted into another drum track keeps its
-  drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks.
+  drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks. For a drum that the **Add** list does not have (a MIDI number below 35 or above 81), open the **Kit map**, give a drum that you do not use the missing number, and paste again.
 - A Guitar Pro save keeps the kit, the heads, flams, rim shots and hi-hat states; a roll in the buzz style comes back as a normal roll (see **What a Guitar Pro save keeps** under **Score tools**).
 
 ### MIDI keyboard in the score
@@ -863,7 +864,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Lyrics…** (**Note** menu) writes the words of a song under the notes of the track under the cursor. Choose the bar to start from (**From bar**) and type the words in one **Verse** box; there is one box for each of up
   to **five verses**, and each verse keeps its own words. A space or a line break ends a word. A hyphen ends a syllable inside a word ("hel-lo" is "hel-" and "lo"), an underscore is an extension line,
-  and a lone **-** skips one note. Several hyphens stay with their syllable ("sha---"), a note that carries only a hyphen shows as a **-** and keeps it, and a **+** puts two words on one note ("te+a"). Each syllable goes on the next beat with notes of the first voice (rests and tied notes are skipped); syllables that find no note are left out and the window says so. Words that an opened song already has under a held note
+  and a lone **-** skips one note. Several hyphens stay with their syllable ("sha---"), a note that carries only a hyphen shows as a **-** and keeps it, and a **+** puts two words on one note ("te+a"). Each syllable goes on the next beat with notes of the first voice (rests, held notes and grace notes are skipped); syllables that find no note are left out and the window says so, and words that would change nothing are refused. Words that an opened song already has under a held note, a grace note
   or a rest are shown in the box and take their place like the others. The words of an old Guitar Pro song (.gp3, .gp4, .gp5) are laid the same way when it is opened, so no held note or grace note takes a syllable. The verse is
   replaced from that bar to the end of the song, an empty box clears it, and the other verses stay. When you change **From bar**, each **Verse** box you have not typed in shows the words from the new bar, and a verse you leave as it is stays as it is.
 
@@ -1217,7 +1218,7 @@ These tools change how long a note sounds or is written.
   piece, a slide out or hammer-on goes to the last, and a tied piece is not struck or bent again.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
   the others are taken out; a beat that loses all notes becomes a rest, and a muted hit (x) stays only where nothing else sounds. A tied note is never taken out.
-- **Split notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
+- **Split notes**: **Split at** (**At every beat**, **At every subdivision** with **Subdivision**, or **At the cursor (over another voice)**, which cuts at the start of the beat under the cursor, so it needs a note of another voice, staff or track there) and **Pieces** (**Played
   again** or **Tied**). At every beat, a beat is a dotted quarter in 6/8, 9/8 and 12/8; for eighths choose At every subdivision. A tied note, a tuplet, a grace note and a drum note are skipped and named.
 
 #### Bars and repeats

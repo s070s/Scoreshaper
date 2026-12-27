@@ -85,8 +85,8 @@ public static class LyricsText
     private static string WithSpaceSigns(string syllable) => string.Concat(syllable.Select(character => char.IsWhiteSpace(character) ? SpaceSign : character));
 
     /// <summary>
-    /// The beats of the staff's first voice that the verse's text is read from and written to, from the bar on: a beat with notes that is not only the
-    /// end of a tie, and any beat that has words of the verse already (an opened song can have them under a held note or a rest).
+    /// The beats of the staff's first voice that the verse's text is read from and written to, from the bar on: a beat with notes that is neither a grace
+    /// note nor only the end of a tie, and any beat that has words of the verse already (an opened song can have them under such a note or a rest).
     /// </summary>
     public static List<Beat> Targets(Staff staff, int fromBar, int verse)
     {
@@ -166,7 +166,8 @@ public static class LyricsText
         return $"{count} no note left to go on, so {(leftOver.Count == 1 ? "it was" : "they were")} left out: {listed}{more}.";
     }
 
-    internal static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && !beat.Notes.All(note => note.IsTieDestination);
+    // A grace note is not sung or counted for itself, as a held note is not.
+    internal static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && beat.GraceType == GraceType.None && !beat.Notes.All(note => note.IsTieDestination);
 
     // Written as one word only where Split takes it apart again at the same place; a hyphen on a note of its own is a word of its own.
     private static bool Joins(string before, string after) =>
@@ -192,21 +193,56 @@ public static class LyricsText
 }
 
 /// <summary>Where the syllables of a text go: each takes the next beat from the bar on; the syllables that find no beat are left over.</summary>
-internal sealed record LyricsPlan(IReadOnlyList<(Beat Beat, string? Syllable)> Placed, IReadOnlyList<string> LeftOver)
+internal sealed record LyricsPlan(IReadOnlyList<Beat> Targets, IReadOnlyList<(Beat Beat, string? Syllable)> Placed, IReadOnlyList<string> LeftOver)
 {
+    private const string ChangeNothing = "These words change nothing.";
+
     public static LyricsPlan Make(Staff staff, int fromBar, int verse, IReadOnlyList<string?> syllables)
     {
         var beats = LyricsText.Targets(staff, fromBar, verse);
         var placed = syllables.Take(beats.Count).Select((syllable, index) => (beats[index], syllable)).ToList();
         var leftOver = syllables.Skip(beats.Count).Select(syllable => syllable ?? "-").ToList();
-        return new LyricsPlan(placed, leftOver);
+        return new LyricsPlan(beats, placed, leftOver);
+    }
+
+    /// <summary>The verse's text on the target beat after the write: a skipped note keeps a drawn hyphen, a beat past the last syllable loses its word.</summary>
+    public string LineAfter(int index, int verse)
+    {
+        if (index >= Placed.Count)
+        {
+            return "";
+        }
+
+        bool hasDrawnHyphen = LyricsText.LineOf(Targets[index], verse) == LyricsText.SkipWord;
+        return Placed[index].Syllable ?? (hasDrawnHyphen ? LyricsText.SkipWord : "");
+    }
+
+    /// <summary>Whether the write gives any beat another word; asked before anything is written.</summary>
+    public bool Changes(int verse) => Targets.Where((beat, index) => LyricsText.LineOf(beat, verse) != LineAfter(index, verse)).Any();
+
+    /// <summary>Why typed words change nothing, with the words that found no note.</summary>
+    public string NothingSentence(int fromBar)
+    {
+        bool hasOnlySkips = Placed.All(place => place.Syllable is null) && LeftOver.All(word => word == LyricsText.SkipWord);
+        if (hasOnlySkips)
+        {
+            return ChangeNothing;
+        }
+
+        if (Placed.Count == 0)
+        {
+            return $"This track has no notes from bar {fromBar + 1} on, so the words have nowhere to go. Choose an earlier bar or another track.";
+        }
+
+        return LeftOver.Count == 0 ? ChangeNothing : $"{ChangeNothing} {LyricsText.LeftOverSentence(LeftOver)}";
     }
 }
 
 /// <summary>
 /// Puts the lyrics of one verse (0 to 4) of a track on its beats from a bar on, as one undo step named "Add lyrics", "Change lyrics" or "Clear lyrics". The verse is
 /// replaced from that bar to the end of the song (the other verses and the bars before stay); an empty text clears it. The syllables go on the beats with notes in the first
-/// voice of the track (rests and tied notes are skipped unless they have words of the verse already); syllables with no beat left are left out and the result says which.
+/// voice of the track (rests, held notes and grace notes are skipped unless they have words of the verse already); syllables with no beat left are left out and the
+/// result says which. Typed words that would change nothing are refused.
 /// </summary>
 public sealed class SetLyricsCommand(int track, int verse, int fromBar, string text) : IEditCommand
 {
@@ -240,27 +276,27 @@ public sealed class SetLyricsCommand(int track, int verse, int fromBar, string t
         }
 
         var syllables = LyricsText.Split(text);
-        var targets = LyricsText.Targets(staff, fromBar, verse);
+        var plan = LyricsPlan.Make(staff, fromBar, verse, syllables);
+        var targets = plan.Targets;
         bool hadLyrics = targets.Any(beat => LyricsText.LineOf(beat, verse).Length > 0);
         if (syllables.Count == 0 && !hadLyrics)
         {
             return EditResult.Refused($"Verse {verse + 1} has no lyrics from bar {fromBar + 1} to clear.");
         }
 
-        var plan = LyricsPlan.Make(staff, fromBar, verse, syllables);
+        // Refused before anything is written: no undo step, and Redo stays.
+        if (syllables.Count > 0 && !plan.Changes(verse))
+        {
+            return EditResult.Refused(plan.NothingSentence(fromBar));
+        }
+
         name = syllables.Count == 0 ? "Clear lyrics" : hadLyrics ? "Change lyrics" : "Add lyrics";
         before.Clear();
         before.AddRange(targets.Select(beat => (beat, beat.Lyrics?.ToArray())));
-        // A note that had only a drawn hyphen keeps it where the text skips that note.
-        var drawnHyphens = targets.Where(beat => LyricsText.LineOf(beat, verse) == LyricsText.SkipWord).ToHashSet();
-        foreach (var beat in targets)
+        var lines = targets.Select((_, index) => plan.LineAfter(index, verse)).ToList();
+        for (int index = 0; index < targets.Count; index++)
         {
-            LyricsText.SetLine(beat, verse, null);
-        }
-
-        foreach (var (beat, syllable) in plan.Placed)
-        {
-            LyricsText.SetLine(beat, verse, syllable ?? (drawnHyphens.Contains(beat) ? LyricsText.SkipWord : null));
+            LyricsText.SetLine(targets[index], verse, lines[index]);
         }
 
         var changedBars = before.Where(entry => !SameLines(entry.Lines, entry.Beat.Lyrics)).Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList();

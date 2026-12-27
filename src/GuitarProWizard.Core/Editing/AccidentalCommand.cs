@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -63,7 +64,8 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
             return true;
         }
 
-        return show == AccidentalShow.Automatic && note.AccidentalMode == SignOf(note);
+        // In a key with six signs a white key has the name of its neighbour (C flat, E sharp): a forced natural draws another name there.
+        return show == AccidentalShow.Automatic && !IsNamedAsItsNeighbour(note) && note.AccidentalMode == SignOf(note);
     }
 
     /// <summary>The mode that gives the note the asked look.</summary>
@@ -74,17 +76,27 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
         _ => SignOf(note),
     };
 
-    /// <summary>A natural sign for a white key; for a black key a flat in a flat key, else a sharp.</summary>
+    /// <summary>A natural sign for a white key; for a black key a flat in a flat key, else a sharp. Both as the staff is written, not as it sounds.</summary>
     private static NoteAccidentalMode SignOf(Note note)
     {
-        int pitchClass = (int)(((note.RealValue % SemitonesInOctave) + SemitonesInOctave) % SemitonesInOctave);
-        if (!BlackKeys.Contains(pitchClass))
+        if (!BlackKeys.Contains(WrittenPitchClass(note)))
         {
             return NoteAccidentalMode.ForceNatural;
         }
 
-        return note.Beat.Voice.Bar.KeySignature < 0 ? NoteAccidentalMode.ForceFlat : NoteAccidentalMode.ForceSharp;
+        return WrittenKeySignature.Shown(note.Beat.Voice.Bar) < 0 ? NoteAccidentalMode.ForceFlat : NoteAccidentalMode.ForceSharp;
     }
+
+    private static bool IsNamedAsItsNeighbour(Note note)
+    {
+        int pitchClass = WrittenPitchClass(note);
+        var name = WrittenNoteNames.Spell(pitchClass, WrittenKeySignature.Shown(note.Beat.Voice.Bar), NoteAccidentalMode.Default);
+        return name.Alter != 0 && !BlackKeys.Contains(pitchClass);
+    }
+
+    /// <summary>0 (C) to 11 (B) of the note as it is drawn: a staff with a written pitch shows it higher or lower than it sounds.</summary>
+    private static int WrittenPitchClass(Note note) =>
+        (int)(((note.DisplayValueWithoutBend % SemitonesInOctave) + SemitonesInOctave) % SemitonesInOctave);
 }
 
 /// <summary>The "Show accidental" dialog and the "no sign" look as a mark the shared stage 3 rules know (the save check warns that a Guitar Pro file shows it as a natural sign).</summary>

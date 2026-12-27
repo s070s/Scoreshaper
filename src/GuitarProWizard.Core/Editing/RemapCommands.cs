@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -92,7 +93,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             WriteResized(ids);
             WriteSecondNotes(plan, secondNotes);
             WriteBends(bends);
-        }, overflow.Beats.Concat(deadBeats).Concat(HeldBeats(bends)));
+        }, overflow.Beats.Concat(overflow.BeatsThatLeadIn).Concat(deadBeats).Concat(HeldBeats(bends)));
         snapshot = before;
         secondVoice = overflow;
         if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
@@ -113,6 +114,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             var rests = SelectedRests(score);
             WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats, .. rests]);
             result = result with { ChangedBars = [.. result.ChangedBars.Union(rests.Select(beat => (int)beat.Voice.Bar.Index)).Order()] };
+        }
+
+        if (result.Success && overflow.LostSentence.Length > 0)
+        {
+            result = result with { Message = string.Join(" ", new[] { result.Message, overflow.LostSentence }.Where(sentence => sentence.Length > 0)) };
         }
 
         if (!result.Success || skipped.Count == 0)
@@ -626,6 +632,8 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
 /// </summary>
 internal sealed class SecondVoiceWrite
 {
+    private const int NoTrill = -1;
+
     private sealed record Placement(Beat Beat, Note Note, int Pitch, int String, int Fret);
 
     private sealed record SavedVoice(Bar Bar, Voice Voice, bool IsNew, List<Beat> Beats);
@@ -639,6 +647,12 @@ internal sealed class SecondVoiceWrite
     public IEnumerable<Beat> Beats => placements.Select(placement => placement.Beat).Distinct();
 
     public bool Has(Note note) => placements.Any(placement => placement.Note == note);
+
+    /// <summary>The beats whose hammer-on or slide leads into a note that leaves: the mark goes, so the undo saves them.</summary>
+    public IEnumerable<Beat> BeatsThatLeadIn => Joins().Select(join => join.Origin.Beat).Distinct();
+
+    /// <summary>After Write: "" or how many hammer-ons, pull-offs and slides were taken off.</summary>
+    public string LostSentence { get; private set; } = "";
 
     public void Forget(Beat beat) => placements.RemoveAll(placement => placement.Beat == beat);
 
@@ -674,6 +688,8 @@ internal sealed class SecondVoiceWrite
     /// <summary>Takes the notes out of their beats and puts them into voice 2 (run inside the write, after the other notes were placed).</summary>
     public void Write(IReadOnlyDictionary<Note, int> secondNotes, IdSource ids)
     {
+        // Found before the notes move, while the links still stand.
+        var joins = Joins();
         foreach (var bar in placements.Select(placement => placement.Beat.Voice.Bar).Distinct())
         {
             var voice = PrepareVoice(bar, ids);
@@ -689,13 +705,92 @@ internal sealed class SecondVoiceWrite
 
                 host.IsEmpty = false;
                 host.Dynamics = placement.Note.Dynamics;
-                var added = new Note { String = placement.String, Fret = placement.Fret, Id = ids.TakeNoteId(), AccidentalMode = placement.Note.AccidentalMode };
+                // The note only moves, so it takes every mark along; a note added beside another one would take only the sound.
+                var added = NoteCopies.Clone(placement.Note);
+                added.String = placement.String;
+                added.Fret = placement.Fret;
+                added.Id = ids.TakeNoteId();
+                RetrogradeCommand.ClearLinks(added);
                 StaffPitch.DropSignWhenRenamed(added, placement.Pitch - (int)placement.Note.RealValue);
-                NoteCommand.CopySound(placement.Note, added);
                 CopyTrill(placement, added, secondNotes);
+                TakeOffJoins(placement.Note, added, joins);
                 host.AddNote(added);
                 NoteCommand.NumberNotes(host);
             }
+        }
+
+        DropJoinsIntoMovedNotes(joins);
+    }
+
+    /// <summary>A hammer-on (or pull-off) or a slide that runs from <see cref="Origin"/> to a next note.</summary>
+    private readonly record struct Join(Note Origin, bool IsSlide);
+
+    /// <summary>The joins a move to voice 2 breaks: from a note that leaves to the next one, and from the note before into it.</summary>
+    private List<Join> Joins()
+    {
+        var joins = new HashSet<Join>();
+        foreach (var note in placements.Select(placement => placement.Note))
+        {
+            if (note.IsHammerPullOrigin)
+            {
+                joins.Add(new Join(note, IsSlide: false));
+            }
+
+            if (SlidesToNextNote(note))
+            {
+                joins.Add(new Join(note, IsSlide: true));
+            }
+
+            if (note.HammerPullOrigin is { IsHammerPullOrigin: true } hammer && hammer.HammerPullDestination == note)
+            {
+                joins.Add(new Join(hammer, IsSlide: false));
+            }
+
+            if (note.SlideOrigin is { } slide && slide.SlideTarget == note && SlidesToNextNote(slide))
+            {
+                joins.Add(new Join(slide, IsSlide: true));
+            }
+        }
+
+        return [.. joins];
+    }
+
+    private static bool SlidesToNextNote(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+
+    // Voice 2 has only rests around the note, so it can lead nowhere. A trill is set again by CopyTrill, when its second note has a fret.
+    private static void TakeOffJoins(Note old, Note added, List<Join> joins)
+    {
+        if (joins.Contains(new Join(old, IsSlide: false)))
+        {
+            added.IsHammerPullOrigin = false;
+        }
+
+        if (joins.Contains(new Join(old, IsSlide: true)))
+        {
+            added.SlideOutType = SlideOutType.None;
+            added.SlideTarget = null;
+        }
+    }
+
+    private void DropJoinsIntoMovedNotes(List<Join> joins)
+    {
+        foreach (var join in joins.Where(join => !Has(join.Origin)))
+        {
+            if (join.IsSlide)
+            {
+                join.Origin.SlideOutType = SlideOutType.None;
+                join.Origin.SlideTarget = null;
+            }
+            else
+            {
+                join.Origin.IsHammerPullOrigin = false;
+            }
+        }
+
+        if (joins.Count > 0)
+        {
+            string lost = joins.Count == 1 ? "1 hammer-on, pull-off or slide was" : $"{joins.Count.ToString(CultureInfo.InvariantCulture)} hammer-ons, pull-offs or slides were";
+            LostSentence = $"{lost} taken off: voice 2 has only rests around the moved note.";
         }
     }
 
@@ -707,6 +802,9 @@ internal sealed class SecondVoiceWrite
         {
             return;
         }
+
+        // The copy still has the old second note.
+        added.TrillValue = NoTrill;
 
         var staff = placement.Beat.Voice.Bar.Staff;
         int transposition = (int)staff.TranspositionPitch;

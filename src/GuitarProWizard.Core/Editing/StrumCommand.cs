@@ -111,6 +111,58 @@ public sealed record StrumSettings(StrumDirection Direction, int SpeedTicks, Let
         QuietHeld(beat);
     }
 
+    /// <summary>
+    /// Called before notes leave a chord: when the chord's delays are the spread of a string order, the notes that stay move earlier by what
+    /// the start of the chord moved. Other delays are a human or recorded timing and stay. The delay the whole chord shares (swing) stays too.
+    /// </summary>
+    internal static void CloseUp(Beat beat, IEnumerable<Note> leaving)
+    {
+        var gone = leaving.ToHashSet();
+        if (gone.Count == 0)
+        {
+            return;
+        }
+
+        var struck = Struck(beat);
+        var offsets = struck.Select(OffsetOf).Order().ToList();
+        var staying = struck.Where(note => !gone.Contains(note)).ToList();
+        if (staying.Count == 0 || !IsStringOrder(offsets))
+        {
+            return;
+        }
+
+        int earlier = staying.Min(OffsetOf) - offsets[0];
+        foreach (var note in staying.Where(_ => earlier > 0))
+        {
+            var values = NotePerformances.Get(note) ?? new NotePerformance();
+            NotePerformances.Set(note, values with { OffsetTicks = values.OffsetTicks - earlier });
+        }
+    }
+
+    private static int OffsetOf(Note note) => NotePerformances.Get(note)?.OffsetTicks ?? 0;
+
+    /// <summary>
+    /// Sorted delays that lie evenly apart (within one tick of rounding) and are not all the same; two notes only when their spread is one of
+    /// the strum speeds.
+    /// </summary>
+    private static bool IsStringOrder(List<int> offsets)
+    {
+        if (offsets.Count < 2)
+        {
+            return false;
+        }
+
+        int spread = offsets[^1] - offsets[0];
+        bool isStrumSpeed = spread is FastTicks or MediumTicks or SlowTicks or VerySlowTicks;
+        if (spread == 0 || (offsets.Count == 2 && !isStrumSpeed))
+        {
+            return false;
+        }
+
+        double step = (double)spread / (offsets.Count - 1);
+        return offsets.Select((offset, index) => Math.Abs(offset - offsets[0] - (index * step))).All(away => away <= 1);
+    }
+
     /// <summary>The notes that are struck: a note held from the one before makes no sound of its own.</summary>
     private static List<Note> Struck(Beat beat) => [.. beat.Notes.Where(note => !note.IsTieDestination)];
 

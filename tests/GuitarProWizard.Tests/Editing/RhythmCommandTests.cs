@@ -720,4 +720,13 @@ public class RhythmCommandTests
         AssertRefused("\\title \"T\" . \\track \"G\" :2 3.6 :4 -.6{tu 3} 5.6{tu 3} 7.6{tu 3} |", new DotCommand(At(0), 1),
             "Bar 1 of G: the note is tied into a tuplet that no longer fits the bar. Untie it first (L).");
     }
+
+    [Theory]
+    [InlineData("r r 0.6 r |", new[] { 0, 1, 2 }, "r.2 0.6.2 |")]
+    [InlineData("r r 0.6 2.6 | r.1 |", new[] { 0, 1, 2, 3 }, "r.2 0.6.2 | 2.6.2 r.2 |")]
+    [InlineData("r.8 r.8 r.4 0.6 0.6 | r.1 |", new[] { 0, 1, 3 }, "r.2 0.6.2 | 0.6.4 r.2{d} |")]
+    public void SetLength_DividesARunOfRests_WithRoomInTheBarAndWithAPush(string song, int[] beats, string expected)
+    {
+        AssertProven(Song(song), () => new SetLengthCommand(At(beats), Duration.Half), expected);
+    }
 }
