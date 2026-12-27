@@ -582,6 +582,12 @@ Editing
 - The bar about notes to check goes away once the finished song is saved; Undo of the last check brings it back.
 - Tempo ramp says when your own text stays and rit. or accel. is not written.
 - The ready strum Bass-note strum is now Slow folk strum and is drawn and saved as a real strum.
+- Space, Undo and Redo also work while a volume or pan slider or the overview strip has the keyboard; Undo and Redo also on a button.
+- A click on Page or Line leaves the keyboard with the music, and Enter or Esc in the Find and Frets boxes of the Fretboard pane gives it back.
+- Go to: after a wrong number the box keeps the keyboard, so you can type the right one at once.
+- A held key no longer switches play, loop, metronome or the piano roll on and off again and again, and types a fret once.
+- A double click on a scroll bar runs no tool, and one in the Chord library writes the chord once.
+- When the scale of your own shown in the Fretboard pane was renamed or deleted, the pane says so and goes on with Song key.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1122,6 +1128,8 @@ Files
 - Words a Guitar Pro 6 to 8 song keeps as plain text no longer stand under its notes: you find them in Song information, under Notice.
 - MusicXML: verses stand in the order of their numbers, a clef with 15 above is read as such, a new clef or key reaches every staff, and trills go to the right note.
 - A bar that ends a repeat and is also marked as a double bar is drawn with the repeat sign.
+- An empty entry in the small files for colours, ranges, parts or play-along audio no longer keeps a song from opening.
+- A damaged song in the templates folder can no longer close ScoreShaper.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1298,6 +1306,11 @@ Sound
 - The Speed trainer window names the start speed and asks for a higher top speed.
 - An audio file added again while the song stays open is offered the start it had, and an answer about an old file never changes a new one.
 - A looped selection with a grace note at its start or right behind it lasts as long as its written notes in every round.
+- Play from a bar that begins with a grace note no longer jumps back to the bar before, also during the count-in.
+- When a selection or the song has ended, the last note stays lit until the sound has died away.
+- The dot next to Count-in no longer blinks in later rounds of a loop.
+- With Play line later, the line stays on the last note of a loop as long as you hear it.
+- A chord you hold on a MIDI keyboard or the keyboard piano sounds on when the song ends, pauses or starts again.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
