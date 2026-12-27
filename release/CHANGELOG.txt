@@ -386,6 +386,9 @@ Editing
 - In a song that changes key, "Song key" is the key of the selected passage, in Harmonize, Remap pitches, the chord tools, the pattern tools and the Fretboard; Harmonize says where the key changes.
 - Keyswitch maps have a "Normal" line, so a sample library goes back to its usual sound after a muted note.
 - Random pattern with "Chord tones only" holds a chord until the next chord name, says which bars have none, and shows the scale it uses there.
+- Saved patterns, Ostinato and Polymeter keep your strings and frets, and both notes of one pitch played on two strings.
+- Split bar works behind groups of 7, 9, 11 and 13 notes, and puts no rests into a silent voice.
+- Undo of Join bars and Split bar puts the pedal marks back as they were.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
