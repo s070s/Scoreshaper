@@ -34,7 +34,7 @@ public static class RollRhythmTools
     /// <summary>The settings of Groove and swing: the swing and the unit it swings, the accent on the beat and the feel of the whole part.</summary>
     public static IReadOnlyList<ToolField> GrooveFields { get; } =
     [
-        ToolField.Number(SwingKey, "Swing amount (%)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 is straight."),
+        ToolField.Number(SwingKey, "Swing amount (%)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 leaves the swing as it is."),
         ToolField.Choice(UnitKey, "Swing the off-beat", EighthsChoice, EighthsChoice, SixteenthsChoice).WithKeys("eighths", "sixteenths"),
         ToolField.Number(AccentKey, "Accent on the beat", DefaultAccent, 0, GrooveCommand.MostAccent).Explained("The velocity added on the beat."),
         ToolField.Choice(FeelKey, "Feel", EvenChoice, EvenChoice, LaidBackChoice, PushingChoice).WithKeys("even", "laid-back", "pushing"),
@@ -91,9 +91,11 @@ public static class RollRhythmTools
     {
         var items = GrooveItems(screen, out bool isWholeTrack, out string nothingToDo);
         string where = isWholeTrack ? "the whole track" : "the selection";
+        // 50 leaves the swing alone, so it is not named.
+        string swing = values.Int(SwingKey) == SwingMarks.Straight ? "" : $"{values.Int(SwingKey)}% swing, ";
         return items.Count == 0
             ? nothingToDo
-            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} {RollOperationSupport.Verb(items.Count, "gets", "get")} {values.Int(SwingKey)}% swing, accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
+            : $"{RollOperationSupport.Plural(items.Count, "note")} of {where} {RollOperationSupport.Verb(items.Count, "gets", "get")} {swing}accent {values.Int(AccentKey)} and the feel: {values.Text(FeelKey).ToLowerInvariant()}.";
     }
 
     /// <summary>

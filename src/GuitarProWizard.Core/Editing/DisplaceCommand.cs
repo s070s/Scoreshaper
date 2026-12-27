@@ -42,6 +42,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
     private HeldRestMarks? restMarks;
+    private KeptSwing? keptSwing;
     private readonly FilledRestVoices restVoices = new();
     private readonly WrittenRepeats repeats = new();
     // The selected items with every beat of a bar that was written out; null until then.
@@ -299,6 +300,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         heldFermatas = HeldFermatas.Take(bars);
         restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
 
+        keptSwing = KeptSwing.Take(bars);
         ChangeExactValues();
         var lengths = WrittenLengths.Of(voices.SelectMany(voice => voice.Beats));
         var copiedFrom = new List<(Beat Copy, Beat Source)>();
@@ -328,6 +330,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return EditResult.Refused(barProblem);
         }
 
+        keptSwing.Settle(bars, KeepsTheirSwing);
         StruckSentence = Struck(heldOn);
         lengths.ForgetWhereChanged();
         lengths.ForgetOnCopies(copiedFrom);
@@ -493,6 +496,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return filled;
     }
 
+    /// <summary>The notes whose swing a tool has set itself, so it stays as it is; null for none.</summary>
+    protected virtual IReadOnlySet<Note>? KeepsTheirSwing => null;
+
     /// <summary>
     /// For a tool that changes how long beats are: it changes the exact values of their notes here, after the old ones are saved for Undo and before
     /// beats cut at a bar line are copied.
@@ -504,6 +510,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     public virtual void Undo(Score score)
     {
         restVoices.Reopen();
+        keptSwing?.Undo();
+        keptSwing = null;
         restMarks?.Undo();
         restMarks = null;
         heldChanges?.Undo();

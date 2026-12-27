@@ -32,6 +32,7 @@ internal sealed class VoiceFlow
     private BeatSnapshot? changedBeats;
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
+    private KeptSwing? keptSwing;
     private readonly WrittenRepeats repeats = new();
 
     /// <summary>What to tell the musician about the bars with a percent sign the music was pushed into; "" for none.</summary>
@@ -177,6 +178,7 @@ internal sealed class VoiceFlow
         heldChanges = HeldChanges.Take(bars);
         heldFermatas = HeldFermatas.Take(bars);
         var faults = BarFaults.Of(bars);
+        keptSwing = KeptSwing.Take(bars);
         Write();
         heldChanges.Place(isBehindLongNotes: true);
         heldFermatas.Place();
@@ -188,12 +190,15 @@ internal sealed class VoiceFlow
             return EditResult.Refused(barProblem);
         }
 
+        keptSwing.Settle(bars);
         NoteCommand.RefreshBars(bars);
         return repeats.AddTo(EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()));
     }
 
     public void Undo(Score score)
     {
+        keptSwing?.Undo();
+        keptSwing = null;
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beats) in saved)

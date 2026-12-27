@@ -13,6 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 public abstract class NoteCommand(BeatPosition position) : IEditCommand
 {
     private BeatSnapshot? snapshot;
+    private KeptSwing? keptSwing;
     private readonly WrittenRepeats repeats = new();
     private int stringCount;
     private readonly List<Note> untiedNotes = [];
@@ -60,6 +61,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var untied = untiedNotes.Distinct().ToList();
         var partners = untied.SelectMany(TieRelease.PartnersOf).Select(partner => partner.Beat).Where(other => other != beat);
         snapshot = BeatSnapshot.Take(partners.Distinct().Prepend(beat));
+        keptSwing = KeptSwing.Take(snapshot.Bars);
         var struckAnew = untied.Where(note => note.IsTieDestination && GivesAnotherPitch(note)).ToList();
         untied.ForEach(TieRelease.Release);
         struckAnew.ForEach(TieRelease.DropCarriedMoves);
@@ -67,6 +69,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var result = BarRules.FinishAndCheck(snapshot);
         if (result.Success)
         {
+            keptSwing.Settle(snapshot.Bars);
             RefreshBars(snapshot.Bars);
         }
         else
@@ -79,6 +82,8 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
 
     public virtual void Undo(Score score)
     {
+        keptSwing?.Undo();
+        keptSwing = null;
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         RefreshBars(snapshot.Bars);

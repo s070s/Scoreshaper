@@ -6,6 +6,7 @@ using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -553,4 +554,359 @@ public class SwingCommandTests
         Assert.Equal([0L, 640, 960, 1248, 1440, 1728, 1920], NoteStarts(score)[0]);
     }
 
+    // ----- R11-M07-001: swing stays on its place in the bar when music is changed -----
+
+    private const string EighthBar = "0.6 2.6 3.6 5.6 0.6 2.6 3.6 5.6 |";
+    private const string TwoBars = "\\title \"T\" . \\track \"A\" :8 " + EighthBar + " " + EighthBar;
+
+    private static List<SelectedItem> BeatsOfBar(int bar, int count) =>
+        [.. Enumerable.Range(0, count).Select(beat => new SelectedItem(NoteCommandTests.Beat(bar, beat), null))];
+
+    private static List<SelectedItem> BothBars() => [.. BeatsOfBar(0, 8), .. BeatsOfBar(1, 8)];
+
+    private static Score SwungAt66(string song, params List<SelectedItem>[] bars)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.True(new SwingCommand([.. bars.SelectMany(items => items)], SwingUnit.Eighth, 66).Apply(score).Success);
+        return score;
+    }
+
+    private static Score TwoSwungBars() => SwungAt66(TwoBars, BothBars());
+
+    private static (int Offset, int Swing) TimingOf(Note note)
+    {
+        var values = NotePerformances.Get(note);
+        return (values?.OffsetTicks ?? 0, values?.SwingTicks ?? 0);
+    }
+
+    private static List<(int Offset, int Swing)> Timings(Score score, int bar) =>
+        [.. score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(TimingOf)];
+
+    private static List<(int Offset, int Swing)> Delays(params int[] delays) => [.. delays.Select(delay => (delay, delay))];
+
+    /// <summary>Every struck note on the second eighth of a pair has the delay, every other struck note none.</summary>
+    private static void AssertSwungOnTheOffBeatsOnly(Score score)
+    {
+        var struck = ScoreFacts.AllNotes(score).Where(note => !note.IsTieDestination).ToList();
+        var expected = struck.Select(note => note.Beat.DisplayStart % 960 == 480 ? 153 : 0).ToList();
+        Assert.Equal(expected.Select(delay => (delay, delay)), struck.Select(TimingOf));
+    }
+
+    private static void AssertUndoAndRedoSoundTheSame(Score score, IEditCommand command)
+    {
+        var history = new EditHistory(score);
+        var before = GuitarProWizard.Core.Export.MidiWriter.ToBytes(score);
+        var result = history.Do(command);
+        Assert.True(result.Success, result.Message);
+        var after = GuitarProWizard.Core.Export.MidiWriter.ToBytes(score);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, GuitarProWizard.Core.Export.MidiWriter.ToBytes(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(after, GuitarProWizard.Core.Export.MidiWriter.ToBytes(score));
+    }
+
+    private static IEditCommand EditNamed(string name) => name switch
+    {
+        "longer" => new SetLengthCommand([NoteCommandTests.Beat(0, 0)], Duration.Quarter),
+        "dot" => new DotCommand([NoteCommandTests.Beat(0, 0)], 1),
+        "displace" => new DisplaceCommand(BothBars(), 480, DisplaceEdge.Wrap),
+        "retrograde" => new RetrogradeCommand(BothBars()),
+        _ => new TimeSignatureCommand(0, 7, 8),
+    };
+
+    [Theory]
+    [InlineData("longer")]
+    [InlineData("dot")]
+    [InlineData("displace")]
+    [InlineData("retrograde")]
+    [InlineData("time signature")]
+    public void AfterMusicMoved_TheOffBeatsSwingAndTheBeatsDoNot(string edit)
+    {
+        AssertUndoAndRedoSoundTheSame(TwoSwungBars(), EditNamed(edit));
+        var score = TwoSwungBars();
+
+        var result = EditNamed(edit).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertSwungOnTheOffBeatsOnly(score);
+    }
+
+    [Fact]
+    public void AfterClosingAGap_TheOffBeatsSwingAndTheBeatsDoNot()
+    {
+        var score = SwungAt66("\\title \"T\" . \\track \"A\" :8 r 2.6 3.6 5.6 0.6 2.6 3.6 5.6 | " + EighthBar, BothBars());
+        var command = new CloseGapsCommand(BothBars());
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertSwungOnTheOffBeatsOnly(score);
+    }
+
+    private static VoiceFlow PushAnEighthIn(Score score)
+    {
+        var flow = VoiceFlow.For(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0], out string problem);
+        Assert.Equal("", problem);
+        flow!.Start.Insert(0, VoiceFlow.Slot.NewRest(Duration.Eighth));
+        Assert.Equal("", flow.Plan());
+        return flow;
+    }
+
+    [Fact]
+    public void AnEighthPutInAtTheStart_KeepsTheSwingOnTheOffBeats_AndUndoGivesTheOldDelays()
+    {
+        var score = TwoSwungBars();
+        var before = GuitarProWizard.Core.Export.MidiWriter.ToBytes(score);
+        var flow = PushAnEighthIn(score);
+
+        Assert.True(flow.Apply(score).Success);
+
+        AssertSwungOnTheOffBeatsOnly(score);
+        flow.Undo(score);
+        Assert.Equal(before, GuitarProWizard.Core.Export.MidiWriter.ToBytes(score));
+    }
+
+    [Fact]
+    public void SwungMusicPushedIntoAStraightBar_LeavesThatBarStraight()
+    {
+        var score = SwungAt66(TwoBars, BeatsOfBar(0, 8));
+        var command = new DisplaceCommand(BothBars(), 960, DisplaceEdge.Wrap);
+
+        AssertUndoAndRedoSoundTheSame(SwungAt66(TwoBars, BeatsOfBar(0, 8)), new DisplaceCommand(BothBars(), 960, DisplaceEdge.Wrap));
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(Delays(0, 153, 0, 153, 0, 153, 0, 153), Timings(score, 0));
+        Assert.Equal(Delays(0, 0, 0, 0, 0, 0, 0, 0), Timings(score, 1));
+    }
+
+    [Fact]
+    public void AHumanizedNote_KeepsItsSmallShift_WhenItLeavesTheOffBeat()
+    {
+        var score = TwoSwungBars();
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => beat.Notes[0]).ToList();
+        NotePerformances.Set(notes[0], new NotePerformance(OffsetTicks: 7));
+        NotePerformances.Set(notes[1], new NotePerformance(OffsetTicks: 140, SwingTicks: 153));
+
+        Assert.True(EditNamed("longer").Apply(score).Success);
+
+        Assert.Equal([(7, 0), (-13, 0)], Timings(score, 0).Take(2));
+    }
+
+    // Beat 2 of both bars is a rest; bar 1 swings, bar 2 stays straight.
+    private const string WithRests = "\\title \"T\" . \\track \"A\" :8 0.6 r 3.6 5.6 0.6 2.6 3.6 5.6 | 0.6 r 3.6 5.6 0.6 2.6 3.6 5.6 |";
+
+    private static Score FirstBarSwungWithRests() => SwungAt66(WithRests, BeatsOfBar(0, 8));
+
+    [Theory]
+    [InlineData(0, 153)]
+    [InlineData(1, 0)]
+    public void ANoteTypedOnAnOffBeat_SwingsAsItsBarDoes(int bar, int delay)
+    {
+        AssertUndoAndRedoSoundTheSame(FirstBarSwungWithRests(), new SetFretCommand(NoteCommandTests.Beat(bar, 1), 1, 2));
+        var score = FirstBarSwungWithRests();
+
+        Assert.True(new SetFretCommand(NoteCommandTests.Beat(bar, 1), 1, 2).Apply(score).Success);
+
+        Assert.Equal((delay, delay), Timings(score, bar)[1]);
+    }
+
+    [Fact]
+    public void ANoteAddedToASwungChord_SwingsWithIt()
+    {
+        var score = TwoSwungBars();
+
+        Assert.True(new AddChordNoteCommand(NoteCommandTests.Beat(0, 1), 3, 2).Apply(score).Success);
+
+        Assert.Equal([(153, 153), (153, 153)], Timings(score, 0).Skip(1).Take(2));
+    }
+
+    // Eighths, then four 1/32 notes on an off-beat, then an eighth, a rest, an eighth and a rest.
+    private const string WithFastNotes = "\\title \"T\" . \\track \"A\" :8 0.6 2.6 3.6 :32 5.6 5.6 5.6 5.6 :8 0.6 r 0.6 r |";
+
+    [Fact]
+    public void FastNotesInASwungBar_StayStraightAfterAnEdit_AndANewEighthSwings()
+    {
+        var score = SwungAt66(WithFastNotes, BeatsOfBar(0, 11));
+        Assert.True(new DotCommand([NoteCommandTests.Beat(0, 7)], 1).Apply(score).Success);
+        var last = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[^1];
+        Assert.Equal(3360, last.DisplayStart);
+
+        Assert.True(new SetFretCommand(NoteCommandTests.Beat(0, (int)last.Index), 1, 2).Apply(score).Success);
+
+        Assert.Equal(Delays(0, 153, 0, 0, 0, 0, 0, 0, 0, 153), Timings(score, 0));
+    }
+
+    [Fact]
+    public void ATripletInASwungBar_IsLeftAlone()
+    {
+        var score = SwungAt66("\\title \"T\" . \\track \"A\" :8 0.6 2.6 3.6 5.6 0.6{tu 3} 2.6{tu 3} 3.6{tu 3} 0.6 2.6 |", BeatsOfBar(0, 9));
+
+        Assert.True(new SetFretCommand(NoteCommandTests.Beat(0, 5), 3, 2).Apply(score).Success);
+
+        Assert.All(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[5].Notes, note => Assert.Equal((0, 0), TimingOf(note)));
+    }
+
+    [Fact]
+    public void AGraceNote_GoesWithItsNoteWhenTheSwingIsTakenOff()
+    {
+        var score = SwungAt66(GraceBeforeOffBeat, BeatsOfBar(0, 5));
+        Assert.Equal((153, 153), Timings(score, 0)[1]);
+
+        Assert.True(new SetLengthCommand([NoteCommandTests.Beat(0, 0)], Duration.Quarter).Apply(score).Success);
+
+        Assert.Equal(Delays(0, 0, 0), Timings(score, 0).Take(3));
+    }
+
+    [Fact]
+    public void ANoteTypedInASwungPickupBar_CountsTheBeatsFromItsEnd()
+    {
+        const string song = "\\title \"T\" . \\ac :8 0.6 2.6 r | " + EighthBar;
+        var score = SwungAt66(song, BeatsOfBar(0, 3), BeatsOfBar(1, 8));
+
+        Assert.True(new SetFretCommand(NoteCommandTests.Beat(0, 2), 1, 2).Apply(score).Success);
+
+        Assert.Equal(Delays(153, 0, 153), Timings(score, 0));
+    }
+
+    [Fact]
+    public void APasteAtAnOffBeat_SwingsTheNotesByTheirNewPlaces()
+    {
+        var copied = ClipboardContent.Copy(TwoSwungBars(), BeatsOfBar(0, 2), out string problem);
+        Assert.Equal("", problem);
+        AssertUndoAndRedoSoundTheSame(TwoSwungBars(), new PasteCommand(copied!, NoteCommandTests.Beat(1, 1)));
+        var score = TwoSwungBars();
+
+        Assert.True(new PasteCommand(copied!, NoteCommandTests.Beat(1, 1)).Apply(score).Success);
+
+        AssertSwungOnTheOffBeatsOnly(score);
+    }
+
+    // ----- Pasted and repeated music keeps its swing where there was no straight music -----
+
+    private const string Start = "\\title \"T\" . \\track \"A\" :8 " + EighthBar + " " + EighthBar;
+
+    private static List<(int Offset, int Swing)> SwungBar() => Delays(0, 153, 0, 153, 0, 153, 0, 153);
+
+    private static List<(int Offset, int Swing)> StraightBar() => Delays(0, 0, 0, 0, 0, 0, 0, 0);
+
+    /// <summary>Pastes the bars of the list from the first two swung bars of the song, checking Undo and Redo, and gives the song after it.</summary>
+    private static Score Pasted(string song, List<SelectedItem> items, BeatPosition cursor)
+    {
+        var copied = ClipboardContent.Copy(SwungAt66(song, BothBars()), items, out string problem);
+        Assert.Equal("", problem);
+        AssertUndoAndRedoSoundTheSame(SwungAt66(song, BothBars()), new PasteCommand(copied!, cursor));
+        var score = SwungAt66(song, BothBars());
+        Assert.True(new PasteCommand(copied!, cursor).Apply(score).Success);
+        return score;
+    }
+
+    [Fact]
+    public void ASwungRiffPastedIntoAnEmptyTrack_KeepsItsSwing()
+    {
+        var score = Pasted(Start + " \\track \"B\" :1 r | r |", BothBars(), new BeatPosition(1, 0, 0, 0, 0));
+
+        var voices = score.Tracks[1].Staves[0].Bars.Select(bar => bar.Voices[0]);
+        Assert.Equal([.. SwungBar(), .. SwungBar()], voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(TimingOf));
+    }
+
+    [Theory]
+    [InlineData(" " + EighthBar + " :1 r | r |", 3)]
+    [InlineData(" " + EighthBar + " " + EighthBar, 2)]
+    public void ASwungRiffPastedBehindOrOverStraightBars_KeepsItsSwing(string rest, int at)
+    {
+        var score = Pasted(Start + rest, BothBars(), NoteCommandTests.Beat(at, 0));
+
+        Assert.Equal(SwungBar(), Timings(score, at));
+        Assert.Equal(SwungBar(), Timings(score, at + 1));
+    }
+
+    [Fact]
+    public void ASwungBarPastedOneEighthIntoAnEmptyBar_HasNoDelayOnABeat()
+    {
+        var score = Pasted(Start + " " + EighthBar + " r r r r r r r r | :1 r |", BeatsOfBar(0, 8), NoteCommandTests.Beat(3, 1));
+
+        Assert.Equal(StraightBar().Take(7), Timings(score, 3));
+        Assert.Equal(StraightBar().Take(1), Timings(score, 4));
+    }
+
+    [Fact]
+    public void RepeatSelected_IntoEmptyBarsBehindAStraightBar_KeepsTheSwing()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :8 " + EighthBar + " " + EighthBar + " :1 r | r | \\track \"B\" :1 r | r | r | r |";
+        List<SelectedItem> items = [.. BeatsOfBar(0, 8), .. BeatsOfBar(1, 8)];
+        AssertUndoAndRedoSoundTheSame(SwungAt66(song, BeatsOfBar(0, 8)), new RepeatSelectedCommand(items, 1));
+        var score = SwungAt66(song, BeatsOfBar(0, 8));
+
+        var result = new RepeatSelectedCommand(items, 1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(SwungBar(), Timings(score, 2));
+        Assert.Equal(StraightBar(), Timings(score, 3));
+    }
+
+    // A quarter on the second eighth and one on the beat, both swung bars.
+    private const string Quarters = "\\title \"T\" . \\track \"A\" :8 0.6 :4 2.6 :8 3.6 :4 5.6 :8 0.6 2.6 |";
+
+    [Theory]
+    [InlineData(1, 153, 0)]
+    [InlineData(3, 0, 153)]
+    public void ASplitQuarter_SwingsThePieceOnTheOffBeat(int beat, int first, int second)
+    {
+        List<SelectedItem> item = [new SelectedItem(NoteCommandTests.Beat(0, beat), null)];
+        AssertUndoAndRedoSoundTheSame(SwungAt66(Quarters, BeatsOfBar(0, 6)), new SplitNotesCommand(item, SplitPlace.Subdivision, 480, 0));
+        var score = SwungAt66(Quarters, BeatsOfBar(0, 6));
+
+        Assert.True(new SplitNotesCommand(item, SplitPlace.Subdivision, 480, 0).Apply(score).Success);
+
+        Assert.Equal(Delays(first, second), Timings(score, 0).Skip(beat).Take(2));
+    }
+
+    [Fact]
+    public void ASwungChordCutIntoAStrumRhythm_SwingsTheStrumsOnOffBeats()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :8 0.6 (0.6 2.5).4{d} 3.6 5.6 0.6 2.6 |";
+        var settings = new StrumSettings(StrumDirection.Down, StrumSettings.MediumTicks, LetRingChoice.Leave, "DDD", "");
+        AssertUndoAndRedoSoundTheSame(SwungAt66(song, BeatsOfBar(0, 6)), new StrumCommand(BeatsOfBar(0, 2).Skip(1).ToList(), settings));
+        var score = SwungAt66(song, BeatsOfBar(0, 6));
+
+        Assert.True(new StrumCommand(BeatsOfBar(0, 2).Skip(1).ToList(), settings).Apply(score).Success);
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal([153, 0, 153], beats.Skip(1).Take(3).Select(beat => TimingOf(beat.Notes[0]).Swing));
+    }
+
+    [Fact]
+    public void DoubleTime_KeepsTheScaledSwingOfTheResizedNotes()
+    {
+        var score = SwungAt66(TwoBars, BeatsOfBar(0, 8));
+
+        Assert.True(new HalfDoubleCommand(BeatsOfBar(0, 8), halfTime: false).Apply(score).Success);
+
+        Assert.Equal(Delays(0, 77, 0, 77, 0, 77, 0, 77), Timings(score, 0).Take(8));
+    }
+
+    [Fact]
+    public void DoubleTimeOfOneNote_SettlesTheNotesThatMoveUp()
+    {
+        AssertUndoAndRedoSoundTheSame(TwoSwungBars(), new HalfDoubleCommand(BeatsOfBar(0, 1), halfTime: false));
+        var score = TwoSwungBars();
+
+        Assert.True(new HalfDoubleCommand(BeatsOfBar(0, 1), halfTime: false).Apply(score).Success);
+
+        // The second eighth now starts at 1/16, between two pairs: straight.
+        Assert.Equal((0, 0), Timings(score, 0)[1]);
+    }
+
+    [Fact]
+    public void WithoutSwing_EditsGiveNoNoteADelay()
+    {
+        var score = TestSongs.FromAlphaTex(TwoBars);
+        foreach (string edit in new[] { "longer", "dot", "displace", "retrograde" })
+        {
+            var result = EditNamed(edit).Apply(score);
+            Assert.True(result.Success, result.Message);
+        }
+
+        Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
+    }
 }

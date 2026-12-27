@@ -25,6 +25,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
     private HeldRestMarks? restMarks;
+    private KeptSwing? keptSwing;
     private SkipReport leftOut = new();
     private readonly WrittenRepeats repeats = new();
 
@@ -180,6 +181,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(partners));
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = voices.Select(voice => voice.Bar).Concat(partners.Select(partner => partner.Voice.Bar)).Distinct().ToList();
+        keptSwing = KeptSwing.Take(bars);
         untied.ForEach(ReleaseTies);
         heldChanges = HeldChanges.Take(bars);
         heldFermatas = HeldFermatas.Take(bars);
@@ -224,6 +226,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         lengths.ForgetWhereChanged();
+        keptSwing.Settle(bars);
         string message = MessageWithRestMarks();
         NoteCommand.RefreshBars(bars);
         RememberChanged(chosen);
@@ -265,6 +268,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     public void Undo(Score score)
     {
+        keptSwing?.Undo();
+        keptSwing = null;
         restMarks?.Undo();
         restMarks = null;
         heldChanges?.Undo();

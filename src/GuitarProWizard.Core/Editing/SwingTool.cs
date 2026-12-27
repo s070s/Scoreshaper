@@ -1,3 +1,6 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The settings and the run of the Apply swing tool: the unit (eighths or sixteenths) and the amount in percent (<see cref="SwingCommand"/>).</summary>
@@ -30,10 +33,20 @@ public static class SwingTool
 
         if (values.Int(AmountKey) == SwingMarks.Straight)
         {
-            return "Nothing changes: 50% is straight.";
+            int unitTicks = UnitOf(values) == SwingUnit.Eighth ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
+            return notes.Any(note => IsSwung(note, unitTicks)) ? "The swing of the selected notes is taken away." : "Nothing changes: 50% is straight.";
         }
 
         return $"The off-beat {(UnitOf(values) == SwingUnit.Eighth ? "1/8" : "1/16")} notes of {notes.Count} selected {(notes.Count == 1 ? "note" : "notes")} start later ({values.Int(AmountKey)}%).";
+    }
+
+    /// <summary>True when the note swings with this unit, by its own delay or by the swing sign of its bar.</summary>
+    private static bool IsSwung(Note note, int unitTicks)
+    {
+        var sign = note.Beat.Voice.Bar.MasterBar.TripletFeel;
+        bool hasDelay = (NotePerformances.Get(note)?.SwingTicks ?? 0) != 0;
+        bool hasSign = sign != TripletFeel.NoTripletFeel && SwingCommand.PlayOf(sign).UnitTicks == unitTicks;
+        return (hasDelay || hasSign) && SwingMarks.IsOffBeat(note, unitTicks);
     }
 
     private static SwingUnit UnitOf(ToolValues values) => values.Text(UnitKey) == SixteenthsChoice ? SwingUnit.Sixteenth : SwingUnit.Eighth;

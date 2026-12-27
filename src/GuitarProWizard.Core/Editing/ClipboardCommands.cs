@@ -19,6 +19,9 @@ internal sealed record ClipBeat(Beat Copy, int[] Pitches, ClipDrum[]? Drums = nu
     /// <summary>The copied beat this is a piece of, when a paste by time cut it at a bar line; else null.</summary>
     public Beat? CutFrom { get; init; }
 
+    /// <summary>The unit the copied beat swung with where it stood; 0 = it did not swing, or the music was not copied from a song.</summary>
+    public int SwingUnit { get; init; }
+
     /// <summary>A later piece of a cut beat: its notes are held, not struck again.</summary>
     public bool IsHeldPiece { get; init; }
 }
@@ -288,7 +291,7 @@ public sealed partial class ClipboardContent
         copy.Automations.Clear();
         copy.ChordId = null; // a chord diagram belongs to the track it was written in; only the name travels with the beat
         var drums = beat.Voice.Bar.Staff.IsPercussion ? kept.Select(DrumOf).ToArray() : null;
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord));
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord)) { SwingUnit = KeptSwing.SwungUnitOf(beat) };
     }
 
     /// <summary>A tie stays only when the note it holds on from is copied too and stands directly before it.</summary>
@@ -400,6 +403,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private readonly List<(Beat? Source, Beat Piece)> cutBeats = [];
     private InsertBarsCommand? addedBars;
     private BeatSnapshot? snapshot;
+    private KeptSwing? keptSwing;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private List<MasterBar> markedBars = [];
@@ -431,6 +435,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     {
         addedBars = null;
         snapshot = null;
+        keptSwing = null;
         markedBars = [];
         addedTempos.Clear();
         addedChords.Clear();
@@ -508,11 +513,13 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             snapshot.Faults.AllowFrets(StaffFor(score, group), group.Beats.SelectMany(clip => clip.Copy.Notes));
         }
 
+        keptSwing = KeptSwing.Take(bars);
         covered.ForEach(TieRelease.Release);
         heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
-        var newBeats = new HashSet<Beat>();
+        // The beats that are written, each with the swing unit it was copied with.
+        var newBeats = new Dictionary<Beat, int>();
         // The beats that get other strings: they are placed when all are written, so joined notes are seen over bar lines.
         var unplaced = new List<(Beat Beat, int[] Pitches, ClipStaff Source)>();
         foreach (var target in targets)
@@ -541,6 +548,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             return Fail(score, problem);
         }
 
+        keptSwing.Settle(bars, pasted: newBeats);
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
         PasteTempos(score);
@@ -772,6 +780,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         markedBars = [];
         addedTempos.ForEach(added => added.Bar.TempoAutomations.Remove(added.Mark));
         addedTempos.Clear();
+        keptSwing?.Undo();
+        keptSwing = null;
         if (snapshot is not null)
         {
             foreach (var (staff, id) in addedChords)
@@ -1097,7 +1107,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, List<(Beat Beat, int[] Pitches, ClipStaff Source)> unplaced,
         List<(Beat? Source, Beat Piece)> cutBeats, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept,
-        List<string> droppedMarks, HashSet<Beat> newBeats)
+        List<string> droppedMarks, Dictionary<Beat, int> newBeats)
     {
         var (group, voice, start) = target;
         double covered = 0;
@@ -1144,10 +1154,10 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             written.Add((beat, clip.Pitches));
+            newBeats[beat] = clip.SwingUnit;
             at++;
         }
 
-        newBeats.UnionWith(written.Select(entry => entry.Beat));
         string gapProblem = FillGap(voice, start, ref at, covered - group.Ticks, ids);
         if (gapProblem.Length > 0)
         {
@@ -1183,11 +1193,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 
     /// <summary>A pasted slur stays only where a pasted beat comes directly after it: gap rests and older music are not what it led to.</summary>
-    private static void CutLooseSlurs(HashSet<Beat> newBeats)
+    private static void CutLooseSlurs(Dictionary<Beat, int> newBeats)
     {
-        foreach (var beat in newBeats.Where(beat => beat.IsLegatoOrigin))
+        foreach (var beat in newBeats.Keys.Where(beat => beat.IsLegatoOrigin))
         {
-            beat.IsLegatoOrigin = BarRules.BeatAfter(beat) is { } next && newBeats.Contains(next);
+            beat.IsLegatoOrigin = BarRules.BeatAfter(beat) is { } next && newBeats.ContainsKey(next);
         }
     }
 

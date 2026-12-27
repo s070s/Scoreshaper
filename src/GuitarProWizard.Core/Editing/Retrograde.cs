@@ -36,6 +36,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private List<Bar> bars = [];
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
+    private KeptSwing? keptSwing;
     private readonly FilledRestVoices restVoices = new();
     private readonly WrittenRepeats repeats = new();
     // The selected items with every beat of a bar that was written out.
@@ -100,6 +101,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         double nextBeatId = RhythmCommand.NextBeatId(voices[0]);
         heldChanges = HeldChanges.Take(ranges.SelectMany(range => range.Bars));
         heldFermatas = HeldFermatas.Take(bars);
+        keptSwing = KeptSwing.Take(bars);
         for (int index = 0; index < ranges.Count; index++)
         {
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
@@ -117,6 +119,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             return EditResult.Refused(barProblem);
         }
 
+        keptSwing.Settle(bars);
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
         string droppedSentence = DroppedSentence(dropped);
@@ -126,6 +129,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     public void Undo(Score score)
     {
         restVoices.Reopen();
+        keptSwing?.Undo();
+        keptSwing = null;
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)

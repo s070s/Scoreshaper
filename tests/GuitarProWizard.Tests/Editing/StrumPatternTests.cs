@@ -246,7 +246,7 @@ public class StrumPatternTests
     }
 
     [Fact]
-    public void AStrumRhythm_GivesTheSwingToTheFirstPieceOnly()
+    public void AStrumRhythm_GivesTheSwingToThePiecesOnOffBeatsOnly()
     {
         var score = TestSongs.FromAlphaTex(Song("3.6.8 (0.6 2.5 2.4).4{d} r.2 |"));
         Swung(score, 1);
@@ -257,7 +257,8 @@ public class StrumPatternTests
 
         Assert.Equal([153, 153, 153], Offsets(BeatOf(score, 1)));
         Assert.Equal([0, 0, 0], Offsets(BeatOf(score, 2)));
-        Assert.Equal([0, 0, 0], Offsets(BeatOf(score, 3)));
+        // The third strum stands on an off-beat of the swung bar again.
+        Assert.Equal([153, 153, 153], Offsets(BeatOf(score, 3)));
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }

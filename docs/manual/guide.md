@@ -1173,6 +1173,8 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   set is the amount you hear), so 50 takes the swing away. Other notes of the same bar, also of another track, simply get the amount you set.
   Notes shorter than the swung value (tied notes count together) and notes in a triplet or another tuplet stay straight, as with a swing sign.
   A grace note moves with its note.
+  Swing stays with its place in the bar: after notes are typed, pasted, moved or made longer or shorter, the notes between the beats of a swung bar
+  swing and the ones on the beats do not. A straight bar stays straight, and a note you move by hand in the piano roll keeps its delay.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
   passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. A tuplet
   moves as one piece and a grace note goes with the start of its note; when a bar line or the edge lies exactly in the middle of a tuplet, it is written as two tuplets of
@@ -2286,7 +2288,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   Some of these have a twin among the score tools, with its own rules; each one names the other in its tooltip: **Legato** and **Lengthen into gaps**,
   **Shorten overlaps** and **Remove overlap**, **Fixed length percent** and **Change durations**, **Split at grid** or **Chop notes** and **Split notes**,
   **Duplicate after** and **Repeat selected**, **Join notes** and **Join** (**J** in the score). The roll's tool works on the notes selected in the roll.
-  **Groove and swing** gives the part a swing (50 to 75%, 50 = straight, as in **Apply swing**; the off-beat 1/8 or 1/16 notes start later), an accent
+  **Groove and swing** gives the part a swing (50 to 75%; the off-beat 1/8 or 1/16 notes start later; 50 leaves the timing as it is, while **Apply swing** at 50 takes a swing away), an accent
   on the beat and a laid-back or pushing feel; it works on the selected notes, or on the whole track when none is selected.
   It is kept exactly in a MIDI save; a Guitar Pro save rounds it and warns once. The **Chord to arpeggio** tool has the same
   swing setting.

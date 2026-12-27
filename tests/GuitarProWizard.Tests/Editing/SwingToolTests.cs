@@ -29,6 +29,18 @@ public class SwingToolTests
     }
 
     [Fact]
+    public void Swing_AtFiftyOnSwungNotes_SaysThatTheSwingIsTakenAway()
+    {
+        var screen = Open();
+        var fifty = ToolValues.Defaults(Tool().Fields).With("amount", "50");
+        Assert.True(screen.Apply(new SwingCommand(screen.Selection.Items, SwingUnit.Eighth, 66)).Success);
+
+        Assert.Equal("The swing of the selected notes is taken away.", Tool().Preview!(screen, fifty));
+        // Swung eighths are no swung sixteenths.
+        Assert.Equal("Nothing changes: 50% is straight.", Tool().Preview!(screen, fifty.With("unit", "1/16")));
+    }
+
+    [Fact]
     public void Swing_IsInTheToolsMenuAndTheRightClickWithCtrlShift1_OkRunsAsOneUndoStep_AndCancelChangesNothing()
     {
         using var folder = new TempFolder("swingtool");

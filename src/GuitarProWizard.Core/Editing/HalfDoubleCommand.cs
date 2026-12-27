@@ -239,6 +239,9 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         return fitted;
     }
 
+    // The swing delay of a resized note has grown or shrunk with it (below), so it is not worked out again from its new place.
+    protected override IReadOnlySet<Note>? KeepsTheirSwing => resized.SelectMany(beat => beat.Notes).ToHashSet();
+
     // The swing delay and the pitch curve are times inside the note, so they grow and shrink with it.
     protected override void ChangeExactValues()
     {

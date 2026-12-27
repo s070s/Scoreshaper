@@ -128,6 +128,21 @@ public class EditorLowerStaffRecordingAndPasteTests
     }
 
     [Fact]
+    public void ABarCopiedFromTheLowerStaff_IsPastedIntoATrackWithOneStaff_WithItsPitches()
+    {
+        var screen = OpenPiano(Piano + " \\track \"Flute\" \\instrument 73 :4 r r r r | r r r r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var copied = ClipboardContent.Copy(screen.Score, BarOf(Lower), out string problem);
+        Assert.Equal("", problem);
+
+        var result = screen.Apply(new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("- 48 - 43", Notes(screen, Upper, 0, track: 1));
+        AssertUndoGivesBack(screen, before);
+    }
+
+    [Fact]
     public void BothStaves_PastedWithTheCursorInTheLowerStaff_FillBothAgain()
     {
         var screen = OpenPiano("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 c5 c3 e4 g2 | r r r r |");

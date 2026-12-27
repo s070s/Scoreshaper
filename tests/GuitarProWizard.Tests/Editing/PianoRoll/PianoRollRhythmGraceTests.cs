@@ -228,6 +228,21 @@ public class PianoRollRhythmGraceTests
     }
 
     [Fact]
+    public void Groove_AtFiftyWithAnAccent_KeepsTheSwingAndDoesNotSpeakOfIt()
+    {
+        var screen = Open(Eighths);
+        Assert.True(Run(screen, "groove-and-swing", ("swingAmount", "66")).Success);
+        var tool = EditorTools.Registry.ForId("groove-and-swing")!;
+        var values = ToolValues.Defaults(tool.Fields).With("accent", "20");
+
+        Assert.Equal("8 notes of the whole track get accent 20 and the feel: on the beat.", RollRhythmTools.PreviewGroove(screen, values));
+        Assert.Equal("50 leaves the swing as it is.", tool.Fields.Single(field => field.Key == "swingAmount").Explanation);
+        Assert.True(tool.Run(screen, values).Success);
+
+        Assert.Equal([0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths, 0, TripletSwingDelayOfEighths], OffsetsOf(screen));
+    }
+
+    [Fact]
     public void Groove_OnlyTheSelectedNotesChange()
     {
         var screen = Open(Eighths);

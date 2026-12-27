@@ -256,6 +256,7 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
 {
     private readonly BeatSplitter splitter = new();
     private bool isSplit;
+    private KeptSwing? keptSwing;
     private BeatSnapshot? snapshot;
 
     public string Description => "Chord to strum";
@@ -276,7 +277,14 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
             var chords = new List<Beat>();
             ChordWriting.CollectBeats(score, items, chords);
             var toRing = NotesToStartRinging(chords);
+            var bars = chords.Select(chord => chord.Voice.Bar).Distinct().ToList();
+            keptSwing = KeptSwing.Take(bars);
             var split = splitter.Apply(score, items, beat => Plan(beat, strums, slots));
+            if (split.Success)
+            {
+                keptSwing.Settle(bars);
+            }
+
             // A chord the rhythm could not cut got no let ring, and keeps its length.
             toRing.Where(note => note.IsLetRing).ToList().ForEach(NoteLength.LetMarkDecide);
             return split;
@@ -311,6 +319,8 @@ public sealed class StrumCommand(IReadOnlyList<SelectedItem> items, StrumSetting
     {
         if (isSplit)
         {
+            keptSwing?.Undo();
+            keptSwing = null;
             splitter.Undo();
             return;
         }

@@ -30,6 +30,8 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
 {
     private readonly BeatSplitter splitter = new(1, "note");
 
+    private KeptSwing? keptSwing;
+
     public string Description => "Split notes";
 
     public EditResult Apply(Score score)
@@ -53,10 +55,23 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
         }
 
         var crossingItems = crossing.Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).ToList();
-        return splitter.Apply(score, crossingItems, Plan);
+        var bars = crossing.Select(beat => beat.Voice.Bar).Distinct().ToList();
+        keptSwing = KeptSwing.Take(bars);
+        var result = splitter.Apply(score, crossingItems, Plan);
+        if (result.Success)
+        {
+            keptSwing.Settle(bars);
+        }
+
+        return result;
     }
 
-    public void Undo(Score score) => splitter.Undo();
+    public void Undo(Score score)
+    {
+        keptSwing?.Undo();
+        keptSwing = null;
+        splitter.Undo();
+    }
 
     /// <summary>The ticks from the bar start where the note is cut: the split points strictly inside the beat.</summary>
     private List<int> CutPoints(Beat beat)
