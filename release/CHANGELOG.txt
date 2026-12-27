@@ -546,6 +546,13 @@ Editing
 - Pitch, Octave and the lengths in Details show a value only when all selected notes have it, so choosing it works on the whole selection.
 - The Print window says what is wrong with the bars before it closes, and a part you tick replaces All tracks.
 - A chord without a 3rd inversion no longer offers one.
+- A hammer-on or pull-off and a slide out of the same note replace each other, and the message says so.
+- Emptying a chord name says how many chord boxes go with it.
+- A chord box above fret 24 opens with its dots and can be saved again.
+- The Lyrics window counts syllables, not skips.
+- Skipped notes get advice that fits the tool.
+- The pitch tools write a new chord name where the old one named exactly the notes of the beat.
+- Inserting a bar or moving a track no longer warns about notes that were outside the range before.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -741,6 +748,8 @@ Piano roll
 - A chosen track colour also shows in the track list and in the faint notes of other tracks.
 - Drums that were renamed or added in the Kit map have their names on the rows and in Remap pitches.
 - The chord name no longer stays after the keyboard is unplugged or the roll is hidden.
+- The line under Copy curve and Paste curve says why it cannot run.
+- Attack and Release of a bend matter only for the shape Envelope.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
