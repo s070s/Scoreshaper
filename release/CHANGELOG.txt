@@ -441,6 +441,14 @@ Editing
 - The spoken cursor names quintuplets, sextuplets and every other group by its number, and says "grace note" for a grace note.
 - Tempo ramp opens with the tempo of the cursor's bar instead of 120 or the numbers of last time.
 - Select odd/even beats and Select with offset also find the beats behind a group of seven, nine, eleven or thirteen notes.
+- A pickup made from an empty first bar has the length you typed, in every track.
+- A pickup that would end inside a triplet or another group is refused, and the sentence names the next length that works.
+- Taking a pickup off or making it longer puts the rests in front, so the notes stay right before bar 2.
+- Delete empty rests keeps voices that hold texts, chord names, sound changes or dead slaps, and names their bars.
+- Merging two tracks takes the sustain pedal along or names the pedal it had to leave out.
+- Merging says when two voices share a string or play the same note twice, and Song check lists such places as "Two frets on one string".
+- Change instrument writes each instrument in its usual octave and changes between the guitar and the bass clef.
+- A staff that shows the chord shapes at the capo keeps showing them when you move the capo.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -877,6 +885,7 @@ Files
 - A Guitar Pro song with two tracks of the same inner number opens.
 - Second endings of later repeats keep their number in Guitar Pro 3 and 4 songs.
 - A text file with a very long line of spaces no longer keeps the Editor on "Opening…".
+- The Demo says at once that New part cannot save, not only at the end.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1142,6 +1151,7 @@ Windows
 - Find a tool also finds a line by everyday words, such as PDF, WAV, add bar or drop D.
 - The list of keys says that Play slower and Play faster go to the next speed of the speed list.
 - The hint of the overview strip names Segno, Coda and Fine.
+- The Chord box window drops "Tuning changed" when the strings are back at the old tuning.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
