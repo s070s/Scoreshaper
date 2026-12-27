@@ -425,6 +425,14 @@ Editing
 - The name of a tuning follows a change between a bass and a guitar; a name from the file stays.
 - The hover tips of octave lines and loudness marks say 8va and pp.
 - Every N beats can cut before a note that has its own grace note, and no longer cuts through a slur that passes over beats.
+- Chord to arpeggio no longer keeps the delays of a strum, and a swung chord swings once.
+- Lengthen by and Shorten by work on quarter, half and whole notes with their starting values, and the preview counts the beats that change.
+- Split notes at every beat cuts 6/8, 9/8 and 12/8 at their dotted beats.
+- Map to subdivision, Quantize and Pitch range give the right reason when they leave something out.
+- Name from notes finds Cadd9 and sevenths without a fifth; chord names and chord boxes can stand on rests.
+- Fill with rests completes open tuplets; Rhythmic displacement, Ostinato and Pitch remap handle ties and grace notes right.
+- Tool previews and messages read right for one item.
+- Harmonize holds held notes in any click order, and patterns say which grace notes or drums were left out.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
