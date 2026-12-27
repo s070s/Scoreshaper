@@ -228,6 +228,7 @@ public static class SongCheck
         double endOfSounding = double.MinValue;
         double lastStart = double.MinValue;
         var struckStrings = new HashSet<int>();
+        bool wasGrace = false;
         foreach (var note in inTimeOrder)
         {
             double start = StartOf(note);
@@ -236,14 +237,20 @@ public static class SongCheck
                 struckStrings.Clear();
             }
 
+            // A grace note stands at the start of its beat but sounds before it, so the two are not struck at once.
+            bool isGrace = note.Beat.GraceType != GraceType.None;
+            bool startsTogether = start <= lastStart + TickTolerance && isGrace == wasGrace;
+
             // A unison: two strings struck together can sound the same pitch.
             bool isUnison = hasStrings && struckStrings.Count > 0 && !struckStrings.Contains((int)note.String);
             if (!isUnison && start < endOfSounding - TickTolerance)
             {
-                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} starts while the same note is still sounding");
+                string fault = startsTogether ? "is written twice at the same time" : "starts while the same note is still sounding";
+                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} {fault}");
             }
 
             lastStart = start;
+            wasGrace = isGrace;
             struckStrings.Add((int)note.String);
             endOfSounding = Math.Max(endOfSounding, EndOf(note));
         }

@@ -243,9 +243,12 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         var allBars = ScoreFacts.AllBars(score).ToList();
         double nextBarId = allBars.Select(bar => bar.Id).DefaultIfEmpty(-1).Max() + 1;
         double nextVoiceId = allBars.SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
+        double ending = EndingAround(score, beforeBar);
         for (int step = 0; step < count; step++)
         {
-            BarLayout.Put(score, beforeBar + step, NewColumn(score, ref nextBarId, ref nextVoiceId));
+            var column = NewColumn(score, ref nextBarId, ref nextVoiceId);
+            column.MasterBar.AlternateEndings = ending;
+            BarLayout.Put(score, beforeBar + step, column);
         }
 
         added = count;
@@ -268,6 +271,19 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
         string where = count == 1 ? "where the new bar went in" : "where the new bars went in";
         string message = string.Join(" ", new[] { Cuts?.Sentence(where) ?? "", dropped }.Where(part => part.Length > 0));
         return EditResult.Done(Enumerable.Range(beforeBar, count).ToList()) with { Message = message };
+    }
+
+    /// <summary>The ending that goes on over the place before this bar: the bars on both sides have it and no repeat ends there; 0 at an edge.</summary>
+    internal static double EndingAround(Score score, int beforeBar)
+    {
+        var before = score.MasterBars.ElementAtOrDefault(beforeBar - 1);
+        var after = score.MasterBars.ElementAtOrDefault(beforeBar);
+        if (before is null || after is null || before.RepeatCount > 0)
+        {
+            return 0;
+        }
+
+        return before.AlternateEndings == after.AlternateEndings ? before.AlternateEndings : 0;
     }
 
     /// <summary>For a command that copies music into the new bars: the copy is made from notes that have their marks.</summary>
@@ -423,7 +439,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     private int removedFrom;
 
     /// <summary>The first bar as it was before it was cleared (when every bar was deleted), so Undo can put it back.</summary>
-    private (List<(Voice Voice, List<Beat> Beats)> Voices, bool IsRepeatStart, double RepeatCount, double AlternateEndings)? firstBarBefore;
+    private (List<(Voice Voice, List<Beat> Beats)> Voices, bool IsRepeatStart, double RepeatCount, double AlternateEndings, bool IsAnacrusis)? firstBarBefore;
 
     /// <summary>
     /// The automations of the beats in and next to the deleted bars, as they were. Finishing the bars after the first one is gone gives the bar that becomes the
@@ -638,8 +654,10 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         var masterBar = score.MasterBars[0];
         var bars = BarLayout.StavesOf(score).Select(staff => staff.Bars[0]).ToList();
         var voices = bars.SelectMany(bar => bar.Voices).ToList();
-        firstBarBefore = (voices.Select(voice => (voice, voice.Beats.ToList())).ToList(), masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings);
+        firstBarBefore = (voices.Select(voice => (voice, voice.Beats.ToList())).ToList(), masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings, masterBar.IsAnacrusis);
         voices.ForEach(voice => voice.Beats.Clear());
+        // A pickup bar is as long as its music, which is gone now: it gets the rests of its time signature.
+        masterBar.IsAnacrusis = false;
         InsertBarsCommand.FillWithRests(bars);
         masterBar.IsRepeatStart = false;
         masterBar.RepeatCount = 0;
@@ -707,7 +725,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
             return;
         }
 
-        var (voices, isRepeatStart, repeatCount, alternateEndings) = firstBarBefore.Value;
+        var (voices, isRepeatStart, repeatCount, alternateEndings, isAnacrusis) = firstBarBefore.Value;
         foreach (var (voice, beats) in voices)
         {
             voice.Beats.Clear();
@@ -719,6 +737,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         masterBar.IsRepeatStart = isRepeatStart;
         masterBar.RepeatCount = repeatCount;
         masterBar.AlternateEndings = alternateEndings;
+        masterBar.IsAnacrusis = isAnacrusis;
         score.RebuildRepeatGroups();
         firstBarBefore = null;
     }
@@ -1310,7 +1329,7 @@ public sealed class KeySignatureCommand : IStretchCommand
 /// window, the ramp and the list of tempo changes all set tempos through this one command. With a <paramref name="ratioPosition"/> above 0 (the list of
 /// tempo changes) it changes or takes off the tempo that stands at that place inside the bar; it never puts a new one there.
 /// </summary>
-public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ratioPosition = 0) : IEditCommand
+public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ratioPosition = 0, bool keepsWord = true) : IEditCommand
 {
     public const double LowestTempo = 20;
     public const double HighestTempo = 400;
@@ -1354,6 +1373,12 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ra
         {
             // Visible: alphaTab draws only the tempo marks that are, and a Guitar Pro file keeps the flag.
             var mark = new Automation { Type = AutomationType.Tempo, Value = newTempo, RatioPosition = Math.Max(0, ratioPosition), IsLinear = false, IsVisible = true };
+            // A word such as Allegro stands beside the number and stays with the new one.
+            if (keepsWord && marks.Count > 0)
+            {
+                mark.Text = marks[^1].Text;
+            }
+
             masterBar.TempoAutomations.Insert(turn, mark);
         }
 

@@ -75,7 +75,7 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
         int insideMarks = 0;
         for (int index = 0; index < barCount; index++)
         {
-            var step = new TempoCommand(firstBar + index, tempos[index]);
+            var step = new TempoCommand(firstBar + index, tempos[index], keepsWord: index == 0);
             var result = step.Apply(score);
             if (!result.Success)
             {

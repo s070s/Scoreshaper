@@ -16,9 +16,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
     private const string NameAddition = " 2";
     private const string RepeatNotCopied = "The repeat that goes past this section was not copied.";
 
-    private InsertBarsCommand? insert;
-    private PartedJoins? edge;
-    private Action? takeBackBeamGroups;
+    private BarsCopiedBehind? copiedBars;
     private string name = "Duplicate section";
 
     public string Description => name;
@@ -44,63 +42,32 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
             return EditResult.Refused($"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters.");
         }
 
-        if (bars[first].IsAnacrusis && PickupSignature(bars[first]) is null)
+        if (BarsCopiedBehind.HasUnwritablePickup(bars[first]))
         {
             return EditResult.Refused("No time signature can show the length of the pickup bar, so the section was not duplicated.");
         }
 
         int count = last - first + 1;
         var copyMarker = new SectionMarker(marker.Letter.Length > 0 ? SectionLetters.NextFree(score) : "", marker.Name.Length > 0 ? marker.Name + NameAddition : "");
-        // Read before the copy goes in: the copy starts with what the section starts with, not with what is in force where the section ends.
-        double tempoAtStart = BarInfoReader.TempoSetAtStart(bars[first]) ?? BarLayout.TempoBefore(score, first);
-        double tempoAtEnd = BarLayout.TempoBefore(score, last + 1);
         var leftOut = SignsThatGoPast(score, first, last);
-        // The slides and hammer-ons that lead out of the section: the copy stands behind them now.
-        edge = PartedJoins.OverTheEdge(BarLayout.StavesOf(score).Select(staff => staff.Bars[last]));
-        insert = new InsertBarsCommand(last + 1, count, cutsHeldNotes: true);
-        var inserted = insert.Apply(score);
-        if (!inserted.Success)
+        var copier = new BarsCopiedBehind(first, count, copies: 1);
+        var copied = copier.Apply(score, (copy, step) => leftOut[step].TakeOffFrom(copy));
+        if (!copied.Success)
         {
-            insert = null;
-            return inserted;
+            return copied;
         }
 
-        // The bar behind the copy stands after other music now, so it keeps its own beam groups.
-        var behind = bars.ElementAtOrDefault(last + 1 + count);
-        takeBackBeamGroups = behind is null ? null : BeamGroups.KeepOwnOf(behind);
-        for (int step = 0; step < count; step++)
-        {
-            var copy = bars[last + 1 + step];
-            CopyMasterBar(bars[first + step], copy);
-            leftOut[step].TakeOffFrom(copy);
-        }
-
+        copiedBars = copier;
         string repeatLeftOut = leftOut.Any(signs => signs != default) ? RepeatNotCopied : "";
-
         copyMarker.WriteTo(bars[last + 1]);
-        StartAtSectionTempo(bars[last + 1], tempoAtStart, tempoAtEnd);
-        BarLayout.Relink(score);
-        insert.GiveBackMarksBefore();
-        CopyMusic(score, first, last, count);
-        CarriedSounds.Carry(score, last + 1, CarriedSounds.ReadForCopy(score, first, last + 1));
-        var struck = StrikeHeldIntoCopy(score, first, count);
-        KeepCutTies(insert.Cuts, first, last, count);
-        BarLayout.Settle(score, last + 1, count);
-        edge.JudgeOverTheEdge();
-        BarLayout.Settle(score, last + 1, count);
-        string droppedMarks = LooseJoins.Sentence(edge.Count);
         var newBars = BarLayout.Neighbourhood(score, last + 1, count);
         NoteCommand.RefreshBars(newBars);
         name = $"Duplicate section {(marker.Label.Length > 0 ? marker.Label : $"at bar {first + 1}")}";
-        return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = string.Join(" ", new[] { StruckSentence(struck), repeatLeftOut, droppedMarks }.Where(part => part.Length > 0)) };
+        string message = string.Join(" ", new[] { copier.StruckSentence, repeatLeftOut, copier.DroppedSentence }.Where(part => part.Length > 0));
+        return copied with { Message = message };
     }
 
-    public void Undo(Score score)
-    {
-        takeBackBeamGroups?.Invoke();
-        edge?.Restore();
-        insert?.Undo(score);
-    }
+    public void Undo(Score score) => copiedBars?.Undo(score);
 
     /// <summary>The signs a copied bar does not take over.</summary>
     private record struct LeftOutSigns(bool Start, bool End, bool Ending)
@@ -133,64 +100,6 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         }).ToList();
     }
 
-    /// <summary>The copies of the notes held into the section: another bar stands before them now, so they are struck. Returns these copies.</summary>
-    private static List<Note> StrikeHeldIntoCopy(Score score, int first, int count)
-    {
-        var heldIn = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[first].Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
-            .Where(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index < first);
-        var copies = new List<Note>();
-        foreach (var note in heldIn.ToList())
-        {
-            var copy = CopyOf(note, count);
-            TieRelease.KeepVelocity(SkipRules.FirstOfTie(note), copy);
-            copy.IsTieDestination = false;
-            NoteLength.ForgetExactLength(copy);
-            copies.Add(copy);
-        }
-
-        return copies;
-    }
-
-    /// <summary>A note held out of the section is held from the copy now, and the copy of its first note has the exact values the original had.</summary>
-    private static void KeepCutTies(CutTies? cuts, int first, int last, int count)
-    {
-        if (cuts is null)
-        {
-            return;
-        }
-
-        foreach (var (note, values) in cuts.FirstNotes)
-        {
-            double bar = note.Beat.Voice.Bar.Index;
-            if (bar >= first && bar <= last)
-            {
-                NotePerformances.Set(CopyOf(note, count), values);
-            }
-        }
-
-        cuts.HoldAgain();
-    }
-
-    /// <summary>The note at the same place as this one, so many bars later.</summary>
-    private static Note CopyOf(Note note, int count)
-    {
-        var beat = note.Beat;
-        var voice = beat.Voice;
-        var bar = voice.Bar.Staff.Bars[(int)voice.Bar.Index + count];
-        return bar.Voices[(int)voice.Index].Beats[(int)beat.Index].Notes[(int)note.Index];
-    }
-
-    private static string StruckSentence(List<Note> struck)
-    {
-        if (struck.Count == 0)
-        {
-            return "";
-        }
-
-        string what = struck.Count == 1 ? "1 held note is" : $"{struck.Count} held notes are";
-        return $"{what} struck again at the start of the copy ({CutTies.TrackNames(struck)}).";
-    }
-
     /// <summary>The nearest bar at or before the cursor's bar that has a marker (a letter or a name; a sign alone is no section); -1 when there is none.</summary>
     private int FirstBarOfSection(Score score)
     {
@@ -215,9 +124,127 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
         return next - 1;
     }
+}
+
+/// <summary>
+/// The bars from <paramref name="first"/> on, <paramref name="length"/> of them, put in again right behind themselves, <paramref name="copies"/> times, in
+/// every track: their time signatures, keys, tempos, fermatas, pedal marks, signs and music. Each copy starts with the tempo and sounds the first bar starts
+/// with. A note held into the bars is struck at the start of each copy; a note held out of them is held from the last one. A sustain pedal that is still
+/// down where the bars end comes up there and at the end of each copy. What Duplicate section and Repeat selected share.
+/// </summary>
+internal sealed class BarsCopiedBehind(int first, int length, int copies)
+{
+    private InsertBarsCommand? insert;
+    private PartedJoins? edge;
+    private Action? takeBackBeamGroups;
+
+    /// <summary>The pedal marks of the two bars next to the place the copies go in, as they were.</summary>
+    private List<(Bar Bar, List<SustainPedalMarker> Marks)> pedalsBefore = [];
+
+    /// <summary>After Apply: "" or how many held notes are struck again in a copy.</summary>
+    public string StruckSentence { get; private set; } = "";
+
+    /// <summary>After Apply: "" or how many slides and hammer-ons were taken off at the edges of the copies.</summary>
+    public string DroppedSentence { get; private set; } = "";
+
+    /// <summary>A pickup bar is copied with the time signature of its length, which not every length has.</summary>
+    public static bool HasUnwritablePickup(MasterBar bar) => bar.IsAnacrusis && PickupSignature(bar) is null;
+
+    /// <summary>Puts the copies in. <paramref name="fitCopy"/> gets every new bar with the place in the copied bars it comes from.</summary>
+    public EditResult Apply(Score score, Action<MasterBar, int> fitCopy)
+    {
+        var bars = score.MasterBars;
+        int last = first + length - 1;
+        int added = length * copies;
+        // Read before the copies go in: each starts with what the first bar starts with, not with what is in force where the bars end.
+        double tempoAtStart = BarInfoReader.TempoSetAtStart(bars[first]) ?? BarLayout.TempoBefore(score, first);
+        double tempoAtEnd = BarLayout.TempoBefore(score, last + 1);
+        // The slides and hammer-ons that lead out of the bars: the first copy stands behind them now.
+        edge = PartedJoins.OverTheEdge(BarLayout.StavesOf(score).Select(staff => staff.Bars[last]));
+        pedalsBefore = [.. BarLayout.StavesOf(score).SelectMany(staff => staff.Bars.Skip(last).Take(2)).Select(bar => (bar, bar.SustainPedals.ToList()))];
+        insert = new InsertBarsCommand(last + 1, added, cutsHeldNotes: true);
+        var inserted = insert.Apply(score);
+        if (!inserted.Success)
+        {
+            insert = null;
+            return inserted;
+        }
+
+        // The bar behind the copies stands after other music now, so it keeps its own beam groups.
+        var behind = bars.ElementAtOrDefault(last + 1 + added);
+        takeBackBeamGroups = behind is null ? null : BeamGroups.KeepOwnOf(behind);
+        for (int step = 0; step < added; step++)
+        {
+            var copy = bars[last + 1 + step];
+            CopyMasterBar(bars[first + (step % length)], copy);
+            fitCopy(copy, step % length);
+        }
+
+        var copyStarts = Enumerable.Range(1, copies).Select(number => first + (length * number)).ToList();
+        copyStarts.ForEach(start => StartAtSectionTempo(bars[start], tempoAtStart, tempoAtEnd));
+        BarLayout.Relink(score);
+        insert.GiveBackMarksBefore();
+        CopyMusic(score);
+        copyStarts.ForEach(start => CarriedSounds.Carry(score, start, CarriedSounds.ReadForCopy(score, first, start)));
+        // Every copy strikes the same notes, so the sentence counts those of the first one.
+        var struck = StrikeHeldIntoCopy(score, length);
+        for (int number = 2; number <= copies; number++)
+        {
+            StrikeHeldIntoCopy(score, length * number);
+        }
+
+        KeepCutTies(insert.Cuts, added);
+        BarLayout.Settle(score, last + 1, added);
+        edge.JudgeOverTheEdge();
+        edge.JudgeInCopies(length, copies);
+        BarLayout.Settle(score, last + 1, added);
+        KeepPedals(score);
+        StruckSentence = SentenceOfStruck(struck);
+        DroppedSentence = LooseJoins.Sentence(edge.Count);
+        return EditResult.Done(Enumerable.Range(last + 1, added).ToList());
+    }
+
+    public void Undo(Score score)
+    {
+        // While the bars are all there still.
+        foreach (var (bar, marks) in pedalsBefore)
+        {
+            bar.SustainPedals.Clear();
+            marks.ForEach(bar.SustainPedals.Add);
+        }
+
+        takeBackBeamGroups?.Invoke();
+        edge?.Restore();
+        insert?.Undo(score);
+    }
 
     /// <summary>
-    /// The copy follows the section's end. When that has another tempo than the section's start, the copy gets the start's tempo; when it has the same
+    /// Each copy starts with the pedal as the first bar does, and a pedal that is still down where the bars end comes up there and at the end of each copy.
+    /// The music behind the last copy was under that pedal, so it is pressed again for it.
+    /// </summary>
+    private void KeepPedals(Score score)
+    {
+        foreach (var staff in BarLayout.StavesOf(score))
+        {
+            var isDown = PedalCuts.DownAtBarStarts(staff);
+            if (isDown[first + length])
+            {
+                PedalCuts.Mend(staff.Bars[first + length - 1], null, true, false, false);
+            }
+
+            for (int copy = 1; copy <= copies; copy++)
+            {
+                PedalCuts.Mend(null, staff.Bars[first + (length * copy)], false, isDown[first], false);
+                PedalCuts.Mend(staff.Bars[first + (length * (copy + 1)) - 1], null, isDown[first + length], false, false);
+            }
+
+            var behind = staff.Bars.ElementAtOrDefault(first + (length * (copies + 1)));
+            PedalCuts.Mend(null, behind, false, isDown[first + length], false);
+        }
+    }
+
+    /// <summary>
+    /// A copy follows the end of the copied bars. When that has another tempo than their start, the copy gets the start's tempo; when it has the same
     /// one, a mark at the start of the copy would only stop a tempo typed earlier in the song, so it goes.
     /// </summary>
     private static void StartAtSectionTempo(MasterBar firstCopied, double tempoAtStart, double tempoAtEnd)
@@ -284,22 +311,22 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
     }
 
     /// <summary>Every staff's bars of the section are copied into the new bars: what belongs to the bar (see <see cref="BarContent"/>) and the beats of every voice (new ids; ties inside the section stay).</summary>
-    private static void CopyMusic(Score score, int first, int last, int count)
+    private void CopyMusic(Score score)
     {
         var staves = BarLayout.StavesOf(score);
         var ids = new IdSource(score).ScanNow();
         double nextVoiceId = Building.ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).Select(voice => voice.Id).DefaultIfEmpty(-1).Max() + 1;
-        var copies = new List<Beat>();
-        var sectionOrder = Enumerable.Range(first, count).Select(index => (int?)index).ToList();
+        var copiedBeats = new List<Beat>();
+        var copiedOrder = Enumerable.Range(first, length).Select(index => (int?)index).ToList();
         foreach (var staff in staves)
         {
-            for (int step = 0; step < count; step++)
+            for (int step = 0; step < length * copies; step++)
             {
-                var from = staff.Bars[first + step];
-                var to = staff.Bars[last + 1 + step];
+                var from = staff.Bars[first + (step % length)];
+                var to = staff.Bars[first + length + step];
                 BarContent.Copy(from, to);
                 // Another bar stands before the copy, so a percent sign that leads out of the section would play the wrong notes there.
-                bool isWrittenOut = from.SimileMark != SimileMark.None && !SimileWriter.KeepsItsSign(staff, sectionOrder, step);
+                bool isWrittenOut = from.SimileMark != SimileMark.None && !SimileWriter.KeepsItsSign(staff, copiedOrder, step % length);
                 var source = isWrittenOut ? SimileWriter.PlayedBar(from) : from;
                 while (to.Voices.Count < source.Voices.Count)
                 {
@@ -308,7 +335,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
                 for (int voiceIndex = 0; voiceIndex < source.Voices.Count; voiceIndex++)
                 {
-                    CopyVoice(source.Voices[voiceIndex], to.Voices[voiceIndex], ids, copies);
+                    CopyVoice(source.Voices[voiceIndex], to.Voices[voiceIndex], ids, copiedBeats);
                 }
 
                 if (isWrittenOut)
@@ -321,7 +348,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
             }
         }
 
-        NoteCommand.RenumberCopiedNotes(copies, ids);
+        NoteCommand.RenumberCopiedNotes(copiedBeats, ids);
     }
 
     private static void CopyVoice(Voice from, Voice to, IdSource ids, List<Beat> copies)
@@ -344,6 +371,64 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
             NoteCommand.NumberNotes(copy);
             copies.Add(copy);
         }
+    }
+
+    /// <summary>The copies of the notes held into the section: another bar stands before them now, so they are struck. Returns these copies.</summary>
+    private List<Note> StrikeHeldIntoCopy(Score score, int barsLater)
+    {
+        var heldIn = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[first].Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(note => note.IsTieDestination && note.TieOrigin?.Beat.Voice.Bar.Index < first);
+        var struckCopies = new List<Note>();
+        foreach (var note in heldIn.ToList())
+        {
+            var copy = CopyOf(note, barsLater);
+            TieRelease.KeepVelocity(SkipRules.FirstOfTie(note), copy);
+            copy.IsTieDestination = false;
+            NoteLength.ForgetExactLength(copy);
+            struckCopies.Add(copy);
+        }
+
+        return struckCopies;
+    }
+
+    /// <summary>A note held out of the section is held from the copy now, and the copy of its first note has the exact values the original had.</summary>
+    private void KeepCutTies(CutTies? cuts, int barsLater)
+    {
+        if (cuts is null)
+        {
+            return;
+        }
+
+        foreach (var (note, values) in cuts.FirstNotes)
+        {
+            double bar = note.Beat.Voice.Bar.Index;
+            if (bar >= first && bar < first + length)
+            {
+                NotePerformances.Set(CopyOf(note, barsLater), values);
+            }
+        }
+
+        cuts.HoldAgain();
+    }
+
+    /// <summary>The note at the same place as this one, so many bars later.</summary>
+    private static Note CopyOf(Note note, int barsLater)
+    {
+        var beat = note.Beat;
+        var voice = beat.Voice;
+        var bar = voice.Bar.Staff.Bars[(int)voice.Bar.Index + barsLater];
+        return bar.Voices[(int)voice.Index].Beats[(int)beat.Index].Notes[(int)note.Index];
+    }
+
+    private static string SentenceOfStruck(List<Note> struck)
+    {
+        if (struck.Count == 0)
+        {
+            return "";
+        }
+
+        string what = struck.Count == 1 ? "1 held note is" : $"{struck.Count} held notes are";
+        return $"{what} struck again at the start of the copy ({CutTies.TrackNames(struck)}).";
     }
 }
 

@@ -583,4 +583,60 @@ public class TempoToolTests
         Assert.Contains("state.Edit(row.Bar, TempoBox.Text, row.RatioPosition)", code);
         Assert.Contains("state.Remove(row.Bar, row.RatioPosition)", code);
     }
+
+    private static Score WithWords()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 . :4 {Bar} | {Bar} | {Bar} |");
+        for (int index = 0; index < 3; index++)
+        {
+            var mark = Mark(120, 0);
+            mark.Text = index == 0 ? "Allegro" : "Vivace";
+            score.MasterBars[index].TempoAutomations.Clear();
+            score.MasterBars[index].TempoAutomations.Add(mark);
+        }
+
+        return score;
+    }
+
+    private static List<string> Words(Score score) =>
+        [.. score.MasterBars.SelectMany(masterBar => masterBar.TempoAutomations).Select(mark => mark.Text ?? "").Where(word => word.Length > 0)];
+
+    [Fact]
+    public void ANewTempoNumber_KeepsTheWordBesideIt_AlsoAfterASave()
+    {
+        var score = WithWords();
+
+        Assert.True(new TempoCommand(0, 124).Apply(score).Success);
+
+        Assert.Equal(124, score.MasterBars[0].TempoAutomations[0].Value);
+        Assert.Equal("Allegro", Reopened(score).MasterBars[0].TempoAutomations[0].Text);
+        EditTestHelper.AssertUndoRestoresBytes(WithWords(), new TempoCommand(0, 124));
+    }
+
+    [Fact]
+    public void ATempoRamp_HasTheWordOfItsFirstBarOnce()
+    {
+        var score = WithWords();
+
+        Assert.True(new TempoRampCommand(0, 0, 3, 120, 90, slowsDown: true).Apply(score).Success);
+
+        Assert.Equal(["Allegro"], Words(score));
+        EditTestHelper.AssertUndoRestoresBytes(WithWords(), new TempoRampCommand(0, 0, 3, 120, 90, slowsDown: true));
+    }
+
+    [Fact]
+    public void ANewNumberInsideABar_KeepsTheWordBesideIt()
+    {
+        var score = TestSongs.FromAlphaTex(":4 0.6 2.6 3.6 5.6 |");
+        var marks = score.MasterBars[0].TempoAutomations;
+        marks.Add(new Automation { Type = AutomationType.Tempo, Value = 90, RatioPosition = 0.5, IsVisible = true, Text = "Allegro" });
+        var command = new TempoCommand(0, 140, 0.5);
+
+        Assert.True(command.Apply(score).Success);
+
+        var changed = Assert.Single(marks, mark => mark.RatioPosition > 0);
+        Assert.Equal((140.0, "Allegro"), (changed.Value, changed.Text));
+        command.Undo(score);
+        Assert.Equal(90, Assert.Single(marks, mark => mark.RatioPosition > 0).Value);
+    }
 }

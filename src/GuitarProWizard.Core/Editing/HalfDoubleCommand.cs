@@ -23,6 +23,8 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
 
     protected override bool KeepsFirstBeat => true;
 
+    protected override bool SaysWhenMarksStay => true;
+
     protected override bool TakesRestingVoices => true;
 
     protected override bool IsRoomFor(Bar bar, int voiceIndex) => roomBars.Contains((bar, voiceIndex));

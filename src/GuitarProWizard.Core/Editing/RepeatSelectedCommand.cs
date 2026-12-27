@@ -11,6 +11,8 @@ namespace GuitarProWizard.Core.Editing;
 /// its note, move as one piece. Refused: a count outside 1-64, a selection with only part of such a piece, a bar line inside one, a tuplet that is not
 /// complete, a bar with no notes or rests in the voice, a length that cannot be written. A note held into the selection stays held (the further copies
 /// strike it). A voice that only rests in the selection moves on by the same length as the lowest selected voice of its staff. Undo takes the added bars out and puts every beat back.
+/// When whole bars of every track are selected, no beat is pushed: new bars go in behind them as Duplicate section puts them in
+/// (<see cref="BarsCopiedBehind"/>), so tempo changes, sections, repeat signs and time signatures stay with the music behind.
 /// </summary>
 public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, int count) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
@@ -27,6 +29,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
     public const int MostCopies = 64;
 
     private InsertBarsCommand? insertedBars;
+    private BarsCopiedBehind? copiedBars;
     private int lastBar;
 
     public override string Description => count == 1 ? "Repeat selection" : $"Repeat selection {count} times";
@@ -37,12 +40,20 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
 
     protected override string CheckShift(int total) => "";
 
+    protected override bool SaysWhenMarksStay => true;
+
     public override EditResult Apply(Score score)
     {
         insertedBars = null;
         if (count < 1 || count > MostCopies)
         {
             return EditResult.Refused($"Repeat the selection 1 to {MostCopies} times.");
+        }
+
+        copiedBars = null;
+        if (WholeBarsOfTheBand(score) is { } whole)
+        {
+            return RepeatWholeBars(score, whole.First, whole.Last);
         }
 
         lastBar = score.MasterBars.Count - 1;
@@ -79,8 +90,63 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         return result;
     }
 
+    /// <summary>The first and last bar of the selection when it holds every beat of them in every track (unused voices do not count), else null.</summary>
+    private (int First, int Last)? WholeBarsOfTheBand(Score score)
+    {
+        if (Items.Count == 0)
+        {
+            return null;
+        }
+
+        int first = Items.Min(item => item.Position.Bar);
+        int last = Items.Max(item => item.Position.Bar);
+        if (first < 0 || last >= score.MasterBars.Count)
+        {
+            return null;
+        }
+
+        var selected = Items.Select(item => item.Position).ToHashSet();
+        var beats = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars.Skip(first).Take(last - first + 1))
+            .SelectMany(bar => bar.Voices).Where(voice => !BarRebuild.IsUnused(voice)).SelectMany(voice => voice.Beats);
+        return beats.All(beat => selected.Contains(BeatPosition.Of(beat))) ? (first, last) : null;
+    }
+
+    private EditResult RepeatWholeBars(Score score, int first, int last)
+    {
+        if (BarsCopiedBehind.HasUnwritablePickup(score.MasterBars[first]))
+        {
+            return EditResult.Refused("No time signature can show the length of the pickup bar, so nothing was repeated.");
+        }
+
+        int length = last - first + 1;
+        // Repeat signs and endings are not copied; inside an ending the copies are part of it, as inserted bars are.
+        double ending = InsertBarsCommand.EndingAround(score, last + 1);
+        var copier = new BarsCopiedBehind(first, length, count);
+        var result = copier.Apply(score, (copy, _) =>
+        {
+            copy.IsRepeatStart = false;
+            copy.RepeatCount = 0;
+            copy.AlternateEndings = ending;
+        });
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        copiedBars = copier;
+        NoteCommand.RefreshBars(BarLayout.Neighbourhood(score, last + 1, length * count));
+        return result with { Message = string.Join(" ", new[] { copier.StruckSentence, copier.DroppedSentence }.Where(part => part.Length > 0)) };
+    }
+
     public override void Undo(Score score)
     {
+        if (copiedBars is not null)
+        {
+            copiedBars.Undo(score);
+            copiedBars = null;
+            return;
+        }
+
         base.Undo(score);
         insertedBars?.Undo(score);
         insertedBars = null;

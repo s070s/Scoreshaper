@@ -53,8 +53,8 @@ public class SilentVoiceToolTests
 
         AssertDoneAndUndone(score, new RepeatSelectedCommand(Everything(score, 0, 0), 1));
 
-        Assert.Equal("0 960 1920 2880 | 0 960 1920 2880 | ", Starts(score, 0));
-        Assert.Equal("0 | 0 | -", Starts(score, 1));
+        Assert.Equal("0 960 1920 2880 | 0 960 1920 2880 |  | ", Starts(score, 0));
+        Assert.Equal("0 | 0 | - | -", Starts(score, 1));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class SilentVoiceToolTests
     [Fact]
     public void RepeatSelected_WithVoiceTwoInTheFirstAndLastBar()
     {
-        var score = Song($"{Four} | r.1 | r.1 | {Four}", 0, 3);
+        var score = Song($"{Four} | r.1 | r.1 | :4 {Four}", 0, 3);
 
         AssertDoneAndUndone(score, new RepeatSelectedCommand(Everything(score, 0, 0), 1));
 

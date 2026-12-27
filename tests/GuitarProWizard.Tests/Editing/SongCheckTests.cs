@@ -268,13 +268,13 @@ public sealed class SongCheckTests
     [Fact]
     public void SamePitchSoundingTwice_IsListedOnce()
     {
-        // String 6 fret 5 and string 5 fret 0 are both A2; the second voice strikes it while the first still holds it.
-        var score = TestSongs.FromAlphaTex(Header + "\\voice :2 5.6 7.6 | \\voice :4 r 0.5 r r |");
+        // A half note in voice 1, and voice 2 strikes the same pitch one beat later.
+        var score = TestSongs.FromAlphaTex(Header + "\\voice :2 5.6 7.6 | \\voice :4 r 5.6 r r |");
 
         var problem = Assert.Single(SongCheck.Run(score));
 
         Assert.Equal(SongCheckKind.OverlappingNotes, problem.Kind);
-        Assert.Contains("A2", problem.Detail);
+        Assert.Equal("A2 starts while the same note is still sounding", problem.Detail);
     }
 
     [Theory]
@@ -378,5 +378,41 @@ public sealed class SongCheckTests
         var score = TestSongs.FromAlphaTex(Header + beats);
 
         Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HammerOn));
+    }
+
+    [Fact]
+    public void AUnisonOnTwoStrings_IsNoFault_AndARealFaultBesideItIsStillListed()
+    {
+        var unison = Open(Header + ":4 (5.6 0.5) 5.6 7.6 8.6 |");
+        Assert.Empty(SongCheck.Run(unison.Score));
+        Assert.Equal("Song check: no problems found.", new SongCheckWindowState(unison).Heading);
+
+        var broken = Open(Header + ":4 (5.6 0.5) 5.6 {h} 5.6 8.6 |");
+        var window = new SongCheckWindowState(broken);
+        Assert.Equal([SongCheckKind.HammerOn], window.Rows.Select(row => row.Problem.Kind));
+        Assert.Equal("Song check: 1 problem.", window.Heading);
+    }
+
+    [Fact]
+    public void TheSameKeyTwiceInOnePianoBeat_SaysItIsWrittenTwice()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"C\" . \\track \"Piano\" \\instrument 0 :4 c4 r r r |");
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.AddNote(new Note { Octave = beat.Notes[0].Octave, Tone = beat.Notes[0].Tone });
+        BarRules.Finish(score.Tracks[0].Staves[0].Bars);
+
+        var problem = Assert.Single(SongCheck.Run(score));
+
+        Assert.EndsWith(" is written twice at the same time", problem.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSameFretOfOneStringInTwoVoices_SaysItIsWrittenTwice()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\voice :4 3.6 r r r | \\voice :4 3.6 r r r |");
+
+        var problem = Assert.Single(SongCheck.Run(score));
+
+        Assert.EndsWith(" is written twice at the same time", problem.Detail, StringComparison.Ordinal);
     }
 }

@@ -2048,4 +2048,64 @@ public class BarCommandTests
         Assert.Equal("Bar 4 is in no repeat, so it cannot be an ending.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    [Fact]
+    public void DeletingEveryBarOfAPickupSong_LeavesOneFullBarOfRests()
+    {
+        const string song = Header + "\\track \"A\" \\ac :16 3.6 3.6 3.6 3.6 | :4 0.6 2.6 3.6 5.6 |";
+        var score = TestSongs.FromAlphaTex(song);
+
+        Assert.True(new DeleteBarsCommand(0, 1).Apply(score).Success);
+
+        var masterBar = Assert.Single(score.MasterBars);
+        Assert.False(masterBar.IsAnacrusis);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.All(beats, beat => Assert.Empty(beat.Notes));
+        Assert.Equal(3840, beats.Sum(BarRules.WrittenLength));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new DeleteBarsCommand(0, 1));
+    }
+
+    /// <summary>A repeat from bar 1: bars 2 and 3 are the first ending, bars 4 and 5 the second.</summary>
+    private static Score RepeatWithTwoLongEndings()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |");
+        var bars = score.MasterBars;
+        bars[0].IsRepeatStart = true;
+        bars[1].AlternateEndings = 1;
+        bars[2].AlternateEndings = 1;
+        bars[2].RepeatCount = 2;
+        bars[3].AlternateEndings = 2;
+        bars[4].AlternateEndings = 2;
+        score.RebuildRepeatGroups();
+        return score;
+    }
+
+    private static string Endings(Score score) => string.Join(" ", score.MasterBars.Select(bar => (int)bar.AlternateEndings));
+
+    [Theory]
+    [InlineData(2, "0 1 1 1 2 2")]
+    [InlineData(4, "0 1 1 2 2 2")]
+    [InlineData(1, "0 0 1 1 2 2")]
+    [InlineData(3, "0 1 1 0 2 2")]
+    [InlineData(5, "0 1 1 2 2 0")]
+    public void ABarInsertedInsideAnEnding_IsPartOfIt_AndOneAtItsEdgeIsNot(int beforeBar, string endings)
+    {
+        var score = RepeatWithTwoLongEndings();
+
+        Assert.True(new InsertBarsCommand(beforeBar, 1).Apply(score).Success);
+
+        Assert.Equal(endings, Endings(score));
+        EditTestHelper.AssertUndoRestoresBytes(RepeatWithTwoLongEndings(), new InsertBarsCommand(beforeBar, 1));
+    }
+
+    [Fact]
+    public void SplittingABarInsideAnEnding_LeavesBothPartsInIt()
+    {
+        var score = RepeatWithTwoLongEndings();
+
+        var result = new SplitBarCommand(new BeatPosition(0, 0, 3, 0, 2)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0 1 1 2 2 2", Endings(score));
+    }
 }

@@ -386,4 +386,19 @@ public class BarToolsJoinSplitTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
+
+    [Theory]
+    [InlineData("\\ts 12 8 :4 r r r r r r | r r r r r r |", 1, "The joined bar would have 24 beats. Join bars makes bars of at most 16 beats.")]
+    [InlineData(":1 r | r | r | r | r |", 4, "The joined bar would have 20 beats. Join bars makes bars of at most 16 beats. Select fewer bars.")]
+    public void Join_OfTooManyBeats_AdvisesFewerBarsOnlyWhenMoreThanTwoAreSelected(string bars, int last, string sentence)
+    {
+        var screen = Open(Header + "\\track \"A\" " + bars);
+        var before = Content(screen);
+        SelectBars(screen, 0, last);
+
+        var result = Run(screen, "join-bars");
+
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, Content(screen));
+    }
 }

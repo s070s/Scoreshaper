@@ -400,7 +400,26 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private static List<Beat> TargetBeats(Voice target, List<((int Start, int End) Span, Beat Beat)> arriving, List<Beat> sources, List<Beat> stays, IdSource ids, out int length)
     {
         var kept = target.Beats.Select(beat => (Span: VoiceSlots.Span(beat), Beat: beat))
-            .Where(part => !arriving.Any(other => VoiceSlots.Overlap(other.Span, part.Span)));
+            .Where(part => !arriving.Any(other => VoiceSlots.Overlap(other.Span, part.Span))).ToList();
+        var result = VoiceOf(target, kept, arriving, sources, stays, ids, out length);
+        if (Math.Abs(result.Sum(BarRules.WrittenLength) - length) < BarRules.TickTolerance)
+        {
+            return result;
+        }
+
+        // Rests that only fill the voice can stand where the rests beside a triplet cannot be written around them.
+        var keptWithoutFill = kept.Where(part => !IsOnlyFill(part.Beat)).ToList();
+        return VoiceOf(target, keptWithoutFill, arriving, sources, stays, ids, out length);
+    }
+
+    private static bool IsOnlyFill(Beat beat) =>
+        beat.Notes.Count == 0 && string.IsNullOrEmpty(beat.Text) && string.IsNullOrEmpty(beat.ChordId) && beat.Lyrics is null
+        && beat.Fermata is null && beat.Automations.Count == 0;
+
+    /// <summary>The kept and the arriving beats in their order, with rests in the gaps between them and up to the end of the bar.</summary>
+    private static List<Beat> VoiceOf(Voice target, List<((int Start, int End) Span, Beat Beat)> kept, List<((int Start, int End) Span, Beat Beat)> arriving,
+        List<Beat> sources, List<Beat> stays, IdSource ids, out int length)
+    {
         var parts = kept.Concat(arriving).OrderBy(part => part.Span.Start).ToList();
         // The beats that hold notes after the move (a chord that is divided has its notes on the source beat until then).
         var sounding = kept.Concat(sources.Select(source => (Span: VoiceSlots.Span(source), Beat: source))).OrderBy(part => part.Span.Start).ToList();

@@ -457,4 +457,91 @@ public class Stage3VoiceMoveTests
         var bars = screen.Score.Tracks[0].Staves[0].Bars;
         Assert.Equal([29, 30, 31, 32], bars.Where(bar => bar.Voices.Count > 1 && !bar.Voices[1].IsEmpty).Select(bar => (int)bar.Index));
     }
+
+    // A quarter triplet, a quarter and another quarter triplet from the third quarter and a half on.
+    private const string FiveFour = "\\title \"T\" . \\track \"G\" \\ts 5 4 :4 1.6{tu 3} 2.6{tu 3} 3.6{tu 3} 4.6 5.6{tu 3} 6.6{tu 3} 7.6{tu 3} |";
+
+    private static void AssertMovedAndKept(Score score, int beat)
+    {
+        var sounding = Sounding(score);
+        var command = new MoveToVoiceCommand([Item(0, 0, beat)], 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+        var voice = score.Tracks[0].Staves[0].Bars[0].Voices[1];
+        Assert.Equal(BarRules.LengthOf(score.MasterBars[0]), voice.Beats.Sum(BarRules.WrittenLength), 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void Move_OfEachNoteOfAFiveFourBarWithTriplets_Works(int beat)
+    {
+        AssertMovedAndKept(Song(FiveFour), beat);
+
+        var score = Song(FiveFour);
+        Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, beat)], 2), ReadBeats);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Move_OfATripletAcrossTheMiddleOfASevenEightBar_Works(int beat)
+    {
+        const string song = "\\title \"T\" . \\track \"G\" \\ts 7 8 :4 1.6 :8 2.6 3.6{tu 3} 4.6{tu 3} 5.6{tu 3} :4 6.6 |";
+
+        AssertMovedAndKept(Song(song), beat);
+    }
+
+    [Fact]
+    public void Move_IntoAVoiceWithRestsOfAnEarlierMove_Works()
+    {
+        // Voice 2 holds five quarter rests, as moving five quarter notes out of it leaves them.
+        AssertMovedAndKept(FiveFourOverQuarterRests(), 0);
+    }
+
+    private static Score FiveFourOverQuarterRests() =>
+        Song("\\title \"T\" . \\track \"G\" \\ts 5 4 \\voice :4 1.6{tu 3} 2.6{tu 3} 3.6{tu 3} 4.6 5.6{tu 3} 6.6{tu 3} 7.6{tu 3} | \\voice :4 r r r r r |");
+
+    [Fact]
+    public void Move_IntoAVoiceWithATripletOfItsOwn_KeepsItsTripletRests()
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" \\voice :8 1.6 2.6 :4 3.6 4.6 5.6 | \\voice :8 7.5{tu 3} r{tu 3} r{tu 3} :4 r r r |");
+
+        var result = new MoveToVoiceCommand([Item(0, 0, 2)], 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var voice = score.Tracks[0].Staves[0].Bars[0].Voices[1];
+        Assert.Equal(3, voice.Beats.Count(beat => beat.TupletNumerator == 3));
+    }
+
+    private static Score FiveFourWithAText()
+    {
+        var score = FiveFourOverQuarterRests();
+        score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[2].Text = "stays";
+        return score;
+    }
+
+    [Fact]
+    public void Move_LeavesATextOnARestOfTheTargetVoiceAtItsPlace()
+    {
+        var score = FiveFourWithAText();
+
+        var result = new MoveToVoiceCommand([Item(0, 0, 0)], 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats.ToList();
+        int place = beats.FindIndex(beat => beat.Text == "stays");
+        Assert.Equal(1920, beats.Take(place).Sum(BarRules.WrittenLength), 0);
+        EditTestHelper.AssertUndoRestoresBytes(FiveFourWithAText(), new MoveToVoiceCommand([Item(0, 0, 0)], 2));
+    }
 }

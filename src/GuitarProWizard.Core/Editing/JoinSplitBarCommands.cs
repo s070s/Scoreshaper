@@ -253,7 +253,14 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             beats += (int)masterBars[index].TimeSignatureNumerator;
         }
 
-        return beats > MostBeats ? $"The joined bar would have {beats} beats. A bar can have at most {MostBeats}: join fewer bars." : CheckLengths(score);
+        return beats > MostBeats ? TooLongSentence(beats) : CheckLengths(score);
+    }
+
+    private string TooLongSentence(int beats)
+    {
+        // Two bars are the fewest that can be joined, so the advice is only for more.
+        string advice = lastBar - firstBar + 1 > 2 ? " Select fewer bars." : "";
+        return $"The joined bar would have {beats} beats. Join bars makes bars of at most {MostBeats} beats.{advice}";
     }
 
     /// <summary>"" when the music of every bar can keep its place: no part is too long, and what is missing before the last part can be written.</summary>

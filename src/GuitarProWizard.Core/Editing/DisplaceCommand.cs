@@ -109,6 +109,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>True for a command that moves the music after a rest up to it.</summary>
     protected virtual bool ClosesGaps => false;
 
+    private const string MarksStayed = "Tempo changes, sections, repeat signs and time signatures stayed on their bars.";
+
+    /// <summary>True for a tool that moves the later music of the whole band over the bars: it says so when marks of those bars did not go along.</summary>
+    protected virtual bool SaysWhenMarksStay => false;
+
     /// <summary>"" or why the groups of these beats cannot move whole into these bars. Changes nothing.</summary>
     protected virtual string GroupProblem(List<Beat> beats, List<Bar> rangeBars) => "";
 
@@ -330,9 +335,34 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         NoteCommand.RefreshBars(bars);
         var result = EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
         string dropped = LooseJoins.Sentence(droppedLinks);
-        var sentences = new[] { dropped, StruckSentence, Note }.Concat(stayedVoices).Concat(saidOfMarks);
+        var sentences = new[] { dropped, StruckSentence, Note, StayedMarks(score) }.Concat(stayedVoices).Concat(saidOfMarks);
         string message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
+    }
+
+    private string StayedMarks(Score score)
+    {
+        // With only some tracks selected the others stay too, so the marks still fit them.
+        bool isEveryTrack = Items.Select(item => item.Position.Track).Distinct().Count() == score.Tracks.Count;
+        if (!SaysWhenMarksStay || !isEveryTrack)
+        {
+            return "";
+        }
+
+        int lastSelected = Items.Max(item => item.Position.Bar);
+        // Marks further on than the changed bars stand beside music that did not move.
+        int lastChanged = bars.Max(bar => (int)bar.Index);
+        bool hasRepeatEnd = score.MasterBars[lastSelected].RepeatCount > 0;
+        bool hasMarkBehind = score.MasterBars.Skip(lastSelected + 1).Take(lastChanged - lastSelected).Any(HasMark);
+        return hasRepeatEnd || hasMarkBehind ? MarksStayed : "";
+    }
+
+    private static bool HasMark(MasterBar masterBar)
+    {
+        var before = masterBar.PreviousMasterBar!;
+        bool changesTime = masterBar.TimeSignatureNumerator != before.TimeSignatureNumerator || masterBar.TimeSignatureDenominator != before.TimeSignatureDenominator;
+        bool hasRepeatSign = masterBar.IsRepeatStart || masterBar.RepeatCount > 0;
+        return changesTime || hasRepeatSign || masterBar.TempoAutomations.Count > 0 || SectionMarker.Of(masterBar).HasSection;
     }
 
     /// <summary>The notes of the range that are held on into a beat behind it.</summary>

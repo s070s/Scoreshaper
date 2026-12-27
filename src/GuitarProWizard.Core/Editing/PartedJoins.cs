@@ -63,15 +63,56 @@ internal sealed class PartedJoins
             // alphaTab may have dropped the mark while the new bars were empty.
             from.IsHammerPullOrigin = join.IsHammerPull;
             from.SlideOutType = join.Slide;
-            var found = SameNoteOnTheNextBeat(join);
-            if (found is null)
-            {
-                Count += LooseJoins.Cut(from);
-                continue;
-            }
-
-            LeadTo(from, found);
+            KeepOrCut(join, from);
         }
+    }
+
+    /// <summary>
+    /// After <see cref="JudgeOverTheEdge"/>, when the bars went in again several times behind themselves: each copy but the last has a copy behind it and is
+    /// judged the same way; the last has the old music behind it and keeps its mark.
+    /// </summary>
+    public void JudgeInCopies(int barsPerCopy, int copies)
+    {
+        foreach (var join in joins)
+        {
+            for (int copy = 1; copy <= copies; copy++)
+            {
+                var from = NoteBarsLater(join.From, copy * barsPerCopy);
+                if (from is null)
+                {
+                    continue;
+                }
+
+                from.IsHammerPullOrigin = join.IsHammerPull;
+                from.SlideOutType = join.Slide;
+                if (copy < copies)
+                {
+                    KeepOrCut(join, from);
+                }
+            }
+        }
+    }
+
+    private void KeepOrCut(Join join, Note from)
+    {
+        var found = SameNoteOnTheNextBeat(join, from);
+        if (found is null)
+        {
+            Count += LooseJoins.Cut(from);
+            return;
+        }
+
+        LeadTo(from, found);
+    }
+
+    /// <summary>The note at the same place as this one, so many bars later.</summary>
+    private static Note? NoteBarsLater(Note note, int bars)
+    {
+        var beat = note.Beat;
+        var voice = beat.Voice;
+        var bar = voice.Bar.Staff.Bars.ElementAtOrDefault((int)voice.Bar.Index + bars);
+        var beatThere = bar?.Voices.ElementAtOrDefault((int)voice.Index)?.Beats.ElementAtOrDefault((int)beat.Index);
+        return beatThere?.Notes.ElementAtOrDefault((int)note.Index);
     }
 
     public void Restore()
@@ -118,10 +159,10 @@ internal sealed class PartedJoins
 
     private static Join JoinOf(Note from) => new(from, from.IsHammerPullOrigin, from.HammerPullDestination, from.SlideOutType, from.SlideTarget);
 
-    private static Note? SameNoteOnTheNextBeat(Join join)
+    private static Note? SameNoteOnTheNextBeat(Join join, Note from)
     {
         var target = join.IsHammerPull ? join.HammerPullDestination : join.SlideTarget;
-        var voice = join.From.Beat.Voice;
+        var voice = from.Beat.Voice;
         var next = voice.Bar.NextBar?.Voices.ElementAtOrDefault((int)voice.Index)?.Beats.FirstOrDefault();
         return next?.Notes.FirstOrDefault(note => note.String == target?.String && note.Fret == target.Fret);
     }

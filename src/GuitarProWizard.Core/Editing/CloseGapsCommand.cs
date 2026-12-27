@@ -20,6 +20,8 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
 
     protected override bool ClosesGaps => true;
 
+    protected override bool SaysWhenMarksStay => true;
+
     protected override bool KeepsFirstBeat => true;
 
     protected override bool TakesRestingVoices => true;
