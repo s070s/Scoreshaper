@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The chord of each bar, for the generators that follow the harmony: read from a typed progression (chord names such as "Am F C G", one chord for each
 /// bar, repeating when the bars outnumber the chords; "-" is no chord) or, when nothing is typed, from the chord names written above the song's beats (the
-/// first one in each bar; the chosen track first, then the others). A typed chord is a name or, in the key the tool uses, a Roman numeral (I, ii, V7, bVII: a
+/// first one in each bar; the chosen track first, then the others; <see cref="Read"/> can list the bars that have more than one). A typed chord is a name or, in the key the tool uses, a Roman numeral (I, ii, V7, bVII: a
 /// small numeral is a minor chord); a numeral above a beat is read in the song's own key. A bar with no chord, and a name that is not a chord, give null; the
 /// names that are not chords are listed.
 /// </summary>
@@ -175,9 +175,11 @@ public static partial class BarChords
     /// <summary>
     /// The chord of each of <paramref name="count"/> bars from <paramref name="firstBar"/> of <paramref name="staff"/>'s track. <paramref name="unknown"/> gets a
     /// sentence part for each name that is not a chord. <paramref name="typedKey"/> is the key the tool uses: with it, typed words may be Roman numerals
-    /// counted in that key (see <see cref="NumeralScale"/>), and numerals above the beats are read in the key of the song.
+    /// counted in that key (see <see cref="NumeralScale"/>), and numerals above the beats are read in the key of the song. <paramref name="severalChords"/>,
+    /// when given, gets the number of each bar that has more than one different chord name (none with typed chords).
     /// </summary>
-    public static List<ChordSpec?> Read(Score score, Staff staff, int firstBar, int count, string typed, List<string> unknown, ScaleChoice? typedKey = null)
+    public static List<ChordSpec?> Read(
+        Score score, Staff staff, int firstBar, int count, string typed, List<string> unknown, ScaleChoice? typedKey = null, List<int>? severalChords = null)
     {
         var tokens = typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
         ScaleChoice? numeralKey = null;
@@ -189,8 +191,14 @@ public static partial class BarChords
         var chords = new List<ChordSpec?>();
         for (int offset = 0; offset < count; offset++)
         {
-            string? name = tokens.Length > 0 ? tokens[offset % tokens.Length] : NameInBar(score, staff, firstBar + offset);
-            bool isNoChord = name == NoChordWord || string.Equals(name, ChordName.NoChord, StringComparison.OrdinalIgnoreCase);
+            List<string> written = tokens.Length > 0 ? [] : NamesInBar(score, staff, firstBar + offset);
+            if (written.Where(word => !IsNoChord(word)).Distinct(StringComparer.Ordinal).Count() > 1)
+            {
+                severalChords?.Add(firstBar + offset + 1);
+            }
+
+            string? name = tokens.Length > 0 ? tokens[offset % tokens.Length] : written.FirstOrDefault();
+            bool isNoChord = name is not null && IsNoChord(name);
             var chord = name is null || isNoChord ? null : ParseIn(name, numeralKey);
             if (name is not null && !isNoChord && chord is null)
             {
@@ -250,24 +258,26 @@ public static partial class BarChords
     private static ChordSpec? ParseIn(string name, ScaleChoice? key) =>
         key is { } scale ? Parse(name, scale.Root, scale.Scale.Intervals) : Parse(name);
 
-    /// <summary>The name of the first chord written above a beat of the bar, in the chosen track or else any other, or null when the bar has none.</summary>
-    private static string? NameInBar(Score score, Staff staff, int barIndex)
+    private static bool IsNoChord(string name) => name == NoChordWord || string.Equals(name, ChordName.NoChord, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The chord names written above the beats of the bar, in order of time: of the chosen track, or else of the first other one that has any.</summary>
+    private static List<string> NamesInBar(Score score, Staff staff, int barIndex)
     {
         var staves = new[] { staff }.Concat(score.Tracks.SelectMany(track => track.Staves).Where(other => other != staff));
         foreach (var candidate in staves.Where(candidate => barIndex < candidate.Bars.Count))
         {
             var beats = candidate.Bars[barIndex].Voices.SelectMany(voice => voice.Beats).OrderBy(beat => beat.DisplayStart);
-            foreach (var beat in beats.Where(beat => !string.IsNullOrEmpty(beat.ChordId) && candidate.Chords?.Has(beat.ChordId!) == true))
+            var names = beats.Where(beat => !string.IsNullOrEmpty(beat.ChordId) && candidate.Chords?.Has(beat.ChordId!) == true)
+                .Select(beat => (candidate.Chords!.Get(beat.ChordId!)?.Name ?? "").Trim())
+                .Where(name => name.Length > 0)
+                .ToList();
+            if (names.Count > 0)
             {
-                string name = candidate.Chords!.Get(beat.ChordId!)?.Name ?? "";
-                if (name.Trim().Length > 0)
-                {
-                    return name.Trim();
-                }
+                return names;
             }
         }
 
-        return null;
+        return [];
     }
 
     private static bool TryPitchClass(string note, out int pitchClass)

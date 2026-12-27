@@ -218,4 +218,27 @@ public class OstinatoToolTests
 
         Assert.Equal("The motif repeats over 10 bars on the chords C F G Am C F G Am and 2 more and goes into the selected bars.", OstinatoTool.Preview(screen, Values()));
     }
+
+    [Fact]
+    public void ABarWithSeveralChordNames_FollowsTheFirst_AndTheSentenceAndThePreviewSayIt()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :4 2.4 {ch \"C\"} 3.4 5.4 {ch \"G\"} 7.4 | 2.4 {ch \"F\"} 3.4 5.4 {ch \"F\"} 7.4 | "
+            + "2.4 {ch \"G\"} 3.4 5.4 {ch \"N.C.\"} 7.4 | 2.4 {ch \"Am\"} 3.4 5.4 {ch \"E\"} 7.4 |";
+        EditorScreen Screen()
+        {
+            var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+            screen.Selection.SelectBars(screen.Score, 0, 0, 0, 3);
+            return screen;
+        }
+
+        const string sentence = "Bars 1 and 4 have more than one chord: the first one is used for the whole bar.";
+        var run = Screen();
+        Assert.Equal("The motif repeats over 4 bars on the chords C F G Am and goes into the selected bars. " + sentence, OstinatoTool.Preview(run, Values()));
+
+        var result = OstinatoTool.Run(run, Values());
+
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal([[52, 53, 55, 57], [57, 59, 60, 62], [47, 48, 50, 52], [48, 50, 52, 53]], Enumerable.Range(0, 4).Select(bar => Pitches(run, 0, bar)));
+        Assert.Equal("", OstinatoTool.Run(Screen(), Values(("chords", "I IV V vi"))).Message);
+    }
 }

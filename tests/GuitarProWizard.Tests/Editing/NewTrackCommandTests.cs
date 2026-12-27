@@ -130,4 +130,68 @@ public class NewTrackCommandTests
         Assert.All(copy, beat => Assert.Null(beat.Text));
         Assert.Empty(BarRules.FindLengthProblems(score));
     }
+
+    private const string DroppedOne = "Dropped 1 slide or hammer-on that lost its next note.";
+
+    private static bool IsJoined(Note note) => note.IsHammerPullOrigin || note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+
+    private static Note FirstNote(Track track, int bar, int beat) => track.Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];
+
+    [Theory]
+    [InlineData("5.3{h} 7.3 r r | r.1 | :4 9.3 r r r", 2, 0)]
+    [InlineData("9.3{h} 7.3 r r | r.1 | :4 5.3 r r r", 2, 0)]
+    [InlineData("5.3{sl} 7.3 r r | r.1 | :4 9.3 r r r", 2, 0)]
+    [InlineData("5.3{ss} 7.3 r r | r.1 | :4 9.3 r r r", 2, 0)]
+    [InlineData("5.3{h} 7.3 9.3 r", 0, 2)]
+    [InlineData("5.3{sl} 7.3 9.3 r", 0, 2)]
+    public void AJoinToANoteThatIsNotCopied_IsDroppedAndSaid_TheSongSaves_AndUndoGivesTheOldBytes(string bars, int secondBar, int secondBeat)
+    {
+        using var folder = new TempFolder("newtrackjoins");
+        var score = TestSongs.FromAlphaTex($"{Header}:4 {bars} |");
+        var before = EditTestHelper.SavedContent(score);
+        var command = new NewTrackCommand([.. Beats(0, 0), .. Beats(secondBar, secondBeat)]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(DroppedOne, result.Message);
+        Assert.False(IsJoined(FirstNote(score.Tracks[1], 0, 0)));
+        Assert.True(IsJoined(FirstNote(score.Tracks[0], 0, 0)));
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, Path.Combine(folder.Path, "song.gp"), null, out _));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AJoinIntoTheNextBar_GoesWithTheUnchosenNote_AndSoDoesOneNoteOfAChord()
+    {
+        var nextBar = TestSongs.FromAlphaTex(Header + ":4 r r r 5.3{h} | 7.3 r r r |");
+        var chord = TestSongs.FromAlphaTex(Header + ":4 (5.3{h} 2.6) (7.3 3.6) r r |");
+
+        Assert.Equal(DroppedOne, new NewTrackCommand(Beats(0, 3)).Apply(nextBar).Message);
+        Assert.Equal(DroppedOne, new NewTrackCommand([.. Beats(0, 0), new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), 1)]).Apply(chord).Message);
+
+        Assert.False(IsJoined(FirstNote(nextBar.Tracks[1], 0, 3)));
+        Assert.DoesNotContain(chord.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0].Notes, IsJoined);
+    }
+
+    [Theory]
+    [InlineData("5.3{h} 7.3 r r", 0, 1, true)]
+    [InlineData("5.3{sl} 7.3 r r", 0, 1, true)]
+    [InlineData("5.3{sod} 7.3 r r", 0, 0, false)]
+    [InlineData("5.3{h} 7.3 r r", 1, 1, false)]
+    [InlineData("5.3{sib} 7.3 r r", 0, 0, false)]
+    public void BothNotesKeepTheMark_ASlideOutStays_AndNothingIsSaid(string bar, int firstBeat, int lastBeat, bool isJoined)
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}:4 {bar} |");
+
+        var result = new NewTrackCommand(Beats(0, firstBeat, lastBeat)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        var copy = FirstNote(score.Tracks[1], 0, firstBeat);
+        Assert.Equal(isJoined, IsJoined(copy));
+        Assert.Equal(FirstNote(score.Tracks[0], 0, firstBeat).SlideOutType, copy.SlideOutType);
+        Assert.Equal(FirstNote(score.Tracks[0], 0, firstBeat).SlideInType, copy.SlideInType);
+    }
 }

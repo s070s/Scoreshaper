@@ -44,7 +44,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     public EditResult Apply(Score score)
     {
         tuning = null;
-        string problem = Check(score);
+        string problem = ProblemOf(score);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -95,7 +95,8 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
         SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
     }
 
-    private string Check(Score score)
+    /// <summary>Why the track cannot become the instrument, or "" when it can be tried.</summary>
+    public string ProblemOf(Score score)
     {
         string problem = TrackLayout.CheckPitched(score, trackIndex);
         if (problem.Length > 0)

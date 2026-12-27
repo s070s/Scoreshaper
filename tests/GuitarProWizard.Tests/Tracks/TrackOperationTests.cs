@@ -1,9 +1,11 @@
+using Melanchall.DryWetMidi.Interaction;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Tracks;
 using Melanchall.DryWetMidi.Core;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Tracks;
 
@@ -806,5 +808,122 @@ public class TrackOperationTests
         Run(score, new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = removed });
 
         Assert.Equal(names.Split('|'), TrackSongs.Names(score));
+    }
+
+    // Bar 9 of "Hells Bells": a low A string rings under higher notes, the last D4 is held over one eighth.
+    private const string Ringing = "\\title \"T\" . \\track \"G\" :8 0.5{lr} 5.2{lr} 2.3{lr} 3.2{lr} -.2{lr} 2.3{lr} 0.5{lr} 2.3{lr} |";
+
+    private static readonly string[] RingingLow = ["45", "t45", "t45 57", "t45 t57", "t45 t57", "t45 57", "45", "57"];
+    private static readonly string[] RingingHigh = ["r", "64", "t64", "62", "t62", "r", "r", "r"];
+
+    /// <summary>Each beat of the track's first voices: its pitches low to high, "t" before a held one, or r.</summary>
+    private static string[] Held(Track track) =>
+        [.. track.Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => beat.Notes.Count == 0 ? "r" : string.Join(" ",
+            beat.Notes.OrderBy(note => note.RealValue).Select(note => (note.IsTieDestination ? "t" : "") + (int)note.RealValue)))];
+
+    private static List<(int Pitch, long Length)> MidiLengths(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().OrderBy(note => note.Time).ThenBy(note => (int)note.NoteNumber)
+            .Select(note => ((int)note.NoteNumber, note.Length))];
+
+    [Fact]
+    public void SplitByPitch_HoldsALetRingNoteOverTheBeatsTheSplitEmptied()
+    {
+        var score = TestSongs.FromAlphaTex(Ringing);
+
+        Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Equal(RingingLow, Held(score.Tracks[0]));
+        Assert.Equal(RingingHigh, Held(score.Tracks[1]));
+        Assert.All(TrackSongs.Notes(score.Tracks[0]).Where(note => note.IsTieDestination), note => Assert.True(note.IsLetRing));
+        var lengths = MidiLengths(score);
+        Assert.Contains((45, 2880L), lengths);
+        Assert.Contains((64, 960L), lengths);
+        Assert.Contains((62, 960L), lengths);
+        Assert.Equal(RingingLow, Held(TrackSongs.RoundTrip(score).Tracks[0]));
+    }
+
+    [Fact]
+    public void ChordByPitchInTheEditor_GivesTheNotesOfTheBatchSplit_AndUndoGivesTheOldBytes()
+    {
+        var score = TestSongs.FromAlphaTex(Ringing);
+        var before = Editing.EditTestHelper.SavedContent(score);
+        var command = new SplitChordByPitchCommand(0, 60);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(RingingLow, Held(score.Tracks[0]));
+        Assert.Equal(RingingHigh, Held(score.Tracks[1]));
+        command.Undo(score);
+        Assert.Equal(before, Editing.EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("0.5{lr} 5.2 5.2 5.2", "45 t45 t45 t45")]
+    [InlineData("0.5 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("0.5{lr pm} 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("0.5{lr st} 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("x.5{lr} 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("0.5{lr b (0 4)} 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("0.5{lr sod} 5.2 5.2 5.2", "45 r r r")]
+    [InlineData("0.5{lr h} 5.2 2.5 5.2", "45 r 47 r")]
+    [InlineData("0.5{lr} -.5 5.2 5.2", "45 t45 r r")]
+    [InlineData("0.5{lr} r 5.2 r", "45 r r r")]
+    [InlineData("5.2 5.2 0.5{lr} 5.2 | 5.2 5.2 5.2 5.2", "r r 45 t45 r r r r")]
+    [InlineData("0.5{lr} :8 5.2{tu 3} 5.2{tu 3} 5.2{tu 3} :4 5.2 5.2", "45 t45 t45 t45 t45 t45")]
+    [InlineData("0.5{lr gr} 5.2 5.2 5.2 5.2", "45 r r r r")]
+    [InlineData("0.5{lr} 5.2 5.2{gr} 5.2 5.2", "45 t45 t45 t45")]
+    [InlineData("0.5{lr} 5.2 2.3{gr} 5.2 5.2", "45 t45 57 r r")]
+    public void SplitByPitch_HoldsOnlyNotesThatRing_AndNeverOverTheBarLine(string bars, string low)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" :4 {bars} |");
+
+        Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Equal(low, string.Join(" ", Held(score.Tracks[0])));
+    }
+
+    [Fact]
+    public void SplitByPitch_HoldsAHarmonicWithItsSign()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 12.5{lr nh} 5.2 5.2 5.2 |");
+
+        Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Equal(["57", "t57", "t57", "t57"], Held(score.Tracks[0]));
+        Assert.All(TrackSongs.Notes(score.Tracks[0]), note => Assert.Equal(HarmonicType.Natural, note.HarmonicType));
+    }
+
+    [Fact]
+    public void SplitByPitch_HoldsALetRingNoteInItsOwnVoice()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" \\voice :4 0.5{lr} 5.2 5.2 5.2 | \\voice :1 5.1 |");
+
+        Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Equal(["45", "t45", "t45", "t45"], Held(score.Tracks[0]));
+        Assert.DoesNotContain(TrackSongs.Notes(score.Tracks[1]), note => note.IsTieDestination);
+    }
+
+    [Fact]
+    public void SplitByPitch_OfAKeyboardTrack_StopsBeforeTheSamePitchStruckAgain()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"P\" \\instrument piano :4 c3{lr} c5 c3 c5 |");
+
+        Split(score, OperationTiming.BeforeSplit);
+
+        Assert.Equal(["48", "t48", "48", "r"], Held(score.Tracks[0]));
+        Assert.Equal(["r", "72", "r", "72"], Held(score.Tracks[1]));
+    }
+
+    [Fact]
+    public void SplitByPitch_OfDrums_WritesNoHeldHit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 49{lr} 36 36 36 |");
+
+        TrackOperationRunner.Apply(
+            score, [new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "All", SplitNote = "C3" }], OperationTiming.BeforeSplit);
+
+        Assert.Equal(2, score.Tracks.Count);
+        Assert.DoesNotContain(score.Tracks.SelectMany(TrackSongs.Notes), note => note.IsTieDestination);
     }
 }

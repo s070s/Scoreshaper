@@ -505,4 +505,63 @@ public class Stage3DoubleStaffTests
         Assert.EndsWith(" A track without strings cannot hold them, so these marks were left out: 1 harmonic, 1 hammer-on or pull-off, 1 slide.", result.Message);
         Assert.Contains("0@0:59:960", Sounding(score));
     }
+
+    private const string RingingSixteenths = Header
+        + "\\track \"Piano\" \\instrument 0 :16 c5{lr} c3{lr} d5{lr} d3{lr} e5{lr} e3{lr} f5{lr} f3{lr} g5{lr} g3{lr} a5{lr} a3{lr} b5{lr} b3{lr} c6{lr} c2{lr} |";
+
+    /// <summary>As <see cref="Read"/>, with "t" before a held note.</summary>
+    private static string Ties(Score score) => string.Join(" || ", score.Tracks[0].Staves.Select(staff =>
+        string.Join(" | ", staff.Bars.Select(bar => string.Join(" ", bar.Voices[0].Beats.Select(beat => beat.Notes.Count == 0 ? "r" : string.Join("+",
+            beat.Notes.OrderBy(note => note.RealValue).Select(note => (note.IsTieDestination ? "t" : "") + NoteNames.ToName((int)note.RealValue)))))))));
+
+    private static byte[] Midi(Score score) => Core.Export.MidiWriter.ToBytes(score);
+
+    [Fact]
+    public void OneStaff_TakesTheHeldRingingNotesOfTheSplitAway_AndUndoGivesTheOldBytes()
+    {
+        var score = Song(RingingSixteenths);
+        string ties = Ties(score);
+        byte[] midi = Midi(score);
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        Assert.Contains("tC5", Ties(score));
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetStavesCommand(0, false)).Success);
+
+        Assert.Equal(ties, Ties(score));
+        Assert.Equal(midi, Midi(score));
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void TwoStavesAtAnotherPitch_GivesTheSameAsThatSplitAlone_AndUndoGivesTheOldBytes()
+    {
+        var direct = Song(RingingSixteenths);
+        Assert.True(new SetStavesCommand(0, true, 72).Apply(direct).Success);
+        var score = Song(RingingSixteenths);
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new SetStavesCommand(0, true, 72)).Success);
+
+        Assert.Equal(Ties(direct), Ties(score));
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void OneStaff_KeepsAHeldNoteThatEndsBeforeItsRingWould()
+    {
+        var score = Song(Header + "\\track \"Piano\" \\instrument 0 :4 c5{lr} (c3 c5{t lr}) c3 c3 |");
+        string ties = Ties(score);
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+
+        Assert.True(new SetStavesCommand(0, false).Apply(score).Success);
+
+        Assert.Equal(ties, Ties(score));
+        Assert.Contains("tC5", ties);
+    }
 }

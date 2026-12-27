@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -29,11 +30,14 @@ internal static class TrackSplitting
 
     /// <summary>
     /// The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest. A note that stays and led to a note that
-    /// goes loses its hammer-on, pull-off or slide; gives back how many did.
+    /// goes loses its hammer-on, pull-off or slide; gives back how many did. A note that rang over a beat that is now empty is held there
+    /// (<see cref="RingingNotes"/>).
     /// </summary>
     public static int KeepNotes(Staff staff, Func<int, bool> keeps)
     {
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
+        // Before anything goes: the ring is read from the beats and marks as they are now.
+        var ringing = RingingNotes.Take([staff]);
         // Before the notes go: finishing would join the mark to a later note on the string.
         var parted = PartedJoins.ByRemoving([.. beats.SelectMany(beat => beat.Notes).Where(note => !keeps(SoundingPitchOfTie(note)))]);
         foreach (var beat in beats)
@@ -47,6 +51,7 @@ internal static class TrackSplitting
         }
 
         EmptyGraceBeats.Drop(staff);
+        ringing.HoldOn(staff.Track.Score);
         AddVoiceCommand.Finish([.. staff.Bars]);
         return parted.Count;
     }

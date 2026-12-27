@@ -9,7 +9,8 @@ namespace GuitarProWizard.Core.Editing;
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
 /// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. The other bars are whole-bar rests. Ties are not
-/// copied: a copied note starts a new sound. Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
+/// copied: a copied note starts a new sound, and a hammer-on or slide to a note
+/// that is not copied is dropped (the message counts them). Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
 /// the same kit. Refused: a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
 /// </summary>
 public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
@@ -31,9 +32,10 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         }
 
         var changedBars = new SortedSet<int>();
+        int droppedJoins = 0;
         foreach (var trackItems in items.GroupBy(item => item.Position.Track).OrderBy(group => group.Key))
         {
-            var result = CopyTrack(score, trackItems.Key, trackItems.ToList());
+            var result = CopyTrack(score, trackItems.Key, trackItems.ToList(), ref droppedJoins);
             if (!result.Success)
             {
                 Undo(score);
@@ -43,8 +45,11 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             changedBars.UnionWith(result.ChangedBars);
         }
 
-        return EditResult.Done([.. changedBars]);
+        return EditResult.Done([.. changedBars]) with { Message = LooseJoins.Sentence(droppedJoins) };
     }
+
+    /// <summary>A hammer-on, pull-off or slide that leads from a copied note to one that stays behind.</summary>
+    internal static bool LeadsOutOf(Note note, HashSet<Note> copied) => LooseJoins.TargetOf(note) is { } target && !copied.Contains(target);
 
     public void Undo(Score score)
     {
@@ -56,7 +61,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         added.Clear();
     }
 
-    private EditResult CopyTrack(Score score, int trackIndex, List<SelectedItem> trackItems)
+    private EditResult CopyTrack(Score score, int trackIndex, List<SelectedItem> trackItems, ref int droppedJoins)
     {
         var source = score.Tracks.ElementAtOrDefault(trackIndex);
         if (source is null || trackItems.Any(item => Selection.Find(score, item.Position) is null))
@@ -104,11 +109,16 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         var itemsByBar = trackItems.ToLookup(item => item.Position.Bar);
         int lastBar = trackItems.Max(item => item.Position.Bar);
         var faults = BarFaults.Of(source.Staves[0].Bars);
+        // All chosen notes are read first: a hammer-on or slide may lead into a later bar.
+        var chosen = trackItems.GroupBy(item => item.Position)
+            .SelectMany(place => ChosenNotes(Selection.Find(score, place.Key)!, [.. place]))
+            .ToHashSet();
+        droppedJoins += chosen.Count(note => LeadsOutOf(note, chosen));
         for (int barIndex = firstBar; barIndex <= lastBar; barIndex++)
         {
             faults.TakeOver(source.Staves[0].Bars[barIndex], target.Bars[barIndex]);
             bars.Add(target.Bars[barIndex]);
-            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], itemsByBar[barIndex].ToList(), copies, ids);
+            CopyBar(source.Staves[0].Bars[barIndex], target.Bars[barIndex], itemsByBar[barIndex].ToList(), chosen, copies, ids);
         }
 
         NoteCommand.RenumberCopiedNotes(copies, ids);
@@ -185,7 +195,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     }
 
     /// <summary>The bar of the new track gets the source bar's clef and key, and its first voice the source voice's beats, as copies or as rests.</summary>
-    private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, List<Beat> copies, IdSource ids)
+    private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, HashSet<Note> chosen, List<Beat> copies, IdSource ids)
     {
         target.Clef = source.Clef;
         var sourceVoice = source.Voices[0];
@@ -199,7 +209,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         foreach (var beat in sourceVoice.Beats)
         {
             var place = barItems.Where(item => item.Position.Beat == beat.Index).ToList();
-            var copy = place.Count == 0 ? RestFor(beat) : SelectedCopy(beat, place);
+            var copy = place.Count == 0 ? RestFor(beat) : SelectedCopy(beat, place, chosen);
             copy.Voice = voice;
             copy.Id = ids.TakeBeatId();
             voice.Beats.Add(copy);
@@ -212,11 +222,14 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         EmptyGraceBeats.Drop(voice.Beats);
     }
 
+    private static List<Note> ChosenNotes(Beat beat, List<SelectedItem> place) =>
+        [.. beat.Notes.Where(note => place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note)))];
+
     /// <summary>A copy of the beat with its selected notes only.</summary>
-    private static Beat SelectedCopy(Beat beat, List<SelectedItem> place)
+    private static Beat SelectedCopy(Beat beat, List<SelectedItem> place, HashSet<Note> chosen)
     {
         var copy = BeatSnapshot.Copy(beat);
-        var kept = beat.Notes.Where(note => place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note))).ToList();
+        var kept = ChosenNotes(beat, place);
         for (int index = copy.Notes.Count - 1; index >= 0; index--)
         {
             if (!kept.Contains(beat.Notes[index]))
@@ -230,6 +243,15 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             note.IsTieDestination = false;
             note.TieOrigin = null;
             note.TieDestination = null;
+        }
+
+        // Before the bars are finished: alphaTab would join the mark to whatever note comes next on the string.
+        for (int index = 0; index < copy.Notes.Count; index++)
+        {
+            if (LeadsOutOf(kept[index], chosen))
+            {
+                LooseJoins.Cut(copy.Notes[index]);
+            }
         }
 
         copy.ChordId = null; // a chord diagram belongs to the track it was written in

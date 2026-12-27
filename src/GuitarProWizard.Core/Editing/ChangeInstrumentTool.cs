@@ -27,12 +27,20 @@ public static class ChangeInstrumentTool
             ? screen.Apply(new ChangeInstrumentCommand(screen.ActiveTrack, setup, values.Text(CapoKey) == ResetToDefaults))
             : EditResult.Refused("Choose an instrument from the list.");
 
-    /// <summary>The sentence under the settings: the strings and tuning the track gets.</summary>
+    /// <summary>The sentence under the settings: the strings and tuning the track gets, or why it cannot get them.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         if (SetupOf(values) is not { } setup)
         {
             return "Choose an instrument from the list.";
+        }
+
+        // The window says what the run would refuse, before OK.
+        var command = new ChangeInstrumentCommand(screen.ActiveTrack, setup, values.Text(CapoKey) == ResetToDefaults);
+        string problem = command.ProblemOf(screen.Score);
+        if (problem.Length > 0)
+        {
+            return problem;
         }
 
         string notes = string.Join(" ", setup.LowToHigh.Select(NoteNames.ToName));

@@ -82,10 +82,11 @@ public static class OstinatoTool
         string chords = BarChords.Names(plan.Value.Chords.Take(MostChordsNamed), useFlats) + (chordsNotNamed > 0 ? $" and {chordsNotNamed} more" : "");
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
         string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats);
-        return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}. {note}".TrimEnd();
+        string sentence = $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
+        return string.Join(" ", new[] { sentence, plan.Value.Several, note }.Where(part => part.Length > 0));
     }
 
-    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?> Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?> Chords, string Several, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -107,13 +108,16 @@ public static class OstinatoTool
         }
 
         var unknown = new List<string>();
-        var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key);
+        var severalChords = new List<int>();
+        var named = BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, key, severalChords);
+        string several = SeveralChords(severalChords);
         var chords = BarChords.CarryForward(named);
         var bare = Enumerable.Range(0, chords.Count).Where(bar => chords[bar] is null).Select(bar => span.Start.Bar + bar + 1).ToList();
         var sentences = new List<string>();
         AddSentence(sentences, unknown.Count > 0, $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.");
+        AddSentence(sentences, several.Length > 0, several);
         AddSentence(sentences, bare.Count > 0, $"{BarsWithoutChord(bare)}: the motif stays as written there.");
-        return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, string.Join(" ", sentences));
+        return (OstinatoPattern.Build(motif, span.BarTicks, chords, key), span, chords, several, string.Join(" ", sentences));
     }
 
     /// <summary>"Bars 1 and 2 have no chord yet" (five bars named at most, then "and 3 more"); "Bar 4 has no chord yet" for one.</summary>
@@ -124,10 +128,32 @@ public static class OstinatoTool
             return "";
         }
 
-        var named = bars.Take(MostBarsNamed).Select(bar => bar.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
-        string list = bars.Count > MostBarsNamed ? $"{string.Join(", ", named)} and {bars.Count - MostBarsNamed} more"
-            : named.Count == 1 ? named[0] : $"{string.Join(", ", named.Take(named.Count - 1))} and {named[^1]}";
+        string list = BarList(bars);
         return bars.Count == 1 ? $"Bar {list} has no chord yet" : $"Bars {list} have no chord yet";
+    }
+
+    /// <summary>The sentence about the bars with more than one chord name, of which only the first counts; "" when there are none.</summary>
+    internal static string SeveralChords(List<int> bars)
+    {
+        if (bars.Count == 0)
+        {
+            return "";
+        }
+
+        string start = bars.Count == 1 ? $"Bar {BarList(bars)} has" : $"Bars {BarList(bars)} have";
+        return $"{start} more than one chord: the first one is used for the whole bar.";
+    }
+
+    /// <summary>"1", "1 and 2" or "1, 2, 3, 4, 5 and 3 more".</summary>
+    private static string BarList(List<int> bars)
+    {
+        var named = bars.Take(MostBarsNamed).Select(bar => bar.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        if (bars.Count > MostBarsNamed)
+        {
+            return $"{string.Join(", ", named)} and {bars.Count - MostBarsNamed} more";
+        }
+
+        return named.Count == 1 ? named[0] : $"{string.Join(", ", named.Take(named.Count - 1))} and {named[^1]}";
     }
 
     /// <summary>The notes of the first selected bar, in the track and voice of the selection.</summary>

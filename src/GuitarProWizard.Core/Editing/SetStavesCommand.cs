@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -256,11 +257,14 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             GiveMarks(source, target);
         }
 
+        var addedHere = new HashSet<Note>();
         var wholeRestBars = pairs.Where(pair => pair.Target.IsFullBarRest && pair.Source.Notes.Count > 0).Select(pair => pair.Target.Voice.Bar).ToList();
         foreach (var (target, source) in pairs.Where(pair => pair.Source.Notes.Count > 0))
         {
             // The copy's notes move over; the second staff itself is never changed, so undo can put it back as it was.
-            NoteCommand.MoveNotes(BeatSnapshot.Copy(source), target);
+            var copy = BeatSnapshot.Copy(source);
+            NoteFilledParts(target, copy, addedHere);
+            NoteCommand.MoveNotes(copy, target);
             NoteCommand.NumberNotes(target);
             NoteCommand.RenumberCopiedNotes([target], ids);
         }
@@ -277,6 +281,8 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         takenOut = second;
         track.Staves.Remove(second);
         AddVoiceCommand.Finish(firstBars);
+        // After the finish, which links the held notes of the joined beats.
+        TakeHeldRingingOff(first, addedHere);
         // Only where a whole-bar rest took notes: another odd bar was so before and is no reason to refuse.
         string barProblem = BarRules.Check(wholeRestBars, mergedInto.PickupTicks, mergedInto.Faults);
         if (barProblem.Length > 0)
@@ -285,6 +291,81 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         return barProblem;
+    }
+
+    /// <summary>Notes the held parts that a split may have written: they are all their staff has on a beat where the other staff has a note.</summary>
+    private static void NoteFilledParts(Beat upper, Beat lower, HashSet<Note> addedHere)
+    {
+        if (upper.Notes.Count == 0 || lower.Notes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var staffBeat in new[] { upper, lower })
+        {
+            if (staffBeat.Notes.All(note => note.IsTieDestination && note.IsLetRing))
+            {
+                addedHere.UnionWith(staffBeat.Notes);
+            }
+        }
+    }
+
+    /// <summary>Takes off the held notes that a split added to let a note ring on: in one staff it rings by itself again.</summary>
+    private static void TakeHeldRingingOff(Staff staff, HashSet<Note> addedHere)
+    {
+        var struck = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(RingingNotes.CanRing)
+            .ToList();
+        // All are judged before any goes, on the same beats.
+        var added = struck.Select(note => (Note: note, Parts: HeldParts(note))).Where(entry => IsAddedRinging(entry.Note, entry.Parts, addedHere)).ToList();
+        if (added.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (note, parts) in added)
+        {
+            note.TieDestination = null;
+            parts.ForEach(part => part.Beat.RemoveNote(part));
+            parts.ForEach(part => NoteCommand.NumberNotes(part.Beat));
+        }
+
+        AddVoiceCommand.Finish([.. staff.Bars]);
+    }
+
+    private static List<Note> HeldParts(Note note)
+    {
+        var parts = new List<Note>();
+        for (var part = note.TieDestination; part is not null; part = part.TieDestination)
+        {
+            parts.Add(part);
+        }
+
+        return parts;
+    }
+
+    /// <summary>
+    /// Whether the held parts end where the note would stop ringing without them, all in its bar and with let ring, and at least one was written
+    /// by a split. Parts that end earlier or go on over the bar line are the player's own.
+    /// </summary>
+    private static bool IsAddedRinging(Note note, List<Note> parts, HashSet<Note> addedHere)
+    {
+        var voice = note.Beat.Voice;
+        if (parts.Count == 0 || !parts.All(part => part.IsLetRing && part.Beat.Voice == voice) || !parts.Any(addedHere.Contains))
+        {
+            return false;
+        }
+
+        var lastRung = voice.Beats.Skip((int)note.Beat.Index + 1)
+            .TakeWhile(beat => IsRungOver(beat, note, parts))
+            .LastOrDefault(beat => beat.GraceType == GraceType.None);
+        return parts[^1].Beat == lastRung;
+    }
+
+    private static bool IsRungOver(Beat beat, Note note, List<Note> parts)
+    {
+        var others = beat.Notes.Where(other => !parts.Contains(other)).ToList();
+        return others.Count > 0 && !others.Any(other => RingingNotes.IsSamePlace(other, note));
     }
 
     /// <summary>A grace note of the lower staff that no upper one stands beside: it goes before <paramref name="Next"/>, or to the end of the voice.</summary>

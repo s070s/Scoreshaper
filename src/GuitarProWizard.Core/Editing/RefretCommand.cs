@@ -45,7 +45,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         int moved = plan.Sum(entry => entry.Moves.Count);
         if (moved == 0)
         {
-            return EditResult.Refused(NothingMoved(stayed));
+            return EditResult.Refused(NothingMoved(stayed, notesByBeat));
         }
 
         var result = MovePlanner.Write(plan, out snapshot);
@@ -321,8 +321,13 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         return stayed == 0 ? movedWords : $"{movedWords} {stayed} {(stayed == 1 ? "note" : "notes")} could not move and stayed where they were.";
     }
 
-    private static string NothingMoved(int stayed)
+    private static string NothingMoved(int stayed, Dictionary<Beat, List<Note>> notesByBeat)
     {
+        if (RefretTool.IsWithoutStrings(notesByBeat.Keys))
+        {
+            return RefretTool.WithoutStrings;
+        }
+
         if (stayed == 0)
         {
             return "The selected notes are already as the string range and fret area ask, so nothing was changed.";

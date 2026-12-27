@@ -106,7 +106,7 @@ public static class RandomPatternTool
         return ($" on the chords {BarChords.Names(chords, useFlats)}", note);
     }
 
-    /// <summary>The pattern the settings make over the selected bars and a sentence about chords that are no chords, or null with the sentence that says why not.</summary>
+    /// <summary>The pattern the settings make over the selected bars and the sentences about the chord names, or null with the sentence that says why not.</summary>
     private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?>? Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
@@ -141,13 +141,15 @@ public static class RandomPatternTool
         var scale = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
         var source = values.Text(SourceKey) switch { ChordNotes => PitchSource.ChordTones, AnyNotes => PitchSource.AnyNote, _ => PitchSource.Scale };
         var unknown = new List<string>();
+        var severalChords = new List<int>();
         var chords = source == PitchSource.ChordTones
-            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.SongScaleOf(screen.Score))
+            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.SongScaleOf(screen.Score), severalChords)
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
-        string notes = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
+        string notChords = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
+        string notes = string.Join(" ", new[] { notChords, OstinatoTool.SeveralChords(severalChords) }.Where(part => part.Length > 0));
         var named = source == PitchSource.ChordTones ? chords : null;
         return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, named, notes);
     }

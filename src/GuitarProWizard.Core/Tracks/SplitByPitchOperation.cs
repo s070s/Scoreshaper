@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Tracks;
 
 /// <summary>
 /// Split by pitch: each matching track becomes one track per pitch range. Each note goes to the range holding
-/// its sounding pitch (drums: drum sound number); strings and frets are kept; beats left without notes become rests.
+/// its sounding pitch (drums: drum sound number); strings and frets are kept; beats left without notes become rests,
+/// or get the held part of a note that still rings over them (<see cref="RingingNotes"/>).
 /// A range without notes gets no track (a warning says so); tracks that share a name are numbered ("Guitar 1 (Low)").
 /// </summary>
 internal sealed class SplitByPitchOperation : ITrackOperation
@@ -109,6 +110,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
     private static int BuildRangeTrack(Track track, List<PitchRange> ranges, int rangeIndex, string baseName)
     {
         string name = track.Name ?? "";
+        var ringing = RingingNotes.Take(track.Staves);
         // Read before any note goes: a hammer-on or slide may lead to a note of another range.
         var joins = Building.ScoreFacts.AllBeats(track)
             .SelectMany(beat => beat.Notes)
@@ -128,6 +130,7 @@ internal sealed class SplitByPitchOperation : ITrackOperation
             EmptyGraceBeats.Drop(staff);
         }
 
+        ringing.HoldOn(track.Score);
         TrackLayout.SetName(track, $"{baseName} ({ranges[rangeIndex].Label})");
         return droppedJoins;
     }
@@ -158,5 +161,84 @@ internal sealed class SplitByPitchOperation : ITrackOperation
         {
             BeatEffects.ClearNoteMarks(beat);
         }
+    }
+}
+
+/// <summary>
+/// Let ring over beats that a split empties: alphaTab ends the ring at a beat without notes, so the ringing note is written again there as a held
+/// note. <see cref="Take"/> reads the song before any note goes; <see cref="HoldOn"/> writes after the notes and the empty grace places are gone.
+/// Never over the bar line: the ring ends after one bar length, and a part cut out there would strike the held note again.
+/// </summary>
+internal sealed class RingingNotes
+{
+    private readonly List<(Note Note, List<Beat> RingsOver)> ringing = [];
+
+    public static RingingNotes Take(IEnumerable<Staff> staves)
+    {
+        var found = new RingingNotes();
+        var beats = staves.Where(staff => !staff.IsPercussion).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+        // A note with held parts ends with the last of them, so only a note without any rings on.
+        foreach (var note in beats.SelectMany(beat => beat.Notes).Where(note => CanRing(note) && note.TieDestination is null))
+        {
+            var ringsOver = note.Beat.Voice.Beats.Skip((int)note.Beat.Index + 1)
+                .TakeWhile(beat => beat.Notes.Count > 0 && !beat.Notes.Any(other => IsSamePlace(other, note)));
+            found.ringing.Add((note, [.. ringsOver]));
+        }
+
+        return found;
+    }
+
+    /// <summary>A struck note with let ring that really goes on sounding: muted, short, bent, slid and hammered notes do not.</summary>
+    public static bool CanRing(Note note) =>
+        note.IsLetRing && !note.IsTieDestination && note.Beat.GraceType == GraceType.None && !note.IsDead && !note.IsPalmMute && !note.IsStaccato
+        && !note.HasBend && note.SlideInType == SlideInType.None && note.SlideOutType == SlideOutType.None && !note.IsHammerPullOrigin;
+
+    /// <summary>The same string, or the same pitch in a staff without strings: such a note ends the ring of the other.</summary>
+    public static bool IsSamePlace(Note first, Note second) =>
+        second.Beat.Voice.Bar.Staff.IsStringed ? first.String == second.String : first.RealValue == second.RealValue;
+
+    public void HoldOn(Score score)
+    {
+        // All are judged before any is written: a beat that one held note fills must still count as emptied for the next.
+        var wanted = ringing.Where(entry => entry.Note.Beat.Notes.Contains(entry.Note))
+            .Select(entry => (entry.Note, Beats: StillRingsOver(entry.RingsOver)))
+            .Where(entry => entry.Beats.Any(beat => beat.Notes.Count == 0))
+            .ToList();
+        var ids = new IdSource(score).ScanNow();
+        foreach (var (note, beats) in wanted)
+        {
+            foreach (var beat in beats)
+            {
+                beat.AddNote(HeldPart(note, ids.TakeNoteId()));
+                NoteCommand.NumberNotes(beat);
+            }
+        }
+    }
+
+    /// <summary>Without the grace places that are gone, and only up to a grace place that still has a note.</summary>
+    private static List<Beat> StillRingsOver(List<Beat> beats) =>
+        [.. beats.Where(beat => beat.Voice.Beats.Contains(beat)).TakeWhile(beat => beat.GraceType == GraceType.None)];
+
+    private static Note HeldPart(Note note, double id)
+    {
+        var held = new Note
+        {
+            Id = id,
+            IsTieDestination = true,
+            IsLetRing = true,
+            HarmonicType = note.HarmonicType,
+            HarmonicValue = note.HarmonicValue,
+        };
+        if (note.Beat.Voice.Bar.Staff.IsStringed)
+        {
+            held.String = note.String;
+            held.Fret = note.Fret;
+            return held;
+        }
+
+        held.Octave = note.Octave;
+        held.Tone = note.Tone;
+        held.AccidentalMode = note.AccidentalMode;
+        return held;
     }
 }

@@ -8,6 +8,7 @@ public class RandomPatternToolTests
 {
     private const string Song = "\\title \"T\" . \\track \"A\" :4 0.6 {ch \"Am\"} 2.6 3.6 5.6 | 0.6 {ch \"F\"} 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |";
 
+    private static readonly int[] CClasses = [0, 4, 7];
     private static readonly int[] AmClasses = [9, 0, 4];
     private static readonly int[] FClasses = [5, 9, 0];
     private static readonly int[] CMajorClasses = [0, 2, 4, 5, 7, 9, 11];
@@ -234,5 +235,25 @@ public class RandomPatternToolTests
         Assert.Equal("16 random notes over 4 bars on the chords Am F C G go into the selected bars.", RandomPatternTool.Preview(OpenInAMinor(), ChordTones("i VI III VII")));
         Assert.Equal("16 random notes over 4 bars on the chords Am E Am E go into the selected bars. bVI counts from the minor scale and is E here; for F choose VI.",
             RandomPatternTool.Preview(OpenInAMinor(), ChordTones("i bVI")));
+    }
+
+    [Fact]
+    public void ChordTones_OfABarWithSeveralChordNames_FollowTheFirst_AndTheMessageSaysSo()
+    {
+        const string song = "\\title \"T\" . \\track \"A\" :4 0.6 {ch \"C\"} 2.6 3.6 {ch \"B\"} 5.6 | 0.6 {ch \"F\"} 2.6 3.6 {ch \"F\"} 5.6 |";
+        EditorScreen Screen()
+        {
+            var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+            screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+            return screen;
+        }
+
+        var run = Screen();
+
+        var result = RandomPatternTool.Run(run, Values(("source", "Chord tones only"), ("lowest", "C3"), ("highest", "C5")));
+
+        Assert.Equal("Bar 1 has more than one chord: the first one is used for the whole bar.", result.Message);
+        Assert.All(Pitches(run, 0, 0), pitch => Assert.Contains(pitch % 12, CClasses));
+        Assert.Equal("", RandomPatternTool.Run(Screen(), ChordTones("C")).Message);
     }
 }

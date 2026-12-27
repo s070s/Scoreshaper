@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -17,6 +18,8 @@ public static class RefretTool
     private const string HighestFretKey = "highestFret";
     private const int FirstString = 1;
     private const int MostStrings = 12;
+
+    internal const string WithoutStrings = "These notes are on a track without strings.";
 
     /// <summary>The settings of the Refret dialog: the strings (1 is the highest, as Guitar Pro numbers them) and frets the notes may use.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
@@ -39,6 +42,16 @@ public static class RefretTool
             return "Select the notes to refret first.";
         }
 
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        bool hasNotes = MovePlanner.CollectNotes(screen.Score, screen.Selection.Items, notesByBeat).Length == 0;
+        if (hasNotes && IsWithoutStrings(notesByBeat.Keys))
+        {
+            return WithoutStrings;
+        }
+
         return $"The notes keep their pitch and use strings {values.Int(HighestStringKey)} to {values.Int(LowestStringKey)}, frets {values.Int(LowestFretKey)} to {values.Int(HighestFretKey)}.";
     }
+
+    /// <summary>Whether every one of the beats is on a track without strings, so no setting of the tool can move a note.</summary>
+    internal static bool IsWithoutStrings(IEnumerable<Beat> beats) => beats.All(beat => !beat.Voice.Bar.Staff.IsStringed);
 }

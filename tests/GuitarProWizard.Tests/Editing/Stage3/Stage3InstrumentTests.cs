@@ -223,4 +223,61 @@ public class Stage3InstrumentTests
 
         Assert.True(result.Success, result.Message);
     }
+
+    private const string NoStrings = "These notes are on a track without strings.";
+    private const string Piano = "\\title \"T\" . \\track \"P\" \\instrument piano :4 c4 e4 g4 c5 |";
+    private const string Flute = "\\title \"T\" . \\track \"F\" \\instrument 73 :4 c5 d5 e5 f5 |";
+    private const string Drums = "\\title \"T\" . \\track \"D\" \\instrument percussion :4 36 38 42 38 |";
+
+    private static EditorScreen OpenFirstBar(string alphaTex, int lastTrack = 0)
+    {
+        var screen = Open(alphaTex);
+        screen.Selection.SelectBars(screen.Score, 0, lastTrack, 0, 0);
+        return screen;
+    }
+
+    [Theory]
+    [InlineData(Piano)]
+    [InlineData(Flute)]
+    [InlineData(Drums)]
+    public void ThePreviewOfChangeInstrument_IsTheRefusalOfTheRun(string song)
+    {
+        using var screen = Open(song);
+        var values = ToolValues.Defaults(ChangeInstrumentTool.Fields);
+
+        string preview = ChangeInstrumentTool.Preview(screen, values);
+        var result = ChangeInstrumentTool.Run(screen, values);
+
+        Assert.False(result.Success);
+        Assert.Equal(result.Message, preview);
+    }
+
+    [Theory]
+    [InlineData(Piano)]
+    [InlineData(Flute)]
+    [InlineData(Drums)]
+    public void ThePreviewAndTheRunOfRefret_SayThatTheTrackHasNoStrings(string song)
+    {
+        using var screen = OpenFirstBar(song);
+        var values = ToolValues.Defaults(RefretTool.Fields);
+
+        Assert.Equal(NoStrings, RefretTool.Preview(screen, values));
+        var result = RefretTool.Run(screen, values);
+
+        Assert.False(result.Success);
+        Assert.Equal(NoStrings, result.Message);
+    }
+
+    [Fact]
+    public void Refret_OfAGuitarAndAPianoTogether_PromisesAndMovesTheGuitarNotes()
+    {
+        using var screen = OpenFirstBar("\\title \"T\" . \\track \"G\" :4 0.1 r r r | \\track \"P\" \\instrument piano :4 c4 r r r |", lastTrack: 1);
+        var values = ToolValues.Defaults(RefretTool.Fields).With("lowestFret", "5");
+
+        Assert.Equal("The notes keep their pitch and use strings 1 to 12, frets 5 to 24.", RefretTool.Preview(screen, values));
+        var result = RefretTool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(5, (int)StaffOf(screen.Score).Bars[0].Voices[0].Beats[0].Notes[0].Fret);
+    }
 }

@@ -829,4 +829,45 @@ public class ClipboardTests
         Assert.Equal(["1/0x", "1/3 3/0x", "1/0x 2/0x"], places.ToList());
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), PasteOf(song, WholeBar(0, 0, 4), new BeatPosition(1, 0, 0, 0, 0)));
     }
+
+    [Theory]
+    [InlineData("h")]
+    [InlineData("sl")]
+    [InlineData("ss")]
+    public void Paste_OfANoteWithoutItsSecondNote_DropsTheHammerOnOrSlide_SaysSo_SavesAndUndoes(string mark)
+    {
+        using var folder = new TempFolder("pastejoins");
+        string song = Header + ":4 5.3{" + mark + "} 7.3 r r | r r 9.3 r |";
+        var score = TestSongs.FromAlphaTex(song);
+        var before = EditTestHelper.SavedContent(score);
+        var command = PasteOf(song, [Whole(0, 0, 0)], new BeatPosition(0, 0, 1, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 slide or hammer-on that lost its next note.", result.Message);
+        var pasted = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
+        Assert.False(pasted.IsHammerPullOrigin);
+        Assert.Equal(SlideOutType.None, pasted.SlideOutType);
+        Assert.Equal("", new SongSaver(isDemo: false).Save(score, Path.Combine(folder.Path, "song.gp"), null, out _));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("h")]
+    [InlineData("sl")]
+    [InlineData("sod")]
+    public void Paste_OfBothNotes_OrOfASlideOut_KeepsTheMark_AndSaysNothing(string mark)
+    {
+        string song = Header + ":4 5.3{" + mark + "} 7.3 r r | r r r r |";
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = PasteOf(song, [Whole(0, 0, 0), Whole(0, 0, 1)], new BeatPosition(0, 0, 1, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        var pasted = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
+        Assert.True(pasted.IsHammerPullOrigin || pasted.SlideOutType != SlideOutType.None);
+    }
 }

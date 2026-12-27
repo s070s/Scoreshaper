@@ -107,6 +107,9 @@ public sealed partial class ClipboardContent
     /// <summary>How many of the copied notes were still unchecked (a song made from audio): a paste takes no mark along, so it says so.</summary>
     public int UncheckedCount { get; set; }
 
+    /// <summary>How many copied notes lost a hammer-on or slide because its second note was not copied: a paste says so.</summary>
+    internal int LostJoinCount { get; private init; }
+
     /// <summary>How many beats (chords or rests) the copy holds.</summary>
     public int BeatCount => Groups.Sum(group => group.Beats.Count);
 
@@ -184,6 +187,7 @@ public sealed partial class ClipboardContent
         return new ClipboardContent(ordered, WholeBarMarkers(pieces, firstBar))
         {
             WholeBars = wholeBars,
+            LostJoinCount = copiedNotes.Count(note => NewTrackCommand.LeadsOutOf(note, copiedNotes)),
             FirstStart = firstStart,
             FirstBeatNumber = (int)(firstStart / beatTicks) + 1,
             BarLengths = LengthsOfCopiedBars(score, firstBar, firstStart, ordered),
@@ -251,6 +255,10 @@ public sealed partial class ClipboardContent
             note.IsTieDestination = IsHeldFromCopiedNote(kept[index], copiedNotes);
             note.TieOrigin = null;
             note.TieDestination = null;
+            if (NewTrackCommand.LeadsOutOf(kept[index], copiedNotes))
+            {
+                LooseJoins.Cut(note);
+            }
         }
 
         // Sound, volume and pan changes belong to the track, not to the music; the name the app wrote for a sound change goes with it.
@@ -522,7 +530,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
         string repeatSigns = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
-        string message = string.Join(" ", new[] { boxes, drumsAsRests, harmonics, PastedStrings.LostSentence(lostJoinBars), DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, drumsAsRests, harmonics, PastedStrings.LostSentence(lostJoinBars), LooseJoins.Sentence(content.LostJoinCount), DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
         return repeats.AddTo(new EditResult(true, message, barsChanged));
     }
 
