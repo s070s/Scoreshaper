@@ -361,7 +361,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
         // The position comes from the roll's own model of this score, so the bar and beat exist.
         var bar = screen.Score.Tracks[position.Track].Staves[position.Staff].Bars[position.Bar];
-        screen.Cursor.MoveTo(bar.Voices[position.Voice].Beats[position.Beat], screen.Cursor.Kind, null, null);
+        screen.Cursor.MoveTo(bar.Voices[position.Voice].Beats[position.Beat], null, null, null);
         // A click on the roll's own ruler: the roll must not jump under the mouse.
         ShowCursorMoveInScore();
         RestartIfPlaying();

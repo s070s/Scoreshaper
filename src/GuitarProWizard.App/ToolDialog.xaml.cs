@@ -392,7 +392,7 @@ public partial class ToolDialog : Window
         var values = ReadValues();
         foreach (var row in rows.Where(row => row.Field.IsShown(values)))
         {
-            string problem = row.Field.Problem(values.Text(row.Field.Key));
+            string problem = row.Field.ProblemOnOk(request.Values.Text(row.Field.Key), values);
             if (problem.Length > 0)
             {
                 ProblemText.Text = problem;

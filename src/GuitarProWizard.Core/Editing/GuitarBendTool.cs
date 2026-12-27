@@ -61,7 +61,7 @@ public static class GuitarBendTool
             return EditResult.Refused(RollViewTools.ShowRollFirst);
         }
 
-        screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
+        screen.Cursor.MoveTo(beat, null, null, null);
         return roll.ShapeBendInRoll();
     }
 

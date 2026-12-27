@@ -12,17 +12,36 @@ public static class NoteLength
     /// <summary>The group of the note-length tools in the Tools menus.</summary>
     public const string Group = "Note length";
 
-    /// <summary>How long the note is written: its beat, and the beats of the notes tied after it. Ticks (a quarter note is 960).</summary>
+    // Starts are whole ticks and the lengths of tuplet beats are not, so beats that meet may be a fraction apart.
+    private const double RoundingTicks = 1;
+
+    /// <summary>
+    /// How long the note is written: its beat, and the beats of the notes tied after it. A tie that goes on after other beats counts from the start of
+    /// the first piece to the end of the last one, as the note sounds through them. Ticks (a quarter note is 960).
+    /// </summary>
     internal static int WrittenTicks(Note note)
     {
         double total = 0;
+        bool hasGap = false;
+        var last = note;
         for (var link = note; link is not null; link = link.TieDestination)
         {
             total += PianoRoll.TupletTime.ExactDuration(link.Beat);
+            hasGap = hasGap || (link != note && StartsAfterGap(last.Beat, link.Beat));
+            last = link;
+        }
+
+        if (hasGap)
+        {
+            total = PianoRoll.NoteCopies.StartOf(last.Beat) + PianoRoll.TupletTime.ExactDuration(last.Beat) - PianoRoll.NoteCopies.StartOf(note.Beat);
         }
 
         return (int)Math.Round(total);
     }
+
+    /// <summary>True when the later beat does not start where the earlier one ends; a grace beat takes no time, so it never leaves a gap.</summary>
+    internal static bool StartsAfterGap(Beat earlier, Beat later) => earlier.GraceType == GraceType.None && later.GraceType == GraceType.None
+        && PianoRoll.NoteCopies.StartOf(later) - PianoRoll.NoteCopies.StartOf(earlier) - PianoRoll.TupletTime.ExactDuration(earlier) > RoundingTicks;
 
     /// <summary>How long a note sounds without a stored value: as written, and a grace note (written length 0) as long as alphaTab plays it.</summary>
     internal static int UnstoredTicks(Note note) =>

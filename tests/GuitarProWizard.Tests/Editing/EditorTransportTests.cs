@@ -1141,4 +1141,26 @@ public class EditorTransportTests : IDisposable
         Assert.Equal(0, screen.Cursor.Track);
         Assert.True(screen.Cursor.IsAtEnd);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlayAndStopInAPianoTrack_KeepTheTabForTheGuitar(bool startsAtTheEnd)
+    {
+        const string GuitarAndKeys = "\\track \"One\" :4 1.6 1.6 1.6 1.6 | \\track \"Keys\" \\instrument piano :4 C4 C4 C4 C4 |";
+        var (screen, transport) = Open(GuitarAndKeys);
+        screen.Cursor.MoveTo(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0], StaffKind.Tab, 6, null);
+        screen.Cursor.GoToTrack(1);
+        if (startsAtTheEnd)
+        {
+            GoToTheEnd(screen);
+        }
+
+        transport.Begin();
+        transport.Tick(10);
+        transport.Stop();
+        screen.Cursor.GoToTrack(0);
+
+        Assert.Equal((StaffKind.Tab, 6), (screen.Cursor.Kind, screen.Cursor.StringNumber));
+    }
 }

@@ -198,7 +198,10 @@ public sealed class SetSectionCommand(int bar, SectionMarker? marker, int? moved
             return BarLayout.NoSuchBar(score);
         }
 
-        string text = SectionMarker.Problem(wanted.Letter, wanted.Name);
+        // A moved marker brings the texts of the bar it comes from.
+        var comesFrom = SectionMarker.Of(bars[movedFrom ?? bar]);
+        string letterProblem = BeatText.ProblemOfChange(comesFrom.Letter, wanted.Letter, SectionMarker.LetterProblem);
+        string text = letterProblem.Length > 0 ? letterProblem : BeatText.ProblemOfChange(comesFrom.Name, wanted.Name, SectionMarker.NameProblem);
         if (text.Length > 0)
         {
             return text;
@@ -240,8 +243,8 @@ public static class SectionTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(BarKey, "Bar", 1, 1, MostBars).Explained("The bar the marker is on. Another number moves the marker to that bar."),
-        ToolField.Text(LetterKey, "Letter", "", SectionMarker.LetterProblem).Explained("The rehearsal mark, up to 4 characters. A letter may be used twice: a save only warns."),
-        ToolField.Text(NameKey, "Name", "", SectionMarker.NameProblem).Explained("The name of the section, such as Verse; Splitting by sections reads it."),
+        ToolField.Text(LetterKey, "Letter", "", SectionMarker.LetterProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The rehearsal mark, up to 4 characters. A letter may be used twice: a save only warns."),
+        ToolField.Text(NameKey, "Name", "", SectionMarker.NameProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The name of the section, such as Verse; Splitting by sections reads it."),
         ToolField.Toggle(SegnoKey, "Segno", false),
         ToolField.Toggle(CodaKey, "Coda", false),
         ToolField.Toggle(FineKey, "Fine", false),

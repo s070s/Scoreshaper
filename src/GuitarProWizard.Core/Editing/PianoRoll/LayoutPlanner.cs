@@ -386,7 +386,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     /// <summary>
     /// A group cuts a held note when it is in a tuplet the note does not fit, or holds a note of the same pitch (or the same string), or a new note that starts in the
-    /// middle of the note and is not the next piece of a chord mate. A new note on another pitch and string that starts at one of the note's pieces lets it go on.
+    /// middle of the note and is not the next piece of a chord mate. A new note on another pitch and string that starts at one of the note's pieces, or at a beat
+    /// the note was held over, lets it go on.
     /// A group that holds the next piece of a changed note that began with this note (the cut of one note of a chord) lets it go on too, as tied pieces
     /// across the new beat, so cutting one note of a chord keeps the others held.
     /// </summary>
@@ -406,11 +407,15 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return clashes;
         }
 
-        // Only a note that stays where it was goes on under a new note at one of its own tied pieces.
+        // Only a note that stays where it was goes on under a new note at one of its own tied pieces, or at a beat it was held over.
         bool staysPut = isUnchanged || KeptItsTime(note);
-        bool startsAtOwnPiece = staysPut && (note.Pieces?.Any(piece => SlotOf(note.WrittenStart + piece.RelativeStart) == group.Slot) ?? false);
-        return !startsAtOwnPiece && !ContinuesChordMate(note, noteGroup, group);
+        bool startsAtOldPlace = staysPut && StartsAtOldPlace(note, group.Slot);
+        return !startsAtOldPlace && !ContinuesChordMate(note, noteGroup, group);
     }
+
+    private bool StartsAtOldPlace(PlacedNote note, long slot) =>
+        (note.Pieces ?? []).Select(piece => piece.RelativeStart).Concat(note.GapStarts ?? [])
+            .Any(start => SlotOf(note.WrittenStart + start) == slot);
 
     /// <summary>
     /// True when a changed note of the group is the next piece (same pitch) of a changed note that started with the held note and ends where the group starts.

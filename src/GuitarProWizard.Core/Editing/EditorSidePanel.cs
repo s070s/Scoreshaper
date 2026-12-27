@@ -288,7 +288,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         var result = screen.Apply(MoveNoteCommand.ToOtherString(position, (int)note.String, target, fret));
         if (result.Success)
         {
-            screen.Cursor.MoveTo(Selection.Find(screen.Score, position)!, screen.Cursor.Kind, target, null);
+            screen.Cursor.MoveTo(Selection.Find(screen.Score, position)!, null, target, null);
         }
 
         return result;
@@ -385,7 +385,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         // The cursor stays on the hit, now of the other drum.
         if (result.Success && Selection.Find(screen.Score, position) is { } beat && DrumHits.Find(beat, piece.Sound) is not null)
         {
-            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, piece.Sound);
+            screen.Cursor.MoveTo(beat, null, null, piece.Sound);
         }
 
         return result;

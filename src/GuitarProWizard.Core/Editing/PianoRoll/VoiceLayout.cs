@@ -411,8 +411,41 @@ public sealed class VoiceLayout
             TemplatePitch = pitch,
             OffsetTicks = offset,
             Pieces = pieces,
+            GapStarts = GapStartsOf(chain, beatStart),
             BeatEffects = effects,
         };
+    }
+
+    /// <summary>Where the beats under a tie over other beats start, after the note's own start; null when its pieces follow each other.</summary>
+    private static List<int>? GapStartsOf(List<Note> chain, long chainStart)
+    {
+        var starts = new List<int>();
+        for (int index = 1; index < chain.Count; index++)
+        {
+            var earlier = chain[index - 1].Beat;
+            var later = chain[index].Beat;
+            if (NoteLength.StartsAfterGap(earlier, later))
+            {
+                starts.AddRange(BeatStartsBetween(earlier, later).Select(start => (int)(start - chainStart)));
+            }
+        }
+
+        return starts.Count == 0 ? null : starts;
+    }
+
+    /// <summary>The starts of the beats of the voice after the earlier beat ends and before the later one starts.</summary>
+    private static IEnumerable<long> BeatStartsBetween(Beat earlier, Beat later)
+    {
+        long from = NoteCopies.StartOf(earlier) + (long)Math.Round(TupletTime.ExactDuration(earlier));
+        long to = NoteCopies.StartOf(later);
+        int firstBar = (int)earlier.Voice.Bar.Index;
+        int barCount = (int)later.Voice.Bar.Index - firstBar + 1;
+        int voice = (int)earlier.Voice.Index;
+        return earlier.Voice.Bar.Staff.Bars.Skip(firstBar).Take(barCount)
+            .SelectMany(bar => bar.Voices.ElementAtOrDefault(voice)?.Beats ?? [])
+            .Where(beat => beat.GraceType == GraceType.None)
+            .Select(NoteCopies.StartOf)
+            .Where(start => start >= from && start < to);
     }
 
     // ----- Notes shorter than the roll writes -----

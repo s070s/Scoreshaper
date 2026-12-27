@@ -596,7 +596,7 @@ public sealed class EditorTransport : IDisposable
 
         if (Selection.Find(screen.Score, kept.Beat) is { } beat)
         {
-            screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
+            screen.Cursor.MoveTo(beat, null, null, null);
         }
     }
 
@@ -625,7 +625,7 @@ public sealed class EditorTransport : IDisposable
         var current = cursorBeat is null || IsCursorHeld ? null : Selection.Find(screen.Score, cursorBeat);
         if (current is not null)
         {
-            screen.Cursor.MoveTo(current, screen.Cursor.Kind, null, null);
+            screen.Cursor.MoveTo(current, null, null, null);
         }
 
         var next = lead is null ? null : new PlayHighlight(LineStyle, lead.Bar, lead, beats);

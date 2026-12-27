@@ -645,7 +645,7 @@ While you hold keys, the message line names the chord they make.
 ### Select, copy and delete
 
 - Click a note to select it. Click it again to select the whole chord (**Delete** then takes all its notes). **Ctrl** and a click add a
-  beat to the selection or take it out. **Shift** and a click select from the cursor to the clicked beat, like **Shift+Left** and **Shift+Right**; with a selection,
+  beat to the selection or take it out. **Shift** and a click select from the cursor to the end of the clicked beat, in all voices and all tracks between them, like **Shift+Left** and **Shift+Right**; with a selection,
   also one made by a drag or a box, they make it longer or shorter. Drag
   to select a range, or hold **Ctrl** (or **Alt**) and drag a box to select the notes inside it; **Ctrl** and a drag draws the same box in the piano roll. **Ctrl+A** selects the whole song and **Esc** clears the selection.
   A drag, **Shift** and a click and **Invert selection** take only the tracks that are shown, never a hidden track between them.
@@ -2761,6 +2761,10 @@ details, nothing personal). Comments there are public, so please do not paste lo
 - Every box, list and table has a name for screen readers, and a greyed box or button still shows a tooltip that says why it is off.
   The notice above the results and the count at the end of a run are announced.
 - Every key of the main window and of the Editor is listed under [All the keys](#all-the-keys).
+- **Insert** is the command key of Narrator and NVDA, so a screen reader takes it before the Editor does. In NVDA press **Insert** twice quickly, or
+  **NVDA+F2** and then the key. In Narrator press **Narrator+3** (standard layout) and then the key, or let only **Caps Lock** be the Narrator key in the
+  Windows settings. You can also give the actions other keys in **All settings**, **Editor keys**. **Insert mode**, **Insert bar**, **Add track** and, in
+  the piano roll, **Add a note at the cursor** are in the menus too.
 
 *Guitar Pro is a trademark of Arobas Music. ScoreShaper is an independent product and is not made, endorsed or
 supported by Arobas Music.*

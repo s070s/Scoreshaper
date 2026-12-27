@@ -504,4 +504,102 @@ public class SelectionTests
 
         Assert.Equal([1, 2, 3], Beats(selection));
     }
+
+    // ----- A range ends where its last note ends (R16-U09-002) -----
+
+    // Bar 1: two half notes in voice 1; two quarters and four eighths in voice 2. Bar 2 is empty room to paste into.
+    private const string HalvesOverEighths = "\\title \"T\" . :2 1.6 1.6 | r r | \\voice :4 1.5 1.5 :8 2.5 2.5 2.5 2.5 |";
+    private const string SixteenSixteenths = ":16 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6 1.6";
+
+    private static Beat VoiceBeat(Score score, int voice, int beat) => score.Tracks[0].Staves[0].Bars[0].Voices[voice].Beats[beat];
+
+    private static string[] VoiceBeats(Selection selection) =>
+        selection.Items.Select(item => $"{item.Position.Voice}:{item.Position.Beat}").Order().ToArray();
+
+    [Theory]
+    [InlineData(0, 1, 0, 1)]
+    [InlineData(1, 5, 0, 1)]
+    public void Range_TakesWhatStartsWhileItsLastNoteSounds(int anchorVoice, int anchorBeat, int targetVoice, int targetBeat)
+    {
+        var score = TestSongs.FromAlphaTex(HalvesOverEighths);
+        var selection = new Selection();
+
+        selection.SelectRange(VoiceBeat(score, anchorVoice, anchorBeat), VoiceBeat(score, targetVoice, targetBeat));
+
+        Assert.Equal(["0:1", "1:2", "1:3", "1:4", "1:5"], VoiceBeats(selection));
+    }
+
+    [Fact]
+    public void Range_OverAWholeBarOfTwoVoices_GivesWhatSelectBarGives()
+    {
+        var score = TestSongs.FromAlphaTex(HalvesOverEighths);
+        var bar = new Selection();
+        bar.SelectBars(score, 0, 0, 0, 0);
+        var range = new Selection();
+
+        range.SelectRange(VoiceBeat(score, 0, 0), VoiceBeat(score, 0, 1));
+
+        Assert.Equal(VoiceBeats(bar), VoiceBeats(range));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" :8 1.6")]
+    public void Range_AgainstAWholeNoteOfAnotherTrack_TakesBothBarsAndNothingAfterThem(string tooMuch)
+    {
+        var score = TestSongs.FromAlphaTex(
+            $"\\track \"A\" {SixteenSixteenths} | {SixteenSixteenths} | {SixteenSixteenths} | \\track \"B\" :1 1.6 | :1 1.6{tooMuch} | :1 1.6 |");
+        var selection = new Selection();
+
+        selection.SelectRange(BeatAt(score, 0, 0, 0), BeatAt(score, 1, 1, 0));
+
+        Assert.Equal(32, selection.Items.Count(item => item.Position.Track == 0 && item.Position.Bar < 2));
+        Assert.Equal(34, selection.Items.Count);
+    }
+
+    [Fact]
+    public void Range_LeavesAGraceNoteBeforeTheNextBeatOut_AndKeepsOneThatIsTheTarget()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 1.6 1.6 | r r | \\voice :4 1.5 1.5 3.5{gr} 5.5 1.5 |");
+        var selection = new Selection();
+
+        selection.SelectRange(VoiceBeat(score, 0, 0), VoiceBeat(score, 0, 0));
+        Assert.Equal(["0:0", "1:0", "1:1"], VoiceBeats(selection));
+
+        var grace = VoiceBeat(score, 1, 2);
+        Assert.NotEqual(GraceType.None, grace.GraceType);
+        selection.SelectRange(grace, grace);
+        Assert.Contains("1:2", VoiceBeats(selection));
+    }
+
+    [Fact]
+    public void Invert_UsesTheSameEndAsARange()
+    {
+        var score = TestSongs.FromAlphaTex(HalvesOverEighths);
+        var selection = new Selection();
+        selection.SelectNotes([VoiceBeat(score, 0, 0).Notes[0], VoiceBeat(score, 0, 1).Notes[0]]);
+
+        selection.Invert(score, 0);
+
+        Assert.Equal(["1:0", "1:1", "1:2", "1:3", "1:4", "1:5"], VoiceBeats(selection));
+    }
+
+    private static string VoiceMusic(Score score, int bar, int voice) => string.Join(" ", score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats
+        .Select(beat => $"{beat.Duration}:{string.Join(",", beat.Notes.Select(note => (int)note.RealValue))}"));
+
+    [Fact]
+    public void PasteOfATwoVoicePassage_GivesTheSameMusicInBothVoices()
+    {
+        var score = TestSongs.FromAlphaTex(HalvesOverEighths);
+        var selection = new Selection();
+        selection.SelectRange(VoiceBeat(score, 0, 0), VoiceBeat(score, 0, 1));
+        var copied = ClipboardContent.Copy(score, selection.Items, out string problem);
+        Assert.Equal("", problem);
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 1, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(VoiceMusic(score, 0, 0), VoiceMusic(score, 1, 0));
+        Assert.Equal(VoiceMusic(score, 0, 1), VoiceMusic(score, 1, 1));
+    }
 }

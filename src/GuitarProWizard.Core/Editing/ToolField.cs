@@ -76,6 +76,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>A sentence that explains the row, shown as the row's tooltip (the label stays short); null: none.</summary>
     public string? Explanation { get; init; }
 
+    /// <summary>True for a text box that opens with a text of the song, which may break the box's rule already (<see cref="ProblemOnOk"/>).</summary>
+    public bool KeepsSongText { get; init; }
+
+    /// <summary>The key of a tick box that, when ticked, makes this box unused, so it is not checked on OK; null: none.</summary>
+    public string? UnusedWhenKey { get; init; }
+
     private const string On = "true";
     private const string Off = "false";
 
@@ -188,6 +194,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>This field with a tooltip sentence that explains it, so its label can stay short.</summary>
     public ToolField Explained(string explanation) => this with { Explanation = explanation };
 
+    /// <summary>This text box, which opens with a text of the song.</summary>
+    public ToolField MayKeepSongText() => this with { KeepsSongText = true };
+
+    /// <summary>This field, not checked while the tick box <paramref name="key"/> is ticked.</summary>
+    public ToolField UnusedWhenTicked(string key) => this with { UnusedWhenKey = key };
+
     /// <summary>This field, shown only while the setting <paramref name="key"/> is one of <paramref name="texts"/>.</summary>
     public ToolField ShownOnlyWhen(string key, params string[] texts) => ShownOnlyWhen(values => texts.Contains(values.Text(key)));
 
@@ -298,6 +310,21 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
             or ToolFieldKind.ChordList or ToolFieldKind.SavedName or ToolFieldKind.Curve => Check?.Invoke(text) ?? "",
         _ => "",
     };
+
+    /// <summary>
+    /// <see cref="Problem"/> for the OK button, with the text the window opened with: a text of the song that breaks the rule may stay or get shorter,
+    /// and an unused box is not checked.
+    /// </summary>
+    public string ProblemOnOk(string opened, ToolValues values)
+    {
+        if (UnusedWhenKey is not null && values.Flag(UnusedWhenKey))
+        {
+            return "";
+        }
+
+        string text = values.Text(Key);
+        return KeepsSongText ? BeatText.ProblemOfChange(opened, text, Problem) : Problem(text);
+    }
 
     private bool IsWholeNumberInRange(string text) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) && number >= Min && number <= Max;

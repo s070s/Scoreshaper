@@ -690,6 +690,9 @@ public sealed partial class PianoRollViewModel
     private RollMenuLine SelectAtCursorLine() => new(
         "Select the note at the cursor", "Enter", Run: () => SelectNoteAtCursor(), IsEnabled: Tool != RollTool.Stamp);
 
+    private RollMenuLine AddNoteAtCursorLine() => new(
+        "Add a note at the cursor", EditorKeys.ShortcutOf(EditorAction.RollInsertNote), Run: () => AddNoteAtCursor());
+
     /// <summary>A right-click on a note: a note outside the selection becomes the selection first, so the menu acts on what was clicked.</summary>
     private void OpenNoteMenu(SelectedItem item)
     {
@@ -716,6 +719,7 @@ public sealed partial class PianoRollViewModel
         var lines = MenuLines(onNote: true, pasteTick);
         lines.AddRange(PitchedTieLines());
         lines.Add(SelectAtCursorLine());
+        lines.Add(AddNoteAtCursorLine());
         if (GuitarMenuLine() is { } guitar)
         {
             lines.Add(guitar);
@@ -739,6 +743,7 @@ public sealed partial class PianoRollViewModel
     {
         var lines = MenuLines(onNote: false, pasteTick);
         lines.Add(SelectAtCursorLine());
+        lines.Add(AddNoteAtCursorLine());
         lines.Add(ZoomToFitLine());
         AddViewLines(lines);
         lines.Add(CurvePointsLine());

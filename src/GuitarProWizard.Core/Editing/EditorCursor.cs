@@ -25,7 +25,9 @@ public sealed class EditorCursor
     private readonly Score score;
     private bool isAtEnd;
     private int staffPitch;
-    private StaffKind kind;
+    // The staff and the string the person chose. A track that cannot show them shows what it can, and the choice stays for the next one.
+    private StaffKind chosenKind;
+    private int chosenString;
     private int staffIndex;
 
     /// <summary>Starts at the chosen spot (clamped into the song). The staff kind stays until <see cref="SwitchStaff"/>.</summary>
@@ -33,11 +35,11 @@ public sealed class EditorCursor
     {
         this.score = score;
         Track = Math.Clamp(track, 0, score.Tracks.Count - 1);
-        Kind = kind;
+        chosenKind = kind;
         isAtEnd = bar >= BarCount();
         Bar = bar;
         Beat = beat;
-        StringNumber = stringNumber;
+        chosenString = stringNumber;
         Pitch = pitch;
         Refresh();
     }
@@ -54,11 +56,7 @@ public sealed class EditorCursor
     public Staff CurrentStaff => score.Tracks[TrackInSong].Staves[StaffIndex];
 
     /// <summary>The staff typing goes to; a track that shows only one of the two staves (a drum or piano track has no tab) always uses that one.</summary>
-    public StaffKind Kind
-    {
-        get => ShownKind(kind);
-        private set => kind = value;
-    }
+    public StaffKind Kind => ShownKind(chosenKind);
 
     /// <summary>The voice typing goes to (0 = voice 1): chosen with <see cref="SetVoice"/>, kept when the cursor moves to another bar.</summary>
     public int ActiveVoice { get; private set; }
@@ -77,8 +75,8 @@ public sealed class EditorCursor
 
     public int Beat { get; private set; }
 
-    /// <summary>The string for the tab (1 = lowest).</summary>
-    public int StringNumber { get; private set; }
+    /// <summary>The string for the tab (1 = lowest): the chosen one, or the nearest the staff has.</summary>
+    public int StringNumber => Math.Clamp(chosenString, 1, Math.Max(1, StringCount()));
 
     /// <summary>The MIDI pitch for the standard staff; on a drum track the drum sound typing puts in or takes out (a drum of the kit).</summary>
     public int Pitch
@@ -202,18 +200,25 @@ public sealed class EditorCursor
         }
     }
 
-    /// <summary>Moves to the spot a click found; the string or the pitch only when the click found one.</summary>
-    public void MoveTo(Beat beat, StaffKind kind, int? stringNumber, int? pitch)
+    /// <summary>
+    /// Moves to the spot a click found; the string or the pitch only when the click found one. A caller that does not choose a staff gives none
+    /// (<paramref name="kind"/> is null), and the choice stays.
+    /// </summary>
+    public void MoveTo(Beat beat, StaffKind? kind, int? stringNumber, int? pitch)
     {
         Track = (int)beat.Voice.Bar.Staff.Track.Index;
         staffIndex = (int)beat.Voice.Bar.Staff.Index;
         // A click on a track with one staff says nothing about the choice between the two.
         if (ShowsBothStaves)
         {
-            Kind = kind;
+            chosenKind = kind ?? chosenKind;
         }
 
-        StringNumber = stringNumber is > 0 ? stringNumber.Value : StringNumber;
+        if (StringCount() > 0 && stringNumber is > 0)
+        {
+            chosenString = stringNumber.Value;
+        }
+
         Pitch = pitch ?? Pitch;
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
     }
@@ -235,11 +240,11 @@ public sealed class EditorCursor
     /// <summary>Puts the cursor on exactly this beat; the active voice changes only when the beat cannot be reached in it.</summary>
     public void MoveToBeat(Beat beat)
     {
-        MoveTo(beat, Kind, null, null);
+        MoveTo(beat, null, null, null);
         if (CurrentBeat != beat)
         {
             SetVoice((int)beat.Voice.Index + 1);
-            MoveTo(beat, Kind, null, null);
+            MoveTo(beat, null, null, null);
         }
     }
 
@@ -302,16 +307,16 @@ public sealed class EditorCursor
         }
     }
 
-    /// <summary>Where the cursor is now.</summary>
-    public CursorPlace Place => new(Track, Kind, Bar, Beat, StringNumber, Pitch, isAtEnd, StaffIndex);
+    /// <summary>Where the cursor is now, with the chosen staff and string (not only what this track shows of them).</summary>
+    public CursorPlace Place => new(Track, chosenKind, Bar, Beat, chosenString, Pitch, isAtEnd, StaffIndex);
 
     /// <summary>Puts the cursor back on a place of <see cref="Place"/>, or the nearest spot that still exists.</summary>
     public void Restore(CursorPlace place)
     {
         Track = place.Track;
         staffIndex = place.Staff;
-        Kind = place.Kind;
-        StringNumber = place.StringNumber;
+        chosenKind = place.Kind;
+        chosenString = place.StringNumber;
         Pitch = place.Pitch;
         isAtEnd = place.IsAtEnd;
         Bar = place.Bar;
@@ -360,7 +365,7 @@ public sealed class EditorCursor
             return EditResult.Refused(HasTab ? OnlyTabIsShown : NoTabToSwitchTo);
         }
 
-        Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
+        chosenKind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
         return EditResult.Done([]);
     }
 
@@ -374,9 +379,18 @@ public sealed class EditorCursor
         return CurrentStaff.ShowStandardNotation ? wanted : StaffKind.Tab;
     }
 
-    public void StringUp() => StringNumber = Math.Min(StringNumber + 1, StringCount());
+    public void StringUp() => ChooseString(StringNumber + 1);
 
-    public void StringDown() => StringNumber = Math.Max(StringNumber - 1, 1);
+    public void StringDown() => ChooseString(StringNumber - 1);
+
+    // Up and Down start from the string that is shown, and do nothing on a staff without strings.
+    private void ChooseString(int wanted)
+    {
+        if (StringCount() > 0)
+        {
+            chosenString = Math.Clamp(wanted, 1, StringCount());
+        }
+    }
 
     /// <summary>
     /// The next note of the bar's key above or below the pitch, or a note of the beat that comes before it (one outside the key); stays at the end of the
@@ -406,7 +420,6 @@ public sealed class EditorCursor
     {
         Track = Math.Clamp(Track, 0, score.Tracks.Count - 1);
         staffIndex = StaffIndex;
-        StringNumber = Math.Clamp(StringNumber, 1, Math.Max(1, StringCount()));
         if (isAtEnd || BarCount() == 0)
         {
             isAtEnd = true;

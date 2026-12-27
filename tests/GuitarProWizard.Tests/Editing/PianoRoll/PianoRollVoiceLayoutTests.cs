@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -709,5 +710,152 @@ public class PianoRollVoiceLayoutTests
 
         Assert.True(result.Success, result.Message);
         Assert.StartsWith($"0+960:45 960+480:r 1440+960:{LowG} 2400+480:{LowG + 4} ", Describe(score, 0), StringComparison.Ordinal);
+    }
+
+    // ----- A note held over other beats (R10-L08-001) -----
+
+    // Bar 1: a note of an eighth, two eighths of other notes (or rests), the tied piece with a note beside it, and a half note.
+    private const string HeldOnStrings = ":8 3.6 0.5 0.4 (-.6 2.3) :2 0.5 |";
+    private const string HeldOnPiano = "\\instrument piano :8 G2 A2 D3 (G2 A3) :2 A2 |";
+    private const string HeldOnDrums = "\\instrument percussion :8 36 38 42 (36 49) :2 38 |";
+
+    private static Score HeldSong(string bars)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" {bars}");
+        if (bars != HeldOnStrings)
+        {
+            // alphaTex writes a tie only for a fret, so the tie of the other staves is set by hand.
+            var held = VoiceOf(score, 0).Beats[0].Notes[0];
+            var piece = VoiceOf(score, 0).Beats[3].Notes.Single(note => EditorCursor.SoundOf(note) == EditorCursor.SoundOf(held));
+            piece.IsTieDestination = true;
+            piece.TieOrigin = held;
+            held.TieDestination = piece;
+            BarRules.Finish([VoiceOf(score, 0).Bar]);
+        }
+
+        Assert.NotNull(VoiceOf(score, 0).Beats[0].Notes[0].TieDestination);
+        return score;
+    }
+
+    /// <summary>Every struck note of bar 1 and on as "start-end:sound", its end that of its last tied piece.</summary>
+    private static string[] Sounding(Score score) =>
+    [
+        .. ScoreFacts.AllNotes(score).Where(note => !note.IsTieDestination)
+            .Select(note => (Start: StartOf(note.Beat), End: EndOf(SkipRules.TieOf(note)[^1].Beat), Sound: EditorCursor.SoundOf(note)))
+            .OrderBy(note => note.Start).ThenBy(note => note.Sound)
+            .Select(note => $"{note.Start}-{note.End}:{note.Sound}"),
+    ];
+
+    private static long StartOf(Beat beat) => (long)(beat.Voice.Bar.MasterBar.Start + beat.DisplayStart);
+
+    private static long EndOf(Beat beat) => StartOf(beat) + (long)beat.DisplayDuration;
+
+    private static RollNote RollNoteAt(Score score, long start, int sound) => RollNotes(score).Single(note => note.Start == start && note.Pitch == sound);
+
+    /// <summary>The roll moves the note that starts there to another start or pitch (its length stays), or deletes it.</summary>
+    private static RollChangeCommand Change(Score score, long start, int sound, long newStart, int newSound, bool deletes)
+    {
+        var note = RollNoteAt(score, start, sound);
+        return deletes
+            ? RollCommand([note.Item])
+            : RollCommand([note.Item], new RollNoteChange(newStart, note.WrittenTicks, note.WrittenTicks, newSound, note.Item));
+    }
+
+    [Theory]
+    // The note in the gap: raised, moved onto the other beat of the gap, deleted.
+    [InlineData(HeldOnStrings, Eighth, 45, Eighth, 46, false)]
+    [InlineData(HeldOnStrings, Eighth, 45, Quarter, 45, false)]
+    [InlineData(HeldOnStrings, Eighth, 45, Eighth, 45, true)]
+    [InlineData(HeldOnPiano, Eighth, 45, Eighth, 46, false)]
+    [InlineData(HeldOnPiano, Eighth, 45, Quarter, 45, false)]
+    [InlineData(HeldOnPiano, Eighth, 45, Eighth, 45, true)]
+    [InlineData(HeldOnDrums, Eighth, 38, Eighth, 42, false)]
+    [InlineData(HeldOnDrums, Eighth, 38, Quarter, 38, false)]
+    [InlineData(HeldOnDrums, Eighth, 38, Eighth, 38, true)]
+    // The note beside the tied piece: raised, moved onto the beat before, deleted.
+    [InlineData(HeldOnStrings, 3 * Eighth, 57, 3 * Eighth, 58, false)]
+    [InlineData(HeldOnStrings, 3 * Eighth, 57, Quarter, 57, false)]
+    [InlineData(HeldOnStrings, 3 * Eighth, 57, 3 * Eighth, 57, true)]
+    [InlineData(HeldOnPiano, 3 * Eighth, 57, 3 * Eighth, 58, false)]
+    [InlineData(HeldOnDrums, 3 * Eighth, 49, 3 * Eighth, 49, true)]
+    public void AHeldNoteOverOtherBeats_SoundsToItsEnd_AfterAnEditBesideIt(string bars, int start, int sound, int newStart, int newSound, bool deletes)
+    {
+        var score = HeldSong(bars);
+        var held = VoiceOf(score, 0).Beats[0].Notes[0];
+        int heldSound = EditorCursor.SoundOf(held);
+        string whole = $"0-{4 * Eighth}:{heldSound}";
+        var command = Change(score, start, sound, newStart, newSound, deletes);
+        var before = EditTestHelper.SavedContent(score);
+
+        Run(score, command);
+
+        Assert.Contains(whole, Sounding(score));
+        Assert.Single(Sounding(score), note => note.StartsWith("0-", StringComparison.Ordinal));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Run(score, command);
+        Assert.Contains(whole, Sounding(score));
+    }
+
+    [Fact]
+    public void TheRoll_ShowsTheWholeLengthOfAHeldNote()
+    {
+        Assert.Equal(4 * Eighth, RollNoteAt(Song(HeldOnStrings), 0, LowG).WrittenTicks);
+    }
+
+    [Fact]
+    public void AHeldNoteOverARest_SoundsToItsEnd_AfterAnEditLaterInTheBar()
+    {
+        var score = Song(":8 3.6 r r -.6 :2 0.5 |");
+
+        Run(score, Change(score, 2 * Quarter, OpenLowA, 2 * Quarter, OpenLowA, deletes: true));
+
+        Assert.Contains($"0-{4 * Eighth}:{LowG}", Sounding(score));
+    }
+
+    [Fact]
+    public void AHeldNoteWithTwoGaps_SoundsToTheEndOfItsLastPiece()
+    {
+        var score = Song(":8 3.6 0.5 -.6 0.4 -.6 r :4 0.5 |");
+        Assert.Equal(5 * Eighth, RollNoteAt(score, 0, LowG).WrittenTicks);
+
+        Run(score, Change(score, Eighth, OpenLowA, Eighth, OpenLowA + 1, deletes: false));
+
+        Assert.Contains($"0-{5 * Eighth}:{LowG}", Sounding(score));
+    }
+
+    [Fact]
+    public void AHeldNoteOverABarLine_SoundsToItsEnd_AfterAnEditUnderIt()
+    {
+        // The note starts at the third quarter of bar 1; another note lies between it and its tied piece in bar 2.
+        var score = Song(":2 r :8 3.6 0.5 :4 r | :8 -.6 r :4 r :2 0.5 |");
+        long start = 2 * Quarter;
+        long end = BarTicks + Eighth;
+        Assert.Equal((int)(end - start), RollNoteAt(score, start, LowG).WrittenTicks);
+
+        Run(score, Change(score, start + Eighth, OpenLowA, start + Eighth, OpenLowA + 1, deletes: false));
+
+        Assert.Contains($"{start}-{end}:{LowG}", Sounding(score));
+    }
+
+    [Fact]
+    public void ANoteOfTheSameStringInTheGap_StillCutsTheHeldNote()
+    {
+        var score = Song(HeldOnStrings);
+
+        Run(score, Change(score, Eighth, OpenLowA, Eighth, LowG, deletes: false));
+
+        Assert.Contains($"0-{Eighth}:{LowG}", Sounding(score));
+    }
+
+    [Fact]
+    public void AnEditInAnotherBar_LeavesTheBarOfAHeldNoteAsItIs()
+    {
+        var score = Song(":8 3.6 0.5 0.4 -.6 :2 0.5 | :1 0.5 |");
+        string before = Describe(score, 0);
+
+        Run(score, Change(score, BarTicks, OpenLowA, BarTicks, OpenLowA + 1, deletes: false));
+
+        Assert.Equal(before, Describe(score, 0));
     }
 }

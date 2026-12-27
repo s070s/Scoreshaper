@@ -286,13 +286,12 @@ public sealed class Selection
         else
         {
             var chosen = selected.Select(item => Find(score, item.Position)!).ToList();
-            double firstTime = chosen.Min(TimeOf);
-            double lastTime = chosen.Max(TimeOf);
+            var range = RangeOf(chosen);
             int firstTrack = chosen.Min(TrackOf);
             int lastTrack = chosen.Max(TrackOf);
             int firstBar = chosen.Min(BarOf);
             int lastBar = chosen.Max(BarOf);
-            beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween(BarOf(beat), firstBar, lastBar) && IsBetweenTimes(beat, firstTime, lastTime));
+            beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween(BarOf(beat), firstBar, lastBar) && range.Holds(TimeOf(beat)));
         }
 
         return beats.SelectMany(beat => beat.Notes).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note))).ToList();
@@ -331,11 +330,10 @@ public sealed class Selection
         var anchorBeat = Anchor is null ? null : Find(score, Anchor);
         var anchor = anchorBeat ?? target;
 
-        double firstTime = Math.Min(TimeOf(anchor), TimeOf(target));
-        double lastTime = Math.Max(TimeOf(anchor), TimeOf(target));
+        var range = RangeOf([anchor, target]);
         var beats = AllBeats(score).Where(beat =>
             IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && IsShown(TrackOf(beat), shownTracks)
-            && IsBetween(BarOf(beat), BarOf(anchor), BarOf(target)) && IsBetweenTimes(beat, firstTime, lastTime));
+            && IsBetween(BarOf(beat), BarOf(anchor), BarOf(target)) && range.Holds(TimeOf(beat)));
 
         var keptAnchor = BeatPosition.Of(anchor);
         SelectWholeBeats(beats);
@@ -478,10 +476,30 @@ public sealed class Selection
     // Asked before TimeOf, which walks through the voice: only the beats of the bars between the ends need their time.
     private static int BarOf(Beat beat) => (int)beat.Voice.Bar.Index;
 
-    private static bool IsBetweenTimes(Beat beat, double firstTime, double lastTime)
+    /// <summary>
+    /// The time a range covers: from the first start to the end of its last beat, so the other voices and tracks are taken as long as that beat
+    /// sounds. What starts with the last beat always belongs to it (a grace note takes no time).
+    /// </summary>
+    private sealed record TimeRange(double First, double LastStart, double End)
     {
-        double time = TimeOf(beat);
-        return time >= firstTime && time <= lastTime;
+        private const double HalfTick = 0.5;
+
+        public bool Holds(double time) => time >= First && (time <= LastStart || time < End - HalfTick);
+    }
+
+    /// <summary>The range of these beats; of two that start together the longer one is the last.</summary>
+    private static TimeRange RangeOf(List<Beat> beats)
+    {
+        var last = beats.OrderBy(TimeOf).ThenBy(TupletTime.ExactDuration).Last();
+        return new TimeRange(beats.Min(TimeOf), TimeOf(last), EndOf(last));
+    }
+
+    // Never past the bar line: a bar that is too full would else take the first notes of the next one.
+    private static double EndOf(Beat beat)
+    {
+        var masterBar = beat.Voice.Bar.MasterBar;
+        double end = masterBar.Start + TupletTime.StartInBar(beat) + TupletTime.ExactDuration(beat);
+        return Math.Min(end, masterBar.Start + masterBar.CalculateDuration());
     }
 
     private static bool IsShown(int track, IReadOnlyList<int>? shownTracks) => shownTracks is null || shownTracks.Contains(track);

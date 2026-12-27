@@ -759,4 +759,93 @@ public class EditorCursorTests
 
         Assert.StartsWith("Bar 1, beat 3, string 6", heard);
     }
+
+    // ----- The chosen string and staff stay over a visit to another track (R13-P08-001) -----
+
+    private const string GuitarBassAndKeys =
+        "\\track \"Guitar\" :4 1.6 1.6 1.6 1.6 | \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 0.4 0.4 0.4 | \\track \"Keys\" \\instrument piano :4 C4 C4 C4 C4 |";
+    private const int Guitar = 0;
+    private const int Bass = 1;
+    private const int Keys = 2;
+    private const int MiddleCPitch = 60;
+
+    private static Beat FirstBeatOf(Score score, int track) => score.Tracks[track].Staves[0].Bars[0].Voices[0].Beats[0];
+
+    [Theory]
+    [InlineData(Bass, 4)]
+    [InlineData(Keys, 1)]
+    public void TheChosenString_ComesBackAfterATrackWithFewerStrings(int otherTrack, int shownThere)
+    {
+        var cursor = new EditorCursor(TestSongs.FromAlphaTex(GuitarBassAndKeys), Guitar, StaffKind.Tab, 0, 0, stringNumber: 6);
+
+        cursor.GoToTrack(otherTrack);
+        Assert.Equal(shownThere, cursor.StringNumber);
+        cursor.GoToTrack(Guitar);
+
+        Assert.Equal(6, cursor.StringNumber);
+    }
+
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 3)]
+    public void UpOrDownInTheBass_MakesTheShownStringTheChoice(bool goesUp, int expected)
+    {
+        var cursor = new EditorCursor(TestSongs.FromAlphaTex(GuitarBassAndKeys), Guitar, StaffKind.Tab, 0, 0, stringNumber: 6);
+        cursor.GoToTrack(Bass);
+
+        if (goesUp)
+        {
+            cursor.StringUp();
+        }
+        else
+        {
+            cursor.StringDown();
+        }
+
+        Assert.Equal(expected, cursor.StringNumber);
+        cursor.GoToTrack(Guitar);
+        Assert.Equal(expected, cursor.StringNumber);
+    }
+
+    [Fact]
+    public void AClickInThePianoTrack_IsNoChoiceOfStaffOrString()
+    {
+        var score = TestSongs.FromAlphaTex(GuitarBassAndKeys);
+        var cursor = new EditorCursor(score, Guitar, StaffKind.Tab, 0, 0, stringNumber: 6);
+
+        cursor.MoveTo(FirstBeatOf(score, Keys), StaffKind.Standard, null, MiddleCPitch);
+        cursor.GoToTrack(Guitar);
+
+        Assert.Equal((StaffKind.Tab, 6), (cursor.Kind, cursor.StringNumber));
+    }
+
+    [Fact]
+    public void AClickOnAStringTheTrackHas_IsStillAChoice()
+    {
+        var score = TestSongs.FromAlphaTex(GuitarBassAndKeys);
+        var cursor = new EditorCursor(score, Guitar, StaffKind.Tab, 0, 0, stringNumber: 6);
+
+        cursor.MoveTo(FirstBeatOf(score, Bass), StaffKind.Tab, 2, null);
+        cursor.GoToTrack(Guitar);
+
+        Assert.Equal(2, cursor.StringNumber);
+    }
+
+    [Fact]
+    public void UndoAndRedoInThePianoTrack_KeepTheChosenStringAndStaff()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(GuitarBassAndKeys), "", SongPlace.New, [], []));
+        screen.Cursor.MoveTo(FirstBeatOf(screen.Score, Guitar), StaffKind.Tab, 6, null);
+        screen.Cursor.GoToTrack(Keys);
+        Assert.True(screen.Apply(new SetBeatTextCommand(new BeatPosition(Keys, 0, 0, 0, 0), "soft")).Success);
+
+        Assert.True(screen.Undo().Success);
+        screen.Cursor.GoToTrack(Guitar);
+        Assert.Equal((StaffKind.Tab, 6), (screen.Cursor.Kind, screen.Cursor.StringNumber));
+
+        screen.Cursor.GoToTrack(Keys);
+        Assert.True(screen.Redo().Success);
+        screen.Cursor.GoToTrack(Guitar);
+        Assert.Equal((StaffKind.Tab, 6), (screen.Cursor.Kind, screen.Cursor.StringNumber));
+    }
 }

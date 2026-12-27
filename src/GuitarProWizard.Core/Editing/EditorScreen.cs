@@ -805,7 +805,7 @@ public sealed class EditorScreen : IDisposable
         Selection.Clear();
         // The cursor finds the beat in its active voice, so that voice has to be the note's.
         Cursor.SetVoice((int)note.Beat.Voice.Index + 1);
-        Cursor.MoveTo(note.Beat, Cursor.Kind, note.IsStringed ? (int)note.String : null, EditorCursor.SoundOf(note));
+        Cursor.MoveTo(note.Beat, null, note.IsStringed ? (int)note.String : null, EditorCursor.SoundOf(note));
     }
 
     private AudioReview? StartReview(AudioCheck? check) =>

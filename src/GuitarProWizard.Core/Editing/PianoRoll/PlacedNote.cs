@@ -26,6 +26,9 @@ public sealed record PlacedNote(long Start, int WrittenTicks, int SoundTicks, in
     /// <summary>The written parts of the note it was read from, one for a note without ties (null for a new or cut note): each tied piece keeps its own bend, accent, release and tuplet group.</summary>
     internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
 
+    /// <summary>For a note tied over other beats: where those beats start, after the note's written start (null = no gap between its pieces).</summary>
+    internal IReadOnlyList<int>? GapStarts { get; init; }
+
     /// <summary>The effects of the beat the note was read from; they travel with the note when it moves. Null for a new note.</summary>
     internal BeatEffects? BeatEffects { get; init; }
 

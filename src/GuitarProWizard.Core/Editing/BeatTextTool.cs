@@ -23,6 +23,16 @@ public static class BeatText
         return text.Length > MostCharacters ? $"The text can have at most {MostCharacters} characters; this one has {text.Length}." : "";
     }
 
+    /// <summary>
+    /// The rule for a text that may have come with the song: <paramref name="rule"/> of the new text, but nothing when the old text breaks the rule
+    /// already and the new one is not longer. So a long text can stay, be corrected or be made shorter.
+    /// </summary>
+    public static string ProblemOfChange(string before, string after, Func<string, string> rule)
+    {
+        bool isNoLonger = after.Length <= before.Length && rule(before).Length > 0;
+        return isNoLonger ? "" : rule(after);
+    }
+
     /// <summary>The text cut to <see cref="MostShown"/> characters, the last one an ellipsis when it was cut.</summary>
     public static string Shortened(string text) => text.Length > MostShown ? text[..(MostShown - Ellipsis.Length)] + Ellipsis : text;
 }
@@ -41,12 +51,6 @@ public sealed class SetBeatTextCommand(BeatPosition position, string text) : IEd
 
     public EditResult Apply(Score score)
     {
-        string problem = BeatText.Problem(text);
-        if (problem.Length > 0)
-        {
-            return EditResult.Refused(problem);
-        }
-
         var beat = Selection.Find(score, position);
         if (beat is null)
         {
@@ -54,6 +58,12 @@ public sealed class SetBeatTextCommand(BeatPosition position, string text) : IEd
         }
 
         string now = beat.Text ?? "";
+        string problem = BeatText.ProblemOfChange(now, text, BeatText.Problem);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         if (now == text)
         {
             return EditResult.Refused(text.Length == 0 ? "This beat has no text to delete." : "This beat has this text already.");
@@ -85,7 +95,7 @@ public static class BeatTextTool
     /// <summary>The settings of the window: one line of text.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Text(TextKey, "Text", "", BeatText.Problem).Explained("Leave it empty to delete the text of this beat."),
+        ToolField.Text(TextKey, "Text", "", BeatText.Problem).MayKeepSongText().Explained("Leave it empty to delete the text of this beat."),
     ];
 
     /// <summary>The window never remembers what was typed: it always opens with the beat's own text.</summary>
