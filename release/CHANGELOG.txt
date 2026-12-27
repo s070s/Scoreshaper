@@ -359,6 +359,11 @@ Editing
 - A fret typed over the held part of a bent note no longer starts with the old bend.
 - A held note can get a harmonic or a trill, and lose it again.
 - Join keeps the bend, whammy bar and vibrato of tied notes, in the score and in the piano roll, and says what could not be kept.
+- Drum roll and Convert to tremolo say which other notes of the beat repeat too.
+- A tempo inside a bar can be changed and removed under Tempo changes.
+- Print and Export of the Editor use the paper and note size of Printed sheets, and show notes, tab, joined empty bars and hidden staves as the screen does.
+- Moving the cursor while a selection plays goes on playing from the new place.
+- Undo and Redo no longer bring other voices back into the selection while Edit one voice is on.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -505,6 +510,7 @@ Piano roll
 - Undo and Redo of a change in the piano roll select the notes you had selected, not their neighbours.
 - Drum pads enter hits one step at a time.
 - Delete vibrato, Make note plain and Remove bends clear the held parts of a tied note too.
+- Nudge with End only and an exact place puts the end of the note there.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -931,6 +937,7 @@ Results
 - A song whose name ends in a speed, such as (70%), shows the right tempo, and Split by pitch leaves no empty grace notes.
 - The count-in is heard before every Play, also after a pause, and once before a loop.
 - Stop stays active as long as a part is sounding.
+- Printed sheets of a banjo show tab.
 
 Windows
 - Windows contrast themes keep their colours in the app.
