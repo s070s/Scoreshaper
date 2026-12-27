@@ -18,6 +18,9 @@ public static class UniqueIds
         }
     }
 
+    /// <summary>True when two notes of the song have one number: then the numbers do not say which note was made first.</summary>
+    public static bool HasDoubleNoteNumber(Score score) => IsRepeated(ScoreFacts.AllNotes(score).Select(note => note.Id));
+
     private static bool HasDouble(Score score)
     {
         var bars = ScoreFacts.AllBars(score).ToList();

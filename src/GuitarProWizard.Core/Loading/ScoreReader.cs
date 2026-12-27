@@ -67,6 +67,23 @@ public static class ScoreReader
         }
     }
 
+    private const int MostReadings = 3;
+
+    /// <summary>
+    /// alphaTab numbers notes from a counter that all threads share, so a note made elsewhere during a reading can double a number. Steps of the import
+    /// follow the numbers, so the same bytes are read again, at most <see cref="MostReadings"/> times in all.
+    /// </summary>
+    public static Score ReadUntilNotesAreNumberedOnce(Func<Score> read)
+    {
+        var score = read();
+        for (int reading = 1; reading < MostReadings && UniqueIds.HasDoubleNoteNumber(score); reading++)
+        {
+            score = read();
+        }
+
+        return score;
+    }
+
     public static Score Load(byte[] bytes) => Load(bytes, OldTextCodePage.OfThisPc);
 
     /// <summary><paramref name="pcCodePage"/> is the Windows code page for the texts of old Guitar Pro files.</summary>
@@ -165,7 +182,8 @@ public static class ScoreReader
                 byte[] rested = MusicXmlCueFixer.Fix(signed);
                 // Only alphaTab reads the joined skips: the steps below count the places of the file as it is.
                 byte[] readable = MusicXmlHarmonyFixer.Fix(MusicXmlLeadingSkipFixer.Fix(rested));
-                score = ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings());
+                // Before any step: each reading makes a new song from the same bytes.
+                score = ReadUntilNotesAreNumberedOnce(() => ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings()));
 
                 // B. The second reading with the right letters makes a new song, so it comes first.
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);

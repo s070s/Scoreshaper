@@ -33,6 +33,29 @@ public sealed class UniqueIdsTests
     ];
 
     [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    [InlineData(5, 3)]
+    public void AReadingWithADoubleNoteNumber_IsReadAgain_ThreeTimesAtMost(int spoiled, int expectedReadings)
+    {
+        int readings = 0;
+
+        var score = ScoreReader.ReadUntilNotesAreNumberedOnce(() =>
+        {
+            var read = TestSongs.FromAlphaTex(Song);
+            if (readings++ < spoiled)
+            {
+                Notes(read)[^1].Id = Notes(read)[0].Id;
+            }
+
+            return read;
+        });
+
+        Assert.Equal(expectedReadings, readings);
+        Assert.Equal(spoiled >= expectedReadings, UniqueIds.HasDoubleNoteNumber(score));
+    }
+
+    [Theory]
     [InlineData("note")]
     [InlineData("beat")]
     [InlineData("voice")]

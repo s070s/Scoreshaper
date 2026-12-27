@@ -142,6 +142,91 @@ public class Stage3FermataTests
         Assert.Equal(SecondsPerQuarter, SecondOf(score, 4) - plain, 3);
     }
 
+    /// <summary>The second at which the last note of the song has ended.</summary>
+    private static double EndOfMusic(Score score)
+    {
+        var midi = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score)));
+        var tempoMap = midi.GetTempoMap();
+        return midi.GetNotes().Max(note => note.EndTimeAs<MetricTimeSpan>(tempoMap).TotalSeconds);
+    }
+
+    private const string FourQuarters = "\\title \"T\" . \\tempo 120 \\track \"G\" :4 5.6 6.6 7.6 8.6 | ";
+
+    [Theory]
+    [InlineData("\\track \"B\" r.1 |")]
+    [InlineData("\\track \"B\" :1 5.6 |")]
+    public void Playing_AFermataHoldsItsOwnNote_NotTheWholeBarOfAnotherTrack(string secondTrack)
+    {
+        var score = TestSongs.FromAlphaTex(FourQuarters + secondTrack);
+        double plain = SecondOf(score, 1);
+        Assert.True(new FermataCommand([Item(0, 0, 0)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(SecondsPerQuarter, SecondOf(score, 1) - plain, 3);
+        Assert.Equal(SecondsPerQuarter, SecondOf(score, 2) - SecondOf(score, 1), 3);
+    }
+
+    [Fact]
+    public void Playing_AFermataOnAnEighthOfAReopenedSong_HoldsOneEighth()
+    {
+        // The second voice is used in bar 2 only: in bar 1 it is one empty quarter.
+        var score = TestSongs.RoundTrip(TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\tempo 120 \\track \"G\" :8 5.6 6.6 7.6 8.6 5.6 6.6 7.6 8.6 | :1 5.6 | \\voice | :1 7.5 |"));
+        Assert.True(BeatOf(score, 0, 1, 0).IsEmpty);
+        // The third note, a quarter into the bar: it moves by all that is held.
+        double plain = SecondOf(score, 2);
+        Assert.True(new FermataCommand([Item(0, 0, 0)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(SecondsPerQuarter / 2, SecondOf(score, 2) - plain, 3);
+    }
+
+    [Fact]
+    public void Playing_AFermataOnAQuarterWithAGraceNoteOnTheBeat_HoldsTheWholeQuarter()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tempo 120 :4 3.6{gr ob} 5.6 6.6 7.6 8.6 |");
+        // The grace note, the main note, then the second quarter.
+        double plain = SecondOf(score, 2);
+        Assert.True(new FermataCommand([Item(0, 0, 1)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(SecondsPerQuarter, SecondOf(score, 2) - plain, 3);
+    }
+
+    // The drum is done after an eighth, the guitar holds the chord: the chord is what the fermata holds.
+    [Fact]
+    public void Playing_AFermataOnALastChordBesideAShortDrumHit_HoldsTheWholeChord()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tempo 120 \\track \"G\" :1 (5.6 7.5) | "
+            + "\\track \"D\" \\instrument percussion :8 36 r :4 r :2 r |");
+        double plain = EndOfMusic(score);
+        Assert.True(new FermataCommand([Item(0, 0, 0)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(plain * 2, EndOfMusic(score), 1);
+    }
+
+    [Fact]
+    public void Playing_AFermataOnARestOfAllTracks_HoldsTheRest()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tempo 120 \\track \"G\" :4 5.6 r 7.6 8.6 | \\track \"B\" :4 5.6 r 7.6 8.6 |");
+        double plain = SecondOf(score, 1);
+        Assert.True(new FermataCommand([Item(0, 0, 1)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(SecondsPerQuarter, SecondOf(score, 1) - plain, 3);
+    }
+
+    // A bar with no music and no rests: its one beat is empty, as in a song another program made.
+    [Fact]
+    public void Playing_AFermataOnAnEmptyBar_HoldsTheBar()
+    {
+        var score = TestSongs.FromAlphaTex(FourQuarters + "r.1 | :4 5.6 6.6 7.6 8.6 |");
+        BeatOf(score, 1, 0, 0).IsEmpty = true;
+        BarRules.Finish([score.Tracks[0].Staves[0].Bars[1]]);
+        // The first note of the bar behind the empty one.
+        double plain = SecondOf(score, 4);
+        var result = new FermataCommand([Item(1, 0, 0)], FermataType.Medium).Apply(score);
+        Assert.True(result.Success, result.Message);
+
+        Assert.Equal(4 * SecondsPerQuarter, SecondOf(score, 4) - plain, 3);
+    }
+
     [Fact]
     public void TheLine_OffersShortMediumLongAndNone_RunsOnTheSelection_AndIsOnTheMarksMenu()
     {

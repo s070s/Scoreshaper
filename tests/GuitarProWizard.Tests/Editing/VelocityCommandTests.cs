@@ -44,6 +44,118 @@ internal static class VelocityTestSong
 
 public class VelocityCommandTests
 {
+    private const int Soft = 40;
+
+    private static Score SoftSong(string alphaTex, params int[] velocities)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + alphaTex);
+        var struck = ScoreFacts.AllNotes(score).Where(note => !note.IsTieDestination).ToList();
+        for (int index = 0; index < velocities.Length; index++)
+        {
+            NotePerformances.Set(struck[index], new NotePerformance(Velocity: velocities[index]));
+        }
+
+        return score;
+    }
+
+    private static string SavedMarks(Score score, out string warning)
+    {
+        using var folder = new TempFolder("loudness");
+        string path = Path.Combine(folder.Path, "song.gp");
+        Assert.Equal("", VelocityTestSong.SaveAs(score, path, out warning));
+        return string.Join(",", ScoreFacts.AllBeats(ScoreReader.LoadFile(path)).Select(beat => beat.Dynamics));
+    }
+
+    [Theory]
+    [InlineData(":2 r 3.6 | -.6 5.6 |", "F,P,P,P")]
+    [InlineData(":2 r 3.6 | -.6 -.6 | -.6 5.6 |", "F,P,P,P,P,P")]
+    [InlineData(":4 3.6 r 5.6 r |", "P,P,P,P")]
+    public void Save_HeldNotesAndRests_TakeTheMarkOfTheSoftNoteBeforeThem(string alphaTex, string expected)
+    {
+        var score = SoftSong(alphaTex, Soft, Soft);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.Equal(expected, SavedMarks(score, out string warning));
+
+        Assert.Contains("velocity became dynamics (2 notes)", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("loudness mark", warning, StringComparison.Ordinal);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.All(ScoreFacts.AllNotes(score).Where(note => !note.IsTieDestination),
+            note => Assert.Equal(Soft, NotePerformances.Get(note)!.Velocity));
+    }
+
+    [Fact]
+    public void Save_AHeldNoteBesideAStruckNote_HasTheMarkOfTheStruckNote()
+    {
+        var score = SoftSong(":2 r 3.6 | (-.6 5.5) r |", Soft, 110);
+
+        Assert.Equal("F,P,FF,FF", SavedMarks(score, out _));
+    }
+
+    [Fact]
+    public void Save_ARestBehindABeatThatKeptItsMark_StaysAsItIs()
+    {
+        // One of three notes has a value, so the written mark of the chord stays.
+        var score = SoftSong(":4 3.6 (3.6 5.5 5.4) r r |", Soft, Soft);
+
+        Assert.Equal("P,F,F,F", SavedMarks(score, out _));
+    }
+
+    [Theory]
+    [InlineData(80, "1 loudness mark of the song was replaced (bar 2)")]
+    [InlineData(31, "")]
+    public void Save_AMarkThatTheExactVelocityReplaces_IsNamedWithItsBar(int velocity, string part)
+    {
+        var score = SoftSong(":1 3.6 | :4 3.6 r 5.6 r |", velocity, velocity, velocity);
+        Assert.True(new DynamicCommand([new SelectedItem(Beat(1, 0), null)], DynamicValue.PP).Apply(score).Success);
+
+        SavedMarks(score, out string warning);
+
+        if (part.Length == 0)
+        {
+            Assert.DoesNotContain("loudness mark", warning, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.Contains(part, warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Save_SeveralReplacedMarks_NameTheFirstThreeBars()
+    {
+        var score = SoftSong(":1 3.6 | 3.6 | 3.6 | 3.6 | 3.6 |", 80, 80, 80, 80, 80);
+        foreach (int bar in new[] { 1, 2, 3, 4 })
+        {
+            var mark = bar % 2 == 1 ? DynamicValue.PP : DynamicValue.PPP;
+            Assert.True(new DynamicCommand([new SelectedItem(Beat(bar, 0), null)], mark).Apply(score).Success);
+        }
+
+        SavedMarks(score, out string warning);
+
+        Assert.Contains("4 loudness marks of the song were replaced (bars 2, 3 and 4)", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Save_AfterClearExactPlayback_KeepsTheMark_WithoutAWarning()
+    {
+        var score = SoftSong(":1 3.6 | 3.6 |", 80, 80);
+        Assert.True(new DynamicCommand([new SelectedItem(Beat(1, 0), null)], DynamicValue.PP).Apply(score).Success);
+        Assert.True(new ClearPlaybackCommand([new SelectedItem(Beat(1, 0), null)]).Apply(score).Success);
+
+        Assert.Equal("MF,PP", SavedMarks(score, out string warning));
+        Assert.DoesNotContain("loudness mark", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Save_ASongWithMarksAndNoExactValues_IsSavedAsItIs_WithoutAWarning()
+    {
+        var score = SoftSong(":2 r 3.6 | -.6 r |");
+        Assert.True(new DynamicCommand([new SelectedItem(Beat(0, 1), null)], DynamicValue.PP).Apply(score).Success);
+
+        Assert.Equal("F,PP,PP,PP", SavedMarks(score, out string warning));
+        Assert.Equal("", warning);
+    }
+
     private static ChangeVelocityCommand Change(int amount, bool isPercent = false) => new(VelocityTestSong.FirstBar(), amount, isPercent);
 
     [Fact]

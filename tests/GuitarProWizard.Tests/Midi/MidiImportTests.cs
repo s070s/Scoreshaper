@@ -7,6 +7,8 @@ using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Midi;
 
@@ -1132,6 +1134,110 @@ public class MidiImportTests
         }
 
         return chunk;
+    }
+
+    private static List<Note> GuitarNotes(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
+
+    private static byte[] GuitarMidi(params (long Start, long End, int Pitch)[] notes) =>
+        BytesOf(new MidiFile(NoteChunk("Guitar", channel: 0, program: 27, notes)) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) });
+
+    /// <summary>Start, pitch and length of every note of a MIDI file, in quarters.</summary>
+    private static List<(double Start, int Pitch, double Length)> Sounded(byte[] midi)
+    {
+        var file = MidiFile.Read(new MemoryStream(midi));
+        double quarter = ((TicksPerQuarterNoteTimeDivision)file.TimeDivision).TicksPerQuarterNote;
+        return [.. file.GetNotes().Select(note => (note.Time / quarter, (int)note.NoteNumber, note.Length / quarter)).Order()];
+    }
+
+    [Fact]
+    public void Import_ASongOfOneBarWithOverlappingNotes_StaysOneBar()
+    {
+        var score = MidiImporter.ToScore(GuitarMidi((0, Bar, 48), (Quarter * 2, Bar, 74)), []);
+
+        var bar = Assert.Single(score.Tracks[0].Staves[0].Bars);
+        Assert.Equal(2, bar.Voices.Count);
+        Assert.Equal([0.0, 1920], GuitarNotes(score).Select(note => note.Beat.AbsolutePlaybackStart).Order());
+    }
+
+    [Fact]
+    public void Import_ANoteThatNeedsAHeldString_EndsOnlyTheRingingNoteThere()
+    {
+        // A C chord that rings for the whole bar, then D5, which only the two highest strings hold.
+        byte[] midi = GuitarMidi((0, Bar, 48), (0, Bar, 55), (0, Bar, 60), (0, Bar, 64), (0, Bar, 67), (0, Bar, 72), (Quarter * 2, Bar, 74));
+        var warnings = new List<string>();
+
+        var score = MidiImporter.ToScore(midi, warnings);
+
+        var notes = GuitarNotes(score);
+        var added = Assert.Single(notes, note => (int)note.RealValue == 74);
+        Assert.Equal(score.Tracks[0].Staves[0].Tuning.Count, (int)added.String);
+        var cut = Assert.Single(notes, note => (int)note.RealValue == 72);
+        Assert.Equal((int)added.String, (int)cut.String);
+        Assert.Equal(1920, cut.Beat.PlaybackDuration);
+        var held = notes.Where(note => note.IsTieDestination).ToList();
+        Assert.Equal([48, 55, 60, 64, 67], held.Select(note => (int)note.RealValue).Order());
+        Assert.All(held, note => Assert.Equal((int)note.TieOrigin!.String, (int)note.String));
+        Assert.All(held, note => Assert.Equal(1920, note.Beat.PlaybackStart));
+        Assert.All(held, note => Assert.Equal(1920, note.Beat.PlaybackDuration));
+        Assert.DoesNotContain(warnings, warning => warning.Contains("on top of each other", StringComparison.Ordinal));
+        Assert.Equal(Sounded(midi), Sounded(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score)));
+    }
+
+    [Fact]
+    public void Import_ASingleRingingNote_EndsWhereANewNoteTakesItsString()
+    {
+        // E2 and F2 are both on the lowest string only.
+        var score = MidiImporter.ToScore(GuitarMidi((0, Bar, 40), (Quarter * 2, Bar, 41)), []);
+
+        var notes = GuitarNotes(score);
+        Assert.DoesNotContain(notes, note => note.IsTieDestination);
+        Assert.Equal([1920.0, 1920], notes.Select(note => note.Beat.PlaybackDuration));
+    }
+
+    [Fact]
+    public void Import_ANoteHeldUnderAnother_KeepsItsLength_OnAStringOfItsOwn()
+    {
+        var score = MidiImporter.ToScore(GuitarMidi((0, Quarter * 2, 55), (Quarter / 2, Quarter * 2, 64)), []);
+
+        var notes = GuitarNotes(score).Where(note => !note.IsTieDestination).ToList();
+        Assert.Equal(2, notes.Select(note => note.String).Distinct().Count());
+        Assert.Equal(1920, notes[0].Beat.PlaybackDuration);
+    }
+
+    [Fact]
+    public void Import_APickedChordThatRings_HasAStringForEachNote()
+    {
+        var score = MidiImporter.ToScore(GuitarMidi((0, Bar, 48), (Quarter, Bar, 55), (Quarter * 2, Bar, 60), (Quarter * 3, Bar, 64)), []);
+
+        var notes = GuitarNotes(score).Where(note => !note.IsTieDestination).ToList();
+        Assert.Equal(4, notes.Select(note => note.String).Distinct().Count());
+    }
+
+    [Fact]
+    public void Import_AChordReleasedNoteByNote_HasSixStrings()
+    {
+        var score = MidiImporter.ToScore(GuitarMidi((0, Quarter, 48), (0, Quarter, 55), (0, Quarter * 2, 60), (0, Quarter * 2, 64),
+            (0, Bar, 67), (0, Bar, 72)), []);
+
+        var notes = GuitarNotes(score).Where(note => !note.IsTieDestination).ToList();
+        Assert.Equal(6, notes.Select(note => note.String).Distinct().Count());
+    }
+
+    [Fact]
+    public void Import_ARunOfNotesThatOverlapALittle_KeepsItsPitches_WithOneNotePerString()
+    {
+        int[] pitches = [48, 50, 52, 53, 55, 57, 59, 60];
+        const int Eighth = Quarter / 2;
+        var played = pitches.Select((pitch, index) => ((long)(index * Eighth), (long)(((index + 1) * Eighth) + (Quarter / 8)), pitch)).ToArray();
+
+        var score = MidiImporter.ToScore(GuitarMidi(played), []);
+
+        var notes = GuitarNotes(score);
+        Assert.Equal(pitches, notes.Where(note => !note.IsTieDestination).OrderBy(note => note.Beat.AbsolutePlaybackStart).Select(note => (int)note.RealValue));
+        Assert.DoesNotContain(notes, first => notes.Any(second => first != second && first.String == second.String
+            && first.Beat.AbsolutePlaybackStart <= second.Beat.AbsolutePlaybackStart
+            && second.Beat.AbsolutePlaybackStart < first.Beat.AbsolutePlaybackStart + first.Beat.PlaybackDuration));
     }
 
     // Two notes that start together and end apart are two voices: E4 and G4 would both take the highest string.

@@ -131,6 +131,12 @@ public static class MidiToAlphaTex
         // alphaTab names no clef for these itself: a bass would be drawn in the treble clef, and so would drums.
         text.Append(family == InstrumentFamily.Bass ? "\\clef bass " : part.IsDrums ? "\\clef neutral " : "");
 
+        // alphaTab ignores the next "\\voice" of a track of one bar unless the first voice has one too.
+        if (voices.Count > 1)
+        {
+            text.Append("\\voice ");
+        }
+
         for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
         {
             if (voiceIndex > 0)
@@ -149,7 +155,8 @@ public static class MidiToAlphaTex
     {
         int count = 0;
         var crowdedBars = new SortedSet<int>();
-        foreach (var place in voices.SelectMany(voice => voice).GroupBy(chord => chord.Start))
+        // The held rest of a cut chord starts no note.
+        foreach (var place in voices.SelectMany(voice => voice).Where(chord => !chord.IsHeldOn).GroupBy(chord => chord.Start))
         {
             var notes = place.SelectMany(chord => chord.Sources.Values).DistinctBy(note => note.Pitch).ToList();
             if (notes.Count > 1 && IsClearlyApart(song, notes.Min(note => note.StartTick), notes.Max(note => note.StartTick)))
@@ -214,7 +221,60 @@ public static class MidiToAlphaTex
             }
         }
 
+        EndRingingNotes(voices, together);
         return leftOut;
+    }
+
+    /// <summary>A string holds one note: where a new note has to take a string that still rings, the ringing note ends there.</summary>
+    private static void EndRingingNotes(List<List<Chord>> voices, List<List<Chord>> moments)
+    {
+        var ringing = new List<Chord>();
+        foreach (var chords in moments)
+        {
+            int start = chords[0].Start;
+            var taken = chords.SelectMany(chord => chord.Places).OfType<FretPlace>().Select(place => place.String).ToHashSet();
+            ringing.RemoveAll(chord => chord.End <= start);
+            var cut = ringing.Where(chord => chord.Places.Any(place => place is not null && taken.Contains(place.String))).ToList();
+            foreach (var chord in cut)
+            {
+                ringing.Remove(chord);
+                if (CutAt(voices, chord, start, taken) is { } rest)
+                {
+                    ringing.Add(rest);
+                }
+            }
+
+            ringing.AddRange(chords);
+        }
+    }
+
+    /// <summary>
+    /// Ends the chord at <paramref name="start"/>. The notes on other strings go on as a second chord of the same voice, tied to the first;
+    /// null when there is no such note.
+    /// </summary>
+    private static Chord? CutAt(List<List<Chord>> voices, Chord chord, int start, HashSet<int> taken)
+    {
+        int end = chord.End;
+        chord.End = start;
+        var kept = Enumerable.Range(0, chord.Pitches.Count)
+            .Where(index => chord.Places[index] is { } place && !taken.Contains(place.String))
+            .ToList();
+        if (kept.Count == 0)
+        {
+            return null;
+        }
+
+        var rest = new Chord { Start = start, End = end, IsHeldOn = true, Places = kept.Select(index => chord.Places[index]).ToArray() };
+        foreach (int pitch in kept.Select(index => chord.Pitches[index]))
+        {
+            rest.Pitches.Add(pitch);
+            rest.Sources.Add(pitch, chord.Sources[pitch]);
+        }
+
+        chord.GoesOnAs = rest;
+        var voice = voices.First(candidate => candidate.Contains(chord));
+        voice.Insert(voice.IndexOf(chord) + 1, rest);
+        return rest;
     }
 
     /// <summary>Gives each chord of one moment its own places back.</summary>
@@ -291,7 +351,7 @@ public static class MidiToAlphaTex
             int pieceEnd = Math.Min(chord.End, bar.End);
             AppendRests(text, grid, cursor, pieceStart);
             var lengths = grid.SplitIntoNotes(pieceStart, pieceEnd);
-            AppendChord(text, chord, lengths, tiedFromBefore: chord.Start < bar.Start, tuning, isDrums);
+            AppendChord(text, chord, lengths, tiedFromBefore: chord.IsHeldOn || chord.Start < bar.Start, tuning, isDrums);
             cursor = Math.Max(cursor, pieceEnd);
             if (chord.End > bar.End)
             {

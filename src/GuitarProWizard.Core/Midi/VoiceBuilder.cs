@@ -19,6 +19,12 @@ public sealed class Chord
 
     /// <summary>String and fret per pitch (same order) for tab tracks; null = left out.</summary>
     public FretPlace?[] Places { get; set; } = [];
+
+    /// <summary>True for the rest of a chord that was cut: all its notes are held from the chord before.</summary>
+    public bool IsHeldOn { get; init; }
+
+    /// <summary>The held rest of this chord, when one of its notes had to stop for a new note on its string.</summary>
+    public Chord? GoesOnAs { get; set; }
 }
 
 /// <summary>Tells the import that a part plays one note at a time. The notes that had no room beside their neighbour are added to it.</summary>

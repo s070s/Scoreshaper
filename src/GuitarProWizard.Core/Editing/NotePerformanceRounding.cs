@@ -12,7 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 /// What a Guitar Pro save does with the per-note MIDI values (<see cref="NotePerformances"/>): Guitar Pro has no place for
 /// them, so each is rounded to the nearest notation, on the song itself for the moment of the write; <see cref="Restore"/>
 /// then puts every changed field back, so the editor's song (and its exact values) stays as it was.
-/// - velocity: the beat's dynamics, the nearest of ppp to fff of its loudest struck note (kept as written when fewer than half have a value);
+/// - velocity: the beat's dynamics, the nearest of ppp to fff of its loudest struck note (kept as written when fewer than half have a value); held notes,
+///   rests and empty places behind such a beat take the same mark, and a mark of the song that changes is named;
 /// - pitch wheel: a bend, or a vibrato when the curve swings up and down; a curve that never rises above the note is dropped;
 /// - timing offset: dropped; a keyswitch: dropped;
 /// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
@@ -45,9 +46,10 @@ internal sealed class NotePerformanceRounding
         public int LetRing;
         public int LengthDropped;
         public int TrillSpeed;
-    }
 
-    private bool keepsDynamics = true;
+        /// <summary>The bar number (from 1) of each loudness mark of the song that the rounding replaced.</summary>
+        public List<int> ReplacedMarks = [];
+    }
 
     private NotePerformanceRounding()
     {
@@ -60,14 +62,15 @@ internal sealed class NotePerformanceRounding
     /// <param name="keepsDynamics">False when the run leaves dynamics out: the velocities then give no loudness marks.</param>
     public static NotePerformanceRounding Apply(Score score, bool keepsDynamics = true)
     {
-        var rounding = new NotePerformanceRounding { keepsDynamics = keepsDynamics };
-        foreach (var beat in ScoreFacts.AllBeats(score))
+        var rounding = new NotePerformanceRounding();
+        if (keepsDynamics)
         {
-            var valued = beat.Notes.Where(NotePerformances.Has).ToList();
-            if (valued.Count > 0)
-            {
-                rounding.RoundBeat(beat, valued);
-            }
+            rounding.RoundLoudness(score);
+        }
+
+        foreach (var note in ScoreFacts.AllNotes(score).Where(NotePerformances.Has))
+        {
+            rounding.RoundNote(note, NotePerformances.Get(note)!);
         }
 
         rounding.RoundSwing(score);
@@ -154,16 +157,41 @@ internal sealed class NotePerformanceRounding
         undo.Clear();
     }
 
-    private void RoundBeat(Beat beat, List<Note> valued)
+    private void RoundLoudness(Score score)
     {
-        if (keepsDynamics)
+        // The marks of the song, read before anything changes.
+        var marked = ScoreFacts.AllBeats(score)
+            .Where(beat => !BarRebuild.IsUnused(beat.Voice) && DynamicCommand.MarkOf(beat) is not null)
+            .Select(beat => (Beat: beat, Before: beat.Dynamics))
+            .ToList();
+        var voicesInOrder = ScoreFacts.AllBars(score).SelectMany(bar => bar.Voices).GroupBy(voice => (voice.Bar.Staff, voice.Index));
+        foreach (var voiceOfStaff in voicesInOrder)
         {
-            RoundLoudness(beat);
+            RoundVoice(voiceOfStaff.SelectMany(voice => voice.Beats));
         }
 
-        foreach (var note in valued)
+        counts.ReplacedMarks = marked.Where(mark => mark.Beat.Dynamics != mark.Before)
+            .Select(mark => (int)mark.Beat.Voice.Bar.Index + 1)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The beats of one voice in order. A beat without a struck note (held notes, a rest, an empty place) takes the mark chosen for the beat with notes
+    /// before it, so no other mark shows there; behind a beat whose written mark was kept it stays as it is.
+    /// </summary>
+    private void RoundVoice(IEnumerable<Beat> beats)
+    {
+        DynamicValue? chosen = null;
+        foreach (var beat in beats)
         {
-            RoundNote(note, NotePerformances.Get(note)!);
+            if (beat.Notes.Any(note => !note.IsTieDestination))
+            {
+                chosen = RoundStruckBeat(beat);
+            }
+            else if (chosen is { } mark)
+            {
+                SetDynamics(beat, mark);
+            }
         }
     }
 
@@ -171,29 +199,26 @@ internal sealed class NotePerformanceRounding
     /// The mark counts for every note of the beat, so every struck note counts: the loudest one decides. When fewer than half have a value of their own,
     /// the written mark stays. Counted are the notes with a value, and any other whose loudness is not that of the saved mark.
     /// </summary>
-    private void RoundLoudness(Beat beat)
+    /// <returns>The mark chosen here, or null when the written one stays.</returns>
+    private DynamicValue? RoundStruckBeat(Beat beat)
     {
-        // A held note is not struck; a beat of held notes only is rounded from those.
         var notes = beat.Notes.Where(note => !note.IsTieDestination).ToList();
-        if (notes.Count == 0)
-        {
-            notes = [.. beat.Notes];
-        }
-
         int exactCount = notes.Count(note => ExactVelocity(note) is not null);
         if (exactCount == 0)
         {
-            return;
+            return null;
         }
 
         // Read before the mark changes: a note without a value sounds as loud as its own mark.
         var own = notes.Select(note => (Note: note, Exact: ExactVelocity(note), Marked: VelocityOf(note.Dynamics, note))).ToList();
-        if (exactCount * 2 >= notes.Count)
+        bool isChosen = exactCount * 2 >= notes.Count;
+        if (isChosen)
         {
             SetDynamics(beat, NearestDynamics(notes.Max(MarkVelocity)));
         }
 
         counts.Velocity += own.Count(entry => entry.Exact is not null || entry.Marked != VelocityOf(beat.Dynamics, entry.Note));
+        return isChosen ? beat.Dynamics : null;
     }
 
     private static int? ExactVelocity(Note note) => NotePerformances.Get(note)?.Velocity;
@@ -381,6 +406,7 @@ internal sealed class NotePerformanceRounding
     {
         var parts = new List<string>();
         AddPart(parts, counts.Velocity, "velocity became dynamics");
+        AddReplacedMarks(parts, counts.ReplacedMarks);
         AddPart(parts, counts.Wheel, "pitch wheel became bend or vibrato");
         AddPart(parts, counts.WheelDropped, "pitch wheel dropped, it only goes below the note");
         AddPart(parts, counts.LetRing, "longer sound became let ring");
@@ -427,6 +453,22 @@ internal sealed class NotePerformanceRounding
         return midiParts > 0
             ? $"Guitar Pro cannot hold the exact MIDI values, so they were rounded: {string.Join(", ", parts)}. A MIDI file keeps them exact."
             : $"Guitar Pro cannot hold every mark exactly, so some were rounded: {string.Join(", ", parts)}.";
+    }
+
+    private const int BarsNamed = 3;
+
+    /// <summary>"3 loudness marks of the song were replaced (bars 5, 9 and 17)", with the first three bars.</summary>
+    private static void AddReplacedMarks(List<string> parts, List<int> barNumbers)
+    {
+        if (barNumbers.Count == 0)
+        {
+            return;
+        }
+
+        var named = barNumbers.Distinct().Order().Take(BarsNamed).Select(number => number.ToString(CultureInfo.InvariantCulture)).ToList();
+        string bars = named.Count == 1 ? $"bar {named[0]}" : $"bars {string.Join(", ", named.SkipLast(1))} and {named[^1]}";
+        string marks = barNumbers.Count == 1 ? "1 loudness mark of the song was" : $"{barNumbers.Count} loudness marks of the song were";
+        parts.Add($"{marks} replaced ({bars})");
     }
 
     private static void AddPart(List<string> parts, int noteCount, string what)

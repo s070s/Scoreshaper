@@ -131,6 +131,26 @@ public class SheetTests
         Assert.NotEqual("", SheetVerifier.Compare(original, copy, SheetGapLimit.Off));
     }
 
+    [Theory]
+    [InlineData(":4 0.6 2.6 3.6 r |", "4 notes in the part, 3 on the sheet")]
+    [InlineData(":4 0.6 2.6 3.6 :8 5.6 r |", "a note in bar 1 of track 1 changed its length")]
+    public void SheetVerifier_AMissingOrShorterNote_IsNamed(string copySong, string expected)
+    {
+        var original = TestSongs.FromAlphaTex(":4 0.6 2.6 3.6 5.6 |");
+
+        Assert.Equal(expected, SheetVerifier.Compare(original, TestSongs.FromAlphaTex(copySong), SheetGapLimit.Off));
+    }
+
+    [Fact]
+    public void SheetVerifier_AnotherTimeSignature_IsNamed()
+    {
+        const string Song = ":4 0.6 2.6 3.6 5.6 |";
+        var copy = TestSongs.FromAlphaTex(Song);
+        copy.MasterBars[0].TimeSignatureNumerator = 3;
+
+        Assert.Equal("the time signature of bar 1 changed", SheetVerifier.Compare(TestSongs.FromAlphaTex(Song), copy, SheetGapLimit.Off));
+    }
+
     [Fact]
     public void SheetVerifier_ChangedFret_Fails()
     {

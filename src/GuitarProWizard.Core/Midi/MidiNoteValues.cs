@@ -29,7 +29,8 @@ internal static class MidiNoteValues
             for (int voiceIndex = 0; voiceIndex < track.Voices.Count; voiceIndex++)
             {
                 var beats = BeatsByStart(staff, voiceIndex);
-                foreach (var chord in track.Voices[voiceIndex])
+                // The first note of a tie has the values, so the held rest of a cut chord gets none.
+                foreach (var chord in track.Voices[voiceIndex].Where(chord => !chord.IsHeldOn))
                 {
                     if (beats.TryGetValue(chord.Start * TicksPerStep, out var beat))
                     {
@@ -71,12 +72,23 @@ internal static class MidiNoteValues
         }
     }
 
+    /// <summary>Where the written note of this pitch ends: also over the chords it is tied to after a cut.</summary>
+    private static int WrittenEnd(Chord chord, int pitch)
+    {
+        while (chord.GoesOnAs is { } rest && rest.Pitches.Contains(pitch))
+        {
+            chord = rest;
+        }
+
+        return chord.End;
+    }
+
     private static NotePerformance ValuesOf(MidiNote source, Chord chord, bool isDrums, double scale, bool isVaried)
     {
         double exactStart = source.StartTick * scale;
         int offset = (int)Math.Round(exactStart - (chord.Start * TicksPerStep));
         double exactLength = (source.EndTick - source.StartTick) * scale;
-        double writtenLength = (chord.End - chord.Start) * TicksPerStep;
+        double writtenLength = (WrittenEnd(chord, source.Pitch) - chord.Start) * TicksPerStep;
         bool hasOwnLength = !isDrums && Math.Abs(exactLength - writtenLength) >= 1;
         return new NotePerformance(
             Velocity: isVaried ? Math.Clamp(source.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity) : null,

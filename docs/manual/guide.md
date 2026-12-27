@@ -584,7 +584,7 @@ The groups of the **Technique** submenu:
 - **Accents**: **Accent**, **Heavy accent**, **Staccato** and **Tenuto**. They also work on a track without strings and on drum hits. Accent, heavy accent and tenuto replace each other; staccato can go with any of them.
   A ghost note is written in brackets and plays softer; an accent plays louder. A note with an exact velocity (from a MIDI file, a recording or a velocity you set) keeps its loudness: change its velocity to make it softer.
 - **Loudness**: **Dynamics…** puts a mark from **ppp** to **fff** on the beat of each selected note or rest (**None** takes it off), on **This voice** or on **All voices of the staff**;
-  the mark sets the velocity of its notes until the next mark, and a note with an exact velocity keeps it. **Crescendo** and **Diminuendo** draw a hairpin from the first to the last
+  the mark sets the velocity of its notes until the next mark, and a note with an exact velocity keeps it (a Guitar Pro save replaces its mark with the nearest one of that velocity; **Clear exact playback** on these notes keeps your mark). **Crescendo** and **Diminuendo** draw a hairpin from the first to the last
   selected note (two or more are needed; the line again takes it off) and play it getting louder or softer. A note or rest that comes into the middle of a hairpin or an octave line (after a shorter note, Insert mode, a grace note, a flam, **Move to voice** or a change in the piano roll) belongs to the line. **Show dynamics** in the **View** menu shows or hides dynamics and hairpins, in print too.
 - **Grace notes…**: gives each selected note up to four grace notes, in order. Choose the **Kind** (**Acciaccatura**, before the beat, or **Appoggiatura**, on
   the beat) and for each grace note its **Semitones from the note**; one grace note is written as 1/8, two as 1/16, three or four as 1/32. A drum hit gets grace hits on the same drum. **Delete** takes a grace note away with its place in the bar; a text, chord name or sound change on it moves to the note behind it. When a note is deleted, cut or replaced by a rest, its grace notes (and a drum hit's flam) go with it.
@@ -1376,7 +1376,9 @@ pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a 
 (**.gp**) rounds them to the nearest notation and shows **one warning** that says what was rounded and how many notes:
 
 - **Velocity** becomes the nearest dynamic (ppp to fff). A beat has one dynamic for all its notes, and the loudest note of the beat
-  decides it; when fewer than half of the notes have a velocity of their own, the written dynamic stays.
+  decides it; when fewer than half of the notes have a velocity of their own, the written dynamic stays. Held notes and rests
+  behind such a beat get the same dynamic. A dynamic you put on notes with an exact velocity is replaced in the **.gp** file,
+  and the warning names the bars; **Clear exact playback** on these notes keeps your mark.
 - **Timing shifts** (Humanize, Quantize, Randomize, Swing) are dropped.
 - A **sound length** longer than the written note becomes Let ring; a shorter one is dropped.
 - A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways (a vibrato on a bent note keeps the bend too). A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**

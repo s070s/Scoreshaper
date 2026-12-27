@@ -197,6 +197,23 @@ public class SongSaverTests
     }
 
     [Fact]
+    public void Save_AFileThatReadsBackWithANoteLess_WritesNothingAndSaysBothNumbers()
+    {
+        using var folder = new TempFolder("save");
+        string target = OldFile(folder, "song.gp");
+        var moved = new List<string>();
+        var fewer = Song("\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 r | ");
+        var saver = Saver(moved, makeBytes: (_, _) => TestSongs.ToGuitarProBytes(fewer));
+
+        string message = saver.Save(Song(), target);
+
+        Assert.Equal("Nothing was saved. The reopened Guitar Pro file has 7 notes instead of 8.", message);
+        Assert.Empty(moved);
+        Assert.Equal(OldText, File.ReadAllText(target));
+        AssertNoTemporaryFile(folder);
+    }
+
+    [Fact]
     public void Save_AFailedReopenCheckWritesNothingAndLeavesTheOldFile()
     {
         using var folder = new TempFolder("save");

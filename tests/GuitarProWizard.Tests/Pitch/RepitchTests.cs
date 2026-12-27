@@ -28,6 +28,76 @@ public sealed class RepitchTests
 
     private static List<Note> Notes(Score score) => TrackSongs.Notes(score.Tracks[0]).ToList();
 
+    /// <summary>Changes the song rightly, then spoils it by hand: the sentence of the check.</summary>
+    private static string CheckSpoiled(Score score, PitchPlan plan, Action<Score> spoil)
+    {
+        var verifier = PitchVerifier.Before(score, plan);
+        Repitcher.Apply(score, plan);
+        Assert.Equal("", verifier.Check(score));
+        spoil(score);
+        return verifier.Check(score);
+    }
+
+    private static string CheckSpoiledSemitoneUp(string alphaTex, Action<Score> spoil) =>
+        CheckSpoiled(TestSongs.FromAlphaTex("\\title \"T\" . " + alphaTex), new PitchPlan { Semitones = 1 }, spoil);
+
+    [Fact]
+    public void Verifier_CatchesANoteTakenOut()
+    {
+        string problem = CheckSpoiledSemitoneUp(":4 (3.1 3.2) r r r |", score => Notes(score)[0].Beat.RemoveNote(Notes(score)[0]));
+
+        Assert.Contains("the song had 2 notes before the change and 1 after", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verifier_CatchesAChangedTechnique()
+    {
+        string problem = CheckSpoiledSemitoneUp(":4 3.1 r r r |", score => Notes(score)[0].IsPalmMute = true);
+
+        Assert.Contains("a playing technique changed", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verifier_CatchesATuningThatWasNotSet()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.1 r r r |");
+        var old = score.Tracks[0].Staves[0].StringTuning;
+
+        string problem = CheckSpoiled(score, Retune(0, DropDSix, "Drop D"), changed => changed.Tracks[0].Staves[0].StringTuning = old);
+
+        Assert.Contains("did not get its new tuning", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verifier_CatchesAFretTheNeckDoesNotHave()
+    {
+        // The same pitch far up on the lowest string (alphaTab's string 1).
+        string problem = CheckSpoiledSemitoneUp(":4 11.1 r r r |", score =>
+        {
+            var note = Notes(score)[0];
+            int pitch = (int)note.RealValue;
+            note.String = 1;
+            note.Fret = pitch - StandardSix[0];
+        });
+
+        Assert.Contains("a note is on string", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verifier_CatchesTwoNotesOnOneString()
+    {
+        // The note on the G string is written at the same pitch on the D string (alphaTab's string 3), where the other note is.
+        string problem = CheckSpoiledSemitoneUp(":4 (1.3 3.4) r r r |", score =>
+        {
+            var note = Notes(score).Single(candidate => candidate.String == 4);
+            int pitch = (int)note.RealValue;
+            note.String = 3;
+            note.Fret = pitch - StandardSix[2];
+        });
+
+        Assert.Contains("two notes at the same time are on string", problem, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Transpose_MovesEveryNoteOnItsOwnString()
     {
