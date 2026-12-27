@@ -186,7 +186,7 @@
         </Grid>
       </Border>
 
-      <!-- Menu bar: File, Edit, Note, Bar, Track, View, Play and Check, every action with its key (EditorMenuBar is the list; EditorView.xaml.cs fills it). -->
+      <!-- Menu bar: every action with its key (EditorMenuBar is the list; EditorView.xaml.cs fills it). -->
       <Menu x:Name="MenuBar" Grid.Row="0" Grid.Column="1" Style="{StaticResource EditorMenuBar}" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="Menu bar" />
 
       <!-- Find a tool (Ctrl+Q): typing narrows the list, Up and Down choose, Enter runs, Esc closes. -->
