@@ -1156,6 +1156,11 @@ Files
 - When results cannot be put back because their drive is not connected, the message says so.
 - One file that cannot be put back from the Recycle Bin no longer stops the others.
 - A shortcut, a zip file or another file dropped as songs folder is refused with a sentence.
+- Of identical songs, and with Skip same music, the one that is saved already stays, so a copy with a shorter name no longer makes the song a second time.
+- The question about moving copies names the kept files with their folders and says that Preview lists every copy.
+- Two PCs that save into one folder no longer spoil each other's unfinished files, and a file that came from the other one meanwhile is not written over.
+- A sheet that tidies rests also tidies bars before a grace note and bars with groups of 7 or 9, and keeps an octave line or hairpin over a rest in one piece.
+- The heading of a sheet names the key of its own part when the song changes key.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1343,6 +1348,7 @@ Sound
 - When the sound output is lost during a recording, the message says so along with the number of notes.
 - The sound bank can also be chosen with Windows' sound, because Export as audio uses it, and the export window says so.
 - A sound bank with a damaged inside is refused at once.
+- A drum roll, tremolo picking and a trill under a fermata keep their speed and go on for longer.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1473,6 +1479,11 @@ Results
 - Open report folder finds the newest report of the save folder after a start, too.
 - After a stopped Preview, Process no longer names the files of the few songs that were planned.
 - Space on a part that cannot be played tells a screen reader why.
+- The time a run waits for your answer no longer counts as run time.
+- With Leave out silent parts, a single bar in which a note only rings on makes no part of its own.
+- With At empty bars, a short phrase between two silences stays a part of its own instead of joining music from another place.
+- Sections without a name get a letter that the song does not use yet; Section letters in the Editor do the same.
+- After Stop run, the Demo says which songs were past its limit.
 
 Windows
 - Windows contrast themes keep their colours in the app.
