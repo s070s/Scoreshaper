@@ -277,4 +277,15 @@ public class TuningCommandTests
         moveCapo.Undo(score);
         Assert.Equal(soundingShift - 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
     }
+
+    [Fact]
+    public void ACapoThatPutsAnOldFretAboveTheLimit_IsStillRefused()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 23.1 2.6 3.6 0.6 |");
+
+        var result = new SetTuningCommand(0, [40, 45, 50, 55, 59, 64], 2, TuningKeep.Frets).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Bar 1: fret 23 cannot be played; frets go from 0 to 22.", result.Message);
+    }
 }

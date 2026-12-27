@@ -385,12 +385,15 @@ public static class BarRules
     /// The last step of every command's Apply: finish and check the changed bars. A failed check puts the beats of the
     /// snapshot back and returns the refusal sentence.
     /// </summary>
-    public static EditResult FinishAndCheck(BeatSnapshot snapshot)
+    public static EditResult FinishAndCheck(BeatSnapshot snapshot) => FinishAndCheck(snapshot, null);
+
+    /// <summary>The same for a command that placed notes by its own fret limit: a fret up to <paramref name="highestFret"/> passes.</summary>
+    internal static EditResult FinishAndCheck(BeatSnapshot snapshot, int? highestFret)
     {
         var bars = snapshot.Bars;
         var retied = Finish(bars);
         // A command that ends here keeps its notes, so only the very notes that were unplayable before are let through.
-        string problem = FirstProblem(bars, snapshot.PickupTicks, snapshot.Faults, keepsNotes: true);
+        string problem = FirstProblem(bars, snapshot.PickupTicks, snapshot.Faults, keepsNotes: true, highestFret);
         if (problem.Length == 0)
         {
             return EditResult.Done([.. snapshot.BarIndexes.Concat(retied.Select(bar => (int)bar.Index)).Distinct().Order()]);
@@ -407,16 +410,16 @@ public static class BarRules
     /// With <paramref name="before"/> a voice may stay as long as it was, and a fret may be as high as the highest the staff had.
     /// </summary>
     public static string Check(IEnumerable<Bar> bars, double? pickupTicks = null, BarFaults? before = null) =>
-        FirstProblem(bars, pickupTicks, before, keepsNotes: false);
+        FirstProblem(bars, pickupTicks, before, keepsNotes: false, highestFret: null);
 
-    private static string FirstProblem(IEnumerable<Bar> bars, double? pickupTicks, BarFaults? before, bool keepsNotes)
+    private static string FirstProblem(IEnumerable<Bar> bars, double? pickupTicks, BarFaults? before, bool keepsNotes, int? highestFret)
     {
         foreach (var bar in bars)
         {
             string problem = CheckLength(bar, pickupTicks, before);
             if (problem.Length == 0)
             {
-                problem = CheckNotes(bar, before, keepsNotes);
+                problem = CheckNotes(bar, before, keepsNotes, highestFret);
             }
 
             if (problem.Length > 0)
@@ -428,7 +431,10 @@ public static class BarRules
         return "";
     }
 
-    /// <summary>The staff's fret count: the song-wide highest fret, less the capo (as Repitcher.FretLimit counts it).</summary>
+    /// <summary>
+    /// The highest fret a newly written note may use: the song-wide highest fret, less the capo. Unlike Repitcher.FretLimit it does not rise with the
+    /// frets in use; a note that was higher before the change is let through by <see cref="BarFaults"/>.
+    /// </summary>
     internal static int HighestFret(Staff staff) => MusicLimits.HighestFret - (int)staff.Capo;
 
     /// <summary>
@@ -506,14 +512,14 @@ public static class BarRules
         return tooLong ? $"Bar {bar.Index + 1} is full: shorten a note first." : "";
     }
 
-    private static string CheckNotes(Bar bar, BarFaults? before, bool keepsNotes)
+    private static string CheckNotes(Bar bar, BarFaults? before, bool keepsNotes, int? highestFret)
     {
         var staff = bar.Staff;
         var notes = bar.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion);
         foreach (var note in notes)
         {
             bool wasSo = before is not null && (keepsNotes ? before.HadNote(note) : before.HadFretLike(staff, note.Fret));
-            string problem = NoteProblem(note, staff, wasSo);
+            string problem = NoteProblem(note, staff, wasSo, highestFret ?? HighestFret(staff));
             if (problem.Length > 0)
             {
                 return $"Bar {bar.Index + 1}: {problem}";
@@ -523,7 +529,7 @@ public static class BarRules
         return "";
     }
 
-    private static string NoteProblem(Note note, Staff staff, bool fretWasSo)
+    private static string NoteProblem(Note note, Staff staff, bool fretWasSo, int highestFret)
     {
         if (!staff.IsStringed)
         {
@@ -536,7 +542,6 @@ public static class BarRules
             return $"this track has no string {note.String}.";
         }
 
-        int highestFret = HighestFret(staff);
         if (!fretWasSo && (note.Fret < 0 || note.Fret > highestFret))
         {
             return $"fret {note.Fret} cannot be played; frets go from 0 to {highestFret}.";

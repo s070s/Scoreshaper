@@ -203,4 +203,50 @@ public class BarRulesTests
 
         Assert.Equal(PlayLengths(TestSongs.RoundTrip(score)), PlayLengths(score));
     }
+
+    [Fact]
+    public void AnOldFretAboveTheLimit_LeavesTheRestOfItsBarEditable()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\capo 2 :4 23.1 2.6 3.6 0.6 |");
+        var typeLow = new TestEditCommand(0, 0, 1, beat => beat.Notes[0].Fret = 5, "Type fret 5");
+        var typeHigh = new TestEditCommand(0, 0, 2, beat => beat.Notes[0].Fret = 23, "Type fret 23");
+
+        Assert.True(typeLow.Apply(score).Success);
+        Assert.Equal("Bar 1: fret 23 cannot be played; frets go from 0 to 22.", typeHigh.Apply(score).Message);
+    }
+
+    [Theory]
+    [InlineData("tuning")]
+    [InlineData("capo")]
+    [InlineData("instrument")]
+    [InlineData("palm mute")]
+    [InlineData("fret")]
+    public void ABarThatWasTooLong_TakesAnEditThatMakesItNoLonger(string edit)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 3.6 3.6 3.6 3.6 |");
+        Assert.Equal(5, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+
+        var result = EditOfAnOddBar(edit).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(BarRules.FindLengthProblems(score));
+    }
+
+    [Fact]
+    public void ABarThatWasTooLong_StillRefusesALongerNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 3.6 3.6 3.6 3.6 |");
+        var longer = new TestEditCommand(0, 0, 0, beat => beat.Duration = Duration.Half, "Make the note longer");
+
+        Assert.Equal("Bar 1 is full: shorten a note first.", longer.Apply(score).Message);
+    }
+
+    private static IEditCommand EditOfAnOddBar(string edit) => edit switch
+    {
+        "tuning" => new SetTuningCommand(0, [38, 45, 50, 55, 59, 64], 0, TuningKeep.Sound),
+        "capo" => new SetTuningCommand(0, [40, 45, 50, 55, 59, 64], 2, TuningKeep.Sound),
+        "instrument" => new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, false),
+        "palm mute" => new PalmMuteCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)]),
+        _ => SetFret(0, 5),
+    };
 }

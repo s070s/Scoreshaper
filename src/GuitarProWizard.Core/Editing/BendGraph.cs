@@ -49,22 +49,31 @@ public sealed class BendGraph
         (Math.Clamp((int)Math.Round(offset / OffsetPerStep, MidpointRounding.AwayFromZero) * OffsetPerStep, 0, GuitarBendKind.EndOffset), Math.Clamp((int)Math.Round(value, MidpointRounding.AwayFromZero), Lowest, Highest));
 
     /// <summary>
-    /// Replaces the curve with these points, snapped: points on one spot keep the last, the first moves to position 0 and the last to the note's end.
+    /// Replaces the curve with these points in time order. The first and the last keep their own height and move to position 0 and the note's end; the points
+    /// between them snap to the steps inside the note, and of two on one step the last stays. So a very quick bend still starts where it starts.
     /// A curve a file cannot keep (more than four points, or four with middle points of two heights) is cut to its start, its middle point farthest from the start's height, and its end.
     /// Fewer than two points leave the default bend.
     /// </summary>
     public void Load(IEnumerable<(int Offset, int Value)> newPoints)
     {
-        var snapped = newPoints.Select(point => Snap(point.Offset, point.Value)).GroupBy(point => point.Offset).Select(group => group.Last()).OrderBy(point => point.Offset).ToList();
-        if (snapped.Count < 2)
+        var ordered = newPoints.OrderBy(point => point.Offset).ToList();
+        if (ordered.Count < 2)
         {
-            snapped = [.. DefaultCurve.Select(point => Snap(point.Offset, point.Value))];
+            ordered = [.. DefaultCurve];
         }
 
-        snapped[0] = (0, snapped[0].Value);
-        snapped[^1] = (GuitarBendKind.EndOffset, snapped[^1].Value);
+        var start = (Offset: 0, Snap(ordered[0].Offset, ordered[0].Value).Value);
+        var end = (Offset: GuitarBendKind.EndOffset, Snap(ordered[^1].Offset, ordered[^1].Value).Value);
+        var between = ordered[1..^1].Select(point => SnapInside(point.Offset, point.Value)).GroupBy(point => point.Offset).Select(group => group.Last());
         points.Clear();
-        points.AddRange(FitToFile(snapped));
+        points.AddRange(FitToFile([start, .. between, end]));
+    }
+
+    /// <summary>The grid spot of a point between the two ends: never on the start or the end of the note.</summary>
+    private (int Offset, int Value) SnapInside(int offset, int value)
+    {
+        var (snappedOffset, snappedValue) = Snap(offset, value);
+        return (Math.Clamp(snappedOffset, OffsetPerStep, GuitarBendKind.EndOffset - OffsetPerStep), snappedValue);
     }
 
     private static List<(int Offset, int Value)> FitToFile(List<(int Offset, int Value)> curve)

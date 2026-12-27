@@ -104,7 +104,7 @@ public class BendGraphTests
 
         graph.Load([(31, 2), (14, 5), (16, 7), (50, 3)]);
 
-        Assert.Equal("0:7 30:2 60:3", graph.ToText());
+        Assert.Equal("0:5 30:2 60:3", graph.ToText());
     }
 
     [Fact]
@@ -507,5 +507,39 @@ public class BendGraphTests
         Assert.False(result.Success);
         Assert.Contains("have this bend already", result.Message);
         Assert.Equal(bend, Stored(score));
+    }
+
+    [Theory]
+    [InlineData("0:0 2:4 30:4 60:0", "0:0 5:4 30:4 60:0")]
+    [InlineData("0:0 58:3 60:2", "0:0 55:3 60:2")]
+    [InlineData("0:4 60:0", "0:4 60:0")]
+    [InlineData("0:2 1:0 60:0", "0:2 5:0 60:0")]
+    public void Load_KeepsTheHeightsOfTheFirstAndLastPoint(string given, string expected)
+    {
+        Assert.True(BendGraph.TryParse(given, out var curve));
+        var graph = new BendGraph();
+
+        graph.Load(curve);
+
+        Assert.Equal(expected, graph.ToText());
+    }
+
+    [Theory]
+    [InlineData("0:0 15:4 60:4", "0:0 15:4 60:4")]
+    [InlineData("0:0 15:4 30:4 60:0", "0:0 15:4 30:4 60:0")]
+    [InlineData("0:0 1:2", "0:0 5:2 60:2")]
+    [InlineData("0:2 1:0", "0:2 5:0 60:0")]
+    public void OkWithoutAChange_FindsTheBendThere(string onTheNote, string shown)
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        Assert.True(BendGraph.TryParse(onTheNote, out var points));
+        BendSlideExclusion.Write(NoteAt(score, GuitarTrack, 0), points);
+        var read = BendGraph.ReadPoints(NoteAt(score, GuitarTrack, 0));
+        Assert.Equal(shown, BendGraph.TextOf(read));
+
+        var result = new GuitarBendCommand(Beats(GuitarTrack, 0), GuitarBendSettings.ForCurve(read)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("already", result.Message);
     }
 }

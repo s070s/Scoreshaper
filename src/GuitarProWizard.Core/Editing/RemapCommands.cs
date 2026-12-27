@@ -14,7 +14,8 @@ namespace GuitarProWizard.Core.Editing;
 /// strings, flute) the note just gets the new pitch, and two notes of different pitch never get the same one. A beat where a changed note has no
 /// playable string or fret, is half of a tie, a harmonic or a drum hit, is skipped whole (nothing of it is written,
 /// nor of the other beats of its ties) and named with the fix in the result's message; the other beats are changed. Nothing is written
-/// when every beat is skipped.
+/// when every beat is skipped. A command with a scale rule also fits the height of a bend to it (<see cref="BendInScale"/>), so a bent note
+/// reaches a pitch of the rule too; a bend that would grow past the track's bend limit skips its beat.
 /// </summary>
 public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
@@ -28,7 +29,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     /// <summary>What a run does, worked out before anything changes.</summary>
     private sealed record PitchPlan(
-        Dictionary<Note, int> NewPitches, List<(Beat Beat, List<NoteMove> Moves)> Beats, SecondVoiceWrite Overflow, Dictionary<Note, int> SecondNotes, List<Beat> Skipped);
+        Dictionary<Note, int> NewPitches, List<(Beat Beat, List<NoteMove> Moves)> Beats, SecondVoiceWrite Overflow, Dictionary<Note, int> SecondNotes, List<Beat> Skipped, List<NewBend> Bends);
 
     public abstract string Description { get; }
 
@@ -50,6 +51,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// </summary>
     private protected virtual List<BeatChange> PlanResizedBeats(List<Beat> skipped) => [];
 
+    /// <summary>The command's rule for one pitch, which the height of a bend follows; null for a command that keeps every bend as it is.</summary>
+    private protected virtual ScaleBendRule? BendRule => null;
+
     public EditResult Apply(Score score)
     {
         var notesByBeat = new Dictionary<Beat, List<Note>>();
@@ -62,7 +66,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(problem);
         }
 
-        var (newPitches, plan, overflow, secondNotes, skipped) = Plan(notesByBeat);
+        var (newPitches, plan, overflow, secondNotes, skipped, bends) = Plan(notesByBeat);
         if (plan.Count == 0)
         {
             return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped) : NothingChangesSentence);
@@ -76,7 +80,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             overflow.Write(secondNotes, ids);
             WriteResized(ids);
             WriteSecondNotes(plan, secondNotes);
-        }, overflow.Beats.Concat(deadBeats));
+            WriteBends(bends);
+        }, overflow.Beats.Concat(deadBeats).Concat(HeldBeats(bends)));
         snapshot = before;
         secondVoice = overflow;
         if (result.Success && (!overflow.SoundsRight() || !ResizedSoundRight()))
@@ -116,7 +121,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         var skippedBeats = plan.Skipped.ToHashSet();
         var covered = notesByBeat.Where(entry => !skippedBeats.Contains(entry.Key)).ToList();
         int noteCount = covered.Sum(entry => entry.Value.Count);
-        int changing = covered.SelectMany(entry => entry.Value).Count(note => plan.NewPitches[note] != (int)note.RealValue);
+        var bent = plan.Bends.Select(bend => bend.Note).ToHashSet();
+        int changing = covered.SelectMany(entry => entry.Value).Count(note => plan.NewPitches[note] != (int)note.RealValue || bent.Contains(note));
         string skipped = plan.Skipped.Count > 0 ? PitchSkipSentence(plan.Skipped) : "";
         return new PitchPreview("", covered.Count, noteCount, changing, skipped);
     }
@@ -143,19 +149,24 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         var overflow = new SecondVoiceWrite();
         var secondNotes = new Dictionary<Note, int>();
         var placed = new Dictionary<Note, int>();
+        var bends = new List<NewBend>();
         foreach (var (beat, notes) in notesByBeat)
         {
             var pitches = pitchesByBeat[beat];
             var changing = notes.Select((note, index) => (Note: note, Pitch: pitches[index])).Where(entry => entry.Pitch != (int)entry.Note.RealValue).ToList();
             var moves = new List<NoteMove>();
             var trills = NewSecondNotes(beat, notes, pitches);
-            if ((changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed)) || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
+            var beatBends = NewBends(beat, notes, pitches);
+            if (beatBends.Any(bend => bend.IsTooHigh())
+                || (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed))
+                || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
             {
                 skipped.Add(beat);
             }
-            else if (changing.Count > 0 || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
+            else if (changing.Count > 0 || beatBends.Count > 0 || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
             {
                 plan.Add((beat, moves));
+                bends.AddRange(beatBends);
                 moves.ForEach(move => placed[move.Note] = move.String);
                 trills.ToList().ForEach(trill => secondNotes[trill.Key] = trill.Value);
             }
@@ -164,8 +175,35 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         SkipWholeTies(plan, skipped, notesByBeat);
         // A beat skipped after its notes were planned for voice 2 sends none there.
         skipped.ForEach(overflow.Forget);
+        var planned = plan.Select(entry => entry.Beat).ToHashSet();
+        bends.RemoveAll(bend => !planned.Contains(bend.Note.Beat) || overflow.Has(bend.Note));
         plan.AddRange(resized.Select(change => (change.Beat, new List<NoteMove>())));
-        return new PitchPlan(newPitches, plan, overflow, secondNotes, skipped);
+        return new PitchPlan(newPitches, plan, overflow, secondNotes, skipped, bends);
+    }
+
+    /// <summary>The bends of these notes that need another height; a harmonic and a note of a track without strings have none to fit.</summary>
+    private List<NewBend> NewBends(Beat beat, List<Note> notes, IReadOnlyList<int> pitches)
+    {
+        if (BendRule is not { } rule || !beat.Voice.Bar.Staff.IsStringed)
+        {
+            return [];
+        }
+
+        return notes.Select((note, index) => StaffPitch.IsPlain(note) ? NewBend.Of(note, pitches[index], rule) : null).OfType<NewBend>().ToList();
+    }
+
+    /// <summary>The beats of the notes tied to a bent note: their release or hold may be written again, so an undo keeps them.</summary>
+    private static IEnumerable<Beat> HeldBeats(List<NewBend> bends) => bends.SelectMany(bend => SkipRules.TieOf(bend.Note)).Select(note => note.Beat);
+
+    private static void WriteBends(List<NewBend> bends)
+    {
+        bends.ForEach(bend => bend.Write());
+        // A held part that was not worked out itself starts again where its bend now ends.
+        var own = bends.Select(bend => bend.Note).ToHashSet();
+        foreach (var bend in bends.Where(bend => bend.Points is not null && bend.Note.TieDestination is { } held && !own.Contains(held)))
+        {
+            BendSlideExclusion.CarryToHeldParts(bend.Note, bend.Points![^1]);
+        }
     }
 
     /// <summary>The notes of tracks without strings get their new written pitch (the others were moved to their strings and frets).</summary>
@@ -374,6 +412,9 @@ public sealed class RemapScaleCommand(IReadOnlyList<SelectedItem> items, ScaleCh
 {
     public override string Description => "Remap to another scale";
 
+    private protected override ScaleBendRule? BendRule =>
+        new(pitch => ScaleRemap.Map(pitch, source, target, rule, match), pitch => source.Scale.Contains(source.Root, pitch));
+
     protected override string NothingChangesSentence => "No selected note changes with these scales.";
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
@@ -391,6 +432,9 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
     public override string Description => $"Move by {steps} scale {(Math.Abs(steps) == 1 ? "step" : "steps")}";
 
     protected override string NothingChangesSentence => "No selected note changes with these steps.";
+
+    private protected override ScaleBendRule? BendRule =>
+        new(pitch => DiatonicStep.Step(pitch, scale, steps, outside), pitch => scale.Scale.Contains(scale.Root, pitch));
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
         notes.Select(note => DiatonicStep.Step((int)note.RealValue, scale, steps, outside)).ToList();
@@ -463,6 +507,10 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
     public override string Description => "Remap pitches";
 
     protected override bool CanUseSecondVoice => true;
+
+    /// <summary>Only a table of single notes says what the pitch a bend reaches becomes: an interval rule reads the beat before.</summary>
+    private protected override ScaleBendRule? BendRule =>
+        table.Rules.Any(rule => rule.Kind == RemapRuleKind.Interval) ? null : new(pitch => table.MapBeat([pitch], null)[0], _ => true);
 
     protected override string NothingChangesSentence => "No selected note changes with this table.";
 

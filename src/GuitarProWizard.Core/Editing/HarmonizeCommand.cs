@@ -12,12 +12,14 @@ namespace GuitarProWizard.Core.Editing;
 /// tied, is skipped whole and named in the result's message, with the chords that were left; the other beats are changed. A muted hit (dead note) has no
 /// pitch: it is never harmonized, and a beat whose selected notes are all muted stays as it is.
 /// A note held by a tie gets its harmony note held by a tie too, when the beat before got that harmony note; otherwise the new note is untied.
+/// A bent note gets its harmony note with the same bend; a beat whose harmony note would need a bend of another height is skipped and named.
 /// </summary>
 public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleChoice scale, HarmonyKind kind, bool above, OutsideDirection outside, bool rebuildChords) : IEditCommand
 {
     private const string OnlyMutedHits = "The selected notes are muted hits (x): they have no pitch to harmonize.";
 
     private BeatSnapshot? snapshot;
+    private readonly HashSet<Beat> otherBendBeats = [];
 
     public string Description => "Harmonize";
 
@@ -42,7 +44,8 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             return EditResult.Refused(sentence.Length > 0 ? sentence : "No harmony note is new: the selected notes have them already.");
         }
 
-        var result = ChordWriting.Write(plan, out var before);
+        var sources = plan.ToDictionary(change => change.Beat, change => change.SoundFrom!);
+        var result = ChordWriting.Write(plan, out var before, beat => CopyBends(beat, sources[beat]));
         snapshot = before;
         return result.Success && sentence.Length > 0 ? result with { Message = sentence } : result;
     }
@@ -73,6 +76,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         var plan = new List<BeatChange>();
         var planned = new Dictionary<Note, IReadOnlyList<ChordPlace>>(ReferenceEqualityComparer.Instance);
         var skipped = new List<Beat>();
+        otherBendBeats.Clear();
         int left = 0;
         foreach (var (beat, notes) in notesByBeat)
         {
@@ -100,6 +104,36 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         return (plan, skipped, left);
+    }
+
+    /// <summary>Whether this harmony note would need a bend of another height than the note it is built on, anywhere along that note's tie.</summary>
+    private bool NeedsOtherBend(Note source, int pitch)
+    {
+        int sourcePitch = (int)source.RealValue;
+        int interval = Harmonize.Added(sourcePitch, scale, kind, above, outside).ToList().IndexOf(pitch);
+        var rule = new ScaleBendRule(
+            reached => Harmonize.Added(reached, scale, kind, above, outside)[interval],
+            reached => scale.Scale.Contains(scale.Root, reached));
+        return SkipRules.TieOf(source).Any(part => NewBend.Of(part, pitch, rule) is not null);
+    }
+
+    /// <summary>The added notes get the source note's bend (its exact curve comes with the sound).</summary>
+    private static void CopyBends(Beat beat, Note source)
+    {
+        if (!BendSlideExclusion.HasGuitarProBend(source))
+        {
+            return;
+        }
+
+        foreach (var added in beat.Notes.Where(note => note != source))
+        {
+            added.BendType = source.BendType;
+            added.BendStyle = source.BendStyle;
+            foreach (var point in source.BendPoints!)
+            {
+                added.AddBendPoint(new BendPoint(point.Offset, point.Value));
+            }
+        }
     }
 
     private static bool AreAllMuted(Dictionary<Beat, List<Note>> notesByBeat) => notesByBeat.Values.All(notes => notes.All(note => note.IsDead));
@@ -138,6 +172,12 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
             return null;
         }
 
+        if (pitches.Any(pitch => NeedsOtherBend(source, pitch)))
+        {
+            otherBendBeats.Add(beat);
+            return null;
+        }
+
         var places = new List<ChordPlace>();
         foreach (int pitch in pitches)
         {
@@ -171,12 +211,14 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     }
 
     /// <summary>The skipped beats and the left chords in plain words ("" when there are none).</summary>
-    private static string Sentence(List<Beat> skipped, int left)
+    private string Sentence(List<Beat> skipped, int left)
     {
         var sentences = new List<string>();
         if (skipped.Count > 0)
         {
-            sentences.Add(SkipReport.ForWrittenPitches(skipped, new HashSet<Beat>()).Sentence());
+            var report = new SkipReport();
+            skipped.ForEach(beat => report.Add(beat, otherBendBeats.Contains(beat) ? SkipReason.HarmonyNeedsOtherBend : SkipRules.PitchReasonFor(beat, needsStrings: false)));
+            sentences.Add(report.Sentence());
         }
 
         if (left > 0)

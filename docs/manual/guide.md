@@ -978,7 +978,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   custom notes**), **Notes outside the scale** (**Nearest** moves them to the nearest scale note, **Keep** leaves them) and
   **Match notes by**. **Step by step**: the fourth note of the old scale becomes the fourth note of the new one. Example: major to
   natural minor lowers the third, sixth and seventh. **Nearest note**: each note moves to the closest note of the new scale (a tie
-  goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note.
+  goes down). **Automatic** (the first choice) goes step by step when both scales have as many notes, else to the nearest note. A bend between notes of the old scale gets the height that reaches the matching note of the new one.
 - **Remap pitches**: the dialog lists each note found in the selection once, under **Notes** (`D2 becomes`, then a note and an octave);
   change the ones that should change. Every row reads the original pitches, so two notes can be swapped. Drums have rows of
   their own (**Snare becomes**, then a drum of the kit), also when a note of the selection has the same number; a drum the
@@ -989,7 +989,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
   changes drums only when drums alone are selected. A note that lands on a note of the same pitch goes to another string, or
   to voice 2.
 - **Transpose diatonically**: **Scale steps** (a negative number moves down), **Scale**, **Root note**, **Custom notes** and **Notes outside
-  the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E.
+  the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E. A bend between notes of the scale moves with them, so its height can change.
 - **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
   otherwise it takes a free string.
 
@@ -1045,7 +1045,7 @@ These tools turn a melody round. A chord moves as one unit.
   beat that cannot play the chord are skipped. When the chosen **Voicing** cannot be played, the next one is written, and the sentence under the settings and the result say so (for example "(as Guitar shape: Drop 3 cannot be played here)").
 - **Harmonize**: **Add** (**Third**, **Fourth**, **Fifth**, **Sixth**, **Octave**, **Triad**, **Seventh chord**), **Interval goes** (**Above** or
   **Below**; hidden for **Triad** and **Seventh chord**), **Beats that are chords already** (**Leave** them or **Rebuild** from the highest note), **Scale**, **Root note**,
-  **Custom notes** and **Notes outside the scale first go**. The notes are in the scale, so a third above E in C major is G.
+  **Custom notes** and **Notes outside the scale first go**. The notes are in the scale, so a third above E in C major is G. A bent note gets the same bend; where the added note would need another height, the beat is skipped, because it needs a track of its own.
   In a scale that does not have seven notes (pentatonic, blues, chromatic ...) **Third**, **Fourth**, **Fifth** and **Sixth** are intervals of
   their real size: a minor or major third, a fourth, a fifth, a minor or major sixth. Where the scale has no such note, the nearest scale note is
   taken (the wider one on a tie): C major pentatonic has no fourth above C, so E is added. Triads and seventh chords stack these thirds.

@@ -77,6 +77,9 @@ public enum SkipReason
 
     /// <summary>A tuplet beat in a change of lengths: selecting the whole tuplet does not help there.</summary>
     TupletLength,
+
+    /// <summary>A bent note whose harmony note would need a bend of another height, which one track cannot play.</summary>
+    HarmonyNeedsOtherBend,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -233,12 +236,14 @@ public static class SkipRules
         SkipReason.HammerTooFar => "whose next note on the same string is too far on for a hammer-on or pull-off in a Guitar Pro file",
         SkipReason.EqualNotes => "where two notes would get the same pitch",
         SkipReason.AtLengthLimit => "already at the shortest or longest length",
+        SkipReason.HarmonyNeedsOtherBend => "with a bent note",
         _ => "with a note that cannot be played there",
     };
 
     /// <summary>The sentence that says how to make the tool work there.</summary>
     public static string FixFor(SkipReason reason) => reason switch
     {
+        SkipReason.HarmonyNeedsOtherBend => "The harmony needs another bend, so it needs a track of its own: copy the notes to a new track and use Transpose diatonically there.",
         SkipReason.AtLengthLimit => "A length goes from a 1/1 note to a 1/64 note.",
         SkipReason.TupletLength => "Take the tuplet off first to change these lengths (the tuplet button again).",
         SkipReason.Tied => $"Select both notes of the tie, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",

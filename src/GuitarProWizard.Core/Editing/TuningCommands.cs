@@ -91,7 +91,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return EditResult.Refused($"A note in bar {wrong.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
         }
 
-        var result = BarRules.FinishAndCheck(snapshot);
+        // Keep the sound: the placer chose the frets, so the check holds to the placer's limit. Keep the frets: only the notes that were high before pass.
+        var result = BarRules.FinishAndCheck(snapshot, keep == TuningKeep.Sound ? HighestFret : null);
         if (!result.Success)
         {
             Revert(staff);
