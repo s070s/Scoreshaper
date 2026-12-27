@@ -147,8 +147,8 @@ public class RollWrittenEndTests
         ApplyAndCheckUndo(screen, RollOperations.Legato(screen.Score, ModelOf(screen), [ItemOf(screen, Pitch)]).Command);
 
         Assert.Equal("0+960:Quarter:r 960+960:Quarter:48 1920+960:Quarter:50 2880+960:Quarter:r", Describe(screen.Score));
-        // The sound of a changed note ends at the next note, never past the line that note is written on.
-        Assert.Equal($"{960 + first}+{960 + Math.Min(second, 0) - first}", NotesRead(screen.Score)[0]);
+        // The note sounds until the next one is heard, also when that one sounds beside its written place.
+        Assert.Equal($"{960 + first}+{960 + second - first}", NotesRead(screen.Score)[0]);
     }
 
     [Fact]

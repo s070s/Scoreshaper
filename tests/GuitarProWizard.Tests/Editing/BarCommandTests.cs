@@ -1848,7 +1848,9 @@ public class BarCommandTests
         Choose(screen, new KeySignatureCommand(1, new MusicalKey(2, 2)));
         Choose(screen, new KeySignatureCommand(2, new MusicalKey(0, 0)));
 
-        Assert.Equal(EditTestHelper.SavedContent(plain), EditTestHelper.SavedContent(screen.Score));
+        // Two songs opened apart have other note ids, so the keys and the notes are compared and not the saved files.
+        Assert.Equal(plain.MasterBars.Select(bar => bar.KeySignature), screen.Score.MasterBars.Select(bar => bar.KeySignature));
+        Assert.Equal(EditTestHelper.NoteFacts(plain), EditTestHelper.NoteFacts(screen.Score));
     }
 
     [Fact]
@@ -1862,7 +1864,9 @@ public class BarCommandTests
         Choose(screen, new DynamicCommand([FirstBeatOfBar(1)], DynamicValue.P));
         Choose(screen, new DynamicCommand([FirstBeatOfBar(2)], DynamicValue.F));
 
-        Assert.Equal(EditTestHelper.SavedContent(plain), EditTestHelper.SavedContent(screen.Score));
+        // Compared by their marks and notes, because two songs opened apart have other note ids.
+        Assert.Equal(ScoreFacts.AllNotes(plain).Select(note => note.Dynamics), ScoreFacts.AllNotes(screen.Score).Select(note => note.Dynamics));
+        Assert.Equal(EditTestHelper.NoteFacts(plain), EditTestHelper.NoteFacts(screen.Score));
     }
 
     [Theory]
