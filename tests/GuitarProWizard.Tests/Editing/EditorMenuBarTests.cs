@@ -179,14 +179,16 @@ public class EditorMenuBarTests
         bool On(string label, EditorMenuState state) => EditorMenuBar.IsEnabled(AllItems().Single(item => item.Label == label), state);
 
         Assert.True(On("Open song…", noSong));
-        Assert.True(On("New song", noSong));
+        Assert.True(On("New song…", noSong));
         Assert.False(On("Cut", noSong));
         Assert.False(On("Time signature…", noSong));
         Assert.True(On("Cut", demo));
         Assert.All(OffInTheDemo, label => Assert.False(On(label, demo)));
         Assert.True(On("Redo", demo));
         Assert.True(On("Show in folder", demo));
-        Assert.False(On("Tuning", demo with { IsStringedTrack = false }));
+        // The Track menu's line; the tool of the same name has a line of its own.
+        var tuningLine = AllItems().Single(item => item.TrackLine == EditorMenuBar.TuningLine);
+        Assert.False(EditorMenuBar.IsEnabled(tuningLine, demo with { IsStringedTrack = false }));
         Assert.False(On(EditorMenuBar.KitMapLine, demo));
         Assert.True(On(EditorMenuBar.KitMapLine, demo with { IsStringedTrack = false, IsDrumTrack = true }));
         Assert.True(On(EditorMenuBar.SoundLine, demo));

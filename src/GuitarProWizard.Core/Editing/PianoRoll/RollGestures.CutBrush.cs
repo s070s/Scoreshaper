@@ -72,24 +72,84 @@ public sealed partial class RollGestures
         pathFrom = TickAndPitchAt(x, y);
     }
 
-    /// <summary>The cuts that can be made: the touched notes with the snapped tick of the cut. A cut that does not count (<see cref="RollOperations.CutCounts"/>), or in a tuplet or grace note, is left out (D-skip).</summary>
+    public const string CutTupletSentence = "Notes of a tuplet cannot be cut here: make them plain first (the tuplet button in the score).";
+    public const string CutShortNoteSentence = "This note is not longer than the grid step: choose a smaller grid or hold Alt.";
+    public const string CutOnTheEdgeSentence = "The cut would fall on the edge of this note: click nearer to a grid line inside it, or hold Alt.";
+    public const string CutOnTheEdgeFreeSentence = "The cut would fall on the edge of this note: click farther inside it.";
+    public const string CutGraceSentence = "A grace note takes no time, so it cannot be cut.";
+
+    /// <summary>The cuts that can be made: the touched notes with the snapped tick of the cut. A note that cannot be cut there (<see cref="WhyNoCut"/>) is left out (D-skip).</summary>
     private List<(RollNote Note, long Tick)> CutsNow() => cutPlaces
         .Select(place => (place.Note, Tick: SnapTick(place.Tick, roundToNearest: true)))
-        .Where(cut => !cut.Note.InTuplet && !cut.Note.IsGrace && RollOperations.CutCounts(cut.Note, cut.Tick))
+        .Where(cut => WhyNoCut(cut.Note, cut.Tick).Length == 0)
         .ToList();
 
-    private RollEdit? CutResult()
+    /// <summary>Why this note cannot be cut at this snapped tick; "" when it can.</summary>
+    private string WhyNoCut(RollNote note, long tick)
+    {
+        if (note.InTuplet)
+        {
+            return CutTupletSentence;
+        }
+
+        if (note.IsGrace)
+        {
+            return CutGraceSentence;
+        }
+
+        if (RollOperations.CutCounts(note, tick))
+        {
+            return "";
+        }
+
+        // With Alt held or Snap off the grid plays no part, so neither a smaller grid nor Alt is advice.
+        if (!SnapsNow)
+        {
+            return CutOnTheEdgeFreeSentence;
+        }
+
+        // Only the note's start and end: no grid line lies inside it, wherever it is clicked.
+        bool hasNoLineInside = GridStepTicks > 0 && RollOperations.CutPoints(Model.Time, note, ExactStepTicks).Count == 2;
+        return hasNoLineInside ? CutShortNoteSentence : CutOnTheEdgeSentence;
+    }
+
+    /// <summary>The sentence for the status line while the Cut tool points at a note it cannot cut there; "" otherwise.</summary>
+    public string CutHintAt(double x, double y)
+    {
+        var hit = RollHitTest.At(Model, View, x, y);
+        return !IsDrumStaff && hit.Note is { IsFaint: false } note ? WhyNoCut(note, SnapTick(hit.Tick, roundToNearest: true)) : "";
+    }
+
+    /// <summary>"Skipped 2 notes of a tuplet." for each reason a touched note was left out, when others were cut.</summary>
+    private string LeftOutOfCut()
+    {
+        var reasons = cutPlaces
+            .Select(place => WhyNoCut(place.Note, SnapTick(place.Tick, roundToNearest: true)))
+            .Where(reason => reason.Length > 0)
+            .GroupBy(reason => reason);
+        return string.Join(" ", reasons.Select(group => $"Skipped {RollOperationSupport.Plural(group.Count(), "note")} {WhatOfSkippedCut(group.Key)}."));
+    }
+
+    private static string WhatOfSkippedCut(string reason) => reason switch
+    {
+        CutTupletSentence => SkipRules.WhatOf(SkipReason.Tuplet),
+        CutGraceSentence => SkipRules.WhatOf(SkipReason.Grace),
+        _ => "where the cut would fall on an edge",
+    };
+
+    private RollAction? CutResult()
     {
         var cuts = CutsNow();
         if (cuts.Count == 0)
         {
-            return null;
+            var (note, tick) = cutPlaces.FirstOrDefault();
+            return note is null ? null : new RollMessage(WhyNoCut(note, SnapTick(tick, roundToNearest: true)));
         }
 
         var keeps = CutKeepsNow();
         // With free placing the cut can be anywhere: the written notes meet on the nearest 64th.
         var additions = cuts.SelectMany(cut => PiecesKept(cut.Note, cut.Tick, SnapsNow ? cut.Tick : RollOperations.On64th(cut.Tick), keeps)).ToList();
-        return Edit(cuts.Select(cut => cut.Note.Item).ToList(), additions, cuts.Count == 1 ? "Cut note" : "Cut notes");
+        return Edit(cuts.Select(cut => cut.Note.Item).ToList(), additions, cuts.Count == 1 ? "Cut note" : "Cut notes", leftOut: LeftOutOfCut());
     }
 
     /// <summary>

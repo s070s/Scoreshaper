@@ -135,7 +135,7 @@ public class PianoRollCutBrushTests
     {
         var rig = new Rig(HalfNote, RollTool.Cut);
 
-        Assert.Null(rig.Click(40, A3));
+        Assert.Equal(RollGestures.CutOnTheEdgeSentence, Assert.IsType<RollMessage>(rig.Click(40, A3)).Text);
         rig.Apply(rig.Click(Eighth, A3));
 
         Assert.Equal($"0+{Eighth}:48 {Eighth}+{3 * Eighth}:48", rig.Notes());
@@ -182,6 +182,43 @@ public class PianoRollCutBrushTests
 
         Assert.Null(rig.Click(2400, A3));
         Assert.Null(rig.Stroke(RollModifiers.None, (2400, 60), (3400, 60)));
+    }
+
+    // ----- Cut: what is left out is named (SS-QB7-C10-C04) -----
+
+    [Fact]
+    public void Cut_ClickNearTheEdgeOfAQuarter_SaysSo_AndNearerTheGridLineCuts()
+    {
+        var rig = new Rig(Header + ":4 3.5 r r r " + RestBars, RollTool.Cut);
+
+        Assert.Equal(RollGestures.CutOnTheEdgeSentence, Assert.IsType<RollMessage>(rig.Click(200, A3)).Text);
+        rig.Apply(rig.Click(300, A3));
+
+        Assert.Equal($"0+{Eighth}:48 {Eighth}+{Eighth}:48", rig.Notes());
+    }
+
+    [Theory]
+    [InlineData(":8 3.5 r r r r r r r ", "This note is not longer than the grid step: choose a smaller grid or hold Alt.")]
+    [InlineData(":8 3.5 {tu 3} 3.5 {tu 3} 3.5 {tu 3} :4 r r r ", "Notes of a tuplet cannot be cut here: make them plain first (the tuplet button in the score).")]
+    public void Cut_ANoteThatCannotBeCut_SaysWhy_OnAClickAndUnderThePointer(string bar, string sentence)
+    {
+        var rig = new Rig(Header + bar + RestBars, RollTool.Cut);
+
+        rig.Gestures.Move(rig.X(100), rig.Y(A3), RollModifiers.None);
+        Assert.Equal(sentence, rig.Gestures.Feedback.Status);
+        Assert.Equal(sentence, Assert.IsType<RollMessage>(rig.Click(100, A3)).Text);
+    }
+
+    [Fact]
+    public void Cut_ADragOverPlainNotesAndATupletNote_CutsThePlainOnes_AndCountsTheOneLeftOut()
+    {
+        var rig = new Rig(Header + ":4 3.5 5.5 :8 r {tu 3} 7.5 {tu 3} r {tu 3} :4 r " + RestBars, RollTool.Cut);
+
+        var edit = Assert.IsType<RollEdit>(rig.Stroke(RollModifiers.None, (100, 47), (2900, 53)));
+
+        Assert.Equal("Skipped 1 note of a tuplet.", edit.LeftOut);
+        rig.Apply(edit);
+        Assert.StartsWith($"0+{Eighth}:48 {Eighth}+{Eighth}:48 {Quarter}+{Eighth}:50 {Quarter + Eighth}+{Eighth}:50", rig.Notes());
     }
 
     // ----- The path of a drag while the roll scrolls (SS-QB-C13-B17) -----

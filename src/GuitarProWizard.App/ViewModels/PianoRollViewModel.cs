@@ -447,6 +447,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
+        // Over a note the Cut tool cannot cut, the line says why.
+        string cutHint = Tool == RollTool.Cut ? ReadyGestures().CutHintAt(x, y) : "";
+        text = cutHint.Length > 0 ? cutHint : text;
         bool isDoubled = !isRuler && View.DrumRows is null && RollOverlaps.IsAt(model, hit.Tick, hit.Pitch);
         text = isDoubled ? $"{text}   {RollOverlaps.Sentence}" : text;
         StatusText = model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
@@ -501,6 +504,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         if (isWholeRead || refresh.NeedsPaint)
         {
             AfterRead();
+        }
+
+        // The notes a drag holds are named by their old places, so a change of the song ends the drag.
+        if (refresh.NeedsPaint && IsGestureActive)
+        {
+            CancelGesture();
         }
 
         if (isWholeRead)

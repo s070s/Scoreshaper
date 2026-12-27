@@ -13,18 +13,72 @@ public sealed class EditorKeyBindings(Dictionary<string, string> overrides, Acti
     private const string NotChangeable = "This key stands for a range of keys and cannot be changed.";
     private static readonly HashSet<string> ModifierKeyNames = ["LeftCtrl", "RightCtrl", "LeftShift", "RightShift", "LeftAlt", "RightAlt", "System", "LWin", "RWin"];
 
+    /// <summary>Whether the key is Ctrl, Shift, Alt or Windows by itself.</summary>
+    public static bool IsModifierKey(string keyName) => ModifierKeyNames.Contains(keyName);
+
     /// <summary>The action being changed (the next key pressed becomes its key); null when none is.</summary>
     public EditorAction? Changing { get; private set; }
 
     /// <summary>What happened last, in plain words: the key taken, or why it was refused; "" before anything did.</summary>
     public string Message { get; private set; } = "";
 
-    /// <summary>The name of an action in the list and in a refusal: a tool's menu name, else the action's name in words ("PreviousBeat" is "Previous beat").</summary>
+    // The actions that have no line in the menu bar and are no tool: the keys of the piano roll and a few of the score.
+    private static readonly Dictionary<EditorAction, string> NamesWithoutALine = new()
+    {
+        [EditorAction.Letter] = "Note letter",
+        [EditorAction.EnterNote] = "Enter note",
+        [EditorAction.ActiveVoice] = "Choose voice",
+        [EditorAction.ContextMenu] = "Context menu",
+        [EditorAction.SelectAlternating] = "Select every Nth beat",
+        [EditorAction.RollPencil] = "Pencil tool",
+        [EditorAction.RollSelect] = "Select tool",
+        [EditorAction.RollStamp] = "Stamp tool",
+        [EditorAction.RollStampPlace] = "Place chord or select note",
+        [EditorAction.RollErase] = "Erase tool while held",
+        [EditorAction.RollCut] = "Cut tool",
+        [EditorAction.RollBrush] = "Brush tool",
+        [EditorAction.RollPoint] = "Point tool",
+        [EditorAction.RollZoomFit] = "Zoom to fit",
+        [EditorAction.RollUp] = "Notes up",
+        [EditorAction.RollDown] = "Notes down",
+        [EditorAction.RollLeft] = "Notes earlier",
+        [EditorAction.RollRight] = "Notes later",
+        [EditorAction.RollBeatLeft] = "Notes a beat earlier",
+        [EditorAction.RollBeatRight] = "Notes a beat later",
+        [EditorAction.RollScrollBack] = "Scroll back",
+        [EditorAction.RollScrollOn] = "Scroll on",
+        [EditorAction.RollDelete] = "Delete notes",
+        [EditorAction.RollCancel] = "Cancel drag",
+        [EditorAction.RollInsertNote] = "Add note at the cursor",
+        [EditorAction.RollQuantize] = "Quantize selected notes",
+        [EditorAction.RollQuantizeSettings] = "Quantize settings",
+        [EditorAction.RollStrum] = "Strum a chord",
+        [EditorAction.RollStrumSettings] = "Strum settings",
+        [EditorAction.RollOctaveDown] = "Keyboard piano octave down",
+        [EditorAction.RollOctaveUp] = "Keyboard piano octave up",
+    };
+
+    /// <summary>
+    /// The name of an action in the list and in a refusal: the words of its menu bar line without the sign, else a tool's name, else a short written
+    /// name. The Move to voice lines are short for their submenu, so those keep the tool's name.
+    /// </summary>
     public static string ActionName(EditorAction action)
     {
+        bool keepsToolName = action is >= EditorAction.MoveToVoice1 and <= EditorAction.MoveToVoice4;
+        var line = keepsToolName ? null : EditorMenuBar.Menus.SelectMany(menu => menu.Lines).FirstOrDefault(item => item.Action == action);
+        if (line is not null)
+        {
+            return line.Label.Replace(EditorMenuBar.DialogMark, "", StringComparison.Ordinal);
+        }
+
         if (EditorTools.Registry.ForAction(action) is { } tool)
         {
             return tool.Label;
+        }
+
+        if (NamesWithoutALine.TryGetValue(action, out string? written))
+        {
+            return written;
         }
 
         return string.Concat(action.ToString().Select((letter, index) => index > 0 && char.IsUpper(letter) ? " " + char.ToLowerInvariant(letter) : letter.ToString()));

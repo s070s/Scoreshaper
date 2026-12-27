@@ -189,7 +189,7 @@ public class EditorMenuTests
             ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Loop these bars", "Clear the loop", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
-        Assert.Equal(["Select bar", "Insert bar before", "Insert bar after", "Delete bar", "Clear bar", "Ending…", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Insert bar after…", "Delete bar", "Clear bar", "Ending…", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
         Assert.Contains("Rename track…", Find(items, "Track").Children!.Select(item => item.Label));
         Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);
@@ -348,7 +348,7 @@ public class EditorMenuTests
         screen.Cursor.GoToBar(0);
         var before = EditTestHelper.SavedContent(screen.Score);
         int steps = screen.History.UndoSteps;
-        var line = Find(menu.Items(MenuTarget.Bar), "Insert bar after");
+        var line = Find(menu.Items(MenuTarget.Bar), "Insert bar after…");
 
         Assert.Equal("Alt+Insert", line.Shortcut);
         Assert.True(line.Run!().Success);
@@ -378,13 +378,13 @@ public class EditorMenuTests
         var before = EditTestHelper.SavedContent(screen.Score);
         int steps = screen.History.UndoSteps;
 
-        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after").Run!().Success);
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after…").Run!().Success);
         Assert.Equal(3, screen.Score.MasterBars.Count);
         Assert.Equal(steps, screen.History.UndoSteps);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
 
         answer = 1;
-        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after").Run!().Success);
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Insert bar after…").Run!().Success);
         Assert.Equal(4, screen.Score.MasterBars.Count);
         Assert.Equal(steps + 1, screen.History.UndoSteps);
     }
@@ -469,7 +469,7 @@ public class EditorMenuTests
 
     [Theory]
     [InlineData("Move down")]
-    [InlineData("Delete track")]
+    [InlineData("Delete track…")]
     [InlineData("Duplicate track")]
     public void TrackMenu_MovesAndDeletesTheTrack_AndUndoRestoresIt(string label)
     {
@@ -512,7 +512,7 @@ public class EditorMenuTests
             questions.Add(question);
             return answer;
         });
-        var delete = Find(menu.Items(MenuTarget.Track), "Delete track");
+        var delete = Find(menu.Items(MenuTarget.Track), "Delete track…");
 
         Assert.True(delete.Run!().Success);
         Assert.Equal(2, screen.Score.Tracks.Count);
@@ -531,7 +531,7 @@ public class EditorMenuTests
         var items = menu.Items(MenuTarget.Track);
 
         Assert.Equal(PanelField.TrackName, Find(items, "Rename track…").Opens);
-        Assert.Equal(PanelField.Tuning, Find(items, "Tuning").Opens);
+        Assert.Equal(PanelField.Tuning, Find(items, "Tuning…").Opens);
         Assert.Equal(PanelField.Capo, Find(items, "Capo").Opens);
     }
 

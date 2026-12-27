@@ -248,7 +248,7 @@ public class SongOverviewTests(ITestOutputHelper output)
 
         Assert.Equal(MenuTarget.Track, target);
         Assert.Equal(1, screen.Cursor.Track);
-        Assert.Contains(menu.Items(MenuTarget.Track), item => item.Label == "Tuning");
+        Assert.Contains(menu.Items(MenuTarget.Track), item => item.Label == "Tuning…");
     }
 
     [Fact]

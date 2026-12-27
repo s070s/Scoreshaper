@@ -43,14 +43,22 @@ public static class BeamTool
             return EditResult.Refused(problem);
         }
 
-        var beamable = notesByBeat.Keys.Where(IsBeamable).ToList();
-        if (beamable.Count == 0)
+        if (!notesByBeat.Keys.Any(IsBeamable))
         {
             return EditResult.Refused("A beam joins notes shorter than a quarter note: select eighth notes or shorter.");
         }
 
-        bool allBroken = beamable.All(beat => Beam.Read(beat) == BrokenText);
+        bool allBroken = IsBrokenHere(screen, screen.Selection.Items);
         return screen.Apply(new Stage3MarkCommand(screen.Selection.Items, Beam, allBroken ? JoinedText : BrokenText));
+    }
+
+    /// <summary>Whether every note of the items that can have a beam is broken after it, so the line joins them again.</summary>
+    public static bool IsBrokenHere(EditorScreen screen, IReadOnlyList<SelectedItem> items)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, items, notesByBeat);
+        var beamable = notesByBeat.Keys.Where(IsBeamable).ToList();
+        return problem.Length == 0 && beamable.Count > 0 && beamable.All(beat => Beam.Read(beat) == BrokenText);
     }
 
     /// <summary>Reset beams: the selected notes beam as the time signature says again.</summary>

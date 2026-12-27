@@ -683,6 +683,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         {
             RollTool.Stamp => StampHover(hit),
             RollTool.Point => PointHover(hit, x, y),
+            RollTool.Cut => RollFeedback.Idle(HoverPointer(hit)) with { Status = CutHintAt(x, y) },
             _ => RollFeedback.Idle(HoverPointer(hit)),
         };
     }

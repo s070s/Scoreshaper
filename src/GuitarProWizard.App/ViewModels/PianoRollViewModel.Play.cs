@@ -282,7 +282,7 @@ public sealed partial class PianoRollViewModel
             lines.Add(EditorActionLine("Play the time selection", EditorAction.PlaySelection));
         }
 
-        lines.Add(EditorActionLine("Follow playback", EditorAction.Follow));
+        lines.Add(EditorActionLine(EditorMenuBar.FollowLine, EditorAction.Follow));
         lines.Add(EditorActionLine("Loop", EditorAction.ToggleLoop, isOption: true));
         lines.Add(EditorActionLine("Metronome", EditorAction.ToggleMetronome, isOption: true));
         lines.Add(EditorActionLine("Count-in", EditorAction.ToggleCountIn, isOption: true));

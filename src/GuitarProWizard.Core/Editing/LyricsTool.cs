@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -88,7 +89,7 @@ public static class LyricsTool
             var plan = LyricsPlan.Make(staff, bar, verse, LyricsText.Split(values.Text(TextKey(verse))));
             parts.Add(plan.Placed.Count == 0
                 ? $"Takes verse {verse + 1} off from bar {bar + 1} to the end of the song."
-                : $"Writes {plan.Placed.Count} syllables of verse {verse + 1} from bar {bar + 1} to bar {plan.Placed[^1].Beat.Voice.Bar.Index + 1}.");
+                : WritesSentence(plan.Placed.Count, verse, bar, (int)plan.Placed[^1].Beat.Voice.Bar.Index));
             parts.Add(LeftOverCount(plan));
         }
 
@@ -114,6 +115,12 @@ public static class LyricsTool
     private static string TextKey(int verse) => TextKeyStart + (verse + 1).ToString(CultureInfo.InvariantCulture);
 
     private static string VerseName(int verse) => "Verse " + (verse + 1).ToString(CultureInfo.InvariantCulture);
+
+    private static string WritesSentence(int count, int verse, int firstBar, int lastBar)
+    {
+        string where = lastBar == firstBar ? $"in bar {firstBar + 1}" : $"from bar {firstBar + 1} to bar {lastBar + 1}";
+        return $"Writes {RollOperationSupport.Plural(count, "syllable")} of verse {verse + 1} {where}.";
+    }
 
     /// <summary>The verses whose syllables differ from what the track has from the bar (line breaks and spacing do not count).</summary>
     private static List<int> ChangedVerses(Staff staff, int bar, ToolValues values) =>

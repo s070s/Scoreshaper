@@ -129,8 +129,11 @@ public sealed partial class RollGestures
 
     // ----- Edits -----
 
-    private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description, bool addsBarsAtEnd = false) =>
-        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid, addsBarsAtEnd));
+    private RollEdit Edit(IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description, bool addsBarsAtEnd = false, string leftOut = "") =>
+        new(new RollChangeCommand(pressedTrack, pressedStaff, pressedVoice, removals, additions, description, SnapsNow ? GridStepTicks : 0, TripletGrid, addsBarsAtEnd))
+        {
+            LeftOut = leftOut,
+        };
 
     private RollAction? AddNoteResult(long start, int ticks)
     {

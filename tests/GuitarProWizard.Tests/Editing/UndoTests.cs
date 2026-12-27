@@ -97,6 +97,7 @@ public class UndoTests(ITestOutputHelper output)
     private static List<Case> AllCases() =>
     [
         OnThreeTracks(() => new SetFretCommand(Beat(0, 0), 1, 5)),
+        OnThreeTracks(() => new NewTripletCommand(Beat(0, 0), Duration.Quarter)),
         OnThreeTracks(() => MoveNoteCommand.ByFrets(Beat(0, 0), 1, 2)),
         OnThreeTracks(() => new RemoveNoteCommand(Beat(0, 0), 1)),
         OnThreeTracks(() => new AddChordNoteCommand(Beat(0, 0), 2, 3)),

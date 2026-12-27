@@ -149,6 +149,15 @@ public static class ArticulationTool
         bool isOn = !notesByBeat.Values.SelectMany(notes => notes).All(mark.Has);
         return screen.Apply(new ArticulationCommand(screen.Selection.Items, mark, isOn));
     };
+
+    /// <summary>Whether every note of the items has the mark, so its line would take it off.</summary>
+    public static bool HasAlready(EditorScreen screen, IReadOnlyList<SelectedItem> items, NoteFlag mark)
+    {
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        string problem = MovePlanner.CollectNotes(screen.Score, items, notesByBeat);
+        var notes = notesByBeat.Values.SelectMany(onBeat => onBeat).ToList();
+        return problem.Length == 0 && notes.Count > 0 && notes.All(mark.Has);
+    }
 }
 
 /// <summary>The command of each mark of <see cref="NoteFlag.All"/>, for a place that works with a mark by its name (the Details panel).</summary>

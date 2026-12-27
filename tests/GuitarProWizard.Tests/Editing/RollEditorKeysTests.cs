@@ -144,7 +144,7 @@ public class RollEditorKeysTests
 
         string? refusal = bindings.TrySet(EditorAction.RollZoomFit, KeyChord.Of("PageUp", false, false, false));
 
-        Assert.Contains("Roll scroll back", refusal);
+        Assert.Contains("Scroll back", refusal);
     }
 
     [Fact]

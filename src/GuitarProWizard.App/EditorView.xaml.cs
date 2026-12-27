@@ -1031,6 +1031,11 @@ public partial class EditorView : UserControl
                 line.Header = model.SelectionModeLine;
             }
 
+            if (EditorMenuBar.HasStateWords(item))
+            {
+                line.Header = model.MarkLineLabel(item);
+            }
+
             if (item.Setting == MenuSetting.PartChoice)
             {
                 FillPartLines(line, model);

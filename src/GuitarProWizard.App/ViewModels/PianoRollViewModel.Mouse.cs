@@ -227,6 +227,12 @@ public sealed partial class PianoRollViewModel
             return PressDuringOtherDrag(button);
         }
 
+        // A change made before the press is read now, so only a change made after it ends the drag that the press starts.
+        if (!IsGestureActive)
+        {
+            ReadModel();
+        }
+
         if (!IsGestureActive && IsOnRuler(x, y))
         {
             lastModifiers = modifiers;
@@ -264,6 +270,8 @@ public sealed partial class PianoRollViewModel
         if (!IsGestureActive)
         {
             SwitchToStaffOfNewNote(x, y, button, modifiers, clickCount);
+            // The change to the staff of the hand is read before the gesture starts too.
+            ReadModel();
         }
 
         var roll = ReadyGestures();
@@ -662,6 +670,11 @@ public sealed partial class PianoRollViewModel
         {
             case RollEdit edit:
                 ApplyToEditor(edit.Command);
+                if (edit.LeftOut.Length > 0)
+                {
+                    StatusText = edit.LeftOut;
+                }
+
                 break;
             case RollCurveEdit curveEdit:
                 host.ApplyRollCurve(curveEdit.Command);

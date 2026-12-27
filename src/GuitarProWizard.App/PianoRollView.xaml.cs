@@ -234,7 +234,8 @@ public partial class PianoRollView : UserControl
             return model.PressEditorKey(eventArgs.Key.ToString(), modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
         }
 
-        return false;
+        // No other command runs until the button is let go.
+        return EditorKeys.IsHeldBackByADrag(eventArgs.Key.ToString(), modifiers.HasFlag(ModifierKeys.Alt));
     }
 
     private static RollModifiers CurrentModifiers()

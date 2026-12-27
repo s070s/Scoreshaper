@@ -561,7 +561,7 @@ public static partial class RollOperations
         && On64th(tick) > On64th(note.WrittenStart) && On64th(tick) < On64th(note.WrittenStart + note.WrittenTicks);
 
     /// <summary>The note's start, every grid line inside the note, and its end.</summary>
-    private static List<long> CutPoints(RollTimeMap time, RollNote note, double stepTicks)
+    internal static List<long> CutPoints(RollTimeMap time, RollNote note, double stepTicks)
     {
         long end = note.Start + note.SoundTicks;
         var points = new List<long> { note.Start };

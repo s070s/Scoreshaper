@@ -320,41 +320,21 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// <summary>"Text: ..." with the beat's free text cut to 30 characters; "" when the beat has none.</summary>
     private static string TextOf(Beat? beat) => string.IsNullOrEmpty(beat?.Text) ? "" : $"Text: {BeatText.Shortened(beat.Text)}";
 
-    /// <summary>Enters three rests of the current length at the end of the song and makes them a triplet; when that is refused the rests are taken back.</summary>
+    /// <summary>Three new beats of the current length as a triplet in a new bar at the end of the song; the cursor goes on behind them.</summary>
     private EditResult NewTriplet()
     {
         var cursor = screen.Cursor;
-        var positions = new List<BeatPosition>();
-        for (int entered = 0; entered < FirstTupletNotes; entered++)
+        var staff = cursor.CurrentStaff;
+        int bar = screen.Score.MasterBars.Count;
+        var place = new BeatPosition(cursor.Track, cursor.StaffIndex, bar, cursor.ActiveVoice, 0);
+        var result = screen.Apply(new NewTripletCommand(place, screen.Entry.Length));
+        if (result.Success)
         {
-            // A bar is added at the end of the song first, so the first new beat is the first beat of the bar after the last one.
-            positions.Add(cursor.Position ?? new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.CurrentStaff.Bars.Count, 0, 0));
-            var result = screen.Finish(screen.Entry.EnterRest());
-            if (!result.Success)
-            {
-                TakeBack(entered);
-                return result;
-            }
+            cursor.MoveToBeat(staff.Bars[bar].Voices[place.Voice].Beats[FirstTupletNotes - 1]);
+            cursor.NextBeat();
         }
 
-        var triplet = screen.Apply(new TupletCommand(positions, FirstTupletNotes, FirstTupletInTimeOf));
-        if (!triplet.Success)
-        {
-            TakeBack(FirstTupletNotes);
-            return triplet;
-        }
-
-        // The three rests and the triplet are one change for the musician: one Undo takes all of it back.
-        screen.History.JoinLast(FirstTupletNotes + 1);
-        return triplet;
-    }
-
-    private void TakeBack(int steps)
-    {
-        for (int undone = 0; undone < steps; undone++)
-        {
-            screen.Undo();
-        }
+        return result;
     }
 
     /// <summary>The beat of the bar the beat starts on, counted by the time signature's beat (a quarter in 4/4, a dotted quarter in 6/8: eighth notes give 1, 1, 1, 2, 2, 2).</summary>

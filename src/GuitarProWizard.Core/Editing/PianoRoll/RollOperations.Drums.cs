@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -8,6 +9,9 @@ public static partial class RollOperations
     /// <summary>The fewest and most grid steps between two hits of Fill a drum row.</summary>
     public const int FewestFillSteps = 1;
     public const int MostFillSteps = 64;
+
+    /// <summary>"every grid step" or "every 2 grid steps": the words of Fill drum row's preview and of its refusal.</summary>
+    public static string EveryGridSteps(int steps) => steps == 1 ? "every grid step" : $"every {steps.ToString(CultureInfo.InvariantCulture)} grid steps";
 
     /// <summary>
     /// Fill drum row (FR-R08): a hit of one grid step on the drum in every N-th grid step of each bar (counted from the bar's start, so the
@@ -43,7 +47,8 @@ public static partial class RollOperations
         if (hits.Count == 0)
         {
             string where = range is null ? "in the song" : "in the time selection";
-            return RollOperationResult.Refused($"Nothing to fill. Every {everySteps} steps {where} already has a {RollDrumRows.NameOf(sound).ToLowerInvariant()}.");
+            string every = EveryGridSteps(everySteps);
+            return RollOperationResult.Refused($"Nothing to fill. {char.ToUpperInvariant(every[0])}{every[1..]} {where} already has {RollOperationSupport.WithArticle(RollDrumRows.NameOf(sound).ToLowerInvariant())}.");
         }
 
         var nothingChosen = new ChosenNotes([], new SkipReport(), "");

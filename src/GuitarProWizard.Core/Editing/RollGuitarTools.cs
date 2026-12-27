@@ -75,18 +75,28 @@ public static class RollGuitarTools
     /// <summary>Turns the technique off when every selected note has it, else on (the roll's menu line is one toggle).</summary>
     private static EditResult Toggle(EditorScreen screen, RollTechnique technique)
     {
-        bool isHammerOn = technique == RollTechnique.HammerOnPullOff;
-        var marked = MarkedNotes.Of(screen, isHammerOn ? TiePiece.Last : TiePiece.First, MarkStaff.Stringed);
-        if (marked.Refusal.Length > 0)
-        {
-            return EditResult.Refused(marked.Refusal);
-        }
+        var (marked, notes, isOn) = ChooseToggle(screen, technique, screen.Selection.Items);
+        return marked.Refusal.Length > 0
+            ? EditResult.Refused(marked.Refusal)
+            : marked.Apply(screen, new RollTechniqueCommand(MarkedNotes.ItemsOf(notes), technique, isOn));
+    }
 
+    /// <summary>Whether the line of this technique would take it off: the menu then says Remove.</summary>
+    public static bool HasAlready(EditorScreen screen, IReadOnlyList<SelectedItem> items, RollTechnique technique)
+    {
+        var (marked, _, isOn) = ChooseToggle(screen, technique, items);
+        return marked.Refusal.Length == 0 && !isOn;
+    }
+
+    private static (MarkedNotes Marked, IReadOnlyList<Note> Notes, bool IsOn) ChooseToggle(EditorScreen screen, RollTechnique technique, IReadOnlyList<SelectedItem> items)
+    {
+        bool isHammerOn = technique == RollTechnique.HammerOnPullOff;
+        var marked = MarkedNotes.Of(screen, isHammerOn ? TiePiece.Last : TiePiece.First, MarkStaff.Stringed, items: items);
         var notes = isHammerOn ? NotesWithANextSelectedOneOnTheirString(marked.Notes) : marked.Notes;
         // A note whose next one is too far on never gets a hammer-on, so it does not keep the second press from taking the marks off.
         var takers = notes.Where(note => !isHammerOn || HasOnTie(note, technique) || GuitarProLinks.Keeps(note, Note.NextNoteOnSameLine(note))).ToList();
         bool isOn = takers.Count == 0 || !takers.All(note => HasOnTie(note, technique));
-        return marked.Apply(screen, new RollTechniqueCommand(MarkedNotes.ItemsOf(notes), technique, isOn));
+        return (marked, notes, isOn);
     }
 
     /// <summary>

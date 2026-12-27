@@ -121,6 +121,29 @@ public class Stage3BeamTests
     }
 
     [Fact]
+    public void TheLine_SaysJoinBeamHere_OnlyWhenEveryNoteThatCanHaveABeamIsBroken()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], []));
+        var line = EditorTools.Registry.ForId("beam-break")!;
+        Assert.Equal("Break beam here", line.MenuLabelFor(screen, takesCursorNote: false));
+        screen.Selection.SelectRange(BeatOf(screen.Score, 0, 0, 0), BeatOf(screen.Score, 0, 0, 1));
+        Assert.Equal("Break beam here", line.MenuLabelFor(screen));
+
+        Assert.True(line.Run(screen, ToolValues.Defaults(line.Fields)).Success);
+
+        Assert.Equal("Join beam here", line.MenuLabelFor(screen));
+        using var folder = new TempFolder("beam-words");
+        var toolbar = new EditorToolbar(screen);
+        var menu = new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), null, new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values));
+        var labels = menu.Items(MenuTarget.Note).Single(entry => entry.Label == TechniqueMenu.Title).Children!.SelectMany(group => group.Children!).Select(entry => entry.Label);
+        Assert.Contains("Join beam here", labels);
+        screen.Selection.SelectRange(BeatOf(screen.Score, 0, 0, 0), BeatOf(screen.Score, 0, 0, 2));
+        Assert.Equal("Break beam here", line.MenuLabelFor(screen));
+        screen.Selection.SelectRange(BeatOf(screen.Score, 1, 0, 0), BeatOf(screen.Score, 1, 0, 1));
+        Assert.Equal("Break beam here", line.MenuLabelFor(screen));
+    }
+
+    [Fact]
     public void ACopiedBeat_CarriesItsBeamBreak()
     {
         var score = TestSongs.FromAlphaTex(Song);

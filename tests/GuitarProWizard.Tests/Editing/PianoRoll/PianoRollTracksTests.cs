@@ -168,6 +168,20 @@ public class PianoRollTracksTests
     }
 
     [Fact]
+    public void FillDrumRow_OfOneStep_SaysEveryGridStep_InThePreviewAndTheRefusal()
+    {
+        var screen = Open(KickOnOne, "1/4");
+        var tool = EditorTools.Registry.ForId("fill-drum-row")!;
+        var values = ToolValues.Defaults(tool.Fields).With("drum", "Kick").With("every", "1");
+
+        Assert.Equal("A kick hit on every grid step in the whole song.", tool.Preview!(screen, values));
+        Assert.True(Run(screen, "fill-drum-row", ("drum", "Kick"), ("every", "1")).Success);
+        var again = Run(screen, "fill-drum-row", ("drum", "Kick"), ("every", "1"));
+
+        Assert.Equal("Nothing to fill. Every grid step in the song already has a kick.", again.Message);
+    }
+
+    [Fact]
     public void FillDrumRow_StartsOnEveryTwoSteps_IsOnTheRollMenu_AndHasNoKey()
     {
         var tool = EditorTools.Registry.ForId("fill-drum-row")!;

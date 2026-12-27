@@ -71,7 +71,7 @@ public class LyricsVersesTests
         var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
 
         Assert.Equal(["From bar", "Verse 1", "Verse 2", "Verse 3", "Verse 4", "Verse 5"], tool.Fields.Select(field => field.Label));
-        Assert.Equal("Writes 2 syllables of verse 4 from bar 2 to bar 2.", tool.Preview!(screen, Values(screen, tool).With("bar", "2").With("text4", "a b")));
+        Assert.Equal("Writes 2 syllables of verse 4 in bar 2.", tool.Preview!(screen, Values(screen, tool).With("bar", "2").With("text4", "a b")));
         Assert.True(new SetLyricsCommand(0, 4, 0, "q").Apply(screen.Score).Success);
         Assert.Equal("Takes verse 5 off from bar 1 to the end of the song.", tool.Preview!(screen, Values(screen, tool).With("text5", "")));
     }

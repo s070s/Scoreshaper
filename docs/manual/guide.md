@@ -358,7 +358,7 @@ Nothing changes in a song file until you save.
   sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared.
 - **Reopen last song** (**All settings** > **Songs and files**, under **Editor start**; off at first) opens the song you had open last when ScoreShaper starts,
   if its file is still there; if the file is gone, nothing opens. A song restored from a backup copy comes first.
-- The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, **Start from** (a template: **Guitar and bass**,
+- The plus icon next to **Find a song** starts a **New song…**. Choose a **Title**, **Start from** (a template: **Guitar and bass**,
   **Band**, **Piano** or **Drums**, then the templates you saved), a **Key** (its root note and **Major** or **Minor**), a **Time** and a **Tempo**,
   then press **Create**. A new song has no file yet: you choose its name and place when you save it.
   - A template holds **tracks only**, each with its sound and tuning, and the line under the list names them. **Guitar and bass** is an
@@ -490,7 +490,7 @@ cursor: click the track's name in the track strip (the cursor goes there, to the
   note, for example 1 then 2 is fret 12. **Up** and **Down** change the string.
 - On the staff, a digit **0** to **9** writes that fret on the string where it sounds nearest the cursor's line or space.
 - On the staff, **Up** and **Down** move the cursor to the next higher or lower line or space of the key, and
-  **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave. **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
+  **Ctrl+Shift+Up** and **Ctrl+Shift+Down** go an octave (on the standard staff of a pitched track; the tab and a drum track have none). **Enter** writes the note at the cursor's line or space, with the chosen length. Clicking on the staff only puts the cursor on
   that line or space (also in Insert mode); it never adds a note.
 - On a track without strings the letters **A** to **G** write the note nearest the note before it in the same voice, in the
   key of the bar: in B major **F** gives F sharp. On a track with **Written pitch** the letter is the note the staff shows.
@@ -548,7 +548,7 @@ A **mark** is a playing sign on a note or a beat: a bend, a slide, a palm mute, 
 leave the cursor on one; the marks of a whole beat, such as **Dynamics…** and **Fermata…**, also take a rest under the cursor), then choose the mark in **Note**, **Technique**, or right-click and choose **Technique**. The same lines
 are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has groups, and a group that does not suit the track is greyed.
 
-- A line that says on or off is a switch: it turns the mark on, and takes it off again when every selected note has it already.
+- A line that says on or off is a switch: it turns the mark on, and takes it off again when every selected note has it already. In the menus such a line then says so: **Palm mute** reads **Remove palm mute**.
   A line with a dialog ends in "…"; the dialog opens with the choice you made last time, and its **None** (or **No bend**, **No slide**) takes the mark off.
 - Every line is **one undo step** for the whole selection. A beat that cannot take the mark is skipped and named in the message
   under the music; the other beats still get it. A mark that makes no sense on the track is refused with a plain sentence and
@@ -591,7 +591,7 @@ The groups of the **Technique** submenu:
   selected note (two or more are needed; the line again takes it off) and play it getting louder or softer. A note or rest that comes into the middle of a hairpin or an octave line (after a shorter note, Insert mode, a grace note, a flam, **Move to voice** or a change in the piano roll) belongs to the line. **Show dynamics** in the **View** menu shows or hides dynamics and hairpins, in print too.
 - **Grace notes…**: gives each selected note up to four grace notes, in order. Choose the **Kind** (**Acciaccatura**, before the beat, or **Appoggiatura**, on
   the beat) and for each grace note its **Semitones from the note**; one grace note is written as 1/8, two as 1/16, three or four as 1/32. A drum hit gets grace hits on the same drum. **Delete** takes a grace note away with its place in the bar; a text, chord name or sound change on it moves to the note behind it. When a note is deleted, cut or replaced by a rest, its grace notes (and a drum hit's flam) go with it.
-- **Marks**: **Slur** draws a slur from the first to the last selected note of each voice (two or more notes are needed; the line again takes it off). A slur over a tied note goes on to the end of the tie, and when you delete a note at the end of a slur the slur ends on the nearest note that is left. No other change leaves a slur that leads to a rest or past the last bar: such a slur is shortened or taken off. It has no key, because **S** splits a note. **Fermata…** puts a **Short**, **Medium** or **Long** fermata on the beat of each selected note or rest (**None** takes it off); it shows on every track at that moment, and playing holds the time (half a beat more for short, one beat for medium, two for long). A Guitar Pro file cannot keep a fermata at some places inside unusual tuplets (for example right after seven notes in the time of four); such a beat gets none and the status line names its bar. **8va** and **15ma** draw an octave line from the first to the last selected note of each voice, over barlines too; the notes are written an octave (or two) lower, and the sound does not change (the same line again takes it off). **Show accidental…** makes the selected notes show no sign (**No sign**; a Guitar Pro file brings it back as a natural sign, and the save warning says so) or follow the key (**As the key says**). Showing a sign always is not offered, because the page never draws a sign the key and the bar do not already give. Brackets around an accidental are not offered, because a Guitar Pro file cannot keep them. **Stem up** and **Stem down** draw the stems of the selected notes up or down (the same line again, or **Stem auto**, lets the page choose again); a Guitar Pro file keeps both. Flipping a stem and hiding stems are not offered, because a Guitar Pro file loses them. **Break beam here** ends the beam after each selected note shorter than a quarter note (the same line again joins it to the next note); **Reset beams** goes back to the beams of the time signature. A Guitar Pro file keeps both, and a song you open keeps its beams as they are. Straight beams are not offered, because the page cannot draw them.
+- **Marks**: **Slur** draws a slur from the first to the last selected note of each voice (two or more notes are needed; the line again takes it off). A slur over a tied note goes on to the end of the tie, and when you delete a note at the end of a slur the slur ends on the nearest note that is left. No other change leaves a slur that leads to a rest or past the last bar: such a slur is shortened or taken off. It has no key, because **S** splits a note. **Fermata…** puts a **Short**, **Medium** or **Long** fermata on the beat of each selected note or rest (**None** takes it off); it shows on every track at that moment, and playing holds the time (half a beat more for short, one beat for medium, two for long). A Guitar Pro file cannot keep a fermata at some places inside unusual tuplets (for example right after seven notes in the time of four); such a beat gets none and the status line names its bar. **8va** and **15ma** draw an octave line from the first to the last selected note of each voice, over barlines too; the notes are written an octave (or two) lower, and the sound does not change (the same line again takes it off). **Show accidental…** makes the selected notes show no sign (**No sign**; a Guitar Pro file brings it back as a natural sign, and the save warning says so) or follow the key (**As the key says**). Showing a sign always is not offered, because the page never draws a sign the key and the bar do not already give. Brackets around an accidental are not offered, because a Guitar Pro file cannot keep them. **Stem up** and **Stem down** draw the stems of the selected notes up or down (the same line again, or **Stem auto**, lets the page choose again); a Guitar Pro file keeps both. Flipping a stem and hiding stems are not offered, because a Guitar Pro file loses them. **Break beam here** ends the beam after each selected note shorter than a quarter note (when they are broken already, the line reads **Join beam here** and joins them to the next note again); **Reset beams** goes back to the beams of the time signature. A Guitar Pro file keeps both, and a song you open keeps its beams as they are. Straight beams are not offered, because the page cannot draw them.
 - **Fingering**: **Fingering…** types the finger of each selected note, one character each, in time order (a chord from low to high): **1** to **4** and **T** for
   the left hand, **p**, **i**, **m**, **a** and **c** for the right hand, and **-** for none (it takes off only the hand the other characters are for: with **p i m a c** in the line the right hand, with numbers or **T** the left hand; a line of only **-**, or with characters for both hands, takes off both). The number you type is the number printed. On a track with a piano or organ sound the fingers are **1** (thumb) to **5**, and **p i m a c** are printed as **1** to **5** too; a later change of the track's sound changes how the same fingers are numbered. There must be as many characters as selected notes; a drum track has no fingering. **Barre line…**
   draws a **Full** or **Half** barre line with its **Fret** over the beat (it moves with the notes under it when you transpose, retune or move them, and is taken off, with a sentence saying so, when they no longer lie on one fret); **Circled string number** shows the string of the note in a circle. Left-hand finger numbers belong to a hand shape: when a note goes to another string or to an open string, or an open string of its chord becomes fretted, they are taken off.
@@ -603,7 +603,7 @@ check that refuses a save which would lose a mark. The piano roll's menu and the
 ### Drums
 
 A drum track draws its hits on a drum staff, one line or space for each drum of the kit. The standard kit has **18 pieces** (Kick, Snare, Closed hi-hat,
-Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song**
+Open hi-hat, Pedal hi-hat, Crash, Ride, the toms, Cowbell, Tambourine and more). Add a drum track with **Add track…** (**Sound**: **Drums**), or start a **New song…**
 with the **Drums** instrument. A track of a song file that lies on MIDI channel 10 without being marked as drums (some
 old Guitar Pro songs) is opened as a drum track. A part of a MusicXML or alphaTex file with both a drum staff and a normal staff
 is opened as two tracks, because a Guitar Pro file cannot hold both in one: the part keeps its normal notes, and its drums get
@@ -721,8 +721,8 @@ shows the same keys as the menu bar: **Cut**, **Copy**, **Paste**, **Delete**, *
 the selection. Selecting a whole bar (or a range, a track or the whole song) leaves out voices that have nothing at all in a bar, so tools such as the
 lengths, **Clear bar** and **Chord builder** work on the voices that have music. The **Bar** submenu has **Select bar**, **Insert bar before**, **Delete bar**, **Clear bar**, **Ending…** (a window with the ticks
 **1.** to **8.** for the selected bars, see below), **Time signature…**, **Key signature…**,
-**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…**, **Tuning**, **Capo**, **Show** (**Staff only**,
-**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track**, which
+**Tempo…** and **Repeat…**. The **Track** submenu has **Rename track…**, **Sound…**, **Tuning…**, **Capo**, **Show** (**Staff only**,
+**Tab only** or **Staff and tab**), **Previous track**, **Next track**, **Move up**, **Move down**, **Delete track…**, which
 asks once first, **Duplicate track**, **Reset mixer**, and **Mute track** and **Solo track** (**Unmute** and **Unsolo** when on); a song always keeps at least one track. Right-click empty space on a staff, or press the menu key at the
 end of the song, for the track menu alone. The menu key (or **Shift+F10**) opens the same menu for the selected item. The song's
 file is renamed with **Rename file…** (**F2**) in the **File** menu.
@@ -1696,7 +1696,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Ctrl+Shift+M` | Remap to scale: remap the notes to another scale |
 | `Ctrl+Shift+R` | Remap pitches: remap the notes' pitches by a table of rules |
 | `Ctrl+Shift+T` | Transpose diatonically: move the notes up or down the scale |
-| `Ctrl+Shift+J` | Transpose: move the notes by semitones and octaves |
+| `Ctrl+Shift+J` | Transpose: move the notes up or down, higher or lower, by semitones and octaves |
 | `Ctrl+Shift+I` | Mirror pitches: mirror the notes around a pitch; the piano roll's twin is Flip upside down |
 | `Ctrl+Shift+Y` | Reverse pitch only: play the selected pitches backwards, rhythm kept |
 | `Ctrl+Shift+G` | Retrograde: play the selected music backwards; the piano roll's twin is Reverse order |
@@ -1895,6 +1895,7 @@ The tool bar has seven tools. The key of each is shown on its button.
 - **Cut** (**C**): click a note to split it where you click (on the nearest grid line when **Snap** is on). Drag across notes to
   slice every note the line crosses. Hold **Ctrl** when you let go to delete the part after the cut, or **Shift** to delete the part
   before it. Both halves keep the loudness, bends and techniques of the note. It is one undo step and it does not work on a drum track.
+  A note of a tuplet, and a note with no grid line inside it, cannot be cut there; the status line says why.
 - **Brush** (**B**): drag across the grid to paint notes freehand, one of the grid step's length in every cell the mouse crosses. A
   stroke that turns back in time starts new notes, so the way back does not join the way there. It does not work on a drum track.
 
@@ -2033,7 +2034,7 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
 ### The play line, the ruler and loops
 
 - **Space** plays from the cursor. While it plays the **play line** runs across the roll, notes light up as they sound
-  and the view scrolls with it (**Follow playback** brings it back after you scrolled away).
+  and the view scrolls with it (**Follow** brings it back after you scrolled away).
 - Click the ruler to put the cursor there. Drag along the ruler to make a **time selection**; the **Play** submenu of the roll's right-click menu can play just that stretch.
   The selection has an arrow at each end: drag an arrow to change the stretch, and click the **x** after it to clear it.
   Without dragging, **Time selection starts here** and **Time selection ends here** (**Tools**, **Piano roll view**) set it from the beat of the cursor; with only one of them, the stretch is that beat.

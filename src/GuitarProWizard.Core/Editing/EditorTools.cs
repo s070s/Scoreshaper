@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>The tools that are registered: each one appears in the key list, the Tools menu of the menu bar and the right-click menu.</summary>
@@ -201,7 +203,7 @@ public static class EditorTools
         })
         // Transpose: the selected notes move by octaves and semitones; a note keeps its string when the new fret fits, else takes a free one; a beat with no playable place is skipped and named in the message. One undo step.
         .Register(new EditorTool("transpose", "Transpose", "Pitch",
-            Key(EditorAction.Transpose, "J", true, true, "Move the notes by semitones and octaves"),
+            Key(EditorAction.Transpose, "J", true, true, "Move the notes up or down, higher or lower, by semitones and octaves"),
             TransposeTool.Run)
         {
             Fields = TransposeTool.Fields,
@@ -861,24 +863,28 @@ public static class EditorTools
             RollGuitarTools.HammerPullOff)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollGuitarTools.HasAlready(screen, items, RollTechnique.HammerOnPullOff),
         })
         .RegisterRoll(new EditorTool("palm-mute", "Palm mute", RollNoteTools.TechniqueGroup,
             Key(EditorAction.PalmMute, "P", false, false, "Turn palm mute on or off for the selected notes"),
             RollGuitarTools.PalmMute)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollGuitarTools.HasAlready(screen, items, RollTechnique.PalmMute),
         })
         .RegisterRoll(new EditorTool("let-ring", "Let ring", RollNoteTools.TechniqueGroup,
             Key(EditorAction.LetRing, "U", true, false, "Turn let ring on or off for the selected notes"),
             RollGuitarTools.LetRing)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollGuitarTools.HasAlready(screen, items, RollTechnique.LetRing),
         })
         .RegisterRoll(new EditorTool("dead-note", "Dead note", RollNoteTools.TechniqueGroup,
             Key(EditorAction.DeadNote, "H", true, false, "Turn the selected notes into dead (muted) notes, or back"),
             RollGuitarTools.DeadNote)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollGuitarTools.HasAlready(screen, items, RollTechnique.DeadNote),
         })
         // Slide (the roll's line for the Slides tool): the same settings and command as Slides, with no key.
         .RegisterRoll(new EditorTool("roll-slide", "Slide", RollNoteTools.TechniqueGroup,
@@ -1182,6 +1188,7 @@ public static class EditorTools
             RollMarkTools.NaturalHarmonic)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollMarkTools.HasAlready(screen, items, RollMark.NaturalHarmonic, needsStrings: true),
         })
         // Other harmonics: the selected notes become the chosen kind (an octave above the fretted note; the pitch is kept where another fret rings it), or plain notes again.
         .RegisterRoll(new EditorTool("other-harmonics", "Other harmonics", RollNoteTools.TechniqueGroup,
@@ -1197,6 +1204,7 @@ public static class EditorTools
             RollMarkTools.Tapping)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollMarkTools.HasAlready(screen, items, RollMark.Tapping, needsStrings: true),
         })
         // Tremolo picking: the beats of the selected notes repeat at the chosen speed, or lose it; the Editor's own Convert to tremolo does the work.
         .RegisterRoll(new EditorTool("roll-tremolo-picking", "Tremolo picking", RollNoteTools.TechniqueGroup,
@@ -1228,6 +1236,7 @@ public static class EditorTools
             RollMarkTools.Staccato)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = (screen, items) => RollMarkTools.HasAlready(screen, items, RollMark.Staccato, needsStrings: false),
         })
         // Pick stroke: the beats of the selected notes get a down or an up pick stroke, or none.
         .RegisterRoll(new EditorTool("pick-stroke", "Pick stroke", RollNoteTools.TechniqueGroup,
@@ -1366,16 +1375,28 @@ public static class EditorTools
         // Articulation lines of the Technique menu (accent, heavy accent, staccato, tenuto; drum hits too): a toggle, on for every selected note when any has none, else off; one undo step. Marcato is the heavy accent.
         .Register(new EditorTool("accent-mark", "Accent", "Techniques",
             Key(EditorAction.AccentMark, EditorKeys.NoKey + EditorAction.AccentMark, false, false, "Give the selected notes an accent, or take it off"),
-            ArticulationTool.RunMark(NoteFlag.Accent)))
+            ArticulationTool.RunMark(NoteFlag.Accent))
+        {
+            HasMarkAlready = (screen, items) => ArticulationTool.HasAlready(screen, items, NoteFlag.Accent),
+        })
         .Register(new EditorTool("heavy-accent-mark", "Heavy accent", "Techniques",
             Key(EditorAction.HeavyAccentMark, EditorKeys.NoKey + EditorAction.HeavyAccentMark, false, false, "Give the selected notes a heavy accent (marcato), or take it off"),
-            ArticulationTool.RunMark(NoteFlag.HeavyAccent)))
+            ArticulationTool.RunMark(NoteFlag.HeavyAccent))
+        {
+            HasMarkAlready = (screen, items) => ArticulationTool.HasAlready(screen, items, NoteFlag.HeavyAccent),
+        })
         .Register(new EditorTool("staccato-mark", "Staccato", "Techniques",
             Key(EditorAction.StaccatoMark, EditorKeys.NoKey + EditorAction.StaccatoMark, false, false, "Turn staccato on or off for the selected notes"),
-            ArticulationTool.RunMark(NoteFlag.Staccato)))
+            ArticulationTool.RunMark(NoteFlag.Staccato))
+        {
+            HasMarkAlready = (screen, items) => ArticulationTool.HasAlready(screen, items, NoteFlag.Staccato),
+        })
         .Register(new EditorTool("tenuto-mark", "Tenuto", "Techniques",
             Key(EditorAction.TenutoMark, EditorKeys.NoKey + EditorAction.TenutoMark, false, false, "Give the selected notes a tenuto, or take it off"),
-            ArticulationTool.RunMark(NoteFlag.Tenuto)))
+            ArticulationTool.RunMark(NoteFlag.Tenuto))
+        {
+            HasMarkAlready = (screen, items) => ArticulationTool.HasAlready(screen, items, NoteFlag.Tenuto),
+        })
         // Grace notes dialog (Technique menu): the selected notes get up to 4 grace notes in order, an acciaccatura (before the beat) or an appoggiatura (on the beat); their length (1/8, 1/16 or 1/32) follows from how many there are; a drum hit gets grace hits on the same drum. One undo step; no key.
         .Register(new EditorTool("grace-notes", "Grace notes", "Techniques",
             Key(EditorAction.GraceNotes, EditorKeys.NoKey + EditorAction.GraceNotes, false, false, "Give the selected notes up to four grace notes: the kind and the pitch of each"),
@@ -1433,7 +1454,10 @@ public static class EditorTools
         })
         .Register(new EditorTool("string-number", "Circled string number", "Techniques",
             Key(EditorAction.StringNumber, EditorKeys.NoKey + EditorAction.StringNumber, false, false, "Show the circled string number on the selected notes, or take it off"),
-            BeatMarkTools.RunStringNumber))
+            BeatMarkTools.RunStringNumber)
+        {
+            HasMarkAlready = (screen, items) => ArticulationTool.HasAlready(screen, items, NoteFlag.StringNumber),
+        })
         // Dynamics dialog and the two hairpin lines (Technique menu, Loudness): ppp to fff or None on the beat of each selected note or rest, this voice or every voice of the staff; a hairpin from the first to the last selected note, the line again takes it off. The writer keeps them (probe EXP-010); one undo step each; no key.
         .Register(new EditorTool("dynamic", "Dynamics", VelocityNotes.Group,
             Key(EditorAction.Dynamic, EditorKeys.NoKey + EditorAction.Dynamic, false, false, "Put a dynamic mark from ppp to fff on the selected notes or rests, or take it off"),
@@ -1485,7 +1509,11 @@ public static class EditorTools
         // Break beam here and Reset beams (Technique menu, Marks): the beam after each selected note ends, the same line again joins it to the next note; Reset beams goes back to the time signature's beams. A Guitar Pro save keeps both exactly (probe RHY-012). Straight beams are not built: alphaTab has no field (probes RHY-018, LAY-030). One undo step each; no key.
         .Register(new EditorTool("beam-break", "Break beam here", BeamTool.Group,
             Key(EditorAction.BeamBreak, EditorKeys.NoKey + EditorAction.BeamBreak, false, false, "End the beam after the selected notes, or join it to the next note again"),
-            BeamTool.RunBreakOrJoin))
+            BeamTool.RunBreakOrJoin)
+        {
+            HasMarkAlready = BeamTool.IsBrokenHere,
+            LabelWhenMarked = "Join beam here",
+        })
         .Register(new EditorTool("beam-reset", "Reset beams", BeamTool.Group,
             Key(EditorAction.BeamReset, EditorKeys.NoKey + EditorAction.BeamReset, false, false, "Beam the selected notes as the time signature says"),
             BeamTool.RunReset))
@@ -1809,6 +1837,7 @@ public static class EditorTools
             RollLaneTools.GhostNote)
         {
             Needs = ToolNeeds.Song,
+            HasMarkAlready = RollLaneTools.HasGhostAlready,
         })
         // Copy lane values (FR-K19): copies the velocities of the selected notes. It changes no song, so it has no undo step.
         .RegisterRoll(new EditorTool(RollLaneTools.CopyId, "Copy lane values", RollNoteTools.EditGroup,

@@ -140,13 +140,22 @@ public static class RollMarkTools
         return host.HighlightTechnique(RollMarks.FromChoice(values.Text(TechniqueKey)));
     }
 
+    /// <summary>Whether the line of this on/off mark would take it off: the menu then says Remove.</summary>
+    public static bool HasAlready(EditorScreen screen, IReadOnlyList<SelectedItem> items, RollMark mark, bool needsStrings)
+    {
+        var marked = MarkedNotes.Of(screen, PieceFor(mark), needsStrings ? MarkStaff.Stringed : MarkStaff.Pitched, items: items);
+        return marked.Refusal.Length == 0 && AllHave(marked, mark);
+    }
+
     /// <summary>Turns the mark off (the whole <paramref name="family"/>) when every selected note has it, else on (the roll's menu line is one toggle).</summary>
     private static EditResult Toggle(EditorScreen screen, RollMark mark, RollMark family, bool needsStrings)
     {
         var marked = Pick(screen, needsStrings, PieceFor(mark));
-        bool isOn = !marked.Notes.All(note => (RollMarks.Of(note) & mark) != RollMark.None);
+        bool isOn = !AllHave(marked, mark);
         return Apply(screen, marked, items => new RollMarkCommand(items, isOn ? mark : family, isOn));
     }
+
+    private static bool AllHave(MarkedNotes marked, RollMark mark) => marked.Notes.All(note => (RollMarks.Of(note) & mark) != RollMark.None);
 
     /// <summary>Sets the chosen mark, or takes the whole <paramref name="family"/> off for the entry that has no mark.</summary>
     private static EditResult Choose(EditorScreen screen, (string Words, RollMark Mark)[] entries, ToolValues values, RollMark family)

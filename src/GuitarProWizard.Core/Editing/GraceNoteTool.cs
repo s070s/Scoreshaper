@@ -1,4 +1,5 @@
 using System.Globalization;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -39,7 +40,10 @@ public static class GraceNoteTool
         }
 
         var settings = Read(values);
-        return $"Each selected note gets {settings.Steps.Count} grace {(settings.Steps.Count == 1 ? "note" : "notes")}, {settings.Kind.Name.ToLowerInvariant()}; they are written as {LengthWords(settings.Steps.Count)} notes.";
+        int count = settings.Steps.Count;
+        string length = LengthWords(count);
+        string written = count == 1 ? $"it is written as a {length} note" : $"they are written as {length} notes";
+        return $"Each selected note gets {RollOperationSupport.Plural(count, "grace note")}, {settings.Kind.Name.ToLowerInvariant()}; {written}.";
     }
 
     /// <summary>The length the song gives the grace notes of one beat: it follows how many there are, and cannot be chosen.</summary>

@@ -187,7 +187,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private MenuEntry GroupEntry(IGrouping<string, EditorTool> group) => new(group.Key, Children: group.Select(ToolEntry).ToList());
 
     private MenuEntry ToolEntry(EditorTool tool) =>
-        new(tool.MenuLabel, EditorKeys.ShortcutOf(EditorKeys.Live(tool.Key)), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);
+        new(tool.MenuLabelFor(screen), EditorKeys.ShortcutOf(EditorKeys.Live(tool.Key)), () => tools!.Run(tool, screen), Action: tool.Action, IsEnabled: tool.Id != RollLaneTools.PasteId || screen.LaneClipboard.Count > 0);
 
     /// <summary>The line of the menu that does this action (a key that has a line in a menu), or null. Bar and note actions work on the cursor's bar and note, so the window runs the line whatever menu is open.</summary>
     public MenuEntry? EntryFor(EditorAction action) => Flatten(BarItems().Concat(NoteItems())).FirstOrDefault(entry => entry.Action == action);
@@ -284,11 +284,11 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
 
         if (isStringed)
         {
-            items.Add(new("Tuning", Opens: PanelField.Tuning));
+            items.Add(new(EditorMenuBar.TuningLine, Opens: PanelField.Tuning));
             items.Add(new("Capo", Opens: PanelField.Capo));
         }
 
-        if (!isStringed)
+        if (screen.Score.Tracks[track].Staves[0].IsPercussion)
         {
             items.Add(new(EditorMenuBar.KitMapLine, Run: () => ChangeKitMap(track)));
         }
@@ -306,7 +306,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
         items.Add(Key(EditorAction.NextTrack));
         items.Add(new("Move up", Run: () => screen.Apply(new MoveTrackCommand(track, -1))));
         items.Add(new("Move down", Run: () => screen.Apply(new MoveTrackCommand(track, 1))));
-        items.Add(new("Delete track", Run: () => DeleteTrack(track)));
+        items.Add(new(EditorMenuBar.DeleteTrackLine, Run: () => DeleteTrack(track)));
         items.Add(new(EditorMenuBar.DuplicateTrackLine, Run: () => screen.Apply(new DuplicateTrackCommand(track))));
         items.Add(new(EditorMenuBar.ResetMixLine, Run: () => screen.Apply(new ResetTrackMixCommand(screen.Mixer, track))));
         bool isMuted = screen.Mixer.IsMuted(track);

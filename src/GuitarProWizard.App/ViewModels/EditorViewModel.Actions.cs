@@ -190,12 +190,19 @@ public sealed partial class EditorViewModel
         screen is not null && screen.LaneClipboard.Count > 0,
         IsPageLayout,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion,
-        screen is not null && !IsRollTheMusicPart && TechniqueMenu.HasItemUnderCursor(screen.Cursor));
+        screen is not null && !IsRollTheMusicPart && TechniqueMenu.HasItemUnderCursor(screen.Cursor),
+        screen is not null && screen.Cursor.Kind == StaffKind.Tab);
 
     /// <summary>The part of the music that had the keyboard last; the view says so (an open menu takes the keyboard itself).</summary>
     public MusicPart LastMusicPart { get; set; } = MusicPart.Score;
 
     private bool IsRollTheMusicPart => MusicFocus.PartFor(MusicView, LastMusicPart, isClickFromRoll: false) == MusicPart.Roll;
+
+    /// <summary>The words of a mark's line for what it would do now ("Remove palm mute", "Join beam here"), else the line's own words.</summary>
+    public string MarkLineLabel(MenuBarItem item) =>
+        screen is not null && item.Action is { } action && EditorTools.Registry.ForAction(action) is { } tool
+            ? tool.MenuLabelFor(screen, takesCursorNote: !IsRollTheMusicPart)
+            : item.Label;
 
     /// <summary>The words of the Selection mode line: the mode that is on.</summary>
     public string SelectionModeLine => EditorMenuBar.SelectionModeLine(screen?.Selection.Mode ?? SelectionMode.New);

@@ -100,7 +100,7 @@ public class EditorKeyBindingsTests
         Assert.Equal(EditorAction.Rest, EditorKeys.Find(RowsOf(overrides), "R", false, false)?.Action);
 
         string? refusal = bindings.TrySet(EditorAction.RollPencil, new KeyChord("E", false, false, false));
-        Assert.Contains("\"Roll select\" in the piano roll", refusal);
+        Assert.Contains("\"Select tool\" in the piano roll", refusal);
     }
 
     [Theory]

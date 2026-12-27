@@ -74,7 +74,11 @@ public sealed record RollFeedback(
 public abstract record RollAction;
 
 /// <summary>One song edit (one undo step).</summary>
-public sealed record RollEdit(RollChangeCommand Command) : RollAction;
+public sealed record RollEdit(RollChangeCommand Command) : RollAction
+{
+    /// <summary>What the gesture could not change beside the edit ("Skipped 1 note of a tuplet."); "" for nothing.</summary>
+    public string LeftOut { get; init; } = "";
+}
 
 /// <summary>Nothing is changed; the sentence says why.</summary>
 public sealed record RollMessage(string Text) : RollAction;

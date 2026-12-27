@@ -24,6 +24,48 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// <summary>Selected music (the default) or only an open song.</summary>
     public ToolNeeds Needs { get; init; } = ToolNeeds.Selection;
 
+    /// <summary>
+    /// For a plain on/off line: whether every one of these items has the mark already, by the test the command itself uses to choose between on and off.
+    /// Null for a line that keeps its words.
+    /// </summary>
+    public Func<EditorScreen, IReadOnlyList<SelectedItem>, bool>? HasMarkAlready { get; init; }
+
+    /// <summary>The words of the line when <see cref="HasMarkAlready"/> says yes; "" for "Remove" and the name of the mark.</summary>
+    public string LabelWhenMarked { get; init; } = "";
+
+    /// <summary>
+    /// The words of the menu line for what it would do now. With nothing selected, a line that works on the cursor's note asks about that note
+    /// (<paramref name="takesCursorNote"/> false: the keyboard is in the piano roll, where it does not).
+    /// </summary>
+    public string MenuLabelFor(EditorScreen screen, bool takesCursorNote = true)
+    {
+        if (HasMarkAlready is null)
+        {
+            return MenuLabel;
+        }
+
+        var items = ItemsOfLine(screen, takesCursorNote);
+        if (items.Count == 0 || !HasMarkAlready(screen, items))
+        {
+            return MenuLabel;
+        }
+
+        return LabelWhenMarked.Length > 0 ? LabelWhenMarked : $"Remove {Label.ToLowerInvariant()}";
+    }
+
+    private List<SelectedItem> ItemsOfLine(EditorScreen screen, bool takesCursorNote)
+    {
+        if (!screen.Selection.IsEmpty)
+        {
+            return [.. screen.Selection.Items];
+        }
+
+        bool looksAtCursor = takesCursorNote && TechniqueMenu.WorksOnTheCursorsNote(Id);
+        return looksAtCursor && screen.Cursor.MatchingNote is { } note
+            ? [new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))]
+            : [];
+    }
+
     /// <summary>The settings of the dialog; none means the tool runs at once, with no dialog.</summary>
     public IReadOnlyList<ToolField> Fields { get; init; } = [];
 

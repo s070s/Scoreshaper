@@ -49,7 +49,8 @@ public static class RollDrumTools
         }
 
         string where = screen.RollView?.TimeSelection is { IsEmpty: false } ? "in the time selection" : "in the whole song";
-        return $"A {RollDrumRows.NameOf(sound.Value).ToLowerInvariant()} hit on every {values.Int(EveryKey)} grid steps {where}.";
+        string hit = RollOperationSupport.WithArticle(RollDrumRows.NameOf(sound.Value).ToLowerInvariant());
+        return $"{char.ToUpperInvariant(hit[0])}{hit[1..]} hit on {RollOperations.EveryGridSteps(values.Int(EveryKey))} {where}.";
     }
 
     /// <summary>Flam: a grace hit before each selected hit, or taken away when every selected hit has one already.</summary>

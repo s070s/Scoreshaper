@@ -30,6 +30,13 @@ public static class RollLaneTools
         return marked.Apply(screen, new RollGhostNoteCommand(MarkedNotes.ItemsOf(marked.Notes), isOn));
     }
 
+    /// <summary>Whether Ghost note would take the mark off: the menu then says Remove.</summary>
+    public static bool HasGhostAlready(EditorScreen screen, IReadOnlyList<SelectedItem> items)
+    {
+        var marked = MarkedNotes.Of(screen, TiePiece.First, MarkStaff.Any, items: items);
+        return marked.Refusal.Length == 0 && marked.Notes.All(note => note.IsGhost);
+    }
+
     /// <summary>Copy lane values: keeps the velocities of the selected notes, in time order, for Paste lane values.</summary>
     public static EditResult CopyLaneValues(EditorScreen screen, ToolValues values)
     {

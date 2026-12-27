@@ -120,7 +120,7 @@
           </Grid.RowDefinitions>
           <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE710;" Width="32" Height="32" Margin="8,0,0,0" Command="{Binding DataContext.NewSongCommand, RelativeSource={RelativeSource AncestorType=Border}}" TabIndex="1"
-                    AutomationProperties.Name="New song" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
+                    AutomationProperties.Name="{x:Static edit:EditorMenuBar.NewSongLine}" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
             <Grid>
               <TextBox x:Name="SongSearchBox" TabIndex="0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="32" VerticalContentAlignment="Center"
                        AutomationProperties.Name="Find a song" ToolTip="Type a part of a file name to find a song." />
@@ -377,8 +377,8 @@
         <Button Content="+" Width="32" Command="{Binding ZoomInCommand}" AutomationProperties.Name="Zoom in" ToolTip="{local:KeyText Text='Zoom in', Editor=ZoomIn}" />
         <ToggleButton Content="Fit width" Margin="4,0,0,0" IsChecked="{Binding FitsWidth}" IsEnabled="{Binding IsPageLayout}" AutomationProperties.Name="Fit width"
                       ToolTip="The page fills the width of the music area and follows the window's size. Zoom in or out ends it." />
-        <!-- The piano roll button: a keyboard with note bars above it, drawn as lines so it follows the text colour. On while the roll is shown. -->
-        <ToggleButton x:Name="PianoRollButton" Style="{StaticResource ToolbarToggle}" Content="Piano roll" IsChecked="{Binding IsRollShown}" Margin="8,0,0,0"
+        <!-- The piano roll button: a keyboard with note bars above it, drawn as lines so it follows the text colour. On while the roll is shown alone. -->
+        <ToggleButton x:Name="PianoRollButton" Style="{StaticResource ToolbarToggle}" Content="Piano roll" IsChecked="{Binding IsRollAlone}" Margin="8,0,0,0"
                       AutomationProperties.Name="Piano roll" ToolTip="{local:KeyText Text='Piano roll: switch the music area between the score and the piano roll', Editor=SwitchPianoRoll}">
           <ToggleButton.ContentTemplate>
             <DataTemplate>
@@ -508,7 +508,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
               <Button Style="{StaticResource AccentButtonStyle}" Content="{x:Static edit:EditorMenuBar.OpenSongLine}" Command="{Binding OpenSongCommand}" Margin="0,0,8,0"
                       AutomationProperties.Name="Open song" ToolTip="{local:KeyText Text='Open a song file to edit it', Editor=OpenSong}" />
-              <Button Content="New song" Command="{Binding NewSongCommand}" AutomationProperties.Name="New song" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
+              <Button Content="{x:Static edit:EditorMenuBar.NewSongLine}" Command="{Binding NewSongCommand}" AutomationProperties.Name="{x:Static edit:EditorMenuBar.NewSongLine}" ToolTip="{local:KeyText Text='Start a new song', Editor=NewSong}" />
             </StackPanel>
           </StackPanel>
         </Grid>

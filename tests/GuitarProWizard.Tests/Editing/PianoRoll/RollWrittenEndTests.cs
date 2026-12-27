@@ -193,7 +193,9 @@ public class RollWrittenEndTests
     {
         var screen = Song(OneQuarter, (1, offset, null));
 
-        Assert.Null(RigOf(screen, RollTool.Cut).Click(click, Pitch));
+        var message = Assert.IsType<RollMessage>(RigOf(screen, RollTool.Cut).Click(click, Pitch));
+
+        Assert.Equal(RollGestures.CutOnTheEdgeSentence, message.Text);
     }
 
     [Fact]
@@ -205,7 +207,7 @@ public class RollWrittenEndTests
         rig.Gestures.Press(rig.X(960), rig.Y(Pitch), RollButton.Left, RollModifiers.Alt, 1);
         rig.Gestures.Release(rig.X(960), rig.Y(Pitch));
 
-        Assert.Null(rig.Gestures.Finished);
+        Assert.Equal(RollGestures.CutOnTheEdgeFreeSentence, Assert.IsType<RollMessage>(rig.Gestures.Finished).Text);
     }
 
     [Theory]

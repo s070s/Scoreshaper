@@ -15,6 +15,8 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     private const string NothingCopied = "Copy or cut some music first.";
     private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
     private const string SavedByTheWindow = "Ctrl+S saves from the window.";
+    public const string DrumsHaveNoOctaves = "Drums have no octaves: Up and Down choose the drum.";
+    public static string NoOctaveOnTab => $"On the tab there is no octave to move. Transpose ({EditorKeys.ShortcutOf(EditorAction.Transpose)}) moves the selected notes by an octave.";
 
     /// <summary>The copied music; the window keeps it from one song to the next.</summary>
     public ClipboardContent? Clipboard { get; set; }
@@ -66,8 +68,8 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.NextBeat => MoveCursor(cursor.NextBeat),
             EditorAction.Up => MoveCursor(UpOrDown(1)),
             EditorAction.Down => MoveCursor(UpOrDown(-1)),
-            EditorAction.OctaveUp => MoveCursor(() => cursor.PitchOctave(1)),
-            EditorAction.OctaveDown => MoveCursor(() => cursor.PitchOctave(-1)),
+            EditorAction.OctaveUp => MoveByOctave(1),
+            EditorAction.OctaveDown => MoveByOctave(-1),
             EditorAction.SwitchStaff => SwitchStaff(),
             EditorAction.BarStart => MoveCursor(cursor.BarStart),
             EditorAction.BarEnd => MoveCursor(cursor.BarEnd),
@@ -216,6 +218,22 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         screen.Selection.Clear();
         screen.ShowCursorTrack();
         return result;
+    }
+
+    /// <summary>Only the cursor of the standard staff moves by octaves; on a drum track and on the tab nothing changes, the selection included.</summary>
+    private EditResult MoveByOctave(int direction)
+    {
+        if (screen.Cursor.IsOnDrums)
+        {
+            return EditResult.Refused(DrumsHaveNoOctaves);
+        }
+
+        if (screen.Cursor.Kind == StaffKind.Tab)
+        {
+            return EditResult.Refused(NoOctaveOnTab);
+        }
+
+        return MoveCursor(() => screen.Cursor.PitchOctave(direction));
     }
 
     /// <summary>A plain move ends the selection, so the next change goes to the beat under the cursor.</summary>

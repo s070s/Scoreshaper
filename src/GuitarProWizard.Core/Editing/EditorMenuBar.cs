@@ -179,7 +179,8 @@ public sealed record EditorMenuState(
     bool HasLaneValues = false,
     bool IsPageLayout = true,
     bool IsDrumTrack = false,
-    bool HasItemUnderCursor = false);
+    bool HasItemUnderCursor = false,
+    bool IsOnTab = false);
 
 /// <summary>
 /// The menu bar of the Editor (E6): every action of the key list in one of its menus, with its key. It is a fixed list, built once; the
@@ -248,6 +249,13 @@ public static class EditorMenuBar
     public const string MakeSlashesLine = "Make slashes";
     public const string BackToNotesLine = "Back to notes";
     public const string CleanUpLine = "Clean up";
+    public const string NewSongLine = "New song…";
+    public const string InsertBarAfterLine = "Insert bar after…";
+    public const string TuningLine = "Tuning…";
+    public const string DeleteTrackLine = "Delete track…";
+
+    /// <summary>The Play menu's line that brings the view back to the play line; the piano roll's menu says the same.</summary>
+    public const string FollowLine = "Follow";
     public const string PartsLine = "Parts…";
 
     /// <summary>The Note menu's switch for step entry from a MIDI keyboard, and the Play menu's line that records a take from it (neither has a key; Guitar Pro 8 has none).</summary>
@@ -305,7 +313,7 @@ public static class EditorMenuBar
 
     private const string NoteMenuTitle = "Note";
 
-    private static readonly string[] StringedTrackLines = ["Tuning", "Capo", "Tab only", "Staff and tab"];
+    private static readonly string[] StringedTrackLines = [TuningLine, "Capo", "Tab only", "Staff and tab"];
 
     private static readonly MenuBarItem Separator = new("");
 
@@ -317,7 +325,7 @@ public static class EditorMenuBar
         new("File",
         [
             Line(OpenSongLine, EditorAction.OpenSong),
-            Line("New song", EditorAction.NewSong),
+            Line(NewSongLine, EditorAction.NewSong),
             Line("Save", EditorAction.Save),
             Line(SaveAsLine, EditorAction.SaveAs),
             Line(SaveCopyLine, EditorAction.SaveCopy),
@@ -393,7 +401,7 @@ public static class EditorMenuBar
         [
             Line("Select bar", EditorAction.SelectBar),
             Line("Insert bar before", EditorAction.InsertBar),
-            Line("Insert bar after", EditorAction.InsertBarAfter),
+            Line(InsertBarAfterLine, EditorAction.InsertBarAfter),
             Line("Delete bar", EditorAction.DeleteBar),
             Line("Clear bar", EditorAction.ClearBar),
             Separator,
@@ -449,7 +457,7 @@ public static class EditorMenuBar
             Separator,
             TrackLineItem(RenameTrackLine, RenameTrackLine, takesKeyboard: true),
             TrackLineItem(SoundLine, SoundLine),
-            TrackLineItem("Tuning", "Tuning"),
+            TrackLineItem(TuningLine, TuningLine),
             TrackLineItem("Capo", "Capo", takesKeyboard: true),
             TrackLineItem(KitMapLine, KitMapLine),
             Separator,
@@ -460,7 +468,7 @@ public static class EditorMenuBar
             Separator,
             TrackLineItem("Move up", "Move up"),
             TrackLineItem("Move down", "Move down"),
-            TrackLineItem("Delete track", "Delete track"),
+            TrackLineItem(DeleteTrackLine, DeleteTrackLine),
         ]),
         new("View",
         [
@@ -490,8 +498,8 @@ public static class EditorMenuBar
             Line("Next beat", EditorAction.NextBeat),
             Line("String up", EditorAction.Up),
             Line("String down", EditorAction.Down),
-            Line("Octave up", EditorAction.OctaveUp),
-            Line("Octave down", EditorAction.OctaveDown),
+            Line("Cursor an octave up", EditorAction.OctaveUp),
+            Line("Cursor an octave down", EditorAction.OctaveDown),
             Line("Start of bar", EditorAction.BarStart),
             Line("End of bar", EditorAction.BarEnd),
             Line("Start of song", EditorAction.SongStart),
@@ -516,7 +524,7 @@ public static class EditorMenuBar
             new(AddAudioLine, Setting: MenuSetting.BackingAudio),
             Line("Previous bar", EditorAction.PreviousBar),
             Line("Next bar", EditorAction.NextBar),
-            Line("Follow", EditorAction.Follow),
+            Line(FollowLine, EditorAction.Follow),
             Separator,
             new(PlayLineAsBarLine, Setting: MenuSetting.PlayLineAsBar),
             new(HearNotesLine, Setting: MenuSetting.HearEnteredNotes),
@@ -642,7 +650,7 @@ public static class EditorMenuBar
 
         if (EditorTools.Registry.ForAction(action) is { } tool)
         {
-            return EditorTools.IsEnabled(tool, state) && TechniqueMenu.IsOnForTrack(tool, state.IsDrumTrack);
+            return IsToolEnabled(tool, state);
         }
 
         return action switch
@@ -656,9 +664,18 @@ public static class EditorMenuBar
             EditorAction.Redo => state.CanRedo,
             EditorAction.NextToCheck or EditorAction.PreviousToCheck or EditorAction.AcceptAllUnsure => state.HasReview,
             EditorAction.KeepUnsure or EditorAction.DeleteUnsure => state.HasUnsureNote,
+            EditorAction.OctaveUp or EditorAction.OctaveDown => state.HasSong && !state.IsDrumTrack && !state.IsOnTab,
             _ => state.HasSong,
         };
     }
+
+    /// <summary>The one rule for a tool's line, here and in Find a tool: what the tool needs, and whether it suits the kind of track.</summary>
+    public static bool IsToolEnabled(EditorTool tool, EditorMenuState state) =>
+        EditorTools.IsEnabled(tool, state) && TechniqueMenu.IsOnForTrack(tool, state.IsDrumTrack);
+
+    /// <summary>Whether the line shows other words when the mark is there already, so it is named again each time its menu opens.</summary>
+    public static bool HasStateWords(MenuBarItem item) =>
+        item.Action is { } action && EditorTools.Registry.ForAction(action)?.HasMarkAlready is not null;
 
     public const string NeedsSongReason = "Open a song first.";
     public const string NeedsSelectionReason = "Select some music first.";
@@ -673,6 +690,8 @@ public static class EditorMenuBar
     public const string NoStringsReason = "This track has no strings.";
     public const string DrumTrackOnlyReason = "The kit map belongs to a drum track.";
     public const string NoSoundReason = "A drum track has no sound to change.";
+    public const string NotOnDrumTrackReason = "This does not work on a drum track.";
+    public const string OnDrumTrackOnlyReason = "This works on a drum track only.";
 
     /// <summary>Why a line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), the fact that switches a menu line off (<see cref="LineOffReason"/>), no song open, or no music selected.</summary>
     public static string OffReason(MenuBarItem item, EditorMenuState state) =>
@@ -714,8 +733,15 @@ public static class EditorMenuBar
             };
         }
 
+        if (EditorTools.Registry.ForAction(action) is { } tool && !TechniqueMenu.IsOnForTrack(tool, state.IsDrumTrack))
+        {
+            return state.IsDrumTrack ? NotOnDrumTrackReason : OnDrumTrackOnlyReason;
+        }
+
         return action switch
         {
+            EditorAction.OctaveUp or EditorAction.OctaveDown when state.IsDrumTrack => EditorKeyActions.DrumsHaveNoOctaves,
+            EditorAction.OctaveUp or EditorAction.OctaveDown when state.IsOnTab => EditorKeyActions.NoOctaveOnTab,
             EditorAction.Undo => NothingToUndoReason,
             EditorAction.Redo => NothingToRedoReason,
             EditorAction.Save or EditorAction.SaveAs or EditorAction.SaveCopy or EditorAction.Print => DemoDoesNotSaveReason,

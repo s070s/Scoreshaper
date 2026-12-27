@@ -112,7 +112,7 @@ public static class ToolSearch
     private static FoundItem ToFound(Candidate candidate, EditorMenuState state)
     {
         var line = candidate.Line;
-        bool isEnabled = candidate.Tool is { } tool ? EditorTools.IsEnabled(tool, state) : EditorMenuBar.IsEnabled(line, state);
+        bool isEnabled = candidate.Tool is { } tool ? EditorMenuBar.IsToolEnabled(tool, state) : EditorMenuBar.IsEnabled(line, state);
         return new FoundItem(line, candidate.Tool is null ? line.Label : candidate.Tool.MenuLabel, candidate.Group, line.KeyText, isEnabled, isEnabled ? "" : EditorMenuBar.OffReason(line, state));
     }
 

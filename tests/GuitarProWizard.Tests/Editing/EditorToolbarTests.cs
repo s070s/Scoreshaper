@@ -301,6 +301,74 @@ public class EditorToolbarTests
         Assert.All(redoneBeats.Take(3), beat => Assert.Equal(3, (int)beat.TupletNumerator));
     }
 
+    [Theory]
+    [InlineData("\\title \"T\" . :4 3.6 3.6 3.6 3.6 |", Duration.Half, 3)]
+    [InlineData("\\title \"T\" . \\ts 2 4 :4 3.6 3.6 |", Duration.Quarter, 3)]
+    [InlineData("\\title \"T\" . :4 3.6 3.6 3.6 3.6 |", Duration.Quarter, 4)]
+    public void Triplet_AtTheEndOfTheSong_FitsOneBar_AndOneUndoTakesItBack(string song, Duration length, int beats)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        toolbar.SetLength(length);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = toolbar.Triplet();
+
+        Assert.True(result.Success, result.Message);
+        var added = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        Assert.All(added.Take(3), beat => Assert.Equal((length, 3, 2), (beat.Duration, (int)beat.TupletNumerator, (int)beat.TupletDenominator)));
+        Assert.Equal(beats, added.Count);
+        Assert.All(added.Skip(3), beat => Assert.False(beat.HasTuplet));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Triplet_AtTheEndInVoiceTwo_IsWrittenInVoiceTwo()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 3.6 3.6 3.6 |"), "", SongPlace.New, [], []));
+        var toolbar = new EditorToolbar(screen);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        screen.Cursor.SetVoice(2);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = toolbar.Triplet();
+
+        Assert.True(result.Success, result.Message);
+        var added = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[1].Beats;
+        Assert.All(added.Take(3), beat => Assert.Equal(3, (int)beat.TupletNumerator));
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats, beat => Assert.False(beat.HasTuplet));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(Duration.Whole, "A 1/1 triplet does not fit in one bar.")]
+    public void Triplet_LongerThanTheBar_IsRefused_AndRedoStaysAsItWas(Duration length, string sentence)
+    {
+        var screen = OpenScreen();
+        var toolbar = new EditorToolbar(screen);
+        toolbar.Triplet();
+        screen.Undo();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        toolbar.SetLength(length);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        int redo = screen.History.RedoSteps;
+        string redoText = screen.History.RedoText;
+
+        var result = toolbar.Triplet();
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal((0, redo, redoText), (screen.History.UndoSteps, screen.History.RedoSteps, screen.History.RedoText));
+    }
+
     [Fact]
     public void UnsavedChanges_ShowAfterAnEditAndGoAfterUndo()
     {

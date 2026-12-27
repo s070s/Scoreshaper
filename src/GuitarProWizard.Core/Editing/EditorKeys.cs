@@ -420,6 +420,12 @@ public static class EditorKeys
     /// <summary>The placeholder key of a row for an action without a key; a tool row adds its action's name, so no two rows share a key.</summary>
     public const string NoKey = "NoKey";
 
+    /// <summary>
+    /// Whether a key pressed while a note is dragged in the piano roll is taken, so no command changes the song under the drag. A lone Shift, Ctrl, Alt
+    /// or Windows key and anything with Alt (Alt+F4, the menu letters) go on.
+    /// </summary>
+    public static bool IsHeldBackByADrag(string keyName, bool alt) => !alt && !EditorKeyBindings.IsModifierKey(keyName);
+
     /// <summary>The keys the Editor window runs itself (files, bars, views, checking): they work from any part of the Editor, not only the music.</summary>
     private static readonly HashSet<EditorAction> RunByWindow =
     [

@@ -79,8 +79,9 @@ public class LyricsWindowTests
         Assert.True(new SetLyricsCommand(0, 0, 0, "a").Apply(screen.Score).Success);
         var withLyrics = Values(screen, tool);
 
-        Assert.Equal("Writes 3 syllables of verse 1 from bar 1 to bar 1.", tool.Preview!(screen, values.With("text1", "a b c")));
-        Assert.Equal("Writes 2 syllables of verse 1 from bar 3 to bar 3. 1 syllable is left over: no note is left for it.", tool.Preview!(screen, values.With("bar", "3").With("text1", "a b c")));
+        Assert.Equal("Writes 3 syllables of verse 1 in bar 1.", tool.Preview!(screen, values.With("text1", "a b c")));
+        Assert.Equal("Writes 2 syllables of verse 1 in bar 3. 1 syllable is left over: no note is left for it.", tool.Preview!(screen, values.With("bar", "3").With("text1", "a b c")));
+        Assert.Equal("Writes 1 syllable of verse 1 in bar 3.", tool.Preview!(screen, values.With("bar", "3").With("text1", "a")));
         Assert.Equal("No verse is changed.", tool.Preview!(screen, withLyrics));
         Assert.Equal("Takes verse 1 off from bar 1 to the end of the song.", tool.Preview!(screen, withLyrics.With("text1", "")));
         Assert.Equal("There is no bar 9.", tool.Preview!(screen, values.With("bar", "9")));

@@ -27,10 +27,10 @@ internal sealed record MarkedNotes(IReadOnlyList<Note> Notes, string Refusal, st
 {
     private const string NoStrings = "This track has no strings.";
 
-    public static MarkedNotes Of(EditorScreen screen, TiePiece piece, MarkStaff needs, string drumRefusal = RollMarkTools.DrumRefusal)
+    public static MarkedNotes Of(EditorScreen screen, TiePiece piece, MarkStaff needs, string drumRefusal = RollMarkTools.DrumRefusal, IReadOnlyList<SelectedItem>? items = null)
     {
         var score = screen.Score;
-        var selected = Selection.Atoms(score, screen.Selection.Items)
+        var selected = Selection.Atoms(score, items ?? screen.Selection.Items)
             .Where(item => item.NoteKey is not null)
             .Select(item => Selection.NoteByKey(Selection.Find(score, item.Position)!, item.NoteKey!.Value)!)
             .Select(note => PieceOf(note, piece))

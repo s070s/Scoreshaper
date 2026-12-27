@@ -44,7 +44,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
             RememberViewOfOpenSong();
             saveSettings();
             OnPropertyChanged(nameof(MusicView));
-            OnPropertyChanged(nameof(IsRollShown));
+            OnPropertyChanged(nameof(IsRollAlone));
             OnPropertyChanged(nameof(ShowsScoreZoom));
             PianoRoll.Show(ShowsRoll);
             PublishScoreVoice();
@@ -159,10 +159,10 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
     }
 
-    /// <summary>The toolbar's piano roll button: on while the roll is on screen, alone or under the score.</summary>
-    public bool IsRollShown
+    /// <summary>The toolbar's piano roll button: on while the roll is alone on screen, as the tick of the View menu; it switches as F3 does.</summary>
+    public bool IsRollAlone
     {
-        get => MusicView != MusicViewKind.Score;
+        get => MusicView == MusicViewKind.Roll;
         set => MusicView = value ? MusicViewKind.Roll : MusicViewKind.Score;
     }
 
