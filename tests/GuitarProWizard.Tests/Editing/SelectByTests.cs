@@ -184,6 +184,26 @@ public class SelectByTests
     }
 
     [Fact]
+    public void Rests_WithANoteNameLeftFromTheLastSearch_FindsTheRests()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectByCriteria)!;
+        var rests = ToolValues.Defaults(tool.Fields).With("target", "Rests").With("noteName", "E").With("technique", "Palm mute").With("keyswitch", "Has one");
+
+        Assert.Equal("1 rest matches.", tool.Preview!(screen, rests));
+    }
+
+    [Fact]
+    public void Rests_WithALeftoverLowestPitchAboveTheHighest_FindsTheRests()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.SelectByCriteria)!;
+        var rests = ToolValues.Defaults(tool.Fields).With("target", "Rests").With("lowestPitch", "C5").With("highestPitch", "C3");
+
+        Assert.Equal("1 rest matches.", tool.Preview!(screen, rests));
+    }
+
+    [Fact]
     public void ContradictingRows_AreNamedByThePreviewAndTheRun_NotCountedAsNoMatch()
     {
         var screen = Open();

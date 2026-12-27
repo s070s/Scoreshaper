@@ -51,7 +51,8 @@ public static class RollMidiImport
     /// <summary>The line after the notes of a file went in, with what the reading warned about behind it.</summary>
     public static string AddedLine(int count, string path, string warning)
     {
-        string added = $"Added {count} {(count == 1 ? "note" : "notes")} from {Path.GetFileName(path)}.";
+        string fileName = Path.GetFileName(path);
+        string added = NoticeNames.WithName($"Added {count} {(count == 1 ? "note" : "notes")} from {fileName}.", fileName);
         return warning.Length == 0 ? added : $"{added} {warning}";
     }
 

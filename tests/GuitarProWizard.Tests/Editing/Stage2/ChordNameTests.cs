@@ -229,6 +229,67 @@ public class ChordNameTests
         Assert.Null(ChordNameTool.GoOn(screen, values));
     }
 
+    /// <summary>Runs the window with Then go to the next beat ticked: one name for each time it opens, then Cancel.</summary>
+    private static EditResult RunGoingOn(EditorScreen screen, params string[] names)
+    {
+        using var folder = new TempFolder("chordname-next");
+        var typed = new Queue<string>(names);
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+            typed.Count == 0 ? null : request.Values.With("name", typed.Dequeue()).With("next", "true"));
+        return runner.Run(EditorTools.Registry.ForAction(EditorAction.ChordName)!, screen);
+    }
+
+    [Fact]
+    public void Next_PassesOverABeatLeftWithoutAName_WithNoUndoStepForIt()
+    {
+        using var screen = Open();
+
+        var result = RunGoingOn(screen, "C", "", "", "F");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1.1=C;1.4=F", Names(screen.Score));
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Next_PassesOverABeatThatHasItsNameAlready()
+    {
+        using var screen = Open();
+        Assert.True(new SetChordNameCommand(Items(screen.Score, (0, 1)), "Am").Apply(screen.Score).Success);
+
+        var result = RunGoingOn(screen, "C", "am", "F");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1.1=C;1.2=Am;1.3=F", Names(screen.Score));
+        Assert.Equal(2, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Next_ARefusalAfterAChange_IsASuccessThatNamesTheChangedBar()
+    {
+        using var screen = Open();
+
+        var result = RunGoingOn(screen, "C", new string('x', ChordName.MostCharacters + 1));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([0], result.ChangedBars);
+        Assert.Equal("The chord name can have at most 24 characters; this one has 25.", result.Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void WithoutNext_NothingToChange_IsStillRefused()
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.ChordName)!;
+        var empty = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
+
+        Assert.Equal("These beats have no chord name to delete.", tool.Run(screen, empty).Message);
+        Assert.True(tool.Run(screen, empty.With("name", "C")).Success);
+        Assert.Equal("These beats have this chord name already.", tool.Run(screen, empty.With("name", "C")).Message);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
     /// <summary>The song as a run that transposed it leaves it: the chord under the id of "Am" has the name "Bm", on the first beat.</summary>
     private static Score Transposed()
     {

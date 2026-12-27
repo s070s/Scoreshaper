@@ -75,8 +75,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             return EditResult.Refused("A chord name goes on a beat with notes. Select a beat with notes.");
         }
 
-        // An empty name also takes off a diagram that has no name.
-        var changing = withNotes.Where(beat => chordName.Length == 0 ? HasNameOrDiagram(beat.Chord) : (beat.Chord?.Name ?? "") != chordName).ToList();
+        var changing = withNotes.Where(beat => WouldChange(beat, chordName)).ToList();
         if (changing.Count == 0)
         {
             return EditResult.Refused(chordName.Length == 0 ? "These beats have no chord name to delete." : "These beats have this chord name already.");
@@ -107,7 +106,25 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         }
     }
 
-    private static bool HasNameOrDiagram(Chord? chord) => !string.IsNullOrEmpty(chord?.Name) || ChordWriting.HasDiagram(chord);
+    /// <summary>True when the selected beats with notes all have this name already (for an empty name: have none), so there is nothing to write.</summary>
+    public static bool HasNothingToChange(Score score, IReadOnlyList<SelectedItem> items, string typedName)
+    {
+        var beats = new List<Beat>();
+        if (ChordName.Problem(typedName).Length > 0 || ChordWriting.CollectBeats(score, items, beats).Length > 0)
+        {
+            return false;
+        }
+
+        string chordName = ChordName.Normalised(typedName);
+        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
+        return withNotes.Count > 0 && !withNotes.Any(beat => WouldChange(beat, chordName));
+    }
+
+    // An empty name also takes off a diagram that has no name.
+    private static bool WouldChange(Beat beat, string chordName) =>
+        chordName.Length == 0
+            ? !string.IsNullOrEmpty(beat.Chord?.Name) || ChordWriting.HasDiagram(beat.Chord)
+            : (beat.Chord?.Name ?? "") != chordName;
 
     private static string Named(List<Beat> changing, string chordName)
     {
@@ -300,9 +317,19 @@ public static class ChordNameTool
         }
 
         var positions = Positions(screen);
-        return positions.Count == 0
-            ? EditResult.Refused("Place the cursor on a beat first.")
-            : screen.Apply(new SetChordNameCommand([.. positions.Select(position => new SelectedItem(position, null))], NameOf(values)));
+        if (positions.Count == 0)
+        {
+            return EditResult.Refused("Place the cursor on a beat first.");
+        }
+
+        List<SelectedItem> items = [.. positions.Select(position => new SelectedItem(position, null))];
+        // Going on through the song: a beat that stays as it is is passed over, it is no refusal.
+        if (values.Flag(NextKey) && SetChordNameCommand.HasNothingToChange(screen.Score, items, NameOf(values)))
+        {
+            return EditResult.Done([]);
+        }
+
+        return screen.Apply(new SetChordNameCommand(items, NameOf(values)));
     }
 
     /// <summary>Name from notes: the selected beats, or the beat under the cursor.</summary>

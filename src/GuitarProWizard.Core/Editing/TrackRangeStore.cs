@@ -24,8 +24,9 @@ public sealed class TrackRangeStore
     public void Save(string path, Score score)
     {
         string key = SongEntries.KeyOf(path);
+        var names = TrackMarks.NamesOf(score);
         var entries = TrackRanges.WithCustomRange(score)
-            .Select(track => new Entry { Track = (int)track.Index, Low = TrackRanges.Custom(track)!.Low, High = TrackRanges.Custom(track)!.High })
+            .Select(track => new Entry { Track = (int)track.Index, Low = TrackRanges.Custom(track)!.Low, High = TrackRanges.Custom(track)!.High, Names = names })
             .ToList();
         // A file that cannot be read or written is left as it is; the song itself was saved.
         file.Change(songs =>
@@ -60,12 +61,12 @@ public sealed class TrackRangeStore
             return;
         }
 
-        foreach (var entry in entries.Where(entry => entry.Track >= 0 && entry.Track < score.Tracks.Count))
+        foreach (var entry in entries)
         {
             var range = new PitchRange(entry.Low, entry.High);
-            if (range.Problem().Length == 0)
+            if (range.Problem().Length == 0 && TrackMarks.Find(score, entry.Names, entry.Track) is { } track)
             {
-                TrackRanges.Set(score.Tracks[entry.Track], range);
+                TrackRanges.Set(track, range);
             }
         }
     }
@@ -85,6 +86,10 @@ public sealed class TrackRangeStore
 
         [JsonPropertyName("high")]
         public int High { get; set; }
+
+        // Not in the files of earlier versions of the app.
+        [JsonPropertyName("names")]
+        public List<string>? Names { get; set; }
     }
 
     private sealed class StoreFile

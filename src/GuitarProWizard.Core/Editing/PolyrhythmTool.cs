@@ -43,17 +43,21 @@ public static class PolyrhythmTool
     /// <summary>How a line is written: as plain notes (no tuplet) or as the notes of a tuplet.</summary>
     private sealed record LineShape(StepTuplet? Tuplet);
 
+    private static bool WritesLineA(ToolValues values) => values.Text(LinesKey) != LineBOnly;
+
+    private static bool WritesLineB(ToolValues values) => values.Text(LinesKey) != LineAOnly;
+
     /// <summary>The settings of the Polyrhythm dialog.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(NotesAKey, "Line A notes in the span", 3, 1, MostNotes),
-        ToolField.Number(NotesBKey, "Line B notes in the span", 2, 1, MostNotes),
+        ToolField.Number(NotesAKey, "Line A notes in the span", 3, 1, MostNotes).ShownOnlyWhen(WritesLineA),
+        ToolField.Number(NotesBKey, "Line B notes in the span", 2, 1, MostNotes).ShownOnlyWhen(WritesLineB),
         ToolField.Choice(SpanKey, "Span", BeatSpan, BeatSpan, BarSpan).WithKeys("beat", "bar"),
         ToolField.Choice(LinesKey, "Write into", LineAOnly, LineAOnly, LineBOnly, TwoVoices, TwoTracks).WithKeys("line-a", "line-b", "two-voices", "two-tracks"),
-        ToolField.Pitch(PitchAKey, "Pitch of line A", "E2"),
-        ToolField.Pitch(PitchBKey, "Pitch of line B", "B2"),
-        ToolField.Choice(DrumAKey, "Drum sound of line A", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys),
-        ToolField.Choice(DrumBKey, "Drum sound of line B", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys),
+        ToolField.Pitch(PitchAKey, "Pitch of line A", "E2").ShownOnlyWhen(WritesLineA),
+        ToolField.Pitch(PitchBKey, "Pitch of line B", "B2").ShownOnlyWhen(WritesLineB),
+        ToolField.Choice(DrumAKey, "Drum sound of line A", EuclidTool.DrumSounds[0].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(WritesLineA),
+        ToolField.Choice(DrumBKey, "Drum sound of line B", EuclidTool.DrumSounds[ClosedHiHat].Words, [.. EuclidTool.DrumSounds.Select(sound => sound.Words)]).Explained("Used in a drum track.").WithKeys(EuclidTool.DrumKeys).ShownOnlyWhen(WritesLineB),
         .. ToolLibrary.Fields,
     ];
 
@@ -105,7 +109,13 @@ public static class PolyrhythmTool
         string lines = values.Text(LinesKey);
         int notes = lines switch { LineBOnly => plan.Value.B.Steps.Count, LineAOnly => plan.Value.A.Steps.Count, _ => plan.Value.A.Steps.Count + plan.Value.B.Steps.Count };
         string where = lines == TwoTracks ? "the selected bars and a new track" : "the selected bars";
-        return $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
+        string what = lines switch
+        {
+            LineAOnly => $"Line A, {values.Int(NotesAKey)}",
+            LineBOnly => $"Line B, {values.Int(NotesBKey)}",
+            _ => $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)}",
+        };
+        return $"{what} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
     }
 
     /// <summary>The two lines over the selected bars, or null with the sentence that says why not.</summary>

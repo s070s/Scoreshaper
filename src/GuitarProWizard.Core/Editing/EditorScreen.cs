@@ -978,6 +978,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
     public EditResult Redo() => RunSynced(RedoKeepingPlaces);
 
+    /// <summary>True while no piano roll shows; the window says so. The roll keeps its chosen notes after an Undo or Redo.</summary>
+    public Func<bool> ShowsScoreAlone { get; set; } = () => true;
+
     /// <summary>
     /// After the person paused the music: a selection at one place only (a clicked note or rest) is let go when the cursor is somewhere else,
     /// so the next key works there; a marked passage stays. Not for Hear in a window, which writes on the selection afterwards.
@@ -989,6 +992,21 @@ public sealed class EditorScreen : IDisposable
         {
             Selection.Clear();
         }
+    }
+
+    /// <summary>
+    /// Undo and Redo moved the cursor to the place of the change: a note clicked somewhere else is let go, as after a pause.
+    /// True when that emptied the selection.
+    /// </summary>
+    private bool LetGoOfOneBeatOffTheChange()
+    {
+        if (Selection.IsEmpty || !ShowsScoreAlone())
+        {
+            return false;
+        }
+
+        LetGoOfOneBeatElsewhere();
+        return Selection.IsEmpty;
     }
 
     /// <summary>
@@ -1072,6 +1090,14 @@ public sealed class EditorScreen : IDisposable
         if (result.Success)
         {
             StayWithTrack(cursorTrack, place);
+            // The notes the change worked on stay selected; only notes picked somewhere else are let go.
+            bool isOnItsSelection = stepSelections.StartedFrom(History.LastCommand!, selectedBefore);
+            if (!isOnItsSelection && LetGoOfOneBeatOffTheChange())
+            {
+                // A later Undo must not pick the let-go note again.
+                selectedBefore = [];
+            }
+
             stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
         }
 
@@ -1084,10 +1110,18 @@ public sealed class EditorScreen : IDisposable
         var selectedAtUndo = Selection.Items;
         int barsBefore = score.MasterBars.Count;
         var result = KeepingSelection(() => FinishWholeSong(History.Undo()));
-        // Bars put in or taken out move the music: there the selection only follows its notes, so a note of a deleted bar stays unselected.
-        if (result.Success && command is not null && score.MasterBars.Count == barsBefore)
+        if (!result.Success)
         {
-            stepSelections.PutBack(command, selectedAtUndo, Selection, score);
+            return result;
+        }
+
+        // Bars put in or taken out move the music: there the selection only follows its notes, so a note of a deleted bar stays unselected.
+        bool isItsSelection = command is not null && (score.MasterBars.Count == barsBefore
+            ? stepSelections.PutBack(command, selectedAtUndo, Selection, score)
+            : stepSelections.LeftAs(command, selectedAtUndo));
+        if (!isItsSelection)
+        {
+            LetGoOfOneBeatOffTheChange();
         }
 
         return result;

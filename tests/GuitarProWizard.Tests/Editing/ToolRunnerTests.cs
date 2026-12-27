@@ -42,6 +42,47 @@ public class ToolRunnerTests
         Assert.True(Field("bend-vibrato", "attack").IsShown(Defaults("bend-vibrato").With("shape", "Envelope")));
         Assert.True(Field("strum", "direction").IsShown(Defaults("strum")));
         Assert.False(Field("strum", "direction").IsShown(Defaults("strum").With("rhythm", "D-DU")));
+
+        static bool IsShown(string toolId, string key, params (string Key, string Text)[] settings) =>
+            Field(toolId, key).IsShown(settings.Aggregate(Defaults(toolId), (values, setting) => values.With(setting.Key, setting.Text)));
+
+        foreach (string key in new[] { "noteName", "octave", "lowestPitch", "highestPitch", "lowestVelocity", "highestVelocity", "interval", "technique", "keyswitch" })
+        {
+            Assert.True(IsShown("select-by-criteria", key));
+            Assert.False(IsShown("select-by-criteria", key, ("target", "Rests")));
+        }
+
+        Assert.False(IsShown("select-by-criteria", "smallestInterval", ("target", "Rests"), ("interval", "Up")));
+        Assert.False(IsShown("select-by-criteria", "largestInterval"));
+        Assert.True(IsShown("select-by-criteria", "largestInterval", ("interval", "Up")));
+        Assert.False(IsShown("select-by-criteria", "keyswitchNote", ("target", "Rests"), ("keyswitch", "This note")));
+        Assert.True(IsShown("select-by-criteria", "shortest", ("target", "Rests")));
+        Assert.True(IsShown("select-by-criteria", "scope", ("target", "Rests")));
+
+        foreach (string key in new[] { "notesA", "pitchA", "drumA" })
+        {
+            Assert.True(IsShown("polyrhythm", key));
+            Assert.False(IsShown("polyrhythm", key, ("lines", "Line B only")));
+        }
+
+        foreach (string key in new[] { "notesB", "pitchB", "drumB" })
+        {
+            Assert.False(IsShown("polyrhythm", key));
+            Assert.True(IsShown("polyrhythm", key, ("lines", "Line B only")));
+            Assert.True(IsShown("polyrhythm", key, ("lines", "Both lines: two voices of the track")));
+        }
+
+        Assert.False(IsShown("chord-progression", "octave"));
+        Assert.True(IsShown("chord-progression", "octave", ("voicing", "Close")));
+        Assert.True(IsShown("pattern-library", "targetScale"));
+        Assert.False(IsShown("pattern-library", "targetScale", ("key", "Leave as saved")));
+        foreach (string key in new[] { "letter", "name", "segno", "coda", "fine", "double-coda" })
+        {
+            Assert.True(IsShown("section", key));
+            Assert.False(IsShown("section", key, ("delete", "true")));
+        }
+
+        Assert.True(IsShown("section", "bar", ("delete", "true")));
     }
 
     [Fact]

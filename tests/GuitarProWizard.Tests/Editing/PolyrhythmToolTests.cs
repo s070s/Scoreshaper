@@ -38,6 +38,15 @@ public class PolyrhythmToolTests
         Assert.Equal("A 7/8 bar is not a whole number of beats: choose one bar as the span.", PolyrhythmTool.Preview(screen, Values(("span", "One beat"))));
     }
 
+    [Fact]
+    public void ThePreviewOfOneLine_NamesOnlyThatLine()
+    {
+        var screen = Open();
+
+        Assert.Equal("Line A, 3 in one beat over 1 bar: 12 notes go into the selected bars.", PolyrhythmTool.Preview(screen, Values()));
+        Assert.Equal("Line B, 2 in one beat over 1 bar: 8 notes go into the selected bars.", PolyrhythmTool.Preview(screen, Values(("lines", "Line B only"))));
+    }
+
     [Theory]
     [InlineData(6, "3", 6, 480)]
     [InlineData(6, "2", 4, 720)]

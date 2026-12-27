@@ -126,16 +126,23 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     {
         using var hold = HoldCursor();
         lastChosen = null;
+        var stepBefore = screen.History.LastCommand;
         var result = RunOnce(tool, screen);
+        List<int> changedBars = [.. result.ChangedBars];
+        bool isContinued = false;
         while (result.Success && lastChosen is { } chosen && tool.Continue?.Invoke(screen, chosen) is { } start)
         {
+            isContinued = true;
             CursorMoved();
             lastChosen = null;
             nextRunStart = start;
             result = RunOnce(tool, screen);
+            changedBars.AddRange(result.ChangedBars);
         }
 
-        return result;
+        // A later window's refusal must not hide that an earlier one changed the song.
+        bool hasChanged = isContinued && !ReferenceEquals(screen.History.LastCommand, stepBefore);
+        return hasChanged ? result with { Success = true, ChangedBars = [.. changedBars.Distinct()] } : result;
     }
 
     private EditResult RunOnce(EditorTool tool, EditorScreen screen)

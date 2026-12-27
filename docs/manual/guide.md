@@ -416,7 +416,7 @@ Nothing changes in a song file until you save.
 
 ![The track strip under the music with the mixer shown: each track has its name, the show tick, M and S, then a volume slider at 100 and a pan slider, and the … button](images/guide-2.10.0-mixer.png)
 
-- **Colour** in the track's menu gives a track one of eight colours (or **No colour**). The colour shows in the track's name box, in its row of the overview and in its notes in the piano roll. It is kept on this PC for the song's file, not inside the song, so a Guitar Pro or MIDI file does not carry it and **Undo** does not take it back.
+- **Colour** in the track's menu gives a track one of eight colours (or **No colour**). The colour shows in the track's name box, in its row of the overview and in its notes in the piano roll. It is kept on this PC for the song's file, not inside the song, so a Guitar Pro or MIDI file does not carry it and **Undo** does not take it back. When another program changed the song's file, colours, parts and pitch ranges follow a track by its name; where it cannot be told which track is meant, they are left out.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
   into it, to the same moment of the bar, and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it (a new, duplicated or restored track is shown and the hidden ones stay hidden), **M** mutes it, **S** solos
   it and **…** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
@@ -837,7 +837,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
   shows the first 30 characters. The text is a Guitar Pro beat text.
 - **Chord name…** (**Note** menu) writes the name of a chord above each selected beat that has notes, for example **Am7**, **F#m7b5** or **C/G**. **-** or **N.C.** means no chord. A first letter
   from a to g becomes a capital. **Names in this song** lists the names written already. **Then go to the next beat with notes** opens the window again on the next beat, so you can
-  name a whole song in turn. A name the chord tools do not read as a chord is still kept as typed, and they ignore it. An empty name takes it off. **Name from notes** (**Note** menu) writes the name that fits
+  name a whole song in turn; a beat you leave with the name it has (or with none) is passed over. A name the chord tools do not read as a chord is still kept as typed, and they ignore it. An empty name takes it off. **Name from notes** (**Note** menu) writes the name that fits
   the notes of the selected beats, spelled with the key's sharps or flats; muted (**x**) notes do not count, and a beat with fewer than three different notes, or notes that fit no chord, is left as it is. Chord names move with **Transpose**, and
   **Copy**, **Paste** and **New part** carry them, with the texts, boxes and lyrics.
 - **Chord box…** (**Note** menu) draws a chord diagram: the chord's name stands above the beat, the diagram in the row above the first line of the music. Give it a **Chord name**, then click a cell of the grid to set a dot on a string, and again to remove it; click above the
@@ -949,7 +949,7 @@ the defaults select all. Notes must match every row you changed. **Select** (**N
 octave: every octave), **Octave**, **Lowest pitch** and **Highest pitch**, **Lowest velocity** and **Highest velocity**,
 **Step from the note before** with **Smallest step** and **Largest step in semitones**, **Shortest length** and **Longest length**
 (lengths, **1/64** to **Whole**), **Technique** (one at a time), **Keyswitch** (**Has one**, **Has none** or **This note** with **Keyswitch note**)
-and **Look in**.
+and **Look in**. For **Rests** only the lengths and **Look in** count, so the other rows are hidden.
 
 **Select odd/even beats** and **Select with offset** pick points of a grid. **Grid** is **Beat**,
 **1/8**, **1/16**, **1/8 triplet** or **1/16 triplet**, and **Select** is **Notes** or **Rests**. A beat means the time

@@ -205,6 +205,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>The plain sentence when a song could not be opened.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMessage))]
+    [NotifyPropertyChangedFor(nameof(ShownMessage))]
     private string message = "";
 
     /// <summary>How the message looks: an Error for a refusal or a problem (what a new message is), an Info for a confirmation (see <see cref="ShowNotice"/>).</summary>
@@ -212,6 +213,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private NoticeKind messageKind = NoticeKind.Error;
 
     public bool HasMessage => Message.Length > 0;
+
+    /// <summary>The message as the notice shows it: a dot inside a track name does not end its bold first sentence.</summary>
+    public string ShownMessage => NoticeNames.WithTrackNames(Message, screen?.Score.Tracks.Select(track => track.Name) ?? []);
 
     // A new message is a refusal or a problem unless its writer says otherwise.
     partial void OnMessageChanged(string value) => MessageKind = NoticeKind.Error;
@@ -1595,6 +1599,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         screen = opened;
         screen.TrackColoursChanged += OnTrackColoursChanged;
         screen.HasAddedAudio = () => backingEntry is not null;
+        screen.ShowsScoreAlone = () => !ShowsRoll;
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
         screen.LoopChanged += OnLoopChanged;

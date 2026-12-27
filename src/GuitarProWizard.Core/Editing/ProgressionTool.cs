@@ -44,7 +44,8 @@ public static class ProgressionTool
         ToolField.Number(PerBarKey, "Chords per bar", 1, 1, MostChordsPerBar),
         ToolField.Choice(RhythmKey, "Rhythm of each chord", Held, Held, EachBeat, EachHalfBeat).WithKeys("held", "each-beat", "each-half-beat"),
         ToolField.Choice(VoicingKey, "Voicing", ChordBuilderTool.Voicings[0].Words, [.. ChordBuilderTool.Voicings.Select(voicing => voicing.Words)]).WithKeys(ChordBuilderTool.VoicingKeys),
-        ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4."),
+        ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4.")
+            .ShownOnlyWhen(values => values.Text(VoicingKey) != ChordBuilderTool.Voicings[0].Words),
         ToolField.Choice(LabelKey, "Write above the chord", ChordBuilderTool.NameLabel, ChordBuilderTool.NameLabel, ChordBuilderTool.RomanLabel, ChordBuilderTool.NoLabel).WithKeys(ChordBuilderTool.LabelKeys),
         .. ToolLibrary.Fields,
     ];

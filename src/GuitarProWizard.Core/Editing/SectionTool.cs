@@ -239,16 +239,18 @@ public static class SectionTool
 
     private const int MostBars = 99999;
 
+    private static bool KeepsTheMarker(ToolValues values) => !values.Flag(DeleteKey);
+
     /// <summary>The settings of the window.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Number(BarKey, "Bar", 1, 1, MostBars).Explained("The bar the marker is on. Another number moves the marker to that bar."),
-        ToolField.Text(LetterKey, "Letter", "", SectionMarker.LetterProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The rehearsal mark, up to 4 characters. A letter may be used twice: a save only warns."),
-        ToolField.Text(NameKey, "Name", "", SectionMarker.NameProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The name of the section, such as Verse; Splitting by sections reads it."),
-        ToolField.Toggle(SegnoKey, "Segno", false),
-        ToolField.Toggle(CodaKey, "Coda", false),
-        ToolField.Toggle(FineKey, "Fine", false),
-        ToolField.Toggle(DoubleCodaKey, "Double Coda", false),
+        ToolField.Text(LetterKey, "Letter", "", SectionMarker.LetterProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The rehearsal mark, up to 4 characters. A letter may be used twice: a save only warns.").ShownOnlyWhen(KeepsTheMarker),
+        ToolField.Text(NameKey, "Name", "", SectionMarker.NameProblem).MayKeepSongText().UnusedWhenTicked(DeleteKey).Explained("The name of the section, such as Verse; Splitting by sections reads it.").ShownOnlyWhen(KeepsTheMarker),
+        ToolField.Toggle(SegnoKey, "Segno", false).ShownOnlyWhen(KeepsTheMarker),
+        ToolField.Toggle(CodaKey, "Coda", false).ShownOnlyWhen(KeepsTheMarker),
+        ToolField.Toggle(FineKey, "Fine", false).ShownOnlyWhen(KeepsTheMarker),
+        ToolField.Toggle(DoubleCodaKey, "Double Coda", false).ShownOnlyWhen(KeepsTheMarker),
         ToolField.Toggle(DeleteKey, "Delete marker", false).Explained("Take the marker off the bar."),
     ];
 

@@ -29,7 +29,8 @@ public sealed class TrackColourStore
         }
 
         string key = SongEntries.KeyOf(path);
-        var entries = TrackColours.WithColour(score).Select(track => new Entry { Track = (int)track.Index, Colour = TrackColours.Of(track)!.Value }).ToList();
+        var names = TrackMarks.NamesOf(score);
+        var entries = TrackColours.WithColour(score).Select(track => new Entry { Track = (int)track.Index, Colour = TrackColours.Of(track)!.Value, Names = names }).ToList();
         // A file that cannot be read or written is left as it is; the song itself was saved.
         file.Change(songs =>
         {
@@ -63,9 +64,12 @@ public sealed class TrackColourStore
             return;
         }
 
-        foreach (var entry in entries.Where(entry => entry.Track >= 0 && entry.Track < score.Tracks.Count && entry.Colour >= 0 && entry.Colour < TrackColours.Names.Count))
+        foreach (var entry in entries.Where(entry => entry.Colour >= 0 && entry.Colour < TrackColours.Names.Count))
         {
-            TrackColours.Set(score.Tracks[entry.Track], entry.Colour);
+            if (TrackMarks.Find(score, entry.Names, entry.Track) is { } track)
+            {
+                TrackColours.Set(track, entry.Colour);
+            }
         }
     }
 
@@ -81,6 +85,10 @@ public sealed class TrackColourStore
 
         [JsonPropertyName("colour")]
         public int Colour { get; set; }
+
+        // Not in the files of earlier versions of the app.
+        [JsonPropertyName("names")]
+        public List<string>? Names { get; set; }
     }
 
     private sealed class StoreFile

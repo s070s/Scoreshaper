@@ -184,30 +184,35 @@ public static class SelectBy
 
     private static readonly string[] TechniqueChoices = [AnyChoice, .. Techniques.Select(technique => technique.Name)];
 
+    // A rest has no pitch, velocity, technique or keyswitch.
+    private static bool IsForNotes(ToolValues values) => values.Text("target") != RestsChoice;
+
     /// <summary>The settings of the Select by criteria dialog. Each one left at its default asks nothing: the ends of a range, "Any", "Not used".</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice("target", "Select", NotesChoice, NotesChoice, RestsChoice).WithKeys("notes", "rests"),
-        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]).WithKeys(["any", .. NoteLetterKeys]),
-        ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices).WithKeysThenNames("any"),
-        ToolField.Pitch("lowestPitch", "Lowest pitch", NoteNames.ToName(MusicLimits.LowestMidiNumber)),
-        ToolField.Pitch("highestPitch", "Highest pitch", NoteNames.ToName(MusicLimits.HighestMidiNumber)),
-        ToolField.Number("lowestVelocity", "Lowest velocity", NotePerformance.MinVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
-        ToolField.Number("highestVelocity", "Highest velocity", NotePerformance.MaxVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity),
-        ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices).WithKeys("not-used", "up", "down", "either"),
-        ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
-        ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice),
+        ToolField.Choice("noteName", "Note name", AnyNoteChoice, [AnyNoteChoice, .. NoteLetters]).WithKeys(["any", .. NoteLetterKeys]).ShownOnlyWhen(IsForNotes),
+        ToolField.Choice("octave", "Octave", AnyOctaveChoice, OctaveChoices).WithKeysThenNames("any").ShownOnlyWhen(IsForNotes),
+        ToolField.Pitch("lowestPitch", "Lowest pitch", NoteNames.ToName(MusicLimits.LowestMidiNumber)).ShownOnlyWhen(IsForNotes),
+        ToolField.Pitch("highestPitch", "Highest pitch", NoteNames.ToName(MusicLimits.HighestMidiNumber)).ShownOnlyWhen(IsForNotes),
+        ToolField.Number("lowestVelocity", "Lowest velocity", NotePerformance.MinVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(IsForNotes),
+        ToolField.Number("highestVelocity", "Highest velocity", NotePerformance.MaxVelocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).ShownOnlyWhen(IsForNotes),
+        ToolField.Choice("interval", "Step from the note before", NotUsedChoice, IntervalChoices).WithKeys("not-used", "up", "down", "either").ShownOnlyWhen(IsForNotes),
+        ToolField.Number("smallestInterval", "Smallest step in semitones", 0, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice).ShownOnlyWhen(IsForNotes),
+        ToolField.Number("largestInterval", "Largest step in semitones", MusicLimits.HighestMidiNumber, 0, MusicLimits.HighestMidiNumber).ShownOnlyWhen(values => values.Text("interval") != NotUsedChoice).ShownOnlyWhen(IsForNotes),
         ToolField.Choice("shortest", "Shortest length", AnyChoice, LengthChoices).WithKeys(LengthKeys),
         ToolField.Choice("longest", "Longest length", AnyChoice, LengthChoices).WithKeys(LengthKeys),
-        ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices).WithKeysThenNames("any"),
-        ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice).WithKeys("any", "has-one", "has-none", "this-note"),
-        ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)).ShownOnlyWhen("keyswitch", ThisKeyswitchChoice),
+        ToolField.Choice("technique", "Technique", AnyChoice, TechniqueChoices).WithKeysThenNames("any").ShownOnlyWhen(IsForNotes),
+        ToolField.Choice("keyswitch", "Keyswitch", AnyChoice, AnyChoice, HasKeyswitchChoice, HasNoKeyswitchChoice, ThisKeyswitchChoice).WithKeys("any", "has-one", "has-none", "this-note").ShownOnlyWhen(IsForNotes),
+        ToolField.Pitch("keyswitchNote", "Keyswitch note", NoteNames.ToName(SemitonesPerOctave)).ShownOnlyWhen("keyswitch", ThisKeyswitchChoice).ShownOnlyWhen(IsForNotes),
         ToolField.Choice("scope", "Look in", ActiveTrackChoice, ActiveTrackChoice, SelectionChoice).WithKeys("active-track", "selection"),
     ];
 
     /// <summary>The criteria a dialog's settings stand for. The ends of a range ask nothing, so they are left out (a rest has no pitch or velocity to compare).</summary>
-    public static SelectByCriteria ReadCriteria(ToolValues values)
+    public static SelectByCriteria ReadCriteria(ToolValues dialogValues)
     {
+        // A hidden row keeps its value; it counts as not set.
+        var values = Fields.Where(field => !field.IsShown(dialogValues)).Aggregate(dialogValues, (current, field) => current.With(field.Key, field.Default));
         int lowestPitch = TypedPitch(values.Text("lowestPitch"));
         int highestPitch = TypedPitch(values.Text("highestPitch"));
         int lowestVelocity = values.Int("lowestVelocity");

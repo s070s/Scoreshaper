@@ -32,8 +32,9 @@ public sealed class PartStore
     public void SaveParts(string path, Score score)
     {
         string key = SongEntries.KeyOf(path);
+        var names = TrackMarks.NamesOf(score);
         var entries = SongParts.Of(score)
-            .Select(part => new Entry { Name = part.Name, Tracks = [.. SongParts.IndexesOf(score, part)] })
+            .Select(part => new Entry { Name = part.Name, Tracks = [.. SongParts.IndexesOf(score, part)], Names = names })
             .ToList();
         // A file that cannot be read or written is left as it is; the song itself was saved.
         file.Change(kept =>
@@ -147,7 +148,7 @@ public sealed class PartStore
     {
         foreach (var entry in entries)
         {
-            var tracks = entry.Tracks.Where(index => index >= 0 && index < score.Tracks.Count).Select(index => score.Tracks[index]).ToList();
+            var tracks = entry.Tracks.Select(index => TrackMarks.Find(score, entry.Names, index)).OfType<Track>().ToList();
             if (tracks.Count > 0 && SongParts.Add(score, entry.Name, out var part).Length == 0)
             {
                 part!.Tracks.Clear();
@@ -168,6 +169,10 @@ public sealed class PartStore
 
         [JsonPropertyName("tracks")]
         public List<int> Tracks { get; set; } = [];
+
+        // The names of all tracks at the save; not in the files of earlier versions of the app.
+        [JsonPropertyName("names")]
+        public List<string>? Names { get; set; }
     }
 
     private sealed class View

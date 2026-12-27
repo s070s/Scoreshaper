@@ -189,22 +189,31 @@ internal sealed class StepSelections
 
     /// <summary>
     /// After the undo of <paramref name="command"/>: gives back the selection from before it. Notes picked since the step
-    /// (<paramref name="selectedAtUndo"/> is not what it left) stay selected instead.
+    /// (<paramref name="selectedAtUndo"/> is not what it left) stay selected instead. True when the selection from before is back.
     /// </summary>
-    public void PutBack(IEditCommand command, IReadOnlyList<SelectedItem> selectedAtUndo, Selection selection, Score score)
+    public bool PutBack(IEditCommand command, IReadOnlyList<SelectedItem> selectedAtUndo, Selection selection, Score score)
     {
         if (!steps.TryGetValue(command, out var step))
         {
-            return;
+            return false;
         }
 
         bool isPickedSince = !selection.IsEmpty && !selectedAtUndo.SequenceEqual(step.Left);
         if (isPickedSince)
         {
-            return;
+            return false;
         }
 
         selection.Restore(step.Before, step.Anchor);
         selection.Refresh(score);
+        return true;
     }
+
+    /// <summary>True when these notes are the selection as the step left it.</summary>
+    public bool LeftAs(IEditCommand command, IReadOnlyList<SelectedItem> selected) =>
+        steps.TryGetValue(command, out var step) && step.Left.SequenceEqual(selected);
+
+    /// <summary>True when the step was made with exactly these notes selected.</summary>
+    public bool StartedFrom(IEditCommand command, IReadOnlyList<SelectedItem> selected) =>
+        steps.TryGetValue(command, out var step) && step.Before.SequenceEqual(selected);
 }
