@@ -291,6 +291,11 @@ Editing
 - Pickup bar keeps tempo, pedal and fermata marks at their places.
 - New track from the selection no longer copies texts, lyrics or swell signs of beats that were not selected.
 - Clicks and the cursor land right on staves with fewer than five lines.
+- A time signature, key, clef or loudness that you try and set back no longer changes the later part of the song.
+- Export selection MIDI can replace a file on a drive without a Recycle Bin.
+- Reset of a key names every action that went back with it.
+- Ending refuses a bar that is in no repeat.
+- Drum roll at another speed changes the roll.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
