@@ -409,6 +409,21 @@ public static class RollSelectionExtras
 
     // ----- Double-clicks (FR-D17, D18) -----
 
+    /// <summary>
+    /// The notes a press on a key of the keyboard selects: every note of its pitch for a double-click and for Ctrl+click. Null for any other press,
+    /// which selects nothing.
+    /// </summary>
+    public static IReadOnlyList<SelectedItem>? PickedByKey(RollModel model, RollHit hit, RollButton button, RollModifiers modifiers, int clickCount)
+    {
+        bool isPick = button == RollButton.Left && (clickCount == 2 || modifiers.HasFlag(RollModifiers.Ctrl));
+        if (!isPick || hit.Kind != RollHitKind.KeyColumn || hit.Pitch < 0)
+        {
+            return null;
+        }
+
+        return NotesOfPitch(model, hit.Pitch);
+    }
+
     /// <summary>Every note of the edited voice that has the pitch (a double-click on its key); on a drum staff the pitch is the drum sound of the row.</summary>
     public static IReadOnlyList<SelectedItem> NotesOfPitch(RollModel model, int pitch) =>
         [.. RollOperationSupport.EditedNotes(model).Where(note => note.Pitch == pitch).Select(note => note.Item)];

@@ -888,7 +888,7 @@ A tool's window opens at the right edge of the Editor, on the same screen, and m
 **Find a tool** (**Ctrl+Q**, the first line of **Tools**) lists every tool and every other line of the menu bar (**Undo**, **Paste**,
 **Zoom in**, **Mute track** and the rest), each with its key, also one you chose yourself in **All settings**, **Editor keys**; the column beside the name says the
 tool group or the menu. A tool that is also a menu line shows once. Type words of the name: names that start with them come first,
-then names that hold them, then lines found by their group or key words; among equal matches the ones you ran lately from the box come
+then names that hold them, then lines found by their group, key words or other everyday words, such as PDF; among equal matches the ones you ran lately from the box come
 first. **Up** and **Down** choose, **Enter** or a double click does what the menu line does. A line that cannot work now is greyed, and
 the sentence under the list says why when you choose it ("Nothing to undo.", "Select some music first."). A screen reader says the
 chosen line, why it cannot run and its place in the list.
@@ -1419,12 +1419,12 @@ While the song plays, a right-click menu, a box of **Details** you type in, and 
 
 While a song plays in the Editor and you can see it, the screen stays on.
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
-began. After a pause the keys work at the place where the music stopped: a single clicked note or rest elsewhere in the score is no longer selected, a marked passage stays marked. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
+began; when you paused and then moved the cursor to another place, the cursor stays there. After a pause the keys work at the place where the music stopped: a single clicked note or rest elsewhere in the score is no longer selected, a marked passage stays marked. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. It plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first), a quick
 preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) four switches are **Play line as a bar**, **Hear notes while entering them**,
 **Mute hidden tracks** (silence the tracks you hide) and **Play repeats**. **Play repeats** is on at first and is remembered: the song plays its repeats and endings as written. Switch it off and the song plays straight through, each bar once, with no repeats and no jumps; the sound starts again from the play line at once if it was playing. It changes only what you hear: the song and an exported file keep their repeats. A change to the song stops the sound.
 
-**Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again. The loop, **Play selection** and an export of selected bars play only the chosen bars; where endings or jumps mean the song never plays them one after the other, a sentence says so (choose other bars, or switch **Play repeats** off). a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round, and rests at its end are played out before it goes round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band, then press **Esc**, or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. Bars inserted or deleted in a song shown without the piano roll end the loop.
+**Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again. The loop, **Play selection** and an export of selected bars play only the chosen bars; where endings or jumps mean the song never plays them one after the other, a sentence says so (choose other bars, or switch **Play repeats** off). a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round, and rests at its end are played out before it goes round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band and press **Esc** right away (any other key lets the band go), or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. Bars inserted or deleted in a song shown without the piano roll end the loop.
 
 **Speed trainer…** (the **Play** menu, no key) opens a small window for the top speed (100 at first, 50 to 150, remembered). **Start** then loops the loop (or the selection of more than one beat, in the piano roll also the time selection, or the whole song) from its start at the speed shown in the speed list, and each time round is 5% faster, up to the top speed, where the loop goes on. The status line says each new speed. The count-in comes only before the first time round. Choosing a speed by hand, or any other play, ends the trainer.
 
@@ -1638,7 +1638,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Ctrl+T` | Time signature of the bar |
 | `Ctrl+K` | Key of the bar |
 | `Ctrl+R` | Repeat of the bar |
-| `Ctrl+M` | Tempo: set the tempo of the bar, or take it off with Same as the bar before |
+| `Ctrl+M` | Tempo: set the tempo of the bar in beats per minute (BPM), or take it off with Same as the bar before |
 
 **View**
 
@@ -1666,8 +1666,8 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `F9` | Loop on or off |
 | `F12` | Metronome on or off |
 | `F11` | Count-in on or off |
-| `Ctrl+Shift+Page Down` | Play 10% slower |
-| `Ctrl+Shift+Page Up` | Play 10% faster |
+| `Ctrl+Shift+Page Down` | Play slower: the next lower speed of the speed list |
+| `Ctrl+Shift+Page Up` | Play faster: the next higher speed of the speed list |
 | `Ctrl+Page Up` | Previous bar |
 | `Ctrl+Page Down` | Next bar |
 
@@ -1823,6 +1823,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Click a faint note` | Make its track the active track, or change to its staff |
 | `Click a key of the keyboard` | Hear its note, whatever Hear notes while entering them says |
 | `Double-click a key of the keyboard` | Select every note of that pitch |
+| `Ctrl + click a key of the keyboard` | Select every note of that pitch and hear it |
 | `Click the ruler` | Put the cursor there |
 | `Double-click the ruler` | Select the notes that start in that bar |
 | `Drag along the ruler` | Make a time selection |
@@ -1830,6 +1831,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Alt + right-drag` | Hear the notes the mouse passes over |
 | `Drop a .mid file` | Add the notes of the file where you drop it |
 | `Ctrl + mouse wheel` | Zoom in time |
+| `Mouse wheel over the ruler` | Zoom in time |
 | `Alt + mouse wheel` | Zoom the rows |
 | `Shift + mouse wheel` | Scroll sideways |
 | `Mouse wheel with the Stamp` | Stamp tool: change the chord type, with Shift its inversion, with Ctrl its family (nothing is written) |
@@ -1926,7 +1928,8 @@ More ways to work:
 - Click one note; **Ctrl+click** adds or takes away one note.
 - Drag a box (with the **Select** tool, or **Ctrl** and a drag with any tool but **Cut**).
 - **Ctrl+A** selects all the notes of the voice you edit (on a piano with two staves, of the staff you are editing).
-- Double-click a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
+- The status line says how many notes are selected.
+- Double-click or **Ctrl+click** a key of the keyboard to select every note of that pitch; double-click the ruler on a bar to select the notes of that bar.
 - **Enter** selects the note at the cursor, for example one note of a chord (while the **Stamp** tool is chosen it places the chord instead).
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.

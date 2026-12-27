@@ -530,8 +530,8 @@ public static class EditorKeys
         new("F9", false, false, EditorAction.ToggleLoop, PlayGroup, "Loop on or off"),
         new("F12", false, false, EditorAction.ToggleMetronome, PlayGroup, "Metronome on or off"),
         new("F11", false, false, EditorAction.ToggleCountIn, PlayGroup, "Count-in on or off"),
-        new("PageDown", true, true, EditorAction.SlowerPlay, PlayGroup, "Play 10% slower"),
-        new("PageUp", true, true, EditorAction.FasterPlay, PlayGroup, "Play 10% faster"),
+        new("PageDown", true, true, EditorAction.SlowerPlay, PlayGroup, "Play slower: the next lower speed of the speed list"),
+        new("PageUp", true, true, EditorAction.FasterPlay, PlayGroup, "Play faster: the next higher speed of the speed list"),
         new(NoKey + EditorAction.LoopBars, false, false, EditorAction.LoopBars, PlayGroup, "Loop the selected bars, or the cursor's bar (F9 then plays the loop)"),
         new(NoKey + EditorAction.ClearBarLoop, false, false, EditorAction.ClearBarLoop, PlayGroup, "Take the loop away"),
         new(NoKey + EditorAction.SpeedTrainer, false, false, EditorAction.SpeedTrainer, PlayGroup, "Loop that gets 5% faster each pass, up to a top speed"),
@@ -734,6 +734,9 @@ public static class EditorKeys
 
     /// <summary>The key words of one row ("Ctrl+Z", "0-9").</summary>
     public static string ShortcutOf(EditorKey row) => Shortcut(row);
+
+    /// <summary>Whether the loop band that was clicked is still the chosen thing when this action comes: only Esc, which takes the loop away.</summary>
+    public static bool KeepsLoopBandFocus(EditorAction action) => action == EditorAction.ClearSelection;
 
     /// <summary>False for a row of an action without a key: it is run from its menu line or button, and no list of keys shows it.</summary>
     public static bool HasKey(EditorKey row) => !row.Keys.StartsWith(NoKey, StringComparison.Ordinal);

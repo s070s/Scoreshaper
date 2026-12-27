@@ -51,8 +51,7 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     private bool ChangeStampByWheel(int delta, double x, double y, bool shift, bool ctrl, bool alt)
     {
-        bool isOnGrid = x >= RollViewport.KeyColumnWidth && y >= RollViewport.RulerHeight;
-        if (delta == 0 || alt || !isOnGrid || Tool != RollTool.Stamp || IsDrumTrack || Model is null || screen is null)
+        if (delta == 0 || alt || !View.IsInGrid(x, y) || Tool != RollTool.Stamp || IsDrumTrack || Model is null || screen is null)
         {
             return false;
         }

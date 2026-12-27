@@ -1093,7 +1093,7 @@ public sealed class EditorScreen : IDisposable
         var anchorBefore = Selection.Anchor;
         var rollStep = History.StepSelections.OfRollStep(History.NextRedoCommand);
         List<TimedSelection.Timed> byTime = rollStep is null ? [] : TimedSelection.Capture(score, selectedBefore);
-        var moment = MomentAt(place);
+        var moment = place is null ? null : Cursor.MomentOf(place);
         var result = KeepingSelection(() => FinishWholeSong(History.Redo()));
         if (result.Success)
         {
@@ -1168,21 +1168,6 @@ public sealed class EditorScreen : IDisposable
     }
 
     private static bool SameItems(IReadOnlyList<SelectedItem> first, IReadOnlyList<SelectedItem> second) => first.ToHashSet().SetEquals(second);
-
-    /// <summary>The moment of a kept cursor place in the song as it is now; the cursor stays where it is.</summary>
-    private CursorMoment? MomentAt(CursorPlace? place)
-    {
-        if (place is null)
-        {
-            return null;
-        }
-
-        var current = Cursor.Place;
-        Cursor.Restore(place);
-        var moment = Cursor.Moment();
-        Cursor.Restore(current);
-        return moment;
-    }
 
     /// <summary>
     /// After a change that moved the cursor's track in the list: the cursor goes with it. A deleted track leaves the cursor at its place, or in the nearest

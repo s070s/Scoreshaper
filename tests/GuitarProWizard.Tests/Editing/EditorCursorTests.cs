@@ -1089,4 +1089,28 @@ public class EditorCursorTests
         Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", TrackTools.SoundChangePreview(screen, values));
         Assert.Empty(TrackTools.SoundChangeStartWith(screen));
     }
+
+    // ----- Undo and Redo bring the cursor back to the voice of the change (R6-G06-005) -----
+
+    private const string QuartersOverEighths = "5.3.4 5.3 5.3 5.3 | r.1 | \\voice :8 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 | r.1 |";
+
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(0, 2)]
+    public void UndoAndRedo_PutTheCursorOnTheBeatAndTheVoiceOfTheChange(int voice, int beat)
+    {
+        using var screen = CursorOn(QuartersOverEighths, 0);
+        screen.Cursor.SetVoice(voice + 1);
+        screen.Cursor.Restore(screen.Cursor.Place with { Beat = beat });
+        AssertDone(screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 0, voice, beat), voice == 0 ? 4 : 2, 7)));
+        int otherVoice = voice == 0 ? 2 : 1;
+        screen.Cursor.SetVoice(otherVoice);
+
+        AssertDone(screen.Undo());
+        Assert.Equal((voice, beat), (screen.Cursor.ActiveVoice, screen.Cursor.Beat));
+
+        screen.Cursor.SetVoice(otherVoice);
+        AssertDone(screen.Redo());
+        Assert.Equal((voice, beat), (screen.Cursor.ActiveVoice, screen.Cursor.Beat));
+    }
 }

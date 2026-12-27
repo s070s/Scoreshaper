@@ -101,4 +101,20 @@ public class PianoRollTransportTests : IDisposable
         Assert.Equal(Quarter, transport.WrittenTickAt(500));
         Assert.Equal(Bar + Quarter, transport.WrittenTickAt(3000));
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0)]
+    public void BeginTicks_WithLoopOnAndTheCursorAtTheEnd_StartsInTheLastBar(int firstLoopedBar)
+    {
+        var (screen, transport) = Open();
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Cursor.IsAtEnd);
+
+        var (start, problem) = transport.BeginTicks(new RollTimeRange(firstLoopedBar * Bar, 3 * Bar), loops: true, fromRangeStart: false);
+
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - 6000), 0, TheSameMillisecond);
+    }
 }

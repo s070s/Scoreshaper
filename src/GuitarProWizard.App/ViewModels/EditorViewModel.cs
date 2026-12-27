@@ -903,6 +903,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        // The loop band stays chosen until the next action only, so a later Esc clears the selection as usual.
+        if (isLoopBandFocused && !EditorKeys.KeepsLoopBandFocus(key.Action))
+        {
+            isLoopBandFocused = false;
+            RebuildOverlay();
+        }
+
         if (key.Action == EditorAction.GoToBar)
         {
             OpenGoTo();

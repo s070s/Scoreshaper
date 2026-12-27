@@ -1740,7 +1740,7 @@ public static class EditorTools
         })
         // Tempo: the tempo of the cursor's bar, 20 to 400 beats per minute (a quarter note), or "Same as the bar before" to take it off (not on the first bar). The one tempo command of the score, the piano roll and the lists below. Its line is in the Bar menu and the right-click menu; its key (Ctrl+M) is the old Tempo key. One undo step.
         .Register(new EditorTool("tempo", "Tempo", TempoTool.Group,
-            new EditorKey("M", true, false, EditorAction.Tempo, EditorKeys.BarGroup, "Set the tempo of the bar, or take it off with Same as the bar before"),
+            new EditorKey("M", true, false, EditorAction.Tempo, EditorKeys.BarGroup, "Set the tempo of the bar in beats per minute (BPM), or take it off with Same as the bar before"),
             TempoTool.Run)
         {
             Needs = ToolNeeds.Song,

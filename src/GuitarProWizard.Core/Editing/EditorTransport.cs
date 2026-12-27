@@ -60,10 +60,14 @@ public sealed class EditorTransport : IDisposable
     private readonly EditorScreen screen;
     private readonly EditorPlayback playback;
     private KeptStart? origin;
+    private PausedPlace? pausedAt;
     private RollTimeMap? timeMap;
 
     /// <summary>Where playing began, for Stop: the track and its beat; no beat means the end of the song.</summary>
     private sealed record KeptStart(int Track, BeatPosition? Beat);
+
+    /// <summary>Where the cursor stood when the music paused; the string, the line and the staff are not part of the place.</summary>
+    private sealed record PausedPlace(int Track, int Voice, int Bar, int Beat);
 
     public EditorTransport(EditorScreen screen)
     {
@@ -147,7 +151,8 @@ public sealed class EditorTransport : IDisposable
         }
 
         double start = beats.Min(beat => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart);
-        double end = beats.Max(beat => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart + beat.PlaybackDuration);
+        double end = beats.Max(beat => beat.Voice.Bar.MasterBar.Start
+            + (EditorPlayback.FillsItsBar(beat) ? beat.Voice.Bar.MasterBar.CalculateDuration() : beat.PlaybackStart + beat.PlaybackDuration));
         return new RollTimeRange((long)Math.Round(start), (long)Math.Round(end));
     }
 
@@ -466,7 +471,10 @@ public sealed class EditorTransport : IDisposable
         int lastBar = screen.Score.MasterBars.Count - 1;
         if (lastBar < 0 || cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
         {
-            return CounterOf(TimeMap, screen.Score, TimeMap.BarCount == 0 ? 0 : TimeMap.BarStart(Math.Clamp(cursor.Bar, 0, Math.Max(0, lastBar))), 0, speedPercent);
+            long barStart = TimeMap.BarCount == 0 ? 0 : TimeMap.BarStart(Math.Clamp(cursor.Bar, 0, Math.Max(0, lastBar)));
+            // Past the last beat Play starts at the last bar, so that is the time shown.
+            var lastBarStarts = lastBar >= 0 && cursor.IsAtEnd ? playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote: false)) : [];
+            return CounterOf(TimeMap, screen.Score, barStart, lastBarStarts.Count == 0 ? 0 : lastBarStarts[0], speedPercent);
         }
 
         long tick = (long)Math.Round(screen.Score.MasterBars[cursor.Bar].Start + beat.PlaybackStart);
@@ -582,17 +590,28 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The sound stopped: the cursor stays where it is, so the next play goes on from there.</summary>
     public void Pause()
     {
+        // The window pauses also when nothing plays (before a Stop, say): only the end of the music is remembered.
+        if (IsPlaying)
+        {
+            pausedAt = PlaceOfCursor();
+        }
+
         IsPlaying = false;
         Highlight = null;
     }
 
-    /// <summary>The sound stopped for good: the cursor goes back to where playing began, unless it is held.</summary>
+    /// <summary>
+    /// The sound stopped for good: the cursor goes back to where playing began, unless it is held, or the person moved it to another place after the
+    /// music paused.
+    /// </summary>
     public void Stop()
     {
         Pause();
+        bool hasMovedOn = pausedAt is not null && pausedAt != PlaceOfCursor();
         var kept = origin;
         origin = null;
-        if (kept is not null && !IsCursorHeld)
+        pausedAt = null;
+        if (kept is not null && !hasMovedOn && !IsCursorHeld)
         {
             GoBackTo(kept);
         }
@@ -613,9 +632,12 @@ public sealed class EditorTransport : IDisposable
         }
     }
 
+    private PausedPlace PlaceOfCursor() => new(screen.Cursor.Track, screen.Cursor.VoiceIndex, screen.Cursor.Bar, screen.Cursor.Beat);
+
     /// <summary>A play that goes on, or starts again after an edit, keeps the place where the person pressed Play.</summary>
     private void KeepStart(bool continues)
     {
+        pausedAt = null;
         if ((IsPlaying || continues) && origin is not null)
         {
             return;
@@ -791,6 +813,12 @@ public sealed class EditorTransport : IDisposable
 
     private void OnSongChanged()
     {
+        // A save, or a change of the undo list alone, leaves the song and its sound as they are.
+        if (screen.History.ChangeIsOfTheList)
+        {
+            return;
+        }
+
         // A volume or pan change moves no time, so only the sound is made again.
         if (screen.History.ChangeKeepsPlaying)
         {

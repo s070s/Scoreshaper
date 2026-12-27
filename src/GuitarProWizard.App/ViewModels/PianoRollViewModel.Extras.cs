@@ -37,9 +37,8 @@ public sealed partial class PianoRollViewModel
     /// <summary>A left press on a handle of the selection box or on the repeat button starts a drag. False when the point is on neither.</summary>
     private bool StartBoxDrag(double x, double y)
     {
-        bool isInGrid = x >= RollViewport.KeyColumnWidth && x < View.Width && y >= RollViewport.RulerHeight && (View.LaneHeight <= 0 || y < View.LaneTop);
         var selected = SelectedNotes();
-        var chrome = isInGrid ? RollSelectionExtras.ChromeOf(Model!, View, selected, IsDrumTrack) : null;
+        var chrome = View.IsInGrid(x, y) ? RollSelectionExtras.ChromeOf(Model!, View, selected, IsDrumTrack) : null;
         if (chrome is null)
         {
             return false;
@@ -89,16 +88,15 @@ public sealed partial class PianoRollViewModel
         return true;
     }
 
-    /// <summary>A double-click on a piano key (or a drum name) selects every note of that pitch (FR-D17). True when the click was on a key.</summary>
-    private bool SelectPitchByDoubleClick(double x, double y)
+    /// <summary>A double-click or Ctrl+click on a piano key (or a drum name) selects every note of that pitch (FR-D17). False for any other press.</summary>
+    private bool PickPitchAt(double x, double y, RollButton button, RollModifiers modifiers, int clickCount)
     {
         var hit = RollHitTest.At(Model!, View, x, y);
-        if (hit.Kind != RollHitKind.KeyColumn || hit.Pitch < 0)
+        if (RollSelectionExtras.PickedByKey(Model!, hit, button, modifiers, clickCount) is not { } items)
         {
             return false;
         }
 
-        var items = RollSelectionExtras.NotesOfPitch(Model!, hit.Pitch);
         host.SelectFromRoll(items, screen!.Selection.Mode);
         StatusText = items.Count == 0 ? $"No note of {PitchName(hit.Pitch)} in this track." : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch));
         return true;

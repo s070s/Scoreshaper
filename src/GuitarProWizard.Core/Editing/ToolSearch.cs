@@ -22,7 +22,8 @@ public sealed record FoundItem(MenuBarItem Line, string Label, string Group, str
 /// <summary>
 /// "Find a tool" (Ctrl+Q): the tools whose name, group or key words hold every typed word, best first. A tool whose name starts
 /// with the text comes first, then names whose words start with the typed words, then names that hold them anywhere, then tools
-/// found only by their group or their key words. Within a rank the tools keep the order of the Tools menu.
+/// found only by their group, their key words or their everyday words (those that hold the text in one piece first). Within a rank
+/// the tools keep the order of the Tools menu.
 /// </summary>
 public static class ToolSearch
 {
@@ -43,7 +44,67 @@ public static class ToolSearch
     private const int NameStartsWithText = 0;
     private const int NameWordsStart = 1;
     private const int NameHoldsWords = 2;
-    private const int FoundElsewhere = 3;
+    // Among the lines found by group or key words: the typed text in one piece goes before words that stand apart, and what was found before the
+    // everyday words were added goes before what only they find.
+    private const int TextInKeyWords = 3;
+    private const int TextInSearchWords = 4;
+    private const int FoundElsewhere = 5;
+    private const int FoundBySearchWords = 6;
+
+    // Everyday words for a tool or a menu line, by its name without the ellipsis. They are only searched, never shown.
+    private static readonly Dictionary<string, string> SearchWords = BuildSearchWords();
+
+    private static Dictionary<string, string> BuildSearchWords()
+    {
+        const string AddBar = "add bar, new bar, measure";
+        const string RemoveBar = "remove bar, measure";
+        const string Meter = "measure, meter";
+        const string Steps = "half step, whole step";
+        const string Swing = "shuffle, triplet feel";
+        const string PlainText = "plain text TXT";
+        var words = new Dictionary<string, string>
+        {
+            ["Export"] = "PDF PNG picture image sheet Guitar Pro MIDI file",
+            ["Export as audio"] = "WAV sound file",
+            ["Export as text tab"] = PlainText,
+            ["Copy as text tab"] = PlainText,
+            ["Export as MusicXML"] = "MuseScore Sibelius Finale XML",
+            ["Parts"] = "show hide tracks",
+            ["Full screen"] = "fullscreen",
+            ["Add audio file"] = "backing track recording MP3 WAV FLAC",
+            ["Zoom in"] = "bigger larger enlarge",
+            ["Zoom out"] = "smaller",
+            ["Decrease velocity"] = "quieter softer",
+            ["Change velocity"] = "volume of the notes",
+            ["Insert bar before"] = AddBar,
+            ["Insert bar after"] = AddBar,
+            ["Insert bars"] = AddBar,
+            ["Delete bar"] = RemoveBar,
+            ["Delete bars"] = RemoveBar,
+            ["Duplicate track"] = "copy track",
+            ["Chord box"] = "chord diagram",
+            ["Tuning"] = "retune, drop D, half step down",
+            ["Time signature"] = Meter,
+            ["Bar time signature"] = Meter,
+            ["Transpose"] = Steps,
+            ["Bend"] = Steps,
+            ["Apply swing"] = Swing,
+            ["Groove and swing"] = Swing,
+            ["Chord to strum"] = "strumming",
+            ["Chord builder"] = "power chord",
+            ["Pickup bar"] = "anacrusis, upbeat",
+            ["Move to track"] = "copy to track, copy to another track",
+            ["Sound"] = "change instrument",
+            ["Lyrics"] = "words, sing",
+        };
+        // The lines of the Colour submenu are found by its title.
+        foreach (string colour in TrackColours.Names.Append(EditorMenuBar.NoColourLine))
+        {
+            words[colour] = EditorMenuBar.ColourLine;
+        }
+
+        return words;
+    }
 
     private static readonly char[] WordBreaks = [' ', '-', '/', '(', ')', '.', ','];
 
@@ -79,7 +140,7 @@ public static class ToolSearch
         string query = Clean(text);
         var queryWords = WordsOf(query);
         return ItemsOf(tools)
-            .Select((candidate, index) => (Candidate: candidate, Index: index, Rank: query.Length == 0 ? 0 : RankOf(candidate.Label, candidate.Group, candidate.KeyWords, query, queryWords)))
+            .Select((candidate, index) => (Candidate: candidate, Index: index, Rank: query.Length == 0 ? 0 : RankOf(candidate.Label, candidate.Group, candidate.KeyWords, SearchWordsOf(candidate.Label), query, queryWords)))
             .Where(found => found.Rank is not null)
             .OrderBy(found => found.Rank)
             .ThenBy(found => RecentPlace(recent, IdOf(found.Candidate.Line)))
@@ -141,9 +202,11 @@ public static class ToolSearch
 
     /// <summary>The rank of a tool for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
     private static int? RankOf(EditorTool tool, string query, IReadOnlyList<string> queryWords) =>
-        RankOf(tool.Label, tool.Group, tool.Key.Words, query, queryWords);
+        RankOf(tool.Label, tool.Group, tool.Key.Words, "", query, queryWords);
 
-    private static int? RankOf(string label, string group, string keyWords, string query, IReadOnlyList<string> queryWords)
+    private static string SearchWordsOf(string label) => SearchWords.GetValueOrDefault(label.TrimEnd('…'), "");
+
+    private static int? RankOf(string label, string group, string keyWords, string searchWords, string query, IReadOnlyList<string> queryWords)
     {
         string name = Clean(label);
         if (name.StartsWith(query, StringComparison.Ordinal))
@@ -162,8 +225,24 @@ public static class ToolSearch
             return NameHoldsWords;
         }
 
+        if (Clean(group).Contains(query, StringComparison.Ordinal) || Clean(keyWords).Contains(query, StringComparison.Ordinal))
+        {
+            return TextInKeyWords;
+        }
+
+        if (Clean(searchWords).Contains(query, StringComparison.Ordinal))
+        {
+            return TextInSearchWords;
+        }
+
         string everything = string.Join(' ', name, Clean(group), Clean(keyWords));
-        return queryWords.All(word => everything.Contains(word, StringComparison.Ordinal)) ? FoundElsewhere : null;
+        if (queryWords.All(word => everything.Contains(word, StringComparison.Ordinal)))
+        {
+            return FoundElsewhere;
+        }
+
+        string withSearchWords = $"{everything} {Clean(searchWords)}";
+        return queryWords.All(word => withSearchWords.Contains(word, StringComparison.Ordinal)) ? FoundBySearchWords : null;
     }
 
     /// <summary>Lower case, no "..." and no spaces at the ends: "Transpose diatonically..." and "transpose diatonically" are the same.</summary>

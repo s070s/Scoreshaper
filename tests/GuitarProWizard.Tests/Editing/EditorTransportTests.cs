@@ -1314,4 +1314,180 @@ public class EditorTransportTests : IDisposable
         Assert.Contains(words, AppSource.File("ViewModels", "EditorViewModel.cs"));
         Assert.Contains(words, AppSource.File("EditorView.xaml"));
     }
+
+    // ----- Saving while the music plays (R5-F12-001) -----
+
+    [Fact]
+    public void MarkSaved_WhilePlaying_LetsTheMusicGoOn_AlsoAfterARefusedChange()
+    {
+        var (screen, transport) = Open();
+        int told = 0;
+        transport.SongChanged += () => told++;
+        transport.Begin();
+
+        screen.History.MarkSaved();
+        Assert.True(transport.IsPlaying);
+        Assert.False(screen.History.IsModified);
+
+        Assert.False(screen.Apply(new SetFretCommand(screen.Cursor.Position!, 1, 99)).Success);
+        screen.History.MarkSaved();
+
+        Assert.True(transport.IsPlaying);
+        Assert.Equal(0, told);
+    }
+
+    [Fact]
+    public void ChangesOfTheUndoListOnly_WhilePlaying_LetTheMusicGoOn()
+    {
+        var (screen, transport) = Open();
+        Assert.True(screen.Apply(new SetFretCommand(screen.Cursor.Position!, 6, 4)).Success);
+        Assert.True(screen.Apply(new SetFretCommand(screen.Cursor.Position!, 6, 5)).Success);
+        int told = 0;
+        transport.SongChanged += () => told++;
+        transport.Begin();
+
+        screen.History.JoinLast(2);
+        screen.History.MarkUnsaved();
+        screen.History.RestoreRedo(screen.History.HoldRedo());
+
+        Assert.True(transport.IsPlaying);
+        Assert.Equal(0, told);
+    }
+
+    [Fact]
+    public void UndoRedoAndWithdraw_WhilePlaying_StillStopTheMusic()
+    {
+        var (screen, transport) = Open();
+        Assert.True(screen.Apply(new SetFretCommand(screen.Cursor.Position!, 6, 4)).Success);
+        int told = 0;
+        transport.SongChanged += () => told++;
+
+        transport.Begin();
+        Assert.True(screen.Undo().Success);
+        transport.Begin();
+        Assert.True(screen.Redo().Success);
+        transport.Begin();
+        screen.Withdraw(1);
+
+        Assert.False(transport.IsPlaying);
+        Assert.Equal(3, told);
+    }
+
+    // ----- The counter past the last beat (R5-F08-002) -----
+
+    [Fact]
+    public void Counter_WithTheCursorPastTheLastBeat_ShowsWhenTheLastBarStarts()
+    {
+        var (screen, transport) = Open();
+        Assert.True(transport.PrepareAhead());
+        GoToTheEnd(screen);
+
+        Assert.Equal("Bar 4 beat 1  0:10", transport.CounterAtCursor(100).Text);
+    }
+
+    // ----- Stop after a pause and a move (R6-G06-004) -----
+
+    /// <summary>Play, one tick, then pause: what the window does when the person presses Space.</summary>
+    private static void PlayFromBarOneAndPauseInBarTwo(EditorTransport transport)
+    {
+        transport.Begin();
+        transport.Tick(2000 + 1000 + 10);
+        transport.Pause();
+    }
+
+    /// <summary>Stop as the window does it: it pauses first, also when nothing plays.</summary>
+    private static void StopAsTheWindowDoes(EditorTransport transport)
+    {
+        transport.Pause();
+        transport.Stop();
+    }
+
+    [Fact]
+    public void Stop_AfterAPauseAndAMove_LeavesTheCursorWhereItWasPut()
+    {
+        var (screen, transport) = Open();
+        PlayFromBarOneAndPauseInBarTwo(transport);
+        screen.Cursor.GoToBar(3);
+
+        StopAsTheWindowDoes(transport);
+
+        Assert.Equal((3, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void Stop_AfterAPauseWithoutAMove_GoesBack_AlsoWithAnotherStringChosen()
+    {
+        var (screen, transport) = Open();
+        PlayFromBarOneAndPauseInBarTwo(transport);
+        screen.Cursor.StringUp();
+
+        StopAsTheWindowDoes(transport);
+
+        Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void Stop_WhileItPlays_AfterAnEarlierPauseAndMove_GoesBack()
+    {
+        var (screen, transport) = Open();
+        PlayFromBarOneAndPauseInBarTwo(transport);
+        screen.Cursor.GoToBar(3);
+        transport.Begin();
+        transport.Tick(10000 + 1000);
+
+        StopAsTheWindowDoes(transport);
+
+        Assert.Equal(3, screen.Cursor.Bar);
+        Assert.Equal(0, screen.Cursor.Beat);
+    }
+
+    [Fact]
+    public void Stop_AfterAPauseAndAMoveToTheEndOfTheSong_StaysAtTheEnd()
+    {
+        var (screen, transport) = Open();
+        PlayFromBarOneAndPauseInBarTwo(transport);
+        GoToTheEnd(screen);
+
+        StopAsTheWindowDoes(transport);
+
+        Assert.True(screen.Cursor.IsAtEnd);
+    }
+
+    // ----- A selection that ends in an empty bar or a repeat of the bar before (R7-VU08-002) -----
+
+    private const string OneBarAndAShortRest = ":4 1.6 1.6 1.6 1.6 | :16 r |";
+
+    private (EditorScreen Screen, EditorTransport Transport) OpenWithBothBarsSelected(bool isSimile)
+    {
+        var (screen, transport) = Open(OneBarAndAShortRest);
+        var bar = screen.Score.Tracks[0].Staves[0].Bars[1];
+        if (isSimile)
+        {
+            bar.SimileMark = SimileMark.Simple;
+        }
+        else
+        {
+            bar.Voices[0].Beats[0].IsEmpty = true;
+            BarRules.Finish([bar]);
+        }
+
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 1, 0));
+        return (screen, transport);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlaySelection_WithAShortStandInInTheLastBar_PlaysAndLoopsToTheEndOfThatBar(bool isSimile)
+    {
+        var (_, transport) = OpenWithBothBarsSelected(isSimile);
+
+        var (once, _) = transport.Begin(selectionOnly: true);
+        transport.Loops = true;
+        var (looped, _) = transport.Begin(selectionOnly: true);
+
+        Assert.InRange(Math.Abs(once!.Until!.Value - 4000), 0, TheSameMillisecond);
+        Assert.InRange(Math.Abs(looped!.Loop!.Value.End - 4000), 0, TheSameMillisecond);
+        Assert.Equal(new RollTimeRange(0, 2 * 3840), transport.Replay()!.Stretch);
+    }
 }

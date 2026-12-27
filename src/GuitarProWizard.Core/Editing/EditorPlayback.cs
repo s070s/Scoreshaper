@@ -404,13 +404,22 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// <summary>The ticks of the beats the first time each one's bar is played; an empty range when none is played.</summary>
     private (double Start, double End) FirstPassTicks(List<Beat> beats)
     {
-        var spans = beats.Select(beat => (Beat: beat, Start: FirstStartTick(beat))).Where(found => found.Start is not null).ToList();
-        return spans.Count == 0 ? (0, 0) : (spans.Min(found => found.Start!.Value), spans.Max(found => found.Start!.Value + found.Beat.PlaybackDuration));
+        var spans = beats
+            .Select(beat => (Beat: beat, Played: playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index)))
+            .Where(found => found.Played is not null)
+            .Select(found => (Start: TickOf(found.Played!, found.Beat), End: EndTickOf(found.Played!, found.Beat)))
+            .ToList();
+        return spans.Count == 0 ? (0, 0) : (spans.Min(span => span.Start), spans.Max(span => span.End));
     }
 
-    // The one beat that stands in for an empty bar lasts as long as the bar, whatever its own length says.
-    private static double EndTickOf(PlayedMasterBar played, Beat beat) =>
-        beat.IsEmpty && beat.Voice.Beats.Count == 1 ? played.EndTick : TickOf(played, beat) + beat.PlaybackDuration;
+    /// <summary>
+    /// True for a beat that sounds to the end of its bar, whatever its own length says: the stand-in of an empty bar or voice, and any beat of a bar
+    /// that repeats the bar before.
+    /// </summary>
+    internal static bool FillsItsBar(Beat beat) =>
+        (beat.IsEmpty && beat.Voice.Beats.Count == 1) || BarRebuild.IsUnused(beat.Voice) || beat.Voice.Bar.SimileMark != SimileMark.None;
+
+    private static double EndTickOf(PlayedMasterBar played, Beat beat) => FillsItsBar(beat) ? played.EndTick : TickOf(played, beat) + beat.PlaybackDuration;
 
     /// <summary>
     /// The written position (alphaTab ticks, a quarter note is 960, in written bar order) of the time heard (milliseconds from the start of the MIDI).
@@ -545,9 +554,6 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
     private static bool IsInBar(MasterBar bar, long tick, bool endsRange) =>
         endsRange ? tick > bar.Start && tick <= bar.Start + bar.CalculateDuration() : tick >= bar.Start && tick < bar.Start + bar.CalculateDuration();
-
-    private double? FirstStartTick(Beat beat) =>
-        playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index) is { } played ? TickOf(played, beat) : null;
 
     /// <summary>The MIDI tick at which the beat of a played bar is heard.</summary>
     private static double TickOf(PlayedMasterBar played, Beat beat) => played.StartTick + OpeningGraces.HeardStart(beat, played.StartTick);

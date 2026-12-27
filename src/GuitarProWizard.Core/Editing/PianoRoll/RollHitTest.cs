@@ -39,6 +39,10 @@ public static class RollHitTest
         return HitOfGrid(model, view, x, tick, pitch);
     }
 
+    /// <summary>Whether a wheel step at the point zooms in time: with Ctrl anywhere, and over the ruler without a key (BR-GE15).</summary>
+    public static bool ZoomsTimeByWheel(RollViewport view, double x, double y, bool shift, bool ctrl, bool alt) =>
+        ctrl || (!alt && !shift && HitOfArea(view, x, y) == RollHitKind.Ruler);
+
     /// <summary>The hit for everything but the note grid, or null when the point is in the grid.</summary>
     private static RollHitKind? HitOfArea(RollViewport view, double x, double y)
     {

@@ -353,7 +353,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
 
         double notches = delta / WheelDelta;
         double zoom = Math.Pow(ZoomPerNotch, notches);
-        if (ctrl)
+        bool zoomsTime = RollHitTest.ZoomsTimeByWheel(View, x, y, shift, ctrl, alt);
+        if (zoomsTime)
         {
             View.ZoomTimeAt(x, zoom);
         }
@@ -370,12 +371,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             View.ScrollBy(0, -notches * WheelRowsPerNotch * View.RowHeight);
         }
 
-        if (ctrl || alt)
+        if (zoomsTime || alt)
         {
             RememberZoom();
         }
 
-        if (ctrl || shift)
+        if (zoomsTime || shift)
         {
             ScrolledByHand();
         }
@@ -446,6 +447,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         bool isRuler = hit.Kind == RollHitKind.Ruler;
         string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
+        text = hit.Note is { } note ? $"{text}   {RollStatusWords.NoteFacts(note, StringsOfTrack(ModelTrack))}" : text;
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
         // Over a note the Cut tool cannot cut, the line says why.
         string cutHint = Tool == RollTool.Cut ? ReadyGestures().CutHintAt(x, y) : "";
@@ -718,9 +720,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         string hint = Model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
-        string chord = ChordStatusText();
-        string shown = chord.Length == 0 ? hint : $"{chord}   {hint}";
-        StatusText = shown;
+        StatusText = RollStatusWords.Idle(ChordStatusText(), SelectedNotes().Count, hint);
     }
 
     /// <summary>The sentence that still holds in the state the roll is in now; "" when none does.</summary>

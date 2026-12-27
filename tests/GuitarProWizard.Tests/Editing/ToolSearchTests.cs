@@ -170,4 +170,54 @@ public sealed class ToolSearchItemsTests
             EditorKeys.UseOverrides(new Dictionary<string, string>());
         }
     }
+
+    [Theory]
+    [InlineData("pdf", "Export")]
+    [InlineData("png", "Export")]
+    [InlineData("picture", "Export")]
+    [InlineData("image", "Export")]
+    [InlineData("wav", "Export as audio")]
+    [InlineData("txt", "Export as text tab")]
+    [InlineData("musescore", "Export as MusicXML")]
+    [InlineData("colour", "Green")]
+    [InlineData("bpm", "Tempo")]
+    [InlineData("fullscreen", "Full screen")]
+    [InlineData("backing", "Add audio file")]
+    [InlineData("bigger", "Zoom in")]
+    [InlineData("smaller", "Zoom out")]
+    [InlineData("quieter", "Decrease velocity")]
+    [InlineData("volume of the notes", "Change velocity")]
+    [InlineData("add bar", "Insert bar before")]
+    [InlineData("new bar", "Insert bars")]
+    [InlineData("remove bar", "Delete bar")]
+    [InlineData("copy track", "Duplicate track")]
+    [InlineData("chord diagram", "Chord box")]
+    [InlineData("drop d", "Tuning")]
+    [InlineData("half step down", "Tuning")]
+    [InlineData("meter", "Time signature")]
+    [InlineData("whole step", "Transpose")]
+    [InlineData("half step", "Bend")]
+    [InlineData("shuffle", "Apply swing")]
+    [InlineData("triplet feel", "Groove and swing")]
+    [InlineData("strumming", "Chord to strum")]
+    [InlineData("power chord", "Chord builder")]
+    [InlineData("upbeat", "Pickup bar")]
+    [InlineData("copy to track", "Move to track")]
+    [InlineData("copy to another track", "Move to track")]
+    [InlineData("change instrument", "Sound")]
+    [InlineData("sing", "Lyrics")]
+    public void AnEverydayWord_FindsItsLine(string word, string label) =>
+        Assert.Contains(label, Find(word).Select(item => item.Label.TrimEnd('…')));
+
+    [Theory]
+    [InlineData("add bar", "Insert bar before", "Add voice")]
+    [InlineData("drop d", "Tuning", "Make note plain")]
+    public void ALineThatHoldsTheTextInOnePiece_ComesBeforeOneThatHoldsItsWordsApart(string text, string first, string later)
+    {
+        var labels = Find(text).Select(item => item.Label.TrimEnd('…')).ToList();
+        int laterPlace = labels.IndexOf(later);
+
+        Assert.Contains(first, labels);
+        Assert.True(laterPlace < 0 || labels.IndexOf(first) < laterPlace, string.Join(", ", labels));
+    }
 }

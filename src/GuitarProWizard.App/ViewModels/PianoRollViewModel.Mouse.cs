@@ -246,8 +246,14 @@ public sealed partial class PianoRollViewModel
             return true;
         }
 
-        if (!IsGestureActive && button == RollButton.Left && clickCount == 2 && SelectPitchByDoubleClick(x, y))
+        if (!IsGestureActive && PickPitchAt(x, y, button, modifiers, clickCount))
         {
+            // A single Ctrl+click is heard as a plain click is; the second click of a double-click was heard already.
+            if (clickCount == 1)
+            {
+                HearKeyAt(x, y, button);
+            }
+
             return false;
         }
 

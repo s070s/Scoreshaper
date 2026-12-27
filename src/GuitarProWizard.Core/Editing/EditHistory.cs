@@ -55,6 +55,9 @@ public sealed class EditHistory(Score score)
     /// <summary>True while <see cref="Changed"/> is raised for a command that only changes how the song sounds (<see cref="IKeepsPlaying"/>): playing goes on.</summary>
     public bool ChangeKeepsPlaying { get; private set; }
 
+    /// <summary>True while <see cref="Changed"/> is raised for the saved mark or the undo and redo lists only: the song itself is as it was.</summary>
+    public bool ChangeIsOfTheList { get; private set; }
+
     /// <summary>Says where the cursor is when a command is applied; the history keeps it, so an undo or redo can bring the cursor back (E33).</summary>
     public Func<CursorPlace>? PlaceSource { get; set; }
 
@@ -88,7 +91,7 @@ public sealed class EditHistory(Score score)
     {
         savedSteps = undoList.Count;
         savedLastCommand = undoList.Count == 0 ? null : undoList[^1];
-        Changed?.Invoke();
+        RaiseListChanged();
     }
 
     /// <summary>The song was opened from a backup copy: it differs from its file, whatever is undone, until it is saved.</summary>
@@ -97,7 +100,7 @@ public sealed class EditHistory(Score score)
         savedSteps = -1;
         savedLastCommand = null;
         changeStamp++;
-        Changed?.Invoke();
+        RaiseListChanged();
     }
 
     /// <summary>"Undo Set fret 5" for the next undo, or "" when there is nothing to undo.</summary>
@@ -205,6 +208,19 @@ public sealed class EditHistory(Score score)
         }
     }
 
+    private void RaiseListChanged()
+    {
+        ChangeIsOfTheList = true;
+        try
+        {
+            Changed?.Invoke();
+        }
+        finally
+        {
+            ChangeIsOfTheList = false;
+        }
+    }
+
     /// <summary>Makes the last <paramref name="count"/> steps one step (one Undo takes them all back); does nothing for fewer than two.</summary>
     public void JoinLast(int count)
     {
@@ -229,7 +245,7 @@ public sealed class EditHistory(Score score)
         }
 
         undoList.Add(joined);
-        Changed?.Invoke();
+        RaiseListChanged();
     }
 
     /// <summary>
@@ -265,7 +281,7 @@ public sealed class EditHistory(Score score)
     {
         redoList.Clear();
         redoList.AddRange(held);
-        Changed?.Invoke();
+        RaiseListChanged();
     }
 
     /// <summary>Takes back the last change; refused when there is none.</summary>

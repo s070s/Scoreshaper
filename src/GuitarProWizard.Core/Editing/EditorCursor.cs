@@ -15,7 +15,7 @@ public enum StaffKind
 internal sealed record CursorMoment(int Bar, double Start, int GraceBeatsAfter);
 
 /// <summary>Where the cursor was: the history keeps one for each change, so an undo or redo can bring the cursor back to it.</summary>
-public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd, int Staff);
+public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd, int Staff, int Voice);
 
 /// <summary>
 /// Where typing goes, and every keyboard move of it. It points into the active voice (voice 1 until <see cref="SetVoice"/>; a bar without that voice
@@ -319,10 +319,30 @@ public sealed class EditorCursor
     }
 
     /// <summary>Where the cursor is now, with the chosen staff and string (not only what this track shows of them).</summary>
-    public CursorPlace Place => new(Track, chosenKind, Bar, Beat, chosenString, Pitch, isAtEnd, StaffIndex);
+    public CursorPlace Place => new(Track, chosenKind, Bar, Beat, chosenString, Pitch, isAtEnd, StaffIndex, ActiveVoice);
 
     /// <summary>Puts the cursor back on a place of <see cref="Place"/>, or the nearest spot that still exists.</summary>
     public void Restore(CursorPlace place)
+    {
+        int voiceBefore = ActiveVoice;
+        PutOn(place);
+        if (ActiveVoice != voiceBefore)
+        {
+            ActiveVoiceChanged?.Invoke();
+        }
+    }
+
+    /// <summary>The moment of a kept place in the song as it is now; the cursor and its voice stay as they are, and nothing is told.</summary>
+    internal CursorMoment? MomentOf(CursorPlace place)
+    {
+        var current = Place;
+        PutOn(place);
+        var moment = Moment();
+        PutOn(current);
+        return moment;
+    }
+
+    private void PutOn(CursorPlace place)
     {
         Track = place.Track;
         staffIndex = place.Staff;
@@ -332,6 +352,8 @@ public sealed class EditorCursor
         isAtEnd = place.IsAtEnd;
         Bar = place.Bar;
         Beat = place.Beat;
+        // Before Refresh, which cuts the beat to the number of beats of the active voice.
+        ActiveVoice = place.Voice;
         Refresh();
     }
 

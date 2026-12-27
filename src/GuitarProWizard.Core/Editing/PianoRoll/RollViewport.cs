@@ -185,6 +185,9 @@ public sealed class RollViewport
     /// <summary>The y where the lane panel starts (the area's height when no lane is shown).</summary>
     public double LaneTop => height - laneHeight;
 
+    /// <summary>True for a point of the note grid: not the keys, not the ruler and not the lane.</summary>
+    public bool IsInGrid(double x, double y) => x >= KeyColumnWidth && x < width && y >= RulerHeight && (laneHeight <= 0 || y < LaneTop);
+
     /// <summary>The ticks from the left to the right edge of the grid.</summary>
     public (long From, long To) VisibleTicks => (scrollTick, scrollTick + (long)Math.Ceiling(GridWidth / PixelsPerTick));
 
