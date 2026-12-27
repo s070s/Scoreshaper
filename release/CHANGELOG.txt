@@ -364,6 +364,15 @@ Editing
 - Print and Export of the Editor use the paper and note size of Printed sheets, and show notes, tab, joined empty bars and hidden staves as the screen does.
 - Moving the cursor while a selection plays goes on playing from the new place.
 - Undo and Redo no longer bring other voices back into the selection while Edit one voice is on.
+- Repeat selected with whole bars of every track puts new bars in, so tempo changes, sections, repeat signs and time signatures stay with their music.
+- Repeat selected, Half/double time and Close gaps say when such marks stayed on their bars.
+- Duplicate section and Repeat selected lift a sustain pedal at the end of each copy.
+- The Song check says when one note is written twice at the same time.
+- A bar inserted inside an ending belongs to it.
+- Deleting every bar of a song with a pickup leaves one full bar of rests.
+- A new tempo number keeps the word beside it, such as Allegro.
+- Join bars says clearly how long a joined bar can be.
+- Move to voice works for triplets in 5/4 bars.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
