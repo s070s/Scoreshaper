@@ -311,7 +311,7 @@ public sealed class AudioResultScreenTests : IDisposable
     public void SaveLine_SaysWhereAndThatTheSongStaysOutOfRuns()
     {
         Assert.Equal(
-            "Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked. To play the recording along with it, use Add audio file with start 0.",
+            "Tuning: Standard (6 strings). Later or Check the notes saves it in Your songs \\ From audio as Riff take 2.gp (a number is added when that name is taken). It stays out of runs until its 1 note is checked. To play the recording along with it, use Add audio file with start 0.",
             Screen().SaveLine);
     }
 
@@ -739,7 +739,8 @@ public sealed class AudioResultScreenTests : IDisposable
         var screen = ScreenOf(kind, (first, true), (second, true));
 
         Assert.Equal(("Riff take 2 is ready", "Open in the Editor"), (screen.Title, screen.OpenButtonText));
-        Assert.Equal($"Later or Open in the Editor{SavedWhere} To play the recording along with it, use Add audio file with start 0.", screen.SaveLine);
+        string tuning = kind == AudioKind.Drums ? "" : "Tuning: Standard (6 strings). ";
+        Assert.Equal($"{tuning}Later or Open in the Editor{SavedWhere} To play the recording along with it, use Add audio file with start 0.", screen.SaveLine);
     }
 
     [Fact]

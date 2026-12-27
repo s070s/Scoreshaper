@@ -49,8 +49,8 @@ public static class AudioChoice
         ? DemoCheckLine
         : "You check the notes in the Editor before the song can go into a run.";
 
-    /// <summary>The same line for Drums: the hits are not checked, so the song can go into runs straight away.</summary>
-    public static string DrumsCheckLine { get; } = WithDemoLine("The drum hits are not checked one by one, so the song can go into runs straight away.");
+    /// <summary>The same line for Drums: the hits are not checked, so it says to expect wrong ones and to listen first.</summary>
+    public static string DrumsCheckLine { get; } = WithDemoLine("The drum hits are not checked. Expect extra and missing hits: listen to the song in the Editor before you use it in a run.");
 
     /// <summary>The line under the choices for the card that is chosen.</summary>
     public static string CheckLineFor(bool isDrums) => isDrums ? DrumsCheckLine : CheckLine;

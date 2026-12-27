@@ -318,8 +318,21 @@ public sealed class AudioResultScreen
             string where = $"Later or {OpenButtonText} saves it in {AudioChoice.SavePlace} as {name}.gp (a number is added when that name is taken).";
             string addIt = $"To play the recording along with it, use Add audio file with start {BackingAudioStore.OffsetText(song.RecordingStartSeconds)}.";
             return HasNothingToCheck
-                ? $"{where} {addIt}"
-                : $"{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked. {addIt}";
+                ? $"{TuningSentence}{where} {addIt}"
+                : $"{TuningSentence}{where} It stays out of runs until its {NotesToCheck} {(NotesToCheck == 1 ? "note is" : "notes are")} checked. {addIt}";
+        }
+    }
+
+    // "" for drums, piano and voice, which have no strings.
+    private string TuningSentence
+    {
+        get
+        {
+            var track = song.Score.Tracks[0];
+            var staff = track.Staves[0];
+            return staff.IsStringed
+                ? $"Tuning: {Tunings.NameOf(Tunings.LowToHigh(staff), Tunings.IsBass(track))} ({staff.Tuning.Count} strings). "
+                : "";
         }
     }
 

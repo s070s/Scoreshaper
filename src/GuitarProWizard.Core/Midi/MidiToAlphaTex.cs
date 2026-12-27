@@ -19,7 +19,6 @@ public static class MidiToAlphaTex
 
     // C0. The keys below it play no note on any instrument (sound libraries switch the playing style with them), and alphaTex cannot write them.
     private const int LowestPlayedPitch = 12;
-    private const int StartHandPosition = 3;
     // Notes that start no further apart than this are meant as one chord (a strum, uneven playing).
     private const int StrumMilliseconds = 15;
 
@@ -31,9 +30,11 @@ public static class MidiToAlphaTex
 
     /// <summary>
     /// Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.
-    /// Without <paramref name="finerPlaces"/> nothing is written finer than a 32nd note or a 16th-note triplet.
+    /// Without <paramref name="finerPlaces"/> nothing is written finer than a 32nd note or a 16th-note triplet. With
+    /// <paramref name="tuningLowestNote"/> the tuning is chosen for that note, and notes below the tuning are left out.
     /// </summary>
-    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null, bool finerPlaces = true)
+    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null, bool finerPlaces = true,
+        int? tuningLowestNote = null)
     {
         // Before the parts are counted and the end of the song is worked out.
         bool hasSwitchKeys = LeaveOutSwitchKeys(song, warnings);
@@ -62,7 +63,7 @@ public static class MidiToAlphaTex
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
             var grid = RhythmGrid.Build(bars, parts[index], song.TicksPerQuarter, isClearlyApart);
-            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces);
+            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces, tuningLowestNote);
             WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
             written.Add(track);
         }
@@ -103,12 +104,12 @@ public static class MidiToAlphaTex
     }
 
     private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, RhythmGrid grid, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
-        SingleLine? singleLine, bool isMidiFile)
+        SingleLine? singleLine, bool isMidiFile, int? tuningLowestNote)
     {
         // Only a song made from a recording is written without finer places; its note ends are heard ones and stay.
         var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
-        var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
+        var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, tuningLowestNote ?? part.Notes.Min(note => note.Pitch));
         var barsLeftOut = new SortedSet<int>();
         int leftOut = tuning.IsFretted ? PlaceOnStrings(voices, tuning, bars, barsLeftOut) : 0;
         leftOut += part.IsDrums ? RemoveUnknownDrumSounds(voices, bars, barsLeftOut) : 0;
@@ -182,19 +183,27 @@ public static class MidiToAlphaTex
     }
 
     /// <summary>
-    /// Chooses strings and frets chord by chord, keeping the hand close to the last chord. Returns notes left out;
+    /// Chooses strings and frets for the whole track at once, the chords of all voices that start together as one. Returns notes left out;
     /// barsLeftOut gets the bars they were in.
     /// </summary>
     private static int PlaceOnStrings(List<List<Chord>> voices, Tuning tuning, List<BarSlot> bars, SortedSet<int> barsLeftOut)
     {
+        var together = voices.SelectMany(voice => voice).GroupBy(chord => chord.Start).OrderBy(group => group.Key)
+            .Select(group => group.ToList()).ToList();
+        var moments = together.Select(chords => new VoiceMoment(
+            chords[0].Start,
+            chords.SelectMany(chord => chord.Pitches).ToList(),
+            chords.SelectMany(chord => chord.Pitches.Select(_ => chord.End)).ToList(),
+            tuning,
+            [])).ToList();
+        var places = TabPlanner.PlaceVoice(moments);
+
         int leftOut = 0;
-        foreach (var voice in voices)
+        for (int index = 0; index < together.Count; index++)
         {
-            int hand = StartHandPosition;
-            foreach (var chord in voice)
+            GiveBack(together[index], places[index], tuning);
+            foreach (var chord in together[index])
             {
-                chord.Places = TabPlanner.PlaceChord(chord.Pitches, tuning, hand);
-                hand = TabPlanner.HandPositionAfter(chord.Places, hand);
                 int notPlaced = chord.Places.Count(place => place is null);
                 if (notPlaced > 0)
                 {
@@ -206,6 +215,23 @@ public static class MidiToAlphaTex
         }
 
         return leftOut;
+    }
+
+    /// <summary>Gives each chord of one moment its own places back.</summary>
+    private static void GiveBack(List<Chord> chords, FretPlace?[] places, Tuning tuning)
+    {
+        int first = 0;
+        foreach (var chord in chords)
+        {
+            chord.Places = places.Skip(first).Take(chord.Pitches.Count).ToArray();
+            first += chord.Pitches.Count;
+            // Two voices can want the same string at once; they are separate beats, so a note is not dropped for that.
+            if (chords.Count > 1 && chord.Places.Contains(null))
+            {
+                int hand = TabPlanner.HandPositionAfter(places, 1);
+                chord.Places = TabPlanner.PlaceChord(chord.Pitches, tuning, hand);
+            }
+        }
     }
 
     private static int RemoveUnknownDrumSounds(List<List<Chord>> voices, List<BarSlot> bars, SortedSet<int> barsLeftOut)

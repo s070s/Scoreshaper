@@ -1036,4 +1036,22 @@ public class MidiImportTests
 
         return chunk;
     }
+
+    // Two notes that start together and end apart are two voices: E4 and G4 would both take the highest string.
+    [Theory]
+    [InlineData(64, 67)]
+    [InlineData(40, 41)] // only the lowest string holds either, and no note is left out for that
+    public void Import_PlansTheStringsOfVoicesThatStartTogether(int longNote, int shortNote)
+    {
+        byte[] midi = MidiTestFiles.BytesOf(MidiTestFiles.Chunk(
+            [MidiTestFiles.ProgramAt(0, 27), .. MidiTestFiles.NoteEvents(0, Quarter * 2, longNote), .. MidiTestFiles.NoteEvents(0, Quarter, shortNote)]));
+
+        var score = MidiImporter.ToScore(midi, []);
+
+        var notes = TrackSongs.Notes(score.Tracks[0]).Where(note => !note.IsTieDestination).ToList();
+        Assert.Equal(new[] { longNote, shortNote }.Order(), notes.Select(note => (int)note.RealValue).Order());
+        bool onlyOneStringHoldsThem = shortNote < 45;
+        Assert.Equal(onlyOneStringHoldsThem ? 1 : 2, notes.Select(note => note.String).Distinct().Count());
+    }
+
 }

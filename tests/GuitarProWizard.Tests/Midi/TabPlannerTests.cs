@@ -11,7 +11,7 @@ public class TabPlannerTests
     public void ChooseTuning_AddsLowStringsOnlyWhenNeeded()
     {
         Assert.Equal(6, Guitar.OpenStrings.Length);
-        Assert.Equal(7, TabPlanner.ChooseTuning(InstrumentFamily.Guitars, 38).OpenStrings.Length);
+        Assert.Equal(6, TabPlanner.ChooseTuning(InstrumentFamily.Guitars, 38).OpenStrings.Length);
         Assert.Equal(8, TabPlanner.ChooseTuning(InstrumentFamily.Guitars, 31).OpenStrings.Length);
         Assert.Equal(4, TabPlanner.ChooseTuning(InstrumentFamily.Bass, 28).OpenStrings.Length);
         Assert.Equal(5, TabPlanner.ChooseTuning(InstrumentFamily.Bass, 26).OpenStrings.Length);
@@ -54,4 +54,92 @@ public class TabPlannerTests
 
         Assert.Equal(new FretPlace(2, 10), place);
     }
+
+    [Theory]
+    [InlineData(39, new[] { 63, 58, 54, 49, 44, 39 })]
+    [InlineData(38, new[] { 62, 57, 53, 48, 43, 38 })]
+    [InlineData(36, new[] { 60, 55, 51, 46, 41, 36 })]
+    [InlineData(35, new[] { 64, 59, 55, 50, 45, 40, 35 })]
+    [InlineData(31, new[] { 64, 59, 55, 50, 45, 40, 35, 30 })]
+    public void ChooseTuning_TunesSixStringsDownBeforeItAddsAString(int lowestPitch, int[] openStrings)
+    {
+        Assert.Equal(openStrings, TabPlanner.ChooseTuning(InstrumentFamily.Guitars, lowestPitch).OpenStrings);
+    }
+
+    // One moment per pitch, each ringing until the next one starts.
+    private static List<FretPlace> PlaceLine(Tuning tuning, IEnumerable<int> pitches)
+    {
+        var moments = pitches.Select((pitch, index) => new VoiceMoment(index, [pitch], [index + 1], tuning, [])).ToList();
+        return [.. TabPlanner.PlaceVoice(moments).Select(places => places[0]!)];
+    }
+
+    [Fact]
+    public void PlaceVoice_PlaysARepeatedRiffOnTheSameLowFrets()
+    {
+        // A4 F4, then D4 D#4 C4 G3 eight times: note by note this climbed up the low string.
+        int[] figure = [62, 63, 60, 55];
+        List<int> riff = [69, 65, .. Enumerable.Range(0, 8).SelectMany(_ => figure)];
+
+        var places = PlaceLine(Guitar, riff);
+
+        Assert.All(places, place => Assert.InRange(place.Fret, 0, 5));
+        var repeats = places.Skip(2).Chunk(figure.Length).ToList();
+        Assert.All(repeats, repeat => Assert.Equal(repeats[0], repeat));
+        Assert.Equal(places, PlaceLine(Guitar, riff));
+    }
+
+    [Fact]
+    public void PlaceVoice_KeepsARepeatedArpeggioBelowFretSixteen()
+    {
+        int[] arpeggio = [58, 61, 64, 70, 73, 76, 79, 76, 73, 70, 64, 61, 58];
+
+        var places = PlaceLine(TabPlanner.ChooseTuning(InstrumentFamily.Guitars, 35), [.. arpeggio, .. arpeggio, .. arpeggio]);
+
+        Assert.All(places, place => Assert.InRange(place.Fret, 0, 15));
+    }
+
+    [Fact]
+    public void PlaceVoice_KeepsTheShapeOfOpenEMajor()
+    {
+        int[] eMajor = [40, 47, 52, 56, 59, 64];
+
+        var places = TabPlanner.PlaceVoice([new VoiceMoment(0, eMajor, [1, 1, 1, 1, 1, 1], Guitar, [])])[0];
+
+        Assert.Equal([0, 2, 2, 1, 0, 0], places.Select(place => place!.Fret));
+        Assert.Equal([6, 5, 4, 3, 2, 1], places.Select(place => place!.String));
+    }
+
+    [Fact]
+    public void PlaceVoice_TakesALongLineAcrossTheStrings()
+    {
+        var places = PlaceLine(Guitar, Enumerable.Range(40, 49));
+
+        Assert.Equal(places.Select(place => place.String).OrderDescending(), places.Select(place => place.String));
+        Assert.Equal(new FretPlace(1, 24), places[^1]);
+    }
+
+    [Fact]
+    public void PlaceVoice_AvoidsAStringThatIsHeld_ButLeavesNoNoteOutForIt()
+    {
+        var ringing = TabPlanner.PlaceVoice([new VoiceMoment(0, [64], [10], Guitar, []), new VoiceMoment(1, [69], [2], Guitar, [])]);
+        var known = TabPlanner.PlaceVoice([new VoiceMoment(0, [69], [1], Guitar, [1])]);
+        var onlyOneString = TabPlanner.PlaceVoice([new VoiceMoment(0, [40], [10], Guitar, []), new VoiceMoment(1, [41], [2], Guitar, [])]);
+
+        Assert.NotEqual(ringing[0][0]!.String, ringing[1][0]!.String);
+        Assert.Equal(new FretPlace(2, 10), known[0][0]);
+        Assert.Equal(new FretPlace(6, 1), onlyOneString[1][0]);
+    }
+
+    [Fact]
+    public void PlaceVoice_PlansTwentyThousandMomentsInGoodTime()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var places = PlaceLine(Guitar, Enumerable.Range(0, 20_000).Select(index => 40 + (index * 7 % 45)));
+
+        Assert.Equal(20_000, places.Count);
+        // Only to catch a runaway: it takes well under a second.
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"{watch.Elapsed}");
+    }
+
 }

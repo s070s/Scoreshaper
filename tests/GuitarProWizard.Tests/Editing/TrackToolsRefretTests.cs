@@ -202,4 +202,24 @@ public class TrackToolsRefretTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
+
+    [Fact]
+    public void Refret_OfSeveralBeats_ChoosesTheStringsTogether_NearTheStartOfTheNeck()
+    {
+        // A4 F4 D4 D#4 C4 G3 D4 D#4, written high up on the lower strings.
+        var screen = Open(Header + "\\track \"A\" :8 14.3 10.3 12.4 13.4 10.4 10.5 12.4 13.4 |");
+        var before = Content(screen);
+        var pitches = Pitches(screen);
+        SelectAll(screen);
+
+        var result = Run(screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(pitches, Pitches(screen));
+        Assert.All(Places(screen), place => Assert.InRange(place.Fret, 0, 5));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
 }

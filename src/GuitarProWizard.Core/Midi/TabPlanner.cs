@@ -12,6 +12,12 @@ public sealed record Tuning(int[] OpenStrings)
 public sealed record FretPlace(int String, int Fret);
 
 /// <summary>
+/// The notes that start at one moment, for <see cref="TabPlanner.PlaceVoice"/>: when it starts, the pitches and where each one ends, the
+/// strings it may use (<paramref name="Tuning"/>) and the strings of that tuning (1 = its first) that earlier notes are known to hold.
+/// </summary>
+public sealed record VoiceMoment(int Start, IReadOnlyList<int> Pitches, IReadOnlyList<int> Ends, Tuning Tuning, IReadOnlyList<int> HeldStrings);
+
+/// <summary>
 /// MIDI files have no tablature, so strings and frets are chosen here: a tuning that fits the track's lowest note, and for
 /// each chord the strings that keep the hand near where it already is.
 /// </summary>
@@ -22,6 +28,23 @@ public static class TabPlanner
     private static readonly int[] ExtraGuitarStrings = [35, 30]; // B1 for 7 strings, F#1 for 8 strings
     private static readonly int[] StandardBass = [43, 38, 33, 28];
     private const int ExtraBassString = 23; // B0 for 5 strings
+    // Down to here (C2) a guitarist keeps six strings and tunes all of them down; only below it is a seventh string added.
+    private const int LowestTunedDownSixStringNote = 36;
+
+    /// <summary>A hand on one place reaches this fret and the three above it without moving.</summary>
+    public const int HandReach = 3;
+
+    // The prices of PlaceVoice. They are the real prices times 20, so that they are whole numbers and equal rows are decided the same way each time.
+    private const int HighestHandPlace = 20;
+    private const int FretOutOfReachPrice = 40; // 2 for each fret the note is away from the reach of the hand
+    private const int OpenStringHighHandPrice = 30; // 1.5 for an open string while the hand is up the neck
+    private const int HighestHandWithFreeOpenStrings = 4;
+    private const int HandHeightPrice = 2; // 0.10 for each fret the hand stands higher
+    private const int HandMovePrice = 10; // 0.5 for moving the hand at all
+    private const int HandMovePricePerFret = 20;
+    // More than any fret, less than leaving a note out: a ringing note is only cut off when there is no other string.
+    private const int HeldStringPrice = 2000;
+    private const int VoiceLeaveOutCost = 10_000;
 
     // Leaving a note out costs more than any fret choice, so notes are only left out when they cannot be placed.
     private const int LeaveOutCost = 1000;
@@ -30,11 +53,11 @@ public static class TabPlanner
     {
         if (family == InstrumentFamily.Guitars)
         {
-            // A low string is added only while the lowest note is still below the current lowest string.
+            // A low string is added only while the lowest note is still below the current lowest string, and too low for six strings tuned down.
             var strings = StandardGuitar.ToList();
             foreach (int extraString in ExtraGuitarStrings)
             {
-                if (lowestPitch >= strings[^1])
+                if (lowestPitch >= strings[^1] || lowestPitch >= LowestTunedDownSixStringNote)
                 {
                     break;
                 }
@@ -68,8 +91,121 @@ public static class TabPlanner
     public static FretPlace?[] PlaceChord(
         IReadOnlyList<int> pitches, Tuning tuning, int handPosition, int lowestFret = 0, int highestFret = MusicLimits.HighestFret)
     {
+        int FretCost(int stringIndex, int fret) => fret == 0 ? 0 : Math.Abs(fret - handPosition);
+        return CheapestPlaces(pitches, tuning.OpenStrings, lowestFret, highestFret, FretCost, LeaveOutCost).Places;
+    }
+
+    /// <summary>
+    /// Places for a whole run of moments (a voice, or all voices of a track), chosen together: for each moment and each place of the hand
+    /// the cheapest strings, then the cheapest row of hand places, where each move of the hand has a price. The result has the places of
+    /// each moment in the order of its pitches. <paramref name="startHand"/> is where the hand is before the first moment, if anywhere.
+    /// </summary>
+    public static List<FretPlace?[]> PlaceVoice(
+        IReadOnlyList<VoiceMoment> moments, int? startHand = null, int lowestFret = 0, int highestFret = MusicLimits.HighestFret)
+    {
+        if (moments.Count == 0)
+        {
+            return [];
+        }
+
+        // busy[string] of a path is where the note on that string ends.
+        int stringCount = moments.Max(moment => moment.Tuning.OpenStrings.Length);
+        var start = new HandPath(0, new int[stringCount], [], null);
+        var paths = new HandPath[HighestHandPlace];
+        for (int index = 0; index < moments.Count; index++)
+        {
+            var next = new HandPath[HighestHandPlace];
+            for (int hand = 1; hand <= HighestHandPlace; hand++)
+            {
+                next[hand - 1] = index == 0
+                    ? Step(moments[index], hand, [(start, startHand ?? hand)], lowestFret, highestFret)
+                    : Step(moments[index], hand, paths.Select((path, from) => (path, from + 1)), lowestFret, highestFret);
+            }
+
+            paths = next;
+        }
+
+        var places = new List<FretPlace?[]>();
+        for (var last = paths.MinBy(path => path.Cost)!; last.Before is not null; last = last.Before)
+        {
+            places.Add(last.Places);
+        }
+
+        places.Reverse();
+        return places;
+    }
+
+    /// <summary>The cheapest way to have the hand on <paramref name="hand"/> at this moment, coming from one of the earlier paths.</summary>
+    private static HandPath Step(VoiceMoment moment, int hand, IEnumerable<(HandPath Path, int Hand)> earlier, int lowestFret, int highestFret)
+    {
+        // Paths that hold the same strings get the same chord, so it is worked out once.
+        var chords = new Dictionary<int, (FretPlace?[] Places, int Cost)>();
+        HandPath? bestBefore = null;
+        FretPlace?[] bestPlaces = [];
+        long bestCost = long.MaxValue;
+        foreach (var (path, from) in earlier)
+        {
+            int held = HeldMask(moment, path.BusyUntil);
+            if (!chords.TryGetValue(held, out var chord))
+            {
+                chord = CheapestPlaces(moment.Pitches, moment.Tuning.OpenStrings, lowestFret, highestFret,
+                    (stringIndex, fret) => HandFretCost(fret, hand) + ((held & (1 << stringIndex)) != 0 ? HeldStringPrice : 0), VoiceLeaveOutCost);
+                chords[held] = chord;
+            }
+
+            long cost = path.Cost + MovePrice(from, hand) + chord.Cost;
+            // On equal prices the hand stays where it is.
+            if (cost < bestCost || (cost == bestCost && from == hand))
+            {
+                (bestBefore, bestPlaces, bestCost) = (path, chord.Places, cost);
+            }
+        }
+
+        var busyUntil = (int[])bestBefore!.BusyUntil.Clone();
+        for (int index = 0; index < bestPlaces.Length; index++)
+        {
+            if (bestPlaces[index] is { } place)
+            {
+                busyUntil[place.String - 1] = moment.Ends[index];
+            }
+        }
+
+        return new HandPath(bestCost + (HandHeightPrice * hand), busyUntil, bestPlaces, bestBefore);
+    }
+
+    private static int HeldMask(VoiceMoment moment, int[] busyUntil)
+    {
+        int held = 0;
+        for (int index = 0; index < moment.Tuning.OpenStrings.Length; index++)
+        {
+            if (busyUntil[index] > moment.Start || moment.HeldStrings.Contains(index + 1))
+            {
+                held |= 1 << index;
+            }
+        }
+
+        return held;
+    }
+
+    private static int MovePrice(int from, int to) => from == to ? 0 : HandMovePrice + (HandMovePricePerFret * Math.Abs(to - from));
+
+    private static int HandFretCost(int fret, int hand)
+    {
+        if (fret == 0)
+        {
+            return hand > HighestHandWithFreeOpenStrings ? OpenStringHighHandPrice : 0;
+        }
+
+        int outOfReach = Math.Max(0, Math.Max(hand - fret, fret - (hand + HandReach)));
+        return FretOutOfReachPrice * outOfReach;
+    }
+
+    /// <summary>The cheapest strings for one chord (places in the order of the pitches) and what they cost.</summary>
+    private static (FretPlace?[] Places, int Cost) CheapestPlaces(
+        IReadOnlyList<int> pitches, int[] openStrings, int lowestFret, int highestFret, Func<int, int, int> fretCost, int leaveOutCost)
+    {
         var order = Enumerable.Range(0, pitches.Count).OrderByDescending(index => pitches[index]).ToArray();
-        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), tuning.OpenStrings, handPosition, lowestFret, highestFret);
+        var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), openStrings, lowestFret, highestFret, fretCost, leaveOutCost);
         search.Run(0, 0, 0);
 
         var places = new FretPlace?[pitches.Count];
@@ -78,12 +214,15 @@ public static class TabPlanner
             int stringIndex = search.BestStrings[position];
             if (stringIndex >= 0)
             {
-                places[order[position]] = new FretPlace(stringIndex + 1, pitches[order[position]] - tuning.OpenStrings[stringIndex]);
+                places[order[position]] = new FretPlace(stringIndex + 1, pitches[order[position]] - openStrings[stringIndex]);
             }
         }
 
-        return places;
+        return (places, search.BestCost);
     }
+
+    /// <summary>One row of hand places so far: its price, where the note on each string ends, and the places of its last moment.</summary>
+    private sealed record HandPath(long Cost, int[] BusyUntil, FretPlace?[] Places, HandPath? Before);
 
     /// <summary>Average fretted (not open) position of a chord, used as the hand position for the next chord.</summary>
     public static int HandPositionAfter(IEnumerable<FretPlace?> places, int previous)
@@ -93,7 +232,7 @@ public static class TabPlanner
     }
 
     /// <summary>Tries every way to put the notes (high to low) on strings (high to low) and keeps the cheapest.</summary>
-    private sealed class ChordSearch(int[] pitches, int[] openStrings, int handPosition, int lowestFret, int highestFret)
+    private sealed class ChordSearch(int[] pitches, int[] openStrings, int lowestFret, int highestFret, Func<int, int, int> fretCost, int leaveOutCost)
     {
         private readonly int[] current = new int[pitches.Length];
 
@@ -104,7 +243,9 @@ public static class TabPlanner
 
         public void Run(int note, int firstFreeString, int cost)
         {
-            if (cost >= BestCost)
+            // The notes that have more left to place than there are strings left will be left out for sure.
+            int sureToBeLeftOut = Math.Max(0, pitches.Length - note - (openStrings.Length - firstFreeString));
+            if (cost + (sureToBeLeftOut * leaveOutCost) >= BestCost)
             {
                 return;
             }
@@ -125,13 +266,11 @@ public static class TabPlanner
                 }
 
                 current[note] = stringIndex;
-                Run(note + 1, stringIndex + 1, cost + FretCost(fret));
+                Run(note + 1, stringIndex + 1, cost + fretCost(stringIndex, fret));
             }
 
             current[note] = -1;
-            Run(note + 1, firstFreeString, cost + LeaveOutCost);
+            Run(note + 1, firstFreeString, cost + leaveOutCost);
         }
-
-        private int FretCost(int fret) => fret == 0 ? 0 : Math.Abs(fret - handPosition);
     }
 }

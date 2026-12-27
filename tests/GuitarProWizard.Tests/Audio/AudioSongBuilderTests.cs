@@ -678,4 +678,66 @@ public sealed class AudioSongBuilderTests
         Assert.Equal(start, song.RecordingStartSeconds, 6);
         Assert.Equal(timeInSong, FirstBeat + song.RecordingStartSeconds, 6);
     }
+
+    private static readonly int[] StandardGuitarStrings = [64, 59, 55, 50, 45, 40];
+
+    private static List<int> TuningOf(AudioSong song) => [.. song.Score.Tracks[0].Staves[0].Tuning.Select(pitch => (int)pitch)];
+
+    // Twenty sure notes from the given pitch up, and one more note after them.
+    private static List<FoundNote> WithOneLowNote(int from, int lowNote, bool sure) =>
+        [.. Enumerable.Range(0, 20).Select(index => Note(from + index, index * SteadyBeat)), Note(lowNote, 20 * SteadyBeat, sure)];
+
+    [Theory]
+    [InlineData(28)]
+    [InlineData(38)]
+    public void Build_OneUnsureLowNote_DoesNotChangeTheTuning_AndIsLeftOut(int lowNote)
+    {
+        var song = AudioSongBuilder.Build(Result(WithOneLowNote(40, lowNote, sure: false)), AudioKind.Guitar);
+
+        Assert.Equal(StandardGuitarStrings, TuningOf(song));
+        Assert.Equal("1 note outside the guitar's range was left out.", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_OneUnsureLowNoteOfABass_KeepsFourStrings()
+    {
+        var song = AudioSongBuilder.Build(Result(WithOneLowNote(28, 24, sure: false)), AudioKind.Bass);
+
+        Assert.Equal([43, 38, 33, 28], TuningOf(song));
+        Assert.Equal("1 note outside the bass's range was left out.", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_OneSureLowNote_DecidesTheTuning()
+    {
+        var song = AudioSongBuilder.Build(Result(WithOneLowNote(40, 33, sure: true)), AudioKind.Guitar);
+
+        Assert.Equal(8, TuningOf(song).Count);
+        Assert.Equal("", song.LeftOutNotice);
+    }
+
+    [Fact]
+    public void Build_ManyUnsureLowNotes_KeepTheLowTuning()
+    {
+        int[] pitches = [34, 35, 36, 41, 46, 53];
+        var notes = pitches.Select((pitch, index) => Note(pitch, index * SteadyBeat, sure: false)).ToList();
+
+        var song = AudioSongBuilder.Build(Result(notes), AudioKind.Guitar);
+
+        Assert.Equal(8, TuningOf(song).Count);
+        Assert.Equal(pitches, SongPitches(song));
+    }
+
+    [Fact]
+    public void Build_ARiffDownToLowD_HasSixStringsAndLeavesNothingOut()
+    {
+        int[] riff = [38, 45, 50, 38, 41, 43, 38, 50];
+        var notes = riff.Select((pitch, index) => Note(pitch, index * SteadyBeat)).ToList();
+
+        var song = AudioSongBuilder.Build(Result(notes), AudioKind.Guitar);
+
+        Assert.Equal([62, 57, 53, 48, 43, 38], TuningOf(song));
+        Assert.Equal("", song.LeftOutNotice);
+    }
+
 }

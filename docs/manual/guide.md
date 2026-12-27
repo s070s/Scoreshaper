@@ -257,8 +257,8 @@ strings together with a transpose, so every note keeps its string and fret.
 
 ### MIDI to tab
 
-MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning, more strings or a
-lower tuning when the music goes lower), the timing is rounded to clean note values, and channel 10 becomes drums.
+MIDI files are read like Guitar Pro files: strings and frets are chosen for you (standard tuning; for a guitar six strings
+tuned lower, or a seventh and eighth string when the music goes below C; for a bass a fifth string or a lower tuning), the timing is rounded to clean note values, and channel 10 becomes drums.
 When the file sets no instrument for a track, its name decides: drums, a bass or a guitar. Other such tracks are
 written as piano notes without a tab, and a warning names them.
 The key signatures, later changes of instrument and the pitch wheel (bends, with the bend range the file sets) are
@@ -2354,7 +2354,8 @@ Audio area opens this chapter.
 
 > **Accuracy.** In our tests with generated music, 93-100% of the notes marked sure on a single line were right; on guitar
 > and bass many notes are left for you to check. These tests used generated music only, not recordings of real players.
-> Real recordings score lower.
+> Real recordings score lower. Drums: in the same tests about half of the hits found were right, and about three quarters of
+> the real kick, snare and hi-hat hits were found.
 
 ### Get the Audio Add-on
 
@@ -2399,12 +2400,11 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    - **Drums**: kick, snare and hi-hat. Toms and cymbals are not found.
 
    The page also says where the song will be saved: **Your songs \ From audio**. Under the choices a line reminds you that
-   you check the notes in the Editor before the song can go into a run (not with **Drums**, which can go into runs straight away).
+   you check the notes in the Editor before the song can go into a run (not with **Drums**: there a line says to expect extra and missing hits and to listen to the song in the Editor first).
 3. **Find the notes.** Press **Find the notes**. Finding takes about 30 seconds for each minute of sound; a progress bar
    and the time left are shown, and **Stop** ends it. When it is done, the page shows how many notes were found, how many are
    **sure** (all checks agree) and how many are **to check in the Editor**; a caution line names notes that were left out because
-   the instrument cannot play them. With **Drums** it shows only the number of drum hits found, and the song can go into runs
-   straight away. It also shows the **tempo**, the **time signature** and the **key**:
+   the instrument cannot play them. With **Drums** it shows only the number of drum hits found; they are not checked. It also shows the **tempo**, the **time signature** and the **key**:
    - If the tempo sounds twice as fast or twice as slow, press **Half** or **Double** before you go on. Without drums this
      happens often.
    - The time signature is found from where the strong beats fall: **4/4**, **3/4** or **6/8** (a beat is an eighth note in 6/8;
@@ -2486,8 +2486,11 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 - **Very short notes** such as ornaments, with **One instrument**, are written one after the other. A note that has no room
   beside its neighbour is left out and counted on the result page.
 - **Strings, frets and tuning** are ScoreShaper's choice: it picks one playable way, and the lowest note decides between
-  standard tuning and a lower one. The player may have played it differently.
-- **Drums** give only kick, snare and hi-hat. Toms and cymbals are missed.
+  standard tuning and a lower one (for a guitar six strings tuned lower, or a seventh and eighth string when the music goes
+  below C). A few unsure notes below the normal lowest string do not decide: they are left out and counted on the result page.
+  The player may have played it differently.
+- **Drums** give only kick, snare and hi-hat. Toms and cymbals are missed. About half of the hits found in our tests were
+  right, and about three quarters of the real kick, snare and hi-hat hits were found.
 - **Tempo** can come out at half or double speed, and very fast runs can give a wrong tempo. Use **Half** or **Double**.
 - **Time signatures** other than 4/4, 3/4 and 6/8 are not found; a song that changes its time signature gets one for the whole song, and a single shorter bar moves all bar lines after it.
 - **Long files:** a sound file longer than 10 minutes is refused with a sentence that says to cut it into parts, and a file too big for the

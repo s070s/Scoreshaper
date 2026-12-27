@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Validation;
 
@@ -51,6 +52,10 @@ public static class AudioSongBuilder
     // A note of a single line can stand one place (at most a triplet step) from the one it was rounded to.
     private const int MovedToleranceTicks = MatchToleranceTicks + (SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter);
 
+    // So many notes, and this share of all notes, must lie below the normal lowest string before an unsure one of them decides the tuning.
+    private const int FewestLowNotes = 3;
+    private const int LowNotesPercent = 2;
+
     public static AudioSong Build(AudioJobResult result, AudioKind kind)
     {
         if (result.Notes.Count == 0)
@@ -63,7 +68,7 @@ public static class AudioSongBuilder
         // These kinds play one note at a time, so two notes never stand on one place.
         var singleLine = kind is AudioKind.Guitar or AudioKind.Bass or AudioKind.Voice ? new SingleLine() : null;
         // A recording's times are not exact enough for places finer than a 32nd note or a 16th-note triplet.
-        var score = MidiImporter.ToScore(midi, [], singleLine, finerPlaces: false);
+        var score = MidiImporter.ToScore(midi, [], singleLine, finerPlaces: false, TuningLowestNote(result, kind));
         var songNotes = SongNotes(score);
         var marks = MarkNotes(result, timeline, songNotes, singleLine);
         // Only chords and piano: their finder is the one that measures how strongly each note was played.
@@ -76,6 +81,28 @@ public static class AudioSongBuilder
         string[] sentences = [LeftOutSentence(kind, marks.Unmatched), NoRoomSentence(singleLine?.LeftOut.Count ?? 0)];
         string leftOut = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
         return new AudioSong(score, marks.Marks, KeyFinder.Find(score), leftOut, timeline.RecordingStartSeconds);
+    }
+
+    /// <summary>
+    /// The lowest note the tuning must reach: the lowest sure one. A lower unsure note counts only when several notes lie below the normal
+    /// lowest string, because a single one is mostly a note heard an octave too low. Null for a kind without strings.
+    /// </summary>
+    private static int? TuningLowestNote(AudioJobResult result, AudioKind kind)
+    {
+        if (kind is not (AudioKind.Guitar or AudioKind.Bass or AudioKind.Chords))
+        {
+            return null;
+        }
+
+        var family = kind == AudioKind.Bass ? InstrumentFamily.Bass : InstrumentFamily.Guitars;
+        int normalLowest = TabPlanner.ChooseTuning(family, MusicLimits.HighestMidiNumber).OpenStrings[^1];
+        int lowNotes = result.Notes.Count(note => note.Pitch < normalLowest);
+        if (lowNotes >= FewestLowNotes && lowNotes * 100 >= result.Notes.Count * LowNotesPercent)
+        {
+            return result.Notes.Min(note => note.Pitch);
+        }
+
+        return result.Notes.Where(note => note.Sure).Select(note => note.Pitch).Append(normalLowest).Min();
     }
 
     /// <summary>A note of the built song with its place; the first note of a tie only (a tied note is the same sound).</summary>

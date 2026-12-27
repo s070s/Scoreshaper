@@ -97,9 +97,9 @@ public sealed class AudioChoiceTests
     }
 
     [Fact]
-    public void CheckLine_ForDrumsSaysTheSongCanGoIntoRunsStraightAway()
+    public void CheckLine_ForDrumsSaysToExpectWrongHits()
     {
-        Assert.Contains("straight away", AudioChoice.CheckLineFor(isDrums: true));
+        Assert.Contains("Expect extra and missing hits", AudioChoice.CheckLineFor(isDrums: true));
         Assert.DoesNotContain("You check the notes", AudioChoice.CheckLineFor(isDrums: true));
         Assert.Equal(AudioChoice.CheckLine, AudioChoice.CheckLineFor(isDrums: false));
     }
