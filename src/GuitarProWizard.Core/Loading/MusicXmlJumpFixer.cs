@@ -98,9 +98,9 @@ internal static partial class MusicXmlJumpFixer
         return ToBytes(document);
     }
 
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
-        var parts = Parts(document);
+        var parts = content.Parts.Select(part => part.Measures).ToList();
         var signs = ReadSigns(parts).Where(sign => sign.Bar < score.MasterBars.Count).ToList();
         var segnos = NamesInOrder(signs, Segno);
         var codas = NamesInOrder(signs, Coda);

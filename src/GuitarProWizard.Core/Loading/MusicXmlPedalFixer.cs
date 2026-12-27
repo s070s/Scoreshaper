@@ -9,16 +9,16 @@ namespace GuitarProWizard.Core.Loading;
 /// </summary>
 public static class MusicXmlPedalFixer
 {
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
         foreach (var bar in score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars))
         {
             bar.SustainPedals.Clear();
         }
 
-        foreach (var (track, measures) in score.Tracks.Zip(MusicXmlFile.Parts(document)))
+        foreach (var (track, part) in score.Tracks.Zip(content.Parts))
         {
-            foreach (var direction in MusicXmlFile.Directions(measures).Where(direction => direction.Element.Name.LocalName == "direction"))
+            foreach (var direction in part.Directions.Where(direction => direction.Element.Name.LocalName == "direction"))
             {
                 AddPedal(score, track, direction);
             }

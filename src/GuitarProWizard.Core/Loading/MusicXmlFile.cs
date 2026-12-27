@@ -91,10 +91,6 @@ public static class MusicXmlFile
     private static IEnumerable<XElement> PartsWithId(XElement parent, string? id) =>
         Named(parent.Elements(), "part").Where(part => part.Attribute("id")?.Value == id);
 
-    /// <summary>The direction and sound elements that stand straight in the bars of one part, each with its place.</summary>
-    public static IEnumerable<MusicXmlDirection> Directions(List<XElement> measures) =>
-        Items(measures).Where(item => item.Element.Name.LocalName is "direction" or "sound");
-
     /// <summary>
     /// The elements that stand straight in the bars of one part, each with its place (a further note of a chord with the chord's place); backups and
     /// forwards are only counted.

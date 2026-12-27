@@ -28,10 +28,10 @@ public static class MusicXmlSoundFixer
     /// <summary>The sound, volume and pan of one track as they are in force at the place the file is read at.</summary>
     private sealed record TrackSound(Track Track, bool IsDrums, Dictionary<AutomationType, double> InForce, Dictionary<string, int> ProgramOfInstrument);
 
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
-        var scoreParts = Named(document.Root!.Descendants(), "score-part").ToList();
-        var parts = Parts(document);
+        var scoreParts = Named(content.Document.Root!.Descendants(), "score-part").ToList();
+        var parts = content.Parts;
         for (int index = 0; index < Math.Min(score.Tracks.Count, parts.Count); index++)
         {
             FixTrack(SoundOf(score.Tracks[index], scoreParts[index]), scoreParts[index], parts[index]);
@@ -61,18 +61,20 @@ public static class MusicXmlSoundFixer
             programs[instrument.Attribute("id")?.Value ?? ""] = (int)Value(instrument, "midi-program") - 1;
         }
 
-        bool isDrums = track.Staves.Any(staff => staff.IsPercussion) || ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsPercussion));
+        // A drum track that only its channel marks is made one later, by the drum repair.
+        bool isDrums = track.Staves.Any(staff => staff.IsPercussion) || DrumKitFixer.IsUnmarkedDrumTrack(track)
+            || ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsPercussion));
         return new TrackSound(track, isDrums, inForce, programs);
     }
 
-    private static void FixTrack(TrackSound sound, XElement scorePart, List<XElement> measures)
+    private static void FixTrack(TrackSound sound, XElement scorePart, MusicXmlSourcePart part)
     {
         // The changes of the directions first, so that at one place a note's instrument counts last.
-        var changes = Items(measures).Where(item => item.Element.Name.LocalName == "direction").SelectMany(item => ChangesOfDirection(sound, item)).ToList();
+        var changes = part.Items.Where(item => item.Element.Name.LocalName == "direction").SelectMany(item => ChangesOfDirection(sound, item)).ToList();
         if (!sound.IsDrums)
         {
             string firstInstrument = Named(scorePart.Elements(), "score-instrument").FirstOrDefault()?.Attribute("id")?.Value ?? "";
-            changes.AddRange(ChangesOfNotes(sound, firstInstrument, NotesWithInstrument(measures)));
+            changes.AddRange(ChangesOfNotes(sound, firstInstrument, NotesWithInstrument(part.Items)));
         }
 
         foreach (var change in changes.OrderBy(change => change.Bar).ThenBy(change => change.Ticks))
@@ -82,10 +84,10 @@ public static class MusicXmlSoundFixer
     }
 
     /// <summary>The pitched notes that name their instrument, in time order.</summary>
-    private static List<PartNote> NotesWithInstrument(List<XElement> measures)
+    private static List<PartNote> NotesWithInstrument(List<MusicXmlDirection> items)
     {
         var notes = new List<PartNote>();
-        foreach (var item in Items(measures))
+        foreach (var item in items)
         {
             if (InstrumentOfNote(item.Element) is { } instrument)
             {
@@ -196,9 +198,9 @@ public static class MusicXmlSoundFixer
     }
 
     /// <summary>A swing sign holds up to the next one, for every track.</summary>
-    private static void SpreadSwing(Score score, List<List<XElement>> parts)
+    private static void SpreadSwing(Score score, List<MusicXmlSourcePart> parts)
     {
-        var signs = parts.SelectMany(Items)
+        var signs = parts.SelectMany(part => part.Items)
             .Select(item => (item.Bar, Feel: SwingOf(item.Element)))
             .Where(sign => sign.Feel is not null)
             .OrderBy(sign => sign.Bar)

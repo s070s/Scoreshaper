@@ -49,13 +49,11 @@ public static class ScoreReader
             var importer = new AlphaTexImporter();
             importer.InitFromString(alphaTex, CreateAlphaTabSettings());
             var score = importer.ReadScore();
-            DrumKitFixer.Fix(score);
-            MissingStringsFixer.Fix(score);
-            ChannelFixer.Fix(score);
+            // Blocks F to J and L of the order at Import.
+            RepairDrumsAndStrings(score, fileBytes: null);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
-            HeardSoundFixer.Fix(score);
-            TranspositionFixer.Fix(score);
+            RepairChannelsAndSoundMarks(score);
             MixedDrumTrackSplitter.Fix(score);
             HeldNoteFixer.Fix(score);
             return score;
@@ -113,9 +111,27 @@ public static class ScoreReader
         return File.ReadAllBytes(path);
     }
 
+    // The one order of the repairs: put a new step into its block, and keep every "before" and "after" comment true.
+    // A  before alphaTab reads: MusicXmlText, BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlHarmony (only change bytes).
+    // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
+    //    OldLyrics, DottedAccent, OldBeatMark, OldLoudness, OldTempo, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix,
+    //    OldMutedGrace (take notes out: after the reader's values), OldChordBox (no whole-song finish).
+    // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
+    // D  MusicXML: Pedal, Jump, Harmony.ReplaceSigns, Note (first of the notes: file order), HiddenNote (before the voices), Voice,
+    //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
+    //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
+    // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
+    // F  drums: DrumKit, StaffLines (strings already off drum staves).
+    // G  strings: MissingStrings (drums known), Transposition (at the end: needs all strings).
+    // H  bends: LetRingAndPalmMute, BendSimplifier.
+    // I  ChannelFixer (needs the drum tracks and the tracks that bend).
+    // J  marks: HeardSound (after every step that adds marks), StartVolume (sees all volume changes).
+    // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MixedDrumTrackSplitter (the steps before match tracks to the file),
+    //    ChordBox.StartAtTheLowestDot (frets and strings done).
+    // L  OldHarmonic, HeldNote (last: needs the harmonics), then only RollSustainPedals (kinds of pedal marks).
     private static Score Import(byte[] bytes, int pcCodePage)
     {
-        // Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
+        // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
         bytes = MusicXmlTextFixer.Fix(bytes);
         lock (ImportLock)
         {
@@ -124,9 +140,11 @@ public static class ScoreReader
             {
                 // alphaTab cuts the middle points of a bend while it reads, so their places are moved to the start or end before.
                 // MusicXML: words that a jump sign says are taken out, and cue notes become rests, whose time alphaTab keeps.
-                byte[] named = MusicXmlHarmonyFixer.Fix(BendPlaceFixer.Fix(bytes));
-                var (readable, cueNotes) = MusicXmlCueFixer.Fix(MusicXmlJumpFixer.RemoveSignWords(named));
-                score = ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings());
+                byte[] signed = MusicXmlJumpFixer.RemoveSignWords(BendPlaceFixer.Fix(bytes));
+                var (rested, cueNotes) = MusicXmlCueFixer.Fix(signed);
+                score = ScoreLoader.LoadScoreFromBytes(MusicXmlHarmonyFixer.Fix(rested), CreateAlphaTabSettings());
+
+                // B. The second reading with the right letters makes a new song, so it comes first.
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
                 MusicXmlCueFixer.Warn(score, cueNotes);
             }
@@ -139,16 +157,22 @@ public static class ScoreReader
                 ChannelFixer.KeepOldTrackMarks(score, oldSong);
             }
 
-            // Guitar Pro 6 to 8: the song's text, read once for the repairs below; null for any other file.
-            string? scoreText = ScoreText.Of(bytes);
-            DottedAccentFixer.Fix(score, bytes);
             OldLyricsFixer.Fix(score, bytes);
+            DottedAccentFixer.Fix(score, bytes);
             if (oldSong is not null)
             {
                 OldBeatMarkFixer.Fix(oldSong);
                 // Before any note is taken out: the mark of a beat is the loudness most of its struck notes have in the file.
                 OldLoudnessFixer.Fix(oldSong);
                 OldTempoFixer.Fix(score, oldSong);
+            }
+
+            TempoFixer.MakeOldMarksJumps(score, bytes);
+            // After every repair that adds tempo marks to these files; the MusicXML repair below adds its marks in order.
+            PutTempoMarksInTimeOrder(score);
+            OldMixFixer.Fix(score, oldSong);
+            if (oldSong is not null)
+            {
                 // Before the drum repair, which would make a drum of the note.
                 OldMutedGraceFixer.Fix(oldSong);
             }
@@ -162,23 +186,26 @@ public static class ScoreReader
                 OldChordBoxFixer.Fix(score, oldSong);
             }
 
-            if (FileSignatures.IsGuitarPro6To8(bytes))
-            {
-                bool isOwnFile = scoreText is not null && Export.GuitarProWriter.HasAppMark(scoreText);
-                ChordBoxFixer.OpenTheOpenStrings(score, isOwnFile);
-            }
-
+            // C. Guitar Pro 6 to 8: the song's text, read once for the repairs below; null for any other file.
+            string? scoreText = ScoreText.Of(bytes);
             // Guitar Pro 6 to 8 only: the other formats hang their sound changes on the right beats already.
             if (FileSignatures.IsGuitarPro6To8(bytes))
             {
                 SoundChangePlaces.Fix(score);
             }
 
+            // Before the start volume repair, which sees the volume changes it adds.
+            MixChangeFixer.Fix(score, scoreText);
             // The arpeggio times and trill speeds, while every beat and note still stands where the score text has it.
             GpifPlayingTimesFixer.Fix(score, scoreText);
+            if (FileSignatures.IsGuitarPro6To8(bytes))
+            {
+                bool isOwnFile = scoreText is not null && Export.GuitarProWriter.HasAppMark(scoreText);
+                ChordBoxFixer.OpenTheOpenStrings(score, isOwnFile);
+            }
 
-            // The XML of a MusicXML file, read once for the repairs below; null for any other file.
-            var musicXml = MusicXmlFile.TryRead(bytes);
+            // D. The XML of a MusicXML file, read and taken apart once for the repairs below; null for any other file.
+            var musicXml = MusicXmlContent.TryRead(bytes);
             if (musicXml is not null)
             {
                 // Before the note repair, which finishes the song again and so links the pedal marks.
@@ -215,25 +242,11 @@ public static class ScoreReader
             MusicXmlInstrumentFixer.Fix(score, bytes);
             // After the sound of the parts: a piano counts its fingers another way.
             MusicXmlFingerFixer.Fix(fingers);
-            // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
-            VoicelessBarFixer.Fix(score);
             // After the repairs of the note lengths, which give a short bar its length.
             LaterPickupFixer.Fix(score);
-            DrumKitFixer.Fix(score, bytes);
-            // After the drum repair, which takes the strings off drum staves.
-            StaffLinesFixer.Fix(score);
-            // After the drum repairs, and before the steps that work with strings.
-            MissingStringsFixer.Fix(score);
-            ChannelFixer.Fix(score);
-            LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
-            BendSimplifier.Fix(score, oldSong);
-            OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
-            TranspositionFixer.Fix(score);
-            TempoFixer.MakeOldMarksJumps(score, bytes);
-            ConcertKeyFixer.Fix(score, bytes, scoreText, musicXml);
             if (musicXml is not null)
             {
-                // After every repair that finishes the song again.
+                // After every repair that finishes the song again, and after the bars have their lengths.
                 MusicXmlTempoFixer.Fix(score, musicXml);
                 MusicXmlLoudnessFixer.Fix(score, musicXml);
                 // Before the start volume repair, which sees the volume changes it adds.
@@ -241,30 +254,57 @@ public static class ScoreReader
                 MusicXmlArpeggioFixer.Fix(score, musicXml);
             }
 
-            // After every repair that adds tempo marks.
-            PutTempoMarksInTimeOrder(score);
+            // E. Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
+            VoicelessBarFixer.Fix(score);
 
+            // F and G.
+            RepairDrumsAndStrings(score, bytes);
+            // H.
+            LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
+            BendSimplifier.Fix(score, oldSong);
+            // I and J.
+            RepairChannelsAndSoundMarks(score);
+
+            // K.
+            ConcertKeyFixer.Fix(score, bytes, scoreText, musicXml?.Document);
             MissingChordFixer.Fix(score);
             DoubleBarFixer.Fix(score);
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
             NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
-            // Before the start volume repair, which sees the volume changes it adds.
-            MixChangeFixer.Fix(score, scoreText);
-            OldMixFixer.Fix(score, oldSong);
-            // After every step that adds or moves sound, volume and pan changes.
-            HeardSoundFixer.Fix(score);
-            StartVolumeFixer.Fix(score);
-            // The last step: the repairs above match the tracks to the parts of the file.
+            // The repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);
             // After every repair that changes a fret or a string.
             ChordBoxFixer.StartAtTheLowestDot(score);
+
+            // L. After every repair that changes a fret or a string.
+            OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
+            // After the pitch repairs of old harmonics: a held note takes the harmonic and the x of the first note of its tie.
+            HeldNoteFixer.Fix(score);
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
-            // The last step, after the pitch repairs of old harmonics: a held note takes the harmonic and the x of the first note of its tie.
-            HeldNoteFixer.Fix(score);
             return score;
         }
+    }
+
+    // Blocks F and G of the order at Import.
+    private static void RepairDrumsAndStrings(Score score, byte[]? fileBytes)
+    {
+        DrumKitFixer.Fix(score, fileBytes);
+        // After the drum repair, which takes the strings off drum staves.
+        StaffLinesFixer.Fix(score);
+        // After the drum repairs, and before the steps that work with strings.
+        MissingStringsFixer.Fix(score);
+        TranspositionFixer.Fix(score);
+    }
+
+    // Blocks I and J of the order at Import.
+    private static void RepairChannelsAndSoundMarks(Score score)
+    {
+        ChannelFixer.Fix(score);
+        // After every step that adds or moves sound, volume and pan changes.
+        HeardSoundFixer.Fix(score);
+        StartVolumeFixer.Fix(score);
     }
 
     // The tracks of an old song add their tempo marks one after the other, and several parts of the app take the last one in the list as the latest.

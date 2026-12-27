@@ -22,9 +22,9 @@ public static class MusicXmlNoteFixer
     // The highest place above a held fret that has a harmonic.
     private const int HighestHarmonicPlace = 24;
 
-    /// <summary><paramref name="musicXml"/> is the file's XML, null when it cannot be read: then only the strings are repaired.</summary>
+    /// <summary><paramref name="content"/> is the file's XML, null when it cannot be read: then only the strings are repaired.</summary>
     /// <returns>The notes that the file gives a finger, with its text; <see cref="MusicXmlFingerFixer"/> takes them once the sound of each part is known.</returns>
-    public static List<(Note Note, string Finger)> Fix(Score score, byte[] fileBytes, XDocument? musicXml)
+    public static List<(Note Note, string Finger)> Fix(Score score, byte[] fileBytes, MusicXmlContent? content)
     {
         var fingers = new List<(Note Note, string Finger)>();
         if (!FileSignatures.IsMusicXml(fileBytes))
@@ -39,7 +39,7 @@ public static class MusicXmlNoteFixer
             EnterOnItsString(note);
         }
 
-        var fileNotes = musicXml is null ? [] : ReadFileNotes(musicXml);
+        var fileNotes = content is null ? [] : ReadFileNotes(content.Document);
         if (fileNotes.Count == notes.Count)
         {
             var facts = notes.Zip(fileNotes).ToDictionary(pair => pair.First, pair => pair.Second);

@@ -13,11 +13,11 @@ public static class MusicXmlArpeggioFixer
     // A file's divisions and the song's ticks may differ by a little rounding.
     private const double Tolerance = 5;
 
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
-        foreach (var (track, measures) in score.Tracks.Zip(Parts(document)))
+        foreach (var (track, part) in score.Tracks.Zip(content.Parts))
         {
-            foreach (var note in Items(measures).Where(item => item.Element.Name.LocalName == "note"))
+            foreach (var note in part.Items.Where(item => item.Element.Name.LocalName == "note"))
             {
                 Turn(track, note);
             }

@@ -36,10 +36,10 @@ public static partial class MusicXmlTempoFixer
     [GeneratedRegex(@"\d+(\.\d+)?")]
     private static partial Regex FirstNumber();
 
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
-        var tempos = MusicXmlFile.Parts(document)
-            .SelectMany(MusicXmlFile.Directions)
+        var tempos = content.Parts
+            .SelectMany(part => part.Directions)
             .Where(direction => direction.Bar < score.MasterBars.Count)
             .Select(direction => ReadTempo(score, direction))
             .OfType<FileTempo>()

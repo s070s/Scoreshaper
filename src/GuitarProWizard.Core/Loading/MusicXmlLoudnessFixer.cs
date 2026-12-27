@@ -36,11 +36,11 @@ public static class MusicXmlLoudnessFixer
 
     private sealed record Marks(List<Loudness> Loudness, List<LineMark> Lines);
 
-    public static void Fix(Score score, XDocument document)
+    public static void Fix(Score score, MusicXmlContent content)
     {
-        foreach (var (track, measures) in score.Tracks.Zip(MusicXmlFile.Parts(document)))
+        foreach (var (track, part) in score.Tracks.Zip(content.Parts))
         {
-            var marks = Read(measures);
+            var marks = Read(part.Items);
             for (int staff = 0; staff < track.Staves.Count; staff++)
             {
                 Apply(track.Staves[staff], staff + 1, marks);
@@ -48,10 +48,10 @@ public static class MusicXmlLoudnessFixer
         }
     }
 
-    private static Marks Read(List<XElement> measures)
+    private static Marks Read(List<MusicXmlDirection> items)
     {
         var marks = new Marks([], []);
-        foreach (var item in MusicXmlFile.Items(measures))
+        foreach (var item in items)
         {
             string name = item.Element.Name.LocalName;
             if (name == "direction")
