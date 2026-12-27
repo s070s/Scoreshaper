@@ -74,13 +74,13 @@ public class ClipboardTieTests
     }
 
     [Fact]
-    public void Paste_WhereTheTwoPartsDoNotTouch_WritesANewNoteForTheSecond()
+    public void Paste_ByTime_OfATieOverABarLine_CopiedFromBeatFour_KeepsTheTwoPartsTogether()
     {
-        // The first copied bar holds one quarter, so another note stands right before the second bar's note.
+        // Copied from beat 4 and pasted at beat 1, the passage goes by time: the second part follows the first and stays held.
         var score = ProvePaste("3.6 3.6 3.6 1.6 | -.6 r r r | r r r 5.6 | r r r r |", [Whole(0, 3), Whole(1, 0)], new BeatPosition(0, 0, 2, 0, 0),
-            "3.6 3.6 3.6 1.6 | -.6 r r r | 1.6 r r 5.6 | 1.6 r r r |");
+            "3.6 3.6 3.6 1.6 | -.6 r r r | 1.6 -.6 r 5.6 | r r r r |");
 
-        Assert.False(BeatAt(score, 0, 3, 0).Notes[0].IsTieDestination);
+        Assert.True(BeatAt(score, 0, 2, 1).Notes[0].IsTieDestination);
     }
 
     // A tie that reaches into or out of the music pasted over is taken off; the old notes are replaced anyway.

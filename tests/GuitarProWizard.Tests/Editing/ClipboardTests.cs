@@ -220,10 +220,262 @@ public class ClipboardTests
     }
 
     [Fact]
-    public void Paste_MoreThanTheBarHolds_IsRefusedAndChangesNothing()
+    public void Paste_MoreThanTheBarHolds_GoesOnInTheNextBar()
     {
         const string song = "\\title \"T\" . :4 0.6.4 2.6.4 3.6.4 5.6.4 | 7.6.4 7.6.4 7.6.4 7.6.4 |";
-        AssertRefused(song, PasteOf(song, WholeBar(0, 0, 4), new BeatPosition(0, 0, 1, 0, 2)), "Bar 2 is full: shorten a note first.");
+        ProvePaste(song, WholeBar(0, 0, 4), new BeatPosition(0, 0, 1, 0, 2),
+            Song("0.6.4 2.6.4 3.6.4 5.6.4 | 7.6.4 7.6.4 0.6.4 2.6.4 | 3.6.4 5.6.4 r.2 |"));
+    }
+
+    private const string Riff = "0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | 7.6 7.6 7.6 7.6 | 7.6 7.6 7.6 7.6 |";
+
+    /// <summary>Beats 3 and 4 of bar 1 and beats 1 and 2 of bar 2.</summary>
+    private static List<SelectedItem> OverTheBarLine() => [Whole(0, 0, 2), Whole(0, 0, 3), Whole(0, 1, 0), Whole(0, 1, 1)];
+
+    [Theory]
+    [InlineData(0, "1.6 2.6 3.6 5.6 | 7.6 7.6 7.6 7.6 |")]
+    [InlineData(1, "7.6 1.6 2.6 3.6 | 5.6 7.6 7.6 7.6 |")]
+    [InlineData(3, "7.6 7.6 7.6 1.6 | 2.6 3.6 5.6 7.6 |")]
+    public void Paste_APassageOverABarLine_AtAnotherBeat_KeepsEveryDistance(int beat, string pasted)
+    {
+        ProvePaste(Song(Riff), OverTheBarLine(), new BeatPosition(0, 0, 2, 0, beat), Song("0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | " + pasted));
+    }
+
+    [Fact]
+    public void Paste_APassageOverABarLine_AtTheBeatItWasCopiedFrom_GoesAsBefore()
+    {
+        ProvePaste(Song(Riff), OverTheBarLine(), new BeatPosition(0, 0, 2, 0, 2),
+            Song("0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | 7.6 7.6 1.6 2.6 | 3.6 5.6 7.6 7.6 |"));
+    }
+
+    [Theory]
+    [InlineData(0, "1.6 2.6 3.6 | 5.6 7.6 7.6 |")]
+    [InlineData(2, "7.6 7.6 1.6 | 2.6 3.6 5.6 |")]
+    public void Paste_APassageOfFourFour_IntoThreeFour_GoesByTime(int beat, string pasted)
+    {
+        const string song = "0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | \\ts 3 4 7.6 7.6 7.6 | 7.6 7.6 7.6 |";
+        ProvePaste(Song(song), OverTheBarLine(), new BeatPosition(0, 0, 2, 0, beat),
+            Song("0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | \\ts 3 4 " + pasted));
+    }
+
+    [Fact]
+    public void Paste_AHalfNoteOverTheBarLine_IsTied_AndItsMarksStandOnce()
+    {
+        const string song = Header + "\\chord (\"C\" 0 1 0 2 3 x) :2 3.5{b (0 4) sod}.2{ch \"C\" txt \"riff\"} :4 5.6 5.6 | r r r r | r r r r |";
+        Score Source()
+        {
+            var score = TestSongs.FromAlphaTex(song);
+            score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Lyrics = ["la"];
+            return score;
+        }
+
+        var copied = ClipboardContent.Copy(Source(), [Whole(0, 0, 0)], out string problem);
+        Assert.Equal("", problem);
+        var command = new PasteCommand(copied!, new BeatPosition(0, 0, 1, 0, 3));
+        var score = Source();
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var first = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[3];
+        var second = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0];
+        Assert.Equal((Duration.Quarter, Duration.Quarter), (first.Duration, second.Duration));
+        Assert.True(second.Notes[0].IsTieDestination);
+        Assert.Equal((int)first.Notes[0].RealValue, (int)second.Notes[0].RealValue);
+        Assert.Equal(("C", "riff", true), (first.Chord?.Name, first.Text, first.Notes[0].HasBend));
+        Assert.Null(second.Chord);
+        Assert.Null(second.Text);
+        Assert.Null(second.Lyrics);
+        Assert.False(second.Notes[0].HasBend);
+        Assert.Equal("la", Assert.Single(first.Lyrics!));
+        Assert.Equal(SlideOutType.None, first.Notes[0].SlideOutType);
+        Assert.Equal(SlideOutType.OutDown, second.Notes[0].SlideOutType);
+        Assert.True(Reopened(score).Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Notes[0].IsTieDestination);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private static string Frets(Score score, int track, int bar, int voice) => string.Join(" ",
+        score.Tracks[track].Staves[0].Bars[bar].Voices[voice].Beats.Select(beat => beat.Notes.Count == 0 ? "r" : $"{beat.Notes[0].Fret}"));
+
+    [Fact]
+    public void Paste_TwoVoicesAndTwoTracks_OverABarLine_StayTogether()
+    {
+        const string song = Header + "\\track \"A\" :4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 | r r r r | r r r r | \\voice :4 1.5 2.5 3.5 4.5 | 5.5 6.5 7.5 8.5 | r r r r | r r r r | "
+            + "\\track \"B\" :4 11.6 12.6 13.6 14.6 | 15.6 16.6 17.6 18.6 | r r r r | r r r r |";
+        List<SelectedItem> items = [];
+        foreach (var (bar, beat) in new[] { (0, 2), (0, 3), (1, 0), (1, 1) })
+        {
+            items.Add(Whole(0, bar, beat));
+            items.Add(new SelectedItem(new BeatPosition(0, 0, bar, 1, beat), null));
+            items.Add(Whole(1, bar, beat));
+        }
+
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = PasteOf(song, items, new BeatPosition(0, 0, 2, 0, 1)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(("r 3 4 5", "6 r r r"), (Frets(score, 0, 2, 0), Frets(score, 0, 3, 0)));
+        Assert.Equal(("r 3 4 5", "6 r r r"), (Frets(score, 0, 2, 1), Frets(score, 0, 3, 1)));
+        Assert.Equal(("r 13 14 15", "16 r r r"), (Frets(score, 1, 2, 0), Frets(score, 1, 3, 0)));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), PasteOf(song, items, new BeatPosition(0, 0, 2, 0, 1)));
+    }
+
+    [Fact]
+    public void Paste_AWholeRestOfASilentStretch_IsCutAtTheBarLine()
+    {
+        const string song = "1.6 2.6 3.6 4.6 | r.1 | :4 5.6 6.6 7.6 8.6 | 9.6 9.6 9.6 9.6 | 9.6 9.6 9.6 9.6 |";
+        List<SelectedItem> items = [Whole(0, 0, 2), Whole(0, 0, 3), Whole(0, 1, 0), Whole(0, 2, 0)];
+
+        ProvePaste(Song(song), items, new BeatPosition(0, 0, 3, 0, 0),
+            Song("1.6 2.6 3.6 4.6 | r.1 | :4 5.6 6.6 7.6 8.6 | 3.6 4.6 r.2 | :2 r :4 5.6 9.6 |"));
+    }
+
+    private const string Triplets = "1.6.2 2.6.4{tu 3} 3.6.4{tu 3} 4.6.4{tu 3} | r.4 r r r | r r r r |";
+
+    private static List<SelectedItem> TheTriplet() => [Whole(0, 0, 1), Whole(0, 0, 2), Whole(0, 0, 3)];
+
+    [Fact]
+    public void Paste_ATripletThatEndsAtTheBarLine_Works()
+    {
+        const string twoTriplets = "1.6.2 2.6.4{tu 3} 3.6.4{tu 3} 4.6.4{tu 3} | ";
+        ProvePaste(Song(Triplets), [Whole(0, 0, 0), .. TheTriplet()], new BeatPosition(0, 0, 1, 0, 0), Song(twoTriplets + twoTriplets + "r.4 r r r |"));
+        ProvePaste(Song(Triplets), TheTriplet(), new BeatPosition(0, 0, 1, 0, 2),
+            Song(twoTriplets + "r.4 r 2.6.4{tu 3} 3.6.4{tu 3} 4.6.4{tu 3} | r.4 r r r |"));
+    }
+
+    [Fact]
+    public void Paste_ATripletThatWouldLieOverABarLine_IsRefusedAndChangesNothing()
+    {
+        AssertRefused(Song(Triplets), PasteOf(Song(Triplets), TheTriplet(), new BeatPosition(0, 0, 1, 0, 3)),
+            "A triplet would lie over the bar line of bar 2. Paste at beat 3, where the music was copied from, or at the start of a beat.");
+    }
+
+    [Fact]
+    public void Paste_AGraceNoteBeforeANoteOfTheNextBar_GoesWithIt()
+    {
+        const string song = "1.6 2.6 3.6.8{gr} 5.6.4 4.6 | r r r r | r r r r |";
+
+        ProvePaste(Song(song), [Whole(0, 0, 1), Whole(0, 0, 2), Whole(0, 0, 3)], new BeatPosition(0, 0, 1, 0, 3),
+            Song("1.6 2.6 3.6.8{gr} 5.6.4 4.6 | r r r 2.6 | 3.6.8{gr} 5.6.4 r r r |"));
+    }
+
+    [Fact]
+    public void Paste_FromAnOverfullBar_GoesByTimeWithoutAGap()
+    {
+        const string song = "1.6 2.6 3.6 4.6 5.6 | 6.6 r r r | r r r r | r r r r |";
+
+        ProvePaste(Song(song), [Whole(0, 0, 4), Whole(0, 1, 0)], new BeatPosition(0, 0, 2, 0, 1),
+            Song("1.6 2.6 3.6 4.6 5.6 | 6.6 r r r | r 5.6 6.6 r | r r r r |"));
+    }
+
+    [Fact]
+    public void Paste_ByTime_IntoATrackWithoutStrings_HoldsTheNoteOverTheBarLine()
+    {
+        const string from = OnSixStrings + ":2 3.6 r |";
+        var score = TestSongs.FromAlphaTex(EmptyNoStrings);
+
+        var result = PasteOf(from, [Whole(0, 0, 0)], new BeatPosition(0, 0, 0, 0, 3)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var reopened = Reopened(score);
+        var held = reopened.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
+        Assert.Equal(43, (int)held.RealValue);
+        Assert.True(held.IsTieDestination);
+    }
+
+    [Fact]
+    public void Paste_ByTime_IntoAPickup_CutsAtTheEndOfItsMusic()
+    {
+        const string song = Header + "\\ac :4 7.6 7.6 | 1.6 2.6 3.6 4.6 | r r r r |";
+
+        ProvePaste(song, [Whole(0, 1, 1), Whole(0, 1, 2), Whole(0, 1, 3)], new BeatPosition(0, 0, 0, 0, 1),
+            Header + "\\ac :4 7.6 2.6 | 3.6 4.6 3.6 4.6 | r r r r |");
+    }
+
+    [Fact]
+    public void Paste_ByTime_PastTheEnd_AddsBarsAsLongAsTheLastOne()
+    {
+        const string song = "1.6 2.6 3.6 4.6 | \\ts 3 4 7.6 7.6 7.6 |";
+
+        ProvePaste(Song(song), WholeBar(0, 0, 4), new BeatPosition(0, 0, 1, 0, 1),
+            Song("1.6 2.6 3.6 4.6 | \\ts 3 4 7.6 1.6 2.6 | 3.6 4.6 r |"));
+    }
+
+    [Fact]
+    public void Paste_ByTime_LeavesSectionNamesAndTempoMarksBehind()
+    {
+        const string song = "1.6 2.6 3.6 4.6 | \\section \"Solo\" 5.6 6.6 7.6 8.6 | r r r r | r r r r |";
+        var source = TestSongs.FromAlphaTex(Song(song));
+        source.MasterBars[1].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 90 });
+        var copied = ClipboardContent.Copy(source, [Whole(0, 0, 2), Whole(0, 0, 3), .. WholeBar(0, 1, 4)], out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(Song(song));
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 2, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(score.MasterBars.Skip(2), bar => Assert.False(bar.IsSectionStart));
+        Assert.All(score.MasterBars.Skip(2), bar => Assert.Empty(bar.TempoAutomations));
+    }
+
+    /// <summary>The song with voice 1 of one bar made silent, as an old file has it.</summary>
+    private static Score WithSilentBar(string song, int track, int bar)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var silent = score.Tracks[track].Staves[0].Bars[bar];
+        silent.Voices[0].Beats[0].IsEmpty = true;
+        BarRules.Finish([silent]);
+        return score;
+    }
+
+    [Fact]
+    public void Paste_ByTime_ASilentBarCountsAsARestOfItsLength()
+    {
+        string song = Song("1.6 2.6 3.6 4.6 | r | 5.6 6.6 7.6 8.6 | 9.6 9.6 9.6 9.6 | 9.6 9.6 9.6 9.6 |");
+        var copied = ClipboardContent.Copy(WithSilentBar(song, 0, 1), [Whole(0, 0, 2), Whole(0, 0, 3), Whole(0, 1, 0), Whole(0, 2, 0)], out string problem);
+        Assert.Equal("", problem);
+
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 3, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("3 4 r", Frets(score, 0, 3, 0));
+        Assert.Equal("r 5 9", Frets(score, 0, 4, 0));
+    }
+
+    [Fact]
+    public void Paste_ByTime_ATrackThatIsSilentInTheCopy_LosesOnlyTheNotesOfThatStretch()
+    {
+        const string song = Header + "\\track \"A\" :4 1.6 2.6 3.6 4.6 | r r r r | \\track \"B\" r.1 | :4 9.6 9.6 9.6 9.6 |";
+        var copied = ClipboardContent.Copy(WithSilentBar(song, 1, 0), [Whole(0, 0, 2), Whole(0, 0, 3), Whole(1, 0, 0)], out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 1, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("3 4 r r", Frets(score, 0, 1, 0));
+        Assert.Equal("r r 9 9", Frets(score, 1, 1, 0));
+    }
+
+    [Fact]
+    public void Paste_AHalfNoteOverABarLine_IntoDrums_IsOneHit()
+    {
+        const string song = Header + "\\track \"G\" :2 3.6 r | r.1 | \\track \"D\" \\instrument percussion :4 42 42 42 42 | 42 42 42 42 |";
+        var copied = ClipboardContent.Copy(TestSongs.FromAlphaTex(song), [Whole(0, 0, 0)], out string problem);
+        Assert.Equal("", problem);
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 3), new DrumPiece(DrumKit.NameOf(42), 42)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var bars = score.Tracks[1].Staves[0].Bars;
+        Assert.Single(bars[0].Voices[0].Beats[3].Notes);
+        Assert.Empty(bars[1].Voices[0].Beats[0].Notes);
     }
 
     [Fact]
