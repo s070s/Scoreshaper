@@ -122,4 +122,40 @@ public class SoloizeCommandTests
 
         Assert.Equal([(0, 0, 0, 2, 5), (0, 0, 1, 1, 0), (0, 0, 1, 2, 0)], NotesOf(score).Order().ToList());
     }
+
+    private const string TiedSentence = "The selected notes that sound together are tied, and a tied note is not taken out: remove the tie first.";
+
+    private static EditorScreen OpenChords(string bars)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song(bars)), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        return screen;
+    }
+
+    private static string PreviewOf(EditorScreen screen) => SoloizeTool.Preview(screen, ToolValues.Defaults(SoloizeTool.Fields));
+
+    [Fact]
+    public void ATiedChordAlone_SaysThatItIsTied_InThePreviewAndTheResult()
+    {
+        var screen = OpenChords("(8.1 10.2).1 | (-.1 -.2).1 |");
+
+        Assert.Equal(TiedSentence, PreviewOf(screen));
+        var result = screen.Apply(new SoloizeCommand(screen.Selection.Items, SoloizeKeep.Highest));
+
+        Assert.False(result.Success);
+        Assert.Equal(TiedSentence, result.Message);
+    }
+
+    [Fact]
+    public void APlainAndATiedChord_ThinTheFirst_AndNameTheSecond()
+    {
+        var screen = OpenChords("(8.1 10.2).2 (8.1 10.2).2 | (-.1 -.2).1 |");
+
+        Assert.EndsWith("Left 1 tied note in bar 1.", PreviewOf(screen), StringComparison.Ordinal);
+        var result = screen.Apply(new SoloizeCommand(screen.Selection.Items, SoloizeKeep.Highest));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Left 1 tied note in bar 1.", result.Message);
+        Assert.Single(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes);
+    }
 }

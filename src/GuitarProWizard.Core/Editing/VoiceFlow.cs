@@ -477,7 +477,9 @@ internal sealed class VoiceFlow
     {
         var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
         return slots.Where((slot, index) => slot.Old is not null
-                && (slot.Old.Duration != slot.Duration || (int)slot.Old.Dots != slot.Dots || GoesOnIn(slot, slots.ElementAtOrDefault(index + 1))))
+                && (slot.Old.Duration != slot.Duration || (int)slot.Old.Dots != slot.Dots || GoesOnIn(slot, slots.ElementAtOrDefault(index + 1))
+                    // A join to the next beat goes when that one becomes a quarter.
+                    || slot.Old.BeamingMode == BeatBeamingMode.ForceMergeWithNext))
             .Select(slot => slot.Old!).ToList();
     }
 
@@ -490,12 +492,18 @@ internal sealed class VoiceFlow
         var slots = layout.SelectMany(slotsOfBar => slotsOfBar).ToList();
         var copies = new List<Beat>();
         var made = new List<Beat>();
+        var relengthened = new List<Beat>();
         // A new rest is as loud as the last note before it (the note typed on it in insert mode, too).
         var loudness = RestLoudness.At(bars[0].Voices[voiceIndex], 0);
         foreach (var slot in slots)
         {
             var beat = slot.Old ?? (slot.CopyOf is null ? new Beat { Dynamics = loudness } : TiedCopy(slot.CopyOf, copies));
             loudness = beat.Notes.Count > 0 ? beat.Dynamics : loudness;
+            if (slot.Old is null || beat.Duration != slot.Duration)
+            {
+                relengthened.Add(beat);
+            }
+
             beat.Duration = slot.Duration;
             beat.Dots = slot.Dots;
             if (slot.Old is null)
@@ -518,6 +526,7 @@ internal sealed class VoiceFlow
 
         // The pieces of a cut note all name the same source beat; new rests have none.
         CutPieces.ShareBySource(slots.Zip(made, (slot, beat) => (slot.Source, beat)));
+        relengthened.ForEach(BeamTool.AfterNewLength);
 
         // The new rests (the beat of insert mode, too) join the hairpin or octave line that runs on both sides of them.
         RhythmCommand.GiveRunningMarks(made.Where((_, index) => slots[index].Source is null).ToHashSet());

@@ -255,12 +255,15 @@ public static class NewPart
             TakeOffCutSlidesAndHammerOns(note);
             if (note.IsTieDestination && !IsStillThere(note.TieOrigin))
             {
+                var sound = HeldBend.Read(note);
                 note.IsTieDestination = false;
                 note.TieOrigin = null;
+                HeldBend.Strike(note, sound);
             }
 
-            if (!IsStillThere(note.TieDestination))
+            if (note.TieDestination is not null && !IsStillThere(note.TieDestination))
             {
+                NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
                 note.TieDestination = null;
             }
         }

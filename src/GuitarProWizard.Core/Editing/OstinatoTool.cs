@@ -145,7 +145,7 @@ public static class OstinatoTool
     }
 
     /// <summary>"1", "1 and 2" or "1, 2, 3, 4, 5 and 3 more".</summary>
-    private static string BarList(List<int> bars)
+    internal static string BarList(List<int> bars)
     {
         var named = bars.Take(MostBarsNamed).Select(bar => bar.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
         if (bars.Count > MostBarsNamed)

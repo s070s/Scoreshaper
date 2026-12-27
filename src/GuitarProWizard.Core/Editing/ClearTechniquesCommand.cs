@@ -6,8 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Clear techniques: takes every playing technique off the selected notes in one undo step (the marks Select by criteria lists as Technique, a tie
-/// excepted: it is rhythm, not a technique). Texts, lyrics, dynamics and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
-/// the note it goes to (and a bend its tied notes), so no half link is left. A harmonic and an x belong to the whole held note, so they come off every
+/// excepted: it is rhythm, not a technique, and a dead note (x), which says that no pitch is played). Texts, lyrics, dynamics, dead notes and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
+/// the note it goes to (and a bend its tied notes), so no half link is left. A harmonic belongs to the whole held note, so it comes off every
 /// part of the tie, also the parts before the selected note. Let ring and palm mute come off the selected notes only; finishing the bar
 /// works the line of the beat out again. Marks of the whole beat (tapping, pick stroke, fade, whammy bar and the like) go only when all its notes are selected;
 /// the vibrato of the beat stays on the notes that are not selected.
@@ -16,16 +16,21 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 {
     public override string Description => "Clear techniques";
 
-    protected override string NothingChangesSentence => isWhammyKept ? WhammyKeptSentence : "The selected notes have no technique marks.";
+    protected override string NothingChangesSentence =>
+        isWhammyKept ? WhammyKeptSentence : hasDeadNote ? DeadNotesStaySentence : "The selected notes have no technique marks.";
 
     private const int NoTrill = -1;
     private const string WhammyKeptSentence = "The whammy bar belongs to the whole chord: select all its notes to take it off.";
 
+    private const string DeadNotesStaySentence = "Dead notes (x) stay as they are. Use Dead note in the Note menu to change them.";
+
     private bool isWhammyKept;
+    private bool hasDeadNote;
 
     public override EditResult Apply(Score score)
     {
         isWhammyKept = false;
+        hasDeadNote = false;
         var result = base.Apply(score);
         if (!result.Success || !isWhammyKept)
         {
@@ -39,6 +44,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
     {
         bool isWholeBeat = IsWholeBeat(beat, notes);
         isWhammyKept |= !isWholeBeat && beat.WhammyBarType != WhammyType.None;
+        hasDeadNote |= notes.Any(note => note.IsDead);
         bool hasAMark = notes.Any(note => HasATechnique(note, isWholeBeat)) || (isWholeBeat && HasABeatMark(beat));
         return hasAMark ? EffectPlan.Write : EffectPlan.Already;
     }
@@ -57,7 +63,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
             note.IsStaccato = false;
             note.Accentuated = AccentuationType.None;
             note.IsGhost = false;
-            ClearHarmonicAndMute(note);
+            ClearHarmonic(note);
             note.TrillValue = NoTrill;
             note.IsLeftHandTapped = false;
             note.Ornament = NoteOrnament.None;
@@ -70,11 +76,10 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
         }
     }
 
-    private static void ClearHarmonicAndMute(Note note)
+    private static void ClearHarmonic(Note note)
     {
         foreach (var part in PartsOfTie(note))
         {
-            part.IsDead = false;
             part.HarmonicType = HarmonicType.None;
         }
     }
@@ -115,7 +120,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
     // The whammy bar counts only when all notes of its beat are selected, also as the curve of a note.
     private static bool HasATechnique(Note note, bool isWholeBeat) =>
-        (NoteFilter.TechniquesOf(note) & ~NoteTechnique.Tie) != NoteTechnique.None
+        (NoteFilter.TechniquesOf(note) & ~(NoteTechnique.Tie | NoteTechnique.Dead)) != NoteTechnique.None
         || note.IsTrill || note.IsLeftHandTapped || note.Ornament != NoteOrnament.None
         || (isWholeBeat && note.Beat.WhammyBarType != WhammyType.None)
         || (RollCurves.Of(note) is { } curve && (isWholeBeat || curve.Source != RollCurveSource.Whammy));
@@ -126,7 +131,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
         yield return note.HammerPullOrigin;
         yield return note.SlideTarget;
         yield return note.SlideOrigin;
-        // From the first note of the tie on: the harmonic and the x come off the parts before the note too.
+        // From the first note of the tie on: the harmonic comes off the parts before the note too.
         foreach (var part in PartsOfTie(note))
         {
             yield return part;

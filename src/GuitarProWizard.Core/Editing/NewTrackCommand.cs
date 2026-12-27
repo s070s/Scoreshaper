@@ -51,6 +51,20 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     /// <summary>A hammer-on, pull-off or slide that leads from a copied note to one that stays behind.</summary>
     internal static bool LeadsOutOf(Note note, HashSet<Note> copied) => LooseJoins.TargetOf(note) is { } target && !copied.Contains(target);
 
+    /// <summary>A part of the note's tie that comes after it stays behind.</summary>
+    internal static bool IsHeldOutOf(Note note, HashSet<Note> copied)
+    {
+        for (var held = note.TieDestination; held is not null; held = held.TieDestination)
+        {
+            if (!copied.Contains(held))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void Undo(Score score)
     {
         foreach (var command in Enumerable.Reverse(added))
@@ -251,6 +265,20 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             if (LeadsOutOf(kept[index], chosen))
             {
                 LooseJoins.Cut(copy.Notes[index]);
+            }
+        }
+
+        // Every held note is struck in the new track.
+        for (int index = 0; index < copy.Notes.Count; index++)
+        {
+            if (kept[index].IsTieDestination)
+            {
+                HeldBend.Strike(copy.Notes[index], HeldBend.Read(kept[index]));
+            }
+
+            if (kept[index].TieDestination is not null)
+            {
+                NoteLength.ForgetExactLength(copy.Notes[index]);
             }
         }
 

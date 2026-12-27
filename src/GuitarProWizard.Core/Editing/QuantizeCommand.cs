@@ -192,12 +192,15 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
             return "";
         }
 
-        snapshot = BeatSnapshot.Take(written.Keys);
+        // The beat before a new quarter or rest may lose its join to it.
+        var before = written.Keys.Where(beat => beat.Index > 0).Select(beat => beat.Voice.Beats[(int)beat.Index - 1]);
+        snapshot = BeatSnapshot.Take(written.Keys.Concat(before).Distinct());
         movedBars = snapshot.Bars.ToList();
         foreach (var (beat, length) in written)
         {
             beat.Duration = length.Duration;
             beat.Dots = length.Dots;
+            BeamTool.AfterNewLength(beat);
         }
 
         BarRules.Finish(movedBars);

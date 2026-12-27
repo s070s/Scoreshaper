@@ -42,7 +42,7 @@ public static class RandomPitches
     /// One note for each rhythm note, with a random pitch from <paramref name="candidatesOfBar"/> (by bar index). Null with the sentence that says why when a
     /// bar that has notes has no pitch to choose from.
     /// </summary>
-    public static List<PatternStep>? Assign(IReadOnlyList<RhythmNote> rhythm, IReadOnlyList<int> barTicks, Func<int, IReadOnlyList<int>> candidatesOfBar, int seed, out string problem)
+    public static List<PatternStep>? Assign(IReadOnlyList<RhythmNote> rhythm, IReadOnlyList<int> barTicks, Func<int, IReadOnlyList<int>> candidatesOfBar, int seed, out string problem, int firstBar = 0)
     {
         var random = new Random(seed + PitchSeedShift);
         var steps = new List<PatternStep>();
@@ -52,7 +52,7 @@ public static class RandomPitches
             var candidates = candidatesOfBar(bar);
             if (candidates.Count == 0)
             {
-                problem = $"No note between the lowest and the highest pitch fits bar {bar + 1}: widen the range or change the notes allowed.";
+                problem = $"No note between the lowest and the highest pitch fits bar {firstBar + bar + 1}: widen the range or change the notes allowed.";
                 return null;
             }
 

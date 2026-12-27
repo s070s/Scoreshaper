@@ -25,7 +25,6 @@ public class SelectAndClearTechniqueTests
         { NoteTechnique.Staccato, "3.6{st} 3.6 3.6 3.6", "3.6 3.6 3.6{st} 3.6", 1 },
         { NoteTechnique.Accent, "3.6{ac} 3.6 3.6 3.6", "3.6 3.6 3.6{ac} 3.6", 1 },
         { NoteTechnique.Ghost, "3.6{g} 3.6 3.6 3.6", "3.6 3.6 3.6{g} 3.6", 1 },
-        { NoteTechnique.Dead, "x.6 3.6 3.6 3.6", "3.6 3.6 x.6 3.6", 1 },
         { NoteTechnique.Harmonic, "3.6{nh} 3.6 3.6 3.6", "3.6 3.6 3.6{nh} 3.6", 1 },
     };
 
@@ -37,6 +36,8 @@ public class SelectAndClearTechniqueTests
 
     [Theory]
     [MemberData(nameof(Marks))]
+    // Clear techniques leaves dead notes, so this row is for the selection only.
+    [InlineData(NoteTechnique.Dead, "x.6 3.6 3.6 3.6", "3.6 3.6 x.6 3.6", 1)]
     public void SelectByTechnique_FindsExactlyTheMarkedNotes_OfOneTrack_AndOfASelectedBarOnEveryTrack(NoteTechnique technique, string firstBar, string secondBar, int perBar)
     {
         var screen = Open(firstBar, secondBar);
@@ -123,6 +124,58 @@ public class SelectAndClearTechniqueTests
         Assert.False(result.Success);
         Assert.Equal("The selected notes have no technique marks.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    private const string DeadNotesStaySentence = "Dead notes (x) stay as they are. Use Dead note in the Note menu to change them.";
+
+    [Fact]
+    public void ClearTechniques_TakesThePalmMuteOffADeadNote_AndTheBendOffItsNeighbour_ButKeepsTheX()
+    {
+        var screen = Open("x.6{pm} 3.6{b (0 4)} 3.6 3.6", Plain);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.True(beats[0].Notes[0].IsDead);
+        Assert.False(beats[0].Notes[0].IsPalmMute);
+        Assert.False(beats[1].Notes[0].HasBend);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ClearTechniques_WithOnlyDeadNotesAsMarks_SaysTheyStay_AndAddsNoUndoStep()
+    {
+        var screen = Open("x.6 3.6 x.6 3.6", Plain);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.False(result.Success);
+        Assert.Equal(DeadNotesStaySentence, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        // Two x in the bar of each of the two tracks.
+        Assert.Equal(4, MarkedNotes(screen.Score, NoteTechnique.Dead));
+    }
+
+    [Fact]
+    public void ClearTechniques_OnADrumTrack_TakesTheAccentOff_AndKeepsTheHit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 36{ac} 36 36 36 |");
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(score, 0, 0, 0, 0);
+        var hit = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        var sound = hit.RealValue;
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(AccentuationType.None, hit.Accentuated);
+        Assert.Equal(sound, hit.RealValue);
+        Assert.False(hit.IsDead);
     }
 
     [Fact]

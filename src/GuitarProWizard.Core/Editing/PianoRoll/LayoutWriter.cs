@@ -67,7 +67,13 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             // The style is a copy of the old beat at this tick, so a plain piece must not keep the tuplet the old beat had.
             beat.TupletNumerator = piece.InCell?.Notes ?? NoTuplet;
             beat.TupletDenominator = piece.InCell?.InTimeOf ?? NoTuplet;
+            // A break or join stands on the last piece of a cut note only.
+            if (!piece.IsLast && piece.Beat is not null)
+            {
+                beat.BeamingMode = BeatBeamingMode.Auto;
+            }
 
+            BeamTool.AfterNewLength(beat, made.LastOrDefault());
             made.Add(beat);
         }
 

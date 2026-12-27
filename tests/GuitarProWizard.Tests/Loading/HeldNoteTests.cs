@@ -243,8 +243,6 @@ public sealed class HeldNoteTests : IDisposable
     [Theory]
     [InlineData("5.5{nh}", 0)]
     [InlineData("5.5{nh}", 1)]
-    [InlineData("5.5{x}", 0)]
-    [InlineData("5.5{x}", 1)]
     public void ClearTechniques_OnEitherPart_LeavesNoSignOnAnyPart_AndUndoGivesTheSameBytes(string first, int selectedBar)
     {
         var score = TestSongs.FromAlphaTex($"\\title \"T\" . :1 {first} | -.5 |");
@@ -258,6 +256,20 @@ public sealed class HeldNoteTests : IDisposable
         Assert.True(NoteAt(score, 1, 0).IsTieDestination);
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ClearTechniques_OnEitherPartOfAHeldDeadNote_KeepsTheX(int selectedBar)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :1 5.5{x} | -.5 |");
+        var command = new ClearTechniquesCommand([Item(selectedBar, 0)]);
+
+        var result = command.Apply(score);
+
+        Assert.False(result.Success);
+        Assert.True(NoteAt(score, 0, 0).IsDead);
     }
 
     [Theory]

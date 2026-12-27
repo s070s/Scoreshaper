@@ -71,6 +71,7 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
         int writtenTicks = isTriplet ? gridTicks * TripletNotes / TripletInTimeOf : gridTicks;
         var gridDuration = (Duration)(BeatChunker.TicksPerWhole / writtenTicks);
         MakeGridBeat(beat, gridDuration, isTriplet);
+        BeamTool.AfterNewLength(beat);
 
         // The rest of the old length is rests of the grid length, one per grid step (not the fewest rests).
         for (int step = 1; step < beatTicks / gridTicks; step++)

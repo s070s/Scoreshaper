@@ -38,7 +38,8 @@ public static class GuitarBendTool
     /// <summary>Shape in piano roll (the Bend lines of the Technique menu): the cursor goes to the first selected note and the roll opens on it with the Point tool, so a point of its bend can be dragged; each drag is one undo step and repaints its bar.</summary>
     public static EditResult ShapeInRoll(EditorScreen screen, ToolValues values)
     {
-        var item = screen.Selection.Items.FirstOrDefault(selected => !selected.IsWholeBeat);
+        // A note selected as a whole beat counts too; a rest has no note key.
+        var item = Selection.Atoms(screen.Score, screen.Selection.ItemsInMusicOrder).FirstOrDefault(atom => atom.NoteKey is not null);
         var beat = item is null ? null : Selection.Find(screen.Score, item.Position);
         if (beat is null)
         {

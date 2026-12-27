@@ -49,7 +49,8 @@ public class BendRollLinkTests
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(1, roll.Opened);
-        Assert.Equal((GuitarTrack, SecondBar, 1), (screen.Cursor.Track, screen.Cursor.Bar, screen.Cursor.Beat));
+        // The first in the music, not the first clicked.
+        Assert.Equal((GuitarTrack, SecondBar, 0), (screen.Cursor.Track, screen.Cursor.Bar, screen.Cursor.Beat));
         Assert.Equal(0, screen.History.UndoSteps);
     }
 
@@ -114,5 +115,24 @@ public class BendRollLinkTests
             Opened++;
             return EditResult.Done([]);
         }
+    }
+
+    [Fact]
+    public void TheLine_TakesANoteSelectedAsAWholeBeat_TheFirstInTheMusic_AndRefusesASelectedRest()
+    {
+        var screen = Open();
+        var roll = new CountingRoll();
+        screen.RollView = roll;
+        var bars = screen.Score.Tracks[GuitarTrack].Staves[0].Bars;
+        screen.Selection.SelectBeat(bars[SecondBar].Voices[0].Beats[1]);
+
+        var result = Run(screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((GuitarTrack, SecondBar, 1), (screen.Cursor.Track, screen.Cursor.Bar, screen.Cursor.Beat));
+
+        screen.Selection.SelectBeat(bars[SecondBar].Voices[0].Beats[2]);
+        Assert.Equal("Select a note to shape its bend.", Run(screen).Message);
+        Assert.Equal(1, roll.Opened);
     }
 }

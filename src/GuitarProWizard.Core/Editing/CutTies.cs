@@ -10,11 +10,13 @@ internal sealed class CutTies
 {
     private readonly List<Cut> cuts;
     private readonly Dictionary<Note, NotePerformance?> valuesBefore;
+    private readonly List<Action> movesBefore;
 
-    private CutTies(List<Cut> cuts, Dictionary<Note, NotePerformance?> valuesBefore)
+    private CutTies(List<Cut> cuts, Dictionary<Note, NotePerformance?> valuesBefore, List<Action> movesBefore)
     {
         this.cuts = cuts;
         this.valuesBefore = valuesBefore;
+        this.movesBefore = movesBefore;
     }
 
     /// <summary>Takes off the ties that cross an edge of the bars, as <see cref="BarLayout.TiesCut"/> finds them.</summary>
@@ -32,8 +34,10 @@ internal sealed class CutTies
             .Select(note => new Cut(note, note.TieOrigin, note.TieOrigin?.TieDestination, SkipRules.FirstOfTie(note))).ToList();
         // All values before the first cut: a cut clears the exact length of the first note of the tie.
         var values = cuts.SelectMany(cut => new[] { cut.First, cut.Origin, cut.Note }.OfType<Note>()).Distinct().ToDictionary(note => note, NotePerformances.Get);
+        // The cut gives a held note the bend and whammy bar height it sounded at; how it was is kept for Undo.
+        var moves = cuts.Select(cut => HeldBend.Remember(cut.Note)).ToList();
         cuts.ForEach(cut => TieRelease.ReleaseFromBefore(cut.Note));
-        return new CutTies(cuts, values);
+        return new CutTies(cuts, values, moves);
     }
 
     /// <summary>
@@ -73,6 +77,7 @@ internal sealed class CutTies
     /// <summary>For a note that is tied to this note's copy now: a note whose tie was cut is held again, with the values it had.</summary>
     public void HoldAgain()
     {
+        movesBefore.ForEach(restore => restore());
         foreach (var cut in cuts)
         {
             cut.Note.IsTieDestination = true;
@@ -86,6 +91,7 @@ internal sealed class CutTies
     /// <summary>Puts the ties and the values back. The bars need finishing afterwards.</summary>
     public void Undo()
     {
+        movesBefore.ForEach(restore => restore());
         foreach (var cut in cuts)
         {
             cut.Note.IsTieDestination = true;

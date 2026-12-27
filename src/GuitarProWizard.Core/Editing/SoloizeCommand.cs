@@ -19,10 +19,14 @@ public enum SoloizeKeep
 /// one after the other in that order, and a note goes only when it sounds together with a note already kept, so as few notes as possible are taken out.
 /// A beat that loses all its notes becomes a rest of the same length, so the rhythm
 /// does not change. A tied note is never taken out (and always counts as kept); a grace note and a note that continues a tie are not looked at.
-/// Refused: nothing selected, and a selection where no notes sound together. Undo puts every beat back.
+/// The message names the tied notes that stay together. Refused: nothing selected, a selection where no notes sound together, and one where only tied notes do.
+/// Undo puts every beat back.
 /// </summary>
 public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKeep keep) : IEditCommand
 {
+    internal const string NothingSoundsTogether = "No selected notes sound together";
+    internal const string OnlyTiedSoundTogether = "The selected notes that sound together are tied, and a tied note is not taken out: remove the tie first.";
+
     private BeatSnapshot? snapshot;
     private DeleteBeatsCommand? graceStep;
     private PartedJoins? parted;
@@ -37,10 +41,10 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
             return EditResult.Refused(problem);
         }
 
-        var removed = NotesToRemove(selected, keep);
+        var removed = NotesToRemove(selected, keep, out var leftTied);
         if (removed.Count == 0)
         {
-            return EditResult.Refused("No selected notes sound together, so nothing was changed.");
+            return EditResult.Refused(leftTied.Count > 0 ? OnlyTiedSoundTogether : $"{NothingSoundsTogether}, so nothing was changed.");
         }
 
         var plan = removed.GroupBy(note => note.Beat).Select(group => new BeatChange(group.Key, [.. group], [])).ToList();
@@ -58,7 +62,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
             return result;
         }
 
-        result = SayingParted(result);
+        result = SayingLeft(SayingParted(result), leftTied);
         if (graces.Count == 0)
         {
             return result;
@@ -87,6 +91,24 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         NoteCommand.RefreshBars(snapshot.Bars);
     }
 
+    private static EditResult SayingLeft(EditResult result, List<Note> leftTied)
+    {
+        if (leftTied.Count == 0)
+        {
+            return result;
+        }
+
+        return result with { Message = result.Message.Length > 0 ? $"{result.Message} {LeftSentence(leftTied)}" : LeftSentence(leftTied) };
+    }
+
+    /// <summary>"Left 2 tied notes in bars 3 and 4."</summary>
+    internal static string LeftSentence(List<Note> leftTied)
+    {
+        var bars = leftTied.Select(note => (int)note.Beat.Voice.Bar.Index + 1).Distinct().Order().ToList();
+        string notes = leftTied.Count == 1 ? "1 tied note" : $"{leftTied.Count} tied notes";
+        return $"Left {notes} in {(bars.Count == 1 ? "bar" : "bars")} {OstinatoTool.BarList(bars)}.";
+    }
+
     /// <summary>The result with the sentence about the marks taken off, and their bars among the changed ones.</summary>
     private EditResult SayingParted(EditResult result)
     {
@@ -101,9 +123,10 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         return result with { Message = message, ChangedBars = changed };
     }
 
-    /// <summary>The notes that go: those of the selected notes that sound together with a note that has a better place in the order of <paramref name="keep"/>.</summary>
-    internal static List<Note> NotesToRemove(IReadOnlyList<Note> selected, SoloizeKeep keep)
+    /// <summary>The notes that go: those of the selected notes that sound together with a note that has a better place in the order of <paramref name="keep"/>. A tied one among them stays, and is in <paramref name="leftTied"/>.</summary>
+    internal static List<Note> NotesToRemove(IReadOnlyList<Note> selected, SoloizeKeep keep, out List<Note> leftTied)
     {
+        leftTied = [];
         var candidates = selected.Where(note => NoteLength.StartsSound(note) && note.Beat.GraceType == GraceType.None).ToList();
         var removed = new List<Note>();
         foreach (var staffNotes in candidates.GroupBy(note => note.Beat.Voice.Bar.Staff))
@@ -117,8 +140,15 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
                 if (isCovered && IsRemovable(note))
                 {
                     removed.Add(note);
+                    continue;
                 }
-                else if (!IsMuted(note))
+
+                if (isCovered && TieRelease.IsTied(note))
+                {
+                    leftTied.Add(note);
+                }
+
+                if (!IsMuted(note))
                 {
                     keptSpans.Add(written);
                 }

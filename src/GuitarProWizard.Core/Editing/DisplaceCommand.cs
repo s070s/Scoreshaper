@@ -35,7 +35,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private sealed record VoicePlan(VoiceRange Range, List<List<Piece>> PerBar, int MovedBy);
 
     /// <summary>A note that is held from <paramref name="Origin"/> over an edge of the changed bars.</summary>
-    private sealed record HeldOn(Note Held, Note Origin);
+    private sealed record HeldOn(Note Held, Note Origin, HeldSound Sound);
 
     private readonly List<string> stayedVoices = [];
 
@@ -287,7 +287,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         var changedRanges = plans.Select(plan => plan.Range).ToList();
-        var heldOn = HeldOverAddedBars.Select(tie => new HeldOn(tie.Held, tie.Origin)).Concat(changedRanges.SelectMany(HeldOutOf)).DistinctBy(tie => tie.Held).ToList();
+        var heldOn = HeldOverAddedBars.Select(tie => new HeldOn(tie.Held, tie.Origin, HeldBend.Read(tie.Held))).Concat(changedRanges.SelectMany(HeldOutOf)).DistinctBy(tie => tie.Held).ToList();
         var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat })
             .Concat(heldOn.Select(tie => tie.Held.Beat)).OfType<Beat>().ToList();
         var voices = changedRanges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
@@ -371,14 +371,14 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var inside = range.Beats.ToHashSet();
         return [.. range.Beats.SelectMany(beat => beat.Notes)
             .Where(note => note.TieDestination is { } held && !inside.Contains(held.Beat))
-            .Select(note => new HeldOn(note.TieDestination!, note))];
+            .Select(note => new HeldOn(note.TieDestination!, note, HeldBend.Read(note.TieDestination!)))];
     }
 
     /// <summary>A note stays held only when the note it is held from still ends right before it, as the last beat of its new range.</summary>
     private static void HoldOrStrike(List<HeldOn> heldOn, List<VoicePlan> plans)
     {
         var lastBeats = plans.Select(plan => plan.PerBar.SelectMany(pieces => pieces).LastOrDefault()?.Source).OfType<Beat>().ToHashSet();
-        foreach (var (held, origin) in heldOn)
+        foreach (var (held, origin, sound) in heldOn)
         {
             bool stays = lastBeats.Contains(origin.Beat);
             held.IsTieDestination = stays;
@@ -386,6 +386,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             if (!stays)
             {
                 origin.TieDestination = null;
+                HeldBend.Strike(held, sound);
             }
         }
     }
@@ -1009,6 +1010,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var pieces = perBar.SelectMany(list => list).ToList();
         var followers = range.Beats.Zip(range.Beats.Skip(1).Append(afterRange)).ToDictionary(pair => pair.First, pair => pair.Second);
         var ties = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.IsTieDestination ? note.TieOrigin?.Beat : null);
+        // Read while the links stand: a held note that is struck afterwards keeps its height.
+        var sounds = ties.Keys.Where(note => ties[note] is not null).ToDictionary(note => note, HeldBend.Read);
         var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
         var inside = range.Beats.ToHashSet();
         // The first beat may be held from before the range: that mark stays on it.
@@ -1038,6 +1041,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             var previous = index > 0 ? placed[index - 1].Piece.Source : null;
             var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : null;
             SetLinks(piece, beat, ties, previous, index == 0 ? heldIntoFirst : []);
+            StrikeParted(piece, beat, sounds);
             DropLostLinks(piece, beat, next, followers);
         }
 
@@ -1061,6 +1065,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
             RhythmCommand.Renumber(voice, 0);
         }
+
+        placed.ForEach(entry => BeamTool.AfterNewLength(entry.Beat));
 
         // A wrapped note's marks go with its attack: the remainder stands first in the range but is the note's tail.
         if (!RepeatsMusic)
@@ -1121,6 +1127,19 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             note.IsTieDestination = piece.IsContinuation || wasTiedToPrevious;
             note.TieOrigin = null;
             note.TieDestination = null;
+        }
+    }
+
+    /// <summary>A held note whose tie went, so it is struck now, keeps the height and loudness it had.</summary>
+    private static void StrikeParted(Piece piece, Beat beat, Dictionary<Note, HeldSound> sounds)
+    {
+        for (int index = 0; index < beat.Notes.Count && piece.Source is not null; index++)
+        {
+            var note = beat.Notes[index];
+            if (!note.IsTieDestination && sounds.TryGetValue(piece.Source.Notes[index], out var sound))
+            {
+                HeldBend.Strike(note, sound);
+            }
         }
     }
 

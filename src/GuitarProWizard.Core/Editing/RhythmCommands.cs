@@ -440,6 +440,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             }
         }
 
+        BeamTool.AfterNewLength(beat);
         int gap = oldTicks - Ticks(length.Duration, length.Dots);
         int insertAt = beat.Voice.Beats.IndexOf(beat) + 1;
         if (gap < 0)
@@ -1212,6 +1213,8 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         var gone = WithStarts(voice.Beats.Skip(at).Take(removedBeats + 1)).Skip(1).ToList();
         bool slurGoesOn = run[^1].IsLegatoOrigin;
         TakeEndMarks(first, run[^1]);
+        // The joined note ends where the last one did; Share hands the mark on to the last piece.
+        first.BeamingMode = run[^1].BeamingMode;
         for (int removed = 0; removed < removedBeats; removed++)
         {
             voice.Beats.RemoveAt(at + 1);
@@ -1229,6 +1232,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
         var joined = voice.Beats.Skip(at).Take(pieces.Count).ToList();
         CutPieces.Share(joined);
+        BeamTool.AfterNewLength(joined[^1]);
         HandOverMarks(gone, WithStarts(joined).ToList());
         if (joinedMarks.TryGetValue(first, out var marks))
         {

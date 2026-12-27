@@ -27,6 +27,8 @@ internal static class CutPieces
         }
 
         var fade = pieces[0].Fade;
+        // A break or join says something about the note after it, so it stands on the last piece only.
+        var beaming = pieces[0].BeamingMode;
         for (int index = 0; index < pieces.Count; index++)
         {
             if (index > 0)
@@ -35,7 +37,10 @@ internal static class CutPieces
             }
 
             pieces[index].Fade = FadeOfPiece(fade, index == 0, index == pieces.Count - 1);
+            pieces[index].BeamingMode = index == pieces.Count - 1 ? beaming : BeatBeamingMode.Auto;
         }
+
+        BeamTool.AfterNewLength(pieces[^1]);
 
         // A chord's notes may go to different pieces (an arpeggio), so "first" and "last" are asked of each note.
         ForEachRepeatedNote(pieces, LeaveAttackToTheFirst);

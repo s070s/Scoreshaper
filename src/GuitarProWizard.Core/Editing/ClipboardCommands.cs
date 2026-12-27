@@ -261,6 +261,21 @@ public sealed partial class ClipboardContent
             }
         }
 
+        // After all ties are marked: a whammy bar move is given only where no note of the beat stays held.
+        for (int index = 0; index < copy.Notes.Count; index++)
+        {
+            var note = copy.Notes[index];
+            if (kept[index].IsTieDestination && !note.IsTieDestination)
+            {
+                HeldBend.Strike(note, HeldBend.Read(kept[index]));
+            }
+
+            if (NewTrackCommand.IsHeldOutOf(kept[index], copiedNotes))
+            {
+                NoteLength.ForgetExactLength(note);
+            }
+        }
+
         // Sound, volume and pan changes belong to the track, not to the music; the name the app wrote for a sound change goes with it.
         if (beat.Automations.Any(automation => SoundChangeSpot.IsSoundChange(automation) && SoundChangeSpot.IsOurText(beat, automation)))
         {

@@ -260,4 +260,46 @@ public class WhammyDialogTests
     [InlineData(-1, "Down 1/4 tone")]
     [InlineData(3, "Up 3/4 tone")]
     public void TheHeightsAreWrittenAsTonesAndFractions(int quarters, string words) => Assert.Equal(words, WhammyTool.HeightWords(quarters));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Continue_OnSeveralBeatsAfterADive_HoldsThroughAllOfThem_OverTheBarLine_InAnyOrderOfSelection(bool isBackward)
+    {
+        var score = MakeTwoBars();
+        Assert.True(new WhammyCommand([Beat(GuitarTrack, 0, 2)], new WhammySettings(WhammyKind.Dive, -8)).Apply(score).Success);
+        List<SelectedItem> items = [Beat(GuitarTrack, 0, 3), Beat(GuitarTrack, 1, 0), Beat(GuitarTrack, 1, 1)];
+        if (isBackward)
+        {
+            items.Reverse();
+        }
+
+        var result = new WhammyCommand(items, new WhammySettings(WhammyKind.Continue, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.All([BeatOf(score, 0, 3), BeatOf(score, 1, 0), BeatOf(score, 1, 1)], beat => Assert.Equal("0:-8 60:-8 peak -8", Curve(beat)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Hold_OnTwoNotesTiedAfterABend_HoldsBoth_InAnyOrderOfSelection(bool isBackward)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 5.3{b (0 4)} -.3 -.3 r |");
+        List<SelectedItem> items = [Beat(0, 0, 1), Beat(0, 0, 2)];
+        if (isBackward)
+        {
+            items.Reverse();
+        }
+
+        var result = new GuitarBendCommand(items, new GuitarBendSettings(GuitarBendKind.Hold, 4)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All([BeatOf(score, 0, 1), BeatOf(score, 0, 2)], beat =>
+        {
+            Assert.Equal(2, beat.Notes[0].BendPoints!.Count);
+            Assert.All(beat.Notes[0].BendPoints!, point => Assert.Equal(4d, point.Value));
+        });
+    }
 }

@@ -256,4 +256,17 @@ public class RandomPatternToolTests
         Assert.All(Pitches(run, 0, 0), pitch => Assert.Contains(pitch % 12, CClasses));
         Assert.Equal("", RandomPatternTool.Run(Screen(), ChordTones("C")).Message);
     }
+
+    [Fact]
+    public void WithNoFittingNoteFromBar5On_TheSentenceNamesBar5()
+    {
+        string song = "\\title \"T\" . :1 " + string.Join(" | ", Enumerable.Repeat("3.6", 8));
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 4, 7);
+
+        var result = RandomPatternTool.Run(screen, Values(("source", "Chord tones only"), ("chords", "C C C C"), ("lowest", "D4"), ("highest", "D#4")));
+
+        Assert.False(result.Success);
+        Assert.StartsWith("No note between the lowest and the highest pitch fits bar 5", result.Message, StringComparison.Ordinal);
+    }
 }

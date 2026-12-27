@@ -225,8 +225,11 @@ public static class PartFixer
             int line = NoteLine(note);
             if (note.IsTieDestination && !playedLines.Contains(line))
             {
+                // The note before is out of reach of the player, but not yet of the program.
+                var sound = Editing.HeldBend.Read(note);
                 note.IsTieDestination = false;
                 note.TieOrigin = null;
+                Editing.HeldBend.Strike(note, sound);
             }
 
             playedLines.Add(line);
@@ -250,6 +253,12 @@ public static class PartFixer
             lastBeat.IsLegatoOrigin = false;
             foreach (var note in lastBeat.Notes)
             {
+                if (note.TieDestination is not null)
+                {
+                    // The exact length stands for the whole tie, and its held part is not here.
+                    Editing.NoteLength.ForgetExactLength(Editing.SkipRules.FirstOfTie(note));
+                }
+
                 note.TieDestination = null;
             }
         }

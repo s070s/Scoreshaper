@@ -102,6 +102,10 @@ public sealed class Selection
 
     public bool IsEmpty => items.Count == 0;
 
+    /// <summary>The items in the order of the music, not of the clicks.</summary>
+    public IReadOnlyList<SelectedItem> ItemsInMusicOrder => [.. items.OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Bar)
+        .ThenBy(item => item.Position.Beat).ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Voice)];
+
     public void Clear()
     {
         handedOut = null;

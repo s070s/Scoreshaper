@@ -130,7 +130,7 @@ public static class ScoreReader
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
     //    Harmony.ReplaceSigns, SectionName, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
     //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
-    //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
+    //    Muted (ties linked), BeatLength, Beam (written lengths done), LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
     // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
@@ -270,6 +270,8 @@ public static class ScoreReader
             BeatLengthFixer.Fix(score);
             if (musicXml is not null)
             {
+                // After the repairs of the written lengths.
+                MusicXmlBeamFixer.Fix(score);
                 // Before the chord names are placed, which need the staves that stay.
                 MusicXmlLinkedStaffFixer.Fix(score);
                 MusicXmlChordPlaceFixer.Fix(score, bytes);

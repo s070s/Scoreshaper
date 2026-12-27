@@ -385,6 +385,7 @@ internal sealed class BarsCopiedBehind(int first, int length, int copies)
             TieRelease.KeepVelocity(SkipRules.FirstOfTie(note), copy);
             copy.IsTieDestination = false;
             NoteLength.ForgetExactLength(copy);
+            HeldBend.KeepHeight(copy, HeldBend.Read(note));
             struckCopies.Add(copy);
         }
 

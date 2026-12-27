@@ -4,7 +4,7 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Takes the ties off notes so a direct edit (a new length, a rest, a delete) can change them instead of being refused.
-/// A released note keeps its string and fret, so it sounds the same, only no longer held from or into its partner.
+/// A released note keeps its string and fret, and the height a bend had brought it to (<see cref="HeldBend"/>), so it sounds the same, only no longer held.
 /// A command saves <see cref="Partners"/> in its undo snapshot as well: their tie links change too.
 /// </summary>
 public static class TieRelease
@@ -53,6 +53,7 @@ public static class TieRelease
     /// <summary>The note is no longer held from the note before it.</summary>
     public static void ReleaseFromBefore(Note note)
     {
+        var height = note.TieOrigin is null ? null : HeldBend.Read(note);
         if (note.TieOrigin is not null)
         {
             KeepVelocity(SkipRules.FirstOfTie(note), note);
@@ -64,6 +65,10 @@ public static class TieRelease
 
         note.TieOrigin = null;
         note.IsTieDestination = false;
+        if (height is not null)
+        {
+            HeldBend.KeepHeight(note, height);
+        }
     }
 
     /// <summary>
@@ -91,11 +96,13 @@ public static class TieRelease
         var after = note.TieDestination;
         if (after is not null)
         {
+            var height = HeldBend.Read(after);
             KeepVelocity(SkipRules.FirstOfTie(note), after);
             NoteLength.ForgetExactLength(SkipRules.FirstOfTie(note));
             NoteLength.ForgetExactLength(after);
             after.TieOrigin = null;
             after.IsTieDestination = false;
+            HeldBend.KeepHeight(after, height);
         }
 
         note.TieDestination = null;

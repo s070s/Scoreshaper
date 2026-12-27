@@ -34,6 +34,12 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>The sentence about the settings when they cannot be written ("" when they are good).</summary>
     protected virtual string SettingsProblem => "";
 
+    /// <summary>
+    /// True for a technique that takes something from the note before: the beats are then planned and written first to last, whatever order they were
+    /// selected in, and the subclass remembers what this run gives to each.
+    /// </summary>
+    protected virtual bool FollowsSongOrder => false;
+
     /// <summary>A sentence that refuses the whole run before anything is planned (a mark that makes no sense on a drum track); "" when the run may go on. Gets every selected beat.</summary>
     protected virtual string RefusalFor(IReadOnlyCollection<Beat> beats) => "";
 
@@ -72,7 +78,8 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         var writing = new List<(Beat Beat, List<Note> Notes)>();
         var skipped = new SkipReport();
-        foreach (var (beat, notes) in notesByBeat)
+        var ordered = FollowsSongOrder ? InSongOrder(notesByBeat) : notesByBeat.ToList();
+        foreach (var (beat, notes) in ordered)
         {
             var plan = Plan(beat, notes);
             if (plan == EffectPlan.Skip)
@@ -96,6 +103,10 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
         var result = BarRules.FinishAndCheck(snapshot);
         return result.Success && !skipped.IsEmpty ? result with { Message = skipped.Sentence() } : result;
     }
+
+    private static List<KeyValuePair<Beat, List<Note>>> InSongOrder(Dictionary<Beat, List<Note>> notesByBeat) =>
+        [.. notesByBeat.OrderBy(entry => entry.Key.Voice.Bar.Staff.Track.Index).ThenBy(entry => entry.Key.Voice.Bar.Staff.Index)
+            .ThenBy(entry => entry.Key.Voice.Index).ThenBy(entry => entry.Key.Voice.Bar.Index).ThenBy(entry => entry.Key.Index)];
 
     public virtual void Undo(Score score)
     {

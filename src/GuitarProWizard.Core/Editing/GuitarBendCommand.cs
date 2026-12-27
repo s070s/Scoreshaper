@@ -74,6 +74,10 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     private Note? unisonNote;
     private int quarters = settings.Quarters;
     private bool changedHeldPart;
+    // The height each planned note ends at, for a Hold or Release on the note tied after it: the song has it only after the writing.
+    private readonly Dictionary<Note, int> plannedEnds = [];
+
+    protected override bool FollowsSongOrder => true;
 
     public override string Description => "Add bend";
 
@@ -130,6 +134,11 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             return EffectPlan.Skip;
         }
 
+        foreach (var note in notes)
+        {
+            plannedEnds[note] = settings.Kind!.Points(HeightFor(note)!.Value)[^1].Value;
+        }
+
         return notes.All(note => IsAsAsked(note, HeightFor(note)!.Value)) ? EffectPlan.Already : EffectPlan.Write;
     }
 
@@ -170,6 +179,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
         var slid = selected.Where(BendSlideExclusion.HasSlide).ToList();
         changedHeldPart = false;
+        plannedEnds.Clear();
         var result = base.Apply(score);
         var said = BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
         return BendSlideExclusion.SayHeld(said, changedHeldPart);
@@ -218,6 +228,11 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         }
 
         double? endHeight = note.IsTieDestination && note.TieOrigin?.BendPoints is { Count: > 0 } points ? points[^1].Value : null;
+        if (note.IsTieDestination && note.TieOrigin is { } origin && plannedEnds.TryGetValue(origin, out int planned))
+        {
+            endHeight = planned;
+        }
+
         return endHeight is null or 0 ? null : (int)endHeight.Value;
     }
 

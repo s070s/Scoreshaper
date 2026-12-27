@@ -147,7 +147,7 @@ public static class RandomPatternTool
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
-        var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem);
+        var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem, span.Start.Bar);
         string notChords = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
         string notes = string.Join(" ", new[] { notChords, OstinatoTool.SeveralChords(severalChords) }.Where(part => part.Length > 0));
         var named = source == PitchSource.ChordTones ? chords : null;

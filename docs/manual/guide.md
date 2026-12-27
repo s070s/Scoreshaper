@@ -553,7 +553,7 @@ are in **Find a tool** (**Ctrl+Q**) and the **Tools** menu. The submenu has grou
 - On a **drum track** only the **Accents**, **Grace notes**, **Loudness**, **Marks** and **Drums** groups work, and **Ghost note** in the **Touch** group; on any other track the **Drums** group is greyed.
 - The **Technique** drop-down in the **Details** panel (under **This note**) lists every mark with a tick on the ones the note under the cursor
   has; a click on a line turns that mark on or off. **Clear techniques** (**Edit** menu) takes every playing mark off the selected notes
-  in one step; the notes, texts, lyrics, loudness, slurs, fermatas and fingerings stay. A mark of the whole beat (tapping, pick stroke, strum, whammy bar, fade and the like) goes when all notes of the beat are selected. **Select by criteria** can select notes by a technique (see **Score tools**).
+  in one step; the notes, dead notes (x), texts, lyrics, loudness, slurs, fermatas and fingerings stay. A mark of the whole beat (tapping, pick stroke, strum, whammy bar, fade and the like) goes when all notes of the beat are selected. **Select by criteria** can select notes by a technique (see **Score tools**).
 - The marks that most players use most have keys: **P** (**Palm mute**), **Ctrl+U** (**Let ring**), **Ctrl+H** (**Dead note**) and
   **Ctrl+Shift+F1** (**Ghost note**). **Bend** has **B** and **Chord to strum** **Ctrl+Shift+F3**; a line with a key shows it in the menu. For the others use the menu or **Find a tool**.
 

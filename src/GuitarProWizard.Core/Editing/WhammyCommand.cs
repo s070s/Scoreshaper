@@ -91,6 +91,17 @@ public sealed record WhammySettings(WhammyKind? Kind, int Quarters)
 /// </summary>
 public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySettings settings) : NoteEffectCommand(items)
 {
+    // The height each planned beat ends at, for a Continue on the beats behind it: the song has it only after the writing.
+    private readonly Dictionary<Beat, double> plannedEnds = [];
+
+    protected override bool FollowsSongOrder => true;
+
+    public override EditResult Apply(Score score)
+    {
+        plannedEnds.Clear();
+        return base.Apply(score);
+    }
+
     public override string Description => settings.Kind is null ? "Remove whammy bar" : "Add whammy bar";
 
     protected override string NothingChangesSentence => settings.Kind is null ? "The selected notes have no whammy bar." : "The selected notes have this whammy bar already.";
@@ -114,6 +125,11 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
         if (NewPoints(beat) is not { } points)
         {
             return IsPlain(beat) ? EffectPlan.Already : EffectPlan.Write;
+        }
+
+        if (points.Count > 0)
+        {
+            plannedEnds[beat] = points[^1].Value;
         }
 
         return points.Count == 0 ? EffectPlan.Skip : IsAsAsked(beat, points) ? EffectPlan.Already : EffectPlan.Write;
@@ -160,12 +176,17 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
     }
 
     /// <summary>The height the whammy bar of the nearest beat before this one (also in the bar before) ends at; null when that beat has none.</summary>
-    private static double? EndHeightBefore(Beat beat)
+    private double? EndHeightBefore(Beat beat)
     {
         var before = beat.PreviousBeat;
         while (before is { GraceType: not GraceType.None })
         {
             before = before.PreviousBeat;
+        }
+
+        if (before is not null && plannedEnds.TryGetValue(before, out double planned))
+        {
+            return planned;
         }
 
         return before?.WhammyBarPoints is { Count: > 0 } points ? points[^1].Value : null;

@@ -56,5 +56,30 @@ public static class BeamTool
     /// <summary>Reset beams: the selected notes beam as the time signature says again.</summary>
     public static EditResult RunReset(EditorScreen screen, ToolValues values) => screen.Apply(new Stage3MarkCommand(screen.Selection.Items, Beam, null));
 
+    /// <summary>
+    /// For a beat in its voice that got another length, or that is the last piece of a cut one: a quarter or longer and a rest have no beam, so their mark
+    /// goes, and the beat before in the bar no longer joins them. The caller's undo must hold the beat before.
+    /// </summary>
+    public static void AfterNewLength(Beat beat)
+    {
+        int index = beat.Voice.Beats.IndexOf(beat);
+        AfterNewLength(beat, index > 0 ? beat.Voice.Beats[index - 1] : null);
+    }
+
+    /// <summary>The same for a beat that is not in its voice yet; <paramref name="before"/> stands before it in the bar.</summary>
+    public static void AfterNewLength(Beat beat, Beat? before)
+    {
+        if (IsBeamable(beat) && !beat.IsRest)
+        {
+            return;
+        }
+
+        beat.BeamingMode = BeatBeamingMode.Auto;
+        if (before?.BeamingMode == BeatBeamingMode.ForceMergeWithNext)
+        {
+            before.BeamingMode = BeatBeamingMode.Auto;
+        }
+    }
+
     private static bool IsBeamable(Beat beat) => beat.Duration > Duration.Quarter;
 }
