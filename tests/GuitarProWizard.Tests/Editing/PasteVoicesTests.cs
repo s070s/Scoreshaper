@@ -128,12 +128,14 @@ public sealed class PasteVoicesTests
 
         Assert.True(result.Success, result.Message);
         var after = EditTestHelper.SavedContent(screen.Score);
+        // The paste can write more or fewer beats before the cursor, which stays at its moment of the bar.
+        var placeAfter = screen.Cursor.Place;
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(place, screen.Cursor.Place);
         Assert.True(screen.Redo().Success);
         Assert.Equal(after, EditTestHelper.SavedContent(screen.Score));
-        Assert.Equal(place, screen.Cursor.Place);
+        Assert.Equal(placeAfter, screen.Cursor.Place);
         return screen;
     }
 
@@ -162,6 +164,8 @@ public sealed class PasteVoicesTests
 
         Assert.Equal("r/4 r/4 r/4 r/4", Voice(screen.Score, 1, 0));
         Assert.Equal("r/2 0/4 2/4", Voice(screen.Score, 1, 1));
+        // The third quarter of the bar is the second beat of the new voice.
+        Assert.Equal(1, screen.Cursor.Beat);
     }
 
     [Fact]
