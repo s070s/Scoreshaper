@@ -419,6 +419,11 @@ Editing
 - Polyrhythm writes 5 in 3 and the other ratios of Other tuplet.
 - Flam leaves grace hits of other drums alone, Hi-hat state and Rim shot work on drums with a changed MIDI number, and an octave line covers the whole of a held note.
 - Duplicate section gives the copy the next free number.
+- A shorter time signature keeps a dead slap that moves into a new bar.
+- Duplicate track copies the pitch range that was set for the track.
+- Undo of Merge tracks as voices takes the drums it added out of the first kit again.
+- The name of a tuning follows a change between a bass and a guitar; a name from the file stays.
+- The hover tips of octave lines and loudness marks say 8va and pp.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1077,6 +1082,8 @@ Windows
 - A second click closes Go to, Tracks, Keys and Off scale, and these boxes have clean corners.
 - A Compare link to the open song jumps to the place without reopening it, so Undo stays.
 - Compare links now show the Editor from any page.
+- Track names has Keep as it is, so hiding the tunings no longer changes the names.
+- The Jump window shows what the typed bar holds, so OK no longer takes away a sign that was never shown.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
