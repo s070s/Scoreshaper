@@ -579,6 +579,7 @@ Editing
 - A longer length chosen on a rest without room is kept for the next note, with a sentence that says so.
 - One note cut or copied out of a chord leaves the chord name, text and syllable with the chord.
 - Chord boxes of Guitar Pro files show a barre that the ring finger holds.
+- The bar about notes to check goes away once the finished song is saved; Undo of the last check brings it back.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1100,6 +1101,8 @@ Files
 - Track names that hold line breaks or tabs open as one line.
 - The bar number rule inside a MusicXML file no longer wins over View, Bar numbers.
 - A MIDI file or text tab is no longer called damaged when the mistake is ScoreShaper's.
+- A new song and a song saved under another name open again in the view they were last used in.
+- Opening a song of a drive that is back shows it and the other songs of that drive again under Recent.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1275,6 +1278,7 @@ Sound
 - Faster and Slower count from the speed you hear while the speed trainer runs.
 - The Speed trainer window names the start speed and asks for a higher top speed.
 - An audio file added again while the song stays open is offered the start it had, and an answer about an old file never changes a new one.
+- A looped selection with a grace note at its start or right behind it lasts as long as its written notes in every round.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1479,6 +1483,9 @@ Windows
 - At the end of a song the counter stays on the last bar.
 - Export as audio says when Play repeats is off and the repeats are left out.
 - The waveform strip shows each bar of a repeated passage with its own sound.
+- After files are dropped on ScoreShaper the keyboard belongs to it, so Ctrl+Z no longer reaches the program the files came from.
+- The explanations of the fretboard, the keyboard and the bend graph stand above them and no longer cover them.
+- Check the notes and Later on the Audio page are grey while the tempo is being changed.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
