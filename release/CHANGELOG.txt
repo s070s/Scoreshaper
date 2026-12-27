@@ -899,6 +899,15 @@ Files
 - Second endings of later repeats keep their number in Guitar Pro 3 and 4 songs.
 - A text file with a very long line of spaces no longer keeps the Editor on "Opening…".
 - The Demo says at once that New part cannot save, not only at the end.
+- A repeat sign that asks for more than 99 times plays 99 times, with a warning.
+- Old Guitar Pro songs show no false finger 0 beside their notes.
+- A row of ~ in a text tab opens as one vibrato.
+- A time signature that changes inside a MIDI bar is kept.
+- Saving a Guitar Pro file names the chords in which only some notes are tapped, because the file can only tap whole chords.
+- A held drum hit is written into MusicXML on the drum that sounds.
+- A bend held over a tie is no longer a new pre-bend in MusicXML.
+- Chord names in a text tab no longer cut each other at bar lines or run past 80 characters.
+- A note below the open string is left out of a text tab and counted in a notice, instead of reading as a high fret.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1045,6 +1054,8 @@ Sound
 - When you pause and then move the cursor, Stop leaves the cursor where you put it.
 - Play selection and its loop reach the end of a last bar that is empty or repeats the bar before.
 - Past the last beat of the song the time beside the play row is the start of the last bar, not 0:00.
+- In a swung bar a pair of notes with a grace note or a flam swings like the others.
+- A rasgueado chord that is tied on keeps sounding, and a held note in it is no longer struck again.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1109,6 +1120,7 @@ Results
 - A Preview no longer points to a log.txt that it does not write.
 - When a MIDI chord has more notes than free strings, the message says so instead of calling the notes out of range.
 - The notices about one folder that could not be opened and one stuck save read correctly.
+- A part that holds only the first bar of a two-bar repeat sign shows the notes of that bar.
 
 Windows
 - Windows contrast themes keep their colours in the app.
