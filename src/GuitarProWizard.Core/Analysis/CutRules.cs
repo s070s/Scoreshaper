@@ -17,6 +17,9 @@ public static class CutRules
     public static int PickupOffset(SongAnalysis analysis, int firstBar) =>
         firstBar < analysis.Bars.Count && analysis.Bars[firstBar].IsAnacrusis ? 1 : 0;
 
+    /// <summary>True when the length can be cut into parts that are each between the shortest and the longest.</summary>
+    public static bool CanBeCut(int length, int minimum, int maximum) => (length + maximum - 1) / maximum <= length / minimum;
+
     public static int EvenCutLength(int length, int minimum, int maximum)
     {
         int pieces = (length + maximum - 1) / maximum;

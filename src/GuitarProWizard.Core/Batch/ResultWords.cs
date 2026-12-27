@@ -1,6 +1,4 @@
-using System.Globalization;
 using GuitarProWizard.Core.Music;
-using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -48,27 +46,20 @@ public static class ResultWords
     /// The names of the files a part made, comma separated. The first file of each practice speed names its tempo:
     /// "song (70%).gp = 70 BPM" (the song's main tempo at that percent). No tempo is named when the song's is unknown.
     /// </summary>
-    public static string FileNames(IEnumerable<string> outputs, int mainTempo)
+    /// <param name="speeds">The practice speed of each output whose name got one (never read off the name, which may hold such words itself).</param>
+    public static string FileNames(IEnumerable<string> outputs, IReadOnlyDictionary<string, int> speeds, int mainTempo)
     {
         var namesShown = new List<string>();
         var speedsNamed = new HashSet<int>();
         foreach (string output in outputs)
         {
             string name = Path.GetFileName(output);
-            int percent = PracticePercentOf(name);
+            int percent = speeds.GetValueOrDefault(output);
             bool isNewSpeed = percent > 0 && mainTempo > 0 && speedsNamed.Add(percent);
             namesShown.Add(isNewSpeed ? name + TempoSeparator + TempoAt(percent, mainTempo) : name);
         }
 
         return string.Join(", ", namesShown);
-    }
-
-    /// <summary>The percent in a practice-speed file name (" (70%)" before the extension), or 0 for any other file.</summary>
-    private static int PracticePercentOf(string fileName)
-    {
-        var ending = PartPlayback.SpeedEnding().Match(Path.GetFileNameWithoutExtension(fileName));
-        string speed = ending.Groups[1].Value;
-        return speed.EndsWith('%') ? int.Parse(speed.TrimEnd('%'), CultureInfo.InvariantCulture) : 0;
     }
 
     private static string TempoAt(int percent, int mainTempo)

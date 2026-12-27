@@ -1,7 +1,10 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Batch;
 
+[Collection(AlphaTabCollection.Name)]
 public class ResultWordsTests
 {
     private static FileReport Skipped(string reason = "", Action<FileReport>? change = null)
@@ -159,7 +162,9 @@ public class ResultWordsTests
             @"C:\out\song - 01 (speed-up).gp",
         ];
 
-        string text = ResultWords.FileNames(outputs, mainTempo: 100);
+        var speeds = new Dictionary<string, int> { [outputs[2]] = 70, [outputs[3]] = 70 };
+
+        string text = ResultWords.FileNames(outputs, speeds, mainTempo: 100);
 
         Assert.Equal("song - 01.gp, song - 01.mid, song - 01 (70%).gp = 70 BPM, song - 01 (70%).mid, song - 01 (speed-up).gp", text);
     }
@@ -167,8 +172,10 @@ public class ResultWordsTests
     [Fact]
     public void FileNames_OnlyTheEndOfTheNameCounts_AndFullSpeedAndAddedNumbersWork()
     {
+        var speeds = new Dictionary<string, int> { [@"C:\out\a (100%).gp"] = 100, [@"C:\out\a (70%) (2).gp"] = 70 };
+
         string text = ResultWords.FileNames(
-            [@"C:\out\Rock (70%) mix - 01.gp", @"C:\out\a (100%).gp", @"C:\out\a (70%) (2).gp"], mainTempo: 120);
+            [@"C:\out\Rock (70%) mix - 01.gp", @"C:\out\a (100%).gp", @"C:\out\a (70%) (2).gp"], speeds, mainTempo: 120);
 
         Assert.Equal("Rock (70%) mix - 01.gp, a (100%).gp = 120 BPM, a (70%) (2).gp = 84 BPM", text);
     }
@@ -176,12 +183,57 @@ public class ResultWordsTests
     [Fact]
     public void FileNames_WithoutAKnownTempo_StaysPlain()
     {
-        Assert.Equal("a (70%).gp", ResultWords.FileNames([@"C:\out\a (70%).gp"], mainTempo: 0));
+        var speeds = new Dictionary<string, int> { [@"C:\out\a (70%).gp"] = 70 };
+
+        Assert.Equal("a (70%).gp", ResultWords.FileNames([@"C:\out\a (70%).gp"], speeds, mainTempo: 0));
     }
 
     [Fact]
     public void FileNames_RoundsTheTempo()
     {
-        Assert.Equal("a (60%).gp = 74 BPM", ResultWords.FileNames([@"C:\out\a (60%).gp"], mainTempo: 123));
+        var speeds = new Dictionary<string, int> { [@"C:\out\a (60%).gp"] = 60 };
+
+        Assert.Equal("a (60%).gp = 74 BPM", ResultWords.FileNames([@"C:\out\a (60%).gp"], speeds, mainTempo: 123));
+    }
+
+    [Fact]
+    public void TheResultRow_GivesTheSpeedsOfThePart() => Assert.Contains(
+        "ResultWords.FileNames(part.Outputs, part.OutputSpeeds, TempoOf(row.File))", Editing.AppSource.File("ViewModels", "ResultRow.cs"));
+
+    [Theory]
+    [InlineData(@"C:\out\Riff (70%).gp", "Riff (70%).gp")]
+    [InlineData(@"C:\out\Song - 01 - Solo (70%).gp", "Song - 01 - Solo (70%).gp")]
+    [InlineData(@"C:\out\Riff (99999999999%).gp", "Riff (99999999999%).gp")]
+    public void FileNames_ASpeedThatIsPartOfTheName_NamesNoTempo(string output, string expected)
+    {
+        Assert.Equal(expected, ResultWords.FileNames([output], new Dictionary<string, int>(), mainTempo: 84));
+    }
+
+    [Theory]
+    [InlineData(100, "Riff (70%).gp")]
+    [InlineData(50, "Riff (70%) (50%).gp = 42 BPM")]
+    public async Task ASongNamedLikeASpeed_ShowsOnlyTheSpeedItWasMadeAt_AlsoWhenTheFileWasThere(int speed, string expected)
+    {
+        using var folder = new TempFolder("speedname");
+        string input = Path.Combine(folder.Path, "in");
+        Directory.CreateDirectory(input);
+        var song = TestSongs.FromAlphaTex("\\title \"T\" \\tempo 84 . :4 0.6 2.6 3.6 5.6 |");
+        File.WriteAllBytes(Path.Combine(input, "Riff (70%).gp"), TestSongs.ToGuitarProBytes(song));
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(folder.Path, "out");
+        settings.Output.FileNameTemplate = "{song}";
+        settings.Output.IfFileExists = ExistingFileMode.Skip;
+        settings.Practice.Speeds = speed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        for (int run = 0; run < 2; run++)
+        {
+            var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+            var part = result.Files.Single().Parts.Single();
+
+            string shown = ResultWords.FileNames(part.Outputs, part.OutputSpeeds, mainTempo: 84);
+
+            Assert.Equal(run == 0 ? expected : expected.Replace(".gp", ".gp (exists, skipped)", StringComparison.Ordinal), shown);
+        }
     }
 }

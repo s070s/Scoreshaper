@@ -49,6 +49,12 @@ public static class ScoreReader
             var importer = new AlphaTexImporter();
             importer.InitFromString(alphaTex, CreateAlphaTabSettings());
             var score = importer.ReadScore();
+            // Before the drum repair: alphaTab marks a drum track of a text with a number that is another kit.
+            foreach (var track in score.Tracks.Where(track => track.IsPercussion))
+            {
+                DrumKitFixer.UseStandardKit(track);
+            }
+
             // Blocks F to J and L of the order at Import.
             RepairDrumsAndStrings(score, fileBytes: null);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);

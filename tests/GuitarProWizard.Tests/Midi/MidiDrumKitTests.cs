@@ -1,10 +1,12 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
+using GuitarProWriter = GuitarProWizard.Core.Export.GuitarProWriter;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 
 namespace GuitarProWizard.Tests.Midi;
@@ -101,5 +103,70 @@ public sealed class MidiDrumKitTests
         Assert.Equal("", exported.Problem);
         Assert.Equal([Brush], ProgramsOnChannelTen(File.ReadAllBytes(Assert.Single(exported.Files))).Distinct());
         Assert.Equal([Brush], ProgramsOnChannelTen(File.ReadAllBytes(saved)).Distinct());
+    }
+
+    private const string DrumSong = "\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 42 38 | 36 38 42 38 |";
+
+    private static Beat BeatOfBar(Score score, int bar) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0];
+
+    [Fact]
+    public void TheStandardKit_PutsNothingElseOnChannelTen_AlsoAfterAGuitarProSave()
+    {
+        foreach (var score in new[] { Open(0), TestSongs.FromAlphaTex(DrumSong) })
+        {
+            var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+            Assert.Equal([0], DrumPrograms(score));
+            Assert.Equal([0], DrumPrograms(reopened));
+            Assert.Equal([0], ProgramsOnChannelTen(MidiWriter.ToBytes(score)).Distinct());
+            Assert.Equal([0], ProgramsOnChannelTen(MidiWriter.ToBytes(reopened)).Distinct());
+        }
+    }
+
+    [Fact]
+    public void ADrumSongSavedWithTheStrayMark_OpensWithTheStandardKit()
+    {
+        var score = TestSongs.FromAlphaTex(DrumSong);
+        // As versions before this one saved it: the kit is 0, the first sound mark is 25.
+        score.Tracks[0].PlaybackInfo.Program = 0;
+        BeatOfBar(score, 0).Automations.Single(mark => mark.Type == AutomationType.Instrument).Value = 25;
+
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal([0], DrumPrograms(reopened));
+        Assert.Equal([0], ProgramsOnChannelTen(MidiWriter.ToBytes(reopened)).Distinct());
+    }
+
+    [Fact]
+    public void TheTr808Kit_StaysThroughTwoGuitarProSaves()
+    {
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(Open(25)));
+
+        var again = ScoreReader.Load(GuitarProWriter.ToBytes(reopened));
+
+        Assert.Equal([25], DrumPrograms(again));
+        Assert.Equal([25], ProgramsOnChannelTen(MidiWriter.ToBytes(again)).Distinct());
+    }
+
+    [Fact]
+    public void ASoundChangePutIntoTheDrumTrack_Stays()
+    {
+        var score = TestSongs.FromAlphaTex(DrumSong);
+        BeatOfBar(score, 1).Automations.Add(new Automation { Type = AutomationType.Instrument, Value = 16, IsLinear = false });
+
+        Assert.Equal([0, 16], ProgramsOnChannelTen(MidiWriter.ToBytes(score)).Distinct().Order());
+    }
+
+    [Fact]
+    public void AnUnmarkedDrumTrack_HasOnlyTheStandardKit()
+    {
+        var song = TestSongs.FromAlphaTex("\\title \"U\" . \\track \"D\" \\instrument 25 :4 3.6 3.6 r r |");
+        song.Tracks[0].PlaybackInfo.PrimaryChannel = DrumChannel;
+        song.Tracks[0].PlaybackInfo.SecondaryChannel = DrumChannel;
+
+        var score = ScoreReader.Load(TestSongs.ToGuitarProBytes(song));
+
+        Assert.Equal([0], DrumPrograms(score));
+        Assert.Equal([0], ProgramsOnChannelTen(MidiWriter.ToBytes(score)).Distinct());
     }
 }

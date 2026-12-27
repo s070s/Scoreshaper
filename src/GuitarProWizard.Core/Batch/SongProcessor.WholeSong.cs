@@ -16,7 +16,7 @@ public sealed partial class SongProcessor
     public string NameGroupOf(string sourcePath, string relativePath)
     {
         bool hasSongsOwnName = settings.Output.FolderPerSong || FileNamer.HasVariable(settings.Output.FileNameTemplate, "song");
-        string songName = hasSongsOwnName ? FileNamer.SafeName(SongNameOf(sourcePath)) : "";
+        string songName = hasSongsOwnName ? FileNamer.SafeName(SongNameOf(sourcePath, relativePath)) : "";
         return Path.Combine(Path.GetDirectoryName(relativePath) ?? "", songName);
     }
 

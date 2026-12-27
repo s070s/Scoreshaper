@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -15,6 +16,11 @@ public static class DrumKitFixer
     private static readonly Lazy<List<InstrumentArticulation>> StandardKit = new(ReadStandardKit);
 
     private const int DrumChannel = 9;
+
+    // The number alphaTab marks on a drum track that names no instrument, and the path its writer gives a sound of the standard kit.
+    private const int UnnamedDrumMark = 25;
+    private const string UnnamedDrumMarkText = "25";
+    private const string StandardKitPath = "Midi/0";
 
     // The drum numbers of the bell of the ride cymbal and of the second ride cymbal's bell.
     private const int RideBell = 53;
@@ -89,6 +95,53 @@ public static class DrumKitFixer
 
             TieHitsToTheirOwnDrum(track);
         }
+
+        if (fileBytes is not null)
+        {
+            ReadTheFirstDrumMark(score, fileBytes);
+        }
+    }
+
+    /// <summary>The standard kit as the track's sound and as its first sound mark, so no other number reaches the drum channel.</summary>
+    internal static void UseStandardKit(Track track)
+    {
+        track.PlaybackInfo.Program = 0;
+        foreach (var mark in SetInstrumentCommand.FirstSounds(track))
+        {
+            mark.Value = 0;
+        }
+    }
+
+    // A first sound 25 is either the TR-808 kit or alphaTab's mark, which earlier versions saved with a drum song. The path of that sound
+    // tells them apart: the mark still names the standard kit. A real TR-808 kit is given back to the track, so the next save names it too.
+    private static void ReadTheFirstDrumMark(Score score, byte[] fileBytes)
+    {
+        bool mayHoldTheMark = score.Tracks.Any(track => track.IsPercussion
+            && SetInstrumentCommand.FirstSounds(track).Any(mark => (int)mark.Value == UnnamedDrumMark));
+        if (!mayHoldTheMark || ScoreText.Of(fileBytes) is not { } scoreText)
+        {
+            return;
+        }
+
+        // The file has one Track element for each track of the song, in the same order.
+        var elements = GpifPlayingTimesFixer.RootOf(scoreText)?.Element("Tracks")?.Elements("Track").ToList() ?? [];
+        foreach (var (track, element) in score.Tracks.Zip(elements))
+        {
+            var first = element.Element("Sounds")?.Element("Sound");
+            if (!track.IsPercussion || first?.Element("MIDI")?.Element("Program")?.Value != UnnamedDrumMarkText)
+            {
+                continue;
+            }
+
+            if (first.Element("Path")?.Value == StandardKitPath)
+            {
+                UseStandardKit(track);
+            }
+            else
+            {
+                track.PlaybackInfo.Program = UnnamedDrumMark;
+            }
+        }
     }
 
     // alphaTab's table for Guitar Pro 6 gives the bell of its one ride cymbal the number of the second ride cymbal's bell.
@@ -132,7 +185,7 @@ public static class DrumKitFixer
             }
         }
 
-        track.PlaybackInfo.Program = 0;
+        UseStandardKit(track);
         track.PlaybackInfo.PrimaryChannel = DrumChannel;
         track.PlaybackInfo.SecondaryChannel = DrumChannel;
     }

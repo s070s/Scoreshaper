@@ -402,6 +402,29 @@ public class TrackOperationTests
         Assert.Equal(12, (int)highNote.Fret);
     }
 
+    [Theory]
+    // A snare flam and a hi-hat grace note before a kick.
+    [InlineData("\\track \"Drums\" \\instrument percussion :8 36 42 38{gr} 38 42{gr} 36 38 r r r |", "D2")]
+    // A high grace note before a low note.
+    [InlineData("\\track \"Guitar\" :4 0.6 12.1{gr} 0.6 0.6 12.1 |", "C4")]
+    public void SplitByPitch_LeavesNoEmptyGraceNote_AndKeepsEveryStart(string trackText, string splitNote)
+    {
+        var score = TrackSongs.Build(trackText);
+        var before = NoteStarts(score.Tracks);
+
+        Run(score, new TrackOperationSettings { Kind = TrackOperationKind.SplitByPitch, Rule = "All", SplitNote = splitNote });
+
+        Assert.Equal(2, score.Tracks.Count);
+        Assert.DoesNotContain(score.Tracks.SelectMany(track => Core.Building.ScoreFacts.AllBeats(track)), beat => beat.GraceType != GraceType.None && beat.Notes.Count == 0);
+        Assert.Equal(before, NoteStarts(score.Tracks));
+    }
+
+    private static List<(int Pitch, double Start)> NoteStarts(IEnumerable<Track> tracks) => tracks
+        .SelectMany(TrackSongs.Notes)
+        .Select(note => (DrumSounds.SoundingPitch(note), note.Beat.AbsolutePlaybackStart))
+        .Order()
+        .ToList();
+
     [Fact]
     public void SplitDrumsUsesDrumSoundNumber()
     {

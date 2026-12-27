@@ -207,6 +207,7 @@ public sealed partial class BatchProcessor
 
             // A Preview reads them too, to name the files as Process would.
             earlierResults = SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
+            earlierNames = new EarlierSongNames(earlierResults, settings.Output.OutputFolder, settings.Input.InputFolder);
             FindOwnFiles();
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
             {
@@ -596,7 +597,7 @@ public sealed partial class BatchProcessor
         {
             int degree = settings.Run.ParallelFiles ? SongsAtOnce() : 1;
             var options = new ParallelOptions { MaxDegreeOfParallelism = degree };
-            var namer = new SongProcessor(settings, previewOnly, usedPaths);
+            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames);
             // The biggest files start first, so no long song is left running alone at the end while other cores
             // wait; NoBuffering hands out one group at a time. The report is still sorted by name.
             var groups = indexes
@@ -658,11 +659,20 @@ public sealed partial class BatchProcessor
         }
 
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
-            new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index].RelativePath),
-                IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath));
+            new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index]),
+                IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath), earlierNames);
 
-        private NoteWritten? NoteWrittenFor(string song) =>
-            writtenList == null ? null : (path, bytes, bars) => writtenList.Add(path, bytes, song, bars);
+        private NoteWritten? NoteWrittenFor(FileReport report)
+        {
+            if (writtenList == null)
+            {
+                return null;
+            }
+
+            var namer = new SongProcessor(settings, previewOnly, usedPaths, earlierNames: earlierNames);
+            string songName = namer.SongNameOf(report.SourcePath, report.RelativePath);
+            return (path, bytes, bars) => writtenList.Add(path, bytes, report.RelativePath, bars, songName);
+        }
 
         /// <summary>
         /// Made at the first written file, so a run that is cut off still has its list. A watch session keeps one report folder.

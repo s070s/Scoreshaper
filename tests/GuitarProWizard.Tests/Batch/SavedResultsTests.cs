@@ -87,7 +87,7 @@ public sealed class SavedResultsTests : IDisposable
         string part = NewFile("a.gp", "x");
         var list = new WrittenList(output, input, () => throw new IOException("The stick is gone."));
 
-        list.Add(part, File.ReadAllBytes(part), "a.gp", "");
+        list.Add(part, File.ReadAllBytes(part), "a.gp", "", "a");
 
         Assert.False(SavedResults.Read(output).IsUntouched(part));
     }

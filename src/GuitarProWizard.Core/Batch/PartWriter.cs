@@ -26,6 +26,9 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 
     /// <summary>Added to file names: " (70%)" for a practice speed, " (speed-up)", "" at full speed (" (100%)" next to other speeds).</summary>
     public string NameSuffix => IsSpeedUp ? $" ({SpeedUpLabel})" : Speed == PracticeSpeeds.FullSpeed && !HasOtherSpeeds ? "" : $" ({Speed}%)";
+
+    /// <summary>The speed the file names end in; 0 when they name none.</summary>
+    public int NamedSpeed => IsSpeedUp || NameSuffix.Length == 0 ? 0 : Speed;
 }
 
 /// <summary>Pipeline steps 8–10 for one part: build, After-split track operations, validate, write safely.</summary>
@@ -146,6 +149,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     {
         public byte[]? Bytes { get; init; }
         public SheetJob? Sheet { get; init; }
+        public int NamedSpeed { get; set; }
         /// <summary>True when a file was there before this run wrote over it.</summary>
         public bool ReplacedAFile { get; set; }
         /// <summary>True once the new file has its final name.</summary>
@@ -164,9 +168,11 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score, report) : score;
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             string problem = "";
+            int filesBefore = files.Count;
             var variantHeading = speed == PracticeSpeeds.FullSpeed ? heading : heading with { DetailsLine = JoinDetails(heading.DetailsLine, $"{speed}% speed") };
             TempoScaler.WithSpeed(variantScore, speed, () =>
                 problem = StageFiles(variantScore, variant.Paths, report, variantHeading, speed, variant.IsSpeedUp, hasSongBook, files));
+            files.Skip(filesBefore).ToList().ForEach(file => file.NamedSpeed = variant.NamedSpeed);
             if (problem.Length > 0)
             {
                 return problem;
@@ -322,6 +328,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
 
         foreach (var file in files)
         {
+            int outputsBefore = report.Outputs.Count;
             if (file.Sheet != null)
             {
                 PublishSheet(file, file.Sheet, report, songBook);
@@ -336,6 +343,16 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
                 report.Outputs.Add(file.FinalPath);
                 report.ReplacedFiles |= IsOwnReplacedFile(file);
             }
+
+            NoteSpeed(report, outputsBefore, file.NamedSpeed);
+        }
+    }
+
+    private static void NoteSpeed(PartReport report, int outputsBefore, int speed)
+    {
+        foreach (string output in report.Outputs.Skip(outputsBefore).Where(_ => speed > 0))
+        {
+            report.OutputSpeeds[output] = speed;
         }
     }
 

@@ -319,4 +319,21 @@ public class SplitRuleTests
 
         Assert.DoesNotContain(result.Parts, part => part.Bars[0] is > 0 and <= 5);
     }
+
+    [Theory]
+    [InlineData(15, 4, 6, "4 6 5")]
+    [InlineData(26, 8, 12, "8 8 10")]
+    [InlineData(10, 4, 5, "5 5")]
+    [InlineData(5, 4, 4, "4 1")]
+    [InlineData(40, 4, 32, "32 8")]
+    public void LongPart_TheGridLeavesNoCrumb(int bars, int shortest, int longest, string sizes)
+    {
+        var settings = OnePart();
+        settings.MinimumBarsPerPart = shortest;
+        settings.MaximumBarsPerPart = longest;
+
+        var result = Split(Analysis(bars), settings);
+
+        Assert.Equal(sizes, string.Join(' ', PartSizes(result)));
+    }
 }

@@ -41,12 +41,6 @@ public static class MidiImporter
     private static void SetDrumKit(Track track, int kit)
     {
         track.PlaybackInfo.Program = kit;
-        if (kit == 0)
-        {
-            // The standard kit keeps the marks of the text, so its saved bytes stay as they were.
-            return;
-        }
-
         // The text's own mark would take over from the kit when the song plays.
         var marks = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
             .SelectMany(beat => beat.Automations)

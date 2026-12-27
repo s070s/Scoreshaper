@@ -40,6 +40,7 @@ public sealed partial class SongProcessor
     private readonly Action<string, byte[]>? writeFile;
     private readonly Action<Exception>? stopRun;
     private readonly Func<string, bool>? isOtherSongs;
+    private readonly EarlierSongNames? earlierNames;
     private bool isDiskGone;
     private OutputName? songSheetName;
     private bool isFromMidi;
@@ -53,8 +54,9 @@ public sealed partial class SongProcessor
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
         IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
         Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null,
-        Func<string, bool>? isOtherSongs = null)
+        Func<string, bool>? isOtherSongs = null, EarlierSongNames? earlierNames = null)
     {
+        this.earlierNames = earlierNames;
         this.isOtherSongs = isOtherSongs;
         this.writeFile = writeFile;
         this.stopRun = stopRun;
@@ -270,7 +272,7 @@ public sealed partial class SongProcessor
     /// <summary>The song's PDF: "Song name - sheets.pdf" in the song's folder (the save folder when there is no folder per song).</summary>
     private string PlannedSongSheetPath(FileReport report)
     {
-        string songName = SongNameOf(report.SourcePath);
+        string songName = SongNameOf(report.SourcePath, report.RelativePath);
         string folder = OutputFolderFor(report.RelativePath, songName, "", "");
         string fileName = FileNamer.FitFileName(folder, FileNamer.SafeName(songName), SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
         string path = Path.Combine(folder, fileName + SongSheetBook.NameEnding + Sheets.SheetWriter.Extension);
@@ -914,13 +916,20 @@ public sealed partial class SongProcessor
         bool IsTextTab(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
         bool lacksTextTab = noTextTabReason.Length > 0 && variants.SelectMany(variant => variant.Paths).Any(IsTextTab);
         bool anyToWrite = false;
-        foreach (var paths in variants.Select(variant => lacksTextTab ? variant.Paths.Where(path => !IsTextTab(path)).ToList() : variant.Paths))
+        foreach (var variant in variants)
         {
+            var paths = lacksTextTab ? variant.Paths.Where(path => !IsTextTab(path)).ToList() : variant.Paths;
             var names = FileNamer.NameOutputs(paths, settings.Output.IfFileExists, usedPaths, isOtherSongs: isOtherSongs);
             foreach (var name in names)
             {
                 partReport.ReservedNames.Add(name.Path);
-                partReport.Outputs.Add(name.IsSkipped ? PartWriter.SkippedOutputText(name.Path) : name.Path);
+                string output = name.IsSkipped ? PartWriter.SkippedOutputText(name.Path) : name.Path;
+                partReport.Outputs.Add(output);
+                if (variant.NamedSpeed > 0)
+                {
+                    partReport.OutputSpeeds[output] = variant.NamedSpeed;
+                }
+
                 if (name.IsSkipped)
                 {
                     partReport.ExistingFiles.Add(name.Path);
@@ -1089,7 +1098,7 @@ public sealed partial class SongProcessor
 
     private List<string> PlanOutputPaths(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport, string nameSuffix, bool includeSheet)
     {
-        string songName = SongNameOf(report.SourcePath);
+        string songName = SongNameOf(report.SourcePath, report.RelativePath);
         var originalBars = part.Bars.Select(bar => song.OriginalBars[bar]).ToList();
         // {part} and {parts} count the files really written, so names never skip a number for a dropped part.
         var writtenParts = job.Parts.Where(candidate => !candidate.IsDropped).ToList();
@@ -1165,15 +1174,26 @@ public sealed partial class SongProcessor
 
     /// <summary>
     /// The song's name for its folder and {song}. When the same folder also holds another song file with the same name
-    /// (Song.gp and Song.gp5), the file type is added, so the two songs' outputs never mix.
+    /// (Song.gp and Song.gp5), the file type is added, so the two songs' outputs never mix. Every readable type counts, ticked or not,
+    /// and a song that a report names keeps the name it had.
     /// </summary>
-    private string SongNameOf(string sourcePath)
+    internal string SongNameOf(string sourcePath, string relativePath = "")
     {
         string name = FileNamer.Shorten(Path.GetFileNameWithoutExtension(sourcePath), FileNamer.MaxSongNameLength);
         string extension = Path.GetExtension(sourcePath);
-        bool sharesName = settings.Input.FileTypes.Any(type =>
-            !type.Equals(extension, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(sourcePath, type)));
-        return sharesName ? $"{name} ({extension.TrimStart('.')})" : name;
+        string nameWithType = $"{name} ({extension.TrimStart('.')})";
+        var twinTypes = InputFileTypes.All
+            .Where(type => !type.Equals(extension, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.ChangeExtension(sourcePath, type)))
+            .ToList();
+        if (earlierNames?.Of(relativePath, name, nameWithType) is not { } earlier)
+        {
+            return twinTypes.Count > 0 ? nameWithType : name;
+        }
+
+        // Two files can both have had the plain name (each was there without the other): their results must not share a folder.
+        bool twinKeepsIt = earlier.Equals(name, StringComparison.OrdinalIgnoreCase) && twinTypes.Any(type => earlierNames.OtherKeepsPlainName(
+            relativePath, Path.ChangeExtension(relativePath, type), name, $"{name} ({type.TrimStart('.')})"));
+        return twinKeepsIt ? nameWithType : earlier;
     }
 
     /// <param name="instrument">The instrument families of the part's tracks, for example "Guitars".</param>

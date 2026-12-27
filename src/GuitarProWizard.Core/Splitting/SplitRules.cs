@@ -317,7 +317,15 @@ public static class SplitRules
         }
 
         int gridPosition = position - CutRules.PickupOffset(context.Analysis, bars[0]);
-        return gridPosition % CutRules.GridBars == 0 ? GridPriority : 0;
+        return gridPosition % CutRules.GridBars == 0 && LeavesNoCrumb(bars.Count, position, context) ? GridPriority : 0;
+    }
+
+    /// <summary>False when a cut here would leave a rest that cannot be cut within both limits, although the whole stretch can.</summary>
+    private static bool LeavesNoCrumb(int length, int position, SplitContext context)
+    {
+        int maximum = LongestPart(context, 0);
+        int minimum = Math.Min(ShortestPart(context.Settings), maximum);
+        return CutRules.CanBeCut(length - position, minimum, maximum) || !CutRules.CanBeCut(length, minimum, maximum);
     }
 
     private static bool IsInsideShortBlock(int previousBar, int bar, SplitContext context)

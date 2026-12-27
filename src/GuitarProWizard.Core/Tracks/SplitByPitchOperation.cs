@@ -122,6 +122,12 @@ internal sealed class SplitByPitchOperation : ITrackOperation
 
         // Before the song is finished again: alphaTab would join a mark without its link to the next note on the string.
         int droppedJoins = LooseJoins.TakeOff(joins);
+        // A grace note whose notes all went to another range is only an empty place.
+        foreach (var staff in track.Staves)
+        {
+            EmptyGraceBeats.Drop(staff);
+        }
+
         TrackLayout.SetName(track, $"{baseName} ({ranges[rangeIndex].Label})");
         return droppedJoins;
     }

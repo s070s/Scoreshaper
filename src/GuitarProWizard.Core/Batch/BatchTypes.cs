@@ -29,6 +29,8 @@ public sealed class PartReport
     public string Group { get; set; } = "";
     public FileStatus Status { get; set; } = FileStatus.Pending;
     public List<string> Outputs { get; set; } = [];
+    /// <summary>The practice speed of each entry of Outputs whose name got a speed ending; an entry not listed got none.</summary>
+    public Dictionary<string, int> OutputSpeeds { get; } = [];
     /// <summary>Full paths of the files that were there already, so this part left them alone.</summary>
     public List<string> ExistingFiles { get; } = [];
     /// <summary>Full paths the run planned for this part, written or not, so files of earlier runs can be told apart.</summary>

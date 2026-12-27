@@ -131,6 +131,27 @@ public sealed partial class SavedResults
     public IReadOnlyList<SavedFile> Naming(string path) =>
         files.TryGetValue(Path.GetFullPath(path), out var entries) ? entries : [];
 
+    /// <summary>For each song of the songs folder, the files that the newest report naming it says it made.</summary>
+    public Dictionary<string, List<SavedFile>> NewestBySong(string songsFolder)
+    {
+        if (songsFolder.Length == 0)
+        {
+            return [];
+        }
+
+        string folder = WrittenList.FullFolder(songsFolder);
+        return files.Values.SelectMany(entries => entries)
+            .Where(entry => entry.SongsFolder.Equals(folder, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(entry => entry.Song, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(song => song.Key, NewestReportOf, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static List<SavedFile> NewestReportOf(IEnumerable<SavedFile> entries)
+    {
+        string newest = entries.Select(entry => entry.ReportFolder).Max(StringComparer.OrdinalIgnoreCase)!;
+        return entries.Where(entry => entry.ReportFolder.Equals(newest, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
     /// <summary>The song the file was made from, by the newest report that names it; "" when none does.</summary>
     public string SongOf(string path)
     {

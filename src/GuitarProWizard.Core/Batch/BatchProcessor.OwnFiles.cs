@@ -11,6 +11,7 @@ public sealed partial class BatchProcessor
     {
         /// <summary>What the reports of the save folder said before this run wrote anything.</summary>
         private SavedResults? earlierResults;
+        private EarlierSongNames? earlierNames;
         private readonly Dictionary<string, HashSet<string>> ownFilesBefore = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<string>> changedFilesBefore = new(StringComparer.OrdinalIgnoreCase);
 

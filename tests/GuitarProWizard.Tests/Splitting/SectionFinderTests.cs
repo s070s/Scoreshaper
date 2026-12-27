@@ -346,4 +346,12 @@ public class SectionFinderTests
 
         Assert.Equal(isSearched, StartBarsFromMusic(bars).Contains(20));
     }
+
+    [Fact]
+    public void FromMusic_TheGridLeavesNoCrumb()
+    {
+        var sections = FindSections(Analysis(15), SectionSettings(false, true, 4, 6));
+
+        Assert.Equal([0, 4, 10], sections.Select(section => section.StartBar));
+    }
 }

@@ -183,7 +183,10 @@ public static class SectionFinder
         for (int candidate = firstCandidate; candidate <= lastCandidate; candidate++)
         {
             int score = ScoreCandidate(analysis, match, candidate, lastBoundary);
-            if (score <= bestScore)
+            // A place that is only on the grid does not count when it would leave a rest that cannot be cut.
+            bool leavesCrumb = score == GridPoints && !CutRules.CanBeCut(stretchEnd - candidate, minimum, maximum)
+                && CutRules.CanBeCut(stretchEnd - lastBoundary, minimum, maximum);
+            if (score <= bestScore || leavesCrumb)
             {
                 continue;
             }

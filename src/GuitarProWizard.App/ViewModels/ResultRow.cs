@@ -259,7 +259,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
             Key = file.KeyText,
             Level = file.LevelText,
             // The song's own PDF (One PDF per song) belongs to no part, so it is named on the song row.
-            FileNames = file.SongSheet.Length > 0 ? ResultWords.FileNames([file.SongSheet], 0) : "",
+            FileNames = file.SongSheet.Length > 0 ? ResultWords.FileNames([file.SongSheet], new Dictionary<string, int>(), 0) : "",
             Status = isPlainDone ? "" : StatusText(file.Status, doneKind),
             PillKind = isPlainDone ? StatusPillKind.None : ResultFilter.PillOf(file.Status, doneKind),
             IsFailed = file.Status == FileStatus.Failed,
@@ -292,7 +292,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         Tracks = part.Tracks,
         Key = "",
         Level = "",
-        FileNames = ResultWords.FileNames(part.Outputs, TempoOf(row.File)),
+        FileNames = ResultWords.FileNames(part.Outputs, part.OutputSpeeds, TempoOf(row.File)),
         Status = StatusText(part.Status, row.DoneKind),
         PillKind = ResultFilter.PillOf(part.Status, row.DoneKind),
         IsFailed = part.Status == FileStatus.Failed,
