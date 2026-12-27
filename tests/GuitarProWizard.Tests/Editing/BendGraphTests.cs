@@ -292,7 +292,7 @@ public class BendGraphTests
     [InlineData("0:2 20:4 40:4 60:2", "0:2 60:2")]
     [InlineData("0:0 20:4 40:4 60:2", "0:0 20:4 40:4 60:2")]
     [InlineData("0:0 15:4 30:6 60:6", "0:0 30:6")]
-    [InlineData("0:3 20:3 40:5 60:5", "0:3 40:5")]
+    [InlineData("0:3 20:3 40:5 60:5", "20:3 40:5")]
     public void ForFile_KeepsWhatAGuitarProFileKeeps(string curve, string expected)
     {
         Assert.True(BendGraph.TryParse(curve, out var points));

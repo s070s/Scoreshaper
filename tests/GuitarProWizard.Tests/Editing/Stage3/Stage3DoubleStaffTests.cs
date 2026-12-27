@@ -1,6 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Tests.Loading;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 
@@ -448,5 +450,59 @@ public class Stage3DoubleStaffTests
         Assert.False(onFlute.Success);
         Assert.Contains("keyboard track", onFlute.Message);
         Assert.Single(flute.Tracks[0].Staves);
+    }
+
+    // A .gp5 song whose only track has a piano sound: the builder gives every channel a guitar (25), so the first one is changed in the bytes.
+    private static byte[] OldPianoFile()
+    {
+        var song = new OldSongBuilder { Tracks = [new TestTrack("Piano")] };
+        byte[] bytes = song.Build([[new TestBeat { Notes = [new TestNote(1, 3), new TestNote(5, 8)] }, new TestBeat { Notes = [new TestNote(6, 0)] }, new TestBeat(), new TestBeat()]]);
+        byte[] firstChannel = [25, 0, 0, 0, 104, 64];
+        bytes[bytes.AsSpan().IndexOf(firstChannel)] = 0;
+        return bytes;
+    }
+
+    private static List<(int String, int Fret)> Places(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => ((int)note.String, (int)note.Fret))];
+
+    [Theory]
+    [InlineData(".gp")]
+    [InlineData(".gp5")]
+    public void APianoFromAFile_GetsTwoStaves_KeepsThemInASave_AndUndoBringsStringsFretsAndTabBack(string fileType)
+    {
+        byte[] bytes = fileType == ".gp5" ? OldPianoFile() : TestSongs.ToGuitarProBytes(Song(PianoWithStrings));
+        var score = ScoreReader.Load(bytes);
+        var staff = score.Tracks[0].Staves[0];
+        Assert.Equal((0, 6), ((int)score.Tracks[0].PlaybackInfo.Program, staff.Tuning.Count));
+        var sounding = Sounding(score);
+        var places = Places(score);
+        bool showedTab = staff.ShowTablature;
+        var history = new EditHistory(score);
+
+        var result = history.Do(new SetStavesCommand(0, true));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("left out", result.Message);
+        AssertNoStrings(score);
+        Assert.Equal(sounding, Sounding(score));
+        var reopened = TestSongs.RoundTrip(score);
+        Assert.Equal(2, reopened.Tracks[0].Staves.Count);
+        Assert.Equal(sounding, Sounding(reopened));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(places, Places(score));
+        Assert.Equal((6, showedTab), (score.Tracks[0].Staves[0].Tuning.Count, score.Tracks[0].Staves[0].ShowTablature));
+    }
+
+    [Fact]
+    public void MarksThatNeedStrings_AreNamed_AHarmonicKeepsTheHeightItSounded_AndUndoBringsThemBack()
+    {
+        var score = Song(Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 7.6{nh} 3.5{h} 5.5 3.3{ss} | 5.3 r r r |");
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetStavesCommand(0, true));
+
+        var result = new SetStavesCommand(0, true).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.EndsWith(" A track without strings cannot hold them, so these marks were left out: 1 harmonic, 1 hammer-on or pull-off, 1 slide.", result.Message);
+        Assert.Contains("0@0:59:960", Sounding(score));
     }
 }

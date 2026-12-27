@@ -107,6 +107,8 @@ public sealed class BendGraph
     private static List<(int Offset, int Value)> FitToFile(List<(int Offset, int Value)> curve)
     {
         bool fits = curve.Count < MostPoints || (curve.Count == MostPoints && curve[1].Value == curve[2].Value);
+        // One move held before and after it fits too: a file keeps its two points at their own places.
+        fits = fits || (curve.Count == MostPoints && WithoutFlatEnds(curve, point => point.Value).Count == 2);
         return fits ? curve : [curve[0], curve[1..^1].MaxBy(point => Math.Abs(point.Value - curve[0].Value)), curve[^1]];
     }
 

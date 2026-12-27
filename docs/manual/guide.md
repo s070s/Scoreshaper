@@ -712,7 +712,7 @@ file is renamed with **Rename file…** (**F2**) in the **File** menu.
 
 #### Double staff for keyboard tracks
 
-A piano, organ or synth-keys track can have **two staves**, as piano music is written: the notes from a **split pitch** up in an upper staff with a treble clef, the notes below it in a lower staff with a bass clef, joined by a brace. Such a track from a Guitar Pro file loses its tab: strings and frets go, the pitches stay, and **Undo** brings them back.
+A piano, organ or synth-keys track can have **two staves**, as piano music is written: the notes from a **split pitch** up in an upper staff with a treble clef, the notes below it in a lower staff with a bass clef, joined by a brace. Such a track from a Guitar Pro file loses its tab: strings and frets go, the pitches stay, and **Undo** brings them back. Harmonics (the note stays at the height it sounded), hammer-ons, pull-offs, slides to a next note and circled string numbers only work along a string: they come off, and the status line names them.
 
 1. Put the cursor in the keyboard track and open **Tools** > **Drums and tracks** > **Double staff…** (or find it with **Find a tool…**).
 2. Choose **Two staves** and the pitch to **Split at**. The default is **C4**, middle C; the notes from that pitch up stay in the upper staff.
@@ -2551,7 +2551,8 @@ The **Speed** group holds the practice speeds. See also the tutorials.
 
 **Notation** – which extras stay in the new files (lyrics, chords, section markers, dynamics, playing techniques)
 and the **Printed sheets** settings (paper, what to show, note size, bars per line); five rarely used sheet settings are in the
-closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page.
+closed group **Advanced**. Whether PDF sheets are made is set on the **Output** page. Without playing techniques a natural harmonic
+is written as the plain note of the same pitch; where the strings have no place for it, it stays a harmonic and the results say how many did.
 
 **Output** – Save as (Guitar Pro + MIDI, Guitar Pro, MIDI, MusicXML, Text tab, Catalogue only), PDF sheets, One PDF per song (all parts), folder per song and per
 track, family folders (Guitars, Bass…), the file name pattern (`{song}`, `{part}`, `{section}`, `{start}`, `{end}`, `{key}`, `{tuning}`, `{bpm}`,

@@ -27,6 +27,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     private List<(Bar Bar, List<SustainPedalMarker> Pedals)> pedalsBefore = [];
     private readonly SortedSet<int> barsWithLostMarks = [];
     private readonly List<StringedStaff> unstrung = [];
+    private readonly List<string> droppedMarks = [];
 
     public string Description => isDouble ? "Make two staves" : "Make one staff";
 
@@ -65,6 +66,11 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         if (barsWithLostMarks.Count > 0)
         {
             made += $" Some marks of the lower staff were not kept, because the upper staff has its own: bar {string.Join(", ", barsWithLostMarks)}.";
+        }
+
+        if (droppedMarks.Count > 0)
+        {
+            made += DroppedSentence();
         }
 
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
@@ -110,6 +116,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         pedalsBefore = [];
         barsWithLostMarks.Clear();
         unstrung.Clear();
+        droppedMarks.Clear();
     }
 
     /// <summary>A staff as it was before its strings came off.</summary>
@@ -122,14 +129,59 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
             unstrung.Add(new StringedStaff(staff, staff.StringTuning, staff.Capo, staff.ShowTablature, staff.ShowStandardNotation, BeatSnapshot.Take(beats)));
             // All pitches are read before the strings go: a note's pitch comes from them.
-            var pitched = beats.Select(beat => (Beat: beat, Notes: beat.Notes.Select(note => (Note: note, Pitch: (int)note.RealValueWithoutHarmonic)).ToList())).ToList();
+            var pitched = beats.Select(beat => (Beat: beat, Notes: beat.Notes.Select(note => (Note: note, Pitch: SoundingHeight(note))).ToList())).ToList();
             staff.StringTuning = new Tuning(string.Empty, [], false);
             staff.Capo = 0;
             staff.ShowTablature = false;
             staff.ShowStandardNotation = true;
+            // Named before the marks come off.
+            droppedMarks.AddRange(pitched.SelectMany(entry => entry.Notes).SelectMany(entry => StringMarksOf(entry.Note)).ToList());
             pitched.ForEach(entry => WritePitches(entry.Beat, entry.Notes, staff));
             AddVoiceCommand.Finish([.. staff.Bars]);
         }
+    }
+
+    /// <summary>The pitch that is heard: a harmonic sounds above the string (natural) or above the fretted note (the other kinds).</summary>
+    private static int SoundingHeight(Note note)
+    {
+        int fretted = (int)note.RealValueWithoutHarmonic;
+        if (StaffPitch.IsPlain(note))
+        {
+            return fretted;
+        }
+
+        int fromFret = note.HarmonicType == HarmonicType.Natural ? (int)note.Fret : 0;
+        return fretted - fromFret + (int)Math.Round(note.HarmonicPitch);
+    }
+
+    /// <summary>The marks of the note that only work along a string.</summary>
+    private static IEnumerable<string> StringMarksOf(Note note)
+    {
+        if (!StaffPitch.IsPlain(note))
+        {
+            yield return "harmonic";
+        }
+
+        if (note.IsHammerPullOrigin)
+        {
+            yield return "hammer-on or pull-off";
+        }
+
+        if (note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato)
+        {
+            yield return "slide";
+        }
+
+        if (note.ShowStringNumber)
+        {
+            yield return "circled string number";
+        }
+    }
+
+    private string DroppedSentence()
+    {
+        var counts = droppedMarks.GroupBy(mark => mark).Select(same => $"{same.Count()} {same.Key}{(same.Count() == 1 ? "" : "s")}");
+        return $" A track without strings cannot hold them, so these marks were left out: {string.Join(", ", counts)}.";
     }
 
     /// <summary>Two notes of one beat that sound the same on two strings become one: a tied one first, then the louder.</summary>

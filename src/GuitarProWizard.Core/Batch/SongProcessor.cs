@@ -405,6 +405,12 @@ public sealed partial class SongProcessor
             }
         }
 
+        // Before the pitch step, which turns some natural harmonics into artificial ones.
+        if (!settings.Keep.PlayingTechniques)
+        {
+            song = TakeOutHarmonics(report, song);
+        }
+
         var changed = ChangePitch(report, song);
         if (changed == null)
         {
@@ -422,6 +428,21 @@ public sealed partial class SongProcessor
         // Here the tracks still have the names they were loaded with, which the Keep tracks rule names.
         report.Warnings.AddRange(KeptTracks.NotFoundNotes(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks)));
         return ApplyBeforeSplitOperations(report, song);
+    }
+
+    /// <summary>The song without harmonics and trills (see OptionalContentFilter), saved and opened again when that changed it.</summary>
+    private static LoadedSong TakeOutHarmonics(FileReport report, LoadedSong song)
+    {
+        if (!OptionalContentFilter.TakeOutHarmonicsAndTrills(song.Score, report.Warnings))
+        {
+            return song;
+        }
+
+        ScoreCopier.ForgetSourceBytes(song.Score);
+        byte[] bytes = ScoreCopier.SnapshotBytes(song.Score);
+        var changed = ScoreCopier.LoadBytes(bytes);
+        ScoreCopier.RememberSourceBytes(changed, bytes);
+        return new LoadedSong(new ScoreSource(bytes), changed, song.OriginalBars);
     }
 
     /// <summary>

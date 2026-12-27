@@ -10,6 +10,8 @@ namespace GuitarProWizard.Core.Loading;
 /// start and end. Such curves are reduced when a song is loaded, so every saved file (.gp and .mid) has the same bends:
 /// a curve becomes its start, its peak (the height farthest from the start, from its first to its last time) and its
 /// end; a pre-bend that goes past its start or end height in between becomes its start and end.
+/// A reduced note bend also gets the form alphaTab leaves alone (no flat start or end, its own places, a named type): every edit finishes its whole bar again,
+/// and alphaTab would then cut the curve of notes nobody touched.
 /// </summary>
 public static class BendSimplifier
 {
@@ -32,17 +34,65 @@ public static class BendSimplifier
 
             foreach (var note in beat.Notes.Where(note => note.BendPoints != null && note.BendPoints.Count > 0))
             {
-                var kept = KeptBend(note.BendPoints!);
-                if (kept == null)
+                if (KeptBend(note.BendPoints!) != null)
                 {
-                    continue;
+                    Reduce(note);
                 }
-
-                note.BendPoints!.Clear();
-                note.MaxBendPoint = null;
-                kept.ForEach(note.AddBendPoint);
             }
         }
+    }
+
+    /// <summary>Gives a bend that cannot be saved as it is its lasting form: the points and the type alphaTab itself would give them.</summary>
+    private static void Reduce(Note note)
+    {
+        var kept = LastingForm([.. note.BendPoints!]);
+        note.BendPoints!.Clear();
+        note.MaxBendPoint = null;
+        kept.ForEach(note.AddBendPoint);
+        note.BendType = TypeOf(kept, note.IsContinuedBend);
+    }
+
+    /// <summary>
+    /// Flat ends off the whole curve first, then always its start, peak and end (also when the rest would fit: alphaTab cuts such a curve later),
+    /// and the flat ends that can stay behind.
+    /// </summary>
+    private static List<BendPoint> LastingForm(List<BendPoint> points)
+    {
+        var trimmed = BendGraph.WithoutFlatEnds(points, point => point.Value);
+        List<BendPoint> moves = IsPreBendWithOtherMiddle(trimmed) ? [Copy(trimmed[0]), Copy(trimmed[^1])] : KeyPoints(trimmed);
+        var kept = BendGraph.WithoutFlatEnds(moves, point => point.Value);
+
+        // A bend and release with one middle point has it twice, as alphaTab writes it.
+        if (kept.Count == MostPoints - 1)
+        {
+            kept.Insert(SecondMiddle, Copy(kept[FirstMiddle]));
+        }
+
+        return kept;
+    }
+
+    /// <summary>The type alphaTab gives a bend of this form (Note.Finish); four points are always a bend and release here.</summary>
+    private static BendType TypeOf(List<BendPoint> points, bool isContinued)
+    {
+        if (points.Count == MostPoints)
+        {
+            return BendType.BendRelease;
+        }
+
+        double start = points[0].Value;
+        double end = points[^1].Value;
+        bool isPreBend = start > 0 && !isContinued;
+        if (end > start)
+        {
+            return isPreBend ? BendType.PrebendBend : BendType.Bend;
+        }
+
+        if (end < start)
+        {
+            return isContinued ? BendType.Release : BendType.PrebendRelease;
+        }
+
+        return isPreBend ? BendType.Prebend : BendType.Hold;
     }
 
     /// <summary>

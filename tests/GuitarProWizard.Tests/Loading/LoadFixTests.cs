@@ -12,6 +12,7 @@ using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using System.IO.Compression;
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Validation;
@@ -1116,5 +1117,84 @@ public sealed class LoadFixTests
         Assert.Equal(fret, (int)FirstNote(score).Fret);
         // A fret below 0 that is typed now is still refused.
         Assert.False(new SetFretCommand(FirstBarBeat(2), 1, -1).Apply(score).Success);
+    }
+
+    // The quarter tone of a bend in an old file is 25.
+    private const int OldBendStep = 25;
+
+    private static TestBeat OldBentBeat(string curve)
+    {
+        Assert.True(BendGraph.TryParse(curve, out var points));
+        var inFile = points.Select(point => (point.Offset, point.Value * OldBendStep)).ToArray();
+        return new TestBeat { Notes = [new TestNote(1, 5) { Bend = inFile }] };
+    }
+
+    // One bar: a plain note, the bent note and two rests.
+    private static AlphaTab.Model.Score OldSongWithBend(string curve) =>
+        ScoreReader.Load(new OldSongBuilder().Build([[new TestBeat { Notes = [new TestNote(1, 3)] }, OldBentBeat(curve), new TestBeat(), new TestBeat()]]));
+
+    private static AlphaTab.Model.Note NoteOfBeat(AlphaTab.Model.Score score, int beat) => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes[0];
+
+    private static string BendTextOf(AlphaTab.Model.Note note) =>
+        BendGraph.TextOf(note.BendPoints!.Select(point => ((int)Math.Round(point.Offset), (int)Math.Round(point.Value))));
+
+    [Theory]
+    [InlineData("0:4 15:4 30:0 60:0", "15:4 30:0", BendType.PrebendRelease)]
+    [InlineData("0:0 15:0 30:2 60:2", "15:0 30:2", BendType.Bend)]
+    [InlineData("0:0 25:1 40:4 60:4", "0:0 40:4", BendType.Bend)]
+    [InlineData("0:0 5:4 10:0 20:4 30:0 40:4 60:0", "0:0 5:4 40:4 60:0", BendType.BendRelease)]
+    [InlineData("0:0 10:2 20:4 30:2 60:0", "0:0 20:4 20:4 60:0", BendType.BendRelease)]
+    [InlineData("0:0 10:4 30:4 60:0", "0:0 10:4 30:4 60:0", BendType.BendRelease)]
+    public void AnOldSongsBend_StaysAsItOpened_ThroughEditsUndoARunAndASave(string inFile, string kept, BendType type)
+    {
+        var score = OldSongWithBend(inFile);
+        Assert.Equal((kept, type), (BendTextOf(NoteOfBeat(score, 1)), NoteOfBeat(score, 1).BendType));
+        var history = new EditHistory(score);
+
+        // A change of the other note finishes the whole bar again.
+        Assert.True(history.Do(new SetFretCommand(FirstBarBeat(0), 1, 7)).Success);
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(score, 1)));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(score, 1)));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(score, 1)));
+
+        var built = ScoreBuilder.Build(new BarPool(new ScoreSource(TestSongs.ToGuitarProBytes(score))), [0], [0], new KeepSettings()).Score;
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(built, 1)));
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(TestSongs.RoundTrip(score), 1)));
+    }
+
+    [Fact]
+    public void AnOldSongsBendOnATiedNote_KeepsItsPlaceInTheChain()
+    {
+        var held = OldBentBeat("0:4 15:4 30:0 60:0");
+        var tied = held with { Notes = [held.Notes[0] with { Kind = 2 }] };
+        var score = ScoreReader.Load(new OldSongBuilder().Build([[OldBentBeat("0:0 15:4 60:4"), tied, new TestBeat { Notes = [new TestNote(1, 3)] }, new TestBeat()]]));
+
+        Assert.True(NoteOfBeat(score, 1).IsContinuedBend);
+        Assert.Equal(("15:4 30:0", BendType.Release), (BendTextOf(NoteOfBeat(score, 1)), NoteOfBeat(score, 1).BendType));
+        // Another note: a new fret on the first note of the tie would end the tie.
+        Assert.True(new SetFretCommand(FirstBarBeat(2), 1, 7).Apply(score).Success);
+        Assert.Equal("15:4 30:0", BendTextOf(NoteOfBeat(score, 1)));
+        Assert.Equal(("15:4 30:0", BendType.Release), (BendTextOf(NoteOfBeat(TestSongs.RoundTrip(score), 1)), NoteOfBeat(TestSongs.RoundTrip(score), 1).BendType));
+    }
+
+    [Theory]
+    [InlineData("0:4 15:4 30:0 60:0", "0:4 15:4 30:0 60:0")]
+    [InlineData("0:0 15:0 30:2 60:2", "0:0 15:0 30:2 60:2")]
+    public void TheBendWindow_ShowsAnOldSongsBend_AndOkWithoutAChangeWritesNothing(string inFile, string shown)
+    {
+        var score = OldSongWithBend(inFile);
+        var kept = BendTextOf(NoteOfBeat(score, 1));
+
+        var read = BendGraph.ReadPoints(NoteOfBeat(score, 1));
+        var graph = new BendGraph();
+        graph.Load(read, keepsEndPlaces: true);
+        var result = new GuitarBendCommand([new SelectedItem(FirstBarBeat(1), null)], GuitarBendSettings.ForCurve(graph.Points)).Apply(score);
+
+        Assert.Equal(shown, graph.ToText());
+        Assert.False(result.Success);
+        Assert.Contains("already", result.Message);
+        Assert.Equal(kept, BendTextOf(NoteOfBeat(score, 1)));
     }
 }
