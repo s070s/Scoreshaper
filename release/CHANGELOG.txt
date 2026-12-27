@@ -355,6 +355,10 @@ Editing
 - A drum pad adds its drum to the beat and keeps the others.
 - New track and Paste no longer keep a hammer-on or slide to a note that was not copied, and say how many they dropped.
 - Ostinato and Random pattern name the bars that have more than one chord; the first one counts.
+- Reverse pitch only and Rotate pitches no longer lose or double notes; a held note counts as one.
+- A fret typed over the held part of a bent note no longer starts with the old bend.
+- A held note can get a harmonic or a trill, and lose it again.
+- Join keeps the bend, whammy bar and vibrato of tied notes, in the score and in the piano roll, and says what could not be kept.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
