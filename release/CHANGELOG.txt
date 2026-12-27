@@ -378,6 +378,11 @@ Editing
 - Notes that a tool cuts or lengthens are beamed as usual again; the beams of a MusicXML file no longer stick to them.
 - Soloize names the tied notes that stay as they are, and Random pattern names the right bar.
 - Shape in piano roll works on a selected beat and opens on the first note in the music; Continue and Hold of bends and whammy moves work over several selected notes.
+- The Technique list in Details shows every mark of the note, and a mark with a choice, such as a bend or a harmonic, opens its window.
+- Select by criteria finds notes by every technique, also trills, tapping, slap, pick strokes and the whammy bar.
+- The Chord library says where a click writes the chord, and why when it could not.
+- The chord box says which dots are too far apart for one box.
+- A minus sign in Fingering takes off the finger of the hand you are typing, not both.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -525,6 +530,8 @@ Piano roll
 - Drum pads enter hits one step at a time.
 - Delete vibrato, Make note plain and Remove bends clear the held parts of a tied note too.
 - Nudge with End only and an exact place puts the end of the note there.
+- Up, Down, Left and Right pass over places that are taken.
+- A touchpad no longer races through the chords of the Stamp.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -958,6 +965,7 @@ Results
 - Stop stays active as long as a part is sounding.
 - Printed sheets of a banjo show tab.
 - A short break of the whole band no longer starts the next part with silence.
+- A part whose music files were there already can be played after you add sheets.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -999,6 +1007,7 @@ Windows
 - A dot in a track or file name no longer cuts off the bold first sentence of a notice.
 - Select by criteria, Polyrhythm, Chord progression, Pattern library and the section marker window hide the rows that have no effect.
 - Change instrument and Refret say before OK when a piano, flute or drum track cannot be changed.
+- Cancel in a tool window keeps the loop, the chosen time on the ruler and the shown tracks.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
