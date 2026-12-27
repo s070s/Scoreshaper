@@ -51,7 +51,7 @@ public class TupletBarEditTests
         Assert.True(result.Success, result.Message);
         var row = Assert.Single(window.Rows);
         Assert.Equal(2, row.Bar);
-        Assert.Contains("no rest is as short as what is missing", row.Text, StringComparison.Ordinal);
+        Assert.Contains("its 7:4 tuplet is incomplete", row.Text, StringComparison.Ordinal);
     }
 
     [Fact]
