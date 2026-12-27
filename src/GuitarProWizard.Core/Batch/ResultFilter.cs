@@ -7,7 +7,8 @@ public enum ResultChip { All, Failed, Skipped }
 public enum StatusPillKind { None, Working, Done, Check, Failed, Skipped }
 
 /// <summary>What the filter needs to know about one row of the results table. <paramref name="IsSongSkipped"/>: on a part row, its whole song was left out.</summary>
-public sealed record ResultLine(string SongName, string PartName, bool IsSongRow, bool IsFailed, bool IsSkipped, bool IsSongSkipped = false);
+public sealed record ResultLine(
+    string SongName, string PartName, bool IsSongRow, bool IsFailed, bool IsSkipped, bool IsSongSkipped = false, int PartNumber = 0);
 
 /// <summary>The songs counted by each chip: every song, the failed ones, the skipped ones.</summary>
 public sealed record ResultChipCounts(int All, int Failed, int Skipped)
@@ -71,16 +72,14 @@ public static class ResultFilter
         _ => true,
     };
 
-    /// <summary>A part matches by its own name or its song's name; case and accents do not matter.</summary>
+    /// <summary>
+    /// A part matches by its own text (number, section, files) or its song's name, the typed text as a whole or word by word; case and
+    /// accents do not matter.
+    /// </summary>
     private static bool FitsSearch(string search, ResultLine line)
     {
         string text = search.Trim();
-        if (text.Length == 0)
-        {
-            return true;
-        }
-
-        return Library.ShownText.Contains(line.SongName, text) || Library.ShownText.Contains(line.PartName, text);
+        return text.Length == 0 || Library.ShownText.Matches(text, line.SongName, line.PartName, line.PartNumber);
     }
 
     /// <summary>The pill of a status: unchanged songs are grey like Skipped, a stopped song is amber.</summary>

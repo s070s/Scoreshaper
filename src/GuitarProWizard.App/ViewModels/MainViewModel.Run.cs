@@ -661,7 +661,7 @@ public sealed partial class MainViewModel
         {
             CleanResult result = await Task.Run(() => OutputCleaner.Clean(plan, null, null, progress, cancellationToken: stopMoving.Token));
             CurrentFile = "";
-            if (result.Removed == 0)
+            if (result.Removed == 0 || result.FolderGone)
             {
                 FilesText = cardTextBefore;
                 ProgressPercent = percentBefore;
@@ -681,6 +681,12 @@ public sealed partial class MainViewModel
     /// <summary>The window's answer to Delete results: the card goes back to "No run yet", and files that could not be moved are named.</summary>
     private void ShowCleanResult(CleanResult result)
     {
+        if (result.FolderGone)
+        {
+            ShowFolderGone(result);
+            return;
+        }
+
         string where = result.DeletedForGood ? "deleted" : "moved to the Recycle Bin";
         string stopped = result.WasStopped ? " (you stopped it, so some files are still in the save folder)" : "";
         if (result.Removed > 0)
@@ -702,6 +708,21 @@ public sealed partial class MainViewModel
         SetRunNotices([new NoticeItem($"{ResultWords.Files(result.NotMoved.Count)} {left} and {(result.NotMoved.Count == 1 ? "stays" : "stay")} in the save folder: {names}{more}. " +
             $"{result.NotMoved[0].Reason}", NoticeKind.Error)]);
         result.NotMoved.ForEach(file => AddLog($"Left in the save folder: {file.File} — {file.Reason}"));
+    }
+
+    /// <summary>The save folder went away: the table stays, as most files are still there, and Undo is only for the files really moved.</summary>
+    private void ShowFolderGone(CleanResult result)
+    {
+        string text = CleanResult.FolderGoneText(result.NotReached);
+        SetRunNotices([new NoticeItem(text, NoticeKind.Error)]);
+        AddLog(text);
+        if (result.Removed == 0)
+        {
+            return;
+        }
+
+        lastMoved = result.Moved;
+        ToastRequested?.Invoke($"{ResultWords.Files(result.Removed)} {(result.DeletedForGood ? "deleted for good" : "moved to the Recycle Bin")}.", result.Moved.Count > 0);
     }
 
     /// <summary>Files named in the notice after Delete results; the log names them all.</summary>
@@ -942,6 +963,7 @@ public sealed partial class MainViewModel
         using IDisposable? sizeGuardScope = sizeGuard?.Use();
         using IDisposable recycleQuestionScope = NewRecycleBinQuestion().Use();
         bool isResultShown = false;
+        int songsMade = 0;
         try
         {
             // Task.Run keeps the window responsive even if the work starts with a long, non-waiting step.
@@ -959,6 +981,7 @@ public sealed partial class MainViewModel
 
             // Taken before the merge adds the other songs to the result.
             IReadOnlyList<FileReport> batchFiles = result.Files;
+            songsMade = batchFiles.Count(file => file.Status == FileStatus.Success);
             bool isSecondPass = onlyFiles != null;
             if (isSecondPass)
             {
@@ -1012,7 +1035,9 @@ public sealed partial class MainViewModel
             }
 
             LookAtFoldersAgain();
-            ReleaseRunMemory();
+            // A run that was stopped has no result, but the songs it counted left their memory behind.
+            memoryCleanUp.AfterRun(isWatchBatch ? songsMade : Math.Max(songsMade, SuccessfulCount), isWatchBatch);
+            CleanUpMemoryWhenQuiet();
         }
     }
 
@@ -1082,6 +1107,32 @@ public sealed partial class MainViewModel
     {
         GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
         GC.Collect();
+    }
+
+    private readonly MemoryCleanUp memoryCleanUp = new();
+
+    /// <summary>How often a clean-up that waits for the sound to stop looks again.</summary>
+    private static readonly TimeSpan CleanUpRetry = TimeSpan.FromSeconds(2);
+
+    private System.Windows.Threading.DispatcherTimer? cleanUpTimer;
+
+    /// <summary>The clean-up stops every thread for a moment, so it waits while a part or the Editor's song plays.</summary>
+    private void CleanUpMemoryWhenQuiet()
+    {
+        if (memoryCleanUp.TakeDue(PlayingRow != null || Editor.IsSongPlaying))
+        {
+            ReleaseRunMemory();
+        }
+
+        if (!memoryCleanUp.IsWaiting)
+        {
+            cleanUpTimer?.Stop();
+            return;
+        }
+
+        cleanUpTimer ??= new System.Windows.Threading.DispatcherTimer(CleanUpRetry, System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => CleanUpMemoryWhenQuiet(), System.Windows.Application.Current.Dispatcher);
+        cleanUpTimer.Start();
     }
 
     private void PrepareForRun(bool previewOnly, bool isWatchBatch)
@@ -1299,6 +1350,8 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ShowFailedSongs()
     {
+        // The key choices cover the table, so they close; the picked keys are kept.
+        IsKeysViewOpen = false;
         ResultSearch = "";
         ChosenChip = ResultChip.Failed;
     }

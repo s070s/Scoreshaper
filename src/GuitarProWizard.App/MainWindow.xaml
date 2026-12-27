@@ -413,7 +413,7 @@
           </StackPanel>
         </ScrollViewer>
 
-        <!-- Action bar, fixed at the bottom of the left column: Preview, the one blue button Process, More and the three dots. -->
+        <!-- Action bar, fixed at the bottom of the left column: Preview, the one blue button Process and the three dots. -->
         <Border x:Name="ActionBar" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Margin="0,12,0,0">
           <StackPanel>
             <!-- Before a run: how long it will take on this PC (only while Preview and Process are ready). -->
@@ -447,7 +447,7 @@
                         ToolTip="{Binding StopRunHint}" />
               </StackPanel>
               <StackPanel Grid.Column="2" Orientation="Horizontal">
-                <Button Style="{StaticResource IconButton}" Content="&#xE712;" Margin="0,0,8,0" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More actions"
+                <Button Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="3" AutomationProperties.Name="More actions"
                         ToolTip="More actions" Click="OnMenuButtonClick">
                   <Button.ContextMenu>
                     <ContextMenu Style="{StaticResource IconContextMenu}">
@@ -455,13 +455,6 @@
                                 ToolTip="{Binding WatchButtonHint}" ToolTipService.ShowOnDisabled="True" />
                       <MenuItem Header="Delete results…" Command="{Binding CleanOutputFolderCommand}"
                                 ToolTip="{Binding DeleteResultsHint}" ToolTipService.ShowOnDisabled="True" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                </Button>
-                <Button Style="{StaticResource IconButton}" Content="&#xE712;" KeyboardNavigation.TabIndex="4" AutomationProperties.Name="Preset menu"
-                        ToolTip="Preset menu: save the current settings as a preset." Click="OnMenuButtonClick">
-                  <Button.ContextMenu>
-                    <ContextMenu Style="{StaticResource IconContextMenu}">
                       <MenuItem Header="Save as preset…" Command="{Binding SavePresetCommand}"
                                 ToolTip="Keep the current settings under a name of your choice; it then appears under &quot;My presets&quot;." />
                     </ContextMenu>
@@ -480,55 +473,57 @@
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Notices: what needs attention, each with its own button. -->
-        <StackPanel Grid.Row="0">
-          <app:InfoBar Kind="Error" Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
-            <StackPanel>
-              <TextBlock Text="Fix these settings before Preview or Process:" FontWeight="SemiBold" />
-              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
-                         Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
-                         Text="Some of them are on the All settings page: press the gear at the top right to see them." />
-              <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </app:InfoBar>
-          <!-- Shows while the Watch folder runs: what is watched, and the buttons that open the last report and stop it. -->
-          <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
-            <app:InfoBar.Action>
-              <StackPanel Orientation="Horizontal">
-                <Button Content="Open last report" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open last report"
-                        ToolTip="{Binding OpenLastReportHint}" ToolTipService.ShowOnDisabled="True" />
-                <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
-                        ToolTip="Stop watching the songs folder." />
+        <!-- Notices: what needs attention, each with its own button. They scroll, so the table below keeps its rows. -->
+        <ScrollViewer x:Name="NoticesScroll" Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" PreviewMouseWheel="OnNoticesMouseWheel">
+          <StackPanel x:Name="NoticesPanel">
+            <app:InfoBar Kind="Error" Visibility="{Binding HasListedProblems, Converter={StaticResource ShowWhenTrue}}">
+              <StackPanel>
+                <TextBlock Text="Fix these settings before Preview or Process:" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,2"
+                           Visibility="{Binding ProblemsAreHidden, Converter={StaticResource ShowWhenTrue}}"
+                           Text="Some of them are on the All settings page: press the gear at the top right to see them." />
+                <ItemsControl ItemsSource="{Binding Problems}" IsTabStop="False" AutomationProperties.Name="Settings problems">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Text="{Binding StringFormat=• {0}}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
               </StackPanel>
-            </app:InfoBar.Action>
-            <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
-              <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding WatchingDetailText, Mode=OneWay}" />
-            </TextBlock>
-          </app:InfoBar>
-          <app:InfoBar Kind="Info" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
-            <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-          </app:InfoBar>
-          <ItemsControl ItemsSource="{Binding RunNotices}" IsTabStop="False" AutomationProperties.Name="Notices">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <app:InfoBar Kind="{Binding Kind}">
-                  <app:InfoBar.Action>
-                    <Button Content="{Binding ActionText}" MinWidth="64" Command="{Binding Command}" ToolTip="{Binding ActionHint}" ToolTipService.ShowOnDisabled="True"
-                            AutomationProperties.Name="{Binding ActionText}"
-                            Visibility="{Binding HasAction, Converter={StaticResource ShowWhenTrue}}" />
-                  </app:InfoBar.Action>
-                  <app:NoticeText Message="{Binding Text}" />
-                </app:InfoBar>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+            </app:InfoBar>
+            <!-- Shows while the Watch folder runs: what is watched, and the buttons that open the last report and stop it. -->
+            <app:InfoBar Kind="Success" Visibility="{Binding IsWatching, Converter={StaticResource ShowWhenTrue}}">
+              <app:InfoBar.Action>
+                <StackPanel Orientation="Horizontal">
+                  <Button Content="Open last report" Margin="0,0,8,0" Command="{Binding OpenLastReportCommand}" AutomationProperties.Name="Open last report"
+                          ToolTip="{Binding OpenLastReportHint}" ToolTipService.ShowOnDisabled="True" />
+                  <Button Content="Stop" MinWidth="64" Command="{Binding ToggleWatchCommand}" AutomationProperties.Name="Stop watching"
+                          ToolTip="Stop watching the songs folder." />
+                </StackPanel>
+              </app:InfoBar.Action>
+              <TextBlock x:Name="WatchingNoticeText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                <Run Text="{Binding WatchingTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding WatchingDetailText, Mode=OneWay}" />
+              </TextBlock>
+            </app:InfoBar>
+            <app:InfoBar Kind="Info" Visibility="{Binding IsStopping, Converter={StaticResource ShowWhenTrue}}">
+              <TextBlock x:Name="StoppingNoticeText" Text="{Binding StoppingText}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </app:InfoBar>
+            <ItemsControl ItemsSource="{Binding RunNotices}" IsTabStop="False" AutomationProperties.Name="Notices">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <app:InfoBar Kind="{Binding Kind}">
+                    <app:InfoBar.Action>
+                      <Button Content="{Binding ActionText}" MinWidth="64" Command="{Binding Command}" ToolTip="{Binding ActionHint}" ToolTipService.ShowOnDisabled="True"
+                              AutomationProperties.Name="{Binding ActionText}"
+                              Visibility="{Binding HasAction, Converter={StaticResource ShowWhenTrue}}" />
+                    </app:InfoBar.Action>
+                    <app:NoticeText Message="{Binding Text}" />
+                  </app:InfoBar>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
 
         <!-- The results card -->
         <Border x:Name="ResultsCard" Grid.Row="1" Style="{StaticResource Card}" Padding="0">

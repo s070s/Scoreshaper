@@ -11,6 +11,9 @@ namespace GuitarProWizard.Core.Music;
 /// </summary>
 public sealed class TrackRule
 {
+    /// <summary>What every box with a comma list says about a comma at the end or two in a row.</summary>
+    public const string EmptyPartProblem = "There is an empty part between commas. Remove the extra comma.";
+
     private const string AllWord = "All";
     private const char Quote = '"';
     private const char PartSeparator = ',';
@@ -138,7 +141,7 @@ public sealed class TrackRule
 
         if (parts.Any(part => part.Length == 0))
         {
-            error = "There is an empty part between commas. Remove the extra comma.";
+            error = EmptyPartProblem;
             return false;
         }
 

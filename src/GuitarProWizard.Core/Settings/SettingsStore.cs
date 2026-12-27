@@ -260,22 +260,29 @@ public sealed class SettingsStore
         var presets = LoadPresetsToChange();
         var copy = Stamped(settings);
         copy.PresetName = name;
+        if (PresetNameRules.SavedNameLike(presets.Keys, name) is { } replaced)
+        {
+            presets.Remove(replaced);
+        }
+
         presets[name] = copy;
-        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
+        WritePresets(presets);
     }
 
     /// <summary>Gives a saved preset another name. False when there is no preset with the old name or the new name is already taken.</summary>
     public bool RenameUserPreset(string oldName, string newName)
     {
         var presets = LoadPresetsToChange();
-        if (presets.ContainsKey(newName) || !presets.Remove(oldName, out WizardSettings? preset))
+        // A change of capitals only is allowed: the name that is taken is then the preset's own.
+        string? taken = PresetNameRules.SavedNameLike(presets.Keys, newName);
+        if ((taken != null && taken != oldName) || !presets.Remove(oldName, out WizardSettings? preset))
         {
             return false;
         }
 
         preset.PresetName = newName;
         presets[newName] = preset;
-        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
+        WritePresets(presets);
         return true;
     }
 
@@ -288,8 +295,22 @@ public sealed class SettingsStore
             return false;
         }
 
-        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
+        WritePresets(presets);
         return true;
+    }
+
+    /// <summary>
+    /// Every preset written now lost what only a newer version knew, so each gets this version's number: else each later change would
+    /// make the copy and show the notice again.
+    /// </summary>
+    private void WritePresets(Dictionary<string, WizardSettings> presets)
+    {
+        foreach (WizardSettings preset in presets.Values)
+        {
+            preset.AppVersion = RunningVersion;
+        }
+
+        WriteJson(Path.Combine(folder, PresetsFileName), presets, SettingsJsonContext.Default.DictionaryStringWizardSettings);
     }
 
     /// <summary>A settings file given to the command line tool; never changed or copied.</summary>
@@ -348,7 +369,7 @@ public sealed class SettingsStore
             keepCopy?.Invoke(path, DamagedCopyLabel);
         }
 
-        if (settings.FormatVersion > WizardSettings.CurrentFormatVersion)
+        if (settings.FormatVersion > WizardSettings.CurrentFormatVersion || IsFromANewerProgram(settings.AppVersion))
         {
             // The next save writes this version's format, so the newer file is kept for when the newer app is back.
             keepCopy?.Invoke(path, NewerVersionCopyLabel);
@@ -437,8 +458,15 @@ public sealed class SettingsStore
     {
         var copy = settings.Clone();
         copy.FormatVersion = WizardSettings.CurrentFormatVersion;
+        copy.AppVersion = RunningVersion;
         return copy;
     }
+
+    private static string RunningVersion { get; } = typeof(SettingsStore).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    /// <summary>A newer program may know settings this one leaves out when it saves, also while the format number is the same.</summary>
+    private static bool IsFromANewerProgram(string? savedVersion) =>
+        Version.TryParse(savedVersion, out Version? saved) && Version.TryParse(RunningVersion, out Version? running) && saved > running;
 
     /// <summary>The file's text; null when there is no file, or when it cannot be read (then <paramref name="readError"/> says why).</summary>
     private static string? ReadText(string path, out Exception? readError)

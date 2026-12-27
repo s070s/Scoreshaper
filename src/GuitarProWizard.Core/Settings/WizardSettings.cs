@@ -16,6 +16,9 @@ public sealed class WizardSettings
     /// <summary>The settings format the file was saved in; 0 for files saved by 1.0 and 1.1, before it was written.</summary>
     public int FormatVersion { get; set; }
 
+    /// <summary>The version of the program that saved the file, like "2.10.0"; empty in files of earlier versions.</summary>
+    public string AppVersion { get; set; } = "";
+
     public string PresetName { get; set; } = BuiltInPresets.DefaultPresetName;
     public InputSettings Input { get; set; } = new();
     public SplitSettings Split { get; set; } = new();
@@ -68,7 +71,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, Sound, CheckedAddonVersion, PresetBeforeCustom];
+        object?[] sections = [AppVersion, PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, Sound, CheckedAddonVersion, PresetBeforeCustom];
         if (sections.Any(section => section == null))
         {
             return false;

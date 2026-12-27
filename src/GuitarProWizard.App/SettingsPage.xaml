@@ -313,7 +313,7 @@
               </app:SettingRow>
 
               <TextBlock Text="What is left out or written out" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Trim empty bars" Description="Empty bars before the first and after the last note are left out; silent bars in the middle stay.">
+              <app:SettingRow Title="Trim empty bars" Description="Empty bars before the first and after the last note are left out; silent bars in the middle stay. A repeat that plays but starts or ends with silent bars stays whole while Keep repeats whole is on, unless it is longer than a part may be.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.LeaveOutEmptyBars}" />
               </app:SettingRow>
               <app:SettingRow Title="Leave out silent parts" Description="A part in which the saved tracks play no note at all is not written (useful for short parts such as 1-bar riffs).">
@@ -809,7 +809,7 @@
               <app:SettingRow Title="Use all processor cores" Description="Work on several songs at once; faster on computers with several processor cores.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ParallelFiles}" />
               </app:SettingRow>
-              <app:SettingRow Title="Verify files" Description="Re-open and count bars, tracks and notes of each new file; a file that fails the check is deleted and reported."
+              <app:SettingRow Title="Verify files" Description="Opens each new file again and checks it: bars, tracks and notes in Guitar Pro files, readable and complete in the others. A file that fails the check is deleted and reported."
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.ValidateOutputs}" />
               </app:SettingRow>

@@ -149,6 +149,78 @@ public sealed class OutputCleanerTests : IDisposable
     }
 
     [Fact]
+    public void Clean_TheFolderGoesAway_NothingCountsAsDeleted()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+
+        var result = OutputCleaner.Clean(plan, group =>
+        {
+            Directory.Move(output, output + "-away");
+            return "gone";
+        }, RemoveFile);
+
+        Assert.True(result.FolderGone);
+        Assert.Equal(0, result.Removed);
+        Assert.Empty(result.Moved);
+        Assert.Empty(result.NotMoved);
+        Assert.Equal(plan.TotalFiles, result.NotReached);
+    }
+
+    [Fact]
+    public void Clean_TheFolderGoesAwayWhileOneFileIsRemoved_ThatFileIsNotNamed()
+    {
+        var plan = OutputCleaner.Plan(output, input);
+
+        var result = OutputCleaner.Clean(plan, group => "busy", path =>
+        {
+            Directory.Move(output, output + "-away");
+            return "in use";
+        });
+
+        Assert.True(result.FolderGone);
+        Assert.Empty(result.NotMoved);
+        Assert.Equal(plan.TotalFiles, result.NotReached);
+    }
+
+    [Fact]
+    public void Clean_TheFolderGoesAwayInTheSecondGroup_KeepsTheFirstAndStartsNoThird()
+    {
+        string folder = Path.Combine(root, "pulled");
+        Directory.CreateDirectory(folder);
+        for (int number = 1; number <= 450; number++)
+        {
+            string file = Path.Combine(folder, $"part {number}.gp");
+            File.WriteAllText(file, "x");
+            WrittenLines.Add(Path.Combine(folder, "_reports", "run"), folder, file);
+        }
+
+        var plan = OutputCleaner.Plan(folder, input);
+        int groups = 0;
+
+        var result = OutputCleaner.Clean(plan, group =>
+        {
+            groups++;
+            if (groups == 1)
+            {
+                return RemoveFiles(group);
+            }
+
+            Directory.Move(folder, folder + "-away");
+            return "gone";
+        }, RemoveFile);
+
+        Assert.Equal(2, groups);
+        Assert.Equal(200, result.Removed);
+        Assert.Equal(plan.TotalFiles - 200, result.NotReached);
+    }
+
+    [Theory]
+    [InlineData(1, "so 1 file was not deleted.")]
+    [InlineData(29000, "so 29,000 files were not deleted.")]
+    public void FolderGone_TheSentenceSaysHowManyStay(int notReached, string part) =>
+        Assert.Contains(part, CleanResult.FolderGoneText(notReached));
+
+    [Fact]
     public void Clean_ManyFiles_GoInGroupsOf200_AndStopBeforeTheNextGroup()
     {
         string folder = Path.Combine(root, "many");

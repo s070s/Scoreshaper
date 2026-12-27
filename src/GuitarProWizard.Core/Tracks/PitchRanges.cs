@@ -27,6 +27,12 @@ public static class PitchRanges
 
         foreach (string part in text.Split(RangeSeparator))
         {
+            if (string.IsNullOrWhiteSpace(part))
+            {
+                error = TrackRule.EmptyPartProblem;
+                return false;
+            }
+
             if (!TryParseRange(part.Trim(), out var range, out error))
             {
                 return false;

@@ -59,10 +59,10 @@ START
    then paste gives the same files.
 
 To change any detail (how songs are cut, repeats, tracks, key and tuning, file names, the song
-library), press the gear at the top right ("All settings"). Your changes show as "Custom"; "Save as preset" (the three
-dots next to "More") keeps them for next time, and the same window renames or deletes a saved preset.
+library), press the gear at the top right ("All settings"). Your changes show as "Custom"; "Save as preset" (under the
+three-dot button next to Process) keeps them for next time, and the same window renames or deletes a saved preset.
 
-"Watch folder" (under "More", next to Process) processes new or changed songs as soon as they arrive in the songs
+"Watch folder" (under the three-dot button next to Process) processes new or changed songs as soon as they arrive in the songs
 folder, for example from your downloads, until you press "Stop watching".
 
 The full user guide opens with F1 or Help -> User guide (also ScoreShaper-Guide.html in the zip).

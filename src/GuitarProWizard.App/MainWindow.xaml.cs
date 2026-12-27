@@ -235,7 +235,7 @@ public partial class MainWindow : Window
         // A narrow window fits the window; only when the steps, notices and a table of 3 rows and the Now playing bar do not fit, the page scrolls.
         isCompactPage = isCompact && !settingsFillWindow;
         ContentScroll.VerticalScrollBarVisibility = isCompactPage ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        ResultsCard.MinHeight = isCompactPage ? CompactCardMinHeight() : 0;
+        ResultsCard.MinHeight = isCompactPage ? LeastResultsCardHeight() : 0;
         ArrangeBars(isCompact);
         FitCompactPage();
 
@@ -292,7 +292,7 @@ public partial class MainWindow : Window
         }
 
         // The notices above the table sit closer together in the narrow layout.
-        foreach (InfoBar notice in RunArea.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<InfoBar>())
+        foreach (InfoBar notice in NoticesPanel.Children.OfType<InfoBar>()
             .Concat(RunArea.Children.OfType<InfoBar>()))
         {
             notice.Margin = new Thickness(0, 0, 0, isCompact ? 6 : 12);
@@ -330,6 +330,26 @@ public partial class MainWindow : Window
         PracticeControls.Margin = nowPlayingHasTwoLines ? new Thickness(52, 0, 0, 8) : new Thickness(0, 0, 12, 0);
     }
 
+    /// <summary>The height of one notice: the notices never get less than this, however small the window is.</summary>
+    private const double LeastNoticesHeight = 90;
+
+    /// <summary>In the wide layout the notices leave the results card its least height; the narrow page scrolls as a whole instead.</summary>
+    private void LimitNoticesHeight() => NoticesScroll.MaxHeight = isCompactPage
+        ? double.PositiveInfinity
+        : Math.Max(LeastNoticesHeight, RunArea.ActualHeight - LeastResultsCardHeight());
+
+    /// <summary>Notices with nothing to scroll hand the wheel on, so it still moves the narrow page.</summary>
+    private void OnNoticesMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs eventArgs)
+    {
+        if (NoticesScroll.ScrollableHeight > 0)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        ContentScroll.ScrollToVerticalOffset(ContentScroll.VerticalOffset - eventArgs.Delta);
+    }
+
     /// <summary>
     /// The narrow page is as tall as the window, or taller when the steps, the notices and a table of 3 rows need more
     /// (then it scrolls and nothing is cut off). The table fills what is left.
@@ -354,7 +374,7 @@ public partial class MainWindow : Window
     /// The card at its smallest: its header, the table header with 3 rows (or the first-run text and Get started list, when they show), the details
     /// strip when it shows, and the Now playing bar, which is never cut off (the page scrolls instead).
     /// </summary>
-    private double CompactCardMinHeight()
+    private double LeastResultsCardHeight()
     {
         double header = ResultsHeader.ActualHeight + ResultsHeader.Margin.Top + ResultsHeader.Margin.Bottom;
         double details = DetailsStrip.IsVisible ? DetailsStrip.ActualHeight + DetailsStrip.Margin.Top : 0;
@@ -371,6 +391,7 @@ public partial class MainWindow : Window
 
     private void FitCompactPage()
     {
+        LimitNoticesHeight();
         if (!isCompactPage)
         {
             ContentGrid.ClearValue(HeightProperty);
@@ -378,7 +399,7 @@ public partial class MainWindow : Window
         }
 
         double sizedByContent = RunArea.RowDefinitions.Take(1).Sum(row => row.ActualHeight);
-        double cardMinHeight = CompactCardMinHeight();
+        double cardMinHeight = LeastResultsCardHeight();
         ResultsCard.MinHeight = cardMinHeight;
         double needed = LeftPanel.ActualHeight + ContentGapRow.Height.Value + sizedByContent + cardMinHeight;
         double viewport = ContentScroll.ViewportHeight > 0 ? ContentScroll.ViewportHeight : ContentScroll.ActualHeight;

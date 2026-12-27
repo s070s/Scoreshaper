@@ -193,8 +193,14 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         }
     }
 
-    /// <summary>The row as the search box and the chips see it: the song's name, and the part's number and section.</summary>
-    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : $"{PartText} {Section}".Trim(), IsSongRow, IsFailed, IsSkipped, IsSongSkipped);
+    /// <summary>The row as the search box and the chips see it: the song's name, and what the page and the folder call the part.</summary>
+    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : SearchText(), IsSongRow, IsFailed, IsSkipped, IsSongSkipped, PartNumber);
+
+    private string SearchText()
+    {
+        string number = Part.Length > 0 ? $"Part {Part}" : "";
+        return $"{number} {PartText} {Section} {FileNames}".Trim();
+    }
 
     /// <summary>The other columns of the row for the details strip; a value that is empty is left out.</summary>
     public IReadOnlyList<DetailLine> Details() =>

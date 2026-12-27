@@ -2682,6 +2682,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public string PlayButtonText => transport?.IsPlaying == true ? "Pause" : "Play";
 
+    /// <summary>True while the song sounds; the results page waits with its memory clean-up.</summary>
+    public bool IsSongPlaying => transport?.IsPlaying == true;
+
     /// <summary>The Follow button shows while the user's scrolling has stopped the window from following the play line.</summary>
     public bool ShowsFollowButton => transport is { IsPlaying: true, IsFollowPaused: true };
 

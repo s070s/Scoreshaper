@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using AlphaTab.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -256,7 +257,8 @@ public sealed partial class SongLookups : ObservableObject
                 SongTracks.Add(tick);
             }
 
-            SongTracksText = $"Tracks of {Path.GetFileName(file)}";
+            tracksTitle = $"Tracks of {Path.GetFileName(file)}";
+            SongTracksText = tracksTitle;
             TickTracksOfTheRule();
         }
         catch (OperationCanceledException)
@@ -307,6 +309,9 @@ public sealed partial class SongLookups : ObservableObject
         isSyncingTracks = false;
     }
 
+    /// <summary>The line above the track boxes while there is nothing to say about them.</summary>
+    private string tracksTitle = "";
+
     private void OnTickChanged(object? sender, PropertyChangedEventArgs eventArgs)
     {
         if (isSyncingTracks || sender is not SongTrackTick changed)
@@ -315,14 +320,18 @@ public sealed partial class SongLookups : ObservableObject
         }
 
         List<bool> ticked = SongTracks.Select(tick => tick.IsTicked).ToList();
-        if (!ticked.Contains(true))
+        string lastTrackText = TrackTickNotice.For(ticked);
+        if (lastTrackText.Length > 0)
         {
             // An empty rule would mean every track, so the last box cannot be unticked.
             isSyncingTracks = true;
             changed.IsTicked = true;
             isSyncingTracks = false;
+            SongTracksText = lastTrackText;
             return;
         }
+
+        SongTracksText = tracksTitle;
 
         isWritingRule = true;
         settings.KeepTracks = TrackRuleBuilder.FromTicked(ticked, SongTracks.Select(tick => tick.Name).ToList()) ?? settings.KeepTracks;

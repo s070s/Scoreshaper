@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Batch;
@@ -24,7 +25,16 @@ public sealed partial class MainViewModel : IDisposable
     private FolderWatcher? folderWatcher;
     private WatchSession? watchSession;
     private string watchedFolderName = "";
-    private readonly HashSet<string> waitingSongs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly WaitingSongs waitingSongs = new();
+
+    /// <summary>The songs saved before watching are being taken into the session; the first batch waits for it.</summary>
+    private Task seeding = Task.CompletedTask;
+
+    /// <summary>How often the waiting songs are tried again while the save drive is too full: the watcher only speaks of new songs.</summary>
+    private static readonly TimeSpan RoomRetry = TimeSpan.FromSeconds(10);
+
+    private DispatcherTimer? roomTimer;
+    private NoticeItem? noRoomNotice;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowsGetStartedInTable), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
@@ -82,6 +92,13 @@ public sealed partial class MainViewModel : IDisposable
             return;
         }
 
+        string writeProblem = SaveFolderMaker.TryCreate(FolderPaths.Clean(Settings.OutputFolder));
+        if (writeProblem.Length > 0)
+        {
+            Dialogs.ShowProblem(writeProblem);
+            return;
+        }
+
         var settings = Settings.ToSettings();
         try
         {
@@ -93,9 +110,14 @@ public sealed partial class MainViewModel : IDisposable
             return;
         }
 
-        watchSession = new WatchSession();
-        // The files saved before watching count as the songs' own, so a song changed later replaces them.
-        watchSession.Seed(savedFiles, FolderPaths.Clean(settings.Input.InputFolder), FolderPaths.Clean(settings.Output.OutputFolder));
+        var session = new WatchSession();
+        watchSession = session;
+        // The files saved before watching count as the songs' own, so a song changed later replaces them. The disk is asked about
+        // each of them, so that is done off the window's thread, with a copy of the list.
+        List<FileReport> earlierFiles = [.. savedFiles];
+        string songsFolder = FolderPaths.Clean(settings.Input.InputFolder);
+        string saveFolder = FolderPaths.Clean(settings.Output.OutputFolder);
+        seeding = Task.Run(() => session.Seed(earlierFiles, songsFolder, saveFolder));
         watchedFolderName = Path.GetFileName(settings.Input.InputFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (watchedFolderName.Length == 0)
         {
@@ -126,7 +148,10 @@ public sealed partial class MainViewModel : IDisposable
         folderWatcher?.Dispose();
         folderWatcher = null;
         waitingSongs.Clear();
+        StopWaitingForRoom();
         EndWatchSession();
+        memoryCleanUp.AfterWatching();
+        CleanUpMemoryWhenQuiet();
         IsWatching = false;
         bool wasSongProcessed = lastFiles.Count > 0 || IsRunning;
         FilesText = RunInfoTexts.CardTextAfterWatching(FilesText, wasSongProcessed);
@@ -180,17 +205,33 @@ public sealed partial class MainViewModel : IDisposable
             return;
         }
 
-        waitingSongs.UnionWith(songs);
+        waitingSongs.Add(songs);
         if (IsRunning)
         {
             return;
         }
 
-        while (IsWatching && waitingSongs.Count > 0)
+        WatchSession? session = watchSession;
+        await seeding;
+        // Watching may have been stopped and started again meanwhile: the songs then keep waiting for that session's call.
+        if (watchSession != session)
         {
+            return;
+        }
+
+        while (IsWatching && !IsRunning && waitingSongs.Count > 0)
+        {
+            long? freeBytes = WaitingSongs.FreeBytes(FolderPaths.Clean(Settings.OutputFolder));
+            IReadOnlyList<string> waited = waitingSongs.Take(WaitingSongs.HasRoom(freeBytes));
+            if (waited.Count == 0)
+            {
+                WaitForRoom(freeBytes.GetValueOrDefault());
+                return;
+            }
+
+            StopWaitingForRoom();
             // A song renamed or moved while it waited is gone; under its new name it is reported again.
-            var batch = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), waitingSongs);
-            waitingSongs.Clear();
+            var batch = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), waited);
             if (batch.Count == 0)
             {
                 return;
@@ -198,6 +239,37 @@ public sealed partial class MainViewModel : IDisposable
 
             AddLog(batch.Count == 1 ? $"New or changed song: {batch[0]}" : $"{batch.Count} new or changed songs.");
             await RunBatchAsync(previewOnly: false, batch, isWatchBatch: true);
+        }
+    }
+
+    /// <summary>One notice for all waiting songs, with a second try after a while; its number follows the songs that arrive.</summary>
+    private void WaitForRoom(long freeBytes)
+    {
+        var notice = new NoticeItem(WaitingSongs.NoRoomText(freeBytes, waitingSongs.Count), NoticeKind.Warning);
+        if (noRoomNotice != notice || !RunNotices.Contains(notice))
+        {
+            RemoveNoRoomNotice();
+            noRoomNotice = notice;
+            RunNotices.Add(notice);
+        }
+
+        roomTimer ??= new DispatcherTimer(RoomRetry, DispatcherPriority.Background, (_, _) => _ = ProcessWaitingSongsAsync([]),
+            Application.Current.Dispatcher);
+        roomTimer.Start();
+    }
+
+    private void StopWaitingForRoom()
+    {
+        roomTimer?.Stop();
+        RemoveNoRoomNotice();
+    }
+
+    private void RemoveNoRoomNotice()
+    {
+        if (noRoomNotice != null)
+        {
+            RunNotices.Remove(noRoomNotice);
+            noRoomNotice = null;
         }
     }
 
@@ -212,6 +284,8 @@ public sealed partial class MainViewModel : IDisposable
         player.Dispose();
         folderWatcher?.Dispose();
         folderWatcher = null;
+        roomTimer?.Stop();
+        cleanUpTimer?.Stop();
         EndWatchSession();
         folders.Stop();
         Editor.Dispose();

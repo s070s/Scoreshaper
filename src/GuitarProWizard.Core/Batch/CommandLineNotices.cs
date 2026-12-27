@@ -13,11 +13,11 @@ public static class CommandLineNotices
 
     public static readonly Advice ReplaceAdvice = new(
         "To make them again, choose \"Overwrite\" under If file exists (the gear, All settings, Output page), " +
-        "or use More > Delete results… to move the old results to the Recycle Bin first.",
+        "or use the three-dot button next to Process, then Delete results…, to move the old results to the Recycle Bin first.",
         "To make them again, use a settings file (--settings) with \"If file exists\" set to Overwrite, or choose another output folder.");
 
     public static readonly Advice OldFilesAdvice = new(
-        "To have only new ones, use More > Delete results… and run again.",
+        "To have only new ones, use the three-dot button next to Process, then Delete results…, and run again.",
         "To have only new ones, delete the old files or choose another output folder, then run again.");
 
     public static readonly Advice RunAgainAdvice = new("then press Process again.", "then run it again.");

@@ -11,6 +11,40 @@ public class ResultFilterTests
 
     private static ResultLine Part(string song, string part, bool failed = false) => new(song, part, false, failed, false);
 
+    private const string Dokken = "Dokken - Tooth And Nail (ver 2 by GibsonEXP).gp";
+
+    private static ResultLine Numbered(string song, int number, string section) => new(
+        song, $"Part {number} Guitar · {number} {section} Song - Guitar - bar 0{number}.gp", false, false, false, PartNumber: number);
+
+    [Theory]
+    [InlineData("part 2", 2, true)]
+    [InlineData("part 02", 2, true)]
+    [InlineData("part 2", 12, false)]
+    [InlineData("part 2", 23, false)]
+    [InlineData("part 3", 13, false)]
+    [InlineData("3", 13, true)]
+    [InlineData("bar 012", 12, true)]
+    [InlineData("Song - Guitar - bar 012", 12, true)]
+    [InlineData("song intro", 1, true)]
+    [InlineData("intro nowhere", 1, false)]
+    public void Search_FindsAPartByWhatThePageAndTheFolderCallIt(string search, int number, bool isFound) =>
+        Assert.Equal(isFound, ResultFilter.IsShown(ResultChip.All, search, Numbered("Song.gp", number, "Intro"), []));
+
+    [Theory]
+    [InlineData(1, "Verse", false)]
+    [InlineData(2, "Verse", true)]
+    [InlineData(5, "Bridge part 2", true)]
+    public void Search_PartAndANumberIsOneCondition(int number, string section, bool isFound) =>
+        Assert.Equal(isFound, ResultFilter.IsShown(ResultChip.All, "dokken part 2", Numbered(Dokken, number, section), []));
+
+    [Fact]
+    public void Search_ASongNameThatHoldsThePartAndItsNumber_IsStillFound() =>
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "part 2", Song("Another Brick In The Wall, Part 2.gp"), []));
+
+    [Fact]
+    public void Search_EveryWordCounts_WithoutTheDashBetweenThem() =>
+        Assert.True(ResultFilter.IsShown(ResultChip.All, "rammstein engel", Song("Rammstein - Engel.gp"), []));
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

@@ -80,7 +80,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Folder boxes the buyer has typed in or browsed; an empty one is only reported after that.</summary>
     private readonly HashSet<string> touchedFields = [];
 
-    private const string SaveFolderMissingHint = "Not available yet: the save folder does not exist; Process makes it when it saves.";
+    private const string SaveFolderMissingHint = "The save folder is not there. Process makes it; if you renamed or moved it, press Change… in step 3 and choose it.";
 
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
@@ -316,8 +316,9 @@ public sealed partial class MainViewModel : ObservableObject
             return false;
         }
 
-        bool replaces = userPresets.ContainsKey(presetName);
-        if (replaces && !Dialogs.Ask($"Replace the saved preset \"{presetName}\"?\n\nA saved preset with this name already exists.", "Replace"))
+        // Capitals do not count, as in the other lists of saved things; the typed spelling is the one that stays.
+        string? replaced = PresetNameRules.SavedNameLike(userPresets.Keys, presetName);
+        if (replaced != null && !Dialogs.Ask($"Replace the saved preset \"{replaced}\"?\n\nA saved preset with this name already exists.", "Replace"))
         {
             return false;
         }
@@ -334,6 +335,11 @@ public sealed partial class MainViewModel : ObservableObject
 
         userPresets = LoadUserPresets();
         RefreshPresetNames(presetName);
+        if (replaced != null && replaced != presetName)
+        {
+            FollowSavedPresetChange(replaced, presetName);
+        }
+
         SavedPresetNote = $"Saved as \"{presetName}\".";
         return true;
     }
@@ -344,7 +350,8 @@ public sealed partial class MainViewModel : ObservableObject
     private string RenameSavedPreset(string oldName, string newName)
     {
         string problem = CheckPresetName(newName);
-        if (problem.Length == 0 && userPresets.ContainsKey(newName))
+        string? taken = PresetNameRules.SavedNameLike(userPresets.Keys, newName);
+        if (problem.Length == 0 && taken != null && taken != oldName)
         {
             problem = $"A saved preset named \"{newName}\" already exists. Choose another name.";
         }
@@ -403,7 +410,7 @@ public sealed partial class MainViewModel : ObservableObject
             return "Type a name for the preset.";
         }
 
-        bool isReservedName = BuiltInPresets.IsReservedName(presetName);
+        bool isReservedName = BuiltInPresets.LooksReserved(presetName);
         if (isReservedName)
         {
             return "That name belongs to a built-in preset. Choose another name.";

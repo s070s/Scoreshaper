@@ -65,6 +65,8 @@ public class SettingsJsonFormatTests
         return settings;
     }
 
+    private static readonly string RunningVersion = typeof(SettingsStore).Assembly.GetName().Version!.ToString(3);
+
     [Fact]
     public void SavedSettings_AreByteIdenticalToTheTextOfTheReflectionWriter()
     {
@@ -75,6 +77,7 @@ public class SettingsJsonFormatTests
 
         WizardSettings stamped = settings.Clone();
         stamped.FormatVersion = WizardSettings.CurrentFormatVersion;
+        stamped.AppVersion = RunningVersion;
         string expected = JsonSerializer.Serialize(stamped, EarlierOptions);
         Assert.Equal(expected, File.ReadAllText(Path.Combine(temp.Path, "settings.json")));
     }
@@ -91,7 +94,8 @@ public class SettingsJsonFormatTests
         WizardSettings first = FullSettings();
         first.FormatVersion = WizardSettings.CurrentFormatVersion;
         first.PresetName = "First";
-        var second = new WizardSettings { FormatVersion = WizardSettings.CurrentFormatVersion, PresetName = "Second" };
+        first.AppVersion = RunningVersion;
+        var second = new WizardSettings { FormatVersion = WizardSettings.CurrentFormatVersion, AppVersion = RunningVersion, PresetName = "Second" };
         string expected = JsonSerializer.Serialize(new Dictionary<string, WizardSettings> { ["First"] = first, ["Second"] = second }, EarlierOptions);
         Assert.Equal(expected, File.ReadAllText(Path.Combine(temp.Path, "presets.json")));
     }
@@ -110,6 +114,7 @@ public class SettingsJsonFormatTests
         Assert.Equal(firstText, File.ReadAllText(Path.Combine(temp.Path, "settings.json")));
         WizardSettings expected = FullSettings();
         expected.FormatVersion = WizardSettings.CurrentFormatVersion;
+        expected.AppVersion = RunningVersion;
         Assert.Equal(SettingsJson(expected), SettingsJson(loaded));
     }
 

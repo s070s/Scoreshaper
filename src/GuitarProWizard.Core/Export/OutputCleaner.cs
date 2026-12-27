@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
@@ -135,6 +136,19 @@ public sealed class CleanResult
 
     /// <summary>Files that stayed in the save folder, each with the reason (a file open in another program, for example).</summary>
     public List<(string File, string Reason)> NotMoved { get; } = [];
+
+    /// <summary>True when the save folder went away during the clean-up (a stick pulled out, a server gone).</summary>
+    public bool FolderGone { get; set; }
+
+    /// <summary>The planned files nobody could reach any more. They are only counted: there can be tens of thousands.</summary>
+    public int NotReached { get; set; }
+
+    /// <summary>The one sentence for a save folder that went away.</summary>
+    public static string FolderGoneText(int notReached)
+    {
+        string files = notReached == 1 ? "1 file was" : $"{notReached.ToString("N0", CultureInfo.InvariantCulture)} files were";
+        return $"The save folder is not there any more, so {files} not deleted. Check that the drive is connected, then use Delete results again.";
+    }
 }
 
 /// <summary>
@@ -146,8 +160,6 @@ public static class OutputCleaner
 {
     /// <summary>Files handed to Windows in one Recycle Bin call.</summary>
     private const int FilesPerCall = 200;
-
-    private const string FolderLostReason = "The save folder cannot be reached.";
 
     private static readonly string[] ResultExtensions =
         [GuitarProWriter.Extension, MidiWriter.Extension, Sheets.SheetWriter.Extension, MusicXmlWriter.Extension, TextTabWriter.Extension];
@@ -302,7 +314,11 @@ public static class OutputCleaner
             progress, clock ?? TimeProvider.System, cancellationToken);
         run.Remove(plan.Files);
         // When the save folder went away, nobody knows which files are still there, so every report stays.
-        if (!run.FolderWasLost)
+        if (run.Result.FolderGone)
+        {
+            run.Result.NotReached += plan.ReportFiles.Count;
+        }
+        else
         {
             run.Remove(ReportsFreeToGo(plan));
             RemoveEmptyFolders(plan.Folder);
@@ -320,7 +336,7 @@ public static class OutputCleaner
         return plan.ReportFiles.Where(file => !held.Contains(Path.GetFullPath(Path.GetDirectoryName(file) ?? ""))).ToList();
     }
 
-    /// <summary>One clean-up: the result, how many files are done, and whether the save folder went away.</summary>
+    /// <summary>One clean-up: the result and how many files are done.</summary>
     private sealed class CleanRun(
         CleanPlan plan, Func<IReadOnlyList<string>, string> removeMany, Func<string, string> removeOne,
         IProgress<int>? progress, TimeProvider time, CancellationToken cancellationToken)
@@ -328,8 +344,6 @@ public static class OutputCleaner
         private int done;
 
         public CleanResult Result { get; } = new() { DeletedForGood = !plan.HasRecycleBin };
-
-        public bool FolderWasLost { get; private set; }
 
         public void Remove(IReadOnlyList<string> files)
         {
@@ -349,9 +363,9 @@ public static class OutputCleaner
 
         private void RemoveGroup(string[] group)
         {
-            if (FolderWasLost)
+            if (Result.FolderGone)
             {
-                NoteNotReached(group);
+                Result.NotReached += group.Length;
                 return;
             }
 
@@ -366,9 +380,6 @@ public static class OutputCleaner
             Result.Removed += group.Length;
             NoteMoved(group, groupStart);
         }
-
-        private void NoteNotReached(IEnumerable<string> files) =>
-            Result.NotMoved.AddRange(files.Select(file => (file, FolderLostReason)));
 
         /// <summary>The Recycle Bin keeps the time of each move; it lies between the start of the call and now, which is all Undo needs.</summary>
         private void NoteMoved(IEnumerable<string> files, DateTime callStart)
@@ -388,37 +399,47 @@ public static class OutputCleaner
             for (int index = 0; index < group.Length; index++)
             {
                 string file = group[index];
-                if (File.Exists(file))
+                bool isThere = File.Exists(file);
+                if (isThere && RemoveFile(file))
                 {
-                    RemoveFile(file);
                     continue;
                 }
 
-                // A file that is not found was moved by the failed group call, unless the whole folder is out of reach.
+                // A file that is not found or cannot be removed says nothing while the whole folder is out of reach.
                 if (!Directory.Exists(plan.Folder))
                 {
-                    FolderWasLost = true;
-                    NoteNotReached(group.Skip(index));
+                    Result.FolderGone = true;
+                    Result.NotReached += group.Length - index;
                     return;
                 }
 
-                Result.Removed++;
-                NoteMoved([file], groupStart);
+                // A file that is not found was moved by the failed group call.
+                if (!isThere)
+                {
+                    Result.Removed++;
+                    NoteMoved([file], groupStart);
+                }
             }
         }
 
-        private void RemoveFile(string file)
+        /// <summary>False when the file stays; it is named unless the folder itself went away.</summary>
+        private bool RemoveFile(string file)
         {
             DateTime callStart = time.GetUtcNow().UtcDateTime;
             string problem = removeOne(file);
             if (problem.Length > 0)
             {
-                Result.NotMoved.Add((file, problem));
-                return;
+                if (Directory.Exists(plan.Folder))
+                {
+                    Result.NotMoved.Add((file, problem));
+                }
+
+                return false;
             }
 
             Result.Removed++;
             NoteMoved([file], callStart);
+            return true;
         }
     }
 

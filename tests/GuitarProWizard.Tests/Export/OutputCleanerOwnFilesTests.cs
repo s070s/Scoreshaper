@@ -213,7 +213,9 @@ public sealed class OutputCleanerOwnFilesTests : IDisposable
             }));
 
         Assert.Equal(0, result.Removed);
-        Assert.Equal(plan.Files.Count, result.NotMoved.Count);
+        Assert.True(result.FolderGone);
+        Assert.Equal(plan.TotalFiles, result.NotReached);
+        Assert.Empty(result.NotMoved);
         Assert.True(File.Exists(ListPath));
     }
 

@@ -22,6 +22,22 @@ public sealed class SaveFolderMakerTests : IDisposable
     }
 
     [Fact]
+    public void TryCreate_AFolderThatRefusesAFile_GivesTheSentence()
+    {
+        string problem = SaveFolderMaker.TryCreate(temp.Path, _ => throw new UnauthorizedAccessException());
+
+        Assert.Equal(SaveFolderMaker.CannotWriteText, problem);
+    }
+
+    [Fact]
+    public void TryCreate_TheTestFileIsGoneAgain()
+    {
+        Assert.Equal("", SaveFolderMaker.TryCreate(temp.Path));
+
+        Assert.Empty(Directory.GetFileSystemEntries(temp.Path));
+    }
+
+    [Fact]
     public void TryCreate_AcceptsAFolderThatExists()
     {
         Assert.Equal("", SaveFolderMaker.TryCreate(temp.Path));

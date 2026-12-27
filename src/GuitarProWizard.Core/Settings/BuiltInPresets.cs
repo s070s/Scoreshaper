@@ -262,6 +262,10 @@ public static class BuiltInPresets
     /// <summary>Names a saved preset may not use: the built-in presets (old and new names) and "Custom".</summary>
     public static bool IsReservedName(string name) => name == CustomPresetName || Exists(name) || OldNames.ContainsKey(name);
 
+    /// <summary>As <see cref="IsReservedName"/> without regard to capitals: a new name may not look like a ready one. Saved files are read by the exact one.</summary>
+    public static bool LooksReserved(string name) =>
+        OldNames.Keys.Concat(PresetChanges.Keys).Append(CustomPresetName).Contains(name, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Returns fresh default settings with the preset applied. Folders are not touched. An old name gives the renamed
     /// preset with the settings the old name had.

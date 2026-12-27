@@ -87,7 +87,7 @@ public static class DiskSpace
     private static bool IsNetworkPath(string path) => path.StartsWith(@"\\", StringComparison.Ordinal);
 
     /// <summary>Free bytes on the folder's drive, or null when it cannot be told (network paths, missing drives).</summary>
-    private static long? FreeBytes(string folder)
+    internal static long? FreeBytes(string folder)
     {
         try
         {

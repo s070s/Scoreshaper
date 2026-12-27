@@ -166,7 +166,7 @@ public sealed class OldFilesNoticeTests : IDisposable
         var result = await Run(Settings(8));
 
         Assert.Contains("Files of 1 song from an earlier version of ScoreShaper are still in the save folder. This version can cut and name parts " +
-            "in another way ({bpm} is now the tempo of the part), so old and new parts can be mixed. To have only new ones, use More > Delete results… and run again.",
+            "in another way ({bpm} is now the tempo of the part), so old and new parts can be mixed. To have only new ones, use the three-dot button next to Process, then Delete results…, and run again.",
             result.Notices);
     }
 

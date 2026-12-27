@@ -66,6 +66,12 @@ internal sealed class ReorderOperation : ITrackOperation
 
         foreach (string part in text.Split(FamilySeparator))
         {
+            if (string.IsNullOrWhiteSpace(part))
+            {
+                error = TrackRule.EmptyPartProblem;
+                return false;
+            }
+
             if (!InstrumentFamilies.TryParse(part, out var family))
             {
                 error = $"\"{part.Trim()}\" is not a family. Use: {InstrumentFamilies.NameList()}.";
