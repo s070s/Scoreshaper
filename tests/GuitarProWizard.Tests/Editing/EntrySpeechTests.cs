@@ -55,6 +55,20 @@ public sealed class EntrySpeechTests : IDisposable
         Assert.StartsWith("C 4, E 4. Bar 1, beat 2, ", toolbar.Status().Spoken);
     }
 
+    [Theory]
+    [InlineData(false, "D 4. Bar 1, beat 2, ")]
+    [InlineData(true, "C 4. Bar 1, beat 2, ")]
+    public void OnATrackWithAWrittenPitch_TheEntryHasTheNameOfTheStaff(bool concertPitch, string expected)
+    {
+        screen.Score.Tracks[0].Staves[0].DisplayTranspositionPitch = -2;
+        screen.SetConcertPitch(concertPitch);
+
+        var result = toolbar.SayingTheEntry(() => MidiKeyEntry.EnterChord(screen, [new PlayedKey(MiddleC, 90)]));
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(expected, toolbar.Status().Spoken);
+    }
+
     [Fact]
     public void AFretThatStaysOnItsBeat_IsSpokenAsBefore()
     {

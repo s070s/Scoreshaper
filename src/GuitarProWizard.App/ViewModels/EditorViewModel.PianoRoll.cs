@@ -255,7 +255,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     {
         if (screen is not null)
         {
-            SayAnswer(SpokenCursor.AfterPlaced(screen.Score, screen.Cursor, placed));
+            SayAnswer(SpokenCursor.AfterPlaced(screen.Score, screen.Cursor, placed, screen.ConcertPitch));
         }
     }
 

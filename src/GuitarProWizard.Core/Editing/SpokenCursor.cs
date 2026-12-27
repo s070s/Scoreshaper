@@ -66,12 +66,13 @@ public static class SpokenCursor
     /// What an entry that moved the cursor on wrote, before the new place: "C 4. Bar 1, beat 2, ..." or "Rest. ...". "" when the cursor stayed on the
     /// entered beat, whose own sentence names the note. <paramref name="before"/> and <paramref name="placeBefore"/> are the cursor's place before the key.
     /// </summary>
-    public static string AfterEntry(Score score, EditorCursor cursor, BeatPosition? before, SpokenPlace placeBefore, bool isRest)
+    public static string AfterEntry(Score score, EditorCursor cursor, BeatPosition? before, SpokenPlace placeBefore, bool isRest,
+        bool concertPitch = false)
     {
         if (isRest)
         {
             bool hasMoved = before is null || cursor.Position != before;
-            return hasMoved ? $"Rest. {Sentence(score, cursor, placeBefore)}" : "";
+            return hasMoved ? $"Rest. {Sentence(score, cursor, placeBefore, concertPitch)}" : "";
         }
 
         var entered = EnteredBeat(score, cursor, before);
@@ -80,11 +81,11 @@ public static class SpokenCursor
             return "";
         }
 
-        return $"{NotesOf(cursor, entered)}. {Sentence(score, cursor, placeBefore)}";
+        return $"{NotesOf(cursor, entered, concertPitch)}. {Sentence(score, cursor, placeBefore, concertPitch)}";
     }
 
     /// <summary>The same for notes the piano roll placed: their names, or "Rest" when there are none, before the cursor's place.</summary>
-    public static string AfterPlaced(Score score, EditorCursor cursor, IReadOnlyList<SelectedItem> placed)
+    public static string AfterPlaced(Score score, EditorCursor cursor, IReadOnlyList<SelectedItem> placed, bool concertPitch = false)
     {
         var sounds = new List<int>();
         Bar? bar = null;
@@ -101,10 +102,10 @@ public static class SpokenCursor
         if (bar is not null)
         {
             var staff = bar.Staff;
-            words = string.Join(", ", sounds.Order().Select(sound => staff.IsPercussion ? DrumKit.NameOf(staff, sound) : OctaveName(sound, bar)));
+            words = string.Join(", ", sounds.Order().Select(sound => staff.IsPercussion ? DrumKit.NameOf(staff, sound) : OctaveName(sound, bar, concertPitch)));
         }
 
-        return $"{words}. {Sentence(score, cursor)}";
+        return $"{words}. {Sentence(score, cursor, concertPitch: concertPitch)}";
     }
 
     /// <summary>"Lower staff, " when the track has more than one staff and the cursor changed it; else nothing, so a track with one staff keeps its sentence.</summary>

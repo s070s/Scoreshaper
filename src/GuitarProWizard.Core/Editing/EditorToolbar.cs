@@ -102,7 +102,7 @@ public sealed class EditorToolbar(EditorScreen screen)
         var result = enter();
         if (result.Success)
         {
-            Answer(SpokenCursor.AfterEntry(screen.Score, cursor, before, placeBefore, isRest));
+            Answer(SpokenCursor.AfterEntry(screen.Score, cursor, before, placeBefore, isRest, screen.ConcertPitch));
         }
 
         return result;
