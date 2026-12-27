@@ -351,6 +351,8 @@ Editing
 - Harmonize keeps chords within one hand's reach, moving your note to another string if needed.
 - Beams follow a new time signature, Join bars and Split bar, and added bars keep special groups.
 - Tracks with notes above fret 24 can get a new tuning or capo.
+- With Edit one voice on, dragging, framing and the Select tools take only the voice you are editing.
+- A drum pad adds its drum to the beat and keeps the others.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -495,6 +497,8 @@ Piano roll
 - A muted note no longer stops the selection from being moved, pasted or soloized.
 - A long note added where a tied note ends no longer lengthens the tied note.
 - Undo and Redo of a change in the piano roll select the notes you had selected, not their neighbours.
+- Drum pads enter hits one step at a time.
+- Delete vibrato, Make note plain and Remove bends clear the held parts of a tied note too.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -913,6 +917,8 @@ Results
 - A song keeps the names of its results when another file type of it is added, removed or unticked.
 - Cutting long sections no longer leaves a piece shorter than Shortest part when both limits can be kept.
 - A song whose name ends in a speed, such as (70%), shows the right tempo, and Split by pitch leaves no empty grace notes.
+- The count-in is heard before every Play, also after a pause, and once before a loop.
+- Stop stays active as long as a part is sounding.
 
 Windows
 - Windows contrast themes keep their colours in the app.
