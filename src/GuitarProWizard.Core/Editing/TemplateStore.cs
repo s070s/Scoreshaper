@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
@@ -61,7 +62,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         string path = PathOf(name);
         if (problem.Length == 0 && File.Exists(path))
         {
-            problem = $"A template named \"{name.Trim()}\" is saved already. Type another name, or rename or delete that one.";
+            problem = TakenNameProblem(name.Trim(), path);
         }
 
         if (problem.Length > 0)
@@ -99,6 +100,11 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         return SongFiles.NameProblem(name);
     }
 
+    // A file that cannot be read may only be locked for the moment, so it is not written over.
+    private static string TakenNameProblem(string name, string path) => ReadTracks(path).Count > 0
+        ? $"A template named \"{name}\" is saved already. Type another name, or rename or delete that one."
+        : $"The templates folder has a file named {Path.GetFileName(path)} that cannot be read. Delete it or type another name.";
+
     private string PathOf(string name) => Path.Combine(folder, name.Trim() + Ending);
 
     private static string Write(string path, Score score)
@@ -106,12 +112,12 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, GuitarProWriter.ToBytes(score));
+            SafeFile.WriteAllBytes(path, GuitarProWriter.ToBytes(score));
             return "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return $"The template could not be saved: {error.Message}";
+            return ErrorText.Describe(error, "The template could not be saved");
         }
     }
 

@@ -34,7 +34,7 @@ public static class NewPart
             return NoFolder;
         }
 
-        var part = Build(source, items, out string problem, out string leftOut);
+        var part = Build(source, items, null, out string problem, out string leftOut);
         if (part is null)
         {
             return problem;
@@ -58,9 +58,13 @@ public static class NewPart
     }
 
     /// <summary>The song of the selected music, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>
-    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem) => Build(source, items, out problem, out _);
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem) => Build(source, items, null, out problem, out _);
 
-    private static Score? Build(Score source, IReadOnlyList<SelectedItem> items, out string problem, out string leftOut)
+    /// <summary>As <see cref="Build(Score, IReadOnlyList{SelectedItem}, out string)"/>, and the new song holds at least the bars of <paramref name="keptBars"/>, silent ones too.</summary>
+    public static Score? Build(Score source, IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars, out string problem) =>
+        Build(source, items, keptBars, out problem, out _);
+
+    private static Score? Build(Score source, IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars, out string problem, out string leftOut)
     {
         leftOut = "";
         problem = items.Count == 0 ? "Select notes or rests first." : "";
@@ -75,8 +79,9 @@ public static class NewPart
         if (problem.Length == 0)
         {
             // Before the bars are cut: the places of the jumps are bar numbers of the whole song.
-            leftOut = TakeOutJumpsThatLeave(part, items.Min(item => item.Position.Bar), items.Max(item => item.Position.Bar));
-            problem = KeepSelectedMusic(part, items);
+            var (firstBar, lastBar) = BarsToKeep(items, keptBars);
+            leftOut = TakeOutJumpsThatLeave(part, firstBar, lastBar);
+            problem = KeepSelectedMusic(part, items, keptBars);
         }
 
         return problem.Length > 0 ? null : part;
@@ -114,12 +119,20 @@ public static class NewPart
         return $"{JumpCheck.Words(named.Jump)} at bar {named.Position + 1} {InformationNote.JumpLeftOut}";
     }
 
+    /// <summary>From the first to the last bar of the items, widened to the bars asked for (a held note can go on past them).</summary>
+    private static (int First, int Last) BarsToKeep(IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars)
+    {
+        int firstBar = items.Min(item => item.Position.Bar);
+        int lastBar = items.Max(item => item.Position.Bar);
+        return keptBars is { } kept ? (Math.Min(kept.First, firstBar), Math.Max(kept.Last, lastBar)) : (firstBar, lastBar);
+    }
+
     /// <summary>Takes everything else out of the copy: the other notes, the other tracks, the other bars. "" or the refusal sentence.</summary>
-    private static string KeepSelectedMusic(Score part, IReadOnlyList<SelectedItem> items)
+    private static string KeepSelectedMusic(Score part, IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars)
     {
         var selectedTracks = items.Select(item => item.Position.Track).ToHashSet();
         // Before anything is cleared: a bar with the percent sign whose played bar is not kept needs its notes first.
-        items = WriteOutBarsFromBefore(part, items);
+        items = WriteOutBarsFromBefore(part, items, keptBars);
         var places = items.GroupBy(item => item.Position).ToDictionary(group => group.Key, group => group.ToList());
         foreach (int trackIndex in selectedTracks)
         {
@@ -127,8 +140,7 @@ public static class NewPart
             DropGraceBeatsLeftEmpty(part.Tracks[trackIndex]);
         }
 
-        int firstBar = items.Min(item => item.Position.Bar);
-        int lastBar = items.Max(item => item.Position.Bar);
+        var (firstBar, lastBar) = BarsToKeep(items, keptBars);
         var endingRuns = RepeatSignCut.EndingRuns(part);
         RepeatSignCut.MendKept(part, firstBar, lastBar);
         TakeOffLonelyRepeats(part, firstBar, lastBar);
@@ -140,12 +152,18 @@ public static class NewPart
 
     /// <summary>
     /// The selected bars with the percent sign that repeat a bar before the kept ones are written out, and every beat they then have is selected, as the sign
-    /// stood for the whole bar. Returns the selection with these beats.
+    /// stood for the whole bar. With bars asked for, every bar of them in the selected tracks counts as selected. Returns the selection with these beats.
     /// </summary>
-    private static List<SelectedItem> WriteOutBarsFromBefore(Score part, IReadOnlyList<SelectedItem> items)
+    private static List<SelectedItem> WriteOutBarsFromBefore(Score part, IReadOnlyList<SelectedItem> items, (int First, int Last)? keptBars)
     {
-        int firstBar = items.Min(item => item.Position.Bar);
+        var (firstBar, lastBar) = BarsToKeep(items, keptBars);
         var selectedBars = items.Select(item => part.Tracks[item.Position.Track].Staves[item.Position.Staff].Bars[item.Position.Bar]).ToHashSet();
+        if (keptBars is not null)
+        {
+            var selectedStaves = items.Select(item => item.Position.Track).Distinct().SelectMany(track => part.Tracks[track].Staves);
+            selectedBars.UnionWith(selectedStaves.SelectMany(staff => staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1)));
+        }
+
         var order = Enumerable.Range(firstBar, part.MasterBars.Count - firstBar).Select(index => (int?)index).ToList();
         var staves = BarLayout.StavesOf(part);
         var losing = staves.SelectMany(staff => staff.Bars.Skip(firstBar))

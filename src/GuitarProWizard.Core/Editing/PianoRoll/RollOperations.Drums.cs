@@ -10,6 +10,13 @@ public static partial class RollOperations
     public const int FewestFillSteps = 1;
     public const int MostFillSteps = 64;
 
+    /// <summary>The refusal and the preview of Fill drum row when the chosen time holds none of the steps to fill.</summary>
+    public const string NoStepToFill = "No step to fill lies in the time selection: the steps are counted from the start of the bar. Make the selection longer or choose a smaller number.";
+
+    /// <summary>True when one of the steps Fill drum row would fill starts inside the range, with or without a hit there.</summary>
+    public static bool HasFillStepIn(RollTimeMap time, int everySteps, double stepTicks, RollTimeRange range) =>
+        FillSteps(time, everySteps, stepTicks).Any(step => range.Contains(step.Tick));
+
     /// <summary>"every grid step" or "every 2 grid steps": the words of Fill drum row's preview and of its refusal.</summary>
     public static string EveryGridSteps(int steps) => steps == 1 ? "every grid step" : $"every {steps.ToString(CultureInfo.InvariantCulture)} grid steps";
 
@@ -43,7 +50,13 @@ public static partial class RollOperations
         }
 
         var range = timeSelection is { IsEmpty: false } ? timeSelection.Normalized() : null;
-        var hits = HitsToFill(model, sound, everySteps, tripletGrid.ExactStepTicks(stepTicks), range);
+        double exactStepTicks = tripletGrid.ExactStepTicks(stepTicks);
+        if (range is not null && !HasFillStepIn(model.Time, everySteps, exactStepTicks, range))
+        {
+            return RollOperationResult.Refused(NoStepToFill);
+        }
+
+        var hits = HitsToFill(model, sound, everySteps, exactStepTicks, range);
         if (hits.Count == 0)
         {
             string where = range is null ? "in the song" : "in the time selection";
@@ -58,27 +71,34 @@ public static partial class RollOperations
     /// <summary>The new hits: every N-th grid step of each bar that lies in the range (the whole song when null) and has no hit on the drum yet.</summary>
     private static List<RollNoteChange> HitsToFill(RollModel model, int sound, int everySteps, double stepTicks, RollTimeRange? range)
     {
-        var time = model.Time;
         var hits = new List<RollNoteChange>();
+        foreach (var (tick, nextLine) in FillSteps(model.Time, everySteps, stepTicks))
+        {
+            bool isInRange = range is null || range.Contains(tick);
+            if (!isInRange || model.HasNoteWrittenAt(tick, sound))
+            {
+                continue;
+            }
+
+            int length = (int)(nextLine - tick);
+            hits.Add(new RollNoteChange(tick, length, length, sound));
+        }
+
+        return hits;
+    }
+
+    /// <summary>Every N-th grid step of each bar: its start and the grid line after it.</summary>
+    private static IEnumerable<(long Tick, long NextLine)> FillSteps(RollTimeMap time, int everySteps, double stepTicks)
+    {
         for (int bar = 0; bar < time.BarCount; bar++)
         {
             var steps = time.GridSteps(bar, stepTicks).ToList();
             for (int index = 0; index < steps.Count; index += everySteps)
             {
-                long tick = steps[index];
-                bool isInRange = range is null || range.Contains(tick);
-                if (!isInRange || model.HasNoteWrittenAt(tick, sound))
-                {
-                    continue;
-                }
-
                 // The last step of a bar can be shorter than the grid step (a 7/8 bar on a quarter grid); a hit never crosses the bar line.
                 long nextLine = index + 1 < steps.Count ? steps[index + 1] : time.BarEnd(bar);
-                int length = (int)(nextLine - tick);
-                hits.Add(new RollNoteChange(tick, length, length, sound));
+                yield return (steps[index], nextLine);
             }
         }
-
-        return hits;
     }
 }

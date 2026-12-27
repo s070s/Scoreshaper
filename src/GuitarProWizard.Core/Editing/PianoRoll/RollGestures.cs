@@ -524,8 +524,12 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     {
         draftStart = SnapTick(anchorTick, roundToNearest: false);
         long end = SnapTick(View.TickAt(x), roundToNearest: true, allowsPastEnd: !IsDrumStaff);
-        draftTicks = (int)Math.Max(MinimumTicks, end - draftStart);
+        // A click that shook has no length of its own: no other grid line was reached or, placed freely, the mouse hardly went sideways.
+        bool isShakyClick = SnapsNow ? end == draftStart : !HasMovedSideways(x);
+        draftTicks = isShakyClick ? NewNoteTicks : (int)Math.Max(MinimumTicks, end - draftStart);
     }
+
+    private bool HasMovedSideways(double x) => Math.Abs(x - pressX) >= DragThresholdPixels;
 
     private void UpdateMove(double x, double y)
     {
@@ -604,6 +608,13 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private void UpdateResize(double x)
     {
         var note = pressHit.Note!;
+        if (!HasMovedSideways(x))
+        {
+            // A shaky click on an edge: the note stays as it is, so the release only selects it.
+            (draftStart, draftTicks, draftWrittenStart, draftWrittenTicks) = (note.Start, note.SoundTicks, note.WrittenStart, note.WrittenTicks);
+            return;
+        }
+
         long pointerTick = SnapTick(View.TickAt(x), roundToNearest: true);
         // A tuplet note follows the grid it is resized on: its start and end go to that grid too (a triplet resized on a straight grid becomes straight).
         bool followsGrid = note.InTuplet && SnapsNow;

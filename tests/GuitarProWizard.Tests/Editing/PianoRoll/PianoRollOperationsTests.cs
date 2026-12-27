@@ -903,4 +903,27 @@ public class PianoRollOperationsTests
         var notes = BeatsOf(screen.Score, 0).Concat(BeatsOf(screen.Score, 1)).SelectMany(beat => beat.Notes);
         Assert.DoesNotContain(notes, note => note.IsHammerPullOrigin);
     }
+
+    [Fact]
+    public void SplitAtGrid_ANoteAcrossALineThatIsNotLongerThanTheStep_IsCut()
+    {
+        var screen = Open(":8 r :4 0.6 :8 r :2 r |");
+
+        AssertDone(screen, RollOperations.SplitAtGrid(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter));
+
+        Assert.Equal($"{Eighth}+{Eighth}:40 {Quarter}+{Eighth}:40", Text(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(-10)]
+    public void SplitAtGrid_AQuarterAFewTicksBesideTheGrid_GetsNoStrayPiece(int offset)
+    {
+        var screen = Humanized(":4 r r 0.6 r |", (offset, offset));
+
+        var result = RollOperations.SplitAtGrid(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), Quarter);
+
+        Assert.Equal("Nothing to split. No selected note crosses a grid line.", result.Refusal);
+    }
+
 }

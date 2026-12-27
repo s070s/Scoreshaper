@@ -10,7 +10,8 @@ public enum RollTrackKind
 
 /// <summary>
 /// Which lines of the roll's note menu make no sense on the track (BR-GC18): on a drum track the pitch-curve tools (a drum hit has no pitch curve, see
-/// <see cref="RollCurveCommand.DrumRefusal"/>), the guitar techniques, accents and trills; on every track without strings the lines only a string has.
+/// <see cref="RollCurveCommand.DrumRefusal"/>), the guitar techniques, accents, trills, the tools that change a pitch and Tie to next; on every track without
+/// strings the lines only a string has.
 /// The menu greys them out, as it does the Curve points line.
 /// </summary>
 public static class RollDrumMenu
@@ -29,6 +30,8 @@ public static class RollDrumMenu
         EditorAction.RemoveBends, EditorAction.BentToPlain, EditorAction.CopyCurve, EditorAction.RampNote, EditorAction.ApplyBendPreset,
         EditorAction.TensionCurve, EditorAction.VibratoQuick, EditorAction.VibratoSettings, EditorAction.DeleteVibrato,
         EditorAction.RollTremoloPicking, EditorAction.RollAccent, EditorAction.RollStaccato,
+        EditorAction.SetPitch, EditorAction.BuildChord, EditorAction.FlipUpsideDown, EditorAction.AddGraceNote,
+        EditorAction.Harmonize, EditorAction.ChordProgression, EditorAction.HearStampChord, EditorAction.TieToNext,
     ];
 
     /// <summary>

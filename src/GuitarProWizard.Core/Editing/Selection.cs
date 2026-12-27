@@ -102,9 +102,25 @@ public sealed class Selection
 
     public bool IsEmpty => items.Count == 0;
 
+    // The last sorted copy and the list it was made from: the toolbar asks for the order many times, also when a whole song is selected.
+    private IReadOnlyList<SelectedItem>? sortedFrom;
+    private IReadOnlyList<SelectedItem> sorted = [];
+
     /// <summary>The items in the order of the music, not of the clicks.</summary>
-    public IReadOnlyList<SelectedItem> ItemsInMusicOrder => [.. items.OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Bar)
-        .ThenBy(item => item.Position.Beat).ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Voice)];
+    public IReadOnlyList<SelectedItem> ItemsInMusicOrder
+    {
+        get
+        {
+            if (!ReferenceEquals(sortedFrom, Items))
+            {
+                sortedFrom = Items;
+                sorted = [.. items.OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Bar)
+                    .ThenBy(item => item.Position.Beat).ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Voice)];
+            }
+
+            return sorted;
+        }
+    }
 
     public void Clear()
     {

@@ -48,7 +48,7 @@ public static class WhammyTool
     /// <summary>Opens the dialog on the whammy bar of the first selected beat that has one (its curve, and the shape and height that make it); nothing when no selected beat has one.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        var curved = screen.Selection.Items.Select(item => Selection.Find(screen.Score, item.Position)).FirstOrDefault(beat => beat?.WhammyBarPoints is { Count: >= 2 });
+        var curved = screen.Selection.ItemsInMusicOrder.Select(item => Selection.Find(screen.Score, item.Position)).FirstOrDefault(beat => beat?.WhammyBarPoints is { Count: >= 2 });
         if (curved is null)
         {
             return [];

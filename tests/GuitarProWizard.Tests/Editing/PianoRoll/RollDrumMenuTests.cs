@@ -104,4 +104,26 @@ public class RollDrumMenuTests
         Assert.Equal(RollTool.Point, RollDrumMenu.ToolOn(RollTool.Point, isDrumTrack: false, isFolded: false));
         Assert.Equal(RollTool.Pencil, RollDrumMenu.ToolOn(RollTool.Point, isDrumTrack: true, isFolded: true));
     }
+
+    [Theory]
+    [InlineData(EditorAction.SetPitch)]
+    [InlineData(EditorAction.BuildChord)]
+    [InlineData(EditorAction.FlipUpsideDown)]
+    [InlineData(EditorAction.AddGraceNote)]
+    [InlineData(EditorAction.Harmonize)]
+    [InlineData(EditorAction.ChordProgression)]
+    [InlineData(EditorAction.HearStampChord)]
+    [InlineData(EditorAction.TieToNext)]
+    public void PitchToolsAndTieToNext_AreGreyedOutOnADrumTrack(EditorAction action)
+    {
+        Assert.True(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Drums));
+        Assert.False(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Strings));
+    }
+
+    [Theory]
+    [InlineData(EditorAction.SetPitch)]
+    [InlineData(EditorAction.AddGraceNote)]
+    [InlineData(EditorAction.TieToNext)]
+    public void TheLinesThatWorkOnAPiano_StayUsableThere(EditorAction action) => Assert.False(RollDrumMenu.IsGreyedOut(action, RollTrackKind.Neither));
+
 }

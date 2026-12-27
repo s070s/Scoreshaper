@@ -853,4 +853,81 @@ public class PianoRollGestureTests
 
         Assert.Equal([0L, 960L], rig.Model.NotesInBar(0).Select(note => note.WrittenStart).Order());
     }
+
+    // ----- A shaky click (R15-S20-001) -----
+
+    [Theory]
+    [InlineData(0, -5)]
+    [InlineData(5, 0)]
+    [InlineData(-5, 0)]
+    public void Pencil_AShakyClick_PutsANoteOfOneGridStep(int movedX, int movedY)
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = Quarter;
+
+        rig.Apply(rig.Drag(rig.X(1280), rig.Y(60), rig.X(1280) + movedX, rig.Y(60) + movedY));
+
+        Assert.Equal("960+960:60", rig.Notes());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Pencil_AShakyClickWithoutSnapping_PutsANoteOfOneGridStepAtTheExactPlace(bool isAltHeld)
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = Quarter;
+        rig.Gestures.Snaps = isAltHeld;
+        var modifiers = isAltHeld ? RollModifiers.Alt : RollModifiers.None;
+
+        rig.Apply(rig.Drag(rig.X(1280), rig.Y(60), rig.X(1280) + 3, rig.Y(60) - 5, modifiers: modifiers));
+
+        Assert.Equal("1290+960:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_AFreeDragOfTwentyPixels_KeepsItsExactLength()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = Quarter;
+
+        rig.Apply(rig.Drag(rig.X(1280), rig.Y(60), rig.X(1280) + 20, rig.Y(60), modifiers: RollModifiers.Alt));
+
+        Assert.Equal("1290+200:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_DragIntoTheSecondHalfOfTheNextStep_GivesTwoSteps()
+    {
+        var rig = new Rig(Empty);
+        rig.Gestures.GridStepTicks = Quarter;
+
+        rig.Apply(rig.Drag(rig.X(1280), rig.Y(60), rig.X(2520), rig.Y(60)));
+
+        Assert.Equal("960+1920:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_TheLastCellOfASevenEightBar_DraggedToTheBarLine_KeepsItsShortLength()
+    {
+        var rig = new Rig(Header + "\\ts 7 8 :8 r r r r r r r |");
+        rig.Gestures.GridStepTicks = Quarter;
+
+        rig.Apply(rig.Drag(rig.X(2980), rig.Y(60), rig.X(3360), rig.Y(60)));
+
+        Assert.Equal("2880+480:60", rig.Notes());
+    }
+
+    [Fact]
+    public void Pencil_AShakyClickOnTheEndOfATripletNote_OnlySelectsIt()
+    {
+        var rig = new Rig(Header + ":8 3.5 {tu 3} 5.5 {tu 3} 7.5 {tu 3} r r r r r |");
+        rig.Gestures.GridStepTicks = 240;
+        double end = rig.X(320) - 4;
+
+        var action = rig.Drag(end, rig.Y(FretThreeOnA), end, rig.Y(FretThreeOnA) - 5);
+
+        Assert.Equal([rig.ItemAt(0, FretThreeOnA)], Assert.IsType<RollSelect>(action).Items);
+    }
+
 }

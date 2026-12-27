@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Pitch;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What the tool dialog is asked to show: the tool, the settings it opens with, and the preview sentence for any settings.</summary>
@@ -320,7 +322,37 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         var values = OnThePlaceOfNow(tool, screen, lastValues);
+        string problem = ProblemOfKept(tool, values);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         return IsConfirmed(tool, screen, values) ? RunWith(tool, screen, values) : EditResult.Done([]);
+    }
+
+    /// <summary>
+    /// "" when the kept settings still suit the tool. A saved scale or name can be gone since the last run, and the tool would use another one without a
+    /// word; no window shows the settings here, so the sentence says where to choose again.
+    /// </summary>
+    private static string ProblemOfKept(EditorTool tool, ToolValues values)
+    {
+        var field = tool.Fields.FirstOrDefault(entry => entry.IsShown(values) && entry.Problem(values.Text(entry.Key)).Length > 0);
+        if (field is null)
+        {
+            return "";
+        }
+
+        if (field.Kind != ToolFieldKind.Choice)
+        {
+            return field.Problem(values.Text(field.Key));
+        }
+
+        string gone = values.Text(field.Key);
+        bool isScaleList = field.CurrentChoices().Contains(ScaleTable.All[0].Name);
+        return isScaleList
+            ? $"The scale {gone} is no longer saved: open the tool and choose a scale."
+            : $"{field.Label}: {gone} is no longer in the list. Open the tool and choose again.";
     }
 
     /// <summary>The settings of the last run, with the place (the bar) taken from the song as it is now, as a normal run of the tool would start.</summary>

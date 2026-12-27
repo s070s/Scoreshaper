@@ -312,4 +312,20 @@ public class ToolTrialTests
         Assert.Equal(1, screen.Cursor.Bar);
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void Keep_WithOtherSettings_GivesTheRedoListBack_ForTheRunThatMayBeRefused()
+    {
+        var screen = OpenSelected();
+        screen.Apply(new InsertBarsCommand(0, 1));
+        screen.Undo();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+        var trial = new ToolTrial(screen, Sample);
+        trial.Try(Bar(1));
+
+        Assert.False(trial.Keep(Bar(2)));
+
+        Assert.Equal(1, screen.History.RedoSteps);
+    }
+
 }

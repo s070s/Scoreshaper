@@ -70,7 +70,10 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     /// </summary>
     public void TakeBackShown() => TakeBack();
 
-    /// <summary>OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown).</summary>
+    /// <summary>
+    /// OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown); the redo
+    /// list is back then, for a run that is refused.
+    /// </summary>
     public bool Keep(ToolValues values)
     {
         screen.TrialOriginal = null;
@@ -78,6 +81,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         if (!isShown)
         {
             TakeBack();
+            GiveRedoBack();
             return false;
         }
 
@@ -91,6 +95,11 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     public void Cancel()
     {
         TakeBack();
+        GiveRedoBack();
+    }
+
+    private void GiveRedoBack()
+    {
         // After a step of somebody else the old redo list no longer fits the song.
         if (heldRedo is not null && ReferenceEquals(screen.History.LastCommand, lastBeforeShown))
         {

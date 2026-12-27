@@ -1511,4 +1511,21 @@ public class PianoRollTracksTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
+
+    [Fact]
+    public void FillDrumRow_WhenNoStepLiesInTheTimeSelection_SaysThat_InThePreviewAndTheRefusal()
+    {
+        const string noStep = "No step to fill lies in the time selection: the steps are counted from the start of the bar. Make the selection longer or choose a smaller number.";
+        var screen = Open(OneBarEmptyDrums, "1/16");
+        screen.RollView = new FakeRoll(new RollTimeRange(Quarter, 2 * Quarter));
+        var tool = EditorTools.Registry.ForId("fill-drum-row")!;
+        var values = ToolValues.Defaults(tool.Fields).With("drum", "Kick").With("every", "8");
+
+        Assert.Equal(noStep, tool.Preview!(screen, values));
+        var result = Run(screen, "fill-drum-row", ("drum", "Kick"), ("every", "8"));
+
+        Assert.Equal(noStep, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
 }

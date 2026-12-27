@@ -1086,7 +1086,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Finished(result);
         if (entry.Action == EditorAction.GuitarBend)
         {
-            HearBend(screen.Selection.Items.FirstOrDefault(item => !item.IsWholeBeat)?.Position);
+            HearBend(screen.Selection.ItemsInMusicOrder.FirstOrDefault(item => !item.IsWholeBeat)?.Position);
         }
     }
 

@@ -69,7 +69,7 @@ public static class GuitarBendTool
     /// <summary>Reads the first selected note that has a bend (the curve and its kind and height for the dialog to open on); none when no selected note is bent.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        var bent = BendSlideExclusion.Selected(screen.Score, screen.Selection.Items).FirstOrDefault(note => note.BendPoints is { Count: >= 2 });
+        var bent = BendSlideExclusion.Selected(screen.Score, screen.Selection.ItemsInMusicOrder).FirstOrDefault(note => note.BendPoints is { Count: >= 2 });
         if (bent is null)
         {
             return [];

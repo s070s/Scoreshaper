@@ -8,6 +8,9 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 public sealed class RollModel
 {
+    // alphaTab looks this many bars ahead for the next note on a string (Note.NextNoteOnSameLine), where a let-ring line ends.
+    private const int SameStringSearchBars = 3;
+
     private readonly int trackIndex;
     private readonly int staffIndex;
     private readonly int editedVoice;
@@ -118,7 +121,7 @@ public sealed class RollModel
     }
 
     /// <summary>
-    /// Reads again the given bars and the bar before each (a tie chain is read from its first note). When the number of bars or the
+    /// Reads again the given bars and the bars before each whose notes can depend on them (a let-ring line, a tie chain). When the number of bars or the
     /// bars' places changed, everything is read again.
     /// </summary>
     public void RebuildBars(Score score, IReadOnlyList<int> bars)
@@ -131,7 +134,7 @@ public sealed class RollModel
         }
 
         var staff = StaffOf(score);
-        foreach (int bar in BarsWithEarlierTieOrigins(staff, bars))
+        foreach (int bar in BarsToReadAgain(staff, bars))
         {
             ReadBar(staff, bar);
         }
@@ -174,15 +177,18 @@ public sealed class RollModel
         reachByBar[bar] = notes.Count == 0 ? 0 : notes.Max(Reach);
     }
 
-    /// <summary>The bars to read: the given ones, each with the bars before it as long as the bar starts with a tied note (its chain began earlier).</summary>
-    private static SortedSet<int> BarsWithEarlierTieOrigins(Staff staff, IReadOnlyList<int> bars)
+    /// <summary>
+    /// The bars to read: the given ones, each with the bars before it that alphaTab's search for the next note on a string reaches (a let-ring line ends
+    /// there, and a tie that was just taken off has no link any more), and further back as long as the bar holds a tied note (its chain began earlier).
+    /// </summary>
+    private static SortedSet<int> BarsToReadAgain(Staff staff, IReadOnlyList<int> bars)
     {
         var result = new SortedSet<int>();
         foreach (int changed in bars.Where(bar => bar >= 0 && bar < staff.Bars.Count))
         {
             int bar = changed;
             result.Add(bar);
-            while (bar > 0 && (bar == changed || HasTieDestination(staff.Bars[bar])))
+            while (bar > 0 && (bar > changed - SameStringSearchBars || HasTieDestination(staff.Bars[bar])))
             {
                 bar--;
                 result.Add(bar);

@@ -1934,7 +1934,7 @@ More ways to work:
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.
 - With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
-  time and in pitch; the box never gets smaller than a quarter of a beat by one semitone. A note on a guitar track keeps its string when the
+  time and in pitch; the box never gets smaller than a quarter of a beat by one semitone; a box that is already smaller keeps its size. A note on a guitar track keeps its string when the
   new pitch plays there, and drum hits cannot be stretched. The box goes round the notes as they are written, so a note that sounds a little
   early or late can stick out of it. A handle goes as far as you move the mouse, so a click on it changes nothing; the
 arrows of the time selection do the same.
@@ -2137,13 +2137,13 @@ write a drum clip, is read as drum numbers. Any other track takes the other note
 Its window has three choices, and it keeps them for the next time:
 
 - **Write**: **The selected notes**, or **The time selection** (the notes that start inside the stretch chosen on the ruler; a note that sounds a little early counts from its written place).
-- **Tracks**: **The active track** (to begin with), **The tracks of the selection**, or **All tracks** (every track's notes in the time of the selection).
+- **Tracks**: **The active track** (to begin with), **The tracks of the selection** (the tracks with a selected note or beat; with **The time selection** all their notes in that time, so something has to be selected then too), or **All tracks** (every track's notes in the time of the selection).
 - **Leave out bends**: leaves out bends, whammy bars, vibrato, slides and pitch curves, and writes only the notes.
 
 **The time selection** and **All tracks** take the notes of every staff and voice, also those the roll shows faintly. A tied note is written as one
 sound of its full length, also where it goes past the chosen time.
 
-The file starts at the first bar that holds a chosen note and ends with the last one; the other notes of those bars are left out, so the music stays in time.
+With **The selected notes** the file starts at the first bar that holds a chosen note and ends with the last one; with **The time selection** it holds the whole bars of the chosen stretch, silent ones too, so files of several tracks fit under each other. The other notes of those bars are left out, so the music stays in time.
 The exact velocities, timing offsets, sound lengths and pitch curves of the notes are written as they are. The Demo does not save, so it refuses before it asks for a file.
 
 ### Drums

@@ -40,7 +40,7 @@ public sealed class EditorToolbar(EditorScreen screen)
     {
         get
         {
-            var items = screen.Selection.Items;
+            var items = screen.Selection.ItemsInMusicOrder;
             return items.Count == 0 ? screen.Cursor.CurrentBeat : Selection.Find(screen.Score, items[0].Position);
         }
     }

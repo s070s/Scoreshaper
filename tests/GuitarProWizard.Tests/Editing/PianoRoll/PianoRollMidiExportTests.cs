@@ -546,4 +546,93 @@ public class PianoRollMidiExportTests
     [Fact]
     public void TheWindow_AsksTheQuestionOfTheExportWithAReplaceButton() =>
         Assert.Contains("question => Dialogs.Ask(question, \"Replace\", removesFiles: true)", AppSource.File("ViewModels", "EditorViewModel.cs"));
+
+    // ----- The tracks of a time selection (R16-T11-004) -----
+
+    private const string ThreeTracks = "\\track \"A\" :4 0.6 2.6 r r | \\track \"B\" :4 0.5 r r r | \\track \"C\" :4 0.4 r r r |";
+
+    [Fact]
+    public void ATimeSelection_OfTheTracksOfTheSelection_WritesAllNotesOfTheTracksWithASelectedNote()
+    {
+        using var rig = new RollSaveRig(ThreeTracks);
+        var selection = Items(rig, 0, 0).Concat(Items(rig, 1, 0)).ToList();
+
+        byte[] midi = Export(rig, selection, Options(RollMidiExportRange.TimeSelection, RollMidiExportTracks.SelectionTracks), new RollTimeRange(0, BarTicks));
+
+        Assert.Equal([40, 42, 45], PitchesOf(midi));
+    }
+
+    [Fact]
+    public void ATimeSelection_OfTheTracksOfTheSelection_WithNothingSelected_IsRefused()
+    {
+        using var rig = new RollSaveRig(ThreeTracks);
+        var options = Options(RollMidiExportRange.TimeSelection, RollMidiExportTracks.SelectionTracks);
+
+        var part = RollMidiExport.Build(rig.Score, [], new RollTimeRange(0, BarTicks), 0, options, out string problem);
+
+        Assert.Null(part);
+        Assert.Equal("No notes are selected. Choose \"The active track\" or \"All tracks\".", problem);
+    }
+
+    // ----- The whole bars of the stretch (R15-VU07-001) -----
+
+    private const string SilentEnds = "\\track \"Lead\" :1 r | :4 0.6 r r r | :4 2.6 r r r | :1 r | :1 r "
+        + "\\track \"Bass\" :4 0.4 r r r | :4 r r r r | :1 r | :1 r | :1 r";
+
+    /// <summary>The tick of the last end mark of the file.</summary>
+    private static long EndOf(byte[] midi)
+    {
+        var settings = new ReadingSettings { EndOfTrackStoringPolicy = EndOfTrackStoringPolicy.Store };
+        return MidiFile.Read(new MemoryStream(midi), settings).GetTimedEvents().Max(timed => timed.Time);
+    }
+
+    [Theory]
+    [InlineData(0, 4, "3840:40 7680:42", 4)]
+    [InlineData(0, 3, "3840:40 7680:42", 3)]
+    [InlineData(2, 40, "0:42", 3)]
+    [InlineData(1, 2, "0:40", 1)]
+    public void ATimeSelection_HoldsTheWholeBarsOfTheStretch_SilentOnesToo(int fromBar, int toBar, string notes, int bars)
+    {
+        using var rig = new RollSaveRig(SilentEnds);
+        var stretch = new RollTimeRange(fromBar * (long)BarTicks, toBar * (long)BarTicks);
+
+        byte[] midi = Export(rig, [], Options(RollMidiExportRange.TimeSelection), stretch);
+
+        Assert.Equal(notes, string.Join(" ", RollSaveRig.MidiNotes(midi).Select(note => FormattableString.Invariant($"{note.Time}:{note.Pitch}"))));
+        Assert.Equal(bars * (long)BarTicks, EndOf(midi));
+    }
+
+    [Fact]
+    public void TwoTracks_ExportedOverTheSameStretch_HaveTheSameLength()
+    {
+        using var rig = new RollSaveRig(SilentEnds);
+        var stretch = new RollTimeRange(0, 4 * BarTicks);
+
+        byte[] lead = Export(rig, [], Options(RollMidiExportRange.TimeSelection), stretch);
+        byte[] bass = Export(rig, [], Options(RollMidiExportRange.TimeSelection), stretch, activeTrack: 1);
+
+        Assert.Equal(EndOf(lead), EndOf(bass));
+    }
+
+    [Fact]
+    public void TheSelectedNotes_StillGiveOnlyTheirOwnBars()
+    {
+        using var rig = new RollSaveRig(SilentEnds);
+
+        byte[] midi = Export(rig, Items(rig, 0, 0, 1), Options());
+
+        Assert.Equal(2L * BarTicks, EndOf(midi));
+    }
+
+    [Fact]
+    public void ABarWithThePercentSignAtTheStartOfTheStretch_PlaysTheBarItRepeats()
+    {
+        using var rig = new RollSaveRig(":4 3.6 r r r | r r r r | 5.6 r r r |");
+        rig.Score.Tracks[0].Staves[0].Bars[1].SimileMark = AlphaTab.Model.SimileMark.Simple;
+
+        byte[] midi = Export(rig, [], Options(RollMidiExportRange.TimeSelection), new RollTimeRange(BarTicks, 3 * BarTicks));
+
+        Assert.Equal([(0L, 43), (BarTicks, 45)], RollSaveRig.MidiNotes(midi).Select(note => ((long)note.Time, (int)note.Pitch)));
+    }
+
 }

@@ -688,4 +688,18 @@ public class PianoRollSelectionExtrasTests
         Assert.Equal(view.XOf(60), end.Left);
         Assert.Equal(RollTimeHandle.End, RollSelectionExtras.TimeHandleAt(view, selection, end.Left + 1, end.MiddleY));
     }
+
+    // A chord of two 1/32 notes: the box is narrower than the smallest one a drag leaves.
+    [Theory]
+    [InlineData(RollBoxHandle.Right, 3840, 3840, 3960)]
+    [InlineData(RollBoxHandle.Left, 3960, 3840, 3960)]
+    [InlineData(RollBoxHandle.Left, 3900, 3840, 3960)]
+    [InlineData(RollBoxHandle.Right, 4080, 3840, 4080)]
+    public void Dragged_ABoxThatIsAlreadyNarrower_KeepsItsSize_AndCanStillGrow(RollBoxHandle handle, long tick, long start, long end)
+    {
+        var box = new RollNoteBox(3840, 3960, 40, 50);
+
+        Assert.Equal(new RollNoteBox(start, end, 40, 50), RollSelectionExtras.Dragged(box, handle, tick, 45));
+    }
+
 }

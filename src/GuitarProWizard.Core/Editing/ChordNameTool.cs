@@ -383,7 +383,7 @@ public static class ChordNameTool
     {
         if (!screen.Selection.IsEmpty)
         {
-            return [.. screen.Selection.Items.Select(item => item.Position).Distinct()];
+            return [.. screen.Selection.ItemsInMusicOrder.Select(item => item.Position).Distinct()];
         }
 
         return screen.Cursor.Position is { } position ? [position] : [];

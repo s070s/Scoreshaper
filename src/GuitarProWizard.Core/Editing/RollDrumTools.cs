@@ -48,9 +48,27 @@ public static class RollDrumTools
             return NoHitSelected;
         }
 
-        string where = screen.RollView?.TimeSelection is { IsEmpty: false } ? "in the time selection" : "in the whole song";
+        var range = screen.RollView?.TimeSelection is { IsEmpty: false } selected ? selected.Normalized() : null;
+        if (range is not null && HasNoFillStep(screen, values.Int(EveryKey), range))
+        {
+            return RollOperations.NoStepToFill;
+        }
+
+        string where = range is not null ? "in the time selection" : "in the whole song";
         string hit = RollOperationSupport.WithArticle(RollDrumRows.NameOf(sound.Value).ToLowerInvariant());
         return $"{char.ToUpperInvariant(hit[0])}{hit[1..]} hit on {RollOperations.EveryGridSteps(values.Int(EveryKey))} {where}.";
+    }
+
+    // A number or a grid that the run refuses has its own sentence there, so the preview does not ask about steps then.
+    private static bool HasNoFillStep(EditorScreen screen, int everySteps, RollTimeRange range)
+    {
+        var grid = screen.RollGridChoice;
+        if (everySteps < RollOperations.FewestFillSteps || grid.Ticks <= 0)
+        {
+            return false;
+        }
+
+        return !RollOperations.HasFillStepIn(RollTimeMap.From(screen.Score), everySteps, grid.Tuplet.ExactStepTicks(grid.Ticks), range);
     }
 
     /// <summary>Flam: a grace hit before each selected hit, or taken away when every selected hit has one already.</summary>

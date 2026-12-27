@@ -550,4 +550,20 @@ public sealed class RollGuitarToolsTests
             return EditResult.Done([]);
         }
     }
+
+    [Theory]
+    [InlineData(":4 36 36 r r |")]
+    [InlineData(":4 36 r r r |")]
+    public void TieToNext_OnADrumTrack_SaysThatDrumHitsDoNotTie(string bar)
+    {
+        var screen = Open("\\track \"Drums\" \\instrument percussion " + bar);
+        SelectFirstNote(screen);
+
+        var result = Run(screen, "tie-to-next");
+
+        Assert.False(result.Success);
+        Assert.Equal("Drum hits do not tie.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
 }

@@ -20,7 +20,7 @@ public enum RollMidiExportTracks
     /// <summary>Only the active track's part of the range.</summary>
     ActiveTrack,
 
-    /// <summary>Every track that has a selected note (with a time range: every track that has a note in it).</summary>
+    /// <summary>Every track that has a selected note or beat (with a time range: all notes of these tracks that start in it).</summary>
     SelectionTracks,
 
     /// <summary>Every track, with all its notes in the time the range covers.</summary>
@@ -36,8 +36,8 @@ public sealed record RollMidiExportOptions(
 
 /// <summary>
 /// Export from the roll as a .mid file (FR-O03 the selection, a time range; FR-O22 which tracks; FR-O10 notes only), without any window. The song to write is a
-/// copy of the open song made by <see cref="NewPart.Build"/> (only the chosen notes, in the bars from the first to the last of them, every other beat a rest, so
-/// the music stays in time), and the file is written by the one MIDI writer through <see cref="SongSaver"/>: the exact velocities, offsets, lengths and pitch
+/// copy of the open song made by <see cref="NewPart.Build"/> (only the chosen notes, in the bars from the first to the last of them or, for a time range, in the
+/// whole bars of that range, every other beat a rest, so the music stays in time), and the file is written by the one MIDI writer through <see cref="SongSaver"/>: the exact velocities, offsets, lengths and pitch
 /// curves of the notes are written as they are (BR-GG4), the Demo refuses, and an old file is never lost. The open song does not change.
 /// </summary>
 public static class RollMidiExport
@@ -46,20 +46,22 @@ public static class RollMidiExport
     private const string UnnamedSong = "Untitled";
     private const string NoNotesInTime = "There are no notes in the time selection.";
     private const string NoneInActiveTrack = "The selection has no notes in the active track. Choose \"The tracks of the selection\" to write the notes of the other tracks.";
+    private const string NoTracksOfSelection = "No notes are selected. Choose \"The active track\" or \"All tracks\".";
     private const string SuggestedWord = " selection";
 
     /// <summary>The song of the chosen notes, or null with the plain sentence of why not in <paramref name="problem"/>. The open song is not changed.</summary>
     public static Score? Build(Score source, IReadOnlyList<SelectedItem> selection, RollTimeRange? time, int activeTrack, RollMidiExportOptions options, out string problem)
     {
         var items = options.Range == RollMidiExportRange.TimeSelection
-            ? NotesInTime(source, time, activeTrack, options.Tracks, out problem)
+            ? NotesInTime(source, selection, time, activeTrack, options.Tracks, out problem)
             : NotesOfSelection(source, selection, activeTrack, options.Tracks, out problem);
         if (problem.Length > 0)
         {
             return null;
         }
 
-        var part = NewPart.Build(source, SkipRules.WithTiedPieces(source, items), out problem);
+        (int First, int Last)? keptBars = options.Range == RollMidiExportRange.TimeSelection ? BarsOf(source, time!) : null;
+        var part = NewPart.Build(source, SkipRules.WithTiedPieces(source, items), keptBars, out problem);
         if (part is not null && options.NotesOnly)
         {
             TakeOutBends(part);
@@ -76,7 +78,16 @@ public static class RollMidiExport
         return string.Concat(name.Select(letter => invalidLetters.Contains(letter) ? '_' : letter)) + SuggestedWord + MidiWriter.Extension;
     }
 
-    private static List<SelectedItem> NotesInTime(Score source, RollTimeRange? time, int activeTrack, RollMidiExportTracks tracks, out string problem)
+    /// <summary>The bars in which the stretch begins and ends; an end on a bar line does not take the next bar, one past the song ends with the last bar.</summary>
+    private static (int First, int Last) BarsOf(Score source, RollTimeRange time)
+    {
+        var bars = RollTimeMap.From(source);
+        var range = time.Normalized();
+        return (bars.BarAt(range.Start), bars.BarAt(range.End - 1));
+    }
+
+    private static List<SelectedItem> NotesInTime(
+        Score source, IReadOnlyList<SelectedItem> selection, RollTimeRange? time, int activeTrack, RollMidiExportTracks tracks, out string problem)
     {
         problem = "";
         if (time is null || time.IsEmpty)
@@ -85,7 +96,18 @@ public static class RollMidiExport
             return [];
         }
 
-        var trackNumbers = tracks == RollMidiExportTracks.ActiveTrack ? [activeTrack] : Enumerable.Range(0, source.Tracks.Count).ToList();
+        if (tracks == RollMidiExportTracks.SelectionTracks && selection.Count == 0)
+        {
+            problem = NoTracksOfSelection;
+            return [];
+        }
+
+        List<int> trackNumbers = tracks switch
+        {
+            RollMidiExportTracks.ActiveTrack => [activeTrack],
+            RollMidiExportTracks.SelectionTracks => [.. selection.Select(item => item.Position.Track).Distinct().Order()],
+            _ => [.. Enumerable.Range(0, source.Tracks.Count)],
+        };
         var items = ItemsStartingIn(source, trackNumbers, time);
         problem = items.Count == 0 ? NoNotesInTime : "";
         return items;

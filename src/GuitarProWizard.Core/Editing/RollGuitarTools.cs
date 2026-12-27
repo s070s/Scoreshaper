@@ -60,6 +60,12 @@ public static class RollGuitarTools
     public static EditResult TieToNext(EditorScreen screen, ToolValues values)
     {
         var model = RollNoteTools.ModelOf(screen);
+        // Find a tool can start it on a drum track, where the menu line is greyed out.
+        if (RollDrumRows.IsDrumView(screen.Score.Tracks[model.TrackIndex].Staves[model.StaffIndex]))
+        {
+            return EditResult.Refused("Drum hits do not tie.");
+        }
+
         return Apply(screen, RollTies.TieToNext(screen.Score, model, RollNoteTools.SelectedItems(screen, model)));
     }
 

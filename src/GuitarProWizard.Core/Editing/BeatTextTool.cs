@@ -107,9 +107,9 @@ public static class BeatTextTool
     public static EditResult Run(EditorScreen screen, ToolValues values) =>
         PositionOf(screen) is { } position ? screen.Apply(new SetBeatTextCommand(position, values.Text(TextKey))) : EditResult.Refused("Place the cursor on a beat first.");
 
-    /// <summary>The first selected beat, else the beat under the cursor; null at the end of the song.</summary>
+    /// <summary>The first selected beat in the music, else the beat under the cursor; null at the end of the song.</summary>
     private static BeatPosition? PositionOf(EditorScreen screen) =>
-        screen.Selection.IsEmpty ? screen.Cursor.Position : screen.Selection.Items[0].Position;
+        screen.Selection.IsEmpty ? screen.Cursor.Position : screen.Selection.ItemsInMusicOrder[0].Position;
 
     private static Beat? BeatAt(EditorScreen screen) => PositionOf(screen) is { } position ? Selection.Find(screen.Score, position) : null;
 }

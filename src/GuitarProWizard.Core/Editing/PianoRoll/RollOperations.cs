@@ -106,7 +106,7 @@ public static partial class RollOperations
         return RollOperationSupport.Make(model, chosen, removals, changes, "Set pitch");
     }
 
-    /// <summary>Split notes at the grid (FR-E39): each selected note longer than one step is cut at every grid step line it crosses (counted from bar starts).</summary>
+    /// <summary>Split notes at the grid (FR-E39): each selected note is cut at every grid step line it crosses (counted from bar starts).</summary>
     public static RollOperationResult SplitAtGrid(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int stepTicks, GridTuplet tripletGrid = default)
     {
         if (stepTicks <= 0)
@@ -122,7 +122,7 @@ public static partial class RollOperations
 
         var removals = new List<SelectedItem>();
         var pieces = new List<RollNoteChange>();
-        foreach (var note in chosen.Notes.Where(note => note.SoundTicks > stepTicks))
+        foreach (var note in chosen.Notes)
         {
             var cutPoints = CutPoints(model.Time, note, tripletGrid.ExactStepTicks(stepTicks));
             if (cutPoints.Count < 3)
@@ -136,7 +136,7 @@ public static partial class RollOperations
 
         if (pieces.Count == 0)
         {
-            return RollOperationResult.Refused("Nothing to split. No selected note is longer than one grid step or crosses a grid line.");
+            return RollOperationResult.Refused("Nothing to split. No selected note crosses a grid line.");
         }
 
         return RollOperationSupport.Make(model, chosen, removals, pieces, "Split notes at the grid", stepTicks, tripletGrid);

@@ -413,4 +413,35 @@ public class EditorFilesTemplateTests
 
         Assert.Empty(store.Own());
     }
+
+    [Fact]
+    public void ATemplateThatCannotBeWritten_LeavesNoFile_AndTheSentenceIsOurOwn()
+    {
+        using var folder = new TempFolder("templates-unwritable");
+        var store = StoreIn(folder);
+        // A folder in the place of the temporary file of a safe write makes the write fail.
+        Directory.CreateDirectory(Path.Combine(store.Folder, "My band.gp.saving"));
+
+        string problem = store.Save("My band", Song());
+
+        Assert.StartsWith("The template could not be saved", problem, StringComparison.Ordinal);
+        Assert.DoesNotContain("denied", problem, StringComparison.OrdinalIgnoreCase);
+        Assert.False(File.Exists(Path.Combine(store.Folder, "My band.gp")));
+    }
+
+    [Fact]
+    public void AFileOfThatNameThatCannotBeRead_IsNamedSo_AndKeepsItsContent()
+    {
+        using var folder = new TempFolder("templates-unreadable");
+        var store = StoreIn(folder);
+        Directory.CreateDirectory(store.Folder);
+        string path = Path.Combine(store.Folder, "Test.gp");
+        File.WriteAllText(path, "not a song");
+
+        string problem = store.Save("Test", Song());
+
+        Assert.Equal("The templates folder has a file named Test.gp that cannot be read. Delete it or type another name.", problem);
+        Assert.Equal("not a song", File.ReadAllText(path));
+    }
+
 }

@@ -228,4 +228,42 @@ public class PianoRollModelTests
         Assert.Null(model.Find(new SelectedItem(found.Position with { Bar = 9 }, found.NoteKey)));
         Assert.Null(model.Find(new SelectedItem(found.Position with { Track = 3 }, found.NoteKey)));
     }
+
+    [Theory]
+    [InlineData("\\title \"T\" . :4 0.6{lr} r r r | r.1 | :4 0.6 r r r | r.1 |")]
+    [InlineData("\\title \"T\" . :4 0.6{lr} r r r | r.1 | r.1 | :4 0.6 r r r |")]
+    public void RebuildBars_WhenANoteStoppingALetRingComesOrGoes_ReadsTheRingingNoteAgain(string song)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var model = BuildModel(score);
+        var third = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0];
+        if (third.Notes.Count > 0)
+        {
+            third.RemoveNote(third.Notes[0]);
+        }
+        else
+        {
+            third.AddNote(new Note { Fret = 0, String = NoteAt(score, 0, 0).String });
+        }
+
+        model.RebuildBars(score, [2]);
+
+        Assert.Equal(AllNotes(BuildModel(score)), AllNotes(model));
+    }
+
+    [Fact]
+    public void RebuildBars_AfterATieIsTakenOffThreeBarsFromItsStart_ReadsTheFirstNoteAgain()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r | r.1 | r.1 | :4 0.6 r r r |");
+        var first = NoteAt(score, 0, 0);
+        var last = NoteAt(score, 3, 0);
+        (last.IsTieDestination, last.TieOrigin, first.TieDestination) = (true, first, last);
+        var model = BuildModel(score);
+        (last.IsTieDestination, last.TieOrigin, first.TieDestination) = (false, null, null);
+
+        model.RebuildBars(score, [3]);
+
+        Assert.Equal(AllNotes(BuildModel(score)), AllNotes(model));
+    }
+
 }

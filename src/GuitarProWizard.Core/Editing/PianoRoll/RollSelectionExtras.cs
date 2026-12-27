@@ -239,7 +239,8 @@ public static class RollSelectionExtras
 
     /// <summary>
     /// The box after the handle was dragged to the tick and pitch under the mouse: the edges the handle holds move, the others stay. The box never gets
-    /// smaller than <see cref="SmallestBoxTicks"/> or, with more than one pitch, one semitone; with a single pitch the top and bottom handles change nothing.
+    /// smaller than <see cref="SmallestBoxTicks"/> (a box that is narrower already keeps its width) or, with more than one pitch, one semitone; with a single
+    /// pitch the top and bottom handles change nothing.
     /// </summary>
     public static RollNoteBox Dragged(RollNoteBox box, RollBoxHandle handle, long tick, int pitch)
     {
@@ -249,15 +250,17 @@ public static class RollSelectionExtras
         int high = box.HighPitch;
         bool hasPitches = box.HighPitch > box.LowPitch;
         int mousePitch = Math.Clamp(pitch, 0, RollViewport.MaxPitch);
+        // A chord of 1/32 notes is narrower than the smallest box: it must not be pushed up to it.
+        long smallestTicks = Math.Min(SmallestBoxTicks, end - start);
 
         if (handle is RollBoxHandle.Left or RollBoxHandle.TopLeft or RollBoxHandle.BottomLeft)
         {
-            start = Math.Min(Math.Max(0, tick), end - SmallestBoxTicks);
+            start = Math.Min(Math.Max(0, tick), end - smallestTicks);
         }
 
         if (handle is RollBoxHandle.Right or RollBoxHandle.TopRight or RollBoxHandle.BottomRight)
         {
-            end = Math.Max(tick, start + SmallestBoxTicks);
+            end = Math.Max(tick, start + smallestTicks);
         }
 
         if (hasPitches && handle is RollBoxHandle.Top or RollBoxHandle.TopLeft or RollBoxHandle.TopRight)
