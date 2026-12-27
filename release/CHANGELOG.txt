@@ -561,6 +561,8 @@ Piano roll
 - A touchpad no longer races through the chords of the Stamp.
 - Exact timing nudge moves a whole track by a few milliseconds, at the tempo of each note; the page stays as it is up to half a sixteenth.
 - Retrograde moves accent and loudness with a held note.
+- A note that is dragged, copied or pasted into a chord now goes to another string when its own is taken.
+- Arrow keys and Delete leave the faint notes of other voices alone.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -810,6 +812,7 @@ Files
 - After a MusicXML export the notice also names slurs, fingerings, barre lines, pedal marks, slashes on a second staff and harmonics written as artificial.
 - Songs you move to other folders in Windows under the same name keep their parts, track colours, pitch ranges, recording, pin, view and picked key.
 - Chord names in a text tab stand over their notes in crowded bars.
+- A song saved over another song file no longer takes over that song's audio.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1055,6 +1058,8 @@ Windows
 - Cancel in a tool window or the Kit map leaves the cursor where it was.
 - The song name and the unsaved dot are right after Save as, Rename and Close, and messages name your own keys.
 - A second click closes Go to, Tracks, Keys and Off scale, and these boxes have clean corners.
+- A Compare link to the open song jumps to the place without reopening it, so Undo stays.
+- Compare links now show the Editor from any page.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
