@@ -1153,6 +1153,9 @@ Files
 - A warning about marks a file cannot keep stays on screen after the first change to the song.
 - Save a copy onto the song's own file counts as saving the song.
 - Drawing and page turns no longer make the backup copy hold the window for a moment.
+- When results cannot be put back because their drive is not connected, the message says so.
+- One file that cannot be put back from the Recycle Bin no longer stops the others.
+- A shortcut, a zip file or another file dropped as songs folder is refused with a sentence.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1338,6 +1341,8 @@ Sound
 - Choosing another track while the song plays no longer stops and restarts the music.
 - Choosing another speed, bar or Loop while recording keeps what you played, and the music goes on.
 - When the sound output is lost during a recording, the message says so along with the number of notes.
+- The sound bank can also be chosen with Windows' sound, because Export as audio uses it, and the export window says so.
+- A sound bank with a damaged inside is refused at once.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1462,6 +1467,12 @@ Results
 - Watching starts at once also after a very large run, and the memory clean-up waits until no song plays.
 - A run says how many Capella, Power Tab, TuxGuitar and MuseScore files it did not read, and that they can be exported as MusicXML or MIDI.
 - A clarinet, violin, ukulele or other named instrument that carries the words of a song is no longer taken for a singer.
+- The time before the first run with these settings is called a first guess; the measured time belongs to the settings, not only to the preset.
+- A right-click on one of several chosen rows works on the row you clicked, and a slow drag no longer adds the next row.
+- Play after a pause, or at another speed, goes on inside a looped passage instead of starting it again.
+- Open report folder finds the newest report of the save folder after a start, too.
+- After a stopped Preview, Process no longer names the files of the few songs that were planned.
+- Space on a part that cannot be played tells a screen reader why.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1584,6 +1595,11 @@ Windows
 - The last ticked track says why it stays ticked, a comma too many in Family order or Note ranges is named, and Verify files says what is checked.
 - The questions before deleting a preset or a part say that it cannot be undone.
 - Screen readers hear the right number of each chord in the chord lists of the tools.
+- At the start of a run the keyboard goes to Stop run, and back to its button at the end.
+- File windows belong to the window they were opened from.
+- The Log window stays where you read while songs are made.
+- The box about an unexpected problem says only what is sure, and tells you to look at the open song.
+- The songs folder box stays while you empty it to type another one.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
