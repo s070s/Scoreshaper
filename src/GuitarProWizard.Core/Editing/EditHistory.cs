@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
@@ -124,7 +125,7 @@ public sealed class EditHistory(Score score)
         var listBeforeRun = replacing is null ? null : TakeBackLast(replacing);
         var asked = replacing is null ? command : replacing.Now;
         var followed = asked is null ? null : Review?.Follow(asked);
-        var result = ReadGate.Edit(() => replacing is null ? command.Apply(score) : replacing.ApplyNow(score));
+        var result = ReadGate.Edit(() => WithRecordingMarks(replacing is null ? command.Apply(score) : replacing.ApplyNow(score)));
         MarkSongChanged();
         if (!result.Success)
         {
@@ -295,7 +296,7 @@ public sealed class EditHistory(Score score)
         }
 
         var command = redoList[^1];
-        var result = ReadGate.Edit(() => command.Apply(score));
+        var result = ReadGate.Edit(() => WithRecordingMarks(command.Apply(score)));
         TakeBacks++;
         MarkSongChanged();
         outsideKeys = null;
@@ -326,11 +327,19 @@ public sealed class EditHistory(Score score)
         {
             command.Undo(score);
             RollSustainPedals.DropHoldsOfNothing(score);
+            SyncPointRule.Apply(score);
         });
         if (MarksOf(command) is { } marks)
         {
             Review!.Restore(marks.Before);
         }
+    }
+
+    /// <summary>The marks of the song's recording follow the rounds that are played after the change; the result goes on as it was.</summary>
+    private EditResult WithRecordingMarks(EditResult result)
+    {
+        SyncPointRule.Apply(score);
+        return result;
     }
 
     private MarkStep? MarksOf(IEditCommand command) => markSteps.TryGetValue(command, out var marks) ? marks : null;

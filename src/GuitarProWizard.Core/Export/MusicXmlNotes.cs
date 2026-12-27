@@ -217,6 +217,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         // The slide that arrives ends before the next one starts: in a run of slides both have the same number.
         WriteSlide(arriving, "stop");
         WriteSlide(IsSlideStart(note) ? note : null, "start");
+        // A slur over the two notes makes a slide a legato slide (the second note is not struck); it has the slide's number.
+        WriteSlur(IsLegato(arriving) ? arriving : null, "stop");
+        WriteSlur(IsSlideStart(note) && IsLegato(note) ? note : null, "start");
         if (technical.Count > 0)
         {
             writer.WriteStartElement("technical");
@@ -268,6 +271,21 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             writer.WriteAttributeString("line-type", "solid");
         }
 
+        writer.WriteEndElement();
+    }
+
+    private static bool IsLegato(Note? note) => note?.SlideOutType == SlideOutType.Legato;
+
+    private void WriteSlur(Note? start, string type)
+    {
+        if (start is null)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("slur");
+        writer.WriteAttributeString("type", type);
+        writer.WriteAttributeString("number", MarkNumberOf(start).ToString(CultureInfo.InvariantCulture));
         writer.WriteEndElement();
     }
 
@@ -342,7 +360,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             }
 
             bool isPreBend = index == 0 && change > 0;
-            steps.Add(new BendStep(Math.Abs(change) / 2, isPreBend, IsRelease: change < 0));
+            // MusicXML gives the way down a negative number.
+            steps.Add(new BendStep(change / 2, isPreBend, IsRelease: change < 0));
         }
 
         return steps;
@@ -381,6 +400,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         CountIf(note.Ornament != NoteOrnament.None, "ornament");
         CountIf(note.IsLeftHandTapped, "left-hand tap");
         CountIf(note.IsSlurOrigin, "slur");
+        CountIf(note.LeftHandFinger is not (Fingers.Unknown or Fingers.NoOrDead), "fingering");
+        CountIf(note.RightHandFinger is not (Fingers.Unknown or Fingers.NoOrDead), "fingering");
+        CountIf(note.HarmonicType is not (HarmonicType.None or HarmonicType.Natural or HarmonicType.Artificial), "kind of harmonic (written as artificial)");
         CountIf(note.SlideInType != SlideInType.None, "slide into a note");
         CountIf(note.SlideOutType != SlideOutType.None && !IsSlideStart(note), "slide out of a note");
         // Their General MIDI numbers are those of the open hi-hat and the snare, so another program plays those.
@@ -400,6 +422,30 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         CountIf(beat.IsTremolo, "tremolo picking");
         CountIf(beat.FadeIn, "fade in");
         CountIf(beat.PickStroke != PickStroke.None, "pick stroke");
+        CountIf(beat.BarreShape != BarreShape.None, "barre line");
+        CountIf(beat.Golpe != GolpeType.None, "golpe");
+        CountIf(beat.Rasgueado != Rasgueado.None, "rasgueado");
+        CountIf(beat.WahPedal != WahPedal.None, "wah");
+        CountIf(beat.Fade == FadeType.FadeOut, "fade out");
+        CountIf(beat.Fade == FadeType.VolumeSwell, "volume swell");
+        // Slurs of Guitar Pro songs and of the Editor: a run of slurred beats is one slur.
+        CountIf(StartsSlurRun(beat), "slur");
+    }
+
+    private static bool StartsSlurRun(Beat beat)
+    {
+        if (!beat.IsLegatoOrigin)
+        {
+            return false;
+        }
+
+        var before = BarRules.BeatBefore(beat);
+        while (before is not null && before.GraceType != GraceType.None)
+        {
+            before = BarRules.BeatBefore(before);
+        }
+
+        return before is not { IsLegatoOrigin: true };
     }
 
     private void CountIf(bool isLeftOut, string name)

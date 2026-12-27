@@ -777,7 +777,86 @@ public sealed class MusicXmlWriterTests : IDisposable
     {
         var bends = Xml(Song(":4 7.6{b (0 4 0)} 7.6{b (4 4)} 7.6{b (0 2)} 5.6 |")).Descendants("bend").Select(bend => string.Join(" ", bend.Elements().Select(element => element.Name.LocalName + element.Value))).ToList();
 
-        Assert.Equal(["bend-alter2", "bend-alter2 release", "bend-alter2 pre-bend", "bend-alter1"], bends);
+        Assert.Equal(["bend-alter2", "bend-alter-2 release", "bend-alter2 pre-bend", "bend-alter1"], bends);
+    }
+
+    [Fact]
+    public void Marks_ABendAndReleaseReadBack_HasTheSameBendPoints()
+    {
+        var read = ThroughMusicXml(Song(":4 7.6{b (0 4 0)} 5.6 5.6 5.6 |"));
+
+        var points = read.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].BendPoints!.Select(point => ((int)point.Offset, (int)point.Value));
+        Assert.Equal([(0, 0), (30, 4), (30, 4), (60, 0)], points);
+    }
+
+    [Fact]
+    public void Tempo_AHiddenMarkIsWrittenAsNotPrinted_AndReadBackAtItsPlace()
+    {
+        var score = Song("\\tempo 96 :4 0.6 2.6 {tempo 140} 3.6 0.6 |");
+        score.MasterBars[0].TempoAutomations[1].IsVisible = false;
+
+        var document = Xml(score);
+        var read = ThroughMusicXml(score);
+
+        Assert.Equal(2, document.Descendants("sound").Count(sound => sound.Attribute("tempo") is not null));
+        Assert.Equal([null, "no"], document.Descendants("metronome").Select(metronome => metronome.Attribute("print-object")?.Value));
+        Assert.Equal([(0.0, 96.0, true), (0.25, 140.0, false)],
+            read.MasterBars[0].TempoAutomations.Select(mark => (mark.RatioPosition, mark.Value, mark.IsVisible)));
+    }
+
+    [Fact]
+    public void Tempo_TheWordsOfAMarkStandBeforeItsMetronome_AndAHiddenMarkHasNone()
+    {
+        var score = Song("\\tempo 96 :4 0.6 2.6 3.6 0.6 |");
+        var mark = score.MasterBars[0].TempoAutomations[0];
+        mark.Text = "Moderate";
+
+        var directions = Xml(score).Descendants("direction").Select(direction => direction.Element("direction-type")!.Elements().Single()).ToList();
+        mark.IsVisible = false;
+        var hidden = Xml(score).Descendants("words");
+
+        Assert.Equal(["words", "metronome"], directions.Select(element => element.Name.LocalName));
+        Assert.Equal("Moderate", directions[0].Value);
+        Assert.Empty(hidden);
+    }
+
+    [Fact]
+    public void Marks_ALegatoSlideAndAShiftSlide_ComeBackAsWhatTheyWere()
+    {
+        var score = Song(":8 5.6{sl} 7.6{sl} 9.6 r 5.5{ss} 7.5 r r |");
+
+        var read = ThroughMusicXml(score);
+
+        var notes = read.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).ToList();
+        Assert.Equal([SlideOutType.Legato, SlideOutType.Legato, SlideOutType.None, SlideOutType.Shift, SlideOutType.None], notes.Select(note => note.SlideOutType));
+        Assert.All(notes, note => Assert.False(note.IsSlurOrigin || note.IsSlurDestination));
+        Assert.Equal(["start", "stop", "start", "stop"], Xml(score).Descendants("slur").Select(slur => slur.Attribute("type")!.Value));
+        Assert.Empty(Written(read).Notices);
+    }
+
+    [Theory]
+    [InlineData(HarmonicType.Pinch)]
+    [InlineData(HarmonicType.Tap)]
+    [InlineData(HarmonicType.Semi)]
+    [InlineData(HarmonicType.Feedback)]
+    [InlineData(HarmonicType.Artificial)]
+    [InlineData(HarmonicType.Natural)]
+    public void Marks_AHarmonicWrittenAsAnotherKindIsNamed(HarmonicType kind)
+    {
+        var score = Song(":4 5.6 5.6 5.6 5.6 |");
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.HarmonicType = kind;
+        note.HarmonicValue = 12;
+
+        var notices = Written(score).Notices;
+
+        if (kind is HarmonicType.Artificial or HarmonicType.Natural)
+        {
+            Assert.Empty(notices);
+            return;
+        }
+
+        Assert.Contains("kind of harmonic (written as artificial) (1)", Assert.Single(notices));
     }
 
     /// <summary>The kind, value and pitch of each harmonic, with its string and fret.</summary>

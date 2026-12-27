@@ -48,6 +48,67 @@ public sealed class MusicXmlNoticeTests
         Assert.All(losses, loss => Assert.Contains(loss, notice));
     }
 
+    [Theory]
+    [InlineData("slur (1)", 0, 1, 2)]
+    [InlineData("slur (2)", 0, 2)]
+    public void Notice_NamesEachRunOfSlurredBeatsOnce(string expected, params int[] slurred)
+    {
+        var score = Plain();
+        foreach (int index in slurred)
+        {
+            score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[index].IsLegatoOrigin = true;
+        }
+
+        var notice = Assert.Single(MusicXmlWriter.Write(score).Notices);
+
+        Assert.Contains(expected, notice);
+    }
+
+    [Fact]
+    public void Notice_NamesFingeringBarreAndTheLaterMarks()
+    {
+        var score = Plain();
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        var beats = bar.Voices[0].Beats;
+        beats[0].Notes[0].LeftHandFinger = Fingers.IndexFinger;
+        beats[0].Notes[0].RightHandFinger = Fingers.Thumb;
+        beats[1].BarreShape = BarreShape.Full;
+        beats[1].BarreFret = 2;
+        beats[1].Golpe = GolpeType.Finger;
+        beats[2].Rasgueado = Rasgueado.Ii;
+        beats[2].WahPedal = WahPedal.Open;
+        beats[3].Fade = FadeType.FadeOut;
+        score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Fade = FadeType.VolumeSwell;
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Down, RatioPosition = 0, Bar = bar });
+        bar.SustainPedals.Add(new SustainPedalMarker { PedalType = SustainPedalMarkerType.Up, RatioPosition = 0.5, Bar = bar });
+
+        var notice = Assert.Single(MusicXmlWriter.Write(score).Notices);
+
+        string[] losses =
+        [
+            "fingering (2)", "barre line (1)", "golpe (1)", "rasgueado (1)", "wah (1)", "fade out (1)", "volume swell (1)", "sustain pedal (2)",
+        ];
+        Assert.All(losses, loss => Assert.Contains(loss, notice));
+    }
+
+    [Fact]
+    public void Notice_NamesASlashedChordOnce()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"M\" . :4 (1.1 2.2) 2.1 3.1 4.1 |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Slashed = true;
+
+        Assert.Contains("slash (1)", Assert.Single(MusicXmlWriter.Write(score).Notices));
+    }
+
+    [Fact]
+    public void Notice_NamesASlashOnTheSecondStaff()
+    {
+        var score = ScoreReader.Load(MusicXmlSongs.Piano());
+        score.Tracks[0].Staves[1].Bars[0].Voices[0].Beats[0].Slashed = true;
+
+        Assert.Contains("slash (1)", Assert.Single(MusicXmlWriter.Write(score).Notices));
+    }
+
     [Fact]
     public void Notice_APlainSong_AndItsFileOpenedAgain_GiveNone()
     {

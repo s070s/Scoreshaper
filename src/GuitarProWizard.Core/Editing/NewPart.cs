@@ -202,6 +202,8 @@ public static class NewPart
             }
         }
 
+        // The cut takes repeat signs away: a mark of the recording for a round that is gone would stop the save.
+        SyncPointRule.Apply(part);
         return "";
     }
 

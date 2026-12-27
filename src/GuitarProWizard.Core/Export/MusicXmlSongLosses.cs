@@ -15,6 +15,7 @@ internal static class MusicXmlSongLosses
         foreach (var track in score.Tracks)
         {
             CountBeats(track, dropped);
+            CountStaffMarks(track, dropped);
         }
 
         var information = SongInformation.Of(score);
@@ -42,8 +43,16 @@ internal static class MusicXmlSongLosses
         dropped.Add("lyric syllable", beats.Sum(beat => beat.Lyrics?.Count(syllable => !string.IsNullOrWhiteSpace(syllable)) ?? 0));
         dropped.Add("chord name", beats.Count(beat => beat.HasChord));
         dropped.Add("text", beats.Count(beat => !string.IsNullOrWhiteSpace(beat.Text)));
-        dropped.Add("slash", beats.Count(beat => beat.Slashed));
         CountChanges(track, dropped);
+    }
+
+    /// <summary>The marks that each staff of a track has for itself.</summary>
+    private static void CountStaffMarks(Track track, MusicXmlDropped dropped)
+    {
+        var bars = track.Staves.SelectMany(staff => staff.Bars).ToList();
+        dropped.Add("slash", bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Count(beat => beat.Slashed));
+        // A "hold" only carries a press on over a bar.
+        dropped.Add("sustain pedal", bars.Sum(bar => bar.SustainPedals.Count(mark => mark.PedalType != SustainPedalMarkerType.Hold)));
     }
 
     /// <summary>Dynamics, hairpins, octave signs and sound changes are counted where they change, not on every beat they last.</summary>

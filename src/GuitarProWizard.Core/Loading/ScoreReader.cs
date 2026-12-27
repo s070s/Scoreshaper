@@ -159,7 +159,7 @@ public static class ScoreReader
     // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
-    //    RollSustainPedals (kinds of pedal marks), then UniqueIds (the last: after every step that makes a note or a beat).
+    //    RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
     private static Score Import(byte[] bytes, int pcCodePage)
     {
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
@@ -283,6 +283,8 @@ public static class ScoreReader
             {
                 // After the ties are linked, which a muted note follows.
                 MusicXmlMutedFixer.Fix(score);
+                // After the note repair, which finishes the song and so links the slides.
+                MusicXmlLegatoSlideFixer.Fix(score);
             }
 
             BeatLengthFixer.Fix(score);
@@ -310,6 +312,7 @@ public static class ScoreReader
                 // Before the start volume repair, which sees the volume changes it adds.
                 MusicXmlSoundFixer.Fix(score, musicXml);
                 MusicXmlArpeggioFixer.Fix(score, musicXml);
+                MusicXmlEndingFixer.Fix(score, musicXml);
             }
 
             // E. Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
@@ -353,6 +356,8 @@ public static class ScoreReader
 
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
+            // A mark of the recording for a round that is never played would stop every save.
+            SyncPointRule.Apply(score);
             // alphaTab numbers from counters that every thread shares, so a note or beat made elsewhere can double a number.
             UniqueIds.Ensure(score);
             return score;

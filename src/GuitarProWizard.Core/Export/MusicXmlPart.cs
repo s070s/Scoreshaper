@@ -565,7 +565,7 @@ internal sealed class MusicXmlPart
 
     // ----- Tempo -----
 
-    private readonly record struct BarTempo(double Ticks, double Bpm, bool IsVisible);
+    private readonly record struct BarTempo(double Ticks, double Bpm, bool IsVisible, string? Words);
 
     /// <summary>The tempos of the bar with the tick of the bar they start at; a song with no tempo mark in its first bar starts at the song's tempo.</summary>
     private List<BarTempo> TemposOfPart(int barIndex) => partNumber == 1 ? TemposOf(barIndex) : [];
@@ -575,11 +575,11 @@ internal sealed class MusicXmlPart
         var masterBar = score.MasterBars[barIndex];
         double barTicks = masterBar.CalculateDuration(respectAnacrusis: false);
         var tempos = masterBar.TempoAutomations.OrderBy(automation => automation.RatioPosition)
-            .Select(automation => new BarTempo(automation.RatioPosition * barTicks, automation.Value, automation.IsVisible))
+            .Select(automation => new BarTempo(automation.RatioPosition * barTicks, automation.Value, automation.IsVisible, automation.Text))
             .ToList();
         if (barIndex == 0 && tempos.Count == 0 && score.Tempo > 0)
         {
-            tempos.Add(new BarTempo(0, score.Tempo, IsVisible: true));
+            tempos.Add(new BarTempo(0, score.Tempo, IsVisible: true, Words: null));
         }
 
         return tempos;
@@ -632,8 +632,25 @@ internal sealed class MusicXmlPart
         }
     }
 
+    /// <summary>The words of a tempo mark ("Moderate"), in a direction of their own before the metronome's; a hidden mark has none.</summary>
+    private void WriteTempoWords(BarTempo tempo)
+    {
+        if (!tempo.IsVisible || string.IsNullOrWhiteSpace(tempo.Words))
+        {
+            return;
+        }
+
+        writer.WriteStartElement("direction");
+        writer.WriteAttributeString("placement", "above");
+        writer.WriteStartElement("direction-type");
+        writer.WriteElementString("words", MusicXmlWriter.Text(tempo.Words));
+        writer.WriteEndElement();
+        writer.WriteEndElement();
+    }
+
     private void WriteTempo(BarTempo tempo)
     {
+        WriteTempoWords(tempo);
         string text = tempo.Bpm.ToString("0.###", CultureInfo.InvariantCulture);
         writer.WriteStartElement("direction");
         writer.WriteAttributeString("placement", "above");

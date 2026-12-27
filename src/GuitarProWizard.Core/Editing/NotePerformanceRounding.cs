@@ -56,7 +56,10 @@ internal sealed class NotePerformanceRounding
     }
 
     /// <summary>One sentence naming what was rounded (with the number of notes), or "" when nothing was.</summary>
-    public string Warning { get; private set; } = "";
+    public string Warning => string.Join(" ", new[] { roundedSentence, recordingSentence }.Where(sentence => sentence.Length > 0));
+
+    private string roundedSentence = "";
+    private string recordingSentence = "";
 
     /// <summary>Rounds every valued note of the song; call <see cref="Restore"/> after the bytes are made.</summary>
     /// <param name="keepsDynamics">False when the run leaves dynamics out: the velocities then give no loudness marks.</param>
@@ -77,7 +80,8 @@ internal sealed class NotePerformanceRounding
         rounding.CountTrillSpeeds(score);
         var limits = GuitarProLimits.Apply(score);
         rounding.undo.Add(limits.Restore);
-        rounding.Warning = rounding.Describe(limits.Parts);
+        rounding.roundedSentence = rounding.Describe(limits.Parts);
+        rounding.recordingSentence = SyncPointRule.HasLeftOut(score) ? SyncPointRule.LeftOutSentence : "";
         return rounding;
     }
 
@@ -437,7 +441,7 @@ internal sealed class NotePerformanceRounding
 
         var all = new List<string>(describedParts);
         all.AddRange(markParts);
-        Warning = Compose(all);
+        roundedSentence = Compose(all);
     }
 
     private List<string> describedParts = [];
