@@ -338,6 +338,7 @@ Editing
 - Chord name with Then go to the next beat with notes passes over the beats you leave as they are.
 - Drums copied together with other tracks are no longer pasted as rests on a piano or guitar track; the refusal says what to do.
 - Chord to arpeggio says when a chord is too short to play all its notes, and long lists of chords and bars in tool windows are shortened.
+- A track that its file shows in no view, mostly drums, now shows its notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -833,6 +834,7 @@ Sound
 - An added audio file can start up to three hours into the recording, and inserting or deleting bars says that the recording does not move with them.
 - A MIDI song keeps its brush, jazz or other drum kit for Play and for MIDI files.
 - A crescendo or diminuendo on a single note can be taken off, and a chord sends each key switch once.
+- A drum song with the standard kit no longer asks other programs for the TR-808 kit in saved MIDI files.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -884,6 +886,9 @@ Results
 - In a song without section names, a tempo change in the middle of a bar or one odd bar no longer starts a new part.
 - One unsure low note in a recording no longer changes the tuning of the whole tab, and the result page names the tuning.
 - The Drums choice and the guide say to expect extra and missing hits.
+- A song keeps the names of its results when another file type of it is added, removed or unticked.
+- Cutting long sections no longer leaves a piece shorter than Shortest part when both limits can be kept.
+- A song whose name ends in a speed, such as (70%), shows the right tempo, and Split by pitch leaves no empty grace notes.
 
 Windows
 - Windows contrast themes keep their colours in the app.
