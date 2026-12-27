@@ -60,7 +60,7 @@ public static class BuiltInPatterns
     private static LibraryPattern Drums(string name, int step, params int[][] grid) => Notes(name, true, step, grid);
 
     private static LibraryPattern Arpeggio(string name, params (string Key, string Value)[] changes) =>
-        Settings(name, PatternKinds.Arpeggio, ArpeggioTool.Fields, ArpeggioTool.SettingKeys, changes);
+        Settings(name, PatternKinds.Arpeggio, ArpeggioTool.Fields, ArpeggioTool.SettingKeys, [(ArpeggioTool.GateKey, "100"), .. changes]);
 
     private static LibraryPattern Strum(string name, params (string Key, string Value)[] changes) =>
         Settings(name, PatternKinds.Strum, StrumTool.Fields, StrumTool.SettingKeys, changes);

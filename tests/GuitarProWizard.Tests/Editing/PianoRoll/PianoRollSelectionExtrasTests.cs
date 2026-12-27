@@ -143,16 +143,17 @@ public class PianoRollSelectionExtrasTests
     {
         var screen = Open(TwoNotes);
         var model = ModelOf(screen.Score);
-        var area = RollSelectionExtras.AreaOf(ViewOf(model), RollNoteBox.Of(Sorted(model))!);
+        var box = RollNoteBox.Of(Sorted(model))!;
+        var area = RollSelectionExtras.AreaOf(ViewOf(model), box);
 
         foreach (var handle in Enum.GetValues<RollBoxHandle>())
         {
             var (x, y) = RollSelectionExtras.HandleCentre(area, handle);
-            Assert.Equal(handle, RollSelectionExtras.HandleAt(area, x + 2, y - 2));
+            Assert.Equal(handle, RollSelectionExtras.HandleAt(area, box, x + 2, y - 2));
         }
 
-        Assert.Null(RollSelectionExtras.HandleAt(area, area.MiddleX, area.MiddleY));
-        Assert.Null(RollSelectionExtras.HandleAt(area, area.Left - 30, area.Top - 30));
+        Assert.Null(RollSelectionExtras.HandleAt(area, box, area.MiddleX, area.MiddleY));
+        Assert.Null(RollSelectionExtras.HandleAt(area, box, area.Left - 30, area.Top - 30));
     }
 
     [Fact]

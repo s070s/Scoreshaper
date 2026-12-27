@@ -45,7 +45,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var area = RollSelectionExtras.AreaOf(View, chrome.Box);
-        var handle = chrome.HasHandles ? RollSelectionExtras.HandleAt(area, x, y) : null;
+        var handle = chrome.HasHandles ? RollSelectionExtras.HandleAt(area, chrome.Box, x, y) : null;
         if (handle is null && !RollSelectionExtras.TakesPress(RepeatButton(selected), x, y, lastModifiers))
         {
             return false;
@@ -98,7 +98,7 @@ public sealed partial class PianoRollViewModel
         }
 
         host.SelectFromRoll(items, screen!.Selection.Mode);
-        StatusText = items.Count == 0 ? $"No note of {PitchName(hit.Pitch)} in this track." : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch));
+        StatusText = items.Count == 0 ? RollSelectionExtras.NothingOfPitch(Model!, hit.Pitch, PitchName(hit.Pitch)) : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch));
         return true;
     }
 
@@ -115,7 +115,7 @@ public sealed partial class PianoRollViewModel
         var items = RollSelectionExtras.NotesOfBarAt(Model!, View.TickAt(x));
         host.SelectFromRoll(items, screen!.Selection.Mode);
         int bar = Model!.Time.BarAt(View.TickAt(x)) + 1;
-        StatusText = items.Count == 0 ? $"No note starts in bar {bar}." : SelectedAfterDoubleClick(items.Count, $"bar {bar}");
+        StatusText = items.Count == 0 ? RollSelectionExtras.NothingInBar(Model!, bar - 1) : SelectedAfterDoubleClick(items.Count, $"bar {bar}");
     }
 
     /// <summary>How many notes are selected now: with Add or Subtract on the Select switch that is not the number the double-click found.</summary>
@@ -243,7 +243,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var area = RollSelectionExtras.AreaOf(View, chrome.Box);
-        if (chrome.HasHandles && RollSelectionExtras.HandleAt(area, x, y) is { } handle)
+        if (chrome.HasHandles && RollSelectionExtras.HandleAt(area, chrome.Box, x, y) is { } handle)
         {
             return CursorOfHandle(handle);
         }

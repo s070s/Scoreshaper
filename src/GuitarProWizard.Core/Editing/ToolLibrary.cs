@@ -90,6 +90,10 @@ internal static class ToolLibrary
                 {
                     loaded = loaded.With(field.Key, field.ShownTextOf(saved));
                 }
+                else if (!pattern.Settings.ContainsKey(field.Key) && field.ValueWhenMissing is { } asBefore)
+                {
+                    loaded = loaded.With(field.Key, asBefore);
+                }
             }
 
             return (loaded, "");

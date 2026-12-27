@@ -264,11 +264,15 @@ internal static class RollNotePainter
     internal static SKColor FillColour(RollPaintInput input, RollNote note, int velocity)
     {
         var colours = input.Colours;
-        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange
-            : VoiceColourOf(input, note) ?? RollNoteColours.Of(input.ColourMode, note, colours) ?? input.TrackColour ?? (IsLeftHand(input, note) ? colours.LeftHand : colours.Note);
+        var baseColour = input.IsOutOfRange(note) ? colours.OutOfRange : BaseColour(input, note);
         float loudness = Math.Clamp(velocity, 0, MaxVelocity) / (float)MaxVelocity;
         return RollDrawing.Mix(colours.Sheet, baseColour, QuietShare + ((1 - QuietShare) * loudness));
     }
+
+    /// <summary>The colour the note has before its loudness: its voice, the chosen colouring, the track's colour, else the usual one.</summary>
+    private static SKColor BaseColour(RollPaintInput input, RollNote note) =>
+        VoiceColourOf(input, note) ?? RollNoteColours.Of(input.ColourMode, note, input.Colours) ?? input.TrackColour
+        ?? (IsLeftHand(input, note) ? input.Colours.LeftHand : input.Colours.Note);
 
     /// <summary>The colour of the note's voice (voices 2 to 4) when the roll colours voices; a colouring the user chose by pitch, string or bend wins over it.</summary>
     private static SKColor? VoiceColourOf(RollPaintInput input, RollNote note) =>
@@ -283,7 +287,8 @@ internal static class RollNotePainter
         float size = Math.Min(box.Height, MaxCrossSize);
         float middleY = (box.Top + box.Bottom) / 2;
         float half = size / 2;
-        paints.Line.Color = RollDrawing.WithOpacity(input.IsOutOfRange(note) ? input.Colours.OutOfRange : input.Colours.Note, opacity);
+        // A dead note is never out of range, and loudness would make the thin lines too pale.
+        paints.Line.Color = RollDrawing.WithOpacity(BaseColour(input, note), opacity);
         paints.Line.StrokeWidth = 1.5f;
         canvas.DrawLine(box.Left, middleY - half, box.Left + size, middleY + half, paints.Line);
         canvas.DrawLine(box.Left, middleY + half, box.Left + size, middleY - half, paints.Line);
@@ -348,7 +353,7 @@ internal static class RollNotePainter
 
         float endX = (float)input.View.XOf(note.Start + note.RingTicks);
         float middleY = (box.Top + box.Bottom) / 2;
-        paints.Line.Color = RollDrawing.WithOpacity(input.IsOutOfRange(note) ? input.Colours.OutOfRange : input.Colours.Note, RingOpacity);
+        paints.Line.Color = RollDrawing.WithOpacity(input.IsOutOfRange(note) ? input.Colours.OutOfRange : BaseColour(input, note), RingOpacity);
         canvas.DrawLine(box.Right, middleY, endX, middleY, paints.Line);
         canvas.DrawLine(endX, middleY - RingCapHeight, endX, middleY + RingCapHeight, paints.Line);
     }

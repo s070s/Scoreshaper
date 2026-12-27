@@ -93,7 +93,7 @@ public class RollStatusLineTests
 
         Assert.Contains("editNotice.SentenceIn(", AppSource.Method(ViewModel(""), "private string NoticeToShow("));
         Assert.True(idle.IndexOf("NoticeToShow()", StringComparison.Ordinal) < idle.IndexOf("ChordStatusText()", StringComparison.Ordinal));
-        Assert.Contains("editNotice.Say(command.Notice);", ViewModel(".Guitar"));
+        Assert.Contains("editNotice.Say(notice);", ViewModel(".Guitar"));
     }
 
     [Fact]

@@ -15,6 +15,8 @@ public static class ArpeggioTool
     internal const string VelocityKey = "velocity";
     internal const string VelocityValueKey = "velocityValue";
     internal const string SwingKey = "swingAmount";
+    internal const string GateKey = "gate";
+    internal const string OctavesKey = "octaves";
     private const string LibraryFolder = "Arpeggios";
     private const string DefaultCustom = "1 3 2 3";
     private const string FromSourceWords = "From the source notes";
@@ -22,6 +24,8 @@ public static class ArpeggioTool
     private const string AccentedWords = "Accented";
     private const int DefaultVelocityValue = 100;
     private const int DefaultSwing = SwingMarks.Straight;
+    private const int DefaultGate = 80;
+    private const int DefaultOctaves = 1;
 
     private static readonly (string Words, ArpeggioPattern Pattern)[] Patterns =
     [
@@ -46,7 +50,13 @@ public static class ArpeggioTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Choice(PatternKey, "Pattern", Patterns[0].Words, [.. Patterns.Select(entry => entry.Words)]).WithKeys("up", "down", "up-down", "down-up", "random", "custom"),
-        ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "eighth-triplet", "sixteenth-triplet"),
+        ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[0].Words, [.. Subdivisions.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "eighth-triplet", "sixteenth-triplet"),
+        ToolField.Number(GateKey, "Gate (%)", DefaultGate, 1, ArpeggioCommand.FullGate)
+            .Explained("How much of its time each note sounds; the notes stay written as they are. Below 100 a Guitar Pro save says that lengths were rounded.")
+            .MissingMeans("100"),
+        ToolField.Number(OctavesKey, "Octaves", DefaultOctaves, 1, ArpeggioCommand.MostOctaves)
+            .Explained("More than 1 plays the chord's notes again an octave higher; a note the strings cannot play is left out and named.")
+            .MissingMeans("1"),
         ToolField.OrderList(CustomKey, "Custom order", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).Explained("One drop-down for each note; 1 is the lowest note.").ShownOnlyWhen(PatternKey, "Custom"),
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords).WithKeys("from-source", "fixed", "accented"),
         ToolField.Number(VelocityValueKey, "Velocity value", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).Explained("The velocity of the accented notes when Accented is chosen.").ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
@@ -56,7 +66,7 @@ public static class ArpeggioTool
     ];
 
     /// <summary>The settings a saved arpeggio pattern holds (the seed belongs to one run, not to the pattern).</summary>
-    internal static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey, VelocityKey, VelocityValueKey, SwingKey];
+    internal static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey, VelocityKey, VelocityValueKey, SwingKey, GateKey, OctavesKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Arpeggio, LibraryFolder, Fields, SettingKeys);
@@ -74,7 +84,7 @@ public static class ArpeggioTool
         }
 
         var (pattern, subdivision, custom) = Read(resolved);
-        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey), ReadVelocity(resolved), resolved.Int(SwingKey)));
+        return screen.Apply(new ArpeggioCommand(screen.Selection.Items, pattern, subdivision, custom, resolved.Int(HumanizeNotes.SeedKey), ReadVelocity(resolved), resolved.Int(SwingKey), resolved.Int(GateKey), resolved.Int(OctavesKey)));
     }
 
     /// <summary>The sentence under the settings: how many chords are selected and what they become.</summary>
@@ -103,7 +113,7 @@ public static class ArpeggioTool
         string length = values.Text(SubdivisionKey).ToLowerInvariant();
         string sentence = $"{chords} {(chords == 1 ? "chord becomes an arpeggio" : "chords become arpeggios")} of {length} notes, {pattern}.";
         var (chosenPattern, subdivision, custom) = Read(values);
-        int tooShort = ArpeggioCommand.TooShortChords(beats, chosenPattern, subdivision, custom, values.Int(HumanizeNotes.SeedKey));
+        int tooShort = ArpeggioCommand.TooShortChords(beats, chosenPattern, subdivision, custom, values.Int(HumanizeNotes.SeedKey), values.Int(OctavesKey));
         return tooShort == 0 ? sentence : $"{sentence} {ArpeggioCommand.TooShortSentence(tooShort)}";
     }
 

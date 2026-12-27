@@ -73,8 +73,7 @@ public static class RollRhythmTools
             return result;
         }
 
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, command.Placed);
         return result;
     }
 

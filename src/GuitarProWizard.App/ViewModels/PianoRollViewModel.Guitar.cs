@@ -66,15 +66,23 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     {
         bool isDone = false;
         PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => isDone = host.ApplyRollEdit(command, cursorFollows));
-        editNotice.Say(command.Notice);
-        if (command.Notice.Length > 0)
+        string notice = isDone ? WithHiddenNotes(command) : command.Notice;
+        editNotice.Say(notice);
+        if (notice.Length > 0)
         {
             // Remembers the state after the edit at once, so a later move of the cursor takes the sentence away.
             ShowIdleStatus();
-            StatusText = command.Notice;
+            StatusText = notice;
         }
 
         return isDone;
+    }
+
+    /// <summary>The edit's own sentence, then the one about placed notes that Fold hides.</summary>
+    private string WithHiddenNotes(IRollEditCommand command)
+    {
+        string hidden = RollSelectionExtras.HiddenByFoldSentence(Model!, View, command.Placed, PitchName);
+        return string.Join(" ", new[] { command.Notice, hidden }.Where(sentence => sentence.Length > 0));
     }
 
     /// <summary>Says what an edit left out together with its notice; with nothing left out the Editor's message of the edit stays as it is.</summary>

@@ -104,8 +104,7 @@ public static class RollDrumTools
             return result;
         }
 
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, command.Placed);
         return result;
     }
 
@@ -201,8 +200,7 @@ public static class RollDrumTools
         }
 
         var again = notes.Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note))).ToList();
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, again, SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, again);
         return result;
     }
 

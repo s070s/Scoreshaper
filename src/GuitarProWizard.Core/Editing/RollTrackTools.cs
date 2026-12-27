@@ -132,8 +132,7 @@ public static class RollTrackTools
             return result;
         }
 
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, command.Placed);
         return Naming(result, made.Skipped);
     }
 
@@ -216,8 +215,7 @@ public static class RollTrackTools
 
         int newTrack = screen.Score.Tracks.Count - 1;
         var inNewTrack = copied.Select(item => item with { Position = item.Position with { Track = newTrack } });
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, [.. inNewTrack], SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, [.. inNewTrack]);
         return result;
     }
 

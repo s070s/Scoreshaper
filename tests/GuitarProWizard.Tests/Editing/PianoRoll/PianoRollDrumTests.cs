@@ -64,7 +64,7 @@ public class PianoRollDrumTests
         public RollModel Reload()
         {
             Model = RollModel.Build(Screen.Score, 0, 0);
-            Rows = RollDrumRows.Build(Staff, Model, HideEmptyRows);
+            Rows = RollDrumRows.Build(Staff, Model, HideEmptyRows, Rows);
             View.SetSong(Model.Time);
             View.DrumRows = Rows;
             if (Gestures is not null)
@@ -172,6 +172,25 @@ public class PianoRollDrumTests
         Assert.Equal([Kick, Snare, ClosedHiHat, Crash, RideBell], whole.Rows.Select(row => row.Sound));
         Assert.Equal([Kick, Snare, ClosedHiHat, Crash], hidden.Rows.Select(row => row.Sound));
         Assert.True(emptyDrums.Rows.Count > 4);
+    }
+
+    [Fact]
+    public void Rows_WithHideEmpty_KeepARowWhoseLastHitIsTakenOff_UntilTheSwitchOrAnotherTrack()
+    {
+        var rig = new Rig(hideEmptyRows: true);
+        double crashY = rig.View.YOf(Crash);
+        var crashBeat = rig.Staff.Bars[0].Voices[0].Beats[3];
+        crashBeat.RemoveNote(crashBeat.Notes[0]);
+
+        rig.Reload();
+
+        Assert.Equal([Kick, Snare, ClosedHiHat, Crash], rig.Rows.Rows.Select(row => row.Sound));
+        Assert.Equal(crashY, rig.View.YOf(Crash));
+        var shownAll = RollDrumRows.Build(rig.Staff, rig.Model, false, rig.Rows);
+        Assert.Equal([Kick, Snare, ClosedHiHat], RollDrumRows.Build(rig.Staff, rig.Model, true, shownAll).Rows.Select(row => row.Sound));
+        var other = new Rig(KickAndSnareOnly, hideEmptyRows: true);
+        Assert.Equal([Kick, Snare], RollDrumRows.Build(other.Staff, other.Model, true, rig.Rows).Rows.Select(row => row.Sound));
+        Assert.Contains("editorSettings().RollHideEmptyDrumRows, View.DrumRows)", AppSource.File("ViewModels", "PianoRollViewModel.Drums.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

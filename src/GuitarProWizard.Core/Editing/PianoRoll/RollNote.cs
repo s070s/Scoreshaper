@@ -45,6 +45,9 @@ public sealed record RollNote(
     /// <summary>The selection item that addresses this note.</summary>
     public SelectedItem Item => new(Position, NoteKey);
 
+    /// <summary>A faint copy in a bar that repeats the bars before it; its address is that of the note it copies.</summary>
+    public bool IsRepeated { get; init; }
+
     /// <summary>For a grace note: the written start of its main note, which the painter keeps it left of.</summary>
     public long MainStart { get; init; }
 

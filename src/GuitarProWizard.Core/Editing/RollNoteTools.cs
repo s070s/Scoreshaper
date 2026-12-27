@@ -204,8 +204,7 @@ public static class RollNoteTools
             return EditResult.Refused(NothingUnderneath);
         }
 
-        screen.Selection.Clear();
-        screen.Selection.Combine(screen.Score, [underneath], SelectionCombine.Add);
+        RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, [underneath]);
         return EditResult.Done([]);
     }
 
@@ -279,8 +278,7 @@ public static class RollNoteTools
 
         if (command.Placed.Count > 0)
         {
-            screen.Selection.Clear();
-            screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+            RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, command.Placed);
         }
 
         // The sentence of a success: what was left (D-skip), then the techniques the change dropped (FR-Q33, BR-GB46).

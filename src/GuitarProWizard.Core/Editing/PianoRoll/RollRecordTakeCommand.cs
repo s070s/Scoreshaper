@@ -47,6 +47,12 @@ public sealed class RollRecordTakeCommand(
     /// <summary>Valid after Apply: "" or one line about what the take could not keep (techniques of replaced notes, keys without a drum, a pedal on a track without one).</summary>
     public string Notice { get; private set; } = "";
 
+    /// <summary>Valid after Apply: how many notes of the take were written (a drum track leaves out keys that are no drum of it).</summary>
+    public int WrittenCount { get; private set; }
+
+    /// <summary>Valid after Apply: what the status line says of the written take, then the <see cref="Notice"/>.</summary>
+    public string Summary => string.Join(" ", new[] { $"Recorded {(WrittenCount == 1 ? "1 note" : $"{WrittenCount} notes")}.", Notice }.Where(text => text.Length > 0));
+
     public EditResult Apply(Score score)
     {
         notes = null;
@@ -80,6 +86,7 @@ public sealed class RollRecordTakeCommand(
         }
 
         notes = command;
+        WrittenCount = playable.Count;
         TakeOffSignDelays(score, playable);
         var changedBars = result.ChangedBars.ToHashSet();
         string pedalNotice = WritePedals(score, staff, changedBars);

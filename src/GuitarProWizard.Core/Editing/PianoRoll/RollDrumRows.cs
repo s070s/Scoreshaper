@@ -92,9 +92,15 @@ public sealed class RollDrumRows
 
     private readonly List<RollDrumRow> rowsBottomUp;
 
-    private RollDrumRows(List<RollDrumRow> rowsBottomUp)
+    // Which staff the rows are of and whether empty rows were left out: what the next rows of the same view keep.
+    private readonly Staff staffShown;
+    private readonly bool hidesEmptyRows;
+
+    private RollDrumRows(List<RollDrumRow> rowsBottomUp, Staff staffShown, bool hidesEmptyRows)
     {
         this.rowsBottomUp = rowsBottomUp;
+        this.staffShown = staffShown;
+        this.hidesEmptyRows = hidesEmptyRows;
     }
 
     /// <summary>The rows from the bottom one up (slot 0 first).</summary>
@@ -119,19 +125,23 @@ public sealed class RollDrumRows
 
     /// <summary>
     /// The rows of the staff for the notes of the model. With <paramref name="hideEmptyRows"/> only the drums with a hit in any voice are listed (FR-R02, FR-R16),
-    /// unless it has none; else the whole kit is, so a hit can be put on any drum.
+    /// unless it has none; else the whole kit is, so a hit can be put on any drum. <paramref name="before"/> are the rows shown until now: while empty rows
+    /// stay hidden, a row of the same staff does not go away under the mouse when its last hit is taken off.
     /// </summary>
-    public static RollDrumRows Build(Staff staff, RollModel model, bool hideEmptyRows = false)
+    public static RollDrumRows Build(Staff staff, RollModel model, bool hideEmptyRows = false, RollDrumRows? before = null)
     {
         // The roll shows every voice, so a drum that only another voice hits keeps its row.
         var hits = model.NotesIn(-TicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, int.MaxValue).ToList();
         var usedSounds = hits.Select(note => note.Pitch).ToHashSet();
         var kit = KitSounds(staff);
-        var unlisted = usedSounds.Except(kit).Order();
+        bool keepsRows = hideEmptyRows && before is { hidesEmptyRows: true } && before.staffShown == staff;
+        IEnumerable<int> keptSounds = keepsRows ? before!.rowsBottomUp.Select(row => row.Sound) : [];
+        var wantedSounds = usedSounds.Union(keptSounds).ToHashSet();
+        var unlisted = wantedSounds.Except(kit).Order();
         var allSounds = GroupHiHats([.. kit.Concat(unlisted)]);
-        var shownSounds = hideEmptyRows && usedSounds.Count > 0 ? allSounds.Where(usedSounds.Contains).ToList() : allSounds;
+        var shownSounds = hideEmptyRows && wantedSounds.Count > 0 ? allSounds.Where(wantedSounds.Contains).ToList() : allSounds;
         var rows = shownSounds.Select(sound => new RollDrumRow(sound, DrumKit.NameOf(staff, sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1));
-        return new RollDrumRows([.. rows]);
+        return new RollDrumRows([.. rows], staff, hideEmptyRows);
     }
 
     /// <summary>The name of a drum: the Percussion pane's word when the pane has it ("Kick"), else its General MIDI name, else "Drum 31".</summary>

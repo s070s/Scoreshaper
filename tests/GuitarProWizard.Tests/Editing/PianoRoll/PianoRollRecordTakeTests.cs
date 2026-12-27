@@ -213,6 +213,24 @@ public class PianoRollRecordTakeTests
         Assert.True(result.Success, result.Message);
         Assert.Equal([(0L, Kick), (Quarter, Snare)], Written(screen).Select(note => (note.Start, note.Pitch)));
         Assert.Contains("1 hit was left out: this track has no drum for MIDI key 20.", command.Notice);
+        Assert.Equal(2, command.WrittenCount);
+        Assert.StartsWith("Recorded 2 notes. 1 hit was left out", command.Summary);
+    }
+
+    [Theory]
+    [InlineData(Drums, Kick, Snare)]
+    [InlineData(TwoEmptyBars, LowE, LowE + 2)]
+    public void ATakeThatIsWrittenWhole_CountsEveryNote(string song, int first, int second)
+    {
+        var screen = Open(song);
+        var command = new RollRecordTakeCommand(0, 0, 0, TakeOf(0, Bar, OnGrid(first, 0, Quarter), OnGrid(second, Quarter, Quarter)), Step);
+
+        Assert.True(screen.Apply(command).Success);
+
+        Assert.Equal("Recorded 2 notes.", command.Summary);
+        Assert.Contains("command.Summary", AppSource.File("ViewModels", "PianoRollViewModel.Recording.cs"), StringComparison.Ordinal);
+        Assert.Contains("command.Summary", AppSource.File("ViewModels", "EditorViewModel.MidiKeyboard.cs"), StringComparison.Ordinal);
+        Assert.Contains("ShowNotice(command.Summary);", AppSource.File("ViewModels", "EditorViewModel.PianoRollRecording.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

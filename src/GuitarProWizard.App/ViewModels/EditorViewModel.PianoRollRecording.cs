@@ -86,8 +86,7 @@ public sealed partial class EditorViewModel
         }
 
         KeptTake.Clear();
-        int count = command.Take.Notes.Count;
-        ShowNotice(string.Join(" ", new[] { $"Recorded {(count == 1 ? "1 note" : $"{count} notes")}.", command.Notice }.Where(text => text.Length > 0)));
+        ShowNotice(command.Summary);
     }
 
     public (RollRecordingPlay? Play, string Problem) PlayForRecording()

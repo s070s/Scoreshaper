@@ -25,7 +25,9 @@ public sealed class ToolValues
             // A saved choice key becomes the shown text, and so does a word that an older version showed for the choice.
             string shown = saved is not null && saved.TryGetValue(field.Key, out string? text) ? field.ShownTextOf(text) : "";
             bool isSavedGood = saved is not null && saved.ContainsKey(field.Key) && field.Problem(shown).Length == 0;
-            merged[field.Key] = isSavedGood ? shown : field.Default;
+            bool isOlderThanField = saved is not null && !saved.ContainsKey(field.Key);
+            string fallback = isOlderThanField ? field.ValueWhenMissing ?? field.Default : field.Default;
+            merged[field.Key] = isSavedGood ? shown : fallback;
         }
 
         return new ToolValues(merged);

@@ -16,7 +16,7 @@ public sealed partial class PianoRollViewModel
     private void UpdateDrumRows()
     {
         var staff = screen!.Score.Tracks[ModelTrack].Staves[StaffIndex];
-        View.DrumRows = RollDrumRows.IsDrumView(staff) ? RollDrumRows.Build(staff, Model!, editorSettings().RollHideEmptyDrumRows) : null;
+        View.DrumRows = RollDrumRows.IsDrumView(staff) ? RollDrumRows.Build(staff, Model!, editorSettings().RollHideEmptyDrumRows, View.DrumRows) : null;
     }
 
     /// <summary>The roll's menu lines about what is shown and heard: the drum rows switch on a drum track (FR-R16), and Stop all sound (FR-M16).</summary>

@@ -122,6 +122,7 @@ public static class RollSelectionExtras
     public const int MostRepeats = 64;
 
     private static readonly RollBoxHandle[] Handles = Enum.GetValues<RollBoxHandle>();
+    private static readonly RollBoxHandle[] SideHandles = [RollBoxHandle.Left, RollBoxHandle.Right];
 
     // ----- The box and its handles (FR-D10) -----
 
@@ -165,10 +166,13 @@ public static class RollSelectionExtras
         return (x, y);
     }
 
-    /// <summary>The handle at the point, or null. A handle is hit within <see cref="HandleGrab"/> of its middle.</summary>
-    public static RollBoxHandle? HandleAt(RollScreenRect area, double x, double y)
+    /// <summary>The handles the box offers: all eight, or with one pitch only those at its sides, as one row cannot be stretched in height.</summary>
+    public static IReadOnlyList<RollBoxHandle> HandlesOf(RollNoteBox box) => box.HighPitch > box.LowPitch ? Handles : SideHandles;
+
+    /// <summary>The handle of the box at the point, or null. A handle is hit within <see cref="HandleGrab"/> of its middle.</summary>
+    public static RollBoxHandle? HandleAt(RollScreenRect area, RollNoteBox box, double x, double y)
     {
-        foreach (var handle in Handles)
+        foreach (var handle in HandlesOf(box))
         {
             var (handleX, handleY) = HandleCentre(area, handle);
             if (Math.Abs(x - handleX) <= HandleGrab && Math.Abs(y - handleY) <= HandleGrab)
@@ -433,6 +437,40 @@ public static class RollSelectionExtras
     /// <summary>Every note of the edited voice that has the pitch (a double-click on its key); on a drum staff the pitch is the drum sound of the row.</summary>
     public static IReadOnlyList<SelectedItem> NotesOfPitch(RollModel model, int pitch) =>
         [.. RollOperationSupport.EditedNotes(model).Where(note => note.Pitch == pitch).Select(note => note.Item)];
+
+    /// <summary>What a double-click on a key says that selected nothing: the notes of the pitch may all be in another voice.</summary>
+    public static string NothingOfPitch(RollModel model, int pitch, string pitchName)
+    {
+        var all = Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar);
+        return all.Any(note => note.Pitch == pitch && IsOfAnotherVoice(model, note))
+            ? $"The notes of {pitchName} are in another voice: choose that voice to select them."
+            : $"No note of {pitchName} in this track.";
+    }
+
+    /// <summary>The same for a double-click on the ruler over the bar (counted from 0).</summary>
+    public static string NothingInBar(RollModel model, int bar) => model.NotesInBar(bar).Any(note => IsOfAnotherVoice(model, note))
+        ? $"The notes of bar {bar + 1} are in another voice: choose that voice to select them."
+        : $"No note starts in bar {bar + 1}.";
+
+    // A faint note of a repeated bar cannot be selected in any voice.
+    private static bool IsOfAnotherVoice(RollModel model, RollNote note) => !note.IsRepeated && note.Voice != model.EditedVoice;
+
+    /// <summary>What the status line says of the notes a change has placed on rows that Fold hides; "" when all of them are shown.</summary>
+    public static string HiddenByFoldSentence(RollModel model, RollViewport view, IEnumerable<SelectedItem> placed, Func<int, string> pitchName)
+    {
+        if (view.DrumRows is not null)
+        {
+            return "";
+        }
+
+        var hidden = placed.Select(model.Find).OfType<RollNote>().Where(note => view.ValueOf(note.Pitch) < 0).ToList();
+        return hidden.Count switch
+        {
+            0 => "",
+            1 => $"The note is now {pitchName(hidden[0].Pitch)}, hidden by Fold.",
+            _ => $"{hidden.Count} of the notes are now hidden by Fold.",
+        };
+    }
 
     /// <summary>Why a double-click on the ruler at this tick selects no bar; "" when it does.</summary>
     public static string BarDoubleClickRefusal(RollModel model, long tick) => tick >= model.Time.SongEnd ? "The song ends before this place." : "";

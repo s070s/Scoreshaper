@@ -1094,7 +1094,7 @@ In the **Tools** menu these five tools are in the **Timing** group (so the menu 
 | Slides… | **Ctrl+F11** | Adds or removes slides. |
 
 - **Chord to arpeggio**: **Pattern** (**Up**, **Down**, **Up-Down**, **Down-Up**, **Random** from the **Random pattern number**, or **Custom** with
-  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (1/8 to 1/32, also triplets), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. With 1/8 and 1/16 notes the pairs are counted from the start of the bar and the delay is swing, as after **Apply swing** (it can be changed or taken off there, and a Guitar Pro save keeps the triplet feel). Triplets and 1/32 notes are paired from the start of the chord; their delay is a plain timing shift, which a Guitar Pro save does not keep as swing. The pattern repeats to fill exactly the chord's length. A chord too short to play all its notes (not counted with **Custom**) is said under the settings and in the result: choose a shorter note length. A beat that is not a chord is left alone.
+  **Custom order**: one drop-down per note, numbers with 1 the lowest; **+** adds a note, **-** takes the last one off), **Note length** (1/8 to 1/32, also triplets; 1/8 at first), **Gate (%)** (how much of its time each note sounds, 80 at first; the notes stay written as they are, and below 100 a Guitar Pro save says that lengths were rounded), **Octaves** (1 to 4, 1 at first; more than 1 plays the chord's notes again an octave higher, and a note the strings cannot play is left out and named), **Velocity** (**From the source notes**, **Fixed**, or **Accented**, where the first note of each round of the pattern gets the value and the others are softer; a round is the chord's notes for **Up** and **Down**, one note fewer than twice that for **Up-Down** and **Down-Up**, and the typed numbers for **Custom**). **Swing amount** (50 = straight, up to 75, as in **Apply swing**) starts the second note of each pair later. With 1/8 and 1/16 notes the pairs are counted from the start of the bar and the delay is swing, as after **Apply swing** (it can be changed or taken off there, and a Guitar Pro save keeps the triplet feel). Triplets and 1/32 notes are paired from the start of the chord; their delay is a plain timing shift, which a Guitar Pro save does not keep as swing. The pattern repeats to fill exactly the chord's length. A chord too short to play all its notes (not counted with **Custom**) is said under the settings and in the result: choose a shorter note length. A beat that is not a chord is left alone.
 - **Chord to strum**: **Direction** (used when no strum rhythm is typed) (**Downstroke**, **Upstroke**, **No brush** or **Keep the brush**), **Speed**
   (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
@@ -1855,6 +1855,7 @@ The **piano roll** shows the notes of the active track (on a piano with two stav
 bottom to top, with a piano keyboard at the left. It is a second view of the same song. The score, the roll, the
 selection, Undo, Play and the score tools all work on the one song, so a change in the roll shows at once in the music, and
 the other way round. Nothing changes in a song file until you save.
+A bar that repeats the bar before shows its notes faintly.
 
 ### Open the roll
 
@@ -1943,7 +1944,7 @@ More ways to work:
 - **Enter** selects the note at the cursor, for example one note of a chord (while the **Stamp** tool is chosen it places the chord instead).
 - **Select note underneath** (in the **Tools** menu, **Selection**) picks the hidden note under the selected one, when two
   notes sit on top of each other.
-- With two or more notes selected, a **selection box** with eight handles shows round them. Drag a handle to stretch the notes together in
+- With two or more notes selected, a **selection box** with eight handles shows round them (with notes of one pitch only the two at its sides). Drag a handle to stretch the notes together in
   time and in pitch; the box never gets smaller than a quarter of a beat by one semitone; a box that is already smaller keeps its size. A note on a guitar track keeps its string when the
   new pitch plays there, and drum hits cannot be stretched. The box goes round the notes as they are written, so a note that sounds a little
   early or late can stick out of it. A handle goes as far as you move the mouse, so a click on it changes nothing; the
@@ -2028,7 +2029,7 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
 - The **Keys** button (**Likeliest keys** in the right-click menu and in **Tools**) shows the three likeliest keys of the time chosen on the ruler, else of the whole track, with how sure each is. Click one to light its scale. F# major and Gb major count as one key.
 - **Degrees** numbers the rows of the lit scale in the key column, 1 for its first note.
 - The **Off scale** button (**Off scale notes** in the right-click menu and in **Tools**) lists the notes outside the lit scale. **Snap** moves a note to the nearest scale note, **Delete** removes it, and **Snap all into the scale** and **Delete all** do the whole list; each is one undo step.
-- The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on, and the **Point** tool is off, so **Select** is used. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.
+- The **Fold** button (**Fold to scale** in the right-click menu and in **Tools**) hides the rows outside the lit scale. It changes only what you see: notes outside the scale are hidden while it is on (a note you move off the scale is hidden until you move it back or switch **Fold** off; **Scale lock** keeps moved notes on the shown rows), and the **Point** tool is off, so **Select** is used. While the scale is **Song key** and the song changes key, **Fold** is off (its tooltip says why), because one scale cannot fit every bar; choose a scale in the **Scale** list to use it.
 
 ### Chords and chord names
 
@@ -2163,7 +2164,7 @@ is a small diamond.
 
 - Click an empty place with the **Pencil** to add a hit. Drag across a row to paint a line of hits. Click a hit with the
   **Erase** tool to remove it.
-- **Hide empty rows** hides the drums that have no hit in any voice, and shows them again (in the **Tools** menu, **Piano roll view**).
+- **Hide empty rows** hides the drums that have no hit in any voice, and shows them again (in the **Tools** menu, **Piano roll view**). A row that is shown stays when you take its last hit off, until you use the switch again or show another track or song.
 - **Fill drum row** (right-click menu or **Tools**, **Drums and tracks**) puts a hit on one drum on every N-th grid step of each bar, in the
   time selection or else in the whole song; **Every** starts at 2 steps, and the window keeps it. The steps are counted from the start of each
   bar, so the hits stay on the beat. Choose the **Drum** in the window, or leave it on **The row of the selected hit**. A step that has a hit

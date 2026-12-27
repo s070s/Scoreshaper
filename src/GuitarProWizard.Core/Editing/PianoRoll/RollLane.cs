@@ -69,7 +69,9 @@ public static class RollLane
         long fromTick = view.TickAt(RollViewport.KeyColumnWidth - PickDistance - (ChordSpread * 8));
         long toTick = view.TickAt(view.Width + PickDistance);
         var startingInView = model.NotesIn(fromTick, toTick, 0, RollViewport.MaxPitch)
-            .Where(note => !note.IsFaint && note.Start >= fromTick && note.Start < toTick);
+            .Where(note => !note.IsFaint && note.Start >= fromTick && note.Start < toTick)
+            // Fold hides a note outside the scale, so it has no bar either.
+            .Where(note => view.DrumRows is not null || view.ValueOf(note.Pitch) >= 0);
         var stems = new List<LaneStem>();
         foreach (var beat in startingInView.GroupBy(note => note.Position).OrderBy(group => group.Min(note => note.Start)))
         {

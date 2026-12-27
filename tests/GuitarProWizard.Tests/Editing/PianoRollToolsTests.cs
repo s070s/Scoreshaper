@@ -179,6 +179,9 @@ public sealed class PianoRollToolsTests
         Assert.True(fields.Single(field => field.Key == "velocityValue").IsShown(defaults.With("velocity", "Accented")));
     }
 
+    // Sixteenths, so the half-note chord becomes the eight notes these tests count.
+    private static ToolValues Sixteenths() => Defaults(EditorAction.Arpeggio).With("subdivision", "1/16");
+
     [Fact]
     public void Arpeggio_FromTheSourceKeepsTheChordsVelocity()
     {
@@ -188,7 +191,7 @@ public sealed class PianoRollToolsTests
             NotePerformances.Set(note, new NotePerformance(Velocity: 70));
         }
 
-        Assert.True(Tool(EditorAction.Arpeggio).Run(screen, Defaults(EditorAction.Arpeggio)).Success);
+        Assert.True(Tool(EditorAction.Arpeggio).Run(screen, Sixteenths()).Success);
 
         Assert.All(Beats(screen).Take(8), beat => Assert.Equal(70, NotePerformances.Get(beat.Notes[0])?.Velocity));
     }
@@ -197,7 +200,7 @@ public sealed class PianoRollToolsTests
     public void Arpeggio_Fixed_GivesEveryNoteTheValue_AndUndoPutsTheChordBack()
     {
         var screen = OpenWithAllNotesSelected();
-        var values = Defaults(EditorAction.Arpeggio).With("velocity", "Fixed").With("velocityValue", "90");
+        var values = Sixteenths().With("velocity", "Fixed").With("velocityValue", "90");
 
         Assert.True(Tool(EditorAction.Arpeggio).Run(screen, values).Success);
 
@@ -212,7 +215,7 @@ public sealed class PianoRollToolsTests
     public void Arpeggio_Accented_MakesTheFirstNoteOfEachPassLouder()
     {
         var screen = OpenWithAllNotesSelected();
-        var values = Defaults(EditorAction.Arpeggio).With("velocity", "Accented").With("velocityValue", "110");
+        var values = Sixteenths().With("velocity", "Accented").With("velocityValue", "110");
 
         Assert.True(Tool(EditorAction.Arpeggio).Run(screen, values).Success);
 
@@ -225,7 +228,7 @@ public sealed class PianoRollToolsTests
     public void Arpeggio_Accented_UpDownAccentsWhereTheRoundStarts_WhichIsTwoNotesLessThanTwiceTheChord()
     {
         var screen = OpenWithAllNotesSelected();
-        var values = Defaults(EditorAction.Arpeggio).With("pattern", "Up-Down").With("velocity", "Accented").With("velocityValue", "110");
+        var values = Sixteenths().With("pattern", "Up-Down").With("velocity", "Accented").With("velocityValue", "110");
 
         Assert.True(Tool(EditorAction.Arpeggio).Run(screen, values).Success);
 
@@ -241,7 +244,7 @@ public sealed class PianoRollToolsTests
     {
         var screen = OpenWithAllNotesSelected();
 
-        Assert.True(Tool(EditorAction.Arpeggio).Run(screen, Defaults(EditorAction.Arpeggio)).Success);
+        Assert.True(Tool(EditorAction.Arpeggio).Run(screen, Sixteenths()).Success);
 
         // Three notes in sixteenths over a half note: eight notes, the pattern round again after three.
         int[] pitches = [.. Beats(screen).Take(8).Select(beat => (int)beat.Notes[0].RealValue)];
@@ -283,7 +286,7 @@ public sealed class PianoRollToolsTests
         screen.History.Changed += () => changes++;
         var trial = new ToolTrial(screen, Tool(EditorAction.Arpeggio));
 
-        Assert.True(trial.Try(Defaults(EditorAction.Arpeggio)).Success);
+        Assert.True(trial.Try(Sixteenths()).Success);
         int afterShow = changes;
         Assert.True(afterShow > 0);
         Assert.Equal(10, Beats(screen).Count);

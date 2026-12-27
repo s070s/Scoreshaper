@@ -535,7 +535,7 @@ public class PatternLibraryToolTests
 
     [Theory]
     [InlineData("Strum", "direction speed ring rhythm order")]
-    [InlineData("Arpeggio", "pattern subdivision custom velocity velocityValue swingAmount")]
+    [InlineData("Arpeggio", "pattern subdivision custom velocity velocityValue swingAmount gate octaves")]
     public void EveryReadyPattern_HoldsEverySettingItsToolSaves(string kind, string keys)
     {
         var ready = BuiltInPatterns.All.Where(pattern => string.Equals(pattern.Kind, kind, StringComparison.OrdinalIgnoreCase)).ToList();

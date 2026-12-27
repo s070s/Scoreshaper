@@ -1,15 +1,20 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
 /// All notes of one staff as the piano roll sees them, kept per bar so an edit re-reads only the bars it changed.
-/// Every voice is in the model; the notes of voices other than the edited one are flagged faint.
+/// Every voice is in the model; the notes of voices other than the edited one are flagged faint. A bar marked to repeat the bars before it holds
+/// faint copies of the notes it plays, which nothing can change there.
 /// </summary>
 public sealed class RollModel
 {
     // alphaTab looks this many bars ahead for the next note on a string (Note.NextNoteOnSameLine), where a let-ring line ends.
     private const int SameStringSearchBars = 3;
+    // The sign for the two bars before reaches this far back.
+    private const int LongestRepeatBack = 2;
+    private const int NoVoice = -1;
 
     private readonly int trackIndex;
     private readonly int staffIndex;
@@ -166,10 +171,13 @@ public sealed class RollModel
     {
         var notes = new List<RollNote>();
         long barStart = Time.BarStart(bar);
-        var notesToRead = staff.Bars[bar].Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
+        var played = SimileWriter.PlayedBar(staff.Bars[bar]);
+        bool isRepeat = played != staff.Bars[bar];
+        var notesToRead = played.Voices.SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes);
         foreach (var note in notesToRead.Where(NoteLength.StartsSound))
         {
-            notes.Add(RollNote.Of(note, barStart, editedVoice));
+            var read = RollNote.Of(note, barStart, isRepeat ? NoVoice : editedVoice);
+            notes.Add(isRepeat ? read with { IsRepeated = true } : read);
         }
 
         notes.Sort(CompareByStartThenPitch);
@@ -195,7 +203,28 @@ public sealed class RollModel
             }
         }
 
+        foreach (int bar in result.ToList())
+        {
+            AddBarsThatRepeat(staff, bar, result);
+        }
+
         return result;
+    }
+
+    // The marked bars after a bar read its notes, also over one unmarked bar (the sign for two bars).
+    private static void AddBarsThatRepeat(Staff staff, int changed, SortedSet<int> result)
+    {
+        for (int next = changed + 1; next < staff.Bars.Count; next++)
+        {
+            if (staff.Bars[next].SimileMark != SimileMark.None)
+            {
+                result.Add(next);
+            }
+            else if (next >= changed + LongestRepeatBack)
+            {
+                return;
+            }
+        }
     }
 
     private static bool HasTieDestination(Bar bar) =>

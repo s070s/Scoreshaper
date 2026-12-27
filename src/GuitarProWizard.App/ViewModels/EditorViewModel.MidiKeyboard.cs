@@ -348,7 +348,6 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string recorded = $"Recorded {(result.NoteCount == 1 ? "1 note" : $"{result.NoteCount} notes")}.";
-        ShowNotice(string.Join(" ", new[] { result.Message, recorded, command.Notice }.Where(text => text.Length > 0)));
+        ShowNotice(string.Join(" ", new[] { result.Message, command.Summary }.Where(text => text.Length > 0)));
     }
 }

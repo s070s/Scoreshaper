@@ -125,8 +125,7 @@ public static class RollCurveTools
         var result = screen.Apply(command);
         if (result.Success && command.Placed.Count > 0)
         {
-            screen.Selection.Clear();
-            screen.Selection.Combine(screen.Score, command.Placed, SelectionCombine.Add);
+            RollOperationSupport.SelectWithTies(screen.Score, screen.Selection, command.Placed);
         }
 
         return result;

@@ -194,6 +194,12 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     /// <summary>This field with a tooltip sentence that explains it, so its label can stay short.</summary>
     public ToolField Explained(string explanation) => this with { Explanation = explanation };
 
+    /// <summary>What saved settings or a saved pattern without this field mean: they were saved before it existed and keep what they did.</summary>
+    public string? ValueWhenMissing { get; init; }
+
+    /// <summary>The field with this <see cref="ValueWhenMissing"/>.</summary>
+    public ToolField MissingMeans(string value) => this with { ValueWhenMissing = value };
+
     /// <summary>This text box, which opens with a text of the song.</summary>
     public ToolField MayKeepSongText() => this with { KeepsSongText = true };
 

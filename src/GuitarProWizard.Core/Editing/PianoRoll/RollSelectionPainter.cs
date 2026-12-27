@@ -32,7 +32,7 @@ internal static class RollSelectionPainter
         if (chrome.HasHandles)
         {
             canvas.DrawRect(ToRect(area), paint);
-            PaintHandles(canvas, area, input, paint);
+            PaintHandles(canvas, area, chrome.Box, input, paint);
         }
 
         var selected = RollSelectionExtras.NotesOf(input.Model, input.Selected);
@@ -82,9 +82,9 @@ internal static class RollSelectionPainter
         canvas.DrawLine(cross.Left, cross.Bottom, cross.Right, cross.Top, paint);
     }
 
-    private static void PaintHandles(SKCanvas canvas, RollScreenRect area, RollPaintInput input, SKPaint paint)
+    private static void PaintHandles(SKCanvas canvas, RollScreenRect area, RollNoteBox box, RollPaintInput input, SKPaint paint)
     {
-        foreach (var handle in Enum.GetValues<RollBoxHandle>())
+        foreach (var handle in RollSelectionExtras.HandlesOf(box))
         {
             var (x, y) = RollSelectionExtras.HandleCentre(area, handle);
             var square = new SKRect((float)(x - (RollSelectionExtras.HandleSize / 2)), (float)(y - (RollSelectionExtras.HandleSize / 2)),

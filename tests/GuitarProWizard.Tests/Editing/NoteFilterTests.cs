@@ -255,5 +255,7 @@ public class NoteFilterTests
         Assert.Equal(["0.0", "0.1"], Places(new NoteFilter { Techniques = NoteTechnique.Vibrato }.Find(score)));
         Assert.Equal(RollMark.Bend | RollMark.Vibrato, RollMarks.Of(bent) & (RollMark.Bend | RollMark.Vibrato));
         Assert.Equal(RollMark.Vibrato, RollMarks.Of(BeatAt(score, 0, 1).Notes[0]) & RollMark.Vibrato);
+        Assert.True(RollMarks.IsLit(RollMark.Vibrato, RollMarks.Of(BeatAt(score, 0, 1).Notes[0])));
+        Assert.False(RollMarks.IsLit(RollMark.Vibrato, RollMarks.Of(BeatAt(score, 0, 2).Notes[0])));
     }
 }

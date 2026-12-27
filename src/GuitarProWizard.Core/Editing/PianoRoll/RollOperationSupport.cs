@@ -77,6 +77,13 @@ internal static class RollOperationSupport
     public static List<RollNote> OrderedByStart(IEnumerable<RollNote> notes) =>
         [.. notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.NoteKey).ThenBy(note => note.Position.Beat)];
 
+    /// <summary>Makes the placed notes the selection, each with every piece of its tie: a tool names a held note by its first piece only.</summary>
+    public static void SelectWithTies(Score score, Selection selection, IReadOnlyList<SelectedItem> notes)
+    {
+        selection.Clear();
+        selection.Combine(score, SkipRules.WithTiedPieces(score, notes), SelectionCombine.Add);
+    }
+
     /// <summary>
     /// The notes of the edited voice that the selection items address. A tie chain is one note: an item that names a later note of a chain
     /// finds the chain by its first note. Items of other tracks, other voices (faint notes) and whole beats are ignored.
