@@ -562,6 +562,13 @@ Editing
 - Messages about a drum say "an open hi-hat".
 - The list of ready curves in the Bend and Whammy bar windows shows the name of the curve on the graph, and the arrow keys reach every line of it.
 - The Fingering window says that finger numbers are drawn on the standard staff only.
+- Repeat last tool after Move to track finds the track by its name, and says so when the song has no such track.
+- Move to track opens with no track ticked, and its preview names the tracks.
+- Tremolo picking, last speed and the quick strum keep the last real speed or stroke after a run that took them off.
+- New track takes the chord names and boxes of whole beats along.
+- Dot and Double dot on a rest choose the dots of the next note.
+- Shorten by never makes a very short note longer.
+- Song information closed without a change makes no undo step.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -761,6 +768,8 @@ Piano roll
 - Attack and Release of a bend matter only for the shape Envelope.
 - Ctrl, Shift and Alt count at the moment you let go of the mouse button, also when the mouse stands still.
 - The Off scale list builds only the rows in view, for songs with many notes off the scale.
+- Accent, staccato and ghost note come off a held note as a whole.
+- Choosing a hammer-on again on a note that also slides out takes the slide off.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1236,6 +1245,7 @@ Sound
 - The play line follows the swing.
 - A very slow practice speed no longer gives a MIDI file that is far too fast; the report says when a tempo is held at the lowest one.
 - Whammy bar dips of MusicXML songs go down.
+- Quantize with Snap note ends too no longer turns short notes into clicks at a strength below 100.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
