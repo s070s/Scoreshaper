@@ -344,6 +344,11 @@ Editing
 - After an edit the cursor stays at the same moment of its bar.
 - Delete bars and Duplicate section take off a slide or hammer-on that lost its next note, and say how many.
 - Repeat None takes off the whole repeat in one step, and asks you to remove endings first.
+- A new time signature, Repeat selected, Half/double time, Close gaps, Lengthen into gaps and Arrange into bars no longer refuse bars because of a held note.
+- Repeat selected, Half/double time and Close gaps take a resting second voice along.
+- After an open string, the next note stays near where your hand was.
+- Refret no longer pulls a chord apart around a held note or a harmonic.
+- Harmonize keeps chords within one hand's reach, moving your note to another string if needed.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
