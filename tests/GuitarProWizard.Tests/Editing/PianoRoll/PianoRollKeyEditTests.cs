@@ -632,6 +632,20 @@ public class PianoRollKeyEditTests
     }
 
     [Fact]
+    public void ANoteAboveTheTopFret_DoesNotStopAnArrowPressOfAnotherNote()
+    {
+        var rig = new RunRig(Header + ":4 27.1 3.5 r r |");
+        var before = rig.Bytes();
+        rig.Select(Quarter);
+
+        rig.Done(Forward);
+
+        Assert.Equal($"0+{Quarter}:91 {Quarter + Eighth}+{Quarter}:48", rig.Notes());
+        rig.Done(Back);
+        Assert.Equal(before, rig.Bytes());
+    }
+
+    [Fact]
     public void APressRefusedOnATakenPlace_LeavesThePressBefore_AndTheRunGoesOn()
     {
         var score = TestSongs.FromAlphaTex(SameString);
