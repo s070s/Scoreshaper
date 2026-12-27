@@ -24,7 +24,7 @@ public sealed partial class PianoRollViewModel
     private const string ChordNameStart = "Chord ";
     private const string SelectionChordEnd = " (selected notes)";
 
-    private static readonly IReadOnlyList<string> RootNames = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(root => KeyNames.PitchClassName(root, false))];
+    private static readonly IReadOnlyList<string> RootNames = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(KeyNames.PitchClassNameBothWays)];
 
     private RollScaleView? scaleView;
     private bool isScaleViewStale = true;

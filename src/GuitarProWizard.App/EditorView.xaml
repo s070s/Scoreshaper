@@ -60,6 +60,10 @@
           <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding HelpText}" ToolTip="{Binding Text}" KeyDown="OnPanelChoiceKeyDown"
                     DropDownClosed="OnPanelChoiceClosed" LostKeyboardFocus="OnPanelChoiceFocusLost"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
+          <!-- A list that can be typed in: the text counts on Enter, on a choice from the list and when the box is left, as a typed box's does. -->
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" Text="{Binding Text, UpdateSourceTrigger=Explicit}" local:TypedList.KeepsTypedText="{Binding CanBeTyped}" AutomationProperties.Name="{Binding Label}" KeyDown="OnPanelTypedKeyDown"
+                    DropDownClosed="OnPanelTypedClosed" LostKeyboardFocus="OnPanelTypedFocusLost"
+                    Visibility="{Binding ShowsTypedChoices, Converter={StaticResource ShowWhenTrue}}" />
           <!-- The text gets the whole width and the button goes under it, so a name such as "Standard" is never broken inside a word. -->
           <StackPanel Visibility="{Binding IsReadOnly, Converter={StaticResource ShowWhenTrue}}">
             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" ToolTip="{Binding Text}">
@@ -537,7 +541,7 @@
                 <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding ScaleChoices}" SelectedItem="{Binding ScaleName}" DropDownClosed="OnPaneChoiceClosed" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale"
                           ToolTip="Mark the notes of a scale. Song key marks the scale of the key the notes suggest (major, or natural minor for a minor song). Selected notes marks the notes that are selected, as a scale on the lowest of them." />
-                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ScaleRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="56" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale root"
+                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ScaleRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="72" Margin="0,0,6,0" AutomationProperties.Name="Fretboard scale root"
                           ToolTip="The first note of the scale (not used for Song key and Selected notes)." />
                 <Button Content="Hear" Command="{Binding HearScaleCommand}" Margin="0,0,6,0" AutomationProperties.Name="Hear scale"
                         ToolTip="Play the scale up one octave with the sound of the track." />
@@ -552,7 +556,7 @@
                 <TextBlock Text="Chord" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding ChordChoices}" SelectedItem="{Binding ChordName}" DropDownClosed="OnPaneChoiceClosed" MinWidth="130" Margin="0,0,6,0" AutomationProperties.Name="Fretboard chord"
                           ToolTip="Mark the notes of a chord." />
-                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ChordRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="56" AutomationProperties.Name="Fretboard chord root"
+                <ComboBox ItemsSource="{Binding RootChoices}" SelectedItem="{Binding ChordRoot}" DropDownClosed="OnPaneChoiceClosed" MinWidth="72" AutomationProperties.Name="Fretboard chord root"
                           ToolTip="The first note of the chord." />
               </WrapPanel>
             </DockPanel>

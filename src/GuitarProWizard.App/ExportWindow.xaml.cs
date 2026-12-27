@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -36,6 +37,7 @@ public partial class ExportWindow : Window
         ResolutionBox.SelectedIndex = EditorExport.PictureResolutions.ToList().IndexOf(EditorExport.DefaultResolution);
         PartBoxes.Fill(PartList, score, new PartTicks([SongParts.AllTracksName], onScreen));
         ShowFormat();
+        ClearProblemOnChange();
         Loaded += (sender, eventArgs) => PartList.Children[0].Focus();
     }
 
@@ -50,6 +52,17 @@ public partial class ExportWindow : Window
         PdfPanel.Visibility = Format == ExportFormat.Pdf ? Visibility.Visible : Visibility.Collapsed;
         PngPanel.Visibility = Format == ExportFormat.Png ? Visibility.Visible : Visibility.Collapsed;
         ProblemText.Text = "";
+    }
+
+    /// <summary>A refusal spoke of the parts, the bars and the folder as they were.</summary>
+    private void ClearProblemOnChange()
+    {
+        RoutedEventHandler clicked = (sender, eventArgs) => ProblemText.Text = "";
+        TextChangedEventHandler typed = (sender, eventArgs) => ProblemText.Text = "";
+        PartList.AddHandler(ButtonBase.ClickEvent, clicked);
+        RangePanel.AddHandler(ButtonBase.ClickEvent, clicked);
+        RangePanel.AddHandler(TextBoxBase.TextChangedEvent, typed);
+        FolderBox.TextChanged += typed;
     }
 
     private void OnFormatChanged(object sender, RoutedEventArgs eventArgs)

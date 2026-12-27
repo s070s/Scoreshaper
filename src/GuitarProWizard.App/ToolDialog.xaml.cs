@@ -403,19 +403,30 @@ public partial class ToolDialog : Window
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)
     {
         var values = ReadValues();
+        if (ShowsFirstFault(values))
+        {
+            return;
+        }
+
+        Chosen = values;
+        DialogResult = true;
+    }
+
+    /// <summary>True when a shown setting does not suit its field: its sentence is in the red line and the keyboard is on its row (OK and Save).</summary>
+    private bool ShowsFirstFault(ToolValues values)
+    {
         foreach (var row in rows.Where(row => row.Field.IsShown(values)))
         {
             string problem = row.Field.ProblemOnOk(request.Values.Text(row.Field.Key), values);
             if (problem.Length > 0)
             {
-                ProblemText.Text = problem;
+                ShowProblem(problem);
                 FocusRow(row.Focus);
-                return;
+                return true;
             }
         }
 
-        Chosen = values;
-        DialogResult = true;
+        return false;
     }
 
     /// <summary>The row the request asks to start on, else the first row shown.</summary>

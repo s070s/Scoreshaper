@@ -198,6 +198,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         }
 
         saidOfMarks.Clear();
+        SayUnnamedMarksLeftOut(score);
         var masterBars = score.MasterBars;
         var joined = masterBars[firstBar];
         var lengths = Enumerable.Range(firstBar, lastBar - firstBar + 1).Select(index => masterBars[index].CalculateDuration()).ToList();
@@ -299,6 +300,16 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         // Last, as a person can take these off: it is only worth doing when nothing else stands in the way.
         string marked = CheckMarks(score);
         return marked.Length > 0 ? marked : CheckLengths(score);
+    }
+
+    /// <summary>A section without a name does not stop the join, but it goes with its bar, so the result says so.</summary>
+    private void SayUnnamedMarksLeftOut(Score score)
+    {
+        var inner = score.MasterBars.Skip(firstBar + 1).Take(lastBar - firstBar);
+        if (inner.Any(masterBar => masterBar.Section is not null && !SectionMarker.Of(masterBar).HasSection))
+        {
+            saidOfMarks.Add("A section mark without a name was left out.");
+        }
     }
 
     /// <summary>"" or the one sentence that names every bar whose section marker or jump the join would lose or move.</summary>

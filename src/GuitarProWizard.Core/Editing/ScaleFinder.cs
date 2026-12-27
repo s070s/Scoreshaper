@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed record ScaleFit(ScaleChoice Choice, double Share, double RootShare)
 {
     /// <summary>"A Natural Minor": the root as the Fretboard pane's root list names it, then the scale's name.</summary>
-    public string Name => $"{KeyNames.PitchClassName(Choice.Root, false)} {Choice.Scale.Name}";
+    public string Name => $"{KeyNames.PitchClassNameBothWays(Choice.Root)} {Choice.Scale.Name}";
 
     /// <summary>"100%".</summary>
     public string ShareText => KeyFinder.PercentOf(Share);

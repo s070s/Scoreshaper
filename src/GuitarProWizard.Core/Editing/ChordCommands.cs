@@ -318,6 +318,10 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
 public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFret, int? Barre)
 {
     public const int NotPlayed = -1;
+
+    /// <summary>The barres of the song's box beside <see cref="Barre"/>: drawn and written back, but the window sets one barre only.</summary>
+    public IReadOnlyList<int> OtherBarres { get; init; } = [];
+
     public const int LowestFirstFret = 1;
     public const int MostFirstFret = MusicLimits.HighestFret;
 
@@ -336,7 +340,10 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
     public static ChordBox? Of(Chord? chord) =>
         chord is null || !ChordWriting.HasDiagram(chord)
             ? null
-            : new ChordBox(chord.Name, [.. chord.Strings.Select(fret => (int)fret).Reverse()], Math.Max((int)chord.FirstFret, LowestFirstFret), chord.BarreFrets.Select(fret => (int)fret).Cast<int?>().FirstOrDefault());
+            : new ChordBox(chord.Name, [.. chord.Strings.Select(fret => (int)fret).Reverse()], Math.Max((int)chord.FirstFret, LowestFirstFret), chord.BarreFrets.Select(fret => (int)fret).Cast<int?>().FirstOrDefault())
+            {
+                OtherBarres = [.. chord.BarreFrets.Select(fret => (int)fret).Distinct().Skip(1)],
+            };
 
     /// <summary>The box that holds the frets the beat's notes are played on (strings with no note or a muted note are not played); the diagram starts at the lowest fret when the notes reach beyond the first five.</summary>
     public static ChordBox FromNotes(Beat beat, string name)
@@ -430,6 +437,12 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
         if (Barre is { } barre)
         {
             chord.BarreFrets.Add(barre);
+        }
+
+        // Another barre stays while it still has its dots.
+        foreach (int other in OtherBarres.Where(other => other != Barre && Frets.Count(fret => fret == other) >= FewestBarreDots))
+        {
+            chord.BarreFrets.Add(other);
         }
 
         return chord;

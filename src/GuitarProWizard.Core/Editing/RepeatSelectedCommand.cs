@@ -50,6 +50,18 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
 
     public override EditResult Apply(Score score)
     {
+        var later = LaterMusic.Take(score, Items);
+        var result = Repeat(score);
+        if (!result.Success || !later.LeftOthersBehind(score))
+        {
+            return result;
+        }
+
+        return result with { Message = $"{result.Message} The other tracks did not move.".Trim() };
+    }
+
+    private EditResult Repeat(Score score)
+    {
         insertedBars = null;
         if (count < 1 || count > MostCopies)
         {

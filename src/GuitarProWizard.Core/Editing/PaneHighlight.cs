@@ -37,8 +37,8 @@ public sealed class PaneHighlight
     /// <summary>The chord names a drop-down lists: Off, then the chord kinds.</summary>
     public static IReadOnlyList<string> ChordChoices { get; } = [Off, .. ChordQualities.All.Select(quality => quality.Name)];
 
-    /// <summary>The twelve root notes, C first.</summary>
-    public static IReadOnlyList<string> RootChoices { get; } = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(root => KeyNames.PitchClassName(root, false))];
+    /// <summary>The twelve root notes, C first; a black key under both spellings.</summary>
+    public static IReadOnlyList<string> RootChoices { get; } = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(KeyNames.PitchClassNameBothWays)];
 
     private readonly ScaleChoice? scale;
     private readonly ChordSpec? chord;
@@ -74,8 +74,8 @@ public sealed class PaneHighlight
     /// <summary>The choice to keep when the Scale list is read again: a scale that is gone from it (renamed or deleted in My scales) gives way to Song key.</summary>
     public static string StillListed(string scaleName) => ScaleChoices.Contains(scaleName) ? scaleName : SongKey;
 
-    /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>; C for any other text.</summary>
-    public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().IndexOf(name));
+    /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>, or of one of its two names alone; C for any other text.</summary>
+    public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().FindIndex(choice => choice == name || choice.Split('/').Contains(name)));
 
     public PaneMark MarkOf(int pitch)
     {

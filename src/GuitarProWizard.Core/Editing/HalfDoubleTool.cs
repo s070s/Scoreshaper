@@ -25,8 +25,8 @@ public static class HalfDoubleTool
         }
 
         return IsHalfTime(values)
-            ? "Every selected length doubles; the music after the selection moves later."
-            : "Every selected length halves; the music after the selection moves earlier.";
+            ? "Every selected length doubles; the music after the selection in the same tracks moves later."
+            : "Every selected length halves; the music after the selection in the same tracks moves earlier.";
     }
 
     private static bool IsHalfTime(ToolValues values) => values.Text(ChangeKey) == HalfChoice;

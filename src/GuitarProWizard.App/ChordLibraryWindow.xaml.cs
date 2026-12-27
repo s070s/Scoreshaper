@@ -43,6 +43,9 @@ public partial class ChordLibraryWindow : Window
     {
         SentenceText.Text = state.Sentence;
         FingeringList.ItemsSource = state.Rows;
+        // A line that is chosen is what the Hear button plays; choosing writes nothing.
+        FingeringList.SelectedIndex = state.Rows.Count > 0 ? 0 : -1;
+        HearButton.IsEnabled = state.Rows.Count > 0;
         ShowProblem("");
     }
 
@@ -119,11 +122,22 @@ public partial class ChordLibraryWindow : Window
 
     private void OnHearClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (sender is not FrameworkElement { DataContext: ChordFingering fingering })
+        if (sender is FrameworkElement { DataContext: ChordFingering fingering })
         {
-            return;
+            Hear(fingering);
         }
+    }
 
+    private void OnHearChosenClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (FingeringList.SelectedItem is ChordFingering fingering)
+        {
+            Hear(fingering);
+        }
+    }
+
+    private void Hear(ChordFingering fingering)
+    {
         byte[]? bytes = state.HearMidi(fingering);
         ShowProblem(bytes is null ? "This fingering cannot be played as sound here." : hear(bytes));
     }

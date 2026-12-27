@@ -28,6 +28,7 @@
         </StackPanel>
       </StackPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,0,0,8" />
+      <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,0,0,8" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

@@ -26,6 +26,8 @@ public partial class PresetNameWindow : Window
         ShowSavedNames();
         Loaded += (sender, eventArgs) => NameBox.Focus();
         NameBox.TextChanged += (sender, eventArgs) => ShowDefaultButton();
+        // Both lines spoke of the name before.
+        NameBox.TextChanged += (sender, eventArgs) => ShowProblem("");
         SavedList.SelectionChanged += (sender, eventArgs) => ShowDefaultButton();
     }
 
@@ -58,14 +60,27 @@ public partial class PresetNameWindow : Window
             NameBox.Text = PickedName;
         }
 
+        ShowProblem("");
+    }
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    private void ShowDone(string sentence)
+    {
         ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, sentence);
     }
 
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
         // A name that cannot be used keeps the window open with the reason, so nothing has to be typed again.
         string problem = checkName(PresetName);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             DialogResult = true;
@@ -79,12 +94,15 @@ public partial class PresetNameWindow : Window
             return;
         }
 
-        string problem = rename(oldName, PresetName);
-        ProblemText.Text = problem;
+        string newName = PresetName;
+        string problem = rename(oldName, newName);
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             ShowSavedNames();
             FocusListOrName();
+            // Said last: showing the list again empties both lines.
+            ShowDone($"Renamed the preset to {newName}.");
         }
     }
 
@@ -101,12 +119,13 @@ public partial class PresetNameWindow : Window
         }
 
         string problem = delete(name);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             NameBox.Text = "";
             ShowSavedNames();
             FocusListOrName();
+            ShowDone($"Deleted the preset {name}.");
         }
     }
 

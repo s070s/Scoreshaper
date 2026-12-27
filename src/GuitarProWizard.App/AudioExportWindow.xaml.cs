@@ -33,6 +33,8 @@ public partial class AudioExportWindow : Window
         AddedAudioText.Visibility = hasAddedAudio ? Visibility.Visible : Visibility.Collapsed;
         WindowsSoundText.Text = SoundBankFile.ExportWindowNote(SoundDevice.ChoiceOf().Engine);
         WindowsSoundText.Visibility = WindowsSoundText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // A refusal spoke of the choices as they were: All bars, Selected bars and Each track.
+        ChoicePanel.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((sender, eventArgs) => ProblemText.Text = ""));
         Loaded += (sender, eventArgs) => WholeSongButton.Focus();
     }
 

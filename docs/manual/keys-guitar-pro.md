@@ -14,7 +14,7 @@ The letters A to G (the `Letter` action) write notes only on a track without str
 
 Keys that Guitar Pro writes with a symbol (`/`, `[`, `]`, `;`, `:`, `(`, `)`, `!`, `$`, `@`, `&`, `%`, `<`, `>`, `"`) are not bound: WPF reports them as another key on another keyboard layout (a `/` is Shift+7 on some layouts), so a key could mean two things. The two score actions that have such a Guitar Pro key keep their old key: Triplet (Guitar Pro `/`) stays **T**, Repeat of the bar (Guitar Pro `[` and `]`) stays **Ctrl+R**. The dot (Dotting), plus and minus are on every layout and are bound.
 
-The table lists every score action of the Editor's key list (the tools with their own keys, such as Quantize or Palm mute, are not score actions of this list and keep their keys, except New track and New part, which gave up Ctrl+7 and Ctrl+8). The test `EditorKeysTests` reads the table between the marks and checks each row against the live key list.
+The table lists every score action of the Editor's key list (the tools with their own keys, such as Quantize or Palm mute, are not score actions of this list and keep their keys, except New track and Selection to new song, which gave up Ctrl+7 and Ctrl+8). The test `EditorKeysTests` reads the table between the marks and checks each row against the live key list.
 
 One tool takes a Guitar Pro letter too: **B** opens the Bend window (Guitar Pro: Bend). It is a tool, so it is not a row of the table below. In the piano roll **B** stays the Brush tool.
 
@@ -156,7 +156,7 @@ The keys of tools that do something else in Guitar Pro 8:
 | Tempo of the bar | Ctrl+T | Time signature (Guitar Pro) | Ctrl+M |
 | Keep note (check) | F9 | Toggle loop (Guitar Pro); then F4, Check bar duration (Guitar Pro) | Ctrl+F4 |
 | New track (tool) | Ctrl+7 | Flat (Guitar Pro) | Ctrl+Shift+N |
-| New part (tool) | Ctrl+8 | Natural (Guitar Pro) | Ctrl+Shift+3 |
+| Selection to new song (tool) | Ctrl+8 | Natural (Guitar Pro) | Ctrl+Shift+3 |
 | Fretboard pane | Ctrl+9 | Sharp (Guitar Pro; the pane is Guitar Pro's Instrument View) | Ctrl+F6 (Guitar Pro's key for it) |
 
 Ctrl+Shift+3 and Ctrl+Shift+N were the old sharp and natural keys; they are free because Sharp and Natural moved to Guitar Pro's keys.

@@ -48,6 +48,8 @@ public partial class DialogWindow : Window
             InputBox.Text = input.Text;
             System.Windows.Automation.AutomationProperties.SetName(InputBox, input.Label);
             InputBox.Visibility = Visibility.Visible;
+            // A refusal spoke of the name as it was.
+            InputBox.TextChanged += (sender, eventArgs) => ProblemText.Visibility = Visibility.Collapsed;
             Loaded += (sender, eventArgs) => FocusInput();
         }
     }

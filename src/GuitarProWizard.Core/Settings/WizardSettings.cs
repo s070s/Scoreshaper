@@ -81,7 +81,7 @@ public sealed class WizardSettings
         [
             Input.InputFolder, Input.FileTypes, Input.KeyChoices, Tracks.KeepTracks, Tracks.AnalysisRule, Tracks.Operations,
             Pitch.TargetKey, Pitch.CustomTuning, Pitch.RetuneTracks, Practice.Speeds,
-            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.NewSongTemplate, Editor.RollBendLimits, Editor.KeyOverrides,
+            Library.Tunings, Library.Keys, Output.OutputFolder, Output.FileNameTemplate, Editor.RecentSongs, Editor.RecentTimeSignatures, Editor.PinnedSongs, Editor.NewSongTranscriber, Editor.NewSongCopyright, Editor.NewSongTemplate, Editor.RollBendLimits, Editor.KeyOverrides,
             Editor.SongViews, Editor.RollGridStep, Editor.RollScaleName, Editor.RollStampChord, Editor.RollSideBarButtons,
             MidiInput.OnDevices, MidiInput.OffDevices, Sound.BankPath,
         ];
@@ -477,6 +477,8 @@ public sealed class EditorSettings
     public const int MostVelocityStep = 126;
 
     public List<string> RecentSongs { get; set; } = [];
+    /// <summary>The time signatures set last in the side panel, newest first, each once; its Time signature box lists them.</summary>
+    public List<string> RecentTimeSignatures { get; set; } = [];
     public List<string> PinnedSongs { get; set; } = [];
     /// <summary>Reopen last song (Settings page): at the start the Editor opens the song it had open last, if its file still exists; off by default. Old settings files load it off.</summary>
     public bool ReopenLastSong { get; set; }

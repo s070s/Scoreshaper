@@ -74,7 +74,8 @@ public partial class ToolDialog
 
     private void SaveSaved(ISavedToolItems saved, string name)
     {
-        if (IsRefused(saved, name))
+        var values = ReadValues();
+        if (ShowsFirstFault(values) || IsRefused(saved, name))
         {
             return;
         }
@@ -85,7 +86,7 @@ public partial class ToolDialog
             return;
         }
 
-        Report(saved, saved.Save(name, ReadValues()), $"Saved the {saved.Word} {name}.", name);
+        Report(saved, saved.Save(name, values.WithDefaultsForHiddenFaults(request.Tool.Fields)), $"Saved the {saved.Word} {name}.", name);
     }
 
     private void RenameSaved(ISavedToolItems saved, string name)

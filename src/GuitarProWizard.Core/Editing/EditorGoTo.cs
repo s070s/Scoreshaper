@@ -35,7 +35,7 @@ public static class EditorGoTo
         string wanted = text.Trim();
         if (!int.TryParse(wanted, NumberStyles.None, CultureInfo.InvariantCulture, out int number))
         {
-            return FindSection(sections, wanted) is { } found
+            return FindSection(sections, wanted, screen.Cursor.Bar) is { } found
                 ? GoToBar(screen, found)
                 : EditResult.Refused(sections.Count == 0 ? sentence : $"{sentence[..^1]}, or the letter or name of a section.");
         }
@@ -43,18 +43,30 @@ public static class EditorGoTo
         return number < 1 || number > barCount ? EditResult.Refused(sentence) : GoToBar(screen, number - 1);
     }
 
-    /// <summary>The first marker (in song order) whose letter is the text, else whose name is the text, else whose name has the text in it; letters and capitals do not matter. Null when none.</summary>
-    private static int? FindSection(IReadOnlyList<SectionBar> sections, string text)
+    /// <summary>The signs that may stand around a name ("[Chorus]", "Chorus:"): they do not count for the whole name.</summary>
+    private static readonly char[] SignsAroundAName = ['[', ']', '(', ')', '{', '}', '"', '\'', '\u201C', '\u201D', ':', '.', '-', '\u2013', '\u2014', ' '];
+
+    /// <summary>
+    /// The marker whose letter is the text, else whose name is the text, else whose name has the text in it; letters and capitals do not matter. Of
+    /// several the first after <paramref name="cursorBar"/>, so the same text again goes on; after the last one the first of the song. Null when none.
+    /// </summary>
+    private static int? FindSection(IReadOnlyList<SectionBar> sections, string text, int cursorBar)
     {
         if (text.Length == 0)
         {
             return null;
         }
 
-        var found = sections.FirstOrDefault(entry => string.Equals(entry.Letter, text, StringComparison.OrdinalIgnoreCase))
-            ?? sections.FirstOrDefault(entry => string.Equals(entry.Name, text, StringComparison.OrdinalIgnoreCase))
-            ?? sections.FirstOrDefault(entry => entry.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
-        return found?.Bar;
+        string bare = text.Trim(SignsAroundAName);
+        return NextAfter(sections, cursorBar, entry => string.Equals(entry.Letter, text, StringComparison.OrdinalIgnoreCase))
+            ?? NextAfter(sections, cursorBar, entry => bare.Length > 0 && string.Equals(entry.Name.Trim(SignsAroundAName), bare, StringComparison.OrdinalIgnoreCase))
+            ?? NextAfter(sections, cursorBar, entry => entry.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static int? NextAfter(IReadOnlyList<SectionBar> sections, int cursorBar, Func<SectionBar, bool> fits)
+    {
+        var found = sections.Where(fits).ToList();
+        return (found.FirstOrDefault(entry => entry.Bar > cursorBar) ?? found.FirstOrDefault())?.Bar;
     }
 
     /// <summary>The cursor goes to the previous (<paramref name="direction"/> -1) or next (1) section marker before or after its bar; with none, or none that way, a plain sentence and nothing moves.</summary>

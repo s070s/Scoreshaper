@@ -128,7 +128,8 @@ internal sealed class MovedMarks
     /// <summary>Two markers that fall in one bar keep their order (the later goes to the next bar); when they do not fit the new bars they stay.</summary>
     private void MoveSections()
     {
-        var marked = Enumerable.Range(0, oldCount).Where(index => !old[index].Marker.IsEmpty).ToList();
+        // A section without a name is a mark too: it starts a part of the song.
+        var marked = Enumerable.Range(0, oldCount).Where(index => old[index].Section is not null || !old[index].Marker.IsEmpty).ToList();
         var targets = new List<int>();
         foreach (int index in marked)
         {
@@ -149,7 +150,8 @@ internal sealed class MovedMarks
         bars.ForEach(masterBar => SectionMarker.None.WriteTo(masterBar));
         for (int place = 0; place < marked.Count; place++)
         {
-            old[marked[place]].Marker.WriteTo(bars[targets[place]]);
+            // The section itself goes along, so a name with a blank at its end stays as it was.
+            old[marked[place]].Marker.PutBack(bars[targets[place]], old[marked[place]].Section);
         }
     }
 

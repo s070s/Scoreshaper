@@ -13,6 +13,7 @@ public class OpenWindowLinesTests
     [InlineData("TuningWindow")]
     [InlineData("KitMapWindow")]
     [InlineData("ToolDialog")]
+    [InlineData("PresetNameWindow")]
     public void AWindowThatStaysOpen_HasADoneLineWithoutAFixedName(string window)
     {
         string line = Regex.Match(AppSource.File(window + ".xaml"), "<TextBlock x:Name=\"DoneText\"[^>]*>").Value;
@@ -42,6 +43,8 @@ public class OpenWindowLinesTests
     [InlineData("KitMapWindow.xaml.cs", "Saved the kit ")]
     [InlineData("TempoChangesWindow.xaml.cs", "ShowDone(result.Message);")]
     [InlineData("ChordLibraryWindow.xaml.cs", "ShowDone(result.Message);")]
+    [InlineData("PresetNameWindow.xaml.cs", "Renamed the preset to ")]
+    [InlineData("PresetNameWindow.xaml.cs", "Deleted the preset ")]
     public void WhatWasDone_IsSaid(string file, string words) => Assert.Contains(words, AppSource.File(file));
 
     [Theory]
@@ -74,6 +77,14 @@ public class OpenWindowLinesTests
     [InlineData("MyScalesWindow.xaml", "TextChanged=\"OnNameChanged\"")]
     [InlineData("ChordBoxWindow.xaml.cs", "BoxGrid.Changed += () => ProblemText.Text = \"\";")]
     [InlineData("ToolDialog.Saved.cs", "savedNames.SelectionChanged += (sender, eventArgs) => ClearLines();")]
+    [InlineData("PresetNameWindow.xaml.cs", "NameBox.TextChanged += (sender, eventArgs) => ShowProblem(\"\");")]
+    [InlineData("ExportWindow.xaml.cs", "PartList.AddHandler(ButtonBase.ClickEvent, clicked);")]
+    [InlineData("ExportWindow.xaml.cs", "RangePanel.AddHandler(ButtonBase.ClickEvent, clicked);")]
+    [InlineData("ExportWindow.xaml.cs", "RangePanel.AddHandler(TextBoxBase.TextChangedEvent, typed);")]
+    [InlineData("ExportWindow.xaml.cs", "FolderBox.TextChanged += typed;")]
+    [InlineData("AudioExportWindow.xaml.cs", "ChoicePanel.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,")]
+    [InlineData("DialogWindow.xaml.cs", "InputBox.TextChanged += (sender, eventArgs) => ProblemText.Visibility = Visibility.Collapsed;")]
+    [InlineData("SongCheckWindow.xaml", "Margin=\"0,0,0,6\" app:LiveText.Announces=\"True\"")]
     public void TheWindow_IsWiredToTheChange(string file, string words) => Assert.Contains(words, AppSource.File(file));
 
     [Theory]

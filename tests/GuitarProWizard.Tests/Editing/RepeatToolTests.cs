@@ -27,8 +27,8 @@ public class RepeatToolTests
         Assert.Equal("", copies.Problem("64"));
         Assert.NotEqual("", copies.Problem("0"));
         Assert.NotEqual("", copies.Problem("65"));
-        Assert.Equal("1 copy of the selection goes straight after it; the music after it moves on.", Tool().Preview!(screen, defaults));
-        Assert.Equal("3 copies of the selection go straight after it; the music after it moves on.", Tool().Preview!(screen, defaults.With("copies", "3")));
+        Assert.Equal("1 copy of the selection goes straight after it; the music after it in the same tracks moves on.", Tool().Preview!(screen, defaults));
+        Assert.Equal("3 copies of the selection go straight after it; the music after it in the same tracks moves on.", Tool().Preview!(screen, defaults.With("copies", "3")));
     }
 
     [Fact]

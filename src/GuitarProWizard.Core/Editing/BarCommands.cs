@@ -1069,7 +1069,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         var beats = bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
         var carried = new (bool IsThere, string Name)[]
         {
-            (!SectionMarker.Of(masterBar).IsEmpty, "a section marker or sign"),
+            (masterBar.Section is not null || !SectionMarker.Of(masterBar).IsEmpty, "a section marker or sign"),
             (masterBar.Directions?.Any() == true, "a jump or sign"),
             (masterBar.IsRepeatStart || masterBar.IsRepeatEnd || masterBar.AlternateEndings != 0, "a repeat or ending"),
             (masterBar.TempoAutomations.Count > 0, "a tempo change"),

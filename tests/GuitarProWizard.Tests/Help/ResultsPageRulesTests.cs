@@ -49,6 +49,7 @@ public sealed class ResultsPageRulesTests
 
         Assert.True(ask > 0 && ask < tuning.IndexOf("state.SaveAs(", StringComparison.Ordinal));
         Assert.Contains("DeleteQuestions.SavedPreset(name)", AppFile("PresetNameWindow.xaml.cs"), StringComparison.Ordinal);
+        Assert.Contains("This cannot be undone.", GuitarProWizard.Core.Editing.DeleteQuestions.SavedPreset("Mine"), StringComparison.Ordinal);
     }
 
     [Theory]

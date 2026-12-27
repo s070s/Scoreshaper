@@ -37,9 +37,11 @@ public sealed record ChordFingering(IReadOnlyList<int> Frets, IReadOnlyList<int>
         }
     }
 
-    /// <summary>What a screen reader reads for the line: the frets one by one, so "x32010" is not read as one number.</summary>
-    public override string ToString() =>
-        $"{string.Join(' ', Frets.Select(fret => fret < 0 ? "x" : fret.ToString(CultureInfo.InvariantCulture)))}, {Where}";
+    /// <summary>The line as it is spoken: the frets one by one, so "x32010" is not read as one number.</summary>
+    public string Spoken => $"{string.Join(' ', Frets.Select(fret => fret < 0 ? "x" : fret.ToString(CultureInfo.InvariantCulture)))}, {Where}";
+
+    /// <summary>What a screen reader reads for the line of the list.</summary>
+    public override string ToString() => Spoken;
 
     /// <summary>The played strings with their frets and pitches, for writing (alphaTab's string numbers: 1 = lowest).</summary>
     internal IReadOnlyList<ChordPlace> Places(IReadOnlyList<int> openPitches) =>

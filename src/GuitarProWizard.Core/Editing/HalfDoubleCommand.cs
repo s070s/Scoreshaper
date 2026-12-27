@@ -45,8 +45,19 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         resized.Clear();
         rangeEnds.Clear();
         roomBars.Clear();
-        return base.Apply(score);
+        var later = LaterMusic.Take(score, Items);
+        var result = base.Apply(score);
+        if (!result.Success || !later.LeftOthersBehind(score))
+        {
+            return result;
+        }
+
+        return result with { Message = $"{result.Message} {OtherTracksSentence()}".Trim() };
     }
+
+    private string OtherTracksSentence() => halfTime
+        ? "These tracks are now behind the others."
+        : "These tracks are now ahead of the others. Repeat selected fills the gap and brings them back.";
 
     protected override string Verb => "changed";
 

@@ -33,9 +33,21 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
     public override EditResult Apply(Score score)
     {
         moves.Clear();
+        var later = LaterMusic.Take(score, Items);
         var result = base.Apply(score);
+        if (!result.Success)
+        {
+            return result;
+        }
+
         bool differ = moves.Select(move => move.Ticks).Distinct().Count() > 1;
-        return result.Success && differ ? result with { Message = $"{result.Message} {MovesSentence()}".Trim() } : result;
+        string message = differ ? $"{result.Message} {MovesSentence()}".Trim() : result.Message;
+        if (later.LeftOthersBehind(score))
+        {
+            message = $"{message} The other tracks did not move.".Trim();
+        }
+
+        return result with { Message = message };
     }
 
     /// <summary>"Lead Guitar moved 1 beat earlier, Bass did not move": what each voice's music did.</summary>

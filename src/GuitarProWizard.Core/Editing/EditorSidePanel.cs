@@ -5,6 +5,7 @@ using GuitarProWizard.Core.Building;
 
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -68,6 +69,18 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// number, so bars put in before it change nothing; whether it still holds the place is read from its signs each time.
     /// </summary>
     private MasterBar? standInBar;
+
+    private const int MostRecentTimeSignatures = 5;
+
+    private readonly EditorSettings ownSettings = new();
+    private Func<EditorSettings>? settingsSource;
+
+    /// <summary>The Editor's settings as they are now: the time signatures used last are kept there. Without one the panel keeps its own.</summary>
+    public Func<EditorSettings> SettingsSource
+    {
+        get => settingsSource ?? (() => ownSettings);
+        set => settingsSource = value;
+    }
 
     /// <summary>The selected notes while <see cref="Read"/> reads the fields, else null.</summary>
     private List<Note>? notesOfRefresh;
@@ -238,6 +251,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
                 return KeyPick.Qualities.Select(quality => quality.ToString()).ToList();
             case PanelField.Repeat:
                 return RepeatChoices;
+            case PanelField.TimeSignature:
+                return [.. SettingsSource().RecentTimeSignatures];
             default:
                 return [];
         }
@@ -636,7 +651,26 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused("Write a time signature like 3/4 or 6/8.");
         }
 
-        return screen.Apply(new TimeSignatureCommand(Bar, int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture)));
+        int beats = int.Parse(parts[0], CultureInfo.InvariantCulture);
+        int unit = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        var result = screen.Apply(new TimeSignatureCommand(Bar, beats, unit));
+        if (result.Success)
+        {
+            KeepTimeSignature(string.Create(CultureInfo.InvariantCulture, $"{beats}/{unit}"));
+        }
+
+        return result;
+    }
+
+    private void KeepTimeSignature(string signature)
+    {
+        var kept = SettingsSource().RecentTimeSignatures;
+        kept.Remove(signature);
+        kept.Insert(0, signature);
+        if (kept.Count > MostRecentTimeSignatures)
+        {
+            kept.RemoveRange(MostRecentTimeSignatures, kept.Count - MostRecentTimeSignatures);
+        }
     }
 
     private EditResult SetKey(KeyPick? pick)

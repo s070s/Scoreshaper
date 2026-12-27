@@ -174,7 +174,7 @@ public class TrackToolsTests
         var opened = new List<string>();
         screen.PartTarget = new NewPartTarget(() => folder.Path, new SongSaver(isDemo: false), opened.Add);
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), _ => throw new InvalidOperationException("no dialog expected"));
-        var (barLine, line) = Lines(screen, runner, "New part");
+        var (barLine, line) = Lines(screen, runner, "Selection to new song");
 
         Assert.Empty(Tool(EditorAction.NewPart).Fields);
         Assert.Equal("Ctrl+Shift+3", barLine.KeyText);

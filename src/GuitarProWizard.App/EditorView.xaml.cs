@@ -472,6 +472,45 @@ public partial class EditorView : UserControl
         }
     }
 
+    /// <summary>The same for a list that can be typed in: its typed text is what counts.</summary>
+    private void OnPanelTypedKeyDown(object sender, KeyEventArgs eventArgs)
+    {
+        if (sender is not ComboBox { IsDropDownOpen: false } box || eventArgs.Key is not (Key.Enter or Key.Escape))
+        {
+            return;
+        }
+
+        var binding = box.GetBindingExpression(ComboBox.TextProperty);
+        if (eventArgs.Key == Key.Enter)
+        {
+            binding?.UpdateSource();
+        }
+        else
+        {
+            binding?.UpdateTarget();
+        }
+
+        FocusMusic();
+        eventArgs.Handled = true;
+    }
+
+    private void OnPanelTypedClosed(object sender, EventArgs eventArgs)
+    {
+        if (sender is ComboBox box)
+        {
+            box.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
+            GiveKeyboardBackAfterChoice(box);
+        }
+    }
+
+    private void OnPanelTypedFocusLost(object sender, KeyboardFocusChangedEventArgs eventArgs)
+    {
+        if (sender is ComboBox box && !box.IsKeyboardFocusWithin)
+        {
+            box.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
+        }
+    }
+
     /// <summary>A choice made in the list's drop-down counts when it closes, and the keyboard goes back to the music (only when the list still had it: a click elsewhere keeps its own target).</summary>
     private void OnPanelChoiceClosed(object sender, EventArgs eventArgs)
     {
@@ -522,6 +561,8 @@ public partial class EditorView : UserControl
 
         (focused as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         (focused as ComboBox)?.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+        // A list that can be typed in has the keyboard in the text box inside it.
+        ((focused as FrameworkElement)?.TemplatedParent as ComboBox)?.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
     }
 
     /// <summary>

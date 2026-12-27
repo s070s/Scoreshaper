@@ -668,9 +668,9 @@ public static class EditorTools
         .Register(new EditorTool("new-track", "New track", TrackTools.Group,
             Key(EditorAction.NewTrack, "N", true, true, "Copy the selection into a new track"),
             TrackTools.RunNewTrack))
-        // New part: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
-        .Register(new EditorTool("new-part", "New part", TrackTools.Group,
-            Key(EditorAction.NewPart, "3", true, true, "Save the selection as a new song"),
+        // Selection to new song: the selected music (selected tracks, bars from the first to the last selected one, only the selected notes) is saved as a new Guitar Pro song in the songs folder ("Title part.gp", never replacing a song) and opened in the Editor; a Guitar Pro save rounds MIDI-only values and warns once; the Demo does not save. No dialog. The open song does not change, so there is no undo step.
+        .Register(new EditorTool("new-part", "Selection to new song", TrackTools.Group,
+            Key(EditorAction.NewPart, "3", true, true, "Save the selection as a new song (a part of this one)"),
             TrackTools.RunNewPart))
         // Sound change: from the start of the cursor's bar the cursor's track plays the chosen General MIDI sound (an instrument change, kept by a MIDI save and, where the Guitar Pro file can hold the sound, by a Guitar Pro save); the sound's name is written above the bar. "Back to the track's sound" takes the bar's change off. The first bar and drum tracks are refused. No key. One undo step.
         .Register(new EditorTool("sound-change", "Sound change", TrackTools.Group,

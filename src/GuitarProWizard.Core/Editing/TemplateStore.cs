@@ -53,6 +53,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     /// <summary>Saves the tracks of the song (name, sound, tuning, capo and staves of each; no notes) as a template of this name. "" when it worked, else why not; nothing is written then.</summary>
     public string Save(string name, Score song)
     {
+        name = PlainName(name);
         string problem = NameProblem(name);
         if (problem.Length == 0 && demo)
         {
@@ -78,6 +79,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     /// <summary>Gives a saved template another name. "" when it worked, else why not.</summary>
     public string Rename(SongTemplate template, string newName)
     {
+        newName = PlainName(newName);
         string problem = SongFiles.SamePath(template.FilePath, PathOf(newName)) ? "" : NameProblem(newName);
         problem = problem.Length > 0 ? problem : Settings.TemplateRenameRules.TakenProblem(template.FilePath, newName, TakenNameProblem);
         return problem.Length > 0 ? problem : files.Rename(template.FilePath, newName.Trim()).Problem;
@@ -89,14 +91,15 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     /// <summary>"" when the name can be a saved template's name, else one plain sentence.</summary>
     public static string NameProblem(string name)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        name = PlainName(name);
+        if (name.Length == 0)
         {
             return "Type a name for the template.";
         }
 
         if (SongTemplates.IsBuiltInName(name))
         {
-            return $"\"{name.Trim()}\" is the name of a ready template. Type another name.";
+            return $"\"{name}\" is the name of a ready template. Type another name.";
         }
 
         return SongFiles.NameProblem(name);
@@ -107,7 +110,14 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
         ? $"A template named \"{name}\" is saved already. Type another name, or rename or delete that one."
         : $"The templates folder has a file named {Path.GetFileName(path)} that cannot be read. Delete it or type another name.";
 
-    private string PathOf(string name) => Path.Combine(folder, name.Trim() + Ending);
+    /// <summary>The name as it is kept and listed: without blanks around it and without a typed ".gp".</summary>
+    public static string PlainName(string name)
+    {
+        string trimmed = name.Trim();
+        return trimmed.EndsWith(Ending, StringComparison.OrdinalIgnoreCase) ? trimmed[..^Ending.Length].TrimEnd() : trimmed;
+    }
+
+    private string PathOf(string name) => Path.Combine(folder, PlainName(name) + Ending);
 
     private static string Write(string path, Score score)
     {

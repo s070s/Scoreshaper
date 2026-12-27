@@ -226,7 +226,11 @@ public sealed class ChordBoxGrid : FrameworkElement
         double width = state.StringCount * CellWidth;
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, LeftMargin + width, NutRowHeight + (ChordBox.ShownFrets * FretHeight)));
         DrawFrame(drawingContext, state, ink, line);
-        DrawBarre(drawingContext, state, ink);
+        foreach (int barre in state.DrawnBarres)
+        {
+            DrawBarre(drawingContext, state, ink, barre);
+        }
+
         for (int index = 0; index < state.StringCount; index++)
         {
             DrawString(drawingContext, state, index, ink);
@@ -267,14 +271,9 @@ public sealed class ChordBoxGrid : FrameworkElement
         }
     }
 
-    /// <summary>The barre as a bar across the strings that have a dot on its fret.</summary>
-    private void DrawBarre(DrawingContext drawingContext, ChordBoxWindowState state, Brush ink)
+    /// <summary>A barre as a bar across the strings that have a dot on its fret.</summary>
+    private void DrawBarre(DrawingContext drawingContext, ChordBoxWindowState state, Brush ink, int barre)
     {
-        if (state.Barre is not { } barre)
-        {
-            return;
-        }
-
         int row = barre - state.FirstFret + 1;
         var strings = Enumerable.Range(0, state.StringCount).Where(index => state.DotRow(index) == row).ToList();
         if (row < 1 || row > ChordBox.ShownFrets || strings.Count == 0)

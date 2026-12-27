@@ -25,8 +25,8 @@ public class HalfDoubleToolTests
         var defaults = ToolValues.Defaults(Tool().Fields);
         Assert.All(Tool().Fields, field => Assert.Equal("", field.Problem(field.Default)));
 
-        Assert.Equal("Every selected length doubles; the music after the selection moves later.", Tool().Preview!(screen, defaults));
-        Assert.Equal("Every selected length halves; the music after the selection moves earlier.", Tool().Preview!(screen, defaults.With("change", "Double time (half as long)")));
+        Assert.Equal("Every selected length doubles; the music after the selection in the same tracks moves later.", Tool().Preview!(screen, defaults));
+        Assert.Equal("Every selected length halves; the music after the selection in the same tracks moves earlier.", Tool().Preview!(screen, defaults.With("change", "Double time (half as long)")));
     }
 
     [Fact]

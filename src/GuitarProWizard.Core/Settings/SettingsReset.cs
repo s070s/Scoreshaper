@@ -15,6 +15,7 @@ public static class SettingsReset
         fresh.Input.KeyChoices = [.. current.Input.KeyChoices.Select(choice => new KeyChoice { File = choice.File, Key = choice.Key, Stamp = choice.Stamp })];
         fresh.Output.OutputFolder = current.Output.OutputFolder;
         fresh.Editor.RecentSongs = [.. current.Editor.RecentSongs];
+        fresh.Editor.RecentTimeSignatures = [.. current.Editor.RecentTimeSignatures];
         fresh.Editor.PinnedSongs = [.. current.Editor.PinnedSongs];
         fresh.CheckedAddonVersion = current.CheckedAddonVersion;
         return fresh;

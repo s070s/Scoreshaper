@@ -63,6 +63,21 @@ public sealed class ToolValues
         return copy;
     }
 
+    /// <summary>
+    /// These values with the default for every hidden setting whose text does not suit its field: OK lets such a setting pass, a saved item must not
+    /// keep it.
+    /// </summary>
+    public ToolValues WithDefaultsForHiddenFaults(IEnumerable<ToolField> fields)
+    {
+        var copy = new ToolValues(texts);
+        foreach (var field in fields.Where(field => !field.IsShown(this) && field.Problem(Text(field.Key)).Length > 0))
+        {
+            copy.texts[field.Key] = field.Default;
+        }
+
+        return copy;
+    }
+
     /// <summary>The first plain sentence of a field whose text does not suit it, or "" when all do.</summary>
     public string Problem(IEnumerable<ToolField> fields) =>
         fields.Where(field => field.IsShown(this)).Select(field => field.Problem(Text(field.Key))).FirstOrDefault(problem => problem.Length > 0) ?? "";

@@ -51,10 +51,10 @@ public sealed class PianoRollPreviewWordingTests
     }
 
     [Theory]
-    [InlineData(1, "Whole note", "1 note moves to 3.1.0. 960 ticks = one beat.")]
-    [InlineData(1, "End only", "1 note moves to 3.1.0 (end only). 960 ticks = one beat.")]
-    [InlineData(4, "Whole note", "The first of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = one beat.")]
-    [InlineData(4, "End only", "The first end of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = one beat.")]
+    [InlineData(1, "Whole note", "1 note moves to 3.1.0. 960 ticks = a quarter note.")]
+    [InlineData(1, "End only", "1 note moves to 3.1.0 (end only). 960 ticks = a quarter note.")]
+    [InlineData(4, "Whole note", "The first of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = a quarter note.")]
+    [InlineData(4, "End only", "The first end of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = a quarter note.")]
     public void NudgePreview_OfAnExactPlace_SaysThatOnlyTheFirstNoteGoesThere(int count, string part, string expected)
     {
         var screen = OpenFourNotes(count);

@@ -31,12 +31,15 @@
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel Margin="2,2">
-              <Button DockPanel.Dock="Right" Content="Hear" Click="OnHearClick" Margin="8,0,0,0" AutomationProperties.Name="{Binding Label, StringFormat='Hear fingering {0}'}" ToolTip="Strum this fingering with the sound of the track." />
+              <Button DockPanel.Dock="Right" Content="Hear" Click="OnHearClick" Margin="8,0,0,0" IsTabStop="False" AutomationProperties.Name="{Binding Spoken, StringFormat='Hear {0}'}" ToolTip="Strum this fingering with the sound of the track." />
               <TextBlock Text="{Binding Label}" VerticalAlignment="Center" MouseLeftButtonDown="OnLineClick" />
             </DockPanel>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <!-- Tab passes the list in one step, so the chosen line has a button of its own for the keyboard. -->
+      <Button x:Name="HearButton" Content="Hear" MinWidth="90" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnHearChosenClick" AutomationProperties.Name="Hear the chosen fingering"
+              ToolTip="Strum the chosen fingering with the sound of the track." />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
       <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,12,0,0" />
     </StackPanel>

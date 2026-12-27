@@ -58,6 +58,11 @@ public sealed class ChordBoxWindowState
     /// <summary>The fret of the barre, or null.</summary>
     public int? Barre { get; private set; }
 
+    private IReadOnlyList<int> otherBarres = [];
+
+    /// <summary>The frets of the barres the grid draws: the one of the list and the others of the song's box.</summary>
+    public IReadOnlyList<int> DrawnBarres => Barre is { } barre ? [barre, .. otherBarres.Where(other => other != barre)] : otherBarres;
+
     /// <summary>The string the keyboard is on (0 = the lowest).</summary>
     public int CursorString { get; private set; }
 
@@ -91,6 +96,7 @@ public sealed class ChordBoxWindowState
         marks = [.. frets.Select(fret => fret == 0 ? NutMark.Open : fret < 0 && isPlayed ? NutMark.Muted : NutMark.None)];
         FirstFret = Math.Clamp(box.FirstFret, ChordBox.LowestFirstFret, highestFret);
         Barre = box.Barre;
+        otherBarres = box.OtherBarres;
         CursorString = Math.Min(CursorString, StringCount - 1);
     }
 
@@ -173,7 +179,15 @@ public sealed class ChordBoxWindowState
         }
     }
 
-    public void SetBarre(int? fret) => Barre = fret;
+    /// <summary>The barre of the list. "No barre" takes every barre off.</summary>
+    public void SetBarre(int? fret)
+    {
+        Barre = fret;
+        if (fret is null)
+        {
+            otherBarres = [];
+        }
+    }
 
     /// <summary>"From notes": the dots come from the strings and frets of the notes of the beat the window opened on (the name and the first fret follow).</summary>
     public void FillFromNotes() => Show(ChordBox.FromNotes(beat, Name));
@@ -192,7 +206,7 @@ public sealed class ChordBoxWindowState
     }
 
     /// <summary>The box the grid shows now.</summary>
-    public ChordBox ToBox() => new(Name, [.. frets], FirstFret, Barre);
+    public ChordBox ToBox() => new(Name, [.. frets], FirstFret, Barre) { OtherBarres = otherBarres };
 
     /// <summary>Why a fretted dot is not shown: no first fret shows dots that are too far apart, else another one does.</summary>
     private string OutsideSentence(IReadOnlyList<int> boxFrets, int stringIndex)

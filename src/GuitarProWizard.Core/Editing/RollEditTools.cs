@@ -33,7 +33,10 @@ public static class RollEditTools
     private const string StartOnlyPart = "Start only";
     private const string EndOnlyPart = "End only";
 
-    private const string TickScaleSentence = " 960 ticks = one beat.";
+    /// <summary>The scale of the ticks, in the same words wherever a tool names it: a beat is not a quarter in every time signature.</summary>
+    internal const string TickScale = "960 ticks = a quarter note";
+
+    private const string TickScaleSentence = " " + TickScale + ".";
 
     private const string PositionHelp = "Position: type the bar, the beat and the tick as bar.beat.tick, such as 3.2.120 (the tick may be left out).";
 
@@ -208,7 +211,7 @@ public static class RollEditTools
 
         if (ticksIntoBeat >= beatTicks)
         {
-            return $"A beat here is {beatTicks} ticks long (960 = one beat): the tick goes from 0 to {beatTicks - 1}.";
+            return $"A beat here is {beatTicks} ticks long; a quarter note is 960. The tick goes from 0 to {beatTicks - 1}.";
         }
 
         long place = origin + (long)(beat - 1) * beatTicks + ticksIntoBeat;
