@@ -249,6 +249,9 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The grid step of the piano roll, for the roll's tools that cut or place notes by the grid (Split notes at the grid, Duplicate after, Set length); the roll sets it when its grid step changes.</summary>
     public RollGridStep RollGridChoice { get; set; } = RollChoices.GridStepNamed(null);
 
+    /// <summary>The loudness of the last note touched in the roll, which its new notes take.</summary>
+    public RollLoudnessMemory RollLoudness { get; } = new();
+
     /// <summary>The velocity points that Increase velocity and Decrease velocity change the selected notes by; the window sets a function that reads the Settings page (the setting can change while a song is open).</summary>
     public Func<int> VelocityStep { get; set; } = () => EditorSettings.DefaultVelocityStep;
 
@@ -928,6 +931,11 @@ public sealed class EditorScreen : IDisposable
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
     public EditResult Apply(IEditCommand command)
     {
+        if (command is RollChangeCommand change)
+        {
+            change.Remembered ??= RollLoudness.For(change.TrackIndex, change.VoiceIndex);
+        }
+
         var result = RunSynced(() => ApplyKeepingPlaces(StretchChoice.Ready(History, command)));
         return result.Success ? result with { Message = BackingAudioText.AfterEdit(result.Message, command, HasAddedAudio()) } : result;
     }

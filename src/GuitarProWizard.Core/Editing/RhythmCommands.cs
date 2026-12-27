@@ -508,7 +508,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             UseRestsAfter(beat.Voice, insertAt, -gap);
         }
 
-        foreach (var piece in BeatChunker.RestPieces(Math.Max(gap, 0)))
+        foreach (var piece in RestGrouping.At(beat.Voice, insertAt, Math.Max(gap, 0)))
         {
             InsertRest(beat.Voice, insertAt++, piece.Duration, piece.Dots, Ids, loudness);
         }
@@ -529,7 +529,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             int taken = Math.Min(restTicks, neededTicks);
             neededTicks -= taken;
             int keepAt = index;
-            foreach (var piece in BeatChunker.RestPieces(restTicks - taken))
+            foreach (var piece in RestGrouping.At(voice, index, restTicks - taken))
             {
                 InsertRest(voice, keepAt++, piece.Duration, piece.Dots, Ids);
             }

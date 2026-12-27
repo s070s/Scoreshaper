@@ -81,7 +81,7 @@ public class RhythmCommandTests
     public void SetLength_LongerFitsWhenTheBarHasRoom_ElsePushesTheMusicOn()
     {
         AssertProven(Song("0.6 2.6 |"), () => new SetLengthCommand(At(1), Duration.Half), "0.6.4 2.6.2 |");
-        AssertProven(Song(FullBar), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |");
+        AssertProven(Song(FullBar), () => new SetLengthCommand(At(0), Duration.Half), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.4 r.2 |");
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class RhythmCommandTests
     [Fact]
     public void Dot_OnAFullBarPushesAndTiesOverTheBarLine_AndMoreThanTwoIsRefused()
     {
-        AssertProven(Song(FullBar), () => new DotCommand(At(0), 1), "0.6.4{d} 2.6.4 3.6.4 0.6.8 | -.6.8 r.2{d} r.8 |");
+        AssertProven(Song(FullBar), () => new DotCommand(At(0), 1), "0.6.4{d} 2.6.4 3.6.4 0.6.8 | -.6.8 r.8 r.4 r.2 |");
         AssertRefused(Song(FullBar), new DotCommand(At(0), 3), "A note has no dot, one dot or two dots.");
     }
 
@@ -185,7 +185,7 @@ public class RhythmCommandTests
     public void ScaleLengths_DoublesWhenTheBarHasRoomAndRefusesTheLimits()
     {
         AssertProven(Song("0.6 2.6 |"), () => new ScaleLengthsCommand(At(0, 1), true), "0.6.2 2.6.2 |");
-        AssertProven(Song(FullBar), () => new ScaleLengthsCommand(At(0), true), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |");
+        AssertProven(Song(FullBar), () => new ScaleLengthsCommand(At(0), true), "0.6.2 2.6.4 3.6.4 | 0.6.4 r.4 r.2 |");
         AssertRefused(Song("0.6.1 |"), new ScaleLengthsCommand(At(0), true), "This note is already a 1/1 note, the longest length.");
         AssertRefused(Song("0.6.64 r.64 |"), new ScaleLengthsCommand(At(0), false), "This note is already a 1/64 note, the shortest length.");
     }
@@ -378,7 +378,7 @@ public class RhythmCommandTests
     public void Length_OfATiedNote_UntiesItAndChangesItInOneStep()
     {
         AssertProven(Song("2.6 -.6 3.6 0.6 |"), () => new SetLengthCommand(At(1), Duration.Eighth), "2.6 -.6.8 r.8 3.6.4 0.6.4 |");
-        AssertProven(Song("2.6 -.6 3.6 0.6 | 5.6.1 |"), () => new SetLengthCommand(At(0), Duration.Half), "2.6.2 -.6.4 3.6.4 | 0.6.4 5.6.2{d} | -.6.4 r.2{d} |");
+        AssertProven(Song("2.6 -.6 3.6 0.6 | 5.6.1 |"), () => new SetLengthCommand(At(0), Duration.Half), "2.6.2 -.6.4 3.6.4 | 0.6.4 5.6.2{d} | -.6.4 r.4 r.2 |");
     }
 
     [Fact]
@@ -724,7 +724,7 @@ public class RhythmCommandTests
     [Theory]
     [InlineData("r r 0.6 r |", new[] { 0, 1, 2 }, "r.2 0.6.2 |")]
     [InlineData("r r 0.6 2.6 | r.1 |", new[] { 0, 1, 2, 3 }, "r.2 0.6.2 | 2.6.2 r.2 |")]
-    [InlineData("r.8 r.8 r.4 0.6 0.6 | r.1 |", new[] { 0, 1, 3 }, "r.2 0.6.2 | 0.6.4 r.2{d} |")]
+    [InlineData("r.8 r.8 r.4 0.6 0.6 | r.1 |", new[] { 0, 1, 3 }, "r.2 0.6.2 | 0.6.4 r.4 r.2 |")]
     public void SetLength_DividesARunOfRests_WithRoomInTheBarAndWithAPush(string song, int[] beats, string expected)
     {
         AssertProven(Song(song), () => new SetLengthCommand(At(beats), Duration.Half), expected);

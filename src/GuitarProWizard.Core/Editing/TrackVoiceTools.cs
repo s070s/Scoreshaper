@@ -3,7 +3,7 @@ using System.Globalization;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the runs of the Edit menu's Merge tracks as voices… (a window: which tracks), Merge voices into chords (no window) and Split into tracks…
+/// The settings and the runs of the Voice menu's Merge tracks as voices… (a window: which tracks), Merge voices into chords (no window) and the Edit menu's Split into tracks…
 /// (a window: split the voices or a chord by pitch).
 /// </summary>
 public static class TrackVoiceTools

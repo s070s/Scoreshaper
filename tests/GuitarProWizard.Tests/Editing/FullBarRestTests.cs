@@ -146,6 +146,6 @@ public class FullBarRestTests
     [Fact]
     public void APlainWholeRestInFourFour_IsAsBefore()
     {
-        AssertProven(Song("r.1 |"), () => new SetLengthCommand([Beat(0, 0)], Duration.Quarter), "r r.2{d} |");
+        AssertProven(Song("r.1 |"), () => new SetLengthCommand([Beat(0, 0)], Duration.Quarter), "r r r.2 |");
     }
 }

@@ -1,6 +1,6 @@
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>The settings and the runs of the Edit menu's Move to voice (1 to 4, no window) and Copy voice to… (a window: which voices, which bars, Copy or Swap).</summary>
+/// <summary>The settings and the runs of the Voice menu's Move to voice (1 to 4, no window) and Copy voice to… (a window: which voices, which bars, Copy or Swap).</summary>
 public static class VoiceMoveTool
 {
     public const string FromKey = "from";

@@ -1334,7 +1334,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 : $"Bar {barNumber}: the paste would leave part of a tuplet at the cursor, so nothing was pasted.";
         }
 
-        foreach (var piece in BeatChunker.RestPieces((int)Math.Round(gap)))
+        foreach (var piece in RestGrouping.At(voice, at, (int)Math.Round(gap)))
         {
             RhythmCommand.InsertRest(voice, at++, piece.Duration, piece.Dots, ids);
         }

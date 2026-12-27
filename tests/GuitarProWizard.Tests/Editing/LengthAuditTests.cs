@@ -249,7 +249,7 @@ public class LengthAuditTests
 
         Assert.True(new EditorToolbar(screen).SetLength(Duration.Half).Success);
 
-        Assert.Equal("bar0 voice0: n4[1:0] n4[1:2] n4[1:3] n4[1:5>]\nbar1 voice0: n4[1:5T<] n4[1:7] n4[1:7] n4[1:7]\nbar2 voice0: n4[1:7] r2.", Dump(screen.Score));
+        Assert.Equal("bar0 voice0: n4[1:0] n4[1:2] n4[1:3] n4[1:5>]\nbar1 voice0: n4[1:5T<] n4[1:7] n4[1:7] n4[1:7]\nbar2 voice0: n4[1:7] r4 r2", Dump(screen.Score));
     }
 
     [Fact]

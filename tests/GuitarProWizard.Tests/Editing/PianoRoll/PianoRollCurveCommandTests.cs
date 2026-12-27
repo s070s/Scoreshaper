@@ -887,7 +887,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
     public void TheAmberLine_IsDrawnAboveASelectedNote_AndNotAboveAnUnselectedOne()
     {
         var rig = new PullRig(OneNote);
-        var amber = new SKColor(0xFF, 0xB3, 0x00);
+        var amber = new SKColor(0x9A, 0x51, 0x00); // the dark amber of a light sheet
         var (x, y) = rig.OnLine;
 
         using var selected = RollPainter.Render(new RollPaintInput(rig.Model, rig.View, RollColours.Light, new HashSet<SelectedItem> { rig.Note.Item }, 0, RollRulerMarks.None));

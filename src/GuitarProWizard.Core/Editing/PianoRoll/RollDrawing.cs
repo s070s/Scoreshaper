@@ -15,6 +15,9 @@ internal static class RollDrawing
     private const string TextFamily = "Segoe UI";
     private const float PixelCenter = 0.5f;
 
+    /// <summary>The closing sign of a chord or section name that is cut on the ruler.</summary>
+    public const string Ellipsis = "…";
+
     private static readonly SKTypeface TextTypeface = SheetFonts.FindTypeface([TextFamily], bold: false, italic: false);
 
     public static SKFont NewFont(float size) => new(TextTypeface, size) { Edging = SKFontEdging.SubpixelAntialias };
@@ -33,6 +36,27 @@ internal static class RollDrawing
 
     /// <summary>The position (in DIPs) of the middle of the device pixel that holds it, so a 1 px line stays sharp.</summary>
     public static float Snap(double position, float scale) => (float)((Math.Floor(position * scale) + PixelCenter) / scale);
+
+    /// <summary>
+    /// The name cut at its end, with the sign after it, until it fits the room; "" when not even its first letter and the sign fit, as half a name can
+    /// read as another chord.
+    /// </summary>
+    public static string FittedName(string name, SKFont font, float room, string sign)
+    {
+        if (SheetFonts.MeasureText(name, font) <= room)
+        {
+            return name;
+        }
+
+        string cut = name;
+        while (cut.Length > 1 && SheetFonts.MeasureText(cut.TrimEnd() + sign, font) > room)
+        {
+            cut = cut[..^1];
+        }
+
+        string fitted = cut.TrimEnd() + sign;
+        return SheetFonts.MeasureText(fitted, font) <= room ? fitted : "";
+    }
 
     /// <summary>Draws the text with its middle on the given y, starting at x (or ending at x when <paramref name="alignRight"/>).</summary>
     public static void DrawText(SKCanvas canvas, string text, float x, float middleY, SKFont font, SKPaint paint, bool alignRight = false)

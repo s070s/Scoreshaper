@@ -13,6 +13,9 @@ internal static class RestGrouping
     private const int CompoundGroupBeats = 3;
     private const int ShortestCompoundUnit = 8;
 
+    // The shortest rest (a 1/128); a place or a time off this grid cannot be grouped by beats.
+    private const int PlaceGridTicks = 30;
+
     /// <summary>The ticks one beat group of the bar is long.</summary>
     internal static int GroupTicks(MasterBar masterBar)
     {
@@ -39,6 +42,31 @@ internal static class RestGrouping
         }
 
         return pieces;
+    }
+
+    /// <summary>The rests that fill <paramref name="ticks"/> of the voice from the beat at <paramref name="index"/> on, grouped by the beats of the bar.</summary>
+    internal static List<(Duration Duration, int Dots)> At(Voice voice, int index, int ticks)
+    {
+        var before = voice.Beats.Take(index).Where(beat => beat.GraceType == GraceType.None).ToList();
+        int place = before.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots));
+        int barTicks = voice.Beats.Where(beat => beat.GraceType == GraceType.None).Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots)) + ticks;
+        return Fill(voice.Bar.MasterBar, place, ticks, barTicks, before.Any(VoiceFlow.IsTuplet));
+    }
+
+    /// <summary>
+    /// The same for a place that is known: <paramref name="place"/> ticks after the start of a bar that holds <paramref name="barTicks"/>. A pickup bar
+    /// is the end of a full bar. After a tuplet, or off the grid, the longest rests come first, so no time is lost.
+    /// </summary>
+    internal static List<(Duration Duration, int Dots)> Fill(MasterBar masterBar, int place, int ticks, int barTicks, bool isAfterTuplet)
+    {
+        if (ticks <= 0 || isAfterTuplet || place % PlaceGridTicks != 0 || ticks % PlaceGridTicks != 0)
+        {
+            return BeatChunker.RestPieces(Math.Max(ticks, 0)).Select(piece => (piece.Duration, piece.Dots)).ToList();
+        }
+
+        int fullBarTicks = (int)masterBar.TimeSignatureNumerator * (BeatChunker.TicksPerWhole / (int)masterBar.TimeSignatureDenominator);
+        int missingAtStart = masterBar.IsAnacrusis ? Math.Max(fullBarTicks - barTicks, 0) : 0;
+        return Pieces(masterBar, place + missingAtStart, ticks);
     }
 
     /// <summary>The most beat groups that one rest can cover from this position: it must be one written rest, and start where a rest of its length starts.</summary>

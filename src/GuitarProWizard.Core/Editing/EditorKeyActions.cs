@@ -29,7 +29,10 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     {
         var stepBefore = screen.History.LastCommand;
         int staffBefore = screen.Cursor.StaffIndex;
-        var result = Perform(key, keyName);
+        bool isEntry = key.Action is EditorAction.Letter or EditorAction.EnterNote or EditorAction.Rest;
+        var result = isEntry
+            ? toolbar.SayingTheEntry(() => Perform(key, keyName), key.Action == EditorAction.Rest)
+            : Perform(key, keyName);
         if (result.Success)
         {
             toolbar.Answer(AnswerTo(key.Action, stepBefore, staffBefore));

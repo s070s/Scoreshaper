@@ -160,7 +160,7 @@ public sealed partial class EditorViewModel
     private void EnterPlayedChord(IReadOnlyList<PlayedKey> chord)
     {
         bool wasPlaying = transport?.IsPlaying == true;
-        var result = RunShownEdit(song => MidiKeyEntry.EnterChord(song, chord));
+        var result = RunShownEdit(song => toolbar!.SayingTheEntry(() => MidiKeyEntry.EnterChord(song, chord)));
         string notice = KeySentences.AfterPlayedChord(wasPlaying && transport?.IsPlaying == false, result.Success);
         if (notice.Length > 0)
         {

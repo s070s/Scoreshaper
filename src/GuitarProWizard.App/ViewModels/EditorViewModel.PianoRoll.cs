@@ -251,6 +251,14 @@ public sealed partial class EditorViewModel : IPianoRollHost
         return true;
     }
 
+    public void SayEnteredNotes(IReadOnlyList<SelectedItem> placed)
+    {
+        if (screen is not null)
+        {
+            SayAnswer(SpokenCursor.AfterPlaced(screen.Score, screen.Cursor, placed));
+        }
+    }
+
     public void SayEditedNotes(Action edit, Func<IReadOnlyList<SelectedItem>> notes, string did)
     {
         if (screen is null)
@@ -496,7 +504,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         UpdateOverlay();
     }
 
-    public void ActivateTrackFromRoll(int track) => GoToTrack(track, scrollsRoll: false);
+    public void ActivateTrackFromRoll(int track) => GoToTrack(track, scrollsRoll: false, scrollsScore: false);
 
     public void ShowCursorFromRoll() => UpdateOverlay();
 

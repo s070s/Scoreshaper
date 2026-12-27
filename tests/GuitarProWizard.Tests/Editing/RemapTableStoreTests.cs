@@ -35,7 +35,7 @@ public class RemapTableStoreTests
         Assert.NotEqual("", store.Rename("Nope", "B"));
         store.Save("B", "G>A");
         Assert.NotEqual("", store.Rename("A", "b"));
-        Assert.Equal(["A", "B"], store.Names);
+        Assert.Equal(["a", "B"], store.Names);
     }
 
     [Fact]

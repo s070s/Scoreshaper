@@ -893,7 +893,7 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>
     /// The short MIDI to hear after a key entered or changed a note, or null (switched off, playing, another key, or a rest).
-    /// <paramref name="before"/> is where the cursor was before the key (null at the end of the song): the entered beat, see <see cref="EnteredBeat"/>.
+    /// <paramref name="before"/> is where the cursor was before the key (null at the end of the song): the entered beat, see <see cref="SpokenCursor.EnteredBeat"/>.
     /// </summary>
     public byte[]? EntrySound(EditorAction action, BeatPosition? before)
     {
@@ -902,7 +902,7 @@ public sealed class EditorTransport : IDisposable
             return null;
         }
 
-        var beat = EnteredBeat(before);
+        var beat = SpokenCursor.EnteredBeat(screen.Score, screen.Cursor, before);
         return beat is null ? null : EditorPlayback.PreviewMidi(beat);
     }
 
@@ -936,34 +936,6 @@ public sealed class EditorTransport : IDisposable
         int? velocity = hits.Count == 0 ? null : hits.Max(VelocityNotes.Of);
         return EditorPlayback.PadMidi(staff.Track, sound, velocity);
     }
-
-    /// <summary>
-    /// The beat the key entered its note on: the one the cursor was on, except at the end of the song and in a voice the bar did not have (the cursor's place
-    /// was then a beat of voice 1).
-    /// </summary>
-    private Beat? EnteredBeat(BeatPosition? before)
-    {
-        int voice = screen.Cursor.ActiveVoice;
-        if (before is not null && before.Voice == voice)
-        {
-            return Selection.Find(screen.Score, before);
-        }
-
-        var bars = screen.Score.Tracks[screen.Cursor.Track].Staves[screen.Cursor.StaffIndex].Bars;
-        if (before is not null)
-        {
-            // A voice just made holds rests and the new note only.
-            return NotesBeats(bars[before.Bar], voice).FirstOrDefault() ?? Selection.Find(screen.Score, before);
-        }
-
-        // At the end of the song it is the last note that was struck: a long note goes on as held ones in the bars behind it.
-        return Enumerable.Reverse(bars)
-            .SelectMany(bar => NotesBeats(bar, voice).Reverse())
-            .FirstOrDefault(beat => beat.Notes.Any(note => !note.IsTieDestination));
-    }
-
-    private static IEnumerable<Beat> NotesBeats(Bar bar, int voice) =>
-        voice < bar.Voices.Count ? bar.Voices[voice].Beats.Where(beat => beat.Notes.Count > 0) : [];
 
     private void OnSongChanged()
     {

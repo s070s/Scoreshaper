@@ -31,6 +31,79 @@ public static class SpokenCursor
     public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null) =>
         StaffWords(score, cursor, earlier) + PlaceSentence(score, cursor, earlier);
 
+    /// <summary>
+    /// The beat the key entered its note on, <paramref name="before"/> being the cursor's place before the key: that beat, except at the end of the song
+    /// (null) and in a voice the bar did not have (the place was then a beat of voice 1).
+    /// </summary>
+    public static Beat? EnteredBeat(Score score, EditorCursor cursor, BeatPosition? before)
+    {
+        int voice = cursor.ActiveVoice;
+        if (before is not null && before.Voice == voice)
+        {
+            return Selection.Find(score, before);
+        }
+
+        var bars = score.Tracks[cursor.Track].Staves[cursor.StaffIndex].Bars;
+        if (before is not null)
+        {
+            // A voice just made holds rests and the new note only.
+            return NotesBeats(bars[before.Bar], voice).FirstOrDefault() ?? Selection.Find(score, before);
+        }
+
+        // At the end of the song it is the last note that was struck: a long note goes on as held ones in the bars behind it.
+        return Enumerable.Reverse(bars)
+            .SelectMany(bar => NotesBeats(bar, voice).Reverse())
+            .FirstOrDefault(beat => beat.Notes.Any(note => !note.IsTieDestination));
+    }
+
+    private static IEnumerable<Beat> NotesBeats(Bar bar, int voice) =>
+        voice < bar.Voices.Count ? bar.Voices[voice].Beats.Where(beat => beat.Notes.Count > 0) : [];
+
+    /// <summary>
+    /// What an entry that moved the cursor on wrote, before the new place: "C 4. Bar 1, beat 2, ..." or "Rest. ...". "" when the cursor stayed on the
+    /// entered beat, whose own sentence names the note. <paramref name="before"/> and <paramref name="placeBefore"/> are the cursor's place before the key.
+    /// </summary>
+    public static string AfterEntry(Score score, EditorCursor cursor, BeatPosition? before, SpokenPlace placeBefore, bool isRest)
+    {
+        if (isRest)
+        {
+            bool hasMoved = before is null || cursor.Position != before;
+            return hasMoved ? $"Rest. {Sentence(score, cursor, placeBefore)}" : "";
+        }
+
+        var entered = EnteredBeat(score, cursor, before);
+        if (entered is null || entered == cursor.CurrentBeat)
+        {
+            return "";
+        }
+
+        return $"{NotesOf(cursor, entered)}. {Sentence(score, cursor, placeBefore)}";
+    }
+
+    /// <summary>The same for notes the piano roll placed: their names, or "Rest" when there are none, before the cursor's place.</summary>
+    public static string AfterPlaced(Score score, EditorCursor cursor, IReadOnlyList<SelectedItem> placed)
+    {
+        var sounds = new List<int>();
+        Bar? bar = null;
+        foreach (var item in placed)
+        {
+            if (Selection.Find(score, item.Position) is { } beat && item.NoteKey is { } key && Selection.NoteByKey(beat, key) is { } note)
+            {
+                sounds.Add(EditorCursor.SoundOf(note));
+                bar = beat.Voice.Bar;
+            }
+        }
+
+        string words = "Rest";
+        if (bar is not null)
+        {
+            var staff = bar.Staff;
+            words = string.Join(", ", sounds.Order().Select(sound => staff.IsPercussion ? DrumKit.NameOf(staff, sound) : OctaveName(sound, bar)));
+        }
+
+        return $"{words}. {Sentence(score, cursor)}";
+    }
+
     /// <summary>"Lower staff, " when the track has more than one staff and the cursor changed it; else nothing, so a track with one staff keeps its sentence.</summary>
     private static string StaffWords(Score score, EditorCursor cursor, SpokenPlace? earlier)
     {

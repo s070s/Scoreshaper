@@ -68,6 +68,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => isDone = host.ApplyRollEdit(command, cursorFollows));
         string notice = isDone ? WithHiddenNotes(command) : command.Notice;
         editNotice.Say(notice);
+        RememberLoudness(isDone && command.Placed.Count > 0 ? command.Placed[0] : null);
         if (notice.Length > 0)
         {
             // Remembers the state after the edit at once, so a later move of the cursor takes the sentence away.
@@ -78,10 +79,21 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         return isDone;
     }
 
+    /// <summary>The note that was touched last: the next new note of the roll takes its loudness.</summary>
+    private void RememberLoudness(SelectedItem? touched)
+    {
+        if (touched is { } item && screen is not null && Model is not null)
+        {
+            screen.RollLoudness.Touch(screen.Score, ModelTrack, Model.EditedVoice, item);
+        }
+    }
+
     /// <summary>The edit's own sentence, then the one about placed notes that Fold hides.</summary>
     private string WithHiddenNotes(IRollEditCommand command)
     {
-        string hidden = RollSelectionExtras.HiddenByFoldSentence(Model!, View, command.Placed, PitchName);
+        // The hidden rows are named by the key of the bar the first note went to.
+        long tick = command.Placed.Count > 0 ? Model!.Time.BarStart(command.Placed[0].Position.Bar) : 0;
+        string hidden = RollSelectionExtras.HiddenByFoldSentence(Model!, View, command.Placed, pitch => PitchName(pitch, tick));
         return string.Join(" ", new[] { command.Notice, hidden }.Where(sentence => sentence.Length > 0));
     }
 

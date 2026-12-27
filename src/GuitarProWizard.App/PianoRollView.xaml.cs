@@ -97,10 +97,53 @@ public partial class PianoRollView : UserControl
     /// <summary>A list of the roll's tool bar closed: the keyboard goes back to the notes.</summary>
     private void OnRollChoiceClosed(object? sender, EventArgs eventArgs)
     {
+        // A choice of the tuplet list is a finished text: it is taken before the keyboard leaves.
+        if (sender == GridTupletBox)
+        {
+            TakeGridTuplet(sender);
+        }
+
         if (sender is ComboBox { IsKeyboardFocusWithin: true })
         {
             Focus();
         }
+    }
+
+    /// <summary>Enter takes the typed ratio, then the keyboard goes back to the notes; an open list handles its own Enter.</summary>
+    private void OnGridTupletKey(object sender, KeyEventArgs eventArgs)
+    {
+        if (eventArgs.Key != Key.Enter || sender is not ComboBox { IsDropDownOpen: false } box)
+        {
+            return;
+        }
+
+        TakeGridTuplet(box);
+        Focus();
+        eventArgs.Handled = true;
+    }
+
+    private void OnGridTupletFocusChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.NewValue is false)
+        {
+            TakeGridTuplet(sender);
+        }
+    }
+
+    /// <summary>The finished text goes to the grid; the box then shows the tuplet that is really used (R15-S02-003).</summary>
+    private void TakeGridTuplet(object? sender)
+    {
+        if (sender is not ComboBox box || Model is not { } model || box.GetBindingExpression(ComboBox.TextProperty) is not { } binding)
+        {
+            return;
+        }
+
+        if (box.Text != model.GridTupletText)
+        {
+            binding.UpdateSource();
+        }
+
+        binding.UpdateTarget();
     }
 
     /// <summary>The menu key or Shift+F10(Windows reports F10 as a system key): the roll's note menu for the selection, else its empty-space menu (BR-GE37).</summary>

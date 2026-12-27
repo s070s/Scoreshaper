@@ -59,8 +59,9 @@ public sealed partial class PianoRollViewModel
     [RelayCommand]
     private void ActivateTrack(RollTrackItem? item)
     {
-        if (item is not null)
+        if (item is not null && item.Index != ModelTrack)
         {
+            keptView = new RollKeptView(ModelTrack, IsDrumTrack, null);
             host.ActivateTrackFromRoll(item.Index);
         }
     }

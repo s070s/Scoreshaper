@@ -16,7 +16,8 @@ public enum NotePiece
 /// One note the piano roll makes: where it starts and how long it is (ticks, a quarter note is 960), its pitch and, on a stringed track, its string
 /// (null = chosen by the fret choice). <paramref name="From"/> names the existing note it comes from (a move, a resize or a copy): its techniques,
 /// effects and exact values travel with it; null = a brand-new note. <paramref name="Velocity"/> is the exact MIDI velocity (1-127) it must get;
-/// null = a moved or copied note keeps its own, a new note takes the velocity of the note before it.
+/// null = a moved or copied note keeps its own, a new note takes the loudness of <see cref="RollChangeCommand.Remembered"/>, else that of a note
+/// at the same start, else that of the note before it.
 /// <paramref name="Template"/> is a detached note (a clipboard copy, from <see cref="NoteCopies"/>) that gives the same things when the note it comes
 /// from is no longer there or is in another song; it wins over <paramref name="From"/> and is copied again at every Apply, so Redo works.
 /// <paramref name="TemplatePitch"/> is the pitch the template itself plays (a different <see cref="Pitch"/> moves the note).
@@ -95,6 +96,13 @@ public sealed class RollChangeCommand(
     private sealed record BarredMove(int Plan, PlacedNote Source);
 
     public string Description => description;
+
+    /// <summary>The loudness of the last note the person touched in the roll, for the brand-new notes; the Editor sets it before the change runs.</summary>
+    public RememberedLoudness? Remembered { get; set; }
+
+    internal int TrackIndex => trackIndex;
+
+    internal int VoiceIndex => voiceIndex;
 
     /// <summary>
     /// How many of the additions, counted from the first, are the tool's own; the rest are neighbours that were only shortened and are not listed in
@@ -424,7 +432,7 @@ public sealed class RollChangeCommand(
         removed.ForEach(note => layout.Notes.Remove(note));
         for (int index = 0; index < additions.Count; index++)
         {
-            var plan = PlanAddition(staff, additions[index], sources[index], layout.Notes);
+            var plan = PlanAddition(staff, additions[index], sources[index], layout.Notes, Remembered);
             if (endNotes[index] is { } end)
             {
                 TakeEndMarks(plan.Note.Template, end.Template);
@@ -490,7 +498,7 @@ public sealed class RollChangeCommand(
         };
 
     /// <summary>The placed note of an addition, and the velocity its beat's dynamic follows (null = leave the beat as it is).</summary>
-    private static Plan PlanAddition(Staff staff, RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow)
+    private static Plan PlanAddition(Staff staff, RollNoteChange change, PlacedNote? source, List<PlacedNote> notesNow, RememberedLoudness? touched)
     {
         if (change.Template is not null)
         {
@@ -541,19 +549,30 @@ public sealed class RollChangeCommand(
             return new Plan(fresh, given);
         }
 
-        var before = notesNow.Where(note => note.Start < change.Start).OrderByDescending(note => note.Start).ThenBy(note => note.Pitch).FirstOrDefault();
-        if (before is null)
+        // A new note sounds like the note the person touched last: an exact velocity travels, a dynamic alone is followed by the new beat's dynamic.
+        if (touched is not null)
+        {
+            if (touched.IsExact)
+            {
+                SetExactVelocity(fresh.Template, touched.Velocity);
+            }
+
+            return new Plan(fresh, touched.Velocity);
+        }
+
+        // Nothing was touched yet: like a note that starts with it, else like the note written before it.
+        var model = notesNow.Where(note => note.Start <= change.Start).OrderByDescending(note => note.Start).ThenBy(note => note.Pitch).FirstOrDefault();
+        if (model is null)
         {
             return new Plan(fresh, null);
         }
 
-        // A new note sounds like the note written before it: an exact velocity travels, a dynamic alone is followed by the new beat's dynamic.
-        if (NotePerformances.Get(before.Template)?.Velocity is { } beforeExact)
+        if (NotePerformances.Get(model.Template)?.Velocity is { } modelExact)
         {
-            SetExactVelocity(fresh.Template, beforeExact);
+            SetExactVelocity(fresh.Template, modelExact);
         }
 
-        return new Plan(fresh, NoteFilter.VelocityOf(before.Template));
+        return new Plan(fresh, NoteFilter.VelocityOf(model.Template));
     }
 
     private static void TakeEndMarks(Note template, Note end)

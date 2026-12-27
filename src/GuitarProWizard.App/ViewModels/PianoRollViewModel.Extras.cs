@@ -98,7 +98,7 @@ public sealed partial class PianoRollViewModel
         }
 
         host.SelectFromRoll(items, screen!.Selection.Mode);
-        StatusText = items.Count == 0 ? RollSelectionExtras.NothingOfPitch(Model!, hit.Pitch, PitchName(hit.Pitch)) : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch));
+        StatusText = items.Count == 0 ? RollSelectionExtras.NothingOfPitch(Model!, hit.Pitch, PitchName(hit.Pitch, hit.Tick)) : SelectedAfterDoubleClick(items.Count, PitchName(hit.Pitch, hit.Tick));
         return true;
     }
 

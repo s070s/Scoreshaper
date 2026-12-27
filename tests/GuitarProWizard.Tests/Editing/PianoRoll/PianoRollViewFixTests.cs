@@ -163,7 +163,7 @@ public class PianoRollViewFixTests
     [Fact]
     public void TheRoll_AddsTheHiddenSentenceAfterTheEditsOwn()
     {
-        Assert.Contains("RollSelectionExtras.HiddenByFoldSentence(Model!, View, command.Placed, PitchName)",
+        Assert.Contains("RollSelectionExtras.HiddenByFoldSentence(Model!, View, command.Placed, pitch => PitchName(pitch, tick))",
             AppSource.File("ViewModels", "PianoRollViewModel.Guitar.cs"), StringComparison.Ordinal);
     }
 

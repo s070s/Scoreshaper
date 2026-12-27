@@ -17,6 +17,7 @@ public static class CustomTuplet
     public const int MostNotes = 13;
     public const int FewestInTimeOf = 2;
     public const int MostInTimeOf = 8;
+    public const string RatioSentence = "Ratio: type two whole numbers with a colon, such as 5:3.";
 
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
@@ -47,7 +48,7 @@ public static class CustomTuplet
     {
         if (!TryParse(text, out int notes, out int inTimeOf))
         {
-            return "Ratio: type two whole numbers with a colon, such as 5:3.";
+            return RatioSentence;
         }
 
         return Problem(notes, inTimeOf);

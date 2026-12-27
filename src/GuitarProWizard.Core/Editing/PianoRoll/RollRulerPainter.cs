@@ -110,8 +110,8 @@ internal static class RollRulerPainter
     }
 
     /// <summary>
-    /// The name of each section at its bar, in the strip above the bar numbers: a flag line at the bar's start and the name after it, cut off where the next
-    /// section's name begins so two names never overlap.
+    /// The name of each section at its bar, in the strip above the bar numbers: a flag line at the bar's start and the name after it, shortened with an
+    /// ellipsis before the next section's name so two names never overlap.
     /// </summary>
     private static void PaintSections(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
     {
@@ -133,7 +133,8 @@ internal static class RollRulerPainter
             canvas.Save();
             canvas.ClipRect(new SKRect(Math.Max(left, (float)RollViewport.KeyColumnWidth), 0, right - SectionLabelGap, SectionRowHeight));
             paint.Color = input.Colours.RulerText;
-            RollDrawing.DrawText(canvas, sections[index].Text, left + TextPadding, SectionMiddleY, font, paint);
+            string name = RollDrawing.FittedName(sections[index].Text, font, right - SectionLabelGap - (left + TextPadding), RollDrawing.Ellipsis);
+            RollDrawing.DrawText(canvas, name, left + TextPadding, SectionMiddleY, font, paint);
             canvas.Restore();
         }
 
@@ -175,7 +176,7 @@ internal static class RollRulerPainter
         canvas.DrawLine(x, y, (float)input.View.Width, y, paint);
     }
 
-    /// <summary>The song's chord names in the strip at the bottom (FR-S14): a line at the beat and the name after it, cut off where the next name begins.</summary>
+    /// <summary>The song's chord names in the strip at the bottom (FR-S14): a line at the beat and the name after it, shortened with an ellipsis before the next name.</summary>
     private static void PaintChords(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
     {
         var chords = input.Marks.Chords;
@@ -198,7 +199,8 @@ internal static class RollRulerPainter
             canvas.Save();
             canvas.ClipRect(new SKRect(Math.Max(left, (float)RollViewport.KeyColumnWidth), ChordRowTop, right - SectionLabelGap, (float)RollViewport.RulerHeight));
             paint.Color = input.Colours.RulerText;
-            RollDrawing.DrawText(canvas, chords[index].Text, left + TextPadding, ChordMiddleY, font, paint);
+            string name = RollDrawing.FittedName(chords[index].Text, font, right - SectionLabelGap - (left + TextPadding), RollDrawing.Ellipsis);
+            RollDrawing.DrawText(canvas, name, left + TextPadding, ChordMiddleY, font, paint);
             canvas.Restore();
         }
     }

@@ -140,7 +140,7 @@ public sealed partial class PianoRollViewModel
 
         screen.Selection.SelectNote(note);
         host.ShowCursorFromRoll();
-        StatusText = $"{PitchName(EditorCursor.SoundOf(note))} selected.";
+        StatusText = $"{PitchName(EditorCursor.SoundOf(note), CursorTick())} selected.";
         return true;
     }
 

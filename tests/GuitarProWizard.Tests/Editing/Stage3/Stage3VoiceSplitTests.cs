@@ -4,7 +4,7 @@ using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
-/// <summary>Split into voices (Edit menu): notes that sound on over a later note go to another voice, by time; kept by a Guitar Pro save, one undo step, sounding notes unchanged.</summary>
+/// <summary>Split into voices (Voice menu): notes that sound on over a later note go to another voice, by time; kept by a Guitar Pro save, one undo step, sounding notes unchanged.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class Stage3VoiceSplitTests
 {
@@ -101,7 +101,7 @@ public class Stage3VoiceSplitTests
 
         string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, command, Read);
 
-        Assert.Equal("1: v1 5,6,7,8 / 2: v1 r,6,7,8 ; v2 5,r", applied);
+        Assert.Equal("1: v1 5,6,7,8 / 2: v1 r,6,7,8 ; v2 5,r,r", applied);
         Assert.True(new SplitIntoVoicesCommand([Item(0, 0, 3), Item(1, 0, 0), Item(1, 0, 1)]).Apply(score).Success);
         Assert.Equal(sounding, Sounding(score));
         Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));

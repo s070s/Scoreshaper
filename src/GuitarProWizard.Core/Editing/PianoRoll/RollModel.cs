@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -25,6 +26,9 @@ public sealed class RollModel
     private long[] reachByBar = [];
 
     private long longestReach;
+
+    // The edited staff of the song, for the key its note names are spelled in.
+    private Staff? editedStaff;
 
     private RollModel(int trackIndex, int staffIndex, int editedVoice)
     {
@@ -147,6 +151,12 @@ public sealed class RollModel
         UpdateLongestReach();
     }
 
+    /// <summary>The bar of the edited staff that holds the tick.</summary>
+    internal Bar BarAt(long tick) => editedStaff!.Bars[Time.BarAt(tick)];
+
+    /// <summary>The note name with its octave, spelled by the key of the bar at the tick: "Bb4" in F major, else "A#4".</summary>
+    public string PitchName(int pitch, long tick) => KeySpelling.NameWithOctave(pitch, BarAt(tick));
+
     private IEnumerable<RollNote> EditedNotes() => notesByBar.SelectMany(notes => notes).Where(note => !note.IsFaint);
 
     private Staff StaffOf(Score score) => score.Tracks[trackIndex].Staves[staffIndex];
@@ -157,6 +167,7 @@ public sealed class RollModel
         notesByBar = new List<RollNote>[Time.BarCount];
         reachByBar = new long[Time.BarCount];
         var staff = StaffOf(score);
+        editedStaff = staff;
         Writing = StaffPitch.WritingOf(staff);
         HighestFret = BarRules.HighestFret(staff);
         for (int bar = 0; bar < Time.BarCount; bar++)

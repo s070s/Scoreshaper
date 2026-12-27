@@ -53,12 +53,13 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     {
         string chosen = ScaleName;
         ScaleName = PaneHighlight.StillListed(chosen);
-        if (ScaleName != chosen)
+        if (!string.Equals(ScaleName, chosen, StringComparison.OrdinalIgnoreCase))
         {
             HearProblem = $"The scale {chosen} is gone, so the pane uses {ScaleName}.";
         }
 
         OnPropertyChanged(nameof(ScaleChoices));
+        OnPropertyChanged(nameof(ScaleName)); // after the list, so the box finds its line
         // The scale of this name may have other notes now.
         RebuildHighlight();
     }

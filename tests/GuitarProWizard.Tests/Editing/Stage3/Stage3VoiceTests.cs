@@ -4,7 +4,7 @@ using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
-/// <summary>Add voice and Remove voice (Bar menu): up to four voices on a staff, on the selected bars; kept by a Guitar Pro save, one undo step, a fifth voice refused.</summary>
+/// <summary>Add voice and Remove voice (Voice menu): up to four voices on a staff, on the selected bars; kept by a Guitar Pro save, one undo step, a fifth voice refused.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class Stage3VoiceTests
 {
@@ -150,13 +150,13 @@ public class Stage3VoiceTests
 
         Assert.True(typed.Success, typed.Message);
         Assert.Equal(1, screen.History.UndoSteps);
-        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r,r / 2: v1 full 5,6,7,8", Read(screen.Score));
         Assert.Equal(1, screen.Cursor.VoiceIndex);
 
         Assert.True(screen.Undo().Success);
         Assert.Equal("1: v1 full 5,6,7,8 / 2: v1 full 5,6,7,8", Read(screen.Score));
         Assert.True(screen.Redo().Success);
-        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full 9,r,r / 2: v1 full 5,6,7,8", Read(screen.Score));
     }
 
     private const string NoVoice2 = "Bar 1 has no voice 2 yet: type a note or a rest first.";
@@ -288,7 +288,7 @@ public class Stage3VoiceTests
         Assert.True(screen.Entry.TypeFret(4).Success);
 
         Assert.Equal(1, screen.History.UndoSteps);
-        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full r ; v3 full 4,r / 2: v1 full 5,6,7,8", Read(screen.Score));
+        Assert.Equal("1: v1 full 5,6,7,8 ; v2 full r ; v3 full 4,r,r / 2: v1 full 5,6,7,8", Read(screen.Score));
     }
 
     [Fact]
@@ -388,7 +388,7 @@ public class Stage3VoiceTests
         string moved = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(VoicesOneAndThree(), new MoveToVoiceCommand([note], 2), Read);
         string copied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(VoicesOneAndThree(), new CopyVoiceCommand(0, 0, 1, 1, 1, 2, false), Read);
 
-        Assert.EndsWith("2: v1 full r,6,7,8 ; v2 full 5,r ; v3 full 5,6,7,8", moved);
+        Assert.EndsWith("2: v1 full r,6,7,8 ; v2 full 5,r,r ; v3 full 5,6,7,8", moved);
         Assert.EndsWith("2: v1 full 5,6,7,8 ; v2 full 5,6,7,8 ; v3 full 5,6,7,8", copied);
     }
 

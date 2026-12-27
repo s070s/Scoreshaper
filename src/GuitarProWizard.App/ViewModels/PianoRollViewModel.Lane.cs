@@ -136,6 +136,10 @@ public sealed partial class PianoRollViewModel
         if (lane.Finished is { } edit)
         {
             PerfLog.Time(PerfLog.RollKind, "Roll velocity edit (apply, read and paint)", () => host.ApplyRollVelocity(edit.Command));
+            if (lanePreview.Count > 0 && screen is not null && Model is not null)
+            {
+                screen.RollLoudness.Touch(ModelTrack, Model.EditedVoice, lanePreview[^1].Velocity);
+            }
         }
 
         ShowLaneFeedback(lane.Feedback);

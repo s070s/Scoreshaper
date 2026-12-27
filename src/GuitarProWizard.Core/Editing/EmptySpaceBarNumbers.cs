@@ -8,7 +8,10 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class EmptySpaceBarNumbers
 {
-    private static readonly Color Red = new(220, 40, 40, 255);
+    private static readonly Color RedOnLight = new(220, 40, 40, 255);
+
+    // The darker red has too little contrast on a dark sheet.
+    private static readonly Color RedOnDark = new(255, 127, 127, 255);
 
     // The bar number sits on the top staff shown, whichever kind it is.
     private static readonly BarSubElement[] NumberParts =
@@ -19,15 +22,19 @@ public static class EmptySpaceBarNumbers
         BarSubElement.NumberedBarNumber,
     ];
 
+    /// <summary>The red that reads on the sheet as text.</summary>
+    public static Color RedFor(bool isDarkSheet) => isDarkSheet ? RedOnDark : RedOnLight;
+
     /// <summary>Colours the bar number of every bar with empty space; returns what to give back to <see cref="Restore"/>.</summary>
-    public static List<(Bar Bar, BarStyle? Style)> Show(IEnumerable<Bar> bars)
+    public static List<(Bar Bar, BarStyle? Style)> Show(IEnumerable<Bar> bars, bool isDarkSheet = false)
     {
+        var red = RedFor(isDarkSheet);
         var painted = new List<(Bar Bar, BarStyle? Style)>();
         foreach (var bar in bars.Where(BarRules.HasEmptySpace))
         {
             painted.Add((bar, bar.Style));
             var style = new BarStyle();
-            NumberParts.ToList().ForEach(part => style.Colors.Set(part, Red));
+            NumberParts.ToList().ForEach(part => style.Colors.Set(part, red));
             bar.Style = style;
         }
 

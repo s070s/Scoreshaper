@@ -1964,6 +1964,7 @@ arrows of the time selection do the same.
   **1/64**, and the dotted steps **1/4 dotted**, **1/8 dotted** and **1/16 dotted**.
 - The **tuplet** box next to it makes the step a tuplet of that note value: **none**, **3:2** (triplet), **5:4**, **6:4**, **7:4**, or any
   ratio you type, such as **9:8** (3 to 13 notes in the time of 2 to 8). **1/8** with **5:4** is five eighths in the time of four.
+  A typed ratio is taken at **Enter** or when you leave the box; for one the grid cannot use, the status line says why.
   A tuplet needs a plain note value, so a dotted value takes its plain value when you choose a tuplet.
 - Notes drawn, moved and resized on a tuplet step are written as that tuplet in the score. A single note of a tuplet length is written
   inside a tuplet group whose other places are rests, so one triplet eighth alone is a triplet eighth with two triplet rests after it.
@@ -2061,7 +2062,8 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
 - The **bar numbers** and a tick for each beat come next, with the tempo and the time signature where they change and the repeat signs.
   An **ending** of a repeat is a thin line over its bars, with its numbers beside the bar number.
   When the tempo changes in the song, a **tempo line** runs behind the numbers: it goes up where the music gets faster and down where it gets slower.
-- The **chord names** the song has above its beats are written in the strip under the bar numbers, at the beat of each chord.
+- The **chord names** the song has above its beats are written in the strip under the bar numbers, at the beat of each chord. A section or chord
+  name without room is shortened with an ellipsis, or left out; point at the ruler and the status line names the section and the chord there.
 - Right-click the ruler for the loop lines and for the bar under the mouse: **Bar time signature** (choose one, or **Same as the bar
   before**; **Other time signature…** opens the tool below), **Bar key signature** (choose a major or minor key, or **Same as the bar
   before**), **Insert bars before bar** and **Insert bars after bar**, and **Delete bars**. A time signature or a key holds from that bar
@@ -2201,7 +2203,7 @@ On a keyboard track (a piano, an organ or another keys sound) the roll shows mor
   the list, and the side buttons beside it; a long name ends in dots and its tooltip has all of it.
 - The notes of the other tracks you show are drawn faintly behind the notes of the active track, each track in a colour of its own (the same
   colour as its mark in the track list), so you can play against them. They cannot be edited. Click a faint note to make its track the
-  active track.
+  active track. After that click, or a click on a name in the list, the roll stays at the same time and zoom.
 - **Move to track** (**Tools**, **Drums and tracks**, the **Edit** menu, or the right-click menu) takes the selected notes to the track you pick from the list of the other tracks (number and name), at the same time and pitch; a
   note keeps its string when the pitch plays there, else the nearest fret is chosen. The notes in their new track are selected. It is one undo
   step, and it is not for drum tracks. Tuplets and grace notes stay behind, and the status line names them. The notes keep their voice. With **Copy instead of move** ticked the notes stay and are copied to every track ticked under **Copy to tracks**.

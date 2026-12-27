@@ -375,7 +375,7 @@ public sealed class EditorPage : IDisposable
             }
 
             hiddenSigns = SlashDrawing.Hide(BarsIn(firstBar, barCount));
-            redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount));
+            redNumbers = EmptySpaceBarNumbers.Show(BarsIn(firstBar, barCount), VoiceColours.IsDarkSheet(colours?.Sheet ?? SKColors.White));
             MultiBarRestRuns.DrawApart(score, ShownTracks(), apartBars, firstBar, lastBar, openMultiBarRestAt is not null, () => lastDrawnBar + 1, () =>
             {
                 // A drawing that failed leaves pieces behind.

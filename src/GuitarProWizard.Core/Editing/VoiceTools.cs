@@ -217,7 +217,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
     }
 }
 
-/// <summary>The settings and the runs of the Bar menu's Add voice (no window) and Remove voice (asks which voice).</summary>
+/// <summary>The settings and the runs of the Voice menu's Add voice (no window) and Remove voice (asks which voice).</summary>
 public static class VoiceTool
 {
     public const string NumberKey = "voice";

@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Merge voices into chords (Edit menu, on the selected bars): each note beat of voice 2, 3 or 4 that starts and ends together with a beat of voice 1 joins it as
+/// Merge voices into chords (Voice menu, on the selected bars): each note beat of voice 2, 3 or 4 that starts and ends together with a beat of voice 1 joins it as
 /// a chord, and a rest or empty space of the same time gives way; the voice it left holds a rest there. The text, chord name, lyrics and techniques of the joined
 /// beat go along (<see cref="JoinedBeatMarks"/>). A voice 1 the bar does not use first gets the rhythm of the other voice. A beat that does not match in time and
 /// length (a longer note stays as it is), is tied, slurred into the next note, has a note on a string voice 1 uses at that time or a text or mark that differs from

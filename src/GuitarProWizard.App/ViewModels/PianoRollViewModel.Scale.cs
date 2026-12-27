@@ -40,8 +40,13 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     public void RefreshScaleChoices()
     {
-        OnPropertyChanged(nameof(ScaleChoices));
         var settings = editorSettings();
+        if (settings.RollScaleMode == RollScaleMode.Chosen && ScaleCatalog.Find(settings.RollScaleName) is { } found)
+        {
+            settings.RollScaleName = found.Name; // its spelling of now, or the box finds no line with it
+        }
+
+        OnPropertyChanged(nameof(ScaleChoices));
         if (settings.RollScaleMode != RollScaleMode.Chosen)
         {
             OnPropertyChanged(nameof(ScaleChoice));

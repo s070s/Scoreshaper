@@ -15,8 +15,9 @@ internal static class RollSelectionPainter
     private const float RepeatCornerRadius = 3;
     private const float VibratoHandleWidth = 2;
 
-    /// <summary>The amber of the vibrato line, the same in the light and the dark roll (the roll's colours have no amber).</summary>
-    private static readonly SKColor VibratoHandleColour = new(0xFF, 0xB3, 0x00);
+    /// <summary>The amber of the vibrato line by the sheet behind it: a dark one on a light sheet, a light one on a dark sheet.</summary>
+    public static SKColor VibratoHandleColour(SKColor sheet) =>
+        VoiceColours.IsDarkSheet(sheet) ? new SKColor(0xFF, 0xB5, 0x47) : new SKColor(0x9A, 0x51, 0x00);
 
     /// <summary>The box outline and its handles (from two notes on; one note has its own edges), and the repeat button; nothing with no note selected or on a drum staff.</summary>
     public static void PaintBox(SKCanvas canvas, RollPaintInput input, float scale)
@@ -50,7 +51,7 @@ internal static class RollSelectionPainter
             return;
         }
 
-        using var paint = new SKPaint { Color = VibratoHandleColour, IsAntialias = false, StrokeWidth = VibratoHandleWidth / scale, Style = SKPaintStyle.Stroke };
+        using var paint = new SKPaint { Color = VibratoHandleColour(input.Colours.Sheet), IsAntialias = false, StrokeWidth = VibratoHandleWidth / scale, Style = SKPaintStyle.Stroke };
         foreach (var note in RollVibratoHandle.NotesWithALine(input.Model, input.View, input.Selected))
         {
             float left = (float)RollHitTest.DrawnLeft(input.View, note);

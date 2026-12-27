@@ -380,6 +380,13 @@ public sealed class RollViewport
         ClampAll();
     }
 
+    /// <summary>Puts the pitch's row in the middle of the grid; the time and the zoom stay.</summary>
+    public void CenterRow(int pitch)
+    {
+        topPitch = RowValueNear(pitch) - 0.5 + (GridHeight / rowHeight / 2);
+        ClampAll();
+    }
+
     private void FitToEmptySong()
     {
         int lastBar = Math.Min(EmptySongBars, Math.Max(1, time.BarCount)) - 1;

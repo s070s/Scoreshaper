@@ -24,6 +24,9 @@ public interface IPianoRollHost
     /// <summary>Runs an edit of another path of the Editor and, when it changed the song, tells the screen reader what it did to <paramref name="notes"/>.</summary>
     void SayEditedNotes(Action edit, Func<IReadOnlyList<SelectedItem>> notes, string did);
 
+    /// <summary>Tells the screen reader which notes step entry placed (none = a rest), before the place the cursor went on to.</summary>
+    void SayEnteredNotes(IReadOnlyList<SelectedItem> placed);
+
     /// <summary>Applies a velocity edit of the roll's lane as one undo step; the selection stays as it is. A refusal is shown in the Editor's message line.</summary>
     void ApplyRollVelocity(SetVelocitiesCommand command);
 

@@ -138,18 +138,21 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    /// <summary>The tuplet of the grid step as "3:2", or "none". Typed text that is not a tuplet (yet) changes nothing.</summary>
+    /// <summary>The tuplet of the grid step as "3:2", or "none". The box hands over a finished text; one the grid cannot use changes nothing and is explained.</summary>
     public string GridTupletText
     {
         get => GridStep.Tuplet.Text;
         set
         {
-            bool isNone = string.Equals(value?.Trim(), new GridTuplet().Text, StringComparison.OrdinalIgnoreCase);
-            bool isTuplet = GridTuplet.TryParse(value, out var tuplet);
-            if (isNone || isTuplet)
+            string problem = GridTuplet.Problem(value);
+            if (problem.Length > 0)
             {
-                GridStep = RollGrid.WithTuplet(GridValue ?? GridStep, tuplet);
+                StatusText = problem;
+                return;
             }
+
+            // "none" is no ratio and has no problem: it is the default, no tuplet.
+            GridStep = RollGrid.WithTuplet(GridValue ?? GridStep, GridTuplet.TryParse(value, out var tuplet) ? tuplet : default);
         }
     }
 
@@ -284,7 +287,9 @@ public sealed partial class PianoRollViewModel
         {
             roll.Selection = SelectedNotes();
             gestureButton = button;
-            pressedNoteVelocity = RollHitTest.At(Model, View, x, y).Note?.Velocity;
+            var pressedNote = RollHitTest.At(Model, View, x, y).Note;
+            pressedNoteVelocity = pressedNote?.Velocity;
+            RememberLoudness(pressedNote is { IsFaint: false } ? pressedNote.Item : null);
         }
 
         roll.Press(x, y, button, modifiers, clickCount);
@@ -320,6 +325,7 @@ public sealed partial class PianoRollViewModel
         }
         else
         {
+            keptView = new RollKeptView(ModelTrack, IsDrumTrack, faintNote.Pitch);
             host.ActivateTrackFromRoll(faintNote.Position.Track);
         }
 

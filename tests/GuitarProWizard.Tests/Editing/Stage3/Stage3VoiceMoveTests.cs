@@ -5,7 +5,7 @@ using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
 
-/// <summary>Move to voice, Copy voice to… and Swap (Edit menu): a rest stays, ties move whole, a clash is refused; kept by a Guitar Pro save, one undo step, sounding notes unchanged.</summary>
+/// <summary>Move to voice, Copy voice to… and Swap (Voice menu): a rest stays, ties move whole, a clash is refused; kept by a Guitar Pro save, one undo step, sounding notes unchanged.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class Stage3VoiceMoveTests
 {
@@ -69,7 +69,7 @@ public class Stage3VoiceMoveTests
 
         Assert.Equal(sounding, Sounding(score));
         Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
-        Assert.Equal("1: v1 r,6,7,r ; v2 r ; v3 5,r,8 / 2: v1 5,6,r,8 ; v2 r ; v3 r,7,r", Read(score));
+        Assert.Equal("1: v1 r,6,7,r ; v2 r ; v3 5,r,r,8 / 2: v1 5,6,r,8 ; v2 r ; v3 r,7,r", Read(score));
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class Stage3VoiceMoveTests
 
         string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, 0), Item(1, 0, 1), Item(2, 0, 2)], 3), Read);
 
-        Assert.Equal("1: v1 r,6,7,8 ; v2 r ; v3 5,r / 2: v1 5,r,7,8 ; v2 r ; v3 r,6,r / 3: v1 5,6,r,8 ; v2 r ; v3 r,7,r", applied);
+        Assert.Equal("1: v1 r,6,7,8 ; v2 r ; v3 5,r,r / 2: v1 5,r,7,8 ; v2 r ; v3 r,6,r / 3: v1 5,6,r,8 ; v2 r ; v3 r,7,r", applied);
     }
 
     [Fact]

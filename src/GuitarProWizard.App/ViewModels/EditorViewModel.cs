@@ -1612,7 +1612,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// A track was chosen by its name (the track strip, the status line, the roll): the cursor goes to it at the same bar and the music scrolls there.
     /// The roll is not scrolled for a choice made in it (<paramref name="scrollsRoll"/> false), so it stays still under the mouse.
     /// </summary>
-    private void GoToTrack(int track, bool scrollsRoll = true)
+    private void GoToTrack(int track, bool scrollsRoll = true, bool scrollsScore = true)
     {
         if (screen is null || track < 0 || track >= screen.Score.Tracks.Count || track == screen.Cursor.Track)
         {
@@ -1631,7 +1631,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         pointer = null;
-        ShowCursorMoveInScore();
+        // A track chosen in the roll keeps the place on screen: a score that went to the cursor would take the roll along.
+        if (scrollsScore)
+        {
+            ShowCursorMoveInScore();
+        }
+        else
+        {
+            Redraw();
+        }
+
         if (scrollsRoll)
         {
             RevealCursorInRoll();

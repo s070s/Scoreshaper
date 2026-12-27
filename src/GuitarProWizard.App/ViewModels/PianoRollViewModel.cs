@@ -46,6 +46,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private bool isShown;
     private bool needsPaint;
     private bool needsCentering;
+
+    /// <summary>Set when the person chose another track inside the roll: the next read of it keeps the time and the zoom.</summary>
+    private RollKeptView? keptView;
     private bool isUpdatingScroll;
     private (double X, double Y)? panFrom;
     private bool isHovering;
@@ -313,6 +316,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             CenterOnCursor();
         }
 
+        ChooseRowsOfKeptView();
+
         var selection = SelectedNotes();
         bool haveOtherTracksChanged = sync!.OtherTracks.Version != paintedOtherTracksVersion;
         if (needsPaint || haveOtherTracksChanged || HasOriginalChanged() || !paintedSelection.SetEquals(selection))
@@ -445,9 +450,11 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         string place = model.Time.BarBeatText(hit.Tick);
         bool isRuler = hit.Kind == RollHitKind.Ruler;
         string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
-        string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
+        string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch, hit.Tick)}   bar.beat {place}";
         text = hit.Note is { } note ? $"{text}   {RollStatusWords.NoteFacts(note, StringsOfTrack(ModelTrack))}" : text;
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
+        string names = isRuler ? marks.NamesAt(model.Time, hit.Tick) : "";
+        text = names.Length == 0 ? text : $"{text}   {names}";
         string outside = hit.Note is { } red ? RollStatusWords.OutsideOf(red, TrackRanges.Of(screen!.Score.Tracks[ModelTrack])) : "";
         text = outside.Length == 0 ? text : $"{text}   {outside}";
         // Over a note the Cut tool cannot cut, the line says why.
@@ -501,7 +508,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         if (isOtherTrack)
         {
             shownTrack = track;
-            needsCentering = true;
+            needsCentering = keptView is null;
         }
 
         if (isWholeRead || refresh.NeedsPaint)
@@ -534,6 +541,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return;
         }
 
+        screen!.RollLoudness.Show(ModelTrack, model.EditedVoice);
         UpdateDrumRows();
         GuessKeyOfNewSong();
         marks = RollRulerMarks.From(screen!.Score);
@@ -559,9 +567,16 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         needsCentering = false;
         needsPaint = true;
         var time = Model!.Time;
-        if (Model.NoteCount == 0 || time.BarCount == 0)
+        if (time.BarCount == 0 || (Model.NoteCount == 0 && RollTrackSwitch.ShowsTheStartOfTheSong(screen!.Score, screen.Cursor.Bar)))
         {
             View.FitTo([], time);
+            return;
+        }
+
+        // A track without notes in a song that has some, or far from the start: the cursor's place, at the zoom that is there.
+        if (Model.NoteCount == 0)
+        {
+            View.CenterOn(CursorTick(), EmptyTrackPitch());
             return;
         }
 
@@ -570,6 +585,28 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             .Where(note => !note.IsFaint)
             .ToList();
         View.CenterOn(CursorTick(), CenterPitch(nearbyNotes));
+    }
+
+    private int EmptyTrackPitch() => RollTrackSwitch.EmptyTrackPitch(screen!.Score.Tracks[ModelTrack].Staves[StaffIndex], View);
+
+    /// <summary>After a track was chosen in the roll: from one track with keys to another a clicked note stays where it is, else only the rows are chosen.</summary>
+    private void ChooseRowsOfKeptView()
+    {
+        if (keptView is not { } kept || shownTrack == kept.LeftTrack)
+        {
+            return;
+        }
+
+        keptView = null;
+        if (kept.ClickedPitch is not null && !kept.LeftDrumTrack && !IsDrumTrack)
+        {
+            return;
+        }
+
+        var onScreen = Model!.NotesIn(View.ScrollTick, View.TickAt(View.Width), LowestPitch, RollViewport.MaxPitch).Where(note => !note.IsFaint).ToList();
+        var all = Model.NotesIn(0, Model.Time.SongEnd + 1, LowestPitch, RollViewport.MaxPitch).Where(note => !note.IsFaint).ToList();
+        View.CenterRow(RollTrackSwitch.RowPitch(View, kept.ClickedPitch, onScreen, all) ?? EmptyTrackPitch());
+        needsPaint = true;
     }
 
     /// <summary>The pitch whose row goes in the middle: between the notes around the cursor, else between the track's notes; on a drum track the drum of the middle row.</summary>
@@ -741,14 +778,14 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>
-    private string PitchName(int pitch)
+    private string PitchName(int pitch, long tick)
     {
         if (pitch < 0)
         {
             return NoDrumRow;
         }
 
-        return View.DrumRows is null ? NoteNames.ToName(pitch + PitchLabelShift()) : View.DrumRows.RowOf(pitch)?.Name ?? RollDrumRows.NameOf(pitch);
+        return View.DrumRows is null ? Model!.PitchName(pitch + PitchLabelShift(), tick) : View.DrumRows.RowOf(pitch)?.Name ?? RollDrumRows.NameOf(pitch);
     }
 
     /// <summary>The roll's own zoom is kept at once; the quick save writes the settings file once for a wheel burst.</summary>

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
@@ -90,6 +91,21 @@ public sealed class EditorToolbar(EditorScreen screen)
         answer = isNewTrack ? $"{sentence}, {TrackWords(track)}" : sentence;
         answeredAt = PlaceNow();
         hasNewAnswer = true;
+    }
+
+    /// <summary>Runs an entry; when it moved the cursor on, the spoken line names what was written before the new place.</summary>
+    public EditResult SayingTheEntry(Func<EditResult> enter, bool isRest = false)
+    {
+        var cursor = screen.Cursor;
+        var before = cursor.Position;
+        var placeBefore = SpokenPlace.Of(cursor);
+        var result = enter();
+        if (result.Success)
+        {
+            Answer(SpokenCursor.AfterEntry(screen.Score, cursor, before, placeBefore, isRest));
+        }
+
+        return result;
     }
 
     /// <summary>True once after each answer, also when its words are those of the one before: the window then has them spoken again.</summary>
@@ -407,7 +423,7 @@ public sealed class EditorToolbar(EditorScreen screen)
         // On the staff the cursor stands on a pitch, not on a string.
         if (note is null && cursor.Kind != StaffKind.Tab)
         {
-            return NoteNames.ToName(cursor.Pitch);
+            return KeySpelling.NameWithOctave(cursor.Pitch, cursor.CurrentStaff.Bars[cursor.Bar]);
         }
 
         int stringNumber = note is null ? cursor.StringNumber : (int)note.String;

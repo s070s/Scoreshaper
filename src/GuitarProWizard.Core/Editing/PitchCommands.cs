@@ -261,7 +261,10 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
     private int placedString;
     private int placedFret;
 
-    public override string Description => $"Set note {NoteNames.ToName(pitch)}";
+    // The name as the key of the bar spells it, kept for the undo step; known once the command looked at its beat.
+    private string? spelledName;
+
+    public override string Description => $"Set note {spelledName ?? NoteNames.ToName(pitch)}";
 
     protected override bool NeedsStrings => false;
 
@@ -274,6 +277,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
             return $"A note must be between {MusicLimits.LowestMidiNumber} and {MusicLimits.HighestMidiNumber}.";
         }
 
+        spelledName = KeySpelling.NameWithOctave(pitch, beat.Voice.Bar);
         var staff = beat.Voice.Bar.Staff;
         if (staff.IsPercussion)
         {
@@ -282,7 +286,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
 
         if (!staff.IsStringed)
         {
-            return beat.Notes.Any(note => (int)note.RealValue == pitch) ? $"This beat has the note {NoteNames.ToName(pitch)} already." : "";
+            return beat.Notes.Any(note => (int)note.RealValue == pitch) ? $"This beat has the note {spelledName} already." : "";
         }
 
         return stringNumber == StaffPitch.ChooseString ? CheckChosenString(beat) : CheckGivenString(beat);
@@ -344,7 +348,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         placedFret = StaffPitch.FretFor(staff, stringNumber, pitch);
         if (!StaffPitch.FretFits(staff, placedFret))
         {
-            return $"The note {NoteNames.ToName(pitch)} cannot be played on string {StringLabel(stringNumber)}.";
+            return $"The note {spelledName} cannot be played on string {StringLabel(stringNumber)}.";
         }
 
         bool trillFits = beat.GetNoteOnString(stringNumber) is not { } old || StaffPitch.TrillFits(old, staff, placedFret);
@@ -358,7 +362,7 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
         int? chosen = StaffPitch.ChooseStrings(staff, [pitch], taken, StaffPitch.HandPositionBefore(beat))[0];
         if (chosen is null)
         {
-            return $"The note {NoteNames.ToName(pitch)} cannot be played on a free string of this track.";
+            return $"The note {spelledName} cannot be played on a free string of this track.";
         }
 
         placedString = chosen.Value;

@@ -127,7 +127,9 @@ internal sealed class VoiceFlow
         {
             int capacity = BarRules.LengthOfBarAt(from[0].MasterBar.Score, (int)from[0].Index + number);
             var placed = new List<Slot>();
-            int used = Place(queue, placed, capacity, cutsNotes);
+            var masterBars = from[0].MasterBar.Score.MasterBars;
+            var masterBar = masterBars[Math.Min((int)from[0].Index + number, masterBars.Count - 1)];
+            int used = Place(queue, placed, capacity, cutsNotes, masterBar);
             if (used < 0)
             {
                 return DoesNotFitSentence(used, queue[0], from[Math.Min(number, from.Count - 1)]);
@@ -135,7 +137,8 @@ internal sealed class VoiceFlow
 
             if (number >= from.Count && used < capacity)
             {
-                placed.AddRange(RestSlots(capacity - used)); // a bar added at the end is filled up with rests
+                // A bar added at the end is filled up with rests; one that got nothing is the rest of a whole bar.
+                placed.AddRange(used == 0 ? RestSlots(capacity) : EndRests(masterBar, placed, used, capacity));
             }
 
             layout.Add(placed);
@@ -250,7 +253,7 @@ internal sealed class VoiceFlow
     /// a piece is longer than the whole bar, or <see cref="TieDoesNotFitBar"/> when a tie cannot stay next to its note.
     /// A piece is one slot, or the slots of one tuplet: it moves whole, and the bar is padded with rests when it does not fit.
     /// </summary>
-    private static int Place(List<Slot> queue, List<Slot> placed, int capacity, bool cutsNotes)
+    private static int Place(List<Slot> queue, List<Slot> placed, int capacity, bool cutsNotes, MasterBar masterBar)
     {
         int used = 0;
         while (queue.Count > 0 && used < capacity)
@@ -270,7 +273,7 @@ internal sealed class VoiceFlow
                 // A rest is cut at the bar end; its rest of the time goes on to the next bar.
                 queue.RemoveAt(0);
                 queue.InsertRange(0, RestSlots(slot.Ticks - (capacity - used)).Select(part => part with { IsPutIn = slot.IsPutIn }));
-                placed.AddRange(FrontRests(slot, capacity - used).Select(part => part with { IsPutIn = slot.IsPutIn }));
+                placed.AddRange(FrontRests(slot, EndRests(masterBar, placed, used, capacity)).Select(part => part with { IsPutIn = slot.IsPutIn }));
                 used = capacity;
             }
             else if (cutsNotes && slot.Group is null && BeatChunker.RestPieces(capacity - used).Count > 0)
@@ -294,7 +297,7 @@ internal sealed class VoiceFlow
                     return TieDoesNotFitBar;
                 }
 
-                placed.AddRange(RestSlots(capacity - used));
+                placed.AddRange(EndRests(masterBar, placed, used, capacity));
                 used = capacity;
             }
         }
@@ -303,9 +306,8 @@ internal sealed class VoiceFlow
     }
 
     /// <summary>The rests before the bar line. A rest with a text, chord name or lyrics stays as the first of them, so its marks stay where it begins.</summary>
-    private static List<Slot> FrontRests(Slot rest, int ticks)
+    private static List<Slot> FrontRests(Slot rest, List<Slot> front)
     {
-        var front = RestSlots(ticks).ToList();
         if (front.Count > 0 && rest.Old is not null && HeldRestMarks.HasMarks(rest.Old))
         {
             front[0] = front[0] with { Old = rest.Old };
@@ -313,6 +315,12 @@ internal sealed class VoiceFlow
 
         return front;
     }
+
+    /// <summary>The rests from <paramref name="used"/> ticks to the end of the bar, grouped by its beats.</summary>
+    private static List<Slot> EndRests(MasterBar masterBar, List<Slot> placed, int used, int capacity) =>
+        RestGrouping.Fill(masterBar, used, capacity - used, capacity, placed.Any(slot => slot.Group is not null))
+            .Select(piece => new Slot(null, piece.Duration, piece.Dots, RhythmCommand.Ticks(piece.Duration, piece.Dots)))
+            .ToList();
 
     /// <summary>How many slots at the front of the queue move together: a tuplet's slots, else one.</summary>
     private static int PieceLength(List<Slot> queue)

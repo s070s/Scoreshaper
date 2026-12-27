@@ -43,6 +43,7 @@ public sealed class KeyswitchMapStore
 
         return Change(saved =>
         {
+            saved.Remove(name.Trim()); // else the old capitals of the name stay
             saved[name.Trim()] = map;
             return "";
         });

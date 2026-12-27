@@ -56,7 +56,7 @@ public sealed class RollWindowWiringTests
         Assert.DoesNotContain("ActiveTrackIndex", Editor);
         Assert.Contains("GoToTrack(track);", AppSource.Method(Editor, "private void ChooseTrack("));
         Assert.Contains("GoToTrack(index);", AppSource.File("ViewModels", "EditorViewModel.Actions.cs"));
-        Assert.Contains("ActivateTrackFromRoll(int track) => GoToTrack(track, scrollsRoll: false);", RollHost);
+        Assert.Contains("ActivateTrackFromRoll(int track) => GoToTrack(track, scrollsRoll: false, scrollsScore: false);", RollHost);
         Assert.DoesNotContain("ActiveTrackIndex", AppSource.File("ViewModels", "EditorViewModel.Review.cs"));
     }
 

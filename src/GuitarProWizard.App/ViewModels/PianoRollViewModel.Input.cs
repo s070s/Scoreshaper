@@ -172,6 +172,7 @@ public sealed partial class PianoRollViewModel
         long nextTick = RollStepEntry.TickAfterRest(Model!.Time, tick, context);
         MovePlayTo(nextTick);
         stepEntry.Entered(CursorTick(), nextTick);
+        host.SayEnteredNotes(command.Placed);
         if (edit.Area is { } area)
         {
             RollFollow.Reveal(View, area);

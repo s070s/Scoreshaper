@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Building;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// Split into voices (Edit menu, on the selection): a selected note that sounds on past the start of a later selected note of its voice makes that later
+/// Split into voices (Voice menu, on the selection): a selected note that sounds on past the start of a later selected note of its voice makes that later
 /// note go to another voice, by time. Each voice takes the first note that is free when it starts, as the MIDI import does; a note that starts together with
 /// another is a chord and never splits. The sound of a note is its MIDI sound length when it has one, else the written length (a tie chain counts whole).
 /// The moving is Move to voice's (rests stay behind, a tie moves whole, a voice is made with rests, a clash is refused), so every note sounds at the same

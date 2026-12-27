@@ -57,7 +57,7 @@ public class BendPresetStoreTests
         Assert.Equal("There is no saved preset called Nope.", store.Rename("Nope", "B"));
         store.Save("B", Vibrato);
         Assert.Equal("A preset called b is already saved.", store.Rename("A", "b"));
-        Assert.Equal(["A", "B"], store.Names);
+        Assert.Equal(["a", "B"], store.Names);
     }
 
     [Fact]

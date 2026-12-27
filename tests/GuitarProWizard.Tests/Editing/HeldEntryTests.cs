@@ -45,7 +45,7 @@ public class HeldEntryTests
     [Theory]
     [InlineData("0.6 2.6 3.6 1.6 | 7.6 7.6 7.6 7.6 |", 3, Duration.Half, "0/960 2/960 3/960 5/960 | -5/960 1/960 7/960 7/960 | 7/960 7/960 r/1920")]
     [InlineData("0.6 2.6 3.6 1.6 |", 3, Duration.Half, "0/960 2/960 3/960 5/960 | -5/960 1/960 r/1920")]
-    [InlineData("r.8 r.8 r.8 0.6.8 0.6.4 0.6.4 |", 3, Duration.Whole, "r/480 r/480 r/480 5/1920 -5/480 | -5/1440 0/480 0/960 0/960")]
+    [InlineData("r.8 r.8 r.8 0.6.8 0.6.4 0.6.4 |", 3, Duration.Whole, "r/480 r/480 r/480 5/480 -5/1920 | -5/1440 0/480 0/960 0/960")]
     public void InsertMode_ANoteLongerThanTheRestOfItsBar_IsTiedOverTheBarLine_InOneUndoStep(string bars, int beat, Duration length, string expected)
     {
         var start = Start(Song(bars), beat, length, inserts: true);
@@ -74,7 +74,7 @@ public class HeldEntryTests
     }
 
     [Theory]
-    [InlineData(":4 r r r r | r.1 | r.1 |", 3, Duration.Half, "r/960 r/960 r/960 5+7+9/960 | -5+-7+-9/960 r/2880 | r/3840")]
+    [InlineData(":4 r r r r | r.1 | r.1 |", 3, Duration.Half, "r/960 r/960 r/960 5+7+9/960 | -5+-7+-9/960 r/960 r/1920 | r/3840")]
     [InlineData(":4 r r r r | r.1 | r.1 |", 3, Duration.Whole, "r/960 r/960 r/960 5+7+9/960 | -5+-7+-9/2880 r/960 | r/3840")]
     // Over two bar lines.
     [InlineData("\\ts 2 4 :4 r r | r r | r r |", 1, Duration.Whole, "r/960 5+7+9/960 | -5+-7+-9/1920 | -5+-7+-9/960 r/960")]
@@ -106,7 +106,7 @@ public class HeldEntryTests
 
         Assert.True(start.Entry.EnterFret(LowestString, 8).Success);
 
-        Assert.Equal("r/960 r/960 r/960 8+7/960 | -8+-7/960 r/2880 | r/3840", Bars(start.Score));
+        Assert.Equal("r/960 r/960 r/960 8+7/960 | -8+-7/960 r/960 r/1920 | r/3840", Bars(start.Score));
         AssertOneUndoGivesTheSongBack(start, before);
     }
 

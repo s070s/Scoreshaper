@@ -210,6 +210,7 @@ public sealed partial class PianoRollViewModel
         long nextTick = RollStepEntry.TickAfterRest(Model!.Time, stepEntry.TickFor(CursorTick()), KeyContext());
         MovePlayTo(nextTick);
         stepEntry.Entered(CursorTick(), nextTick);
+        host.SayEnteredNotes([]);
     }
 
     /// <summary>Shows the name of the chord held on the MIDI or the computer keyboard in the status line; when the keys are let go the usual status returns.</summary>

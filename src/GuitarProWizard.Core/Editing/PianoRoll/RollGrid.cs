@@ -21,18 +21,36 @@ public readonly record struct GridTuplet(int Notes, int InTimeOf)
     /// <summary>The exact length of a step whose rounded length is <paramref name="stepTicks"/> (a 7:4 sixteenth step is 137.14 ticks, not 137).</summary>
     public double ExactStepTicks(int stepTicks) => IsNone ? stepTicks : (double)PlaceTicksOf(stepTicks) * InTimeOf / Notes;
 
+    /// <summary>"" when the text is "none" or a ratio the grid takes, else the plain reason why not.</summary>
+    public static string Problem(string? text)
+    {
+        if (string.Equals(text?.Trim(), new GridTuplet().Text, StringComparison.OrdinalIgnoreCase))
+        {
+            return "";
+        }
+
+        return TryRead(text, out int notes, out int inTimeOf) ? CustomTuplet.Problem(notes, inTimeOf) : CustomTuplet.RatioSentence;
+    }
+
     /// <summary>The tuplet typed as "5:4" (spaces allowed); false when it is not two whole numbers or a ratio a Guitar Pro file keeps.</summary>
     public static bool TryParse(string? text, out GridTuplet tuplet)
     {
         tuplet = default;
-        var parts = (text ?? "").Split(':', StringSplitOptions.TrimEntries);
-        if (parts.Length != 2 || !int.TryParse(parts[0], out int notes) || !int.TryParse(parts[1], out int inTimeOf) || CustomTuplet.Problem(notes, inTimeOf).Length > 0)
+        if (!TryRead(text, out int notes, out int inTimeOf) || Problem(text).Length > 0)
         {
             return false;
         }
 
         tuplet = new GridTuplet(notes, inTimeOf);
         return true;
+    }
+
+    private static bool TryRead(string? text, out int notes, out int inTimeOf)
+    {
+        notes = 0;
+        inTimeOf = 0;
+        var parts = (text ?? "").Split(':', StringSplitOptions.TrimEntries);
+        return parts.Length == 2 && int.TryParse(parts[0], out notes) && int.TryParse(parts[1], out inTimeOf);
     }
 }
 

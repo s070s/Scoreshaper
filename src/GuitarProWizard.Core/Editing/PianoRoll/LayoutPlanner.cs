@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -1349,6 +1350,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return bar.Index + 1;
     }
 
-    private string Describe(PlacedNote note) =>
-        $"{(staff.IsPercussion ? DrumKit.NameOf(note.Pitch) : NoteNames.ToName(note.Pitch))} in bar {BarNumberAt(note.Start)}";
+    private string Describe(PlacedNote note)
+    {
+        int barNumber = BarNumberAt(note.Start);
+        string name = staff.IsPercussion ? DrumKit.NameOf(note.Pitch) : KeySpelling.NameWithOctave(note.Pitch, staff.Bars[Math.Min(barNumber, staff.Bars.Count) - 1]); // a new bar takes the last key
+        return $"{name} in bar {barNumber}";
+    }
 }

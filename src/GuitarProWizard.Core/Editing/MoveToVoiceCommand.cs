@@ -460,7 +460,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         {
             if (end > position)
             {
-                result.AddRange(Rests(target, position, end, stays, ids, LoudnessAt(position)));
+                result.AddRange(Rests(target, position, end, stays, ids, LoudnessAt(position), result.Any(VoiceFlow.IsTuplet)));
             }
         }
 
@@ -506,13 +506,14 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     /// The rests that fill the time from <paramref name="start"/> to <paramref name="end"/>: written rests when they fit exactly, else (a gap beside a tuplet) rests
     /// that copy the lengths of the beats that stay in the source voice, so a triplet leaves a triplet rest.
     /// </summary>
-    private static List<Beat> Rests(Voice voice, int start, int end, List<Beat> stays, IdSource ids, DynamicValue loudness)
+    private static List<Beat> Rests(Voice voice, int start, int end, List<Beat> stays, IdSource ids, DynamicValue loudness, bool isAfterTuplet)
     {
         int ticks = end - start;
         var pieces = ticks <= 0 ? [] : BeatChunker.RestPieces(ticks);
         if (pieces.Sum(piece => piece.Ticks) == Math.Max(ticks, 0))
         {
-            return [.. pieces.Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, loudness))];
+            var grouped = RestGrouping.Fill(voice.Bar.MasterBar, start, ticks, (int)BarRules.LengthOf(voice.Bar.MasterBar), isAfterTuplet);
+            return [.. grouped.Select(piece => VoiceSlots.NewRest(ids, voice, piece.Duration, piece.Dots, loudness))];
         }
 
         var rests = new List<Beat>();

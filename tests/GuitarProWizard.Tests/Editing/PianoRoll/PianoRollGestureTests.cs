@@ -1006,7 +1006,7 @@ public class PianoRollGestureTests
     {
         string source = AppSource.File("ViewModels", "PianoRollViewModel.cs");
 
-        Assert.Contains("if (pitch < 0)", AppSource.Method(source, "private string PitchName(int pitch)"));
+        Assert.Contains("if (pitch < 0)", AppSource.Method(source, "private string PitchName(int pitch, long tick)"));
     }
 
 }

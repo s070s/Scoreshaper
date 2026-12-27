@@ -93,7 +93,7 @@ public class LengthRulesTests
 
             Assert.Equal("bar0 voice0: n4[1:0] n4[1:2] n4[1:3] n4[1:5>]", Bar(screen.Score, 0));
             Assert.Equal("bar1 voice0: n4[1:5T<] n4[1:7] n4[1:7] n4[1:7]", Bar(screen.Score, 1));
-            Assert.Equal("bar2 voice0: n4[1:7] r2.", Bar(screen.Score, 2));
+            Assert.Equal("bar2 voice0: n4[1:7] r4 r2", Bar(screen.Score, 2));
             Assert.Equal(3, screen.Score.MasterBars.Count);
             Assert.Empty(BarRules.FindLengthProblems(screen.Score));
             AssertUndoIsOneStep(screen, () => DumpTrack(screen.Score, 0), before, 2, way.Name);
@@ -111,7 +111,7 @@ public class LengthRulesTests
 
             Assert.Equal("bar0 voice0: n2[1:0] n4[1:2] n4[1:3]", Bar(screen.Score, 0));
             Assert.Equal("bar1 voice0: n4[1:5] n4[1:7] n4[1:7] n4[1:7]", Bar(screen.Score, 1));
-            Assert.Equal("bar2 voice0: n4[1:7] r2.", Bar(screen.Score, 2));
+            Assert.Equal("bar2 voice0: n4[1:7] r4 r2", Bar(screen.Score, 2));
         }
     }
 
@@ -149,7 +149,7 @@ public class LengthRulesTests
             Assert.Equal(3, screen.Score.Tracks[1].Staves[0].Bars.Count);
             Assert.Equal(otherBefore, other.Take(2));
             Assert.DoesNotContain("[", other[2]);
-            Assert.Equal("bar2 voice0: n4[1:7] r2.", Bar(screen.Score, 2, track: 0));
+            Assert.Equal("bar2 voice0: n4[1:7] r4 r2", Bar(screen.Score, 2, track: 0));
             Assert.Empty(BarRules.FindLengthProblems(screen.Score));
             AssertUndoIsOneStep(screen, () => DumpTrack(screen.Score, 0).Concat(DumpTrack(screen.Score, 1)).ToList(), before, 2, way.Name);
         }
@@ -184,7 +184,7 @@ public class LengthRulesTests
 
             Assert.Equal(2, screen.Score.MasterBars.Count);
             Assert.Equal("bar0 voice0: n4[1:0] n4[1:2] n4[1:3] n4[1:5>]", Bar(screen.Score, 0));
-            Assert.Equal("bar1 voice0: n4[1:5T<] r2.", Bar(screen.Score, 1));
+            Assert.Equal("bar1 voice0: n4[1:5T<] r4 r2", Bar(screen.Score, 1));
             AssertUndoIsOneStep(screen, () => DumpTrack(screen.Score, 0), ["bar0 voice0: n4[1:0] n4[1:2] n4[1:3] n4[1:5]"], 1, way.Name);
         }
     }

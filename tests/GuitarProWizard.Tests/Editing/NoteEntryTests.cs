@@ -110,7 +110,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(5).Success);
 
-        AssertSaved(start.Score, Song("5.6.4 r.2{d} | r.1 |"));
+        AssertSaved(start.Score, Song("5.6.4 r.4 r.2 | r.1 |"));
         Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal("Undo Set fret 5 on string 6", start.History.UndoText);
         start.History.Undo();
@@ -181,7 +181,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
-        AssertSaved(start.Score, Song("0.6.4 4.6.8 r.4{d} 0.6.4 |"));
+        AssertSaved(start.Score, Song("0.6.4 4.6.8 r.8 r.4 0.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
     }
 
@@ -194,7 +194,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(4).Success);
 
-        AssertSaved(start.Score, Song("0.6.4 4.6.2 0.6.8 0.6.8 | -.6.8 r.2{d} r.8 |"));
+        AssertSaved(start.Score, Song("0.6.4 4.6.2 0.6.8 0.6.8 | -.6.8 r.8 r.4 r.2 |"));
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
     }
@@ -208,7 +208,7 @@ public class NoteEntryTests
 
         Assert.True(TypeLowA(start).Success);
 
-        AssertSaved(start.Score, Song("0.6.4 5.6.8 r.4{d} 0.6.4 |"));
+        AssertSaved(start.Score, Song("0.6.4 5.6.8 r.8 r.4 0.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
@@ -280,7 +280,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.EnterCursorPitch().Success);
 
-        AssertSaved(start.Score, Song("0.6.4 0.5.8 r.4{d} 0.6.4 |"));
+        AssertSaved(start.Score, Song("0.6.4 0.5.8 r.8 r.4 0.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
         Assert.Equal(2, start.Cursor.Beat);
         start.History.Undo();
@@ -370,7 +370,7 @@ public class NoteEntryTests
         start.Clock.Pass(TimeSpan.FromMilliseconds(600));
         Assert.True(start.Entry.TypeFret(2).Success);
 
-        AssertSaved(start.Score, Song("12.6.4 r.2{d} | r.1 |"));
+        AssertSaved(start.Score, Song("12.6.4 r.4 r.2 | r.1 |"));
         Assert.Equal((1, 0, 0), (start.History.UndoSteps, start.Cursor.Bar, start.Cursor.Beat));
         start.History.Undo();
         Assert.Empty(NotesOfBeat(start.Score, 0, 0));
@@ -460,7 +460,7 @@ public class NoteEntryTests
         late.Clock.Pass(TimeSpan.FromMilliseconds(1100));
         late.Entry.TypeFret(2);
         Assert.Equal([(1d, 2d)], NotesOfBeat(late.Score, 0, 0));
-        Assert.Equal(2, late.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        Assert.Equal(3, late.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count); // the note, a quarter rest, a half rest
 
         var tooHigh = Start(Song("r.1 |"));
         tooHigh.Entry.TypeFret(3);
@@ -546,7 +546,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.SetLength(Duration.Half).Success);
 
-        AssertSaved(start.Score, Song("0.6.2 2.6.4 3.6.4 | 0.6.4 r.2{d} |"));
+        AssertSaved(start.Score, Song("0.6.2 2.6.4 3.6.4 | 0.6.4 r.4 r.2 |"));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
@@ -647,7 +647,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(7).Success);
 
-        AssertSaved(start.Score, Song("(5.6 7.5).4 r.2{d} |"));
+        AssertSaved(start.Score, Song("(5.6 7.5).4 r.4 r.2 |"));
         Assert.Equal(2, start.History.UndoSteps);
         start.History.Undo();
         Assert.Equal(oneNote, EditTestHelper.SavedContent(start.Score));
@@ -703,7 +703,7 @@ public class NoteEntryTests
 
         Assert.True(start.Entry.TypeFret(7).Success);
 
-        AssertSaved(start.Score, Song("0.6 7.6 2.6 3.6 | 0.6 5.6 5.6 5.6 | 5.6 r.2{d} |"));
+        AssertSaved(start.Score, Song("0.6 7.6 2.6 3.6 | 0.6 5.6 5.6 5.6 | 5.6 r.4 r.2 |"));
         Assert.Equal((0, 2), (start.Cursor.Bar, start.Cursor.Beat));
         Assert.Equal(1, start.History.UndoSteps);
         start.History.Undo();
@@ -1375,8 +1375,8 @@ public class NoteEntryTests
     }
 
     [Theory]
-    [InlineData(3, "45/4 r/2")]
-    [InlineData(4, "45/4 r/2.")]
+    [InlineData(3, "45/4 r/4 r/4")]
+    [InlineData(4, "45/4 r/4 r/2")]
     public void TypeFret_AQuarterAtTheEnd_GivesTheSameBarAsBefore(int quarters, string expected)
     {
         var start = StartAtTheEnd(Timed($"\\ts {quarters} 4 :4 r |"), Duration.Quarter);

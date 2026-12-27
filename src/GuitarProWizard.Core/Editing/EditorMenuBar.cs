@@ -3,7 +3,7 @@ using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>A setting the Play menu switches on or off (the same three as the "More" menu).</summary>
+/// <summary>A setting that a menu line switches on or off, or a window it opens.</summary>
 public enum MenuSetting
 {
     None,

@@ -23,6 +23,17 @@ public sealed record RollRulerMarks(
     /// <summary>Every tempo of the song (FR-S15) at the tick it starts, in time order, for the tempo line; a tempo that repeats the one before is left out.</summary>
     public IReadOnlyList<(long Tick, double BeatsPerMinute)> TempoLine { get; init; } = [];
 
+    /// <summary>The section and the written chord that apply at the tick, for the status line over the ruler; "" when there is neither.</summary>
+    public string NamesAt(RollTimeMap time, long tick)
+    {
+        var section = Sections
+            .Where(mark => mark.Bar >= 0 && mark.Bar < time.BarCount && time.BarStart(mark.Bar) <= tick)
+            .OrderBy(mark => mark.Bar)
+            .LastOrDefault();
+        var chord = Chords.Where(mark => mark.Tick <= tick).OrderBy(mark => mark.Tick).LastOrDefault();
+        return string.Join("   ", new[] { section.Text, chord.Text }.Where(text => !string.IsNullOrEmpty(text)));
+    }
+
     /// <summary>Reads the marks from the master bars: a tempo is marked where it differs from the one before, a time signature where it differs from the previous bar's (and in the first bar).</summary>
     public static RollRulerMarks From(Score score)
     {

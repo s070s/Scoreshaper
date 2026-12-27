@@ -54,6 +54,7 @@ public sealed class KitStore
 
         return Change(saved =>
         {
+            saved.Remove(name.Trim()); // else the old capitals of the name stay
             saved[name.Trim()] = [.. pieces.Select(piece => piece with { Source = KitMap.NewPiece, Id = piece.DrumId })];
             return "";
         });

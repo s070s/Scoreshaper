@@ -1639,7 +1639,7 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Add voice and Remove voice: up to four voices on a staff, on the selected bars. Add voice runs at once; Remove voice asks which voice. Their lines are in the Bar menu.
+        // Add voice and Remove voice: up to four voices on a staff, on the selected bars. Add voice runs at once; Remove voice asks which voice. Their lines are in the Voice menu.
         .Register(new EditorTool("add-voice", "Add voice", BarTools.VoicesGroup,
             Key(EditorAction.AddVoice, EditorKeys.NoKey + EditorAction.AddVoice, false, false, "Add a voice of whole-bar rests to the selected bars (a staff has at most four voices)"),
             VoiceTool.AddRun)
@@ -1653,7 +1653,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = VoiceTool.Fields,
         })
-        // Delete empty rests: takes the voices 2 to 4 that hold only rests out of the selected bars (View > Hide empty rests only stops drawing them). Its line is in the Bar menu; no key.
+        // Delete empty rests: takes the voices 2 to 4 that hold only rests out of the selected bars (View > Hide empty rests only stops drawing them). Its line is in the Voice menu; no key.
         .Register(new EditorTool("delete-empty-rests", "Delete empty rests", BarTools.VoicesGroup,
             Key(EditorAction.DeleteEmptyRests, EditorKeys.NoKey + EditorAction.DeleteEmptyRests, false, false, "Take the voices 2 to 4 that hold only rests out of the selected bars"),
             VoiceTool.DeleteEmptyRestsRun)
@@ -1684,15 +1684,15 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Split into voices: the selected notes that overlap a later note go to another voice, by time (never on opening a file). Its line is in the Edit menu; no key. It sits with Remove overlapping notes in Note length (the Bars and repeats group is full).
+        // Split into voices: the selected notes that overlap a later note go to another voice, by time (never on opening a file). Its line is in the Voice menu; no key. It sits with Remove overlapping notes in Note length (the Bars and repeats group is full).
         .Register(new EditorTool("split-into-voices", "Split into voices", NoteLength.Group,
             Key(EditorAction.SplitIntoVoices, EditorKeys.NoKey + EditorAction.SplitIntoVoices, false, false, "Put the selected notes that sound on over a later note in another voice"),
             (screen, _) => VoiceMoveTool.SplitRun(screen)))
-        // Merge voices into chords: the notes of voices 2 to 4 that start and end with a beat of voice 1 join it (Edit menu, no key); the rest stay and the message names their bars.
+        // Merge voices into chords: the notes of voices 2 to 4 that start and end with a beat of voice 1 join it (Voice menu, no key); the rest stay and the message names their bars.
         .Register(new EditorTool("merge-voices", "Merge voices into chords", NoteLength.Group,
             Key(EditorAction.MergeVoices, EditorKeys.NoKey + EditorAction.MergeVoices, false, false, "Join the notes of the other voices that sound together with a note of voice 1 into chords"),
             (screen, _) => TrackVoiceTools.MergeVoicesRun(screen)))
-        // Merge tracks as voices… and Split into tracks…: whole-track changes with a window; their lines are in the Edit menu (the Track menu is full); no keys.
+        // Merge tracks as voices… and Split into tracks…: whole-track changes with a window; Merge tracks as voices is in the Voice menu and Split into tracks in the Edit menu (the Track menu is full); no keys.
         .Register(new EditorTool("merge-tracks-as-voices", "Merge tracks as voices", TrackTools.Group,
             Key(EditorAction.MergeTracksAsVoices, EditorKeys.NoKey + EditorAction.MergeTracksAsVoices, false, false, "Make the other chosen tracks voices of the first chosen track"),
             TrackVoiceTools.MergeTracksRun)

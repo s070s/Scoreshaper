@@ -175,7 +175,9 @@ internal static class RollKeyColumnPainter
         paint.Style = SKPaintStyle.Fill;
         paint.Color = input.Colours.KeyText;
         float middleY = (float)(input.View.YOfValue(value) + (input.View.RowHeight / 2));
-        RollDrawing.DrawText(canvas, FittedName(name, font), (float)RollViewport.KeyColumnWidth - NameRightPadding, middleY, font, paint, alignRight: true);
+        float room = (float)RollViewport.KeyColumnWidth - (2 * NameRightPadding);
+        string fitted = RollDrawing.FittedName(name, font, room, ".");
+        RollDrawing.DrawText(canvas, fitted, (float)RollViewport.KeyColumnWidth - NameRightPadding, middleY, font, paint, alignRight: true);
     }
 
     /// <summary>The C name ("C4") of a row that is a C, else null; with folded rows the row's pitch is looked at, not its slot.</summary>
@@ -188,24 +190,6 @@ internal static class RollKeyColumnPainter
     /// <summary>The name of the drum row of the slot, or null when the view has no drum rows (or no row at the slot).</summary>
     private static string? DrumRowName(RollPaintInput input, int slot) =>
         input.View.DrumRows is { } rows && rows.SoundAtSlot(slot) is { } sound ? rows.RowOf(sound)?.ColumnName : null;
-
-    /// <summary>The name cut at its end, with a dot, until it fits the key column.</summary>
-    private static string FittedName(string name, SKFont font)
-    {
-        float room = (float)RollViewport.KeyColumnWidth - (2 * NameRightPadding);
-        if (font.MeasureText(name) <= room)
-        {
-            return name;
-        }
-
-        string cut = name;
-        while (cut.Length > 1 && font.MeasureText(cut.TrimEnd() + ".") > room)
-        {
-            cut = cut[..^1];
-        }
-
-        return cut.TrimEnd() + ".";
-    }
 
     /// <summary>The drum's name from the Percussion pane's list (<see cref="DrumKit.NameOf"/>); only the common kit pieces, and only when rows are tall enough.</summary>
     private static string? DrumName(RollPaintInput input, int pitch)

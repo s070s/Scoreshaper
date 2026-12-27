@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -9,8 +10,13 @@ public sealed record OutOfScaleNote(RollNote Note, RollScale Scale)
     /// <summary>The scale note nearest to the note; a pitch halfway between two scale notes goes up, as with Scale lock (GL39).</summary>
     public int SnapPitch => Scale.Nearest(Note.Pitch);
 
+    /// <summary>The bar of the note, whose key spells both names; null writes them with sharps.</summary>
+    public Bar? Bar { get; init; }
+
     /// <summary>"C#4 to D4" for the list: the note's name and the name it gets.</summary>
-    public string Label => $"{NoteNames.ToName(Note.Pitch)} to {NoteNames.ToName(SnapPitch)}";
+    public string Label => $"{NameOf(Note.Pitch)} to {NameOf(SnapPitch)}";
+
+    private string NameOf(int pitch) => Bar is null ? NoteNames.ToName(pitch) : KeySpelling.NameWithOctave(pitch, Bar);
 }
 
 /// <summary>Finds the notes outside the scale (FR-I09). The scale is the one lit at the note's bar, so a key change mid-song counts (GL41).</summary>
@@ -57,7 +63,7 @@ public static class RollOutOfScale
             var scale = scaleView.ScaleAt(model.Time.BarAt(note.WrittenStart));
             if (scale is not null && !scale.Contains(note.Pitch))
             {
-                found.Add(new OutOfScaleNote(note, scale));
+                found.Add(new OutOfScaleNote(note, scale) { Bar = model.BarAt(note.WrittenStart) });
             }
         }
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using AlphaTab.Model;
-using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using SkiaSharp;
 
@@ -518,7 +517,7 @@ internal static class RollNotePainter
         }
 
         bool isStringed = note.StringNumber is not null && note.Fret is not null;
-        string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : NoteNames.ToName(note.Pitch + input.PitchLabelShift);
+        string main = isStringed ? note.Fret!.Value.ToString(CultureInfo.InvariantCulture) : input.Model.PitchName(note.Pitch + input.PitchLabelShift, note.WrittenStart);
         main = note.IsGhost ? $"({main})" : main;
         string small = isStringed ? RollStrings.StringText(note.StringNumber!.Value, input.Strings) : "";
         float mainWidth = paints.LabelFont.MeasureText(main);
