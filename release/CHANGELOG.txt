@@ -632,6 +632,8 @@ Files
 - Save as template accepts songs with keyboard, strings or voice tracks, and keeps the capo and second staves.
 - Opening a MIDI file writes very fast runs (32nd triplets, 64th notes) one note after the other instead of as chords.
 - Sheets and the Editor's page keep tempo changes, endings, jump words and other marks on lines where the first track is hidden.
+- Old Guitar Pro songs: a muted note without a fret, or a false note beside a grace note, no longer blocks changes in its bar or sounds too low.
+- MIDI files: palm-muted, muted, staccato and slightly short notes keep their note length instead of turning into tiny notes and rests.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
