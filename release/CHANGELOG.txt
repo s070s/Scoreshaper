@@ -539,6 +539,10 @@ Editing
 - A chord name above a rest is no longer lost when you copy and paste.
 - Repeating one beat no longer leaves hammer-ons or slides between equal notes.
 - A note made shorter no longer carries a bend or vibrato from the bend tools into the next notes.
+- A natural harmonic held with a tie goes along when the tuning or the capo changes and the sound is kept.
+- Euclidean pattern, Random pattern, Chord progression and Polyrhythm replace every selected voice of the bars and say so; Ostinato says which voices stay.
+- A new track made by a pattern tool gets the capo of the selected track.
+- The window Pickup bar says when the first bar is a short bar already.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1285,6 +1289,10 @@ Results
 - The space check asks the drive the files really go to, also behind a folder link.
 - A stopped run counts the songs that were read but have no part yet.
 - Notes about the length and number of parts are right after repeats are taken out.
+- Compare finds a track again when its name was cut to 40 letters in an old Guitar Pro file.
+- Two drum numbers for the same snare or kick count as the same music in Compare and in Skip same music.
+- A track tuned an octave low stays in its octave when it is retuned.
+- A track with four or five low strings counts as a bass, whatever its sound is called.
 
 Windows
 - Windows contrast themes keep their colours in the app.
