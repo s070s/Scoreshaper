@@ -629,7 +629,7 @@ public sealed class AudioSongBuilderTests
     }
 
     [Fact]
-    public void Build_OrnamentAsChordsOrAsAMidiFile_KeepsBothNotesOnOnePlace()
+    public void Build_OrnamentAsChords_StaysOnOnePlace_AndAMidiFileWritesItsNotesOneAfterTheOther()
     {
         var result = SlowResult(Found(76, 2.97, 3.04), Found(74, 3.04, 3.70));
         byte[] midi = AudioMidiWriter.ToBytes(result, AudioKind.Guitar, AudioTimeline.Build(result, 3.70));
@@ -637,11 +637,28 @@ public sealed class AudioSongBuilderTests
         var chords = Places(AudioSongBuilder.Build(result, AudioKind.Chords).Score);
         var imported = Places(MidiImporter.ToScore(midi, []));
 
-        foreach (var places in new[] { chords, imported })
-        {
-            Assert.Equal([3840.0, 3840.0], places.Select(place => place.Tick));
-            Assert.Equal([0, 1], places.Select(place => place.Voice).Order());
-        }
+        Assert.Equal([3840.0, 3840.0], chords.Select(place => place.Tick));
+        Assert.Equal([0, 1], chords.Select(place => place.Voice).Order());
+        // The two start 70 ms apart, so the file's second note gets a 64th place of its own.
+        Assert.Equal([(76, 3840.0, 0), (74, 3900.0, 0)], imported);
+    }
+
+    [Theory]
+    [InlineData(AudioKind.Piano, "0 0 120 240")]
+    [InlineData(AudioKind.Guitar, "0 120 240")]
+    public void Build_NotesThatStartCloseTogether_GetNoFinerPlacesThanBefore(AudioKind kind, string songStarts)
+    {
+        // Four notes a 64th apart at 120 bpm.
+        const double SixtyFourth = 0.03125;
+        int[] pitches = [52, 55, 59, 64];
+        var result = Result([.. pitches.Select((pitch, index) => Found(pitch, index * SixtyFourth, (index + 1) * SixtyFourth))]);
+        byte[] midi = AudioMidiWriter.ToBytes(result, kind, AudioTimeline.Build(result, pitches.Length * SixtyFourth));
+
+        var song = AudioSongBuilder.Build(result, kind);
+        var imported = MidiImporter.ToScore(midi, []);
+
+        Assert.Equal(songStarts, string.Join(" ", Places(song.Score).Select(place => place.Tick)));
+        Assert.Equal("0 60 120 180", string.Join(" ", Places(imported).Select(place => place.Tick)));
     }
 
     [Theory]

@@ -45,7 +45,7 @@ public static class AudioSongBuilder
     private const int SongTicksPerQuarter = BeatChunker.TicksPerQuarter;
 
     // A found note belongs to the song note of its pitch that lies within half of the widest grid step (a 16th-note triplet,
-    // 4 of the 24 steps of a quarter note) of its time: that is the note it was rounded to.
+    // 8 of the 48 steps of a quarter note) of its time: that is the note it was rounded to.
     private const int MatchToleranceTicks = SongTicksPerQuarter * RhythmGrid.TripletStep / BarLayout.StepsPerQuarter / 2 + 1;
 
     // A note of a single line can stand one place (at most a triplet step) from the one it was rounded to.
@@ -62,7 +62,8 @@ public static class AudioSongBuilder
         byte[] midi = AudioMidiWriter.ToBytes(result, kind, timeline);
         // These kinds play one note at a time, so two notes never stand on one place.
         var singleLine = kind is AudioKind.Guitar or AudioKind.Bass or AudioKind.Voice ? new SingleLine() : null;
-        var score = MidiImporter.ToScore(midi, [], singleLine);
+        // A recording's times are not exact enough for places finer than a 32nd note or a 16th-note triplet.
+        var score = MidiImporter.ToScore(midi, [], singleLine, finerPlaces: false);
         var songNotes = SongNotes(score);
         var marks = MarkNotes(result, timeline, songNotes, singleLine);
         // Only chords and piano: their finder is the one that measures how strongly each note was played.

@@ -11,10 +11,10 @@ public static class MidiImporter
     public static bool IsMidi(byte[] bytes) => FileSignatures.IsMidi(bytes) || FileSignatures.IsRiffMidi(bytes);
 
     /// <summary>Converts a MIDI file to a finished alphaTab song. Anything changed or left out is added to warnings.</summary>
-    public static Score ToScore(byte[] midiBytes, List<string> warnings, SingleLine? singleLine = null)
+    public static Score ToScore(byte[] midiBytes, List<string> warnings, SingleLine? singleLine = null, bool finerPlaces = true)
     {
         var song = MidiFileReader.Read(midiBytes, warnings);
-        string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written, singleLine);
+        string alphaTex = MidiToAlphaTex.Write(song, warnings, out var written, singleLine, finerPlaces);
         var score = ScoreReader.ImportAlphaTex(alphaTex);
         MidiNoteValues.Attach(score, song, written);
         AddTempoChanges(score, song);
@@ -54,7 +54,7 @@ public static class MidiImporter
     private static void AddInstrumentChanges(Score score, MidiSong song)
     {
         // A change written a moment after its note still belongs to that note.
-        const double Slack = (double)Building.BeatChunker.TicksPerQuarter / BarLayout.StepsPerQuarter;
+        const double Slack = Building.BeatChunker.TicksPerQuarter / 24.0;
         double scale = Building.BeatChunker.TicksPerQuarter / (double)song.TicksPerQuarter;
         // The same parts, in the same order, as the tracks were written from.
         var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();

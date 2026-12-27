@@ -405,6 +405,165 @@ public class MidiImportTests
     }
 
     [Theory]
+    [InlineData(40, 6, Duration.ThirtySecond, true)] // 32nd-note triplets in half a beat
+    [InlineData(30, 8, Duration.SixtyFourth, false)]
+    [InlineData(30, 16, Duration.SixtyFourth, false)] // a whole beat of 64th notes
+    public void Import_AFastRun_KeepsItsOrderWithOneNoteToAPlace(int ticksPerNote, int count, Duration value, bool isTriplet)
+    {
+        var notes = Enumerable.Range(0, count).Select(index => ((long)index * ticksPerNote, (long)(index + 1) * ticksPerNote, 60 + index));
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(PianoMidi([.. notes]), warnings);
+
+        var beats = PlayedBeats(score, bar: 0);
+        Assert.Equal(Enumerable.Range(0, count).Select(index => 60.0 + index), beats.Select(beat => Assert.Single(beat.Notes).RealValue));
+        Assert.Equal(Enumerable.Range(0, count).Select(index => 2.0 * index * ticksPerNote), beats.Select(beat => beat.PlaybackStart));
+        Assert.All(beats, beat => Assert.Equal((value, isTriplet), (beat.Duration, beat.HasTuplet)));
+        Assert.Empty(warnings);
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_OneFastTripletGroup_IsFilledWithTripletRestsAndTheEighthBesideItStaysAnEighth()
+    {
+        var score = SavedAndReloaded(PianoMidi((0, 40, 60), (40, 80, 62), (80, 120, 64), (240, 480, 65)), []);
+
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var tripletHalf = beats.Where(beat => beat.PlaybackStart < 480).ToList();
+        Assert.All(tripletHalf, beat => Assert.True(beat.HasTuplet));
+        Assert.Equal(480, tripletHalf.Sum(beat => beat.PlaybackDuration));
+        var eighth = Assert.Single(beats, beat => beat.PlaybackStart == 480);
+        Assert.Equal((Duration.Eighth, false, 1), (eighth.Duration, eighth.HasTuplet, eighth.Notes.Count));
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_FastTripletsInATripletBeat_GetTheirOwnPlaces()
+    {
+        // Three 16th-note triplets, then two 32nd-note triplets; the second of these would be rounded on to the next beat's note.
+        var midi = PianoMidi((0, 80, 60), (80, 160, 61), (160, 320, 62), (320, 400, 63), (400, 440, 64), (440, 480, 65), (480, 960, 66));
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(midi, warnings);
+
+        var beats = PlayedBeats(score, bar: 0);
+        Assert.Equal([0.0, 160, 320, 640, 800, 880, 960], beats.Select(beat => beat.PlaybackStart));
+        Assert.All(beats.Take(6), beat => Assert.True(beat.HasTuplet));
+        Assert.Equal(960, beats.Take(6).Sum(beat => beat.PlaybackDuration));
+        Assert.Empty(warnings);
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_NineNotesInABeat_FitNoGridAndAreNamed()
+    {
+        var notes = Enumerable.Range(0, 9)
+            .Select(index => ((long)Math.Round(index * Quarter / 9.0), (long)Math.Round((index + 1) * Quarter / 9.0), 60 + index));
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(PianoMidi([.. notes]), warnings);
+
+        Assert.EndsWith(": 2 notes in bar 1 were too fast to be written one after the other and stand on top of each other.", Assert.Single(warnings), StringComparison.Ordinal);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices.SelectMany(voice => voice.Beats);
+        Assert.DoesNotContain(beats, beat => beat.Duration == Duration.SixtyFourth);
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_AChordStrummedWithin15Milliseconds_StaysOneChord()
+    {
+        var score = SavedAndReloaded(PianoMidi((0, 240, 48), (7, 240, 52), (14, 240, 55)), []);
+
+        var chord = Assert.Single(PlayedBeats(score, bar: 0));
+        Assert.Equal(3, chord.Notes.Count);
+        Assert.Equal(Duration.Eighth, chord.Duration);
+    }
+
+    [Fact]
+    public void Import_AChordPlayedLoosely_StaysOneChord_BecauseItsNotesAreHeldTogether()
+    {
+        // The notes start 26 and 27 ms apart, about a 64th note each.
+        var score = SavedAndReloaded(PianoMidi((0, 480, 48), (25, 470, 52), (480, 960, 50), (506, 950, 53)), []);
+
+        var chords = PlayedBeats(score, bar: 0).Where(beat => beat.PlaybackStart is 0 or 960).ToList();
+        Assert.Equal([2, 2], chords.Select(beat => beat.Notes.Count));
+        Assert.DoesNotContain(PlayedBeats(score, bar: 0), beat => beat.Duration == Duration.SixtyFourth);
+    }
+
+    [Fact]
+    public void Import_AFastRunOverAHeldNote_KeepsItsOrder()
+    {
+        var midi = PianoMidi((0, 480, 36), (0, 30, 60), (30, 60, 62), (60, 90, 64), (90, 120, 65));
+
+        var score = SavedAndReloaded(midi, []);
+
+        var run = score.Tracks[0].Staves[0].Bars[0].Voices.SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Notes).Where(note => note.RealValue >= 60 && !note.IsTieDestination).OrderBy(note => note.Beat.PlaybackStart);
+        Assert.Equal([0.0, 60, 120, 180], run.Select(note => note.Beat.PlaybackStart));
+    }
+
+    [Fact]
+    public void Import_AStrummedChordBesideAFastRun_StaysOneChord()
+    {
+        var midi = PianoMidi((0, 240, 48), (7, 240, 52), (14, 240, 55), (240, 270, 60), (270, 300, 62), (300, 330, 64), (330, 360, 65));
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(midi, warnings);
+
+        var beats = PlayedBeats(score, bar: 0);
+        Assert.Equal([0.0, 480, 540, 600, 660], beats.Select(beat => beat.PlaybackStart));
+        Assert.Equal([3, 1, 1, 1, 1], beats.Select(beat => beat.Notes.Count));
+        Assert.Empty(warnings);
+        AssertEveryBarIsFull(score);
+    }
+
+    [Fact]
+    public void Import_AFastRollOnOneDrum_StaysAsItWas()
+    {
+        var drums = NoteChunk("Drums", channel: 9, program: 0, (0, 20, 38), (30, 50, 38), (60, 80, 38), (90, 110, 38));
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(BytesOf(new MidiFile(drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) }), warnings);
+
+        Assert.Equal([0.0, 120, 240], PlayedBeats(score, bar: 0).Select(beat => beat.PlaybackStart));
+        Assert.EndsWith("1 hit was too close to another hit of the same drum to be written and was left out.", Assert.Single(warnings), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Import_FastRunsInSevenEightWithATempoChange_FillEveryBar()
+    {
+        const int SevenEighths = Quarter * 7 / 2;
+        var conductor = Chunk(
+            (0, new TimeSignatureEvent(7, 8)),
+            (0, new SetTempoEvent(500_000)),
+            (SevenEighths, new SetTempoEvent(600_000)));
+        // 32nd-note triplets in the last half beat of bar 1, 64th notes at the start of bar 2.
+        var triplets = Enumerable.Range(0, 6).Select(index => (1440L + (index * 40), 1480L + (index * 40), 60 + index));
+        var sixtyFourths = Enumerable.Range(0, 4).Select(index => ((long)SevenEighths + (index * 30), (long)SevenEighths + ((index + 1) * 30), 70 + index));
+        var piano = NoteChunk("Piano", channel: 0, program: 0, [.. triplets, .. sixtyFourths]);
+        var file = new MidiFile(conductor, piano) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        var warnings = new List<string>();
+
+        var score = SavedAndReloaded(BytesOf(file), warnings);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.Equal([2880.0, 2960, 3040, 3120, 3200, 3280], PlayedBeats(score, bar: 0).Select(beat => beat.PlaybackStart));
+        Assert.Equal([0.0, 60, 120, 180], PlayedBeats(score, bar: 1).Select(beat => beat.PlaybackStart));
+        Assert.Contains(score.MasterBars[1].TempoAutomations, automation => automation.Value == 100);
+        Assert.Empty(warnings);
+        AssertEveryBarIsFull(score);
+    }
+
+    private static byte[] PianoMidi(params (long Start, long End, int Pitch)[] notes)
+    {
+        var piano = NoteChunk("Piano", channel: 0, program: 0, notes);
+        return BytesOf(new MidiFile(piano) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) });
+    }
+
+    private static List<Beat> PlayedBeats(Score score, int bar) =>
+        [.. score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Where(beat => !beat.IsRest)];
+
+    [Theory]
     [InlineData(0x0FFFFFFF, 96)]
     [InlineData(Quarter, 0)]
     public void Import_RefusesASongThatWouldNeverEnd(long noteEnd, int ticksPerQuarter)

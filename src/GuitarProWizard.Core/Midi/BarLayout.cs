@@ -7,13 +7,13 @@ public sealed record BarSlot(int Start, int Length, int Numerator, int Denominat
 }
 
 /// <summary>
-/// MIDI notes start at any tick; written music needs a grid. A quarter note has 24 steps, so both 32nd notes (3 steps)
-/// and 16th-note triplets (4 steps) fit; <see cref="RhythmGrid"/> picks one of them beat by beat. Bars are whole 32nd notes long.
+/// MIDI notes start at any tick; written music needs a grid. A quarter note has 48 steps, so 32nd notes (6 steps),
+/// 16th-note triplets (8 steps), 64th notes (3 steps) and 32nd-note triplets (4 steps) fit; <see cref="RhythmGrid"/> picks one of them beat by beat. Bars are whole 32nd notes long.
 /// </summary>
 public static class BarLayout
 {
-    public const int StepsPerQuarter = 24;
-    private const int StepsPerThirtySecond = 3;
+    public const int StepsPerQuarter = 48;
+    private const int StepsPerThirtySecond = 6;
     private const int ThirtySecondsPerWhole = 32;
     /// <summary>Real songs have a few hundred bars; a damaged file (one note lasting hours) would fill the memory.</summary>
     public const int MostBars = 10_000;

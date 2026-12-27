@@ -29,8 +29,11 @@ public static class MidiToAlphaTex
 
     public static string Write(MidiSong song, List<string> warnings) => Write(song, warnings, out _);
 
-    /// <summary>Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.</summary>
-    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null)
+    /// <summary>
+    /// Writes the alphaTex; <paramref name="written"/> gets the chords of each written track (same order as the tracks), as they were written.
+    /// Without <paramref name="finerPlaces"/> nothing is written finer than a 32nd note or a 16th-note triplet.
+    /// </summary>
+    public static string Write(MidiSong song, List<string> warnings, out List<WrittenTrack> written, SingleLine? singleLine = null, bool finerPlaces = true)
     {
         // Before the parts are counted and the end of the song is worked out.
         bool hasSwitchKeys = LeaveOutSwitchKeys(song, warnings);
@@ -53,11 +56,13 @@ public static class MidiToAlphaTex
         // Only the first tempo: MidiImporter puts every later change at its place in the finished song.
         double firstTempo = Math.Round(song.Tempos[0].BeatsPerMinute, 2);
         text.Append(CultureInfo.InvariantCulture, $"\\tempo {firstTempo} . ");
+        Func<long, long, bool>? isClearlyApart = finerPlaces ? (from, to) => IsClearlyApart(song, from, to) : null;
         written = [];
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
-            var track = AppendTrack(text, parts[index], song.TicksPerQuarter, bars, writeBarSettings: index == 0, warnings, singleLine);
+            var grid = RhythmGrid.Build(bars, parts[index], song.TicksPerQuarter, isClearlyApart);
+            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine);
             WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
             written.Add(track);
         }
@@ -97,10 +102,9 @@ public static class MidiToAlphaTex
             + "No instrument plays there; sound libraries use these keys as switches.");
     }
 
-    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, int ticksPerQuarter, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
+    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, RhythmGrid grid, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
         SingleLine? singleLine)
     {
-        var grid = RhythmGrid.Build(bars, part, ticksPerQuarter);
         var voices = VoiceBuilder.Build(part, grid, warnings, singleLine);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
@@ -143,7 +147,7 @@ public static class MidiToAlphaTex
         foreach (var place in voices.SelectMany(voice => voice).GroupBy(chord => chord.Start))
         {
             var notes = place.SelectMany(chord => chord.Sources.Values).DistinctBy(note => note.Pitch).ToList();
-            if (notes.Count > 1 && Milliseconds(song, notes.Min(note => note.StartTick), notes.Max(note => note.StartTick)) > StrumMilliseconds)
+            if (notes.Count > 1 && IsClearlyApart(song, notes.Min(note => note.StartTick), notes.Max(note => note.StartTick)))
             {
                 count += notes.Count;
                 crowdedBars.Add(BarAt(bars, place.Key));
@@ -156,10 +160,11 @@ public static class MidiToAlphaTex
         }
     }
 
-    private static double Milliseconds(MidiSong song, long fromTick, long toTick)
+    private static bool IsClearlyApart(MidiSong song, long fromTick, long toTick)
     {
         double beatsPerMinute = song.Tempos.Last(tempo => tempo.Tick <= fromTick).BeatsPerMinute;
-        return (toTick - fromTick) * 60_000.0 / (beatsPerMinute * song.TicksPerQuarter);
+        double milliseconds = (toTick - fromTick) * 60_000.0 / (beatsPerMinute * song.TicksPerQuarter);
+        return milliseconds > StrumMilliseconds;
     }
 
     private static string DescribeLimit(MidiPart part, Tuning tuning) =>
