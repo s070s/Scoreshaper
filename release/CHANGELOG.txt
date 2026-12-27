@@ -714,6 +714,8 @@ Files
 - A piano, singer or string part written on six strings no longer stops Transpose or Move to key.
 - Track colours, parts and pitch ranges stay with their tracks when another program changed the song file.
 - Transpose and Retune move hidden chord diagrams too, give each tab staff of a track its own tuning, and count percent bars when they look for the key.
+- Words of an old Guitar Pro song that belong to no track are now kept under Notice in Song information.
+- MusicXML parts that name their instrument in words now get its sound, and their drums play.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -842,6 +844,9 @@ Sound
 - A crescendo or diminuendo on a single note can be taken off, and a chord sends each key switch once.
 - A drum song with the standard kit no longer asks other programs for the TR-808 kit in saved MIDI files.
 - A new sound for a track reaches every later mark that only repeated the old one, and Grace note, Move to voice and Copy or Swap voices keep later sound changes heard.
+- Grace chords in old Guitar Pro songs now sound together.
+- A note held over other beats in an old Guitar Pro song is no longer struck again.
+- Late whammy bar dives in old Guitar Pro songs now start at the right moment.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
