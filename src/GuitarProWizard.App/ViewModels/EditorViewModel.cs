@@ -258,6 +258,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         heldMessage.Written(value);
         MessageKind = NoticeKind.Error;
+        // While a take runs an emptied line says so again: it is the one clear sign of the take.
+        if (value.Length == 0 && scoreTake.IsRecording)
+        {
+            ShowNotice(RecordingStatus);
+        }
     }
 
     /// <summary>Shows a sentence that says something worked or is only good to know, so it does not look like a failure.</summary>
@@ -1245,6 +1250,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ForgetHeldScoreKeys();
         ForgetBackups();
         StopSound();
         ForgetBackingAudio();
@@ -1392,6 +1398,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int revisionAtStart = leavingScreen?.History.SongRevision ?? 0;
         OpeningText = $"Opening {Path.GetFileName(path)}…";
         IsOpening = true;
+        // Keys held now belong to the song that is left.
+        ForgetHeldScoreKeys();
         _ = ReadAndShow(path, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder), ticket, whenShown, leavingScreen, revisionAtStart);
     }
 
@@ -1699,6 +1707,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             SongPath = () => openSong?.FilePath ?? "",
             LaneClipboard = screen?.LaneClipboard ?? keptLaneValues,
         };
+        ForgetHeldScoreKeys();
         ForgetBackups();
         newSongId = Guid.NewGuid().ToString("N");
         StopSound();
@@ -2097,6 +2106,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (transport?.IsPlaying != true)
         {
             ShowCounter(transport?.CounterAtCursor(PlaySpeedPercent));
+            // The cursor may stand where the track has another sound.
+            PublishScoreVoice();
+            PianoRoll.PublishLiveVoice();
         }
     }
 
@@ -2153,7 +2165,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        int? top = Dialogs.AskSpeedTrainerTop(editorSettings().SpeedTrainerTopPercent);
+        int? top = Dialogs.AskSpeedTrainerTop(editorSettings().SpeedTrainerTopPercent, PlaySpeedPercent);
         if (top is null)
         {
             return;
@@ -2766,7 +2778,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
-        PlaySpeedPercent = PlaybackSpeeds.Step(PlaySpeedPercent, steps);
+        // While the trainer runs the heard speed is not the one of the list.
+        int heardPercent = PlaybackSpeeds.SteppedFrom(trainer is not null, player.SpeedPercent, PlaySpeedPercent);
+        PlaySpeedPercent = PlaybackSpeeds.Step(heardPercent, steps);
         SayAnswer(PlaySettingWords.Speed(PlaySpeedPercent));
     }
 

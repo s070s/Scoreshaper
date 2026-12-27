@@ -43,6 +43,7 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.DevicesChanged += ShowIdleMidiTip;
         MidiInputHub.Notice += host.ShowMessage;
         MidiInputHub.DeviceLost += OnMidiDeviceLost;
+        MidiInputHub.KeysLetGo += ForgetHeldMidiKeys;
         ShowIdleMidiTip();
     }
 
@@ -55,6 +56,7 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.DevicesChanged -= ShowIdleMidiTip;
         MidiInputHub.Notice -= host.ShowMessage;
         MidiInputHub.DeviceLost -= OnMidiDeviceLost;
+        MidiInputHub.KeysLetGo -= ForgetHeldMidiKeys;
         MidiInputHub.SetVoice(null);
     }
 
@@ -78,9 +80,9 @@ public sealed partial class PianoRollViewModel
         var track = screen.Score.Tracks[ModelTrack];
         var playback = track.PlaybackInfo;
         int channel = IsDrumTrack ? DrumChannel : (int)playback.PrimaryChannel;
-        var levels = TrackLevels.Of(track);
+        var sound = SoundInForce.At(track, CursorTick());
         MidiInputHub.SetVoice(new LiveVoice(
-            channel, (int)playback.Program, IsDrumTrack, RollDrumRows.EdgeKeysOf(track.Staves[0]), levels.ChannelVolume, levels.ChannelPan));
+            channel, sound.Program, IsDrumTrack, RollDrumRows.EdgeKeysOf(track.Staves[0]), sound.Levels.ChannelVolume, sound.Levels.ChannelPan));
     }
 
     private void LightMidi(string deviceName)
@@ -218,7 +220,8 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        string name = midiEntry.Held.ChordName(computerKeyboard.HeldPitches, KeySignatureAt(CursorTick()));
+        // On a drum track each key is a drum, so the keys make no chord.
+        string name = IsDrumTrack ? "" : midiEntry.Held.ChordName(computerKeyboard.HeldPitches, KeySignatureAt(CursorTick()));
         if (name.Length > 0)
         {
             isHeldChordShown = true;

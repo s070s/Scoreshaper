@@ -410,4 +410,11 @@ public sealed class MidiInputTests
     {
         Assert.DoesNotContain("nothing sounds", AppSource.File("ViewModels", "PianoRollViewModel.Input.cs"));
     }
+
+
+    [Fact]
+    public void AKeyboardSwitchedOffInSettings_HasASentenceOfItsOwn()
+    {
+        Assert.Equal("MIDI keyboard Keys was switched off in All settings.", MidiInputDeviceList.SwitchedOffSentence("Keys"));
+    }
 }

@@ -432,6 +432,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// </summary>
     public long? WrittenTickAt(double milliseconds) => WrittenTickIn(clock, playedBars.Select(SpanOf), milliseconds);
 
+    /// <summary>The last written tick of the bar that is played last; null before <see cref="TryPrepare"/>.</summary>
+    public long? LastPlayedTick => playedBars.Count == 0 ? null : (long)Math.Round(playedBars[^1].Bar.Start + playedBars[^1].Bar.CalculateDuration()) - 1;
+
     /// <summary><see cref="WrittenTickAt"/> as the song is now, for a recording: a fixed copy, which no later change of the song alters.</summary>
     public Func<double, long?> FixedWrittenTickMap()
     {
@@ -619,7 +622,13 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     {
         var track = beat.Voice.Bar.Staff.Track;
         var keys = beat.Notes.Select(note => KeyOf(track, note)).Where(key => key is >= 0 and <= MaxKey).Select(key => (byte)key!.Value).Distinct().ToList();
-        return keys.Count == 0 ? null : PreviewOf(track, TrackLevels.Of(track), beat.Voice.Bar.Staff.IsPercussion, keys);
+        if (keys.Count == 0)
+        {
+            return null;
+        }
+
+        var sound = SoundInForce.At(track, beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart);
+        return PreviewOf(track, sound.Levels, beat.Voice.Bar.Staff.IsPercussion, keys, program: sound.Program);
     }
 
     /// <summary>The same short MIDI for one sounding pitch on the track's instrument: the tuning window's "hear this string". Null when the pitch is not a MIDI key.</summary>
@@ -629,20 +638,30 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// The same short MIDI for several pitches played together (a chord) on the track's instrument; with <paramref name="isDrums"/> the pitches are drum
     /// sounds on the drum channel (MIDI channel 10). <paramref name="velocity"/> is how hard they sound (null: the usual preview loudness). Pitches
     /// that are no MIDI key are left out; null when none is left. <paramref name="program"/> is the sound to play them with (null: the track's own sound).
+    /// <paramref name="tick"/> is the place in the song (written ticks) whose sound, volume and pan they take; null for a sound without a place.
     /// </summary>
-    public static byte[]? PreviewPitchesMidi(Track track, IEnumerable<int> pitches, bool isDrums = false, int? velocity = null, int? program = null)
+    public static byte[]? PreviewPitchesMidi(Track track, IEnumerable<int> pitches, bool isDrums = false, int? velocity = null, int? program = null, double? tick = null)
     {
         var keys = pitches.Where(pitch => pitch is >= 0 and <= MaxKey).Select(pitch => (byte)pitch).Distinct().ToList();
-        return keys.Count == 0 ? null : PreviewOf(track, TrackLevels.Of(track), isDrums, keys, velocity, program);
+        if (keys.Count == 0)
+        {
+            return null;
+        }
+
+        var sound = SoundAt(track, tick);
+        return PreviewOf(track, sound.Levels, isDrums, keys, velocity, program ?? sound.Program);
     }
+
+    private static HeardSound SoundAt(Track track, double? tick) =>
+        tick is { } place ? SoundInForce.At(track, place) : new HeardSound(SetInstrumentCommand.StartingSound(track), TrackLevels.Of(track));
 
     /// <summary>
     /// The short MIDI of pitches played one after the other on the track's own instrument: note n starts <paramref name="stepTicks"/> after note n-1 and lasts
     /// <paramref name="noteTicks"/> (480 ticks are a quarter note). A scale is heard with a step as long as the notes, a chord strummed with a short step.
     /// Null when there are no pitches or one of them is no MIDI key: a pitch is never moved to play it. <paramref name="levels"/> are the volume and pan
-    /// they are heard with.
+    /// they are heard with; with <paramref name="placeTick"/> (a place in the song) the sound, volume and pan in force there are taken instead.
     /// </summary>
-    public static byte[]? PreviewRunMidi(Track track, IReadOnlyList<int> pitches, int stepTicks, int noteTicks, TrackLevels levels)
+    public static byte[]? PreviewRunMidi(Track track, IReadOnlyList<int> pitches, int stepTicks, int noteTicks, TrackLevels levels, double? placeTick = null)
     {
         if (pitches.Count == 0 || pitches.Any(pitch => pitch is < 0 or > MaxKey))
         {
@@ -651,8 +670,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
         var channel = (FourBitNumber)(int)track.PlaybackInfo.PrimaryChannel;
         var chunk = new TrackChunk();
-        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)SetInstrumentCommand.StartingSound(track)) { Channel = channel });
-        AddLevels(chunk, channel, HeardVolume(levels), levels.ChannelPan);
+        var sound = placeTick is { } place ? SoundInForce.At(track, place) : new HeardSound(SetInstrumentCommand.StartingSound(track), levels);
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)sound.Program) { Channel = channel });
+        AddLevels(chunk, channel, HeardVolume(sound.Levels), sound.Levels.ChannelPan);
         var moments = new List<(long Tick, bool IsOn, int Pitch)>();
         for (int index = 0; index < pitches.Count; index++)
         {

@@ -141,4 +141,14 @@ public sealed class ExportAudioStartTests
         Assert.Equal(EditorAudioExport.DemoLine, EditorAudioExport.Check(isDemo: true));
         Assert.Equal("", EditorAudioExport.Check(isDemo: false));
     }
+
+
+    [Fact]
+    public void TheWindow_SaysWhetherTheRepeatsAreInTheSoundFile()
+    {
+        Assert.Equal("The song from the first bar to the last, with its repeats as written.", EditorAudioExport.WholeSongTip(true));
+        Assert.Equal("", EditorAudioExport.RepeatsNote(true));
+        Assert.Equal("The song from the first bar to the last, straight through: Play repeats is off.", EditorAudioExport.WholeSongTip(false));
+        Assert.Equal("Play repeats is off, so the repeats are left out.", EditorAudioExport.RepeatsNote(false));
+    }
 }

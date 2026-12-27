@@ -89,7 +89,7 @@ public sealed class BackingAudioMenuTests
     public void TheAudioStartWindow_OffersTheStartOfAMissingFile()
     {
         Assert.Contains("missingEntry = entry;", ViewModel, StringComparison.Ordinal);
-        Assert.Contains("BackingAudioStore.OfferedStart(backingEntry, missingEntry)", ViewModel, StringComparison.Ordinal);
+        Assert.Contains("BackingAudioStore.OfferedStart(backingEntry, missingEntry, takenOffEntry, path)", ViewModel, StringComparison.Ordinal);
     }
 
     [Theory]

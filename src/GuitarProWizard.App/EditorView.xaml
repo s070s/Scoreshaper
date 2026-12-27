@@ -450,7 +450,7 @@
                                 MouseLeftButtonDown="OnOverviewPress" MouseMove="OnOverviewMove" MouseLeftButtonUp="OnOverviewRelease"
                                 MouseRightButtonUp="OnOverviewRightClick" PreviewKeyDown="OnOverviewKeyDown" ToolTipService.InitialShowDelay="400" />
           <!-- Waveform strip: the audio file's waveform under the overview, with the overview's bar columns; there only while an audio file is added (Play menu, Add audio file…). -->
-          <local:EditorWaveform x:Name="Waveform" Margin="0,-4,0,8" Peaks="{Binding WaveformPeaks}" BarStarts="{Binding WaveformBars}" OffsetSeconds="{Binding WaveformOffset}"
+          <local:EditorWaveform x:Name="Waveform" Margin="0,-4,0,8" Peaks="{Binding WaveformPeaks}" BarTimes="{Binding WaveformBars}" OffsetSeconds="{Binding WaveformOffset}"
                                 AutomationProperties.Name="Audio waveform" IsHitTestVisible="False" Visibility="{Binding HasBackingAudio, Converter={StaticResource ShowWhenTrue}}" />
         </StackPanel>
         <!-- The music area: the score, the piano roll, or the roll under the score (Split). EditorView.ApplyMusicView sets which parts show and their heights. -->

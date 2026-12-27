@@ -67,6 +67,9 @@ public sealed record RollFeedback(
     bool WantsAutoScroll,
     RollCurvePreview? Curve = null)
 {
+    /// <summary>Where in the song the pitches to hear are (written ticks): the drawn or moved note, else the place under the mouse.</summary>
+    public long HeardTick { get; init; }
+
     public static RollFeedback Idle(RollPointer pointer) => new([], null, pointer, "", [], null, false);
 }
 

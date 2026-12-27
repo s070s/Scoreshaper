@@ -16,8 +16,25 @@ public sealed record BackingAudioEntry(string Path, double OffsetSeconds);
 /// </summary>
 public sealed class BackingAudioStore
 {
-    /// <summary>The start the Audio start window offers: of the audio that is added now, else of the remembered one whose file was not found, else 0.</summary>
-    public static double OfferedStart(BackingAudioEntry? added, BackingAudioEntry? missing) => added?.OffsetSeconds ?? missing?.OffsetSeconds ?? 0;
+    /// <summary>
+    /// The start the Audio start window offers for the file: its own when it is the one taken off last, else the start of the audio that is added now,
+    /// else of the remembered one whose file was not found, else 0.
+    /// </summary>
+    public static double OfferedStart(BackingAudioEntry? added, BackingAudioEntry? missing, BackingAudioEntry? takenOff, string path)
+    {
+        if (takenOff is not null && string.Equals(Path.GetFullPath(takenOff.Path), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+        {
+            return takenOff.OffsetSeconds;
+        }
+
+        return added?.OffsetSeconds ?? missing?.OffsetSeconds ?? 0;
+    }
+
+    /// <summary>
+    /// Whether the audio a window was opened about is still the one in use. A file that was only read again keeps an equal entry; another file or another
+    /// start means it was replaced.
+    /// </summary>
+    public static bool IsSameEntry(BackingAudioEntry? asked, BackingAudioEntry? present) => asked == present;
 
     /// <summary>A long recording of a whole session can be cut far into it (three hours); it starts at most ten minutes after the song.</summary>
     public const double LowestOffsetSeconds = -10800;

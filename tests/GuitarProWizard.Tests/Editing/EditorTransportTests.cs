@@ -1569,4 +1569,35 @@ public class EditorTransportTests : IDisposable
         Assert.Equal("120 BPM", counter.Tempo);
     }
 
+
+
+    [Fact]
+    public void Counter_AtTheEndOfTheSound_NamesTheLastBarThatWasPlayed()
+    {
+        // Played: bars 1, 2, 3, then from the start again up to Fine in bar 2; five bars of 2.4 seconds.
+        var score = TestSongs.FromAlphaTex("\\tempo 100 . :4 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |");
+        score.MasterBars[1].AddDirection(AlphaTab.Model.Direction.TargetFine);
+        score.MasterBars[2].AddDirection(AlphaTab.Model.Direction.JumpDaCapoAlFine);
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        using var transport = new EditorTransport(screen);
+        Assert.True(transport.PrepareAhead());
+
+        var counter = transport.CounterAt(12_000, 100);
+
+        Assert.Equal("Bar 2 beat 4  0:12", counter.Text);
+        Assert.Equal("100 BPM", counter.Tempo);
+    }
+
+    [Fact]
+    public void Counter_AtTheLengthOfTheSound_NamesTheLastBeatWithTheTempoOfThatBar()
+    {
+        var (_, transport) = Open();
+        Assert.True(transport.PrepareAhead());
+
+        // 2 + 4 + 4 seconds, then 1.2 seconds of bar 4.
+        var counter = transport.CounterAt(11_200, 100);
+
+        Assert.StartsWith("Bar 4 beat 4", counter.Text, StringComparison.Ordinal);
+        Assert.Equal("200 BPM", counter.Tempo);
+    }
 }

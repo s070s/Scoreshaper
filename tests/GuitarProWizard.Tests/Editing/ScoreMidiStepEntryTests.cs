@@ -587,4 +587,19 @@ public class ScoreMidiStepEntryTests
 
         Assert.Equal([C3], PitchesOf(BeatAt(screen, 0, 0)));
     }
+
+
+    [Fact]
+    public void KeysForgottenWhileHeld_BringNoChordWhenTheyAreLetGo()
+    {
+        var entry = new RollMidiStepEntry(RollMidiStepEntry.NoWindow) { IsOn = true };
+        entry.Accept(new MidiInputEvent(MidiInputKind.NoteOn, 0, C3, 90, false, "Keys", 0));
+        entry.Accept(new MidiInputEvent(MidiInputKind.NoteOn, 0, E3, 90, false, "Keys", 5));
+
+        entry.Reset();
+
+        Assert.Null(entry.Accept(new MidiInputEvent(MidiInputKind.NoteOff, 0, C3, 0, false, "Keys", 10)));
+        Assert.Null(entry.Accept(new MidiInputEvent(MidiInputKind.NoteOff, 0, E3, 0, false, "Keys", 10)));
+        Assert.Null(entry.Flush());
+    }
 }

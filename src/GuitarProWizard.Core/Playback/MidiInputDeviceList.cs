@@ -49,6 +49,9 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
     /// <summary>The status line sentence when a keyboard that was on is gone (unplugged or switched off by Windows): its held notes have been let go.</summary>
     public static string LostSentence(string name) => $"MIDI keyboard {name} was unplugged or switched off, so MIDI input from it stopped.";
 
+    /// <summary>The sentence when the person switched a keyboard off in All settings: its held notes have been let go.</summary>
+    public static string SwitchedOffSentence(string name) => $"MIDI keyboard {name} was switched off in All settings.";
+
     private readonly List<MidiInputDevice> devices = [];
     private bool hasScanned;
 

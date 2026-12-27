@@ -170,8 +170,39 @@ public sealed class BackingAudioStoreTests : IDisposable
         var added = new BackingAudioEntry(@"C:\Music\new.mp3", 1.5);
         var missing = new BackingAudioEntry(@"C:\Music\moved.mp3", -2.35);
 
-        Assert.Equal(1.5, BackingAudioStore.OfferedStart(added, missing));
-        Assert.Equal(-2.35, BackingAudioStore.OfferedStart(null, missing));
-        Assert.Equal(0, BackingAudioStore.OfferedStart(null, null));
+        Assert.Equal(1.5, BackingAudioStore.OfferedStart(added, missing, null, @"C:\Music\other.mp3"));
+        Assert.Equal(-2.35, BackingAudioStore.OfferedStart(null, missing, null, @"C:\Music\other.mp3"));
+        Assert.Equal(0, BackingAudioStore.OfferedStart(null, null, null, @"C:\Music\other.mp3"));
+    }
+
+    [Fact]
+    public void TheOfferedStart_OfTheFileTakenOffLast_IsItsOwnAgain()
+    {
+        var takenOff = new BackingAudioEntry(@"C:\Music\Band.mp3", -7.35);
+        var replacement = new BackingAudioEntry(@"C:\Music\other.mp3", 2);
+
+        Assert.Equal(-7.35, BackingAudioStore.OfferedStart(null, null, takenOff, @"c:\music\BAND.MP3"));
+        Assert.Equal(-7.35, BackingAudioStore.OfferedStart(replacement, null, takenOff, takenOff.Path));
+        Assert.Equal(0, BackingAudioStore.OfferedStart(null, null, takenOff, @"C:\Music\another.mp3"));
+        // After another song was opened nothing is kept.
+        Assert.Equal(0, BackingAudioStore.OfferedStart(null, null, null, takenOff.Path));
+    }
+
+    [Fact]
+    public void AnEntryIsTheSame_OnlyWithTheSamePathAndStart()
+    {
+        var asked = new BackingAudioEntry(@"C:\Music\band.mp3", 1.5);
+
+        Assert.True(BackingAudioStore.IsSameEntry(asked, new BackingAudioEntry(@"C:\Music\band.mp3", 1.5)));
+        Assert.False(BackingAudioStore.IsSameEntry(asked, new BackingAudioEntry(@"C:\Music\new.mp3", 1.5)));
+        Assert.False(BackingAudioStore.IsSameEntry(asked, new BackingAudioEntry(@"C:\Music\band.mp3", 2)));
+        Assert.False(BackingAudioStore.IsSameEntry(asked, null));
+    }
+
+    [Fact]
+    public void TheRemoveQuestion_NamesTheStartOnlyWhenOneWasSet()
+    {
+        Assert.EndsWith("The audio file itself is not deleted. Its Audio start was -7.35.", BackingAudioText.RemoveQuestion(-7.35), StringComparison.Ordinal);
+        Assert.EndsWith("The audio file itself is not deleted.", BackingAudioText.RemoveQuestion(0), StringComparison.Ordinal);
     }
 }

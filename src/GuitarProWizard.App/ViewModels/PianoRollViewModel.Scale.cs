@@ -320,7 +320,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The name of the chord of the selected notes, else of the notes at the play line (or the cursor), for the status line (FR-I12, FR-I13); "" when there is none.</summary>
     private string ChordStatusText()
     {
-        if (Model is null || screen is null)
+        if (Model is null || screen is null || IsDrumTrack)
         {
             return "";
         }

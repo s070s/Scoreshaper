@@ -94,4 +94,20 @@ public sealed class LiveKeyPlayerTests
 
         Assert.Equal([Pack(0x82, 60, 0)], output.Sent);
     }
+
+
+    [Fact]
+    public void ReleaseAll_EndsTheKeyAndThePedal_AndALateKeyUpSendsNothing()
+    {
+        var output = new ListOutput();
+        var keys = new LiveKeyPlayer(output, () => true);
+        keys.Play(NoteOn(60, 90), Piano);
+        keys.Play(new MidiInputEvent(MidiInputKind.Sustain, 0, 0, 0, true, "Keys", 0), Piano);
+        output.Sent.Clear();
+
+        keys.ReleaseAll();
+        keys.Play(NoteOff(60), Piano);
+
+        Assert.Equal([Pack(0x82, 60, 0), Pack(0xB2, 64, 0)], output.Sent);
+    }
 }

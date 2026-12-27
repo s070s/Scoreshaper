@@ -22,9 +22,21 @@ public sealed record SpeedTrainer(int StartPercent, int TopPercent)
         return Math.Clamp(Math.Min(speed, most), PlaybackEngine.SlowestSpeedPercent, PlaybackEngine.FastestSpeedPercent);
     }
 
-    /// <summary>"" when the text is a top speed the trainer takes (a whole number from the slowest to the fastest speed), else the sentence that says what to type.</summary>
-    public static string CheckTop(string text) =>
-        int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int percent) && percent is >= PlaybackEngine.SlowestSpeedPercent and <= PlaybackEngine.FastestSpeedPercent
+    /// <summary>
+    /// "" when the text is a top speed the trainer takes (a whole number from the slowest to the fastest speed, above the speed it starts at), else the
+    /// sentence that says what to do.
+    /// </summary>
+    public static string CheckTop(string text, int startPercent)
+    {
+        bool isSpeed = int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int percent)
+            && percent is >= PlaybackEngine.SlowestSpeedPercent and <= PlaybackEngine.FastestSpeedPercent;
+        if (!isSpeed)
+        {
+            return $"Type a number from {PlaybackEngine.SlowestSpeedPercent} to {PlaybackEngine.FastestSpeedPercent}.";
+        }
+
+        return percent > startPercent
             ? ""
-            : $"Type a number from {PlaybackEngine.SlowestSpeedPercent} to {PlaybackEngine.FastestSpeedPercent}.";
+            : string.Create(CultureInfo.InvariantCulture, $"The loop starts at {startPercent}%. Type a higher top speed, or choose a slower speed in the speed list first.");
+    }
 }

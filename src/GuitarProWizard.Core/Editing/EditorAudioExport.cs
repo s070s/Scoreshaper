@@ -25,6 +25,14 @@ public static class EditorAudioExport
     private const string UnnamedSong = "Untitled";
     private const int FirstCopyNumber = 2;
 
+    /// <summary>The tooltip of Whole song in the Export as audio window: with the repeats, or straight through when Play repeats is off.</summary>
+    public static string WholeSongTip(bool playsRepeats) => playsRepeats
+        ? "The song from the first bar to the last, with its repeats as written."
+        : "The song from the first bar to the last, straight through: Play repeats is off.";
+
+    /// <summary>The line under the choices of the window: said only while Play repeats is off.</summary>
+    public static string RepeatsNote(bool playsRepeats) => playsRepeats ? "" : "Play repeats is off, so the repeats are left out.";
+
     /// <summary>"" when the song can be exported, else the sentence of why not (asked before the window opens).</summary>
     public static string Check(bool isDemo) => isDemo ? DemoLine : "";
 

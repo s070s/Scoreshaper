@@ -336,7 +336,7 @@ public sealed partial class PianoRollViewModel
 
         if (edit.PitchToHear is { } pitch)
         {
-            Hear([pitch], velocity);
+            Hear([pitch], velocity, edit.Area?.FromTick ?? CursorTick());
         }
 
         return true;

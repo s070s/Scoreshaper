@@ -243,9 +243,9 @@ public static class Dialogs
     /// shown when it is not empty). Returns what the export did, or null after Cancel.
     /// </summary>
     public static AudioExportResult? AskAudioExport(
-        bool hasSelection, bool hasAddedAudio, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
+        bool hasSelection, bool hasAddedAudio, bool playsRepeats, string bankPath, Func<AudioChoices, (IReadOnlyList<AudioExportItem>? Items, string Problem)> prepare)
     {
-        var window = new AudioExportWindow(hasSelection, hasAddedAudio, bankPath, prepare) { Owner = CurrentOwner() };
+        var window = new AudioExportWindow(hasSelection, hasAddedAudio, playsRepeats, bankPath, prepare) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Result : null;
     }
 
@@ -444,11 +444,12 @@ public static class Dialogs
     /// The speed trainer's window: the top speed the loop goes up to (50 to 150, "100" at first). The window stays open, with the sentence of the check under the field,
     /// until the text is a number it accepts; null when the musician cancels.
     /// </summary>
-    public static int? AskSpeedTrainerTop(int current)
+    public static int? AskSpeedTrainerTop(int current, int startPercent)
     {
         var start = new DialogButton("Start", DialogButtonKind.Main);
-        const string question = "Top speed in percent. The loop plays at the speed in the speed list, then gets 5% faster each time round, up to this speed, and goes on there.";
-        var input = new DialogInput(current.ToString(CultureInfo.InvariantCulture), SpeedTrainer.CheckTop, "Top speed in percent");
+        string question = string.Create(CultureInfo.InvariantCulture,
+            $"Top speed in percent. The loop starts at {startPercent}%, the speed in the speed list, then gets 5% faster each time round, up to this speed, and goes on there.");
+        var input = new DialogInput(current.ToString(CultureInfo.InvariantCulture), text => SpeedTrainer.CheckTop(text, startPercent), "Top speed in percent");
         var window = new DialogWindow("Speed trainer", question, [start, new DialogButton("Cancel", IsCancel: true)], input) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == start ? int.Parse(window.InputText.Trim(), CultureInfo.InvariantCulture) : null;

@@ -246,7 +246,7 @@ public sealed class ChordBoxWindowState
         [.. Enumerable.Range(0, StringCount).Where(index => frets[index] >= 0).Select(index => StaffPitch.OpenPitch(staff, index + 1) - (int)staff.TranspositionPitch + frets[index])];
 
     /// <summary>"Hear": a short MIDI of the played strings together, on the track's own instrument; null when no string is played.</summary>
-    public byte[]? HearMidi() => PlayedPitches() is { Count: > 0 } pitches ? EditorPlayback.PreviewPitchesMidi(staff.Track, pitches) : null;
+    public byte[]? HearMidi() => PlayedPitches() is { Count: > 0 } pitches ? EditorPlayback.PreviewPitchesMidi(staff.Track, pitches, tick: beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart) : null;
 }
 
 /// <summary>Opens the Chord box window on the beat under the cursor (or the first selected beat) and writes its box on the selected beats.</summary>

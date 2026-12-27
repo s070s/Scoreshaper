@@ -26,8 +26,19 @@ public class SpeedTrainerTests
     public void DefaultTop_IsOneHundred_AndCheckTopAcceptsWholeNumbersFromFiftyToOneFifty()
     {
         Assert.Equal(100, SpeedTrainer.DefaultTopPercent);
-        Assert.Equal("", SpeedTrainer.CheckTop("50"));
-        Assert.Equal("", SpeedTrainer.CheckTop(" 150 "));
-        Assert.All(RefusedTops, text => Assert.NotEqual("", SpeedTrainer.CheckTop(text)));
+        Assert.Equal("", SpeedTrainer.CheckTop("50", 49));
+        Assert.Equal("", SpeedTrainer.CheckTop(" 150 ", 100));
+        Assert.All(RefusedTops, text => Assert.NotEqual("", SpeedTrainer.CheckTop(text, 49)));
+    }
+
+    [Fact]
+    public void CheckTop_RefusesATopThatIsNotAboveTheStartSpeed_AndSaysWhatToDo()
+    {
+        const string sentence = "The loop starts at 100%. Type a higher top speed, or choose a slower speed in the speed list first.";
+
+        Assert.Equal(sentence, SpeedTrainer.CheckTop("100", 100));
+        Assert.Equal(sentence, SpeedTrainer.CheckTop("80", 100));
+        Assert.Equal("", SpeedTrainer.CheckTop("105", 100));
+        Assert.Equal("", SpeedTrainer.CheckTop("100", 70));
     }
 }

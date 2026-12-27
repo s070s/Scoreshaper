@@ -27,6 +27,7 @@ public sealed partial class EditorViewModel
     private readonly DispatcherTimer midiChordTimer = new() { Interval = TimeSpan.FromMilliseconds(RollMidiStepEntry.ChordWindowMilliseconds) };
     private readonly RollRecordingSession scoreTake = new();
     private bool isHeldChordShown;
+    private string heldChordLine = "";
 
     /// <summary>Played keys enter notes (Note menu, MIDI keyboard); remembered. The piano roll's Keyboard entry is the same switch.</summary>
     public bool MidiKeyboardEntry
@@ -52,6 +53,7 @@ public sealed partial class EditorViewModel
         midiChordTimer.Tick += (_, _) => EnterOpenDrumChord();
         MidiInputHub.EventReceived += QueueScoreMidiEvent;
         MidiInputHub.DeviceLost += OnMidiKeyboardLost;
+        MidiInputHub.KeysLetGo += ForgetHeldScoreKeys;
     }
 
     private void StopMidiKeyboard()
@@ -59,6 +61,7 @@ public sealed partial class EditorViewModel
         midiChordTimer.Stop();
         MidiInputHub.EventReceived -= QueueScoreMidiEvent;
         MidiInputHub.DeviceLost -= OnMidiKeyboardLost;
+        MidiInputHub.KeysLetGo -= ForgetHeldScoreKeys;
         scoreTake.Cancel();
     }
 
@@ -78,10 +81,10 @@ public sealed partial class EditorViewModel
 
         var track = screen.Score.Tracks[screen.Cursor.Track];
         bool isDrums = track.Staves[0].IsPercussion;
-        var levels = TrackLevels.Of(track);
+        var sound = SoundInForce.At(track, SoundInForce.TickAt(screen.Score, screen.Cursor.Bar, screen.Cursor.CurrentBeat));
         int channel = isDrums ? DrumChannel : (int)track.PlaybackInfo.PrimaryChannel;
         MidiInputHub.SetVoice(new LiveVoice(
-            channel, (int)track.PlaybackInfo.Program, isDrums, RollDrumRows.EdgeKeysOf(track.Staves[0]), levels.ChannelVolume, levels.ChannelPan));
+            channel, sound.Program, isDrums, RollDrumRows.EdgeKeysOf(track.Staves[0]), sound.Levels.ChannelVolume, sound.Levels.ChannelPan));
     }
 
     // ----- Step entry -----
@@ -163,26 +166,40 @@ public sealed partial class EditorViewModel
 
         var bars = screen.Score.MasterBars;
         int keySignature = screen.Cursor.Bar < bars.Count ? (int)bars[screen.Cursor.Bar].KeySignature : 0;
-        string name = midiKeys.Held.ChordName([], keySignature);
+        // On a drum track each key is a drum, so the keys make no chord.
+        bool isDrums = screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion;
+        string name = isDrums ? "" : midiKeys.Held.ChordName([], keySignature);
         if (name.Length > 0)
         {
             isHeldChordShown = true;
-            ShowNotice(ChordNameStart + name);
+            heldChordLine = ChordNameStart + name;
+            ShowNotice(heldChordLine);
             return;
         }
 
         if (isHeldChordShown)
         {
             isHeldChordShown = false;
-            Message = "";
+            // A sentence written while the keys were held stays.
+            if (Message == heldChordLine)
+            {
+                Message = "";
+            }
         }
+    }
+
+    /// <summary>No key counts as held any more: its key-up will not come, or it belongs to the song that was on screen before.</summary>
+    private void ForgetHeldScoreKeys()
+    {
+        midiKeys.Reset();
+        midiChordTimer.Stop();
+        isHeldChordShown = false;
     }
 
     /// <summary>A keyboard went away (the hub has let go of every held note and said so in the message line): no key is held now, and a take ends cleanly (BR-GH4).</summary>
     private void OnMidiKeyboardLost(string sentence)
     {
-        midiKeys.Reset();
-        isHeldChordShown = false;
+        ForgetHeldScoreKeys();
         if (scoreTake.IsRecording)
         {
             FinishScoreTake($"{sentence} Recording stopped.");

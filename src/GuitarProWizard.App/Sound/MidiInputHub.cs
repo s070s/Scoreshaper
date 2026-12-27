@@ -48,6 +48,9 @@ internal static class MidiInputHub
     /// <summary>A keyboard that was on is gone (unplugged or switched off by Windows); raised on the window's thread with the sentence that says why (BR-GH4), so a take can stop cleanly.</summary>
     public static event Action<string>? DeviceLost;
 
+    /// <summary>The held keys were let go although the keyboard stays (it is opened again): whoever counts held keys forgets them.</summary>
+    public static event Action? KeysLetGo;
+
     /// <summary>The clock of <see cref="MidiInputEvent.Milliseconds"/> now, in milliseconds (0 before the input started): a take reads it to place its start and stop.</summary>
     public static double NowMilliseconds => input?.NowMilliseconds ?? 0;
 
@@ -93,6 +96,13 @@ internal static class MidiInputHub
     /// <summary>The active track's sound changed (null: no roll shows a track). Notes already held end on the channel they began on.</summary>
     public static void SetVoice(LiveVoice? newVoice)
     {
+        // The window asks at every move of the cursor; only another sound is published.
+        LiveVoice? published = voice is LiveVoice current ? current : null;
+        if (published == newVoice)
+        {
+            return;
+        }
+
         voice = newVoice is { } value ? value : null;
         if (newVoice is not null && Interlocked.Exchange(ref isOpeningSynth, 1) == 0)
         {
@@ -116,6 +126,13 @@ internal static class MidiInputHub
         }
 
         Reconcile();
+        if (!isOn)
+        {
+            // No key-up arrives from a closed device.
+            ReleaseHeldNotes();
+            ReportLost(MidiInputDeviceList.SwitchedOffSentence(name));
+        }
+
         DevicesChanged?.Invoke();
     }
 
@@ -184,6 +201,7 @@ internal static class MidiInputHub
 
             input.Close(device.Name);
             ReleaseHeldNotes();
+            KeysLetGo?.Invoke();
         }
     }
 
@@ -220,13 +238,12 @@ internal static class MidiInputHub
         ReleaseHeldNotes();
         if (wasOn)
         {
-            ReportLost(name);
+            ReportLost(MidiInputDeviceList.LostSentence(name));
         }
     }
 
-    private static void ReportLost(string name)
+    private static void ReportLost(string sentence)
     {
-        string sentence = MidiInputDeviceList.LostSentence(name);
         Notice?.Invoke(sentence);
         DeviceLost?.Invoke(sentence);
     }
@@ -299,7 +316,7 @@ internal static class MidiInputHub
         dispatcher?.BeginInvoke(() =>
         {
             ReleaseHeldNotes();
-            ReportLost(name);
+            ReportLost(MidiInputDeviceList.LostSentence(name));
             Rescan();
         });
     }

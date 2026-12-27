@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -94,7 +95,7 @@ public sealed class ChordLibraryState
     /// <summary>The short MIDI that strums the fingering with the sound of the track under the cursor, lowest string first; null when a pitch is no MIDI key.</summary>
     public byte[]? HearMidi(ChordFingering fingering) =>
         EditorPlayback.PreviewRunMidi(screen.Score.Tracks[screen.Cursor.Track], fingering.Pitches, StrumStepTicks, StrumNoteTicks,
-            TrackLevels.Of(screen.Score.Tracks[screen.Cursor.Track]));
+            TrackLevels.Of(screen.Score.Tracks[screen.Cursor.Track]), SoundInForce.TickAt(screen.Score, screen.Cursor.Bar, screen.Cursor.CurrentBeat));
 }
 
 /// <summary>The Chord library tool: its id and group, and the window's state for the track under the cursor.</summary>

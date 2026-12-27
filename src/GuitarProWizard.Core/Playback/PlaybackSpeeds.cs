@@ -15,6 +15,12 @@ public static class PlaybackSpeeds
             .Order(),
     ];
 
+    /// <summary>
+    /// The speed that Slower and Faster count from: the one heard while the speed trainer runs (the player says 0 while the sounds still load), else the
+    /// one of the speed list.
+    /// </summary>
+    public static int SteppedFrom(bool isTrainerRunning, int playerPercent, int chosenPercent) => isTrainerRunning && playerPercent > 0 ? playerPercent : chosenPercent;
+
     /// <summary>The choice <paramref name="steps"/> places slower (negative) or faster than the choice closest to <paramref name="percent"/>; the ends stay.</summary>
     public static int Step(int percent, int steps)
     {

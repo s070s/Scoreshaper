@@ -580,7 +580,7 @@ public sealed partial class PianoRollViewModel
             Repaint();
         }
 
-        Hear(feedback.PitchesToHear, pressedNoteVelocity);
+        Hear(feedback.PitchesToHear, pressedNoteVelocity, feedback.HeardTick);
 
         if (feedback.WantsAutoScroll)
         {

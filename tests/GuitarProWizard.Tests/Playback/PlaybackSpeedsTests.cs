@@ -30,4 +30,17 @@ public sealed class PlaybackSpeedsTests
 
         Assert.All(startAreaSpeeds, speed => Assert.Contains(speed, PlaybackSpeeds.Choices));
     }
+
+
+    [Theory]
+    [InlineData(true, 90, 1, 100)]
+    [InlineData(true, 90, -1, 85)]
+    [InlineData(true, 0, 1, 70)]
+    [InlineData(false, 90, 1, 70)]
+    public void SlowerAndFaster_CountFromTheSpeedThatIsHeard(bool isTrainerRunning, int playerPercent, int steps, int expected)
+    {
+        int from = PlaybackSpeeds.SteppedFrom(isTrainerRunning, playerPercent, chosenPercent: 60);
+
+        Assert.Equal(expected, PlaybackSpeeds.Step(from, steps));
+    }
 }

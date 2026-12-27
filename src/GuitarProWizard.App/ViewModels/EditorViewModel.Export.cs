@@ -154,7 +154,7 @@ public sealed partial class EditorViewModel
         }
 
         string songName = SongTitle;
-        var result = Dialogs.AskAudioExport(player.HasBarSelection, HasBackingAudio, AudioExportJob.BankPathOf(choice, SampledSound.BuiltInBankPath),
+        var result = Dialogs.AskAudioExport(player.HasBarSelection, HasBackingAudio, player.PlaysRepeats, AudioExportJob.BankPathOf(choice, SampledSound.BuiltInBankPath),
             choices => PrepareAudioFiles(current, player, songName, choices));
         if (result is null)
         {

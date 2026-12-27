@@ -245,8 +245,11 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         var heard = pitchesToHear;
         EndPress();
         ShowHover(x, y);
-        Feedback = Feedback with { PitchesToHear = heard, Pan = panAtEnd };
+        Feedback = Feedback with { PitchesToHear = heard, Pan = panAtEnd, HeardTick = View.TickAt(x) };
     }
+
+    /// <summary>The place in the song under the mouse, as it was last seen.</summary>
+    public long PointerTick => View.TickAt(lastX);
 
     /// <summary>Esc, a right-click during a drag, or the window losing focus (BR-GE44, BR-GL49): nothing is done.</summary>
     public void Cancel()
@@ -743,7 +746,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         var shownBox = active && dragKind == DragKind.Box ? box : null;
         string status = active ? Status() : "";
         bool wantsAutoScroll = isDragging && dragKind != DragKind.Pan && IsNearEdge(x, y);
-        return new RollFeedback(ghosts, shownBox, DragPointer(), status, pitchesToHear, pan, wantsAutoScroll, CurvePreviewNow());
+        long heardTick = ghosts.Count > 0 ? ghosts.Min(ghost => ghost.Start) : View.TickAt(x);
+        return new RollFeedback(ghosts, shownBox, DragPointer(), status, pitchesToHear, pan, wantsAutoScroll, CurvePreviewNow()) { HeardTick = heardTick };
     }
 
     private RollPointer DragPointer() => dragKind switch

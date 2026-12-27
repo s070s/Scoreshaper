@@ -528,8 +528,8 @@ public sealed class EditorTransport : IDisposable
     public PlayCounter CounterAt(double heardMilliseconds, int speedPercent)
     {
         double songMilliseconds = Math.Max(0, heardMilliseconds);
-        // At and past the end of the last bar no tick sounds: the counter stays on the last beat.
-        long tick = playback.WrittenTickAt(songMilliseconds) ?? (songMilliseconds > 0 ? Math.Max(0, TimeMap.SongEnd - 1) : 0);
+        // At and past the end no tick sounds: the counter stays on the last beat of the bar that was played last (a jump can end before the last written bar).
+        long tick = playback.WrittenTickAt(songMilliseconds) ?? (songMilliseconds > 0 ? playback.LastPlayedTick ?? Math.Max(0, TimeMap.SongEnd - 1) : 0);
         return CounterOf(TimeMap, screen.Score, tick, songMilliseconds, speedPercent);
     }
 
@@ -583,10 +583,10 @@ public sealed class EditorTransport : IDisposable
     public IReadOnlyList<PlayedBar> PlayedBars() => playback.PlayedBars();
 
     /// <summary>
-    /// The time in seconds at which each bar is first played, then the end of the last bar (one more number than there are bars), for the waveform strip under the overview.
-    /// Null while the song's sound is not made (it never waits for it); a bar that is never played (a jump skips it) starts where the bar before it ended.
+    /// For each written bar the time in seconds at which it starts and ends the first time it is played, for the waveform strip under the overview.
+    /// A bar that is never played (a jump skips it) has none. Null while the song's sound is not made (it never waits for it).
     /// </summary>
-    public IReadOnlyList<double>? BarStartSeconds()
+    public IReadOnlyList<(double Start, double End)?>? BarTimes()
     {
         var bars = screen.Score.MasterBars;
         if (!playback.IsPrepared || bars.Count == 0)
@@ -594,19 +594,17 @@ public sealed class EditorTransport : IDisposable
             return null;
         }
 
-        var starts = new List<double>(bars.Count + 1);
-        double previous = 0;
-        foreach (var bar in bars)
+        return [.. bars.Select(BarTime)];
+    }
+
+    private (double Start, double End)? BarTime(MasterBar bar)
+    {
+        if (playback.RangeOfTicks((long)bar.Start, (long)(bar.Start + bar.CalculateDuration())) is not { } range)
         {
-            double milliseconds = playback.MillisecondsAt((long)bar.Start) ?? previous * MillisecondsPerSecond;
-            previous = Math.Max(previous, milliseconds / MillisecondsPerSecond);
-            starts.Add(previous);
+            return null;
         }
 
-        var last = bars[^1];
-        double end = playback.RangeOfTicks((long)last.Start, (long)(last.Start + last.CalculateDuration()))?.Until ?? previous * MillisecondsPerSecond;
-        starts.Add(Math.Max(previous, end / MillisecondsPerSecond));
-        return starts;
+        return (range.From / MillisecondsPerSecond, range.Until / MillisecondsPerSecond);
     }
 
     /// <summary>

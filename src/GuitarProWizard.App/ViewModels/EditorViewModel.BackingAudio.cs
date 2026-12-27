@@ -27,6 +27,8 @@ public sealed partial class EditorViewModel
     private BackingAudioEntry? backingEntry;
     /// <summary>The remembered audio of the open song whose file was not found: its start is offered when the file is picked again.</summary>
     private BackingAudioEntry? missingEntry;
+    /// <summary>The audio taken off last from the open song, by Remove or for another file: its start is offered when that file is added again.</summary>
+    private BackingAudioEntry? takenOffEntry;
     private BackingAudioData? backingData;
     private CancellationTokenSource? backingLoad;
     /// <summary>The file that is being read now, or null.</summary>
@@ -39,9 +41,9 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     private IReadOnlyList<float> waveformPeaks = [];
 
-    /// <summary>The time in seconds at which each bar is first played, and the end of the last bar (empty until the song's sound is made).</summary>
+    /// <summary>Where each written bar starts and ends the first time it is played, in seconds (empty until the song's sound is made).</summary>
     [ObservableProperty]
-    private IReadOnlyList<double> waveformBars = [];
+    private IReadOnlyList<(double Start, double End)?> waveformBars = [];
 
     /// <summary>The offset of the audio file in seconds (where the file's start sits, counted from bar 1).</summary>
     [ObservableProperty]
@@ -109,7 +111,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        double? seconds = Dialogs.AskAudioOffset(Path.GetFileName(path), BackingAudioStore.OfferedStart(backingEntry, missingEntry), "Add");
+        double? seconds = Dialogs.AskAudioOffset(Path.GetFileName(path), BackingAudioStore.OfferedStart(backingEntry, missingEntry, takenOffEntry, path), "Add");
         if (seconds is { } offset)
         {
             _ = LoadBackingAudioAsync(path, offset, isNew: true);
@@ -130,6 +132,13 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        // The window let a read that was running finish: the start typed was for the file that was there before.
+        if (!BackingAudioStore.IsSameEntry(entry, backingEntry))
+        {
+            Message = BackingAudioText.ReplacedMeanwhile;
+            return;
+        }
+
         backingEntry = entry with { OffsetSeconds = seconds };
         backingAudioStore.Save(SongFilePath, entry.Path, seconds);
         WaveformOffset = seconds;
@@ -140,11 +149,18 @@ public sealed partial class EditorViewModel
     [RelayCommand]
     private void RemoveBackingAudio()
     {
-        if (backingEntry is null || !Dialogs.Ask(BackingAudioText.RemoveQuestion, "Remove audio"))
+        if (backingEntry is not { } entry || !Dialogs.Ask(BackingAudioText.RemoveQuestion(entry.OffsetSeconds), "Remove audio"))
         {
             return;
         }
 
+        if (!BackingAudioStore.IsSameEntry(entry, backingEntry))
+        {
+            Message = BackingAudioText.ReplacedMeanwhile;
+            return;
+        }
+
+        takenOffEntry = entry;
         backingAudioStore.Remove(SongFilePath);
         ForgetBackingAudio();
         ShowNotice(BackingAudioText.Removed);
@@ -155,6 +171,7 @@ public sealed partial class EditorViewModel
     private void RestoreBackingAudio(string songPath)
     {
         ForgetBackingAudio();
+        takenOffEntry = null;
         if (backingAudioStore.Load(songPath) is not { } entry)
         {
             return;
@@ -234,6 +251,11 @@ public sealed partial class EditorViewModel
     {
         var read = new BackingAudioRead(data.Path, offsetSeconds, isNew);
         double start = read.StartToUse(backingEntry);
+        if (backingEntry is { } replaced && replaced.Path != data.Path)
+        {
+            takenOffEntry = replaced;
+        }
+
         backingData = data;
         backingEntry = new BackingAudioEntry(data.Path, start);
         if (isNew)
@@ -305,7 +327,7 @@ public sealed partial class EditorViewModel
     private void OnWaveformTick()
     {
         waveformChecks++;
-        if (transport?.BarStartSeconds() is { } bars)
+        if (transport?.BarTimes() is { } bars)
         {
             WaveformBars = bars;
             waveformTimer.Stop();
@@ -347,7 +369,8 @@ public sealed partial class EditorViewModel
         if (problem == BackingAudioPlayer.DifferentRate)
         {
             // The speakers play at another rate than the one the file was read for: it is read again for them, and plays from the next Play.
-            ShowNotice(problem);
+            // While a new file is being read, the old one is not read again: that would stop the new one.
+            ShowNotice(backingRead is { IsNew: true } ? BackingAudioRead.SentenceAtPlay(backingRead, isReady: false) : problem);
             // A read that runs goes on: starting it again would only make it take longer.
             if (backingRead is null)
             {

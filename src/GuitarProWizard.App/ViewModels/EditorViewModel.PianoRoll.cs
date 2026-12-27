@@ -541,34 +541,34 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Selection.Combine(screen.Score, items, combine);
     }
 
-    public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, bool isRequested = false)
+    public void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, long tick, bool isRequested = false)
     {
         bool isHeard = transport is { IsPlaying: false } && (isRequested || transport.HearsEntries);
         if (isHeard)
         {
-            PlayPreview(track, pitches, isDrums, velocity);
+            PlayPreview(track, pitches, isDrums, velocity, tick);
         }
     }
 
-    public string HearChord(int track, IReadOnlyList<int> pitches)
+    public string HearChord(int track, IReadOnlyList<int> pitches, long tick)
     {
         if (transport?.IsPlaying == true)
         {
             return "Stop playing to hear the chord.";
         }
 
-        PlayPreview(track, pitches, isDrums: false, velocity: null);
+        PlayPreview(track, pitches, isDrums: false, velocity: null, tick);
         return "";
     }
 
-    private void PlayPreview(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity)
+    private void PlayPreview(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, long tick)
     {
         if (screen is null || track < 0 || track >= screen.Score.Tracks.Count)
         {
             return;
         }
 
-        byte[]? bytes = EditorPlayback.PreviewPitchesMidi(screen.Score.Tracks[track], pitches, isDrums, velocity);
+        byte[]? bytes = EditorPlayback.PreviewPitchesMidi(screen.Score.Tracks[track], pitches, isDrums, velocity, tick: tick);
         if (bytes is not null)
         {
             entryPlayer.Play(SoundTimeline.From(bytes), TimeSpan.Zero, []);

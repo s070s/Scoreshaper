@@ -12,7 +12,14 @@ public static class BackingAudioText
 
     public const string Removed = "The audio file is taken away from this song. The file itself is not deleted.";
 
-    public const string RemoveQuestion = "Remove the audio file?\n\nThe song plays alone again. The audio file itself is not deleted.";
+    public const string ReplacedMeanwhile = "The audio file was replaced meanwhile. Nothing was changed.";
+
+    /// <summary>The question before the audio file is removed; it names a start that was set, because the song does not keep it once it is closed.</summary>
+    public static string RemoveQuestion(double offsetSeconds)
+    {
+        const string question = "Remove the audio file?\n\nThe song plays alone again. The audio file itself is not deleted.";
+        return offsetSeconds == 0 ? question : $"{question} Its Audio start was {BackingAudioStore.OffsetText(offsetSeconds)}.";
+    }
 
     public const string TooLong = "This audio file is too long to be played along with. Use a shorter file.";
 

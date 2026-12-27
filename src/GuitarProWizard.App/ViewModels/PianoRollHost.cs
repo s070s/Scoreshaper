@@ -54,13 +54,13 @@ public interface IPianoRollHost
     /// Plays the pitches together on the entry player with the sound of the track (the drum sounds of a drum view on MIDI channel 10), at <paramref name="velocity"/>
     /// or the usual preview loudness when null; only when "Hear notes while entering them" is on and nothing plays (FR-C09 to C13), unless <paramref name="isRequested"/> says the person asked to hear it (a click on the key column).
     /// </summary>
-    void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, bool isRequested = false);
+    void HearPitches(int track, IReadOnlyList<int> pitches, bool isDrums, int? velocity, long tick, bool isRequested = false);
 
     /// <summary>
     /// Plays the chord of Hear stamp chord on the entry player whatever "Hear notes while entering them" says, because it is an explicit request; "" when it sounds,
     /// else the sentence that says why not (the song is playing).
     /// </summary>
-    string HearChord(int track, IReadOnlyList<int> pitches);
+    string HearChord(int track, IReadOnlyList<int> pitches, long tick);
 
     /// <summary>Stops every sound at once: the song, and the notes of the entry player (FR-M16).</summary>
     void StopAllSound();
