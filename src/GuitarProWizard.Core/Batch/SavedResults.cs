@@ -54,7 +54,8 @@ public sealed partial class SavedResults
         return results;
     }
 
-    private static string[] ReportFoldersIn(string reports)
+    /// <summary>The report folders in a _reports folder, oldest first by name; none when it cannot be read.</summary>
+    internal static string[] ReportFoldersIn(string reports)
     {
         try
         {

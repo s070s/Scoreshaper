@@ -138,6 +138,8 @@ public partial class PartsWindow : Window
         SongParts.Delete(score, part);
         ShowParts(null);
         NameBox.Text = "";
+        // Delete is grey now; the list keeps the keyboard in the window.
+        PartList.Focus();
         ShowDone($"Deleted the part {name}.");
     }
 }

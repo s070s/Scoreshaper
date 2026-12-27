@@ -538,6 +538,8 @@
         <Setter Property="Height" Value="28" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="SelectionMode" Value="Single" />
+        <!-- A row of radio buttons always has one choice on. -->
+        <Setter Property="app:KeepOneChosen.IsOn" Value="True" />
         <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SegmentedItem}" />
         <Setter Property="ItemsPanel">

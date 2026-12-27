@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -30,6 +31,8 @@ public partial class AudioExportWindow : Window
         RepeatsText.Visibility = playsRepeats ? Visibility.Collapsed : Visibility.Visible;
         AddedAudioText.Text = BackingAudioText.ExportNote(hasAddedAudio);
         AddedAudioText.Visibility = hasAddedAudio ? Visibility.Visible : Visibility.Collapsed;
+        WindowsSoundText.Text = SoundBankFile.ExportWindowNote(SoundDevice.ChoiceOf().Engine);
+        WindowsSoundText.Visibility = WindowsSoundText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (sender, eventArgs) => WholeSongButton.Focus();
     }
 

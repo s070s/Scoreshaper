@@ -387,6 +387,7 @@ public sealed class SettingsStore
     {
         // Capella was offered up to 2.10 but never readable. An empty entry of a damaged list goes with it; the check after reading handles a missing list.
         settings.Input?.FileTypes?.RemoveAll(fileType => fileType is null || ReadFailures.IsCapellaEnding(fileType));
+        UseDefaultsForUnknownChoices(settings);
 
         // A preset renamed in 1.2.2: the saved values are kept, only the name shown in the list is the new one.
         // A hand-edited file may have no name at all; the file check after reading handles that.
@@ -427,6 +428,25 @@ public sealed class SettingsStore
 
         return settings;
     }
+
+    /// <summary>A number no choice has (a row of buttons left with nothing chosen saved -1) loads the default.</summary>
+    private static void UseDefaultsForUnknownChoices(WizardSettings settings)
+    {
+        var defaults = new WizardSettings();
+        if (settings.Look is { } look)
+        {
+            look.Theme = Known(look.Theme, defaults.Look.Theme);
+            look.MainColour = Known(look.MainColour, defaults.Look.MainColour);
+            look.Motion = Known(look.Motion, defaults.Look.Motion);
+        }
+
+        if (settings.Sound is { } sound)
+        {
+            sound.Engine = Known(sound.Engine, defaults.Sound.Engine);
+        }
+    }
+
+    private static T Known<T>(T value, T fallback) where T : struct, Enum => Enum.IsDefined(value) ? value : fallback;
 
     /// <summary>Copies every value that can be read into the object, one property at a time; the others keep their defaults.</summary>
     private static void SalvageInto(object target, JsonObject json, int depth)

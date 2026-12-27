@@ -64,10 +64,12 @@ public partial class MainWindow : Window
     private ResizeMode resizeBeforeFullScreen = ResizeMode.CanResize;
     private readonly ReturnPlace settingsKeyboard;
     private readonly ReturnPlace keysViewKeyboard;
+    private readonly RunKeyboard runKeyboard;
 
     public MainWindow()
     {
         InitializeComponent();
+        runKeyboard = new RunKeyboard(this, StopRunButton, ProcessButton, ResultsGrid, () => viewModel.IsRunning);
         // The gear that is in sight: the header's, or the rail's while the header is hidden.
         settingsKeyboard = new ReturnPlace(() => RailFoot.Visibility == Visibility.Visible ? RailSettingsButton : SettingsButton);
         keysViewKeyboard = new ReturnPlace(() => ResultsGrid);
@@ -678,12 +680,36 @@ public partial class MainWindow : Window
         {
             AfterDrop.Run(this, () => SongsFolderBox.Focus(), () => viewModel.UseDroppedFolder(folder, note));
         }
+        else
+        {
+            viewModel.SayDropNotTaken(note);
+        }
     }
 
     private void OnSongsFolderDragEnter(object sender, DragEventArgs eventArgs)
     {
         bool canDrop = viewModel.IsIdle && eventArgs.Data.GetDataPresent(DataFormats.FileDrop) && !eventArgs.Data.GetDataPresent(OwnDragFormat);
-        ShowSongsFolderDrop(canDrop);
+        // The border shows only for a drop that gives a folder; other files can still be dropped, and the line under the box says why not.
+        ShowSongsFolderDrop(canDrop && GivesAFolder(eventArgs.Data));
+    }
+
+    /// <summary>The answer for the files dragged in last: the drag enters every part of the card, and the disk is asked only once.</summary>
+    private (string Paths, bool GivesAFolder) dragAnswer = ("", false);
+
+    private bool GivesAFolder(IDataObject data)
+    {
+        if (data.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths)
+        {
+            return false;
+        }
+
+        string key = string.Join('|', paths);
+        if (key != dragAnswer.Paths)
+        {
+            dragAnswer = (key, DroppedSongsFolder.Take(paths, Directory.Exists).Folder.Length > 0);
+        }
+
+        return dragAnswer.GivesAFolder;
     }
 
     private void OnSongsFolderDragLeave(object sender, DragEventArgs eventArgs) => ShowSongsFolderDrop(false);
@@ -716,11 +742,6 @@ public partial class MainWindow : Window
             System.Windows.Input.Keyboard.Focus(PresetSearchBox);
         });
     }
-
-    // The button the last run was started with; F5 starts it without one, so Process stands for it.
-    private Button? runStarter;
-
-    private void OnRunStarterClick(object sender, RoutedEventArgs eventArgs) => runStarter = sender as Button;
 
     // The cross hides the list it sits in: a keyboard on it goes to the search box, or to Process before there are results.
     private void OnGetStartedCloseClick(object sender, RoutedEventArgs eventArgs)
@@ -939,6 +960,11 @@ public partial class MainWindow : Window
         {
             viewModel.PlayCommand.Execute(null);
         }
+        else if (!eventArgs.IsRepeat)
+        {
+            // Why Play is off stands on the screen only, so a screen reader is told.
+            Announce(viewModel.PlayToolTip, "PlayOff");
+        }
     }
 
     // ----- Dragging parts out of the table, Copy as MIDI -----
@@ -950,11 +976,22 @@ public partial class MainWindow : Window
     private Point pressPoint;
     private ResultRow? pressedRow;
 
-    /// <summary>A press on a row of a many-row selection is held back, so the selection stays for a drag; a click without a drag then selects that row alone.</summary>
-    private ResultRow? clickSelectsOnRelease;
+    /// <summary>A press on a chosen row is held back, so the selection stays for a drag (<see cref="ResultsClick.PressOf"/>); this is what a release without a drag does.</summary>
+    private RowPress heldPress;
+
+    /// <summary>True while the chosen rows are put back in another order; the view model is then told once, at the end.</summary>
+    private bool isReordering;
 
     /// <summary>The viewmodel gets the selected rows in table order (the grid lists them in the order they were clicked).</summary>
     private void OnResultsSelectionChanged(object sender, SelectionChangedEventArgs eventArgs)
+    {
+        if (!isReordering)
+        {
+            TellChosenRows();
+        }
+    }
+
+    private void TellChosenRows()
     {
         List<ResultRow> selected = ResultsGrid.SelectedItems.OfType<ResultRow>().ToList();
         if (selected.Count > 1)
@@ -969,7 +1006,7 @@ public partial class MainWindow : Window
     private void OnResultsMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
     {
         pressedRow = null;
-        clickSelectsOnRelease = null;
+        heldPress = RowPress.PassOn;
         var source = eventArgs.OriginalSource as DependencyObject;
         // The arrow and play icons, the column header and the scroll bars keep their own clicks.
         bool isOwnClick = FindAncestor<System.Windows.Controls.Button>(source) != null || FindAncestor<System.Windows.Controls.Primitives.DataGridColumnHeader>(source) != null
@@ -989,12 +1026,10 @@ public partial class MainWindow : Window
 
         pressedRow = row;
         pressPoint = eventArgs.GetPosition(ResultsGrid);
-        bool isAddingToSelection = (System.Windows.Input.Keyboard.Modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) != 0;
-        if (gridRow.IsSelected && ResultsGrid.SelectedItems.Count > 1 && !isAddingToSelection)
-        {
-            eventArgs.Handled = true;
-            clickSelectsOnRelease = row;
-        }
+        var modifiers = System.Windows.Input.Keyboard.Modifiers;
+        heldPress = ResultsClick.PressOf(gridRow.IsSelected, ResultsGrid.SelectedItems.Count,
+            modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control), modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift));
+        eventArgs.Handled = heldPress != RowPress.PassOn;
     }
 
     /// <summary>A double-click does what Enter does; a row without a file does nothing.</summary>
@@ -1007,15 +1042,25 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>A click on a row of a many-row selection that did not turn into a drag: the row is chosen alone, as a normal click does.</summary>
+    /// <summary>A held press that did not turn into a drag does now what a normal click or Ctrl+click does.</summary>
     private void OnResultsMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
     {
-        ResultRow? row = clickSelectsOnRelease;
+        ResultRow? row = pressedRow;
+        RowPress press = heldPress;
         pressedRow = null;
-        clickSelectsOnRelease = null;
-        if (row != null)
+        heldPress = RowPress.PassOn;
+        if (row == null)
+        {
+            return;
+        }
+
+        if (press == RowPress.ChooseAloneAtRelease)
         {
             KeepFocusOn(row);
+        }
+        else if (press == RowPress.TakeOutAtRelease)
+        {
+            ResultsGrid.SelectedItems.Remove(row);
         }
     }
 
@@ -1026,6 +1071,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Not for the table: it would add the rows the mouse passes to the choice before the drag starts.
+        eventArgs.Handled = true;
         Point position = eventArgs.GetPosition(ResultsGrid);
         bool movedFarEnough = Math.Abs(position.X - pressPoint.X) >= SystemParameters.MinimumHorizontalDragDistance
             || Math.Abs(position.Y - pressPoint.Y) >= SystemParameters.MinimumVerticalDragDistance;
@@ -1039,7 +1086,7 @@ public partial class MainWindow : Window
     private void StartDrag()
     {
         pressedRow = null;
-        clickSelectsOnRelease = null;
+        heldPress = RowPress.PassOn;
         DragList list = viewModel.GetDragList();
         viewModel.ShowDragNotice(list.LeftOutText);
         if (list.Paths.Count == 0)
@@ -1099,18 +1146,50 @@ public partial class MainWindow : Window
     /// <summary>A right-click on a row that is not selected chooses it first; inside a many-row selection the selection stays.</summary>
     private void OnResultsRightMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs eventArgs)
     {
-        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) is { IsSelected: false, Item: ResultRow row })
+        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) is { Item: ResultRow row })
+        {
+            ChooseForTheMenu(row);
+        }
+    }
+
+    /// <summary>
+    /// The menu's commands work on the selected item, which the table takes from the row chosen first. So the row the menu is for is chosen
+    /// first and the others are added again; a row that is not chosen is chosen alone.
+    /// </summary>
+    private void ChooseForTheMenu(ResultRow row)
+    {
+        if (ReferenceEquals(ResultsGrid.SelectedItem, row))
+        {
+            return;
+        }
+
+        if (!ResultsGrid.SelectedItems.Contains(row))
         {
             ResultsGrid.SelectedItem = row;
+            return;
         }
+
+        List<ResultRow> order = ResultsClick.ClickedFirst(row, ResultsGrid.SelectedItems.OfType<ResultRow>());
+        isReordering = true;
+        ResultsGrid.SelectedItems.Clear();
+        order.ForEach(chosen => ResultsGrid.SelectedItems.Add(chosen));
+        isReordering = false;
+        TellChosenRows();
     }
 
     /// <summary>The menu belongs to the rows: right-click on the header or on empty space opens nothing.</summary>
     private void OnResultsContextMenuOpening(object sender, ContextMenuEventArgs eventArgs)
     {
-        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) == null)
+        if (FindAncestor<DataGridRow>(eventArgs.OriginalSource as DependencyObject) is not { Item: ResultRow row })
         {
             eventArgs.Handled = true;
+            return;
+        }
+
+        // The menu key (and Shift+F10) gives no place of the mouse: the menu is for the row that has the keyboard.
+        if (eventArgs.CursorLeft < 0)
+        {
+            ChooseForTheMenu(row);
         }
     }
 
@@ -1270,13 +1349,7 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && viewModel.IsRunning)
         {
             ResultsToast.Dismiss();
-        }
-
-        // Stop run hides when the run ends; a keyboard on it goes back to the button that started the run.
-        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning && StopRunButton.IsKeyboardFocused)
-        {
-            var starter = runStarter ?? ProcessButton;
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => starter.Focus());
+            runKeyboard.RunStarts();
         }
 
         if (eventArgs.PropertyName is nameof(MainViewModel.ShowSteps) or nameof(MainViewModel.ShowEditorArea))
@@ -1306,6 +1379,11 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PlaceDragTip);
         }
 
+        if (eventArgs.PropertyName == nameof(MainViewModel.PlayProblem) && viewModel.PlayProblem.Length > 0)
+        {
+            Announce(viewModel.PlayProblem, "PlayFailed");
+        }
+
         if (eventArgs.PropertyName == nameof(MainViewModel.RunSizeNotice))
         {
             AnnounceChangeOf(RunSizeNoticeText);
@@ -1331,6 +1409,7 @@ public partial class MainWindow : Window
         if (runEnded)
         {
             AnnounceRunEnd();
+            runKeyboard.RunEnded();
         }
 
         if (runEnded && closeWhenStopped)
@@ -1383,6 +1462,19 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnSongsFolderPanelGotFocus(object sender, RoutedEventArgs eventArgs) => viewModel.IsSongsFolderInUse = true;
+
+    /// <summary>
+    /// Looked at afterwards, as the focus may only move from the box to Change…. The window's focused element is asked, not the keyboard's:
+    /// a look into Explorer to copy a path takes the keyboard away, and the empty box must still be there on the way back.
+    /// </summary>
+    private void OnSongsFolderPanelLostFocus(object sender, RoutedEventArgs eventArgs) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            viewModel.IsSongsFolderInUse = System.Windows.Input.FocusManager.GetFocusedElement(this) is Visual focused
+                && (focused == SongsFolderPanel || SongsFolderPanel.IsAncestorOf(focused));
+        });
+
     /// <summary>Tells a screen reader that the text of a live region (a notice) has changed; it speaks it at the next pause.</summary>
     private void AnnounceChangeOf(FrameworkElement notice)
     {
@@ -1395,6 +1487,11 @@ public partial class MainWindow : Window
             }
         });
     }
+
+    /// <summary>Tells a screen reader a sentence that stands on the screen only.</summary>
+    private void Announce(string sentence, string activity) =>
+        UIElementAutomationPeer.CreatePeerForElement(this)?.RaiseNotificationEvent(
+            AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.ImportantMostRecent, sentence, activity);
 
     /// <summary>The end of a run is told to a screen reader in one sentence, for example "10 songs. Done 9. Failed 1."</summary>
     private void AnnounceRunEnd()

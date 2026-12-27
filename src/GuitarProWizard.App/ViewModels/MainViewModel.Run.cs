@@ -765,7 +765,7 @@ public sealed partial class MainViewModel
         {
             result = await PutBackAsync(moved);
         }
-        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException or IOException)
+        catch (Exception error)
         {
             SetRunNotices([new NoticeItem($"{ErrorText.Describe(error, "The files could not be put back from the Recycle Bin")} You can restore them from the Recycle Bin yourself.", NoticeKind.Error)]);
             AddLog($"Undo failed: {ErrorText.Details(error)}");
@@ -780,6 +780,7 @@ public sealed partial class MainViewModel
         {
             string stopped = result.WasStopped ? " You stopped it, so the rest is still in the Recycle Bin." : "";
             ShowNoRunYet($"{ResultWords.Files(result.Restored)} put back in the save folder.{stopped} Press Preview or Process to see the results again.");
+            _ = FindLastReportAsync();
             AddLog($"Undo: {ResultWords.Files(result.Restored)} put back from the Recycle Bin.");
             ToastRequested?.Invoke($"{ResultWords.Files(result.Restored)} put back.", false);
         }
@@ -1003,7 +1004,7 @@ public sealed partial class MainViewModel
             // The songs that were not moved still have the settings they had.
             ResultsAreStale = isSecondPass && before.ResultsAreStale;
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
-            RememberSpeed(result, previewOnly);
+            RememberSpeed(result, previewOnly, runSettings);
         }
         catch (OperationCanceledException exception)
         {
@@ -1213,15 +1214,15 @@ public sealed partial class MainViewModel
     private const int SongsToMeasureSpeed = 3;
 
     /// <summary>
-    /// The speed of a finished Process run replaces the assumed one for the preset it ran with in "Process takes about 2 minutes for 40 songs on this PC". A run
+    /// The speed of a finished Process run replaces the assumed one for the settings it ran with in "Process takes about 2 minutes for 40 songs on this PC". A run
     /// counts when it was not stopped and made a few songs; the run itself gives no speed when it was not of the whole songs folder or made little of its work.
     /// </summary>
-    private void RememberSpeed(BatchResult result, bool previewOnly)
+    private void RememberSpeed(BatchResult result, bool previewOnly, WizardSettings runSettings)
     {
         bool isMeasured = !previewOnly && !result.WasCancelled && result.Successful >= SongsToMeasureSpeed;
         if (isMeasured && result.WorkPerSecond is double speed)
         {
-            workPerSecondByPreset[SelectedPreset ?? BuiltInPresets.CustomPresetName] = speed;
+            workPerSecondBySettings[PersonalSettings.SpeedKey(runSettings)] = speed;
         }
     }
 
@@ -1416,7 +1417,31 @@ public sealed partial class MainViewModel
     private bool HasLastReport() => LastReportFolder.Length > 0;
 
     [RelayCommand]
-    private void ShowDetails() => Dialogs.ShowDetails(this);
+    private void ShowDetails()
+    {
+        _ = FindLastReportAsync();
+        Dialogs.ShowDetails(this);
+    }
+
+    /// <summary>
+    /// With no report of this session (the app was just started, or Undo brought results back), the newest one of the save folder is the last
+    /// report. The disk is asked off the window's thread: a network drive that is away takes seconds.
+    /// </summary>
+    private async Task FindLastReportAsync()
+    {
+        if (IsWatching || LastReportFolder.Length > 0)
+        {
+            return;
+        }
+
+        string saveFolder = FolderPaths.Clean(Settings.OutputFolder);
+        string newest = await Task.Run(() => ReportWriter.NewestReportFolder(saveFolder));
+        // A run or watching that started meanwhile has its own report.
+        if (!IsWatching && LastReportFolder.Length == 0)
+        {
+            LastReportFolder = newest;
+        }
+    }
 
     private const string NoSongsFoundText = "No songs found";
 

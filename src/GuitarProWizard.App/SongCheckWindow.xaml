@@ -32,7 +32,7 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
           <Button x:Name="FixButton" Content="Fix all" MinWidth="90" Click="OnFixAllClick" AutomationProperties.Name="Fix all"
                   ToolTip="Add rests to the bars that are too short and take the rests at the end off the bars that are too long. Notes are never removed. One undo step." />
-          <Button Content="Close" MinWidth="90" IsDefault="True" IsCancel="True" Margin="8,0,0,0" Style="{StaticResource AccentButtonStyle}" />
+          <Button x:Name="CloseButton" Content="Close" MinWidth="90" IsDefault="True" IsCancel="True" Margin="8,0,0,0" Style="{StaticResource AccentButtonStyle}" />
         </StackPanel>
       </Border>
     </app:WindowFrame.Footer>

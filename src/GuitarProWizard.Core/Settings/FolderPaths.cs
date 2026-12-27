@@ -5,6 +5,9 @@ public static class FolderPaths
 {
     private const char Quote = '"';
 
+    /// <summary>True when step 1 shows the folder box: a folder is typed, or the person is in the box and has just emptied it.</summary>
+    public static bool ShowsBox(string typedPath, bool isInUse) => isInUse || Clean(typedPath).Length > 0;
+
     /// <summary>Trims spaces, takes off one pair of quotes and fills in %VARIABLES%. "" stays "".</summary>
     public static string Clean(string typedPath)
     {

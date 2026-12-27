@@ -45,7 +45,7 @@ public static class Dialogs
             dialog.InitialDirectory = currentFolder;
         }
 
-        bool? chosen = dialog.ShowDialog(Application.Current.MainWindow);
+        bool? chosen = ShowOverOwner(dialog);
         return chosen == true ? dialog.FolderName : null;
     }
 
@@ -59,7 +59,7 @@ public static class Dialogs
             dialog.InitialDirectory = currentFolder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>The save window for MusicXML: .musicxml (plain) or .mxl (compressed; the choice of the list decides). Returns the path, or null when the musician cancels.</summary>
@@ -81,7 +81,7 @@ public static class Dialogs
             dialog.InitialDirectory = folder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>The save window for a text tab: only .txt files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
@@ -102,7 +102,7 @@ public static class Dialogs
             dialog.InitialDirectory = folder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>Puts the text on the clipboard; false when another program holds the clipboard.</summary>
@@ -123,14 +123,14 @@ public static class Dialogs
     public static string? PickMidiFile(string title)
     {
         var dialog = new OpenFileDialog { Title = title, Filter = "MIDI files (*.mid;*.midi;*.rmi;*.kar)|*.mid;*.midi;*.rmi;*.kar|All files (*.*)|*.*" };
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>Returns the chosen sound bank file (SF2), or null when the musician cancels.</summary>
     public static string? PickSoundBank()
     {
         var dialog = new OpenFileDialog { Title = "Choose a sound bank", Filter = "Sound banks (*.sf2)|*.sf2|All files (*.*)|*.*" };
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>Returns the chosen sound file (WAV, MP3, FLAC or M4A), or null when the musician cancels.</summary>
@@ -142,7 +142,7 @@ public static class Dialogs
             dialog.InitialDirectory = currentFolder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>Returns the chosen audio file for a song to play along with (WAV, MP3 or FLAC), or null when the musician cancels.</summary>
@@ -155,7 +155,7 @@ public static class Dialogs
             dialog.InitialDirectory = currentFolder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>
@@ -270,7 +270,7 @@ public static class Dialogs
             dialog.InitialDirectory = folder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>
@@ -494,7 +494,7 @@ public static class Dialogs
             dialog.InitialDirectory = folder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? EditorSaving.TargetPath(dialog.FileName, dialog.FilterIndex) : null;
+        return ShowOverOwner(dialog) == true ? EditorSaving.TargetPath(dialog.FileName, dialog.FilterIndex) : null;
     }
 
     /// <summary>The save window for a MIDI export: only .mid files; the window itself asks before it replaces a file. Returns the path, or null when the musician cancels.</summary>
@@ -515,7 +515,7 @@ public static class Dialogs
             dialog.InitialDirectory = folder;
         }
 
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        return ShowOverOwner(dialog) == true ? dialog.FileName : null;
     }
 
     public static void ShowText(string title, string text, PageExtras? extras = null)
@@ -557,7 +557,7 @@ public static class Dialogs
         string supportDetails = HelpTexts.SupportDetails() + Environment.NewLine + Environment.NewLine + CrashLog.ReadForSupport(logPath);
         Show(
             $"{AppTitle} hit a problem",
-            "Nothing in your songs was changed, and the app is still open. If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did. Do not paste the details into the public comment; I reply with how to send them.",
+            StillRunningText() + " If it happens again, write a comment on the ScoreShaper page on itch.io saying what you did. Do not paste the details into the public comment; I reply with how to send them.",
             new DialogButton("Copy details", OnClick: button => CopyText(supportDetails, button)),
             new DialogButton("Open problem logs", IsEnabled: logPath.Length > 0, OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
@@ -568,7 +568,7 @@ public static class Dialogs
     {
         Show(
             $"{AppTitle} closed because of a problem",
-            "ScoreShaper closed because of a problem last time. Nothing in your songs was changed.",
+            $"ScoreShaper closed because of a problem last time. {ProblemTexts.FilesUnchanged}",
             new DialogButton("Support", OnClick: _ => SupportPage.Show()),
             new DialogButton("Open problem logs", OnClick: _ => ShowIfProblem(OpenFolder(CrashLog.Folder, "the problem logs folder"))),
             new DialogButton("Close", DialogButtonKind.Main, IsCancel: true));
@@ -640,6 +640,13 @@ public static class Dialogs
         window.ShowDialog();
         return window.Clicked;
     }
+
+    /// <summary>What a box about a problem that came while the app runs says of the songs.</summary>
+    public static string StillRunningText() =>
+        ProblemTexts.WhileRunning(Application.Current.MainWindow?.DataContext is ViewModels.MainViewModel { Editor.HasSong: true });
+
+    /// <summary>A file or folder window locks only its owner, so it is tied to the window in front, not to the main window behind it.</summary>
+    private static bool? ShowOverOwner(CommonDialog dialog) => CurrentOwner() is { } owner ? dialog.ShowDialog(owner) : dialog.ShowDialog();
 
     /// <summary>The window in front (so a question asked from the Save as preset window opens above it), or the main window.</summary>
     private static Window? CurrentOwner() =>

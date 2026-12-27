@@ -12,7 +12,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>
 /// Wraps one WizardSettings object for the window. Every property reads and writes the settings object
 /// directly, so the settings object is always up to date. Any change raises PropertyChanged.
-/// This file: loading, input, split and track operations. SettingsViewModel.More.cs: everything else.
+/// This file: loading, input, split and track operations. The other settings are in SettingsViewModel.More.cs, .Library.cs and .Sheets.cs.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {

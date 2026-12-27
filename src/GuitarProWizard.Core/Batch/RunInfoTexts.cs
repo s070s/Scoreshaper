@@ -41,7 +41,8 @@ public static class RunInfoTexts
 
     /// <summary>"Process takes about 2 minutes for 40 songs on this PC" (Preview is faster); "" when there is nothing to make. The Demo counts only the songs it saves.</summary>
     /// <param name="fileSizes">The song files' sizes, in the order of their names.</param>
-    public static string ExpectedLine(IReadOnlyList<long> fileSizes, double workPerSecond, int? songLimit)
+    /// <param name="isMeasured">False while no run with these settings has measured the speed: the line then says that it is a guess.</param>
+    public static string ExpectedLine(IReadOnlyList<long> fileSizes, double workPerSecond, int? songLimit, bool isMeasured = true)
     {
         List<long> counted = (songLimit is int limit ? fileSizes.Take(limit) : fileSizes).ToList();
         if (counted.Count == 0 || workPerSecond <= 0)
@@ -51,7 +52,10 @@ public static class RunInfoTexts
 
         double seconds = TimeEstimator.WorkPerFile(counted).Sum() / workPerSecond;
         string about = TimeEstimator.AboutText(RoundedForSaying(seconds));
-        return $"Process takes {char.ToLowerInvariant(about[0])}{about[1..]} for {ResultWords.Songs(counted.Count)} on this PC";
+        string time = $"{char.ToLowerInvariant(about[0])}{about[1..]}";
+        return isMeasured
+            ? $"Process takes {time} for {ResultWords.Songs(counted.Count)} on this PC"
+            : $"First guess for {ResultWords.Songs(counted.Count)}: at least {time}. Very short parts, PDF sheets and practice speeds take longer.";
     }
 
     /// <summary>

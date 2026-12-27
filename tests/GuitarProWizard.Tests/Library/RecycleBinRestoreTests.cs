@@ -252,11 +252,42 @@ public sealed class RecycleBinRestoreTests
         var second = Item(other, Noon);
         using var stop = new CancellationTokenSource();
 
-        var result = RecycleBinRestore.Restore([Moved(Song, Noon), Moved(other, Noon)], [first, second], disk.Contains, Zone(2), new Reports(_ => stop.Cancel()), stop.Token);
+        var result = RecycleBinRestore.Restore([Moved(Song, Noon), Moved(other, Noon)], [first, second], disk.Contains, Zone(2), new Reports(_ => stop.Cancel()), stop: stop.Token);
 
         Assert.True(result.WasStopped);
         Assert.Equal(1, result.Restored);
         Assert.Empty(result.NotRestored);
         Assert.False(second.WasRestored);
+    }
+
+    [Fact]
+    public void Restore_AnItemThatThrows_IsNamed_AndTheOthersStillComeBack()
+    {
+        string other = @"C:\Out\Song\Song - 01.mid";
+        var fine = Item(other, Noon);
+
+        var result = RecycleBinRestore.Restore([Moved(Song, Noon), Moved(other, Noon)], [new ThrowingItem(Song, Noon), fine], disk.Contains, Zone(2));
+
+        Assert.Equal(1, result.Restored);
+        Assert.True(fine.WasRestored);
+        Assert.Equal(Song, result.NotRestored.Single().File);
+    }
+
+    [Theory]
+    [InlineData(false, "The drive is not connected. The file is still in the Recycle Bin of that drive.")]
+    [InlineData(true, "It is no longer in the Recycle Bin (it may have been emptied).")]
+    public void Restore_AFileWithNoItem_SaysWhetherItsDriveIsThere(bool isDriveThere, string reason)
+    {
+        var result = RecycleBinRestore.Restore([Moved(Song, Noon)], [], disk.Contains, Zone(2), driveExists: _ => isDriveThere);
+
+        Assert.Equal(reason, result.NotRestored.Single().Reason);
+    }
+
+    private sealed class ThrowingItem(string originalPath, DateTime deletedAt) : IRecycleBinItem
+    {
+        public string OriginalPath { get; } = originalPath;
+        public DateTime DeletedAt { get; } = deletedAt;
+
+        public string Restore() => throw new UnauthorizedAccessException("refused");
     }
 }

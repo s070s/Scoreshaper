@@ -16,7 +16,6 @@ public sealed partial class SoundViewModel : ObservableObject
     public const string BuiltInBankName = "ScoreShaper's own sound bank (GeneralUser GS)";
 
     private const string CheckingSentence = "Checking the sound bank…";
-    private const string BuiltInChosenSentence = "ScoreShaper's own sound bank is used from the next Play.";
 
     private readonly Func<SoundSettings> settingsOf;
     private readonly Action saveSettings;
@@ -48,12 +47,9 @@ public sealed partial class SoundViewModel : ObservableObject
             saveSettings();
             SoundDevice.ChoiceChanged();
             OnPropertyChanged();
-            OnPropertyChanged(nameof(IsBankUsed));
+            OnPropertyChanged(nameof(BankText));
         }
     }
-
-    /// <summary>The bank rows do nothing while Windows' sound is chosen, so they are greyed.</summary>
-    public bool IsBankUsed => settingsOf().Engine == SoundEngine.ScoreShaper;
 
     /// <summary>The bank in use: the app's own, or the name of the chosen file (with a note when the file is gone).</summary>
     public string BankText
@@ -61,13 +57,8 @@ public sealed partial class SoundViewModel : ObservableObject
         get
         {
             SoundSettings sound = settingsOf();
-            if (sound.UsesBuiltInBank)
-            {
-                return BuiltInBankName;
-            }
-
-            string name = Path.GetFileName(sound.BankPath);
-            return File.Exists(sound.BankPath) ? name : $"{name} (the file is not there any more)";
+            string name = sound.UsesBuiltInBank ? BuiltInBankName : NameOfFile(sound.BankPath);
+            return SoundBankFile.InUseText(name, sound.Engine);
         }
     }
 
@@ -78,7 +69,6 @@ public sealed partial class SoundViewModel : ObservableObject
     public void ShowChoice()
     {
         OnPropertyChanged(nameof(EngineIndex));
-        OnPropertyChanged(nameof(IsBankUsed));
         OnPropertyChanged(nameof(BankText));
         OnPropertyChanged(nameof(CanUseBuiltIn));
     }
@@ -103,7 +93,7 @@ public sealed partial class SoundViewModel : ObservableObject
         settingsOf().BankPath = path;
         saveSettings();
         ShowChoice();
-        Message = $"{Path.GetFileName(path)} is used from the next Play.";
+        Message = SoundBankFile.ChosenSentence(Path.GetFileName(path), settingsOf().Engine);
     }
 
     [RelayCommand]
@@ -112,7 +102,13 @@ public sealed partial class SoundViewModel : ObservableObject
         settingsOf().BankPath = "";
         saveSettings();
         ShowChoice();
-        Message = BuiltInChosenSentence;
+        Message = SoundBankFile.ChosenSentence("ScoreShaper's own sound bank", settingsOf().Engine);
+    }
+
+    private static string NameOfFile(string bankPath)
+    {
+        string name = Path.GetFileName(bankPath);
+        return File.Exists(bankPath) ? name : $"{name} (the file is not there any more)";
     }
 
     /// <summary>A sentence from the sound (any thread): the page shows it, so a problem is read where the choice is made.</summary>

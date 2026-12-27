@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
@@ -17,6 +18,7 @@ public static class ReportWriter
     public const string LogFileName = "log.txt";
     /// <summary>The list of the files a run wrote, beside report.csv (see WrittenList).</summary>
     public const string WrittenFilesName = "written-files.tsv";
+    private const string ReportFolderNameForm = "yyyy-MM-dd_HH-mm-ss";
 
     private static readonly string[] Header =
     [
@@ -26,10 +28,26 @@ public static class ReportWriter
 
     public static string CreateReportFolder(string outputFolder, DateTime startedAt)
     {
-        string folder = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture));
+        string folder = Path.Combine(outputFolder, ReportsFolderName, startedAt.ToString(ReportFolderNameForm, CultureInfo.InvariantCulture));
         Directory.CreateDirectory(folder);
         return folder;
     }
+
+    /// <summary>The newest report folder of a save folder (a date and time as its name, with report.csv in it); "" when there is none or it cannot be read.</summary>
+    public static string NewestReportFolder(string saveFolder)
+    {
+        string reports = Path.Combine(saveFolder, ReportsFolderName);
+        if (saveFolder.Length == 0 || !Directory.Exists(reports))
+        {
+            return "";
+        }
+
+        return SavedResults.ReportFoldersIn(reports).LastOrDefault(IsReport) ?? "";
+    }
+
+    private static bool IsReport(string folder) =>
+        DateTime.TryParseExact(Path.GetFileName(folder), ReportFolderNameForm, CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
+        && File.Exists(Path.Combine(folder, ReportFileName));
 
     /// <summary>The save folder a report folder (&lt;save folder&gt;/_reports/&lt;timestamp&gt;) was made in.</summary>
     private static string SaveFolderOf(string reportFolder) =>

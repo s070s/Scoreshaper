@@ -148,4 +148,15 @@ public sealed class RunSizeNoticesTests
             RunSizeNotices.HeldNoteLine(result));
         Assert.Equal("", RunSizeNotices.HeldNoteLine(new BatchResult { Files = [Song()] }));
     }
+
+    [Theory]
+    [InlineData(true, false, 2)]
+    [InlineData(true, true, 0)]
+    [InlineData(false, false, 0)]
+    public void PreviewedFiles_CountOnlyForAPreviewThatFinished(bool previewOnly, bool wasStopped, int expected)
+    {
+        var result = new BatchResult { Files = [Song(PlannedPart(2))], WasCancelled = wasStopped };
+
+        Assert.Equal(expected, RunSizeNotices.PreviewedFiles(result, previewOnly));
+    }
 }

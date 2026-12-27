@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Export;
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>
-/// Saves where the main window was as window.json next to settings.json. It is a file of its own so that
+/// Saves where a window was: the main window as window.json next to settings.json, a dialog in a file of its own name. These are files of their own so that
 /// presets and settings.json (and every older version reading them) stay as they are.
 /// </summary>
 public sealed class WindowPlacementStore

@@ -186,4 +186,25 @@ public sealed class PracticeMarkingTests
         Assert.Contains("OnPracticeSpeedPercentChanged(int value) => RestartPlaying(withCountIn: false);", practice, StringComparison.Ordinal);
         Assert.DoesNotContain("countInJumpAt", practice, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(100, 6, false, 6)]
+    [InlineData(70, 6, false, 6)]
+    [InlineData(100, 4, false, 4)]
+    [InlineData(100, 3, false, 4)]
+    [InlineData(100, 8, false, 4)]
+    [InlineData(100, 9, false, 4)]
+    [InlineData(70, 9, false, 4)]
+    [InlineData(100, 6, true, 4)]
+    public void WithALoop_TheSoundStartsAtTheLineOnlyInsideIt(int speed, double lineSeconds, bool fromLoopStart, double startsAtSeconds)
+    {
+        var map = new PracticeTimeMap(speed);
+        var loop = new PracticeLoop(map.ToPractice(4), map.ToPractice(8));
+
+        Assert.Equal(map.ToPractice(startsAtSeconds), PracticeLoopStart.Of(loop, map.ToPractice(lineSeconds), fromLoopStart));
+    }
+
+    [Fact]
+    public void WithoutALoop_TheSoundStartsAtTheLine() =>
+        Assert.Equal(TimeSpan.FromSeconds(6), PracticeLoopStart.Of(null, TimeSpan.FromSeconds(6), fromLoopStart: true));
 }

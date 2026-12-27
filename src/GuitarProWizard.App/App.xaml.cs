@@ -168,7 +168,7 @@ public partial class App : Application
         }
         catch (Exception error) when (error is InvalidOperationException or System.Windows.Markup.XamlParseException or ArgumentException)
         {
-            MessageBox.Show($"{ProductInfo.Name} hit a problem. Nothing in your songs was changed.", ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"{ProductInfo.Name} hit a problem. {Dialogs.StillRunningText()}", ProductInfo.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

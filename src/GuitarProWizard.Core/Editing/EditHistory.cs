@@ -128,7 +128,7 @@ public sealed class EditHistory(Score score)
         var listBeforeRun = replacing is null ? null : TakeBackLast(replacing);
         var asked = replacing is null ? command : replacing.Now;
         var followed = asked is null ? null : Review?.Follow(asked);
-        var result = ReadGate.Edit(() => WithRecordingMarks(replacing is null ? command.Apply(score) : replacing.ApplyNow(score)));
+        var result = ChangeSong(() => WithRecordingMarks(replacing is null ? command.Apply(score) : replacing.ApplyNow(score)));
         MarkSongChanged();
         if (!result.Success)
         {
@@ -312,7 +312,7 @@ public sealed class EditHistory(Score score)
         }
 
         var command = redoList[^1];
-        var result = ReadGate.Edit(() => WithRecordingMarks(command.Apply(score)));
+        var result = ChangeSong(() => WithRecordingMarks(command.Apply(score)));
         TakeBacks++;
         MarkSongChanged();
         outsideKeys = null;
@@ -339,15 +339,35 @@ public sealed class EditHistory(Score score)
     private void UndoChange(IEditCommand command)
     {
         TakeBacks++;
-        ReadGate.Edit(() =>
+        ChangeSong(() =>
         {
             command.Undo(score);
             RollSustainPedals.DropHoldsOfNothing(score);
             SyncPointRule.Apply(score);
+            return true;
         });
         if (MarksOf(command) is { } marks)
         {
             Review!.Restore(marks.Before);
+        }
+    }
+
+    /// <summary>
+    /// Changes the song. A change that fails half-way leaves the song marked as not saved, without telling the window: its listeners would draw a
+    /// half-changed song, and a new backup copy of it would take the place of the last good one.
+    /// </summary>
+    private T ChangeSong<T>(Func<T> change)
+    {
+        try
+        {
+            return ReadGate.Edit(change);
+        }
+        catch
+        {
+            savedSteps = -1;
+            savedLastCommand = null;
+            changeStamp++;
+            throw;
         }
     }
 

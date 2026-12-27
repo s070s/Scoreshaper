@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.App;
 
@@ -15,6 +16,12 @@ public partial class DetailsWindow : Window
 
     /// <summary>True while a scroll of the log list waits for the dispatcher, so a burst of lines scrolls once.</summary>
     private bool scrollQueued;
+
+    /// <summary>Whether the reader stood at the end before the lines that wait to be shown; only then is the end followed.</summary>
+    private bool wasAtEnd = true;
+
+    /// <summary>Old lines taken off the top since the last scroll: a reader who is not at the end is moved back by as many.</summary>
+    private int linesTakenAway;
 
     public DetailsWindow(MainViewModel viewModel)
     {
@@ -28,7 +35,27 @@ public partial class DetailsWindow : Window
         Closed += (_, _) => viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
     }
 
-    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs) => QueueScroll();
+    private void OnLogLinesChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
+    {
+        // Asked at the first change only: once lines wait for the layout, the list's end is out of date.
+        if (!scrollQueued)
+        {
+            wasAtEnd = IsAtEnd();
+        }
+
+        if (eventArgs is { Action: NotifyCollectionChangedAction.Remove, OldStartingIndex: 0, OldItems: { } removed })
+        {
+            linesTakenAway += removed.Count;
+        }
+
+        QueueScroll();
+    }
+
+    private bool IsAtEnd()
+    {
+        var viewer = FindScrollViewer(LogList);
+        return viewer is null || LogFollow.IsAtEnd(viewer.VerticalOffset, viewer.ViewportHeight, viewer.ExtentHeight);
+    }
 
     /// <summary>
     /// Scrolling inside the change event lays the list out before the list has taken the change, which ends the program
@@ -42,19 +69,28 @@ public partial class DetailsWindow : Window
         }
 
         scrollQueued = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Background, ScrollToEnd);
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, Follow);
     }
 
-    private void ScrollToEnd()
+    private void Follow()
     {
         scrollQueued = false;
-        if (viewModel.LogLines.Count == 0)
+        int removed = linesTakenAway;
+        linesTakenAway = 0;
+        if (viewModel.LogLines.Count == 0 || FindScrollViewer(LogList) is not { } viewer)
         {
             return;
         }
 
-        // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
-        FindScrollViewer(LogList)?.ScrollToEnd();
+        if (wasAtEnd)
+        {
+            // ScrollIntoView(item) would jump to the first line with the same text; the end of the list is the end.
+            viewer.ScrollToEnd();
+            return;
+        }
+
+        // The list counts in lines, so the reader stays on the line they were reading.
+        viewer.ScrollToVerticalOffset(viewer.VerticalOffset - removed);
     }
 
     private static ScrollViewer? FindScrollViewer(DependencyObject parent)

@@ -242,6 +242,8 @@ public sealed partial class MainViewModel
             player.Play(sound, start, [], result.Loop?.Start, result.Loop?.End, countIn: countIn);
         }
 
+        // This sound has started, so a Play after Pause goes on from the line again.
+        playsFromLoopStart = false;
         MarkStarted(GetStartedStep.PlayPart);
     }
 

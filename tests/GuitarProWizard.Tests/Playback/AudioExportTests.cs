@@ -73,7 +73,7 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
 
         var result = AudioExportJob.Run(bankPath, [new AudioExportItem(path, StartOf(transport))], null, CancellationToken.None);
 
-        Assert.Equal(SoundBankFile.NotABankSentence, result.Problem);
+        Assert.Equal(SoundBankFile.ExportSentence(bankPath, false), result.Problem);
         Assert.False(File.Exists(path));
     }
 
@@ -274,7 +274,7 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
 
         Assert.Equal(AudioExportJob.NothingToHearSentence, nothing.Problem);
         Assert.True(noFolder.Problem.Length > 0 && noFolder.Files.Count == 0 && !noFolder.WasStopped);
-        Assert.Equal(SoundBankFile.MissingSentence, noBank.Problem);
+        Assert.Equal(SoundBankFile.ExportSentence(Path.Combine(folder.Path, "gone.sf2"), false), noBank.Problem);
         Assert.Empty(Directory.GetFileSystemEntries(folder.Path));
     }
 
@@ -286,8 +286,11 @@ public sealed class AudioExportTests(ITestOutputHelper output, SampledEngineTest
         string gone = Path.Combine(folder.Path, "gone.sf2");
 
         Assert.Equal("", AudioExportJob.BankProblem(new SoundSettings(), builtIn));
-        Assert.Equal(AudioExportJob.BuiltInMissingSentence, AudioExportJob.BankProblem(new SoundSettings(), gone));
-        Assert.Equal(SoundBankFile.MissingSentence, AudioExportJob.BankProblem(new SoundSettings { BankPath = gone }, builtIn));
+        Assert.Equal(SoundBankFile.BuiltInUnusableSentence, AudioExportJob.BankProblem(new SoundSettings(), gone));
+        Assert.Equal(SoundBankFile.ExportSentence(gone, false), AudioExportJob.BankProblem(new SoundSettings { BankPath = gone }, builtIn));
+        string damaged = Path.Combine(folder.Path, "damaged.sf2");
+        File.WriteAllBytes(damaged, [1, 2, 3]);
+        Assert.Equal(SoundBankFile.BuiltInUnusableSentence, AudioExportJob.BankProblem(new SoundSettings(), damaged));
         Assert.Equal(gone, AudioExportJob.BankPathOf(new SoundSettings { BankPath = gone }, builtIn));
         Assert.Equal("Making file 2 of 3… 40%", AudioExportJob.ProgressLine(2, 3, 40));
     }

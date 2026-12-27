@@ -1,6 +1,5 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using Microsoft.CSharp.RuntimeBinder;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
@@ -31,8 +30,9 @@ public static class RecycleBinShell
             {
                 completion.SetResult(RecycleBinRestore.Restore(moved, ReadItems(), progress: progress, stop: stop));
             }
-            catch (Exception error) when (error is COMException or InvalidOperationException or IOException or RuntimeBinderException)
+            catch (Exception error)
             {
+                // Nothing else can catch an error on this thread: an uncaught one would close the app.
                 completion.SetException(error);
             }
         });

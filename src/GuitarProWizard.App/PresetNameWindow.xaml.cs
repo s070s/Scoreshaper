@@ -84,6 +84,7 @@ public partial class PresetNameWindow : Window
         if (problem.Length == 0)
         {
             ShowSavedNames();
+            FocusListOrName();
         }
     }
 
@@ -105,6 +106,19 @@ public partial class PresetNameWindow : Window
         {
             NameBox.Text = "";
             ShowSavedNames();
+            FocusListOrName();
         }
+    }
+
+    /// <summary>The list is made anew, so Rename and Delete are grey: the list takes the keyboard, or the name box when no preset is left.</summary>
+    private void FocusListOrName()
+    {
+        if (SavedList.Items.Count > 0)
+        {
+            SavedList.Focus();
+            return;
+        }
+
+        NameBox.Focus();
     }
 }

@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>
-/// Settings that describe the person or the PC, not the job a preset does: choosing a preset never changes them. The window's list of
-/// property names that do not turn a preset into "Custom" (SettingsViewModel.IsKeptAcrossPresets) names the same ones; keep both together.
+/// Settings that describe the person or the PC, not the job a preset does: choosing a preset never changes them. Each list here decides one
+/// thing; which changes do not turn a preset into "Custom" is a fourth list, MainViewModel.IsKeptAcrossPresets in the App.
 /// </summary>
 public static class PersonalSettings
 {
@@ -12,6 +12,8 @@ public static class PersonalSettings
     /// True for a setting (by its window property name) that a run never reads for its output: backup minutes, drag gap, processor cores and the New song text.
     /// Changing it does not make the results on screen out of date. Verify files can make a run fail, and the file types and subfolders choose
     /// which songs run, so those are not listed.
+    /// This list decides only that. What a preset carries over is <see cref="CopyInto"/>; what keeps a preset from "Custom" is
+    /// MainViewModel.IsKeptAcrossPresets.
     /// </summary>
     public static bool DoesNotChangeRunOutput(string? propertyName) =>
         propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright" or "VelocityStep" or "ReopenLastSong";
@@ -40,6 +42,19 @@ public static class PersonalSettings
             Sheets = copy.Sheets,
         };
         return JsonSerializer.Serialize(run, SettingsJsonContext.Default.WizardSettings);
+    }
+
+    /// <summary>
+    /// What a measured speed of a run belongs to: the settings a run reads, without the folders and the chosen keys, so the same work in another
+    /// folder takes it over.
+    /// </summary>
+    public static string SpeedKey(WizardSettings settings)
+    {
+        WizardSettings copy = settings.Clone();
+        copy.Input.InputFolder = "";
+        copy.Output.OutputFolder = "";
+        copy.Input.KeyChoices.Clear();
+        return RunKey(copy);
     }
 
     /// <summary>
@@ -74,7 +89,9 @@ public static class PersonalSettings
 
     /// <summary>
     /// Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current
-    /// settings; a ready preset keeps the paper size too.
+    /// settings; a ready preset keeps the paper size too. This list decides only what is carried over when a preset is chosen: the Editor, the
+    /// look, the MIDI keyboard and the sound are carried over by the caller (<see cref="CarryIntoPreset"/>). What keeps a preset from "Custom"
+    /// is MainViewModel.IsKeptAcrossPresets; what keeps the results from being out of date is <see cref="DoesNotChangeRunOutput"/>.
     /// </summary>
     public static void CopyInto(WizardSettings preset, WizardSettings current, string presetName)
     {

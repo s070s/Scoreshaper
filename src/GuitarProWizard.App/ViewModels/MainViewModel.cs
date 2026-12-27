@@ -552,6 +552,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Folders, key choices and the person's own settings are kept when presets change, so changing them does not make the preset "Custom".
+    /// This list takes in SettingsViewModel.IsLookProperty and IsPersonalProperty. What a chosen preset carries over is
+    /// PersonalSettings.CopyInto; what keeps the results from being out of date is PersonalSettings.DoesNotChangeRunOutput.
     /// </summary>
     private static bool IsKeptAcrossPresets(string? propertyName) =>
         propertyName == nameof(SettingsViewModel.InputFolder) || propertyName == nameof(SettingsViewModel.OutputFolder)

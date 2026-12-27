@@ -80,8 +80,9 @@ public sealed partial class MainViewModel
     private void ShowRunSizeNotices(BatchResult result, bool previewOnly, RunSizeGuard? sizeGuard)
     {
         int? songLimit = ProductInfo.SongsPerRunLimit;
-        previewedFileCount = previewOnly ? RunSizeNotices.CountFilesToWrite(result) : 0;
-        previewedSettingsKey = previewOnly ? SettingsKey() : "";
+        previewedFileCount = RunSizeNotices.PreviewedFiles(result, previewOnly);
+        bool isWholePreview = previewOnly && !result.WasCancelled;
+        previewedSettingsKey = isWholePreview ? SettingsKey() : "";
         string[] lines =
         [
             previewOnly ? RunSizeNotices.FileCountLine(result, songLimit) : "",

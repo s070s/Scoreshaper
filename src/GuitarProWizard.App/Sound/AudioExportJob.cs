@@ -23,8 +23,6 @@ public sealed record AudioExportResult(IReadOnlyList<string> Files, string Probl
 /// </summary>
 public static class AudioExportJob
 {
-    public const string BuiltInMissingSentence = "ScoreShaper's own sound bank is missing. Put the Sounds folder back next to ScoreShaper.exe, or unzip ScoreShaper again (right-click the zip, Extract All).";
-
     public const string NothingToHearSentence = "There is no sound to export: every track is muted or has no notes there.";
 
     public const string StoppedSentence = "Export stopped. No file was made.";
@@ -36,8 +34,8 @@ public static class AudioExportJob
     /// <summary>"" when the sound bank in use can be read, else the plain sentence of why not (checked before the window opens). The bank is the one chosen in Settings, else the one that comes with the app.</summary>
     public static string BankProblem(SoundSettings choice, string builtInPath)
     {
-        string problem = SoundBankFile.Problem(BankPathOf(choice, builtInPath));
-        return problem.Length > 0 && choice.UsesBuiltInBank ? BuiltInMissingSentence : problem;
+        string path = BankPathOf(choice, builtInPath);
+        return SoundBankFile.Problem(path).Length == 0 ? "" : SoundBankFile.ExportSentence(path, choice.UsesBuiltInBank);
     }
 
     public static string BankPathOf(SoundSettings choice, string builtInPath) => choice.UsesBuiltInBank ? builtInPath : choice.BankPath;
@@ -49,10 +47,10 @@ public static class AudioExportJob
     /// <summary>Reads the bank at <paramref name="bankPath"/> and makes the files; <paramref name="progress"/> gets the line to show (any thread).</summary>
     public static AudioExportResult Run(string bankPath, IReadOnlyList<AudioExportItem> items, Action<string>? progress, CancellationToken cancel)
     {
-        string problem = SoundBankFile.Problem(bankPath);
-        if (problem.Length > 0)
+        bool isBuiltIn = string.Equals(bankPath, SoundBankFile.BuiltInPath, StringComparison.OrdinalIgnoreCase);
+        if (SoundBankFile.Problem(bankPath).Length > 0)
         {
-            return new AudioExportResult([], problem, false);
+            return new AudioExportResult([], SoundBankFile.ExportSentence(bankPath, isBuiltIn), false);
         }
 
         progress?.Invoke(LoadingLine);
@@ -64,7 +62,7 @@ public static class AudioExportJob
         catch (Exception)
         {
             // The loader throws a different exception for each kind of damage; they all mean the same to the person.
-            return new AudioExportResult([], SoundBankFile.NotABankSentence, false);
+            return new AudioExportResult([], SoundBankFile.ExportSentence(bankPath, isBuiltIn), false);
         }
 
         return Run(bank, items, progress, cancel);

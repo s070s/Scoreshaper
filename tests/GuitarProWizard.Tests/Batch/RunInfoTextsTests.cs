@@ -138,4 +138,18 @@ public class RunInfoTextsTests
     {
         Assert.Equal("Demo: 10 songs saved per run.", RunInfoTexts.DemoLimitLine(10));
     }
+
+    [Theory]
+    [InlineData(1162, "First guess for 1162 songs: at least about 20 minutes.")]
+    [InlineData(1, "First guess for 1 song: at least a few seconds.")]
+    public void ExpectedLine_BeforeAMeasuredRun_SaysThatItGuesses(int songs, string start)
+    {
+        string line = RunInfoTexts.ExpectedLine(Songs(songs), SongSize * SongsPerSecond, null, isMeasured: false);
+
+        Assert.Equal($"{start} Very short parts, PDF sheets and practice speeds take longer.", line);
+    }
+
+    [Fact]
+    public void ExpectedLine_AGuessCountsOnlyTheSongsTheDemoSaves() =>
+        Assert.StartsWith("First guess for 10 songs: at least about 10 seconds.", RunInfoTexts.ExpectedLine(Songs(40), SongSize * SongsPerSecond, 10, isMeasured: false));
 }

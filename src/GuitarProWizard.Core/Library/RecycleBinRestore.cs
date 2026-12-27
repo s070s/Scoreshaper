@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 
 namespace GuitarProWizard.Core.Library;
 
@@ -38,11 +39,13 @@ public static class RecycleBinRestore
     /// <param name="fileExists">Tells whether a path is taken now. Null = the file system (tests pass their own).</param>
     /// <param name="zone">The time zone of the PC. Null = the real one (tests pass their own).</param>
     /// <param name="progress">Told how many files were handled, after each one.</param>
+    /// <param name="driveExists">Tells whether the drive of a path is there. Null = the file system (tests pass their own).</param>
     /// <param name="stop">Looked at before each file; the file in work is finished.</param>
     public static RestoreResult Restore(IReadOnlyList<MovedFile> moved, IReadOnlyList<IRecycleBinItem> binItems, Func<string, bool>? fileExists = null, TimeZoneInfo? zone = null,
-        IProgress<int>? progress = null, CancellationToken stop = default)
+        IProgress<int>? progress = null, Func<string, bool>? driveExists = null, CancellationToken stop = default)
     {
         Func<string, bool> exists = fileExists ?? File.Exists;
+        Func<string, bool> isDriveThere = driveExists ?? (path => Directory.Exists(Path.GetPathRoot(path)));
         var result = new RestoreResult();
         var unusedItems = binItems.ToList();
         TimeZoneInfo localZone = zone ?? TimeZoneInfo.Local;
@@ -57,14 +60,15 @@ public static class RecycleBinRestore
                 break;
             }
 
-            RestoreOne(file, unusedItems, exists, localZone, result);
+            RestoreOne(file, unusedItems, exists, isDriveThere, localZone, result);
             progress?.Report(++handled);
         }
 
         return result;
     }
 
-    private static void RestoreOne(MovedFile file, List<IRecycleBinItem> unusedItems, Func<string, bool> exists, TimeZoneInfo zone, RestoreResult result)
+    private static void RestoreOne(MovedFile file, List<IRecycleBinItem> unusedItems, Func<string, bool> exists, Func<string, bool> isDriveThere, TimeZoneInfo zone,
+        RestoreResult result)
     {
         if (exists(file.Path))
         {
@@ -75,12 +79,16 @@ public static class RecycleBinRestore
         IRecycleBinItem? item = FindNewest(file, unusedItems, zone);
         if (item == null)
         {
-            result.NotRestored.Add((file.Path, "It is no longer in the Recycle Bin (it may have been emptied)."));
+            // A drive that is away keeps its own bin, so the file is not lost.
+            string reason = isDriveThere(file.Path)
+                ? "It is no longer in the Recycle Bin (it may have been emptied)."
+                : "The drive is not connected. The file is still in the Recycle Bin of that drive.";
+            result.NotRestored.Add((file.Path, reason));
             return;
         }
 
         unusedItems.Remove(item);
-        string problem = item.Restore();
+        string problem = TryRestore(item);
         if (problem.Length == 0 && exists(file.Path))
         {
             result.Restored++;
@@ -88,6 +96,19 @@ public static class RecycleBinRestore
         }
 
         result.NotRestored.Add((file.Path, problem.Length > 0 ? problem : "Windows did not put it back."));
+    }
+
+    /// <summary>An item that throws is named like one that says why not, so the other files still come back.</summary>
+    private static string TryRestore(IRecycleBinItem item)
+    {
+        try
+        {
+            return item.Restore();
+        }
+        catch (Exception error)
+        {
+            return ErrorText.Reason(error);
+        }
     }
 
     /// <summary>

@@ -390,6 +390,13 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>A drop that gives no songs folder: the folder stays, and the sentence stands in the line under the box.</summary>
+    public void SayDropNotTaken(string sentence)
+    {
+        SongCountText = sentence;
+        SongCountShortText = sentence;
+    }
+
     // ----- The three steps -----
 
     [ObservableProperty]
@@ -409,6 +416,15 @@ public sealed partial class MainViewModel
 
     public bool HasNoSongsFolder => !HasSongsFolder;
 
+    /// <summary>True while the keyboard is in the box of step 1 or its Change button: the box then stays, also when it is emptied.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsSongsFolderBox), nameof(ShowsSongsFolderButton))]
+    private bool isSongsFolderInUse;
+
+    public bool ShowsSongsFolderBox => FolderPaths.ShowsBox(Settings.InputFolder, IsSongsFolderInUse);
+
+    public bool ShowsSongsFolderButton => !ShowsSongsFolderBox;
+
     private const string ChooseSongsCaption = "Step 1 of 3: choose your songs.";
     private const string ReadyCaption = "Preview shows the plan and writes nothing. Process makes the files.";
 
@@ -426,16 +442,24 @@ public sealed partial class MainViewModel
     /// <summary>The sizes of the songs the last look found, in the order of their names; empty while not known or for a very large folder.</summary>
     private long[] songSizes = [];
 
-    /// <summary>Song work per second measured by a finished run, for each preset: a split into 1-beat parts is slower than a whole-song copy, so one speed does not fit all.</summary>
-    private readonly Dictionary<string, double> workPerSecondByPreset = [];
-
-    /// <summary>The measured speed of the chosen preset, or the assumed speed of a PC until a finished run with this preset has measured it.</summary>
-    private double WorkPerSecondOfPreset => workPerSecondByPreset.GetValueOrDefault(SelectedPreset ?? BuiltInPresets.CustomPresetName, RunInfoTexts.DefaultWorkPerSecond);
+    /// <summary>
+    /// Song work per second measured by a finished run, for the settings it ran with (<see cref="PersonalSettings.SpeedKey"/>): a split into
+    /// 1-beat parts is slower than a whole-song copy, so one speed does not fit all.
+    /// </summary>
+    private readonly Dictionary<string, double> workPerSecondBySettings = [];
 
     private void ShowExpectedTime()
     {
         bool canSay = isReadyToRun && !IsRunning && !IsWatching && songsFound > 0;
-        ExpectedTimeText = canSay ? RunInfoTexts.ExpectedLine(songSizes, WorkPerSecondOfPreset, ProductInfo.SongsPerRunLimit) : "";
+        ExpectedTimeText = canSay ? ExpectedTimeOfTheSettings() : "";
+    }
+
+    /// <summary>With the measured speed of these settings, or with the assumed speed of a PC, said as a guess.</summary>
+    private string ExpectedTimeOfTheSettings()
+    {
+        bool isMeasured = workPerSecondBySettings.TryGetValue(PersonalSettings.SpeedKey(Settings.ToSettings()), out double measured);
+        double workPerSecond = isMeasured ? measured : RunInfoTexts.DefaultWorkPerSecond;
+        return RunInfoTexts.ExpectedLine(songSizes, workPerSecond, ProductInfo.SongsPerRunLimit, isMeasured);
     }
 
     /// <summary>How many songs the last look found; -1 while it is not known yet.</summary>
@@ -450,6 +474,8 @@ public sealed partial class MainViewModel
         ShowStepCircles();
         OnPropertyChanged(nameof(HasSongsFolder));
         OnPropertyChanged(nameof(HasNoSongsFolder));
+        OnPropertyChanged(nameof(ShowsSongsFolderBox));
+        OnPropertyChanged(nameof(ShowsSongsFolderButton));
         string notReady = folderAnswer is null ? FolderState.LookingText : $"Not ready yet: {problems.FirstOrDefault()?.Message}";
         ActionBarCaption = problems.Count == 0 ? ReadyCaption : HasSongsFolder ? notReady : ChooseSongsCaption;
         isReadyToRun = problems.Count == 0;

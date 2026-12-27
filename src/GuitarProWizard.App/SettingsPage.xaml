@@ -49,7 +49,7 @@
       </Grid.ColumnDefinitions>
 
       <ListBox x:Name="Navigation" Margin="0,0,16,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedSettingsTab}"
-               ItemContainerStyle="{StaticResource NavItem}" AutomationProperties.Name="Settings pages">
+               ItemContainerStyle="{StaticResource NavItem}" AutomationProperties.Name="Settings pages" app:KeepOneChosen.IsOn="True">
         <ListBoxItem AutomationProperties.Name="Songs and files">
           <StackPanel Orientation="Horizontal"><app:IconText Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" Width="28" VerticalAlignment="Center" /><TextBlock Text="Songs and files" /></StackPanel>
         </ListBoxItem>
@@ -400,7 +400,7 @@
                   <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" Text="Which repeats are left out of the new files." />
                   <!-- Only an ItemsPresenter, so the mouse wheel scrolls the page; the fifth choice (the older After split) shows only while it is the saved one. -->
                   <ListBox ItemsSource="{x:Static viewModels:Choices.DuplicateModes}" SelectedValuePath="Value" SelectedValue="{Binding Settings.DuplicateMode}"
-                           Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove">
+                           Background="Transparent" BorderThickness="0" AutomationProperties.Name="Remove" app:KeepOneChosen.IsOn="True">
                     <ListBox.Template>
                       <ControlTemplate TargetType="ListBox">
                         <ItemsPresenter />
@@ -1030,7 +1030,7 @@
 
               <TextBlock Text="Sound bank" Style="{StaticResource GroupTitle}" />
               <app:SettingRow Title="Sound bank in use" Description="{Binding SoundPage.BankText}">
-                <StackPanel Orientation="Horizontal" IsEnabled="{Binding SoundPage.IsBankUsed}">
+                <StackPanel Orientation="Horizontal">
                   <Button Content="Choose a sound bank…" Margin="0,0,6,0" Command="{Binding SoundPage.ChooseBankCommand}"
                           ToolTip="Choose a sound bank file (SF2) to play instead of ScoreShaper's own." AutomationProperties.Name="Choose a sound bank" />
                   <Button Content="Use the built-in bank" IsEnabled="{Binding SoundPage.CanUseBuiltIn}" Command="{Binding SoundPage.UseBuiltInBankCommand}"

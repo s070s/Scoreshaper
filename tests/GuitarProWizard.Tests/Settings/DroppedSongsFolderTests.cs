@@ -34,7 +34,23 @@ public class DroppedSongsFolderTests
         string[] two = [Path.Combine(Songs, "one.gp5"), Path.Combine(Others, "two.gp5")];
 
         Assert.Equal((Songs, $"Several folders were dropped; using {Songs}. "), DroppedSongsFolder.Take(two, IsFolder));
-        Assert.Equal((Songs, ""), DroppedSongsFolder.Take([Path.Combine(Songs, "cover.png")], IsFolder));
+        Assert.Equal(("", DroppedSongsFolder.NoSongSentence), DroppedSongsFolder.Take([Path.Combine(Songs, "cover.png")], IsFolder));
+    }
+
+    [Theory]
+    [InlineData("Songs.lnk", DroppedSongsFolder.ShortcutSentence)]
+    [InlineData("songs.ZIP", DroppedSongsFolder.ZipSentence)]
+    [InlineData("cover.jpg", DroppedSongsFolder.NoSongSentence)]
+    public void WhatIsNeitherAFolderNorASong_LeavesTheFolder_AndSaysWhy(string name, string sentence) =>
+        Assert.Equal(("", sentence), DroppedSongsFolder.Take([Path.Combine(Songs, name)], IsFolder));
+
+    [Fact]
+    public void AFolderWithADotInItsName_IsTaken_AndAPictureBesideAFolderIsPassedOver()
+    {
+        string dotted = Path.Combine("C:", "Songs.v2");
+
+        Assert.Equal((dotted, ""), DroppedSongsFolder.Take([dotted], path => path == dotted));
+        Assert.Equal((Songs, ""), DroppedSongsFolder.Take([Path.Combine(Others, "cover.jpg"), Songs], IsFolder));
     }
 
     [Theory]

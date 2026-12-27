@@ -425,8 +425,8 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>
-    /// True for a setting that belongs to the songs folder, the person or the PC (subfolders, file types, backup minutes, drag gap, processor
-    /// cores, Verify files): a preset never holds it, so changing it does not make the preset "Custom". Same list as PersonalSettings.
+    /// True for a setting that belongs to the songs folder, the person or the PC: a preset never holds it, so changing it does not make the
+    /// preset "Custom". A part of MainViewModel.IsKeptAcrossPresets; the lists for carrying over and for results out of date are in PersonalSettings.
     /// </summary>
     public static bool IsPersonalProperty(string? propertyName) =>
         propertyName is nameof(IncludeSubfolders) or nameof(IncludeGuitarPro7) or nameof(IncludeGuitarPro6) or nameof(IncludeGuitarPro5)

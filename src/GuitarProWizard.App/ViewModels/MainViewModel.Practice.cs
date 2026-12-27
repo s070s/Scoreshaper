@@ -22,6 +22,9 @@ public sealed partial class MainViewModel
 
     private PracticeTimeMap activeTimeMap = new(PracticeSpeeds.FullSpeed);
 
+    /// <summary>True after a change of the marked bars or of Loop: the next sound starts at the loop's start, not at the line.</summary>
+    private bool playsFromLoopStart;
+
     /// <summary>The bars the running or waiting sound loops (null when it loops none): the sound may still be on its way when the loop is taken back.</summary>
     private BarRange? askedLoop;
 
@@ -52,10 +55,15 @@ public sealed partial class MainViewModel
             IsLooping = false;
         }
 
+        playsFromLoopStart = true;
         RestartForLoop();
     }
 
-    partial void OnIsLoopingChanged(bool value) => RestartForLoop();
+    partial void OnIsLoopingChanged(bool value)
+    {
+        playsFromLoopStart = true;
+        RestartForLoop();
+    }
 
     /// <summary>The request of the next Play: the chosen speed and count-in, and the marked bars while the loop is on.</summary>
     private PracticeRequest CurrentPracticeRequest()
@@ -64,8 +72,9 @@ public sealed partial class MainViewModel
         return new PracticeRequest(PracticeSpeedPercent, IsCountIn, loopBars?.FirstBar, loopBars?.LastBar, Editor.MetronomeVolumePercent, Editor.MetronomeSound, Editor.CountInBars);
     }
 
-    /// <summary>Where the sound starts: the loop's start, else the line's place.</summary>
-    private TimeSpan PracticeStart(PracticeResult result, double stripSeconds) => result.Loop?.Start ?? activeTimeMap.ToPractice(stripSeconds);
+    /// <summary>Where the sound starts: the line's place, or the loop's start when the line is outside it or the loop is new.</summary>
+    private TimeSpan PracticeStart(PracticeResult result, double stripSeconds) =>
+        PracticeLoopStart.Of(result.Loop, activeTimeMap.ToPractice(stripSeconds), playsFromLoopStart);
 
     /// <summary>A new speed while the selected part plays starts it again at the same place with that speed.</summary>
     partial void OnPracticeSpeedPercentChanged(int value) => RestartPlaying(withCountIn: false);

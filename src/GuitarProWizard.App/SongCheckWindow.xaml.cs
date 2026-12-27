@@ -47,5 +47,10 @@ public partial class SongCheckWindow : Window
         MessageText.Text = result.Success ? "" : result.Message;
         ShowRows();
         fixedAll(result);
+        // Fix all switches itself off when nothing is left; the keyboard goes on to Close.
+        if (!FixButton.IsEnabled)
+        {
+            CloseButton.Focus();
+        }
     }
 }

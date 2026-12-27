@@ -24,6 +24,7 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock x:Name="RepeatsText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock x:Name="AddedAudioText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="WindowsSoundText" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
       </StackPanel>
       <TextBlock x:Name="ProgressText" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Progress: {0}'}" app:LiveText.Announces="True" />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
