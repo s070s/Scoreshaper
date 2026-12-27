@@ -85,8 +85,11 @@ public partial class ToolDialog : Window
         {
             var toggle = MakeToggle(field, text);
             toggle.Margin = new Thickness(0, 6, 0, 0);
-            FieldRows.Children.Add(toggle);
-            return new Row(field, toggle, toggle, () => ToolField.ToggleText(toggle.IsChecked == true), text => toggle.IsChecked = text == ToolField.ToggleText(true));
+            var toggleRow = new StackPanel { ToolTip = field.Explanation };
+            toggleRow.Children.Add(toggle);
+            AddExplanation(toggleRow, toggle, field);
+            FieldRows.Children.Add(toggleRow);
+            return new Row(field, toggleRow, toggle, () => ToolField.ToggleText(toggle.IsChecked == true), text => toggle.IsChecked = text == ToolField.ToggleText(true));
         }
 
         var (element, focus, read, write) = field.Kind switch
@@ -113,14 +116,22 @@ public partial class ToolDialog : Window
         bool isDrawnAsRows = field.Kind == ToolFieldKind.PairList && field.Choices is not { Count: > 0 } && request.Found.Count + request.FoundDrums.Count > 0;
         row.Children.Add(new TextBlock { Text = isDrawnAsRows ? RowsLabel : field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4) });
         row.Children.Add(field.Key == HumanizeNotes.SeedKey && focus is TextBox seedBox ? WithRollButton(element, seedBox) : element);
-        if (!string.IsNullOrEmpty(field.Explanation))
-        {
-            // The explanation is a line under the row, so it is read without hovering (as on the settings page).
-            row.Children.Add(new TextBlock { Text = field.Explanation, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-        }
+        AddExplanation(row, focus, field);
         // The graph is the top of the window; the other settings stay under it.
         FieldRows.Children.Insert(field.Kind == ToolFieldKind.Curve ? 0 : FieldRows.Children.Count, row);
         return new Row(field, row, focus, read, write);
+    }
+
+    /// <summary>The explanation is a line under the row, so it is read without hovering (as on the settings page), and the control's help text.</summary>
+    private void AddExplanation(StackPanel row, Control focus, ToolField field)
+    {
+        if (string.IsNullOrEmpty(field.Explanation))
+        {
+            return;
+        }
+
+        System.Windows.Automation.AutomationProperties.SetHelpText(focus, field.Explanation);
+        row.Children.Add(new TextBlock { Text = field.Explanation, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
     }
 
     /// <summary>

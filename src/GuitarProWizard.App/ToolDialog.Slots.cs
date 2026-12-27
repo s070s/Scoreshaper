@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.App;
@@ -42,16 +43,19 @@ public partial class ToolDialog
                 AddSlot(slot);
             }
 
+            ShowLimit(add, remove, boxes.Count, most);
             OnChanged();
         }
 
         slots.Children.Add(add);
         slots.Children.Add(remove);
+        SayLimit(add, most, field.Kind == ToolFieldKind.StepPattern ? "steps" : "numbers");
         add.Click += (sender, eventArgs) =>
         {
             if (boxes.Count < most)
             {
                 AddSlot(boxes.Count == MostSlotsShownEmpty ? field.SlotChoices[0] : NextSlot(field, boxes[^1].SelectedItem as string));
+                ShowLimit(add, remove, boxes.Count, most);
                 OnChanged();
             }
         };
@@ -61,11 +65,12 @@ public partial class ToolDialog
             {
                 slots.Children.Remove(boxes[^1]);
                 boxes.RemoveAt(boxes.Count - 1);
+                ShowLimit(add, remove, boxes.Count, most);
                 OnChanged();
             }
         };
         Write(text);
-        return (slots, add, () => field.TextOfSlots(boxes.Select(box => box.SelectedItem as string ?? "")), Write);
+        return (slots, add.IsEnabled ? add : remove, () => field.TextOfSlots(boxes.Select(box => box.SelectedItem as string ?? "")), Write);
     }
 
     /// <summary>A list of notes as rows of a note and an octave, with + (a note more, a fourth above the last) and - (the last note off).</summary>
@@ -99,9 +104,11 @@ public partial class ToolDialog
                 AddNote(name);
             }
 
+            ShowLimit(add, remove, reads.Count, field.Max);
             OnChanged();
         }
 
+        SayLimit(add, field.Max, "notes");
         add.Click += (sender, eventArgs) =>
         {
             if (reads.Count >= field.Max)
@@ -111,6 +118,7 @@ public partial class ToolDialog
 
             int next = reads.Count > 0 && NoteNames.TryParse(reads[^1](), out int last) ? last + StepUp : FirstNote;
             AddNote(NoteNames.ToName(next));
+            ShowLimit(add, remove, reads.Count, field.Max);
             OnChanged();
         };
         remove.Click += (sender, eventArgs) =>
@@ -119,6 +127,7 @@ public partial class ToolDialog
             {
                 notes.Children.RemoveAt(notes.Children.Count - 1);
                 reads.RemoveAt(reads.Count - 1);
+                ShowLimit(add, remove, reads.Count, field.Max);
                 OnChanged();
             }
         };
@@ -127,7 +136,33 @@ public partial class ToolDialog
         panel.Children.Add(notes);
         panel.Children.Add(buttons);
         Write(text);
-        return (panel, add, () => field.TextOfSlots(reads.Select(read => read())), Write);
+        return (panel, add.IsEnabled ? add : remove, () => field.TextOfSlots(reads.Select(read => read())), Write);
+    }
+
+    /// <summary>The tooltip of + says the limit; both tooltips are shown while the button is greyed.</summary>
+    private static void SayLimit(Button add, int most, string things)
+    {
+        add.ToolTip = ListButtons.AddTip(most, things);
+        ToolTipService.SetShowOnDisabled(add, true);
+    }
+
+    /// <summary>Greys + at the longest list and - at the empty one; a button that greys itself hands the keyboard to the other.</summary>
+    private static void ShowLimit(Button add, Button remove, int count, int most)
+    {
+        bool isOnAdd = add.IsKeyboardFocused;
+        bool isOnRemove = remove.IsKeyboardFocused;
+        add.IsEnabled = ListButtons.CanAdd(count, most);
+        remove.IsEnabled = ListButtons.CanRemove(count);
+        remove.ToolTip = ListButtons.RemoveTip(count);
+        ToolTipService.SetShowOnDisabled(remove, true);
+        if (isOnAdd && !add.IsEnabled)
+        {
+            remove.Focus();
+        }
+        else if (isOnRemove && !remove.IsEnabled)
+        {
+            add.Focus();
+        }
     }
 
     /// <summary>A note set as twelve buttons, the steps above the root (1 is the root); kept as the bit mask the field keeps.</summary>

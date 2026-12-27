@@ -24,6 +24,8 @@ public sealed class SettingsStore
     private const int ReadTries = 5;
     private const int MillisecondsBetweenReadTries = 100;
 
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
     // Settings sections hold single values and lists, so two levels (file, section) reach every setting.
     private const int SalvageDepth = 2;
 
@@ -130,6 +132,61 @@ public sealed class SettingsStore
 
     public Dictionary<string, WizardSettings> LoadUserPresets() => ReadUserPresets(out _);
 
+    /// <summary>
+    /// A saved preset with the name a built-in preset has now (Convert only since 2.9.0) is written to presets.json under its new name, once, so a
+    /// built-in one chosen later is never taken for it. When <paramref name="start"/>, the settings the app starts with, are that preset's own, they
+    /// take the new name too and are saved. A file that cannot be written leaves everything as it was.
+    /// </summary>
+    public void KeepRenamedPresets(WizardSettings start)
+    {
+        string path = Path.Combine(folder, PresetsFileName);
+        string? json = ReadText(path, out _);
+        JsonObject? root = json == null ? null : ParseObject(json);
+        if (root == null)
+        {
+            return;
+        }
+
+        var renamed = new Dictionary<string, string>();
+        var presets = ReadUserPresets(out _, renamed);
+        if (renamed.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            // Only the key changes: writing the presets as they were read would lose those this version cannot read.
+            var kept = new JsonObject();
+            foreach (var (name, preset) in root)
+            {
+                kept[renamed.GetValueOrDefault(name, name)] = preset?.DeepClone();
+            }
+
+            SafeFile.WriteAllText(path, kept.ToJsonString(Indented), new UTF8Encoding(false), flushToDisk: true);
+            if (renamed.TryGetValue(start.PresetName, out string? newName) && AreSettingsOf(start, presets[newName], newName))
+            {
+                start.PresetName = newName;
+                SaveLast(start);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The names are shown as before, and the next start tries again.
+        }
+    }
+
+    /// <summary>True when choosing the preset would change nothing in these settings but their preset name.</summary>
+    private static bool AreSettingsOf(WizardSettings settings, WizardSettings preset, string presetName)
+    {
+        var chosen = preset.Clone();
+        PersonalSettings.CarryIntoPreset(chosen, settings, settings, presetName);
+        chosen.PresetName = settings.PresetName;
+        return TextOf(Stamped(chosen)) == TextOf(Stamped(settings));
+    }
+
+    private static string TextOf(WizardSettings settings) => JsonSerializer.Serialize(settings, SettingsJsonContext.Default.WizardSettings);
+
     /// <summary>The saved presets before a change. A file that cannot be read stops the change, so it is never written over.</summary>
     private Dictionary<string, WizardSettings> LoadPresetsToChange()
     {
@@ -144,7 +201,8 @@ public sealed class SettingsStore
         return presets;
     }
 
-    private Dictionary<string, WizardSettings> ReadUserPresets(out Exception? readError)
+    /// <param name="renamed">Takes the old and the new name of every preset that had to be read under another one.</param>
+    private Dictionary<string, WizardSettings> ReadUserPresets(out Exception? readError, Dictionary<string, string>? renamed = null)
     {
         string path = Path.Combine(folder, PresetsFileName);
         string? json = ReadText(path, out readError);
@@ -171,6 +229,10 @@ public sealed class SettingsStore
                 string keptName = BuiltInPresets.IsReservedName(name) ? FreeSavedName(name, root, presets) : name;
                 preset.PresetName = keptName;
                 presets[keptName] = preset;
+                if (keptName != name)
+                {
+                    renamed?.Add(name, keptName);
+                }
                 continue;
             }
 

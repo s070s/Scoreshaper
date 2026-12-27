@@ -41,7 +41,7 @@ public partial class ToolDialog
         var (values, problem) = saved.Load(name, ReadValues());
         if (problem.Length > 0)
         {
-            ProblemText.Text = problem;
+            ShowProblem(problem);
             return;
         }
 
@@ -88,7 +88,7 @@ public partial class ToolDialog
     {
         if (!saved.Names.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
-            ProblemText.Text = $"Choose a saved {saved.Word} to rename first.";
+            ShowProblem($"Choose a saved {saved.Word} to rename first.");
             return;
         }
 
@@ -108,7 +108,7 @@ public partial class ToolDialog
     {
         if (!saved.Names.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
-            ProblemText.Text = $"Choose a saved {saved.Word} to delete first.";
+            ShowProblem($"Choose a saved {saved.Word} to delete first.");
             return;
         }
 
@@ -126,12 +126,25 @@ public partial class ToolDialog
     /// <summary>Says how the action went and shows the saved names as they are now.</summary>
     private void Report(ISavedToolItems saved, string problem, string done, string nameAfter)
     {
-        DoneText.Text = problem.Length > 0 ? "" : done;
-        ProblemText.Text = problem;
-        if (problem.Length == 0 && savedNames is not null)
+        if (problem.Length > 0)
+        {
+            ShowProblem(problem);
+            return;
+        }
+
+        DoneText.Text = done;
+        ProblemText.Text = "";
+        if (savedNames is not null)
         {
             savedNames.ItemsSource = saved.Names;
             savedNames.Text = nameAfter;
         }
+    }
+
+    /// <summary>Only the red sentence stays: the green one of an earlier action would contradict it.</summary>
+    private void ShowProblem(string text)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = text;
     }
 }

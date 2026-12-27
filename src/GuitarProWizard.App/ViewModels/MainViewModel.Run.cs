@@ -26,7 +26,7 @@ public sealed partial class MainViewModel
     private CancellationTokenSource? cancellation;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle), nameof(ShowDemoRun))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle), nameof(ShowDemoRun))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isRunning;
@@ -130,12 +130,12 @@ public sealed partial class MainViewModel
 
     /// <summary>The chip chosen above the table: all rows, only the failed ones or only the skipped ones (not saved, like the boxes before it).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText), nameof(IsAllChipChosen), nameof(IsFailedChipChosen), nameof(IsSkippedChipChosen))]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(EmptyTableText), nameof(IsAllChipChosen), nameof(IsFailedChipChosen), nameof(IsSkippedChipChosen))]
     private ResultChip chosenChip;
 
     /// <summary>The text of the "Find a song or part" box: only rows with this in the song's or the part's name are shown.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(EmptyTableText))]
     private string resultSearch = "";
 
     public bool IsAllChipChosen
@@ -195,7 +195,7 @@ public sealed partial class MainViewModel
 
     /// <summary>Replaced as a whole after a run: adding thousands of rows one by one froze the window for seconds.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(EmptyTableText))]
     private ObservableCollection<ResultRow> results = [];
 
     /// <summary>"Ready" after a Preview (nothing was written), "Done" after Process.</summary>
@@ -464,7 +464,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The songs each chip counts; the chips show the numbers.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FailedRowCount), nameof(AllChipText), nameof(FailedChipText), nameof(SkippedChipText), nameof(ShowGettingStarted), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(FailedRowCount), nameof(AllChipText), nameof(FailedChipText), nameof(SkippedChipText), nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(EmptyTableText))]
     private ResultChipCounts chipCounts = new(0, 0, 0);
 
     /// <summary>Songs in the table that failed.</summary>

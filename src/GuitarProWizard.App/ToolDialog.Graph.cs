@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
@@ -22,7 +23,6 @@ public partial class ToolDialog
         var opened = BendGraph.TryParse(text, out var parsed) ? parsed : [];
         var editor = new BendGraphEditor(BendGraph.For(field.Min, field.Max, opened));
         SetCurve(editor, text);
-        editor.Changed += () => OnGraphChanged(field, editor);
         var presetList = field.CurvePresets ?? BendGraphPreset.All;
         var presets = new ComboBox { ItemsSource = presetList.Select(preset => preset.Name), Margin = new Thickness(0, 8, 0, 0) };
         System.Windows.Automation.AutomationProperties.SetName(presets, "Curve preset");
@@ -30,13 +30,37 @@ public partial class ToolDialog
         LiveText.SetAnnounces(pointLine, true);
         var graph = new BendGraphControl(editor);
         graph.Said += sentence => LiveText.SayAgain(pointLine, sentence);
+        // The list names the curve on the graph, and nothing for a curve of one's own; showing that name must not load the preset again.
+        bool isShowingPreset = false;
+        void ShowPresetOfCurve()
+        {
+            isShowingPreset = true;
+            presets.SelectedIndex = editor.PresetIndexOf(presetList);
+            isShowingPreset = false;
+        }
+
+        ShowPresetOfCurve();
+        editor.Changed += () =>
+        {
+            OnGraphChanged(field, editor);
+            ShowPresetOfCurve();
+        };
         presets.SelectionChanged += (sender, eventArgs) =>
         {
-            if (presets.SelectedIndex >= 0)
+            if (!isShowingPreset && presets.SelectedIndex >= 0)
             {
                 editor.LoadPreset(presetList[presets.SelectedIndex]);
-                presets.SelectedIndex = -1;
                 LiveText.SayAgain(pointLine, editor.ChosenText);
+            }
+        };
+        presets.PreviewMouseWheel += (sender, eventArgs) => eventArgs.Handled = !presets.IsDropDownOpen;
+        presets.PreviewKeyDown += (sender, eventArgs) =>
+        {
+            bool isPlainKey = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0;
+            if (!presets.IsDropDownOpen && presets.SelectedIndex < 0 && isPlainKey && BendGraphEditor.KeyWouldChooseAPreset(eventArgs.Key.ToString()))
+            {
+                presets.IsDropDownOpen = true;
+                eventArgs.Handled = true;
             }
         };
         var panel = new StackPanel();

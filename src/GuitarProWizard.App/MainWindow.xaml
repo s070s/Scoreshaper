@@ -165,14 +165,13 @@
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,12,0,0" Tag="Body">
                   <Button x:Name="ChooseSongsFolderButton" Style="{StaticResource DropZoneButton}" Tag="DropZone" Content="Choose a folder, or drop one here" Command="{Binding BrowseInputFolderCommand}"
                           IsVisibleChanged="OnChooseSongsFolderButtonVisibleChanged"
-                          AutomationProperties.Name="Choose the songs folder"
                           ToolTip="Choose the folder with your Guitar Pro, MIDI or MusicXML files, or drop it here."
                           Visibility="{Binding HasNoSongsFolder, Converter={StaticResource ShowWhenTrue}}" />
                   <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local" Margin="0"
                              Visibility="{Binding HasSongsFolder, Converter={StaticResource ShowWhenTrue}}"
                              ToolTip="The folder with your Guitar Pro, MIDI or MusicXML files.">
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}"
-                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the songs folder" />
+                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Change songs folder" />
                     <TextBox x:Name="SongsFolderBox" Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}"
                              KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
                              TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnSongsFolderBoxLostFocus" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
@@ -383,7 +382,7 @@
                   <DockPanel Style="{StaticResource Field}" KeyboardNavigation.TabNavigation="Local" Margin="0"
                              ToolTip="The save folder for the new files; it must differ from the songs folder.">
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
-                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
+                            KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Change save folder" />
                     <Grid>
                       <TextBox x:Name="SaveFolderBox" Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
                                KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}"
@@ -942,7 +941,7 @@
                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                              Text="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=Body}" />
                   <!-- The Get started list: each step ticks itself when its action happens; the cross closes it, Help brings it back. -->
-                  <StackPanel Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}">
+                  <StackPanel Visibility="{Binding ShowsGetStartedInTable, Converter={StaticResource ShowWhenTrue}}">
                     <Border Margin="0,16,0,0" Padding="16,8,8,12" CornerRadius="6" BorderThickness="1" AutomationProperties.Name="Get started"
                             Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                             Visibility="{Binding ShowGetStarted, Converter={StaticResource ShowWhenTrue}}">

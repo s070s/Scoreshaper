@@ -24,6 +24,9 @@ public partial class PianoRollView : UserControl
         PopupKeyboard.Watch(OffScalePopup, () => Focus());
         DataContextChanged += OnDataContextChanged;
         KeyUp += OnRollKeyUp;
+        // Also the keys another handler took: Ctrl, Shift and Alt change what a drag under way will do.
+        AddHandler(KeyDownEvent, new KeyEventHandler(OnModifierKeyChanged), handledEventsToo: true);
+        AddHandler(KeyUpEvent, new KeyEventHandler(OnModifierKeyChanged), handledEventsToo: true);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         // The cursor line moves by its margin, which raises nothing of its own; the caret is only set again when its place changed.
@@ -195,6 +198,14 @@ public partial class PianoRollView : UserControl
         string keyName = PressedKey.Of(eventArgs).ToString();
         var row = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
         return row is not null && RollEditorKeys.PassesOn(row.Action) && model.PressEditorKey(row.Action, keyName, ctrl, shift, alt);
+    }
+
+    private void OnModifierKeyChanged(object sender, KeyEventArgs eventArgs)
+    {
+        if (!eventArgs.IsRepeat && PressedKey.Of(eventArgs) is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt)
+        {
+            Model?.RepeatLastMove(CurrentModifiers());
+        }
     }
 
     /// <summary>The key of a held tool went up (X: Erase is over and the tool before it is back).</summary>
@@ -396,7 +407,7 @@ public partial class PianoRollView : UserControl
         var point = eventArgs.GetPosition(Surface);
         var (x, y) = surfacePress.At((point.X, point.Y));
         surfacePress.Release();
-        model.MouseUp(x, y, button);
+        model.MouseUp(x, y, button, CurrentModifiers());
         if (!model.IsGestureActive)
         {
             Surface.ReleaseMouseCapture();

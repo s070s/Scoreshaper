@@ -486,11 +486,40 @@ public sealed class BendGraphEditor(BendGraph graph)
     }
 
     /// <summary>Gives the graph the curve of the preset at the height of the present curve, its farthest point from zero, up or down (the default bend height while it is flat).</summary>
-    public void LoadPreset(BendGraphPreset preset)
+    public void LoadPreset(BendGraphPreset preset) => SetCurve(preset.Points(PresetHeight()));
+
+    private int PresetHeight()
     {
         int farthest = graph.Points.Max(point => Math.Abs(point.Value));
-        int height = farthest > 0 ? farthest : GuitarBendSettings.Default.Quarters;
-        SetCurve(preset.Points(height));
+        return farthest > 0 ? farthest : GuitarBendSettings.Default.Quarters;
+    }
+
+    /// <summary>The place in the list of the preset that makes exactly this curve at its present height; -1 for a curve that none of them makes.</summary>
+    public int PresetIndexOf(IReadOnlyList<BendGraphPreset> presets)
+    {
+        string shown = graph.ToText();
+        int height = PresetHeight();
+        for (int index = 0; index < presets.Count; index++)
+        {
+            var made = new BendGraph(graph.Lowest, graph.Highest);
+            made.Load(presets[index].Points(height));
+            if (made.ToText() == shown)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// True for a key (by its WPF name) that would choose a line of the closed preset list. On a curve of one's own such a key opens the list
+    /// instead, so the curve is only replaced on purpose.
+    /// </summary>
+    public static bool KeyWouldChooseAPreset(string keyName)
+    {
+        bool isLetter = keyName.Length == 1 && char.IsAsciiLetter(keyName[0]);
+        return isLetter || keyName is "Up" or "Down" or "Left" or "Right" or "Home" or "End" or "PageUp" or "Prior" or "PageDown" or "Next";
     }
 
     /// <summary>Gives the graph this curve (snapped, see <see cref="BendGraph.Load"/>); <see cref="Changed"/> comes when it differs from the present one.</summary>

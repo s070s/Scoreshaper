@@ -21,6 +21,29 @@ public static class PersonalSettings
     public static bool PaperChangeKeepsPreset(string? presetName) => presetName is not null && BuiltInPresets.Exists(presetName);
 
     /// <summary>
+    /// Makes the settings of a chosen preset the ones that would be in force: choosing a preset keeps the songs folder (with subfolders, file types
+    /// and key choices), the save folder and all that belongs to the person and the PC.
+    /// </summary>
+    /// <param name="shown">The settings as the window shows them, with cleaned folders.</param>
+    /// <param name="current">The settings in force.</param>
+    public static void CarryIntoPreset(WizardSettings preset, WizardSettings shown, WizardSettings current, string presetName)
+    {
+        preset.Input = shown.Input;
+        preset.Output.OutputFolder = shown.Output.OutputFolder;
+        preset.Run.ShowAllSettings = shown.Run.ShowAllSettings;
+        // Tips already shown stay shown: they belong to the user, not to the preset.
+        preset.SeenTips = [.. current.SeenTips];
+        preset.Editor = current.Editor;
+        // The look is the person's own, like the tips: a preset never changes it.
+        preset.Look = current.Look;
+        preset.MidiInput = current.MidiInput;
+        preset.Sound = current.Sound;
+        // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
+        CopyInto(preset, current, presetName);
+        preset.PresetName = presetName;
+    }
+
+    /// <summary>
     /// Copies the settings a preset never changes (backup minutes, drag gap, processor cores, Verify files and the add-on check) from the current
     /// settings; a ready preset keeps the paper size too.
     /// </summary>

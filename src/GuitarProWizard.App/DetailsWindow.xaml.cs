@@ -24,6 +24,7 @@ public partial class DetailsWindow : Window
         viewModel.LogLines.CollectionChanged += OnLogLinesChanged;
         // The page opens at the newest line, not at the top.
         Loaded += (_, _) => QueueScroll();
+        Loaded += (_, _) => LogList.Focus();
         Closed += (_, _) => viewModel.LogLines.CollectionChanged -= OnLogLinesChanged;
     }
 

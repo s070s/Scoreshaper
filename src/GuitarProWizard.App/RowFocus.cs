@@ -16,23 +16,26 @@ internal static class RowFocus
             return;
         }
 
+        // A virtualized list builds only the rows in view: the row is scrolled there before it is looked for.
+        Inside<VirtualizingPanel>(list).FirstOrDefault()?.BringIndexIntoViewPublic(place);
+        list.UpdateLayout();
         if (list.ItemContainerGenerator.ContainerFromIndex(place) is { } row)
         {
-            ButtonsIn(row).FirstOrDefault(isWanted)?.Focus();
+            Inside<Button>(row).FirstOrDefault(isWanted)?.Focus();
         }
     }
 
-    private static IEnumerable<Button> ButtonsIn(DependencyObject parent)
+    private static IEnumerable<T> Inside<T>(DependencyObject parent) where T : DependencyObject
     {
         for (int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
         {
             var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is Button button)
+            if (child is T wanted)
             {
-                yield return button;
+                yield return wanted;
             }
 
-            foreach (var deeper in ButtonsIn(child))
+            foreach (var deeper in Inside<T>(child))
             {
                 yield return deeper;
             }

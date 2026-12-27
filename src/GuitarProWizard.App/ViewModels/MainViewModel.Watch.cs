@@ -28,7 +28,7 @@ public sealed partial class MainViewModel : IDisposable
     private readonly HashSet<string> waitingSongs = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowsGetStartedInTable), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
     private bool isWatching;

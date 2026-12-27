@@ -28,6 +28,7 @@ public partial class TuningWindow : Window, IDisposable
         CountBox.ItemsSource = Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).ToList();
         BuildRows();
         ShowTuning();
+        Loaded += (sender, eventArgs) => CountBox.Focus();
         player.Finished += _ => player.Stop();
         Closed += (sender, eventArgs) => Dispose();
     }

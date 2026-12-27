@@ -27,6 +27,7 @@ public partial class AudioExportWindow : Window
         SelectedBarsButton.IsEnabled = hasSelection;
         AddedAudioText.Text = BackingAudioText.ExportNote(hasAddedAudio);
         AddedAudioText.Visibility = hasAddedAudio ? Visibility.Visible : Visibility.Collapsed;
+        Loaded += (sender, eventArgs) => WholeSongButton.Focus();
     }
 
     private bool IsRunning => stopExport is not null;

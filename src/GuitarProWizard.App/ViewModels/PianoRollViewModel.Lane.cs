@@ -118,7 +118,7 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The button went up after a lane drag: a finished velocity edit is applied (one undo step); a moved splitter is saved.</summary>
-    private bool LaneMouseUp(double x, double y)
+    private bool LaneMouseUp(double x, double y, RollModifiers modifiers)
     {
         if (splitterDrag is not null)
         {
@@ -132,7 +132,7 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
-        lane.Release(x, y);
+        lane.Release(x, y, modifiers);
         if (lane.Finished is { } edit)
         {
             PerfLog.Time(PerfLog.RollKind, "Roll velocity edit (apply, read and paint)", () => host.ApplyRollVelocity(edit.Command));

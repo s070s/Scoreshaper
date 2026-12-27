@@ -417,4 +417,14 @@ public sealed class PracticePlaybackTests : IDisposable
         Assert.Null(result);
         Assert.NotEqual("", problem);
     }
+    [Fact]
+    public void ATempoOfSevenAtHalfSpeed_PlaysAtTheSlowestTempoAMidiFileCanHold()
+    {
+        byte[] original = MidiOf("\\title \"T\" \\tempo 7 \\track \"Guitar\" \\ts 4 4 :4 0.6 2.6 3.6 0.6 |");
+
+        var practice = MidiFileReader.Read(Make(original, new PracticeRequest(50)).Midi);
+
+        Assert.Equal(3.58, Assert.Single(practice.Tempos).BeatsPerMinute, 3);
+    }
+
 }

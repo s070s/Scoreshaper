@@ -65,6 +65,9 @@ public static class GetStartedList
 
     public static bool IsClosed(WizardSettings settings) => settings.HasSeenTip(ClosedName);
 
+    /// <summary>The list stands in the empty results table, unless a run or watching goes on or the cross closed it.</summary>
+    public static bool ShowsInTable(WizardSettings settings, bool isTableEmpty, bool isBusy) => isTableEmpty && !isBusy && !IsClosed(settings);
+
     public static void Close(WizardSettings settings) => settings.MarkTipSeen(ClosedName);
 
     /// <summary>Help: the list shows again, with the steps already ticked.</summary>

@@ -58,7 +58,7 @@
 
     <!-- A line of the working screen: the mark (a tick, a clock or a dot), the step and its result, the time. -->
     <DataTemplate x:Key="StepRowTemplate">
-      <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="0,12" AutomationProperties.Name="{Binding Spoken}">
+      <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="0,12">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="32" />
@@ -68,7 +68,7 @@
           <Ellipse x:Name="Waiting" Width="10" Height="10" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="{DynamicResource TextFillColorSecondaryBrush}" />
           <app:IconText x:Name="Mark" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Visibility="Collapsed" />
           <StackPanel Grid.Column="1">
-            <TextBlock x:Name="StepName" Text="{Binding Name}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <TextBlock x:Name="StepName" Text="{Binding Name}" AutomationProperties.Name="{Binding Spoken}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <TextBlock x:Name="StepResult" Text="{Binding Result}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
           </StackPanel>
           <TextBlock Grid.Column="2" Text="{Binding TimeText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
@@ -160,7 +160,7 @@
               </Style>
             </Border.Style>
             <DockPanel>
-              <Button DockPanel.Dock="Right" Content="{Binding Audio.ChooseButtonText}" Command="{Binding Audio.ChooseCommand}" AutomationProperties.Name="Choose a sound file" />
+              <Button DockPanel.Dock="Right" Content="{Binding Audio.ChooseButtonText}" Command="{Binding Audio.ChooseCommand}" AutomationProperties.Name="{Binding Audio.ChooseButtonText, StringFormat='{}{0} sound file'}" />
               <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
               <TextBlock Text="{x:Static audio:AudioChoice.DropText}" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                          Visibility="{Binding Audio.ShowDropText, Converter={StaticResource ShowWhenTrue}}" />
@@ -222,7 +222,7 @@
           </Border>
           <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding Audio.AsksForSongsFolder, Converter={StaticResource ShowWhenTrue}}">
             <TextBlock Text="{x:Static audio:AudioChoice.NoSongsFolder}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
-            <Button Content="Choose folder" Command="{Binding Audio.ChooseSongsFolderCommand}" AutomationProperties.Name="Choose the songs folder" />
+            <Button Content="Choose folder" Command="{Binding Audio.ChooseSongsFolderCommand}" />
           </StackPanel>
           <TextBlock Text="{Binding Audio.ChoiceProblem}" app:LiveText.Announces="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                      Visibility="{Binding Audio.HasChoiceProblem, Converter={StaticResource ShowWhenTrue}}" />

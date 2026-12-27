@@ -92,7 +92,7 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
         Update(x, y);
     }
 
-    public void Release(double x, double y)
+    public void Release(double x, double y, RollModifiers? releaseModifiers = null)
     {
         Finished = null;
         if (!isPressed)
@@ -100,6 +100,8 @@ public sealed class RollLaneGestures(RollModel model, RollViewport view)
             return;
         }
 
+        // The keys held when the button goes up count, also with no move since they went down.
+        modifiers = releaseModifiers ?? modifiers;
         Update(x, y);
         bool changes = preview.Any(entry => Model.Find(entry.Item)?.Velocity != entry.Velocity);
         if (isDragging && changes)

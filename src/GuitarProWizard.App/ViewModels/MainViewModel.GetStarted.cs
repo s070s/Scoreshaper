@@ -23,6 +23,9 @@ public sealed partial class MainViewModel
     /// <summary>The list shows until the cross closes it.</summary>
     public bool ShowGetStarted => !GetStartedList.IsClosed(Settings.CurrentSettings);
 
+    /// <summary>The list is on screen: it follows the empty table, not the text above it.</summary>
+    public bool ShowsGetStartedInTable => GetStartedList.ShowsInTable(Settings.CurrentSettings, Results.Count == 0, !IsIdle);
+
     private void LoadGetStartedRows()
     {
         GetStartedRows.Clear();
@@ -52,6 +55,7 @@ public sealed partial class MainViewModel
     {
         GetStartedList.Close(Settings.CurrentSettings);
         OnPropertyChanged(nameof(ShowGetStarted));
+        OnPropertyChanged(nameof(ShowsGetStartedInTable));
         SaveLastSettings();
     }
 
@@ -68,17 +72,18 @@ public sealed partial class MainViewModel
 
         GetStartedList.Reopen(Settings.CurrentSettings);
         OnPropertyChanged(nameof(ShowGetStarted));
+        OnPropertyChanged(nameof(ShowsGetStartedInTable));
         SaveLastSettings();
 
         // With results on screen the list has no room; say where it went so the menu item never seems to do nothing.
         bool noticeAlreadyShown = RunNotices.Any(notice => notice.Text == GetStartedBackText);
-        if (Results.Count > 0 && !noticeAlreadyShown)
+        if (!ShowsGetStartedInTable && !noticeAlreadyShown)
         {
             RunNotices.Add(new NoticeItem(GetStartedBackText, NoticeKind.Info));
         }
     }
 
-    private const string GetStartedBackText = "The Get started list is back. It shows when the results table is empty.";
+    private const string GetStartedBackText = "The Get started list is back. It shows when the results table is empty and nothing runs or is watched.";
 
     /// <summary>A finished Preview or Process ticks its step; the first finished Process run that made parts gets the green notice, once.</summary>
     private void RecordFinishedRun(BatchResult result, bool isCatalogRun)

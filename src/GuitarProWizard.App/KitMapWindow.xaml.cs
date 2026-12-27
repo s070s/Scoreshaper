@@ -29,6 +29,7 @@ public partial class KitMapWindow : Window
         AddBox.SelectedIndex = 0;
         SavedBox.ItemsSource = KitMapWindowState.SavedKits;
         EnterInNameBox.Runs(SaveNameBox, () => OnSaveClick(this, new RoutedEventArgs()));
+        Loaded += (sender, eventArgs) => FirstFocus.Row(KitGrid);
     }
 
     /// <summary>The window opens where it was closed last time (see WindowPlacementKeeper).</summary>

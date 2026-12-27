@@ -20,6 +20,9 @@ public partial class ScaleFinderWindow : Window
         InitializeComponent();
         HeadingText.Text = state.Heading;
         FitList.ItemsSource = state.Fits;
+        // A chosen line runs nothing, so the arrows go on from the first one at once.
+        FitList.SelectedIndex = 0;
+        Loaded += (sender, eventArgs) => FirstFocus.Row(FitList);
     }
 
     private void OnLineClick(object sender, MouseButtonEventArgs eventArgs)

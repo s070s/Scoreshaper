@@ -21,6 +21,8 @@ public partial class SongCheckWindow : Window
         this.fixedAll = fixedAll;
         InitializeComponent();
         ShowRows();
+        // Not chosen: a chosen row jumps to its bar.
+        Loaded += (sender, eventArgs) => FirstFocus.Row(ProblemGrid);
     }
 
     private void ShowRows()

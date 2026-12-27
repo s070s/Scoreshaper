@@ -75,7 +75,7 @@
         </Border>
       </Popup>
       <ToggleButton Style="{StaticResource TextToggle}" Content="Degrees" IsChecked="{Binding ShowsDegrees}" IsEnabled="{Binding HasLitScale}" Focusable="False" Margin="6,0,0,0"
-                    ToolTip="Number the rows of the lit scale in the key column, 1 for its first note." AutomationProperties.Name="Scale degree numbers" />
+                    ToolTip="Number the rows of the lit scale in the key column, 1 for its first note." />
       <ToggleButton Style="{StaticResource TextToggle}" Content="Fold" IsChecked="{Binding IsFolded}" IsEnabled="{Binding CanFold}" Focusable="False" Margin="6,0,0,0"
                     ToolTip="{Binding FoldToolTip}" AutomationProperties.Name="Fold to scale" />
       <!-- The notes outside the lit scale, each with a button that snaps it to the nearest scale note. -->
@@ -86,28 +86,39 @@
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel MinWidth="260">
             <StackPanel Orientation="Horizontal">
-              <Button Content="Snap all into the scale" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back."
-                      AutomationProperties.Name="Snap all notes into the scale" />
+              <Button Content="Snap all into the scale" Command="{Binding SnapAllOutOfScaleCommand}" ToolTip="Move every note on the list to its nearest scale note. One undo takes it back." />
               <Button Content="Delete all" Margin="6,0,0,0" Command="{Binding DeleteAllOutOfScaleCommand}" ToolTip="Delete every note on the list. One undo takes it back."
                       AutomationProperties.Name="Delete all notes off the scale" />
             </StackPanel>
-            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
-              <ItemsControl x:Name="OffScaleList" ItemsSource="{Binding OutOfScaleRows}" IsTabStop="False">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <DockPanel Margin="0,2,0,0">
-                      <Button DockPanel.Dock="Right" Content="Delete" Margin="6,0,0,0" MinWidth="56" Click="OnOffScaleRowClick"
-                              Command="{Binding DataContext.DeleteOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                              ToolTip="Delete this note." AutomationProperties.Name="{Binding Text, StringFormat=Delete {0}}" />
-                      <Button DockPanel.Dock="Right" Content="Snap" Margin="12,0,0,0" MinWidth="56" Click="OnOffScaleRowClick"
-                              Command="{Binding DataContext.SnapOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                              ToolTip="Move this note to its nearest scale note." AutomationProperties.Name="{Binding Text, StringFormat=Snap {0}}" />
-                      <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
-                    </DockPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
+            <!-- Only the rows in view are built: a track can have some 2,000 notes off the scale. -->
+            <ItemsControl x:Name="OffScaleList" ItemsSource="{Binding OutOfScaleRows}" IsTabStop="False" MaxHeight="260" Margin="0,6,0,0"
+                          VirtualizingPanel.IsVirtualizing="True">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                  <ScrollViewer CanContentScroll="True" Focusable="False" IsTabStop="False" VerticalScrollBarVisibility="Auto">
+                    <ItemsPresenter />
+                  </ScrollViewer>
+                </ControlTemplate>
+              </ItemsControl.Template>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel Margin="0,2,0,0">
+                    <Button DockPanel.Dock="Right" Content="Delete" Margin="6,0,0,0" MinWidth="56" Click="OnOffScaleRowClick"
+                            Command="{Binding DataContext.DeleteOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                            ToolTip="Delete this note." AutomationProperties.Name="{Binding Text, StringFormat=Delete {0}}" />
+                    <Button DockPanel.Dock="Right" Content="Snap" Margin="12,0,0,0" MinWidth="56" Click="OnOffScaleRowClick"
+                            Command="{Binding DataContext.SnapOutOfScaleNoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                            ToolTip="Move this note to its nearest scale note." AutomationProperties.Name="{Binding Text, StringFormat=Snap {0}}" />
+                    <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Border>
       </Popup>

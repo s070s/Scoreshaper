@@ -592,4 +592,37 @@ public class PianoRollCutBrushTests
 
         Assert.Equal($"0+{Quarter}:48 0+1920:55 {Quarter}+{Quarter}:48", rig.Notes());
     }
+    // ----- The keys held when the button is let go, with no move in between (R9-K05-003) -----
+
+    [Theory]
+    [InlineData(RollModifiers.None, RollModifiers.Ctrl, "0+960:48")]
+    [InlineData(RollModifiers.None, RollModifiers.Shift, "960+960:48")]
+    [InlineData(RollModifiers.Ctrl, RollModifiers.None, "0+960:48 960+960:48")]
+    public void Cut_TheKeysOfTheReleaseCount_AlsoWithoutAMove(RollModifiers atThePress, RollModifiers atTheRelease, string notes)
+    {
+        var rig = new Rig(HalfNote, RollTool.Cut);
+
+        rig.Gestures.Press(rig.X(1000), rig.Y(A3), RollButton.Left, atThePress, 1);
+        rig.Gestures.Release(rig.X(1000), rig.Y(A3), atTheRelease);
+        rig.Apply(rig.Gestures.Finished);
+
+        Assert.Equal(notes, rig.Notes());
+    }
+
+    [Theory]
+    [InlineData(RollModifiers.None, RollModifiers.Shift, "Copy notes")]
+    [InlineData(RollModifiers.Shift, RollModifiers.None, "Move notes")]
+    [InlineData(RollModifiers.Shift, RollModifiers.Shift, "Copy notes")]
+    [InlineData(RollModifiers.None, RollModifiers.None, "Move notes")]
+    public void Move_ShiftAtTheReleaseDecidesBetweenMoveAndCopy(RollModifiers atTheMove, RollModifiers atTheRelease, string description)
+    {
+        var rig = new Rig(HalfNote, RollTool.Select);
+
+        rig.Gestures.Press(rig.X(960), rig.Y(A3), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(rig.X(2880), rig.Y(A3), atTheMove);
+        rig.Gestures.Release(rig.X(2880), rig.Y(A3), atTheRelease);
+
+        Assert.Equal(description, Assert.IsType<RollEdit>(rig.Gestures.Finished).Command.Description);
+    }
+
 }

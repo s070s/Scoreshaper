@@ -177,7 +177,8 @@ public static class FingeringTool
     [
         ToolField.Text(FingersKey, "Fingers", "1", FingerMarks.Check)
             .Explained("One character for each selected note, in order (a chord low to high): 1 to 4 and T for the left hand (1 to 5 on a piano or organ sound), p i m a c for the right hand, - for none "
-                + "(it takes off only the hand the other characters are for; alone or with both hands, both)."),
+                + "(it takes off only the hand the other characters are for; alone or with both hands, both). "
+                + "Finger numbers are drawn on the standard staff only: with Tab only they stay in the file but are not drawn."),
     ];
 
     /// <summary>Gives the selected notes their fingers with the dialog settings, as one undo step.</summary>

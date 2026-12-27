@@ -29,6 +29,7 @@ public partial class ChordLibraryWindow : Window
         ShowInversions();
         isLoading = false;
         ShowRows();
+        Loaded += (sender, eventArgs) => RootBox.Focus();
     }
 
     /// <summary>The inversions the chord has: 0 to one less than its number of tones.</summary>

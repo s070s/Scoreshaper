@@ -52,6 +52,7 @@ public partial class TunerWindow : Window
         ShowNothing(ListeningNote);
         StartListening();
         Closed += OnClosed;
+        Loaded += (sender, eventArgs) => (state.IsFree ? FreeChoice : StringsChoice).Focus();
     }
 
     private void StartListening()

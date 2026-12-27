@@ -674,4 +674,64 @@ public class SettingsCompatibilityTests
 
         Assert.Equal(loadedBars, settings.Split.MinimumBarsPerPart);
     }
+    /// <summary>A settings folder as 2.8.0 left it: an own preset called Convert only (a built-in one has that name since 2.9.0), which was the chosen one.</summary>
+    private static void WriteOwnConvertOnly(string folder, int chosenBarsPerPart)
+    {
+        const string preset = "{ \"PresetName\": \"Convert only\", \"Split\": { \"BarsPerPart\": 8 } }";
+        File.WriteAllText(Path.Combine(folder, "presets.json"), "{ \"Convert only\": " + preset + ", \"Broken\": 5 }");
+        string chosen = "{ \"PresetName\": \"Convert only\", \"Split\": { \"BarsPerPart\": " + chosenBarsPerPart.ToString(System.Globalization.CultureInfo.InvariantCulture) + " } }";
+        File.WriteAllText(Path.Combine(folder, "settings.json"), chosen);
+    }
+
+    private static WizardSettings Start(string folder)
+    {
+        var store = new SettingsStore(folder);
+        var settings = store.LoadLast();
+        store.KeepRenamedPresets(settings);
+        return settings;
+    }
+
+    [Fact]
+    public void AnOwnConvertOnlyThatWasChosen_IsStillChosenUnderItsNewName_AtEveryStart()
+    {
+        using var temp = new TempFolder("compat");
+        WriteOwnConvertOnly(temp.Path, chosenBarsPerPart: 8);
+
+        Assert.Equal("Convert only (saved)", Start(temp.Path).PresetName);
+        var second = Start(temp.Path);
+
+        Assert.Equal("Convert only (saved)", second.PresetName);
+        Assert.Equal(8, second.Split.BarsPerPart);
+        string presets = File.ReadAllText(Path.Combine(temp.Path, "presets.json"));
+        Assert.Contains("\"Convert only (saved)\"", presets);
+        Assert.DoesNotContain("\"Convert only\":", presets);
+        Assert.Contains("\"Broken\": 5", presets);
+    }
+
+    [Fact]
+    public void TheBuiltInConvertOnly_StaysChosen_WhenTheSettingsAreNotThoseOfTheOwnPreset()
+    {
+        using var temp = new TempFolder("compat");
+        WriteOwnConvertOnly(temp.Path, chosenBarsPerPart: 16);
+
+        Assert.Equal(BuiltInPresets.ConvertOnlyPresetName, Start(temp.Path).PresetName);
+        Assert.Equal(BuiltInPresets.ConvertOnlyPresetName, Start(temp.Path).PresetName);
+        Assert.True(new SettingsStore(temp.Path).LoadUserPresets().ContainsKey("Convert only (saved)"));
+    }
+
+    [Fact]
+    public void AFolderWithoutSuchAPreset_IsLeftAsItIs()
+    {
+        using var temp = new TempFolder("compat");
+        const string presets = "{ \"Mine\": { \"PresetName\": \"Mine\" } }";
+        const string settings = "{ \"PresetName\": \"Convert only\" }";
+        File.WriteAllText(Path.Combine(temp.Path, "presets.json"), presets);
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"), settings);
+
+        Assert.Equal(BuiltInPresets.ConvertOnlyPresetName, Start(temp.Path).PresetName);
+
+        Assert.Equal(presets, File.ReadAllText(Path.Combine(temp.Path, "presets.json")));
+        Assert.Equal(settings, File.ReadAllText(Path.Combine(temp.Path, "settings.json")));
+    }
+
 }

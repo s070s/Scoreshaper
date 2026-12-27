@@ -27,6 +27,7 @@ public partial class PrintWindow : Window
         SelectionButton.IsEnabled = hasSelection;
         BarRangeButton.IsChecked = usesBarRange;
         AllBarsButton.IsChecked = !usesBarRange;
+        Loaded += (sender, eventArgs) => PartList.Children[0].Focus();
     }
 
     private void OnBarBoxFocus(object sender, RoutedEventArgs eventArgs) => BarRangeButton.IsChecked = true;

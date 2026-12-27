@@ -420,4 +420,19 @@ public class PianoRollVelocityLaneTests
         Assert.Equal(before[0], after[0]);
         Assert.NotEqual(before[1], after[1]);
     }
+    [Fact]
+    public void Lane_ShiftPressedJustBeforeTheRelease_MakesTheDragAFineOne()
+    {
+        var rig = new Rig(FourNotes);
+        var stem = rig.Stems[1];
+        int start = stem.Note.Velocity;
+
+        rig.Gestures.Press(stem.X, rig.Y(start), RollButton.Left, RollModifiers.None);
+        rig.Gestures.Move(stem.X, rig.Y(start) - 20, RollModifiers.None);
+        rig.Gestures.Release(stem.X, rig.Y(start) - 20, RollModifiers.Shift);
+        rig.Apply(rig.Gestures.Finished!);
+
+        Assert.Equal(start + (int)Math.Round(20 / RollLane.FinePixelsPerStep, MidpointRounding.AwayFromZero), rig.Velocities()[1]);
+    }
+
 }

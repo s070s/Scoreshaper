@@ -227,7 +227,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         lastY = y;
     }
 
-    public void Release(double x, double y)
+    /// <summary>The button went up. <paramref name="releaseModifiers"/> are the keys held at that moment; null keeps those of the last press or move.</summary>
+    public void Release(double x, double y, RollModifiers? releaseModifiers = null)
     {
         Finished = null;
         if (!isPressed)
@@ -235,6 +236,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             return;
         }
 
+        modifiers = releaseModifiers ?? modifiers;
         UpdateDrag(x, y);
         var panAtEnd = pan;
         bool wasClick = !isDragging;

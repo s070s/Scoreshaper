@@ -19,7 +19,7 @@
       <TextBlock Text="Bars" Margin="0,16,0,6" />
       <RadioButton x:Name="AllBarsButton" GroupName="PrintRange" Content="All bars" IsChecked="True" AutomationProperties.Name="All bars" />
       <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-        <RadioButton x:Name="BarRangeButton" GroupName="PrintRange" Content="Bars" AutomationProperties.Name="Bar range" VerticalAlignment="Center"
+        <RadioButton x:Name="BarRangeButton" GroupName="PrintRange" Content="Bars" AutomationProperties.Name="Bars, from first to last" VerticalAlignment="Center"
                      ToolTip="Only these bars, numbered as the song numbers them." />
         <TextBox x:Name="FirstBarBox" Width="56" Margin="8,0,0,0" Text="1" AutomationProperties.Name="First bar" GotFocus="OnBarBoxFocus" />
         <TextBlock Text="to" Margin="8,0,0,0" VerticalAlignment="Center" />

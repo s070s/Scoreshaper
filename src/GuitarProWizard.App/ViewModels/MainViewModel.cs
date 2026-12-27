@@ -122,6 +122,7 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel()
     {
         WizardSettings startSettings = LoadStartSettings();
+        store.KeepRenamedPresets(startSettings);
         userPresets = LoadUserPresets();
         Settings = new SettingsViewModel(startSettings);
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
@@ -283,20 +284,10 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        // Choosing a preset keeps the songs folder (with subfolders, file types and key choices) and the output folder.
-        presetSettings.Input = Settings.ToSettings().Input;
-        presetSettings.Output.OutputFolder = Settings.OutputFolder;
-        presetSettings.Run.ShowAllSettings = Settings.ShowAllSettings;
-        // Tips already shown stay shown: they belong to the user, not to the preset.
-        presetSettings.SeenTips = [.. Settings.CurrentSettings.SeenTips];
-        presetSettings.Editor = Settings.CurrentSettings.Editor;
-        // The look is the person's own, like the tips: a preset never changes it.
-        presetSettings.Look = Settings.CurrentSettings.Look;
-        presetSettings.MidiInput = Settings.CurrentSettings.MidiInput;
-        presetSettings.Sound = Settings.CurrentSettings.Sound;
-        // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
-        PersonalSettings.CopyInto(presetSettings, Settings.CurrentSettings, presetName);
-        presetSettings.PresetName = presetName;
+        var shown = Settings.ToSettings();
+        shown.Output.OutputFolder = Settings.OutputFolder;
+        shown.Run.ShowAllSettings = Settings.ShowAllSettings;
+        PersonalSettings.CarryIntoPreset(presetSettings, shown, Settings.CurrentSettings, presetName);
 
         isChangingQuietly = true;
         Settings.Load(presetSettings);

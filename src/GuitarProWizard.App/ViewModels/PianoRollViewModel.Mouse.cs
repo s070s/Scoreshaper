@@ -233,6 +233,7 @@ public sealed partial class PianoRollViewModel
 
         if (!IsGestureActive && IsOnRuler(x, y))
         {
+            lastPoint = (x, y);
             lastModifiers = modifiers;
             return RulerMouseDown(x, y, button, clickCount);
         }
@@ -404,13 +405,30 @@ public sealed partial class PianoRollViewModel
         ShowFeedback(roll.Feedback);
     }
 
-    /// <summary>A mouse button went up. Only the button that started the gesture ends it (BR-GL50).</summary>
-    public void MouseUp(double x, double y, RollButton button)
+    /// <summary>Ctrl, Shift or Alt went down or up during a drag: the last move is made again with them, so the marks show what a release would do.</summary>
+    public void RepeatLastMove(RollModifiers modifiers)
     {
+        if (IsGestureActive)
+        {
+            MouseMove(lastPoint.X, lastPoint.Y, modifiers);
+        }
+    }
+
+    /// <summary>A mouse button went up, with the keys held at that moment. Only the button that started the gesture ends it (BR-GL50).</summary>
+    public void MouseUp(double x, double y, RollButton button, RollModifiers modifiers)
+    {
+        bool hasNewKeys = modifiers != lastModifiers;
+        lastModifiers = modifiers;
         if (IsExtrasActive)
         {
             if (button == RollButton.Left)
             {
+                // The handles keep what the last move made, so it is made again when the keys changed since.
+                if (hasNewKeys)
+                {
+                    ExtrasMouseMove(x, y);
+                }
+
                 ExtrasMouseUp();
             }
 
@@ -430,7 +448,7 @@ public sealed partial class PianoRollViewModel
         if (IsLaneActive && gestureButton == button)
         {
             gestureButton = null;
-            LaneMouseUp(x, y);
+            LaneMouseUp(x, y, modifiers);
             return;
         }
 
@@ -439,7 +457,7 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        roll.Release(x, y);
+        roll.Release(x, y, modifiers);
         var finished = roll.Finished;
         gestureButton = null;
         ShowFeedback(roll.Feedback);

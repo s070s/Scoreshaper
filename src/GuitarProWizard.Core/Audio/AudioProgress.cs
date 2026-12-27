@@ -10,11 +10,14 @@ public sealed record StepRow(string Name, AudioStepState State, string TimeText,
     /// <summary>The line as a screen reader says it (also the automation name of the list item).</summary>
     public override string ToString() => Spoken;
 
-    /// <summary>What a screen reader says for the line.</summary>
+    /// <summary>
+    /// What a screen reader says for the step's name. The result and the time are texts of their own beside it, so they are not said here; the
+    /// time of a working step reads "working".
+    /// </summary>
     public string Spoken => State switch
     {
-        AudioStepState.Done => $"{Name}, done, {TimeText}, {Result}",
-        AudioStepState.Working => $"{Name}, working",
+        AudioStepState.Done => $"{Name}, done",
+        AudioStepState.Working => Name,
         _ => $"{Name}, waiting",
     };
 }

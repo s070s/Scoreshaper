@@ -21,6 +21,9 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     private Dictionary<string, FileFacts> facts = [];
     private int searchKeyCount;
 
+    // A slow folder can be read for longer than the one chosen after it: only the newest reading is shown.
+    private readonly LatestOpen latestRefresh = new();
+
     /// <summary>What reading a song file told: whether it is there and how many notes of it are still to check. Read once per refresh, not per key typed.</summary>
     private sealed record FileFacts(bool Exists, int ToCheck);
 
@@ -51,6 +54,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     /// <summary>Looks at the folders and the song files again (off the window's thread) and shows the tree; the search only filters what this read.</summary>
     public async Task RefreshAsync()
     {
+        int ticket = latestRefresh.Begin();
         var (songsFolder, saveFolder) = folders();
         var recentPaths = RecentSongs.Ordered(editorSettings()).ToList();
         var (scanned, read) = await Task.Run(() =>
@@ -64,6 +68,11 @@ public sealed partial class EditorFilesViewModel : ObservableObject
 
             return (scan, read);
         });
+        if (!latestRefresh.IsLatest(ticket))
+        {
+            return;
+        }
+
         lists = scanned;
         facts = read;
         Rebuild();

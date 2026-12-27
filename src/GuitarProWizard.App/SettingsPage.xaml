@@ -118,7 +118,7 @@
                               Error="{Binding Errors[Input.InputFolder]}">
                 <DockPanel KeyboardNavigation.TabNavigation="Local" Width="360">
                   <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseInputFolderCommand}" TabIndex="1"
-                          AutomationProperties.Name="Browse for the songs folder" />
+                          AutomationProperties.Name="Change songs folder" />
                   <TextBox Text="{Binding Settings.InputFolder, UpdateSourceTrigger=PropertyChanged}" TabIndex="0" AutomationProperties.Name="Songs folder" ToolTip="{Binding Settings.InputFolder}"
                            LostKeyboardFocus="OnSongsFolderBoxLostFocus" />
                 </DockPanel>
@@ -153,7 +153,7 @@
                               Error="{Binding Errors[Output.OutputFolder]}">
                 <DockPanel KeyboardNavigation.TabNavigation="Local" Width="360">
                   <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}" TabIndex="1"
-                          AutomationProperties.Name="Browse for the save folder" />
+                          AutomationProperties.Name="Change save folder" />
                   <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Save folder" TabIndex="0" ToolTip="{Binding Settings.OutputFolder}" />
                 </DockPanel>
               </app:SettingRow>
@@ -188,7 +188,7 @@
                 <Button Content="Reset all settings" Command="{Binding ResetAllSettingsCommand}" />
               </app:SettingRow>
               <app:SettingRow Title="Show settings folder" Description="Opens the folder where ScoreShaper keeps its settings and saved presets.">
-                <Button Content="Show folder" Command="{Binding ShowSettingsFolderCommand}" AutomationProperties.Name="Show settings folder" />
+                <Button Content="Show folder" Command="{Binding ShowSettingsFolderCommand}" />
               </app:SettingRow>
               </StackPanel>
             </Grid>
@@ -696,7 +696,7 @@
               <app:SettingRow Title="Paper" Description="Paper size of the sheets, also for Print and Export in the Editor.">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.PaperSizes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetPaper}" />
               </app:SettingRow>
-              <app:SettingRow Title="Show" Description="What guitar, bass and banjo tracks show; keyboards, vocals and drums always show notes."
+              <app:SettingRow Title="Show" Description="What guitar, bass and banjo tracks show; keyboards, vocals and drums always show notes. Palm mute and harmonic names need the tab; finger numbers, accent, heavy accent, staccato and tenuto need the standard staff."
                               IsEnabled="{Binding Settings.UsesSheets}" Reason="{Binding Settings.Texts.SheetsReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.SheetStaves}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.SheetStaves}" />
               </app:SettingRow>

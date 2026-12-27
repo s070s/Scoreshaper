@@ -36,6 +36,7 @@ public partial class ExportWindow : Window
         ResolutionBox.SelectedIndex = EditorExport.PictureResolutions.ToList().IndexOf(EditorExport.DefaultResolution);
         PartBoxes.Fill(PartList, score, new PartTicks([SongParts.AllTracksName], onScreen));
         ShowFormat();
+        Loaded += (sender, eventArgs) => PartList.Children[0].Focus();
     }
 
     private ExportFormat Format =>

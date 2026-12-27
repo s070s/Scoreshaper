@@ -272,7 +272,7 @@
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the fretboard and keyboard under the music', Editor=ToggleFretboard}" />
           <ToggleButton Content="Percussion" IsChecked="{Binding IsPercussionShown}" Margin="0,0,4,0" AutomationProperties.Name="Percussion pane"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the drum buttons under the music', Editor=TogglePercussion}" />
-          <ToggleButton Content="Details" IsChecked="{Binding IsSidePanelShown}" AutomationProperties.Name="Side panel"
+          <ToggleButton Content="Details" IsChecked="{Binding IsSidePanelShown}"
                         Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}" ToolTip="{local:KeyText Text='Show or hide the panel with this note, the track and the bar', Editor=ToggleDetails}" />
         </StackPanel>
         <!-- The layout choice sits here so the second row, which the side panel makes narrow, stays one row. -->
@@ -426,7 +426,7 @@
             <StackPanel Orientation="Horizontal">
               <Button Content="Open folder" MinWidth="64" Margin="0,0,8,0" Command="{Binding OpenSaveNoticeFolderCommand}" Visibility="{Binding HasSaveNoticeFolder, Converter={StaticResource ShowWhenTrue}}"
                       AutomationProperties.Name="Open folder of the saved file" />
-              <Button x:Name="DismissSaveNoticeButton" Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="Dismiss save notice" />
+              <Button x:Name="DismissSaveNoticeButton" Content="OK" MinWidth="64" Command="{Binding DismissSaveNoticeCommand}" AutomationProperties.Name="OK, close the save message" />
             </StackPanel>
           </local:InfoBar.Action>
           <TextBlock Text="{Binding SaveNoticeText}" TextWrapping="Wrap" local:LiveText.Announces="True" />
