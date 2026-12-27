@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Export;
 
@@ -11,6 +12,9 @@ internal sealed class TextTabLostNotes
 
     /// <summary>Notes with a fret below 0.</summary>
     public List<int> BelowOpenString { get; } = [];
+
+    /// <summary>The track of each written note above the highest fret that can be opened again.</summary>
+    public List<Track> AboveHighestFret { get; } = [];
 }
 
 /// <summary>What a text tab cannot hold of the staves it is written from, counted for the sentences that tell the musician.</summary>
@@ -55,6 +59,8 @@ internal static class TextTabNotices
             notices.Add(BelowOpenStringSentence(lostNotes.BelowOpenString));
         }
 
+        notices.AddRange(lostNotes.AboveHighestFret.GroupBy(track => track).Select(track => AboveHighestFretSentence(track.Key, track.Count())));
+
         return notices;
     }
 
@@ -71,6 +77,10 @@ internal static class TextTabNotices
         string notes = count == 1 ? "1 note lies" : $"{count} notes lie";
         return $"{notes} below the open string and cannot be shown in a text tab (first in bar {barsWithLostNotes.Min()}).";
     }
+
+    private static string AboveHighestFretSentence(Track track, int count) =>
+        $"{TextTabWriter.HeadingOf(track)} has {Counts.Of(count, "note")} above fret {MusicLimits.HighestFret}, " +
+        "so ScoreShaper cannot open this text tab again. Keep the Guitar Pro file.";
 
     /// <summary>The repeat signs, endings and jump marks of one bar.</summary>
     private static int SignsOf(MasterBar bar) =>

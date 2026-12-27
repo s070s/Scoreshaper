@@ -157,7 +157,7 @@ public sealed class EditorOverview : FrameworkElement
 
         public void SetValue(double value) => throw new InvalidOperationException("The overview is read only: click a bar or use Go to.");
 
-        protected override string GetHelpTextCore() => $"{owner.Model?.SelectedCells ?? 0} cells selected";
+        protected override string GetHelpTextCore() => GuitarProWizard.Core.Music.Counts.Of(owner.Model?.SelectedCells ?? 0, "cell") + " selected";
 
         protected override string GetClassNameCore() => nameof(EditorOverview);
 

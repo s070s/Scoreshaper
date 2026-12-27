@@ -269,6 +269,19 @@ public class SplitRuleTests
     }
 
     [Fact]
+    public void KeepRepeatBlocksWhole_Warning_SaysOneBarForALimitOfOne()
+    {
+        var analysis = Analysis(4);
+        analysis.RepeatBlocks = [new RepeatBlock(0, 1, 2)];
+        var settings = EveryN(1);
+        settings.MaximumBarsPerPart = 1;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal("Bars 1-2 (between repeat signs) were cut, because a part may have at most 1 bar.", Assert.Single(result.Warnings));
+    }
+
+    [Fact]
     public void EveryN_IgnoresTheOldSnapRange_CutsStayExactlyEveryN()
     {
         var analysis = Analysis(12);

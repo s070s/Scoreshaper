@@ -28,8 +28,7 @@ public static class ExistingFilesSkips
 
         string howMany = Counts.Of(songs.Count, "song", "was", "were");
         string howMuch = songs.Any(file => file.Status != FileStatus.Skipped) ? " in full or in part" : "";
-        return $"{howMany} skipped{howMuch} because their files already exist. To make them again, choose \"Overwrite\" " +
-            "under If file exists (the gear, All settings, Output page), or use More > Delete results… to move the old results to the Recycle Bin first.";
+        return $"{howMany} skipped{howMuch} because their files already exist. {CommandLineNotices.ReplaceAdvice.App}";
     }
 
     public static string Question(int songs) =>

@@ -341,7 +341,7 @@ public sealed partial class SongLookups : ObservableObject
             // A stop that comes just after the reading ended counts as a stop too.
             stop.Token.ThrowIfCancellationRequested();
 
-            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {onThisPc.Count:N0} songs.";
+            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {(onThisPc.Count == 1 ? "1 song" : $"{onThisPc.Count:N0} songs")}.";
             doneText = cloudNote.Length == 0 ? doneText : $"{doneText} {cloudNote}";
             finishedReadings[key] = (found, doneText);
             foundMark.Finish();

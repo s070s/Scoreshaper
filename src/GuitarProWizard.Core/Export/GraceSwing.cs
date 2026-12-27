@@ -66,8 +66,22 @@ internal static class GraceSwing
         return PairsOfVoice(beat.Voice).FirstOrDefault(pair => pair.Moved.Contains(beat))?.Shift ?? 0;
     }
 
-    /// <summary>The length from the moved start of the beat to its end: a moved note ends where it did, a grace note moves whole.</summary>
-    public static double HeardLength(Beat beat) => beat.PlaybackDuration - (beat.GraceType == GraceType.None ? ShiftOf(beat) : 0);
+    /// <summary>
+    /// The length from the moved start of the beat to its end: a moved note ends where it did, a grace note moves whole, and the first note of a
+    /// swung pair ends later, by as much as the second one moves.
+    /// </summary>
+    public static double HeardLength(Beat beat)
+    {
+        if (beat.Voice.Bar.MasterBar.TripletFeel == TripletFeel.NoTripletFeel)
+        {
+            return beat.PlaybackDuration;
+        }
+
+        var pairs = PairsOfVoice(beat.Voice);
+        double laterEnd = pairs.FirstOrDefault(pair => pair.First == beat)?.Shift ?? 0;
+        double laterStart = beat.GraceType == GraceType.None ? pairs.FirstOrDefault(pair => pair.Moved.Contains(beat))?.Shift ?? 0 : 0;
+        return beat.PlaybackDuration + laterEnd - laterStart;
+    }
 
     private static List<Pair> StraightPairs(Track track)
     {

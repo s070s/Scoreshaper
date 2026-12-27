@@ -133,7 +133,7 @@ public static class ResultSentences
         string kept = duplicates.CopiesToKeep == 1 ? $"the {which} one" : $"the {which} {duplicates.CopiesToKeep}";
         string meaning = RemoveMeaning(duplicates.Mode, CutsInBeats(settings));
         // After "Result:" every page goes on in lower case.
-        string sentence = $"{char.ToLowerInvariant(meaning[0])}{meaning[1..^1]}. Of each repeat, {kept} stays in.";
+        string sentence = $"{char.ToLowerInvariant(meaning[0])}{meaning[1..^1]}. Of each repeat, {kept} {(duplicates.CopiesToKeep == 1 ? "stays" : "stay")} in.";
         // Parts are compared as a whole by Repeated parts, so the length of a repeated block does not matter there.
         bool matchesBlocks = duplicates.Mode != DuplicateRemovalMode.RepeatedParts;
         sentence = matchesBlocks ? $"{sentence} Blocks of {Count(settings.Match.MinimumPatternBars, RepeatUnit(settings))} or more count as repeats." : sentence;

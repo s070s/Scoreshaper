@@ -3,6 +3,7 @@ using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Export;
@@ -85,7 +86,7 @@ public static class TextTabWriter
         return new TextTabResult(sections.ToString(), notices);
     }
 
-    private static string HeadingOf(Track track)
+    internal static string HeadingOf(Track track)
     {
         string name = string.Concat(track.Name.Where(letter => !char.IsControl(letter))).Trim();
         return name.Length > 0 ? name : $"Track {track.Index + 1}";
@@ -268,6 +269,11 @@ public static class TextTabWriter
 
                 if (group.All(item => item.Line != line))
                 {
+                    if (fret > MusicLimits.HighestFret && !note.IsDead)
+                    {
+                        lostNotes.AboveHighestFret.Add(bar.Staff.Track);
+                    }
+
                     group.Add((line, TokenOf(bar, note), fret));
                 }
                 else if (group.Any(item => item.Line == line && item.Fret != fret))

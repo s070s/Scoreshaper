@@ -17,7 +17,7 @@ public static class DiskSpace
 
         long freeMegabytes = freeBytes.Value / (1024 * 1024);
         return $"The drive of the save folder is nearly full ({freeMegabytes} MB free). " +
-            $"Free up at least {LeastFreeBytes / (1024 * 1024)} MB or choose another save folder, then press Process again.";
+            $"Free up at least {LeastFreeBytes / (1024 * 1024)} MB or choose another save folder, {Batch.CommandLineNotices.RunAgainAdvice.App}";
     }
 
     /// <summary>Free bytes on the folder's drive, or null when it cannot be told (network paths, missing drives).</summary>

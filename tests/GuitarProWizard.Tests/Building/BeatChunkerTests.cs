@@ -109,7 +109,7 @@ public class BeatChunkerTests
         Assert.Equal(3, score.MasterBars.Count);
         Assert.Equal(4, score.MasterBars[0].TimeSignatureNumerator);
         Assert.Equal("", song.Chunks[0].Label);
-        Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
+        Assert.Contains("1 cut was left out", Assert.Single(song.Warnings));
     }
 
     [Theory]
@@ -277,7 +277,7 @@ public class BeatChunkerTests
         var song = BeatChunker.Cut(score, 1, [0]);
 
         Assert.Equal(3, score.MasterBars.Count);
-        Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
+        Assert.Contains("1 cut was left out", Assert.Single(song.Warnings));
     }
 
     [Theory]
@@ -295,8 +295,8 @@ public class BeatChunkerTests
     }
 
     [Theory]
-    [InlineData("\\track \"G\" :4 5.5{ss} 7.5{gr} 9.5 2.6 3.6 |", 3, "1 cuts")] // into the grace note of beat 2
-    [InlineData("\\track \"G\" :4 1.6 5.5{h} 7.5 2.6 |", 3, "1 cuts")] // from beat 2 to beat 3 without a grace note
+    [InlineData("\\track \"G\" :4 5.5{ss} 7.5{gr} 9.5 2.6 3.6 |", 3, "1 cut was")] // into the grace note of beat 2
+    [InlineData("\\track \"G\" :4 1.6 5.5{h} 7.5 2.6 |", 3, "1 cut was")] // from beat 2 to beat 3 without a grace note
     [InlineData("\\track \"G\" :4 5.5{h} 3.4 7.5 2.6 |", 2, "2 cuts")] // over beat 2
     public void Cut_ASlurFromBeforeTheCut_StopsIt(string bar, int bars, string leftOut)
     {

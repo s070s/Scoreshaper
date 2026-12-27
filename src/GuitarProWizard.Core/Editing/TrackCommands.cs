@@ -176,7 +176,7 @@ internal static class TrackLayout
     }
 
     /// <summary>The short name drawn at the start of the line: a name of up to 10 letters stays as it is, a longer one is cut on purpose and ends with "..." ("Lead Gu..."); the full name is in the track list and the side panel.</summary>
-    public static string ShortNameOf(string name) => name.Length > MostShortNameLetters ? name[..(MostShortNameLetters - Ellipsis.Length)].TrimEnd() + Ellipsis : name;
+    public static string ShortNameOf(string name) => name.Length > MostShortNameLetters ? TextCut.At(name, MostShortNameLetters - Ellipsis.Length).TrimEnd() + Ellipsis : name;
 
     private const int MostShortNameLetters = 10;
     private const string Ellipsis = "...";

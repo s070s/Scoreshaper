@@ -130,7 +130,7 @@ public static class SheetPdfWriter
         }
 
         // Never split a letter that is written as two characters (emoji and rare symbols).
-        bool splitsPair = count < text.Length && char.IsHighSurrogate(text[count - 1]);
+        bool splitsPair = count < text.Length && Music.TextCut.SplitsPair(text, count);
         if (splitsPair)
         {
             count = count > 1 ? count - 1 : count + 1;
@@ -148,7 +148,7 @@ public static class SheetPdfWriter
             text = text[..^1];
         }
 
-        if (text.Length > 0 && char.IsHighSurrogate(text[^1]))
+        if (Music.TextCut.SplitsPair(text, text.Length))
         {
             text = text[..^1];
         }

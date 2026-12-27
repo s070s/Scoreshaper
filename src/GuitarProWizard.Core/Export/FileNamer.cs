@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Export;
@@ -120,7 +121,7 @@ public static partial class FileNamer
             return name;
         }
 
-        return name[..maxLength].TrimEnd(TrailingCharacters);
+        return TextCut.At(name, maxLength).TrimEnd(TrailingCharacters);
     }
 
     /// <summary>
@@ -202,8 +203,19 @@ public static partial class FileNamer
     private static string ReplaceInvalidCharacters(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
-        var characters = name.Select(character => invalid.Contains(character) ? '_' : character).ToArray();
+        var characters = name.Select((character, index) => invalid.Contains(character) || IsLoneHalf(name, index) ? '_' : character).ToArray();
         return new string(characters).Trim();
+    }
+
+    /// <summary>True for one half of a two-place sign without the other one; a name cut by an older version can hold one.</summary>
+    private static bool IsLoneHalf(string name, int index)
+    {
+        if (char.IsHighSurrogate(name[index]))
+        {
+            return index + 1 == name.Length || !char.IsLowSurrogate(name[index + 1]);
+        }
+
+        return char.IsLowSurrogate(name[index]) && (index == 0 || !char.IsHighSurrogate(name[index - 1]));
     }
 
     private static string ValueFor(Match match, FileNameValues values)

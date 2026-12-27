@@ -670,7 +670,7 @@ public sealed partial class MainViewModel
         string left = result.DeletedForGood ? "could not be deleted" : "could not be moved to the Recycle Bin";
         string names = string.Join(", ", result.NotMoved.Take(MostFilesNamed).Select(file => Path.GetFileName(file.File)));
         string more = result.NotMoved.Count > MostFilesNamed ? $" and {result.NotMoved.Count - MostFilesNamed} more" : "";
-        SetRunNotices([new NoticeItem($"{ResultWords.Files(result.NotMoved.Count)} {left} and stay in the save folder: {names}{more}. " +
+        SetRunNotices([new NoticeItem($"{ResultWords.Files(result.NotMoved.Count)} {left} and {(result.NotMoved.Count == 1 ? "stays" : "stay")} in the save folder: {names}{more}. " +
             $"{result.NotMoved[0].Reason}", NoticeKind.Error)]);
         result.NotMoved.ForEach(file => AddLog($"Left in the save folder: {file.File} — {file.Reason}"));
     }

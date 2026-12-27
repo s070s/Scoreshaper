@@ -13,7 +13,7 @@ public static partial class RunSizeNotices
     /// <summary>Process asks before writing more files than this.</summary>
     public const int AskAboveFiles = 2000;
 
-    [GeneratedRegex(@"(\d+) " + BeatChunker.LeftOutCutsText)]
+    [GeneratedRegex(@"(\d+) (?:" + BeatChunker.LeftOutCutsText + "|" + BeatChunker.LeftOutOneCutText + ")")]
     private static partial Regex LeftOutCutsPattern();
 
     /// <summary>

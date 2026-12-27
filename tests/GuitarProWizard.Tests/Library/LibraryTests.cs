@@ -637,6 +637,16 @@ public sealed class LibraryTests
         Assert.Contains(">1 song</span>", File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName)));
     }
 
+    [Fact]
+    public void Catalog_OfTwoSongsSaysTwoSongs()
+    {
+        using var temp = new TempFolder("catalogtwo");
+
+        CatalogWriter.Write(temp.Path, [new FileReport { RelativePath = "a.gp" }, new FileReport { RelativePath = "b.gp" }]);
+
+        Assert.Contains(">2 songs</span>", File.ReadAllText(Path.Combine(temp.Path, CatalogWriter.HtmlFileName)));
+    }
+
     private static string FingerprintOf(string bars) => SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . " + bars)).MusicFingerprint;
 
     [Fact]

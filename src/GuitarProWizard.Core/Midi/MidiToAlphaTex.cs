@@ -69,6 +69,11 @@ public static class MidiToAlphaTex
             text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(song.Title)} ");
         }
 
+        if (song.Artist.Length > 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"\\artist {Quote(song.Artist)} ");
+        }
+
         // Only the first tempo: MidiImporter puts every later change at its place in the finished song.
         double firstTempo = Math.Round(song.Tempos[0].BeatsPerMinute, 2);
         text.Append(CultureInfo.InvariantCulture, $"\\tempo {firstTempo} . ");

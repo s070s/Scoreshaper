@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -85,9 +86,9 @@ public sealed class RemapTableStore
         }
 
         var read = NoTables();
-        foreach (var (name, rules) in file.Tables)
+        foreach (var (name, rules) in file.Tables.Where(table => table.Value is not null))
         {
-            read[name] = rules;
+            read.AddUnderFreeName(name, rules, LongestName);
         }
 
         return read;

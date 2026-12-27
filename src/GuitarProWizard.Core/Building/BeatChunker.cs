@@ -46,6 +46,9 @@ public static class BeatChunker
     /// <summary>The end of the held-note warning, after the number of cuts (the run notice finds it again).</summary>
     public const string LeftOutCutsText = "cuts were left out so held notes stay whole; those parts are longer.";
 
+    /// <summary><see cref="LeftOutCutsText"/> after the number 1.</summary>
+    public const string LeftOutOneCutText = "cut was left out so held notes stay whole; that part is longer.";
+
     /// <summary>alphaTab's ticks per quarter note.</summary>
     public const int TicksPerQuarter = 960;
     internal const int TicksPerWhole = TicksPerQuarter * 4;
@@ -105,7 +108,8 @@ public static class BeatChunker
 
         if (leftOutCuts > 0)
         {
-            song.Warnings.Add($"{leftOutCuts} {LeftOutCutsText}");
+            string cutsText = leftOutCuts == 1 ? LeftOutOneCutText : LeftOutCutsText;
+            song.Warnings.Add($"{leftOutCuts} {cutsText}");
         }
 
         ScoreFacts.FinishChanges(score);

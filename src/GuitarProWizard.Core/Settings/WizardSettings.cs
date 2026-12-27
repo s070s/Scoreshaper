@@ -114,6 +114,9 @@ public static class InputFileTypes
     /// <summary>A MIDI file in a RIFF wrapper; it is read whenever .mid is ticked, so it has no tick box of its own.</summary>
     public const string MidiRiff = ".rmi";
 
+    /// <summary>A karaoke file, which is a MIDI file; like .rmi it is read whenever .mid is ticked.</summary>
+    public const string MidiKaraoke = ".kar";
+
     public const string MusicXml = ".musicxml";
     public const string MusicXmlPlain = ".xml";
     public const string MusicXmlCompressed = ".mxl";
@@ -125,7 +128,11 @@ public static class InputFileTypes
         [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong, MusicXml, MusicXmlCompressed, AlphaTex, AlphaTexLong];
 
     /// <summary>Every ending the app can read.</summary>
-    public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain, MidiRiff];
+    public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain, MidiRiff, MidiKaraoke];
+
+    /// <summary>True for a kind of MIDI file that has no tick box of its own: the one for .mid reads it.</summary>
+    public static bool GoesWithMidi(string extension) =>
+        extension.Equals(MidiRiff, StringComparison.OrdinalIgnoreCase) || extension.Equals(MidiKaraoke, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed class InputSettings

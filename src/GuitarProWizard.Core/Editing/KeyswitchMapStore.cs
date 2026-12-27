@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -95,7 +96,7 @@ public sealed class KeyswitchMapStore
         {
             if (entry is not null && CheckName(name).Length == 0 && KeyswitchMap.TryParse(entry.Map, entry.Lead, out var map, out _))
             {
-                read[name] = map;
+                read.AddUnderFreeName(name, map, LongestName);
             }
         }
 

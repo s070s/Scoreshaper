@@ -1,6 +1,7 @@
 using System.Text;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -55,16 +56,24 @@ public static class ReportWriter
             // The library's own error text, for support, is shown once, on the song's first row.
             string details = string.Join(" | ", file.Details);
             var rows = ReportRows.Of(file);
+            var songRowTime = TimeOfNoPartRow(file, rows);
             for (int index = 0; index < rows.Count; index++)
             {
-                AppendRow(csv, rows[index], index == 0 ? details : "", outputFolder);
+                AppendRow(csv, rows[index], index == 0 ? details : "", outputFolder, songRowTime);
             }
         }
 
         return csv.ToString();
     }
 
-    private static void AppendRow(StringBuilder csv, ReportRow row, string details, string outputFolder)
+    /// <summary>The time of the song that no part row has (reading, looking for parts, the song PDF), so the column of a song adds up.</summary>
+    private static TimeSpan TimeOfNoPartRow(FileReport file, List<ReportRow> rows)
+    {
+        var timeOfParts = TimeSpan.FromTicks(rows.Sum(row => row.Part?.TimeTaken.Ticks ?? 0));
+        return timeOfParts < file.TimeTaken ? file.TimeTaken - timeOfParts : TimeSpan.Zero;
+    }
+
+    private static void AppendRow(StringBuilder csv, ReportRow row, string details, string outputFolder, TimeSpan songRowTime)
     {
         var part = row.Part;
         string[] cells = part == null
@@ -72,7 +81,7 @@ public static class ReportWriter
             [
                 row.File.RelativePath, InSaveFolder(row.File.SongSheet, outputFolder), StatusWords.Of(row.File.Status, row.DoneKind), "", "", "", "", "", "", "",
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
-                string.Join(" | ", row.Warnings), row.Reason, Seconds(row.File.TimeTaken), details,
+                string.Join(" | ", row.Warnings), row.Reason, Seconds(songRowTime), details,
             ]
             :
             [
@@ -93,7 +102,11 @@ public static class ReportWriter
     }
 
     /// <summary>A part's bars as the Bars column has them.</summary>
-    internal static string BarsText(string originalBars) => originalBars.Length > 0 ? "bars " + originalBars : "";
+    internal static string BarsText(string originalBars) => originalBars.Length > 0 ? BarRanges.InWords(originalBars) : "";
+
+    /// <summary>True when the bars noted for a saved file are these; version 2.10 and older wrote "bars 5" for one bar.</summary>
+    internal static bool SameBars(string savedWords, string originalBars) =>
+        savedWords == BarsText(originalBars) || savedWords == "bars " + originalBars;
 
     private static string Seconds(TimeSpan time) =>
         time.TotalSeconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);

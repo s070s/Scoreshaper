@@ -222,7 +222,7 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
             return $"{SongName}{parts}{status}";
         }
 
-        string bars = OriginalBars.Length > 0 ? $", bars {OriginalBars}" : "";
+        string bars = OriginalBars.Length > 0 ? $", {GuitarProWizard.Core.Music.BarRanges.InWords(OriginalBars)}" : "";
         return $"{PlayName}{bars}, {Status}";
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -92,7 +93,7 @@ public sealed class BendPresetStore
         var read = NoPresets();
         foreach (var (name, settings) in file.Presets.Where(entry => entry.Value is not null && entry.Value.Problem().Length == 0))
         {
-            read[name] = settings;
+            read.AddUnderFreeName(name, settings, LongestName);
         }
 
         return read;

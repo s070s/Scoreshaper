@@ -282,6 +282,22 @@ public sealed class AcrossSongsTests : IDisposable
     }
 
     [Fact]
+    public async Task OneBarRiffs_ASongNameWithAnEmojiAtTheCut_IsRememberedForTheNextRun()
+    {
+        var (input, output) = Folders();
+        WriteSong(input, new string('a', 59) + "\U0001F3B8.gp", $"{Riff} |");
+        var first = await Run(input, output);
+        WriteSong(input, "b.gp", $"{Riff} |");
+
+        var second = await Run(input, output);
+
+        Assert.Equal(FileStatus.Success, first.Files.Single().Parts.Single().Status);
+        var songB = second.Files.Single(file => file.RelativePath == "b.gp").Parts.Single();
+        Assert.Equal(FileStatus.Skipped, songB.Status);
+        Assert.True(songB.SkippedAcrossSongs);
+    }
+
+    [Fact]
     public async Task OneBarRiffs_FilesGoIntoAFolderPerInstrument()
     {
         string input = Path.Combine(temp.Path, "in");

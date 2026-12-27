@@ -52,6 +52,12 @@ public sealed class MidiSong
 {
     public string Title { get; init; } = "";
 
+    /// <summary>The singer of a karaoke file; "" for every other file.</summary>
+    public string Artist { get; init; } = "";
+
+    /// <summary>Notes that start in the file and never end, held to the end of their track.</summary>
+    public int NotesHeldToTheEnd { get; set; }
+
     public int TicksPerQuarter { get; init; }
 
     /// <summary>Where the latest track of the file ends; 0 when the file was read without its end marks.</summary>

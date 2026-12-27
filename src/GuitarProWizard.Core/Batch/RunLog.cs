@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Batch;
 
 /// <summary>Thread-safe log with timestamps; written to log.txt at the end of a run.</summary>
@@ -14,7 +16,7 @@ public sealed class RunLog
 
     public void Write(string message)
     {
-        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}";
+        string line = $"{FileDates.Text(DateTime.Now, "yyyy-MM-dd HH:mm:ss")}  {message}";
         lock (gate)
         {
             lines.Add(line);

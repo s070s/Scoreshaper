@@ -65,14 +65,14 @@ public static class Program
         var problems = SettingsValidator.Validate(settings).Where(problem => problem.StopsRun).ToList();
         if (problems.Count > 0)
         {
-            problems.ForEach(problem => Console.Error.WriteLine($"{problem.Field}: {problem.Message}"));
+            problems.ForEach(problem => Console.Error.WriteLine(problem.Message));
             return CommandLineExit.BadArguments;
         }
 
         string diskProblem = options.DryRun ? "" : DiskSpace.ProblemFor(settings.Output.OutputFolder);
         if (diskProblem.Length > 0)
         {
-            Console.Error.WriteLine(diskProblem);
+            Console.Error.WriteLine(CommandLineNotices.ForCommandLine(diskProblem));
             return CommandLineExit.BadArguments;
         }
 
@@ -108,7 +108,7 @@ public static class Program
             if (settings.PresetName != options.Preset)
             {
                 // An old name still works and gives the old output; this line tells which name to use from now on.
-                Console.WriteLine($"Preset \"{options.Preset}\" is now called \"{settings.PresetName}\".");
+                Console.WriteLine(CommandLineNotices.OldPresetLine(options.Preset, settings.PresetName));
             }
         }
 
@@ -141,7 +141,7 @@ public static class Program
         string doneWord = options.DryRun ? "Planned" : "Done";
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
-        result.Notices.ForEach(Console.WriteLine);
+        CommandLineNotices.Of(result).ForEach(Console.WriteLine);
         // A dry run writes no log.txt, so the folders behind "see Log" are listed here.
         if (options.DryRun)
         {

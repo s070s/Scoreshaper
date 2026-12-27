@@ -128,7 +128,7 @@ public sealed class CustomScaleStore
         {
             if (TryParseNotes(text, out int mask) && CheckName(name).Length == 0 && CheckNotes(mask).Length == 0)
             {
-                read[name.Trim()] = mask;
+                read.AddUnderFreeName(name.Trim(), mask, LongestName);
             }
         }
 

@@ -149,7 +149,7 @@ public static class SourceScanner
 
     private static bool IsReadableType(string extension, HashSet<string> allowedTypes) =>
         allowedTypes.Contains(extension)
-        || (extension.Equals(InputFileTypes.MidiRiff, StringComparison.OrdinalIgnoreCase) && allowedTypes.Contains(InputFileTypes.Midi));
+        || (InputFileTypes.GoesWithMidi(extension) && allowedTypes.Contains(InputFileTypes.Midi));
 
     private static void AddSubfolders(
         string folder, string realFolder, bool isEarlierResults, Stack<(string Folder, string RealFolder)> pending)
@@ -202,8 +202,8 @@ public sealed class SkippedFiles
     public void CountOtherType(string extension)
     {
         string lowerCase = extension.ToLowerInvariant();
-        // .rmi has no tick box of its own: the one for .mid reads it.
-        lowerCase = lowerCase == InputFileTypes.MidiRiff ? InputFileTypes.Midi : lowerCase;
+        // .rmi and .kar have no tick box of their own: the one for .mid reads them.
+        lowerCase = InputFileTypes.GoesWithMidi(lowerCase) ? InputFileTypes.Midi : lowerCase;
         if (InputFileTypes.All.Contains(lowerCase))
         {
             untickedTypes[lowerCase] = untickedTypes.GetValueOrDefault(lowerCase) + 1;

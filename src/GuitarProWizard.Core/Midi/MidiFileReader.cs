@@ -76,6 +76,7 @@ public static class MidiFileReader
         var song = SongOf(file);
         MidiLeftOut.Warn(InTimeOrder(file.GetTrackChunks()), warnings);
         WarnAboutUnknownInstruments(song, warnings);
+        WarnAboutUnendedNotes(song, warnings);
         if (cutShort != null)
         {
             bool hasNotes = song.Parts.Any(part => part.Notes.Count > 0);
@@ -117,7 +118,15 @@ public static class MidiFileReader
             throw new InvalidDataException("This MIDI file gives a beat no length, so its timing cannot be read.");
         }
 
-        var song = new MidiSong { Title = FindTitle(file), TicksPerQuarter = division.TicksPerQuarterNote, EndTick = LatestEndMark(file) };
+        var chunks = file.GetTrackChunks().ToList();
+        var karaokeTexts = KaraokeTexts(chunks);
+        var song = new MidiSong
+        {
+            Title = FindTitle(chunks, karaokeTexts.FirstOrDefault() ?? ""),
+            Artist = karaokeTexts.ElementAtOrDefault(1) ?? "",
+            TicksPerQuarter = division.TicksPerQuarterNote,
+            EndTick = LatestEndMark(file),
+        };
         var tempoMap = file.GetTempoMap();
         AddTimeSignatures(song, tempoMap);
         AddTempos(song, tempoMap);
@@ -341,9 +350,10 @@ public static class MidiFileReader
         for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++)
         {
             var chunk = chunks[chunkIndex];
-            var notes = chunk.GetNotes().ToList();
-            // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
             var ownEvents = InTimeOrder([chunk]);
+            var notes = MidiUnendedNotes.NotesOf(chunk, ownEvents, out int heldToTheEnd);
+            song.NotesHeldToTheEnd += heldToTheEnd;
+            // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
             var keyOfChannel = KeysOfChannels(notes, ownEvents, allEvents);
             if (chunks.Count == 1)
             {
@@ -506,6 +516,18 @@ public static class MidiFileReader
         };
     }
 
+    private static void WarnAboutUnendedNotes(MidiSong song, List<string> warnings)
+    {
+        if (song.NotesHeldToTheEnd == 0)
+        {
+            return;
+        }
+
+        string notes = Counts.Of(song.NotesHeldToTheEnd, "note");
+        string were = song.NotesHeldToTheEnd == 1 ? "was" : "were";
+        warnings.Add($"{notes} had no end in this file and {were} held to the end of the track.");
+    }
+
     private static void WarnAboutUnknownInstruments(MidiSong song, List<string> warnings)
     {
         var names = song.Parts.Where(part => part.HasUnknownInstrument && part.Notes.Count > 0).Select(part => part.Name).ToList();
@@ -636,10 +658,8 @@ public static class MidiFileReader
     /// The title of a karaoke file stands in its texts. Other MIDI files keep it as the name of the first track: the only track, or
     /// one without notes in front of the instruments.
     /// </summary>
-    private static string FindTitle(MidiFile file)
+    private static string FindTitle(List<TrackChunk> chunks, string karaokeTitle)
     {
-        var chunks = file.GetTrackChunks().ToList();
-        string karaokeTitle = KaraokeTitle(chunks);
         if (karaokeTitle.Length > 0)
         {
             return karaokeTitle;
@@ -654,12 +674,10 @@ public static class MidiFileReader
         return name.Equals(KaraokeTrackName, StringComparison.OrdinalIgnoreCase) ? "" : name;
     }
 
-    /// <summary>The first text that starts with "@T" (the second one names the singer); empty when there is none.</summary>
-    private static string KaraokeTitle(List<TrackChunk> chunks)
-    {
-        string mark = chunks.SelectMany(chunk => chunk.Events.OfType<TextEvent>())
+    /// <summary>The texts that start with "@T", without the mark: the first is the title, the second names the singer.</summary>
+    private static List<string> KaraokeTexts(List<TrackChunk> chunks) =>
+        [.. chunks.SelectMany(chunk => chunk.Events.OfType<TextEvent>())
             .Select(text => Readable(text.Text ?? ""))
-            .FirstOrDefault(text => text.StartsWith(KaraokeTitleMark, StringComparison.Ordinal)) ?? "";
-        return mark.Length == 0 ? "" : mark[KaraokeTitleMark.Length..].Trim();
-    }
+            .Where(text => text.StartsWith(KaraokeTitleMark, StringComparison.Ordinal))
+            .Select(text => text[KaraokeTitleMark.Length..].Trim())];
 }

@@ -37,7 +37,7 @@ public sealed class NoSongsNoticeTests : IDisposable
         string notice = await NoticeFor();
 
         Assert.StartsWith(Start + "Guitar Pro, MIDI, MusicXML and alphaTex files (", notice, StringComparison.Ordinal);
-        Assert.Contains(".gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .musicxml, .mxl, .atex, .alphatex)", notice, StringComparison.Ordinal);
+        Assert.Contains(".gp, .gpx, .gp5, .gp4, .gp3, .mid, .midi, .rmi, .kar, .musicxml, .mxl, .atex, .alphatex)", notice, StringComparison.Ordinal);
         Assert.DoesNotContain(".xml)", notice, StringComparison.Ordinal);
         Assert.EndsWith("alphatex).", notice, StringComparison.Ordinal);
         Assert.DoesNotContain("Other formats", notice, StringComparison.Ordinal);
@@ -60,7 +60,7 @@ public sealed class NoSongsNoticeTests : IDisposable
     {
         string notice = await NoticeFor(settings => settings.Input.FileTypes = [InputFileTypes.Midi, InputFileTypes.MidiLong]);
 
-        Assert.Equal(Start + "MIDI files (.mid, .midi, .rmi).", notice);
+        Assert.Equal(Start + "MIDI files (.mid, .midi, .rmi, .kar).", notice);
     }
 
     [Fact]

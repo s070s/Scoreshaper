@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Analysis;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Splitting;
@@ -227,7 +228,7 @@ public static class SplitRules
     {
         // The real limit, not the Longest part setting: "Every N bars" and "Equal parts" never cut a part they just made.
         string warning = $"Bars {block.StartBar + 1}-{block.EndBar + 1} (between repeat signs) were cut, because a part may have at "
-            + $"most {LongestPart(context, 0)} bars.";
+            + $"most {Counts.Of(LongestPart(context, 0), "bar")}.";
         if (!warnings.Contains(warning))
         {
             warnings.Add(warning);

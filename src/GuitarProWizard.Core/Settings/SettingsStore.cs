@@ -464,7 +464,7 @@ public sealed class SettingsStore
             return true;
         }
 
-        string copyName = $"{Path.GetFileNameWithoutExtension(path)}.{label}-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
+        string copyName = $"{Path.GetFileNameWithoutExtension(path)}.{label}-{Music.FileDates.Text(DateTime.Now, "yyyy-MM-dd_HH-mm-ss")}.json";
         string copyPath = Path.Combine(Path.GetDirectoryName(path)!, copyName);
         try
         {

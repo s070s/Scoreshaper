@@ -24,6 +24,17 @@ public static class BarRanges
         return string.Join(", ", ranges);
     }
 
+    /// <summary>
+    /// The word in front of bars that are written already, such as "5", "5-8" or "1 (beats 3-4)": "bar" for one bar, else "bars".
+    /// </summary>
+    public static string InWords(string formatted)
+    {
+        // A label in brackets (pickup, beats) has numbers of its own.
+        string numbers = formatted.Split(" (")[0];
+        string word = numbers.AsSpan().ContainsAny('-', ',') ? "bars" : "bar";
+        return $"{word} {formatted}";
+    }
+
     /// <summary>"bar 5", "bars 9-12" or "bars 9-10, 14-15".</summary>
     public static string Describe(IReadOnlyList<int> bars)
     {

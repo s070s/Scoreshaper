@@ -67,7 +67,7 @@ public sealed partial class BatchProcessor
 
         /// <summary>A file left alone because it exists, which was written with other bars than this run's part has.</summary>
         private static bool HasOtherBars(FileReport file, SavedFile old) =>
-            old.Bars.Length > 0 && file.Parts.Any(part => old.Bars != ReportWriter.BarsText(part.OriginalBars)
+            old.Bars.Length > 0 && file.Parts.Any(part => !ReportWriter.SameBars(old.Bars, part.OriginalBars)
                 && part.ExistingFiles.Any(path => IsSameFile(path, old)));
 
         private static bool IsSameFile(string path, SavedFile old) => Path.GetFullPath(path).Equals(old.FullPath, StringComparison.OrdinalIgnoreCase);
@@ -101,7 +101,7 @@ public sealed partial class BatchProcessor
             {
                 result.Notices.Add($"Files of {SongCount(fromEarlierVersion)} from an earlier version of ScoreShaper are still in the save folder. " +
                     "This version can cut and name parts in another way, so old and new parts can be mixed. " +
-                    "To have only new ones, use More > Delete results… and run again.");
+                    CommandLineNotices.OldFilesAdvice.App);
             }
         }
 

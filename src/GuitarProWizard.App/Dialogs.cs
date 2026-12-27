@@ -122,7 +122,7 @@ public static class Dialogs
     /// <summary>Returns the chosen MIDI file, or null when the musician cancels.</summary>
     public static string? PickMidiFile(string title)
     {
-        var dialog = new OpenFileDialog { Title = title, Filter = "MIDI files (*.mid;*.midi;*.rmi)|*.mid;*.midi;*.rmi|All files (*.*)|*.*" };
+        var dialog = new OpenFileDialog { Title = title, Filter = "MIDI files (*.mid;*.midi;*.rmi;*.kar)|*.mid;*.midi;*.rmi;*.kar|All files (*.*)|*.*" };
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 

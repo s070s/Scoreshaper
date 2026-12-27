@@ -78,16 +78,22 @@ public sealed class SongFacts
     }
 
     /// <summary>The guitar, bass and other stringed tracks (the ones that have a tuning).</summary>
-    public static List<Track> StringedTracks(Score score) =>
-        score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
+    public static List<Track> StringedTracks(Score score) => score.Tracks.Where(IsStringed).ToList();
+
+    private static bool IsStringed(Track track) => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed);
 
     /// <summary>
     /// The tracks whose tuning names a song: guitars, basses and plucked instruments. A singer or a piano written with strings does not count, unless the song
     /// has none of the others.
     /// </summary>
-    public static List<Track> TuningTracks(Score score)
+    public static List<Track> TuningTracks(Score score) => NamingTracks(StringedTracks(score));
+
+    /// <summary>The tuning names of the tracks that go into one file, each once; empty when none of them has strings.</summary>
+    public static List<string> TuningNamesOf(Score score, IReadOnlyList<int> trackIndexes) =>
+        NamingTracks(trackIndexes.Select(index => score.Tracks[index]).Where(IsStringed).ToList()).Select(TuningName).Distinct().ToList();
+
+    private static List<Track> NamingTracks(List<Track> stringed)
     {
-        var stringed = StringedTracks(score);
         var fretted = stringed.Where(InstrumentFamilies.PlaysOnStrings).ToList();
         return fretted.Count > 0 ? fretted : stringed;
     }

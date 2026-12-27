@@ -860,7 +860,7 @@ public sealed partial class BatchProcessor
 
             counts.Add($"{leftOutByLimit} not tried because of the Demo limit");
             return $"Demo version: {string.Join("; ", counts)} ({limit} songs per run). " +
-                "To go on, move the finished songs out of the songs folder, then press Process again. " + FullVersionSentence();
+                $"To go on, move the finished songs out of the songs folder, {CommandLineNotices.RunAgainAdvice.App} " + FullVersionSentence();
         }
 
         private void SaveReport(BatchResult result)
@@ -926,7 +926,7 @@ public sealed partial class BatchProcessor
             {
                 string songs = addedNothing == 1 ? "1 song added" : $"{addedNothing} songs added";
                 string renamedHint = result.Files.Any(OnlyRepeatsGoneSongs)
-                    ? " If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder and press Process."
+                    ? $" If it is one of these songs under a new name and you want its riffs again, delete their files in the save folder {CommandLineNotices.RenamedAdvice.App}"
                     : "";
                 result.Notices.Add($"{songs} no new music: all of it is the same as music from other songs or from earlier runs.{renamedHint}");
             }

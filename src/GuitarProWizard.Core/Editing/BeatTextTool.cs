@@ -34,7 +34,7 @@ public static class BeatText
     }
 
     /// <summary>The text cut to <see cref="MostShown"/> characters, the last one an ellipsis when it was cut.</summary>
-    public static string Shortened(string text) => text.Length > MostShown ? text[..(MostShown - Ellipsis.Length)] + Ellipsis : text;
+    public static string Shortened(string text) => text.Length > MostShown ? Music.TextCut.At(text, MostShown - Ellipsis.Length) + Ellipsis : text;
 }
 
 /// <summary>

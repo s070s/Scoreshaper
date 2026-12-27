@@ -129,9 +129,9 @@ public sealed class TuningStore
         var read = NoTunings();
         foreach (var (name, text) in file.Tunings)
         {
-            if (CheckName(name).Length == 0 && Tunings.TryParseCustom(text, out int[] pitches, out _))
+            if (CheckName(name).Length == 0 && text is not null && Tunings.TryParseCustom(text, out int[] pitches, out _))
             {
-                read[name] = pitches;
+                read.AddUnderFreeName(name, pitches, LongestName);
             }
         }
 

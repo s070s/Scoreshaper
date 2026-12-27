@@ -31,7 +31,7 @@ public static class RollMidiImport
     private sealed record ClipNote(long Start, long Length, int Pitch, int Velocity);
 
     /// <summary>True for a file the roll takes as MIDI by its ending (a drag over the roll only accepts these; the Editor opens any other song file).</summary>
-    public static bool HasMidiEnding(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mid" or ".midi" or ".rmi";
+    public static bool HasMidiEnding(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mid" or ".midi" or ".rmi" or ".kar";
 
     /// <summary>Reads the file; a file that is not a MIDI file, is damaged or cannot be opened gives a plain sentence and no song.</summary>
     public static RollMidiRead Read(string path)

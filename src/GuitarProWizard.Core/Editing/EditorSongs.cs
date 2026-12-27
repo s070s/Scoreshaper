@@ -123,7 +123,7 @@ public static class EditorSongs
     }
 
     /// <summary>The start text of a new song (the New song settings), cut to the length the Song information window allows.</summary>
-    private static string Shortened(string text) => text.Length > SongInformation.MostCharacters ? text[..SongInformation.MostCharacters] : text;
+    private static string Shortened(string text) => TextCut.At(text, SongInformation.MostCharacters);
 
     /// <summary>
     /// Opens any song file the batch run reads, the way the run reads it; a reading problem gives the plain sentence.

@@ -423,7 +423,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
         string name = isNew ? UnnamedSong : Path.GetFileNameWithoutExtension(info.SongPath);
         char[] invalidLetters = Path.GetInvalidFileNameChars();
         string cleanName = string.Concat(name.Select(letter => invalidLetters.Contains(letter) || letter == '.' ? '_' : letter));
-        return $"{(cleanName.Length > LongestNameLetters ? cleanName[..LongestNameLetters] : cleanName)}-{code}";
+        return $"{Music.TextCut.At(cleanName, LongestNameLetters)}-{code}";
     }
 
     /// <summary>The copies of the song, the oldest first (the number in the name only grows).</summary>

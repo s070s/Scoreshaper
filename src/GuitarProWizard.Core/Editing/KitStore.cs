@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
@@ -73,13 +74,13 @@ public sealed class KitStore
         }
 
         var read = NoKits();
-        foreach (var (name, entries) in file.Kits)
+        foreach (var (name, entries) in file.Kits.Where(kit => kit.Value is not null && kit.Value.All(entry => entry is not null)))
         {
             var pieces = entries.Select(entry => new KitPiece(entry.Name, entry.Sound, entry.Line, KitMap.HeadFrom(entry.Head), Id: entry.Id ?? entry.Sound)).ToList();
             // Two pieces on one number do not leave a kit out, so a saved kit cannot get lost; the Kit map refuses it on OK.
             if (name.Trim().Length is > 0 and <= LongestName && KitMap.CheckPieces(pieces).Length == 0)
             {
-                read[name] = pieces;
+                read.AddUnderFreeName(name, pieces, LongestName);
             }
         }
 

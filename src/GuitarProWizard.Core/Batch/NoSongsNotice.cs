@@ -11,7 +11,7 @@ public static class NoSongsNotice
     private static readonly (string Kind, string[] Endings)[] Kinds =
     [
         ("Guitar Pro", [InputFileTypes.GuitarPro7, InputFileTypes.GuitarPro6, InputFileTypes.GuitarPro5, InputFileTypes.GuitarPro4, InputFileTypes.GuitarPro3]),
-        ("MIDI", [InputFileTypes.Midi, InputFileTypes.MidiLong, InputFileTypes.MidiRiff]),
+        ("MIDI", [InputFileTypes.Midi, InputFileTypes.MidiLong, InputFileTypes.MidiRiff, InputFileTypes.MidiKaraoke]),
         ("MusicXML", [InputFileTypes.MusicXml, InputFileTypes.MusicXmlCompressed, InputFileTypes.MusicXmlPlain]),
         ("alphaTex", [InputFileTypes.AlphaTex, InputFileTypes.AlphaTexLong]),
     ];
@@ -45,10 +45,11 @@ public static class NoSongsNotice
     private static (List<string> KindNames, List<string> Endings) ChosenKinds(InputSettings input)
     {
         var chosen = new HashSet<string>(input.FileTypes, StringComparer.OrdinalIgnoreCase);
-        // A MIDI file in a RIFF wrapper (.rmi) is read whenever .mid is chosen, so it counts as read too.
+        // A MIDI file in a RIFF wrapper (.rmi) and a karaoke file (.kar) are read whenever .mid is chosen, so they count as read too.
         if (chosen.Contains(InputFileTypes.Midi))
         {
             chosen.Add(InputFileTypes.MidiRiff);
+            chosen.Add(InputFileTypes.MidiKaraoke);
         }
 
         var kindNames = new List<string>();

@@ -997,7 +997,7 @@ public sealed partial class SongProcessor
 
         if (partReport.OriginalBars.Length > 0)
         {
-            partLine.Add($"bars {partReport.OriginalBars}");
+            partLine.Add(ReportWriter.BarsText(partReport.OriginalBars));
         }
 
         if (job.Group.Name.Length > 0)
@@ -1126,9 +1126,11 @@ public sealed partial class SongProcessor
             Pattern = part.PatternIds.FirstOrDefault() ?? "",
         };
         AddSongValues(values, report);
-        string instrument = job.ChangedLater is { } changed
-            ? PartFingerprint.InstrumentKey(changed, AllTracks(changed))
-            : PartFingerprint.InstrumentKey(song.Score, job.Group.TrackIndexes);
+        // The tracks of this file: of the copy when a change after the split made one.
+        var fileScore = job.ChangedLater ?? song.Score;
+        IReadOnlyList<int> fileTracks = job.ChangedLater is { } changed ? AllTracks(changed) : job.Group.TrackIndexes;
+        values.Tuning = string.Join(", ", SongFacts.TuningNamesOf(fileScore, fileTracks));
+        string instrument = PartFingerprint.InstrumentKey(fileScore, fileTracks);
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
@@ -1165,7 +1167,7 @@ public sealed partial class SongProcessor
     private bool UsesGroupFolder(string groupName) =>
         settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether && groupName.Length > 0;
 
-    /// <summary>Artist, album, key, tunings, tempo and level for the file name, from the song's facts.</summary>
+    /// <summary>Artist, album, key, tempo and level for the file name, from the song's facts.</summary>
     private static void AddSongValues(FileNameValues values, FileReport report)
     {
         var facts = report.Facts;
@@ -1178,7 +1180,6 @@ public sealed partial class SongProcessor
         values.Artist = FileNamer.Shorten(facts.Artist, FileNamer.MaxSongNameLength);
         values.Album = FileNamer.Shorten(facts.Album, FileNamer.MaxSongNameLength);
         values.Key = keyNow?.FileNameText ?? "";
-        values.Tuning = string.Join(", ", report.TuningsAfter.Count > 0 ? report.TuningsAfter : facts.TuningNames);
         values.Bpm = facts.MainTempo;
         values.Level = facts.Level;
     }

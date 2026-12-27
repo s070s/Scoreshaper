@@ -733,6 +733,24 @@ public class EditorPlaybackTests
         Assert.Equal(1, told);
     }
 
+    // The selected beat and the note of the MIDI file whose end it has to reach; the grace note starts where the first note of the pair ends.
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(0, 0)]
+    public void PlaySelectionInASwungBarWithAGraceNote_EndsWhereTheNoteEndsInTheMidiFile(int beat, int note)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tf t8 :8 1.6 15.6{gr} 2.6 3.6 4.6 5.6 6.6 7.6 8.6 |");
+        var file = MidiFile.Read(new MemoryStream(Core.Export.MidiWriter.ToBytes(score)));
+        var notes = file.GetNotes().OrderBy(found => found.Time).ToList();
+        var end = TimeConverter.ConvertTo<MetricTimeSpan>(notes[note].Time + notes[note].Length, file.GetTempoMap());
+        var playback = new EditorPlayback(score);
+        Prepared(playback, out _);
+
+        var range = playback.RangeOf([new BeatPosition(0, 0, 0, 0, beat)]);
+
+        Assert.Equal(end.TotalMicroseconds / 1000.0, range!.Value.End, OneMillisecond);
+    }
+
     [Fact]
     public void APlay_KnowsTheEndOfItsLastBar_AndTheCounterStaysThereAfterIt()
     {
