@@ -12,10 +12,6 @@ namespace GuitarProWizard.AudioAddon;
 /// </summary>
 public sealed class AudioAddonJob : IAudioAddon
 {
-    // The accuracy numbers were measured with a search from E1 to C7 for every instrument (AccuracyCase runner), so the
-    // product searches the same range instead of the narrower PitchRanges per kind.
-    private static readonly PitchRange SearchRange = new(LowestMidi: 28, HighestMidi: 96);
-
     // Seconds of work per second of sound, for each step, measured in a Release build on the 7 test-set cases (41 s and 70 s
     // of sound; whole job about 4 s). The time-left estimate scales them by how fast the finished steps really ran (see StepRunner).
     private const double ReadingCost = 0.014;
@@ -140,16 +136,17 @@ public sealed class AudioAddonJob : IAudioAddon
     // Single notes: pYIN is the main finder; the spectrum method and Basic Pitch (overtones left out) are the other two ways.
     private static IReadOnlyList<FoundNote> FindSingleNotes(StepRunner runner, AudioSamples audio, OnnxModel basicPitch, AudioKind kind, CancellationToken cancellation)
     {
+        PitchRange searchRange = PitchRanges.SearchRange(kind);
         IReadOnlyList<FoundNote> pyinNotes = runner.Run(
             AudioStepNames.Notes,
-            () => HumFilter.Apply(NoteCutter.Transcribe(audio.Samples, audio.SampleRate, SearchRange, cancellation), audio.Samples, audio.SampleRate, kind),
+            () => HumFilter.Apply(NoteCutter.Transcribe(audio.Samples, audio.SampleRate, searchRange, cancellation), audio.Samples, audio.SampleRate, kind),
             found => $"{Count(found.Count, "note")} so far");
 
         return runner.Run(
             AudioStepNames.CrossCheck,
             () =>
             {
-                IReadOnlyList<FoundNote> spectrumNotes = SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation);
+                IReadOnlyList<FoundNote> spectrumNotes = SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, searchRange.LowestMidi, cancellation);
                 IReadOnlyList<FoundNote> basicPitchNotes = BasicPitchNotes.ToFoundNotes(FindBasicPitchNotes(runner, AudioStepNames.CrossCheck, audio, basicPitch, kind, cancellation));
                 return CrossCheck.Mark(pyinNotes, spectrumNotes, basicPitchNotes);
             },
@@ -170,7 +167,7 @@ public sealed class AudioAddonJob : IAudioAddon
 
         IReadOnlyList<FoundNote> chordNotes = runner.Run(
             AudioStepNames.CrossCheck,
-            () => ChordGrouper.Group(CrossCheck.Mark(basicPitchNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation)), kind, quartersPerMinute),
+            () => ChordGrouper.Group(CrossCheck.Mark(basicPitchNotes, SpectrumNotes.Transcribe(audio.Samples, audio.SampleRate, cancellation: cancellation)), kind, quartersPerMinute),
             marked => $"{Count(marked.Count, "note")}, {marked.Count(note => !note.Sure)} to check");
         if (chordNotes.Count == 0)
         {

@@ -11,6 +11,7 @@ namespace GuitarProWizard.AudioAddon;
 /// A single note that all three ways agree on takes the start time of Basic Pitch's note: the agreement allows a start up to 50 ms
 /// from each way, and pYIN's start can lie just outside the 50 ms the scoring allows from the real start, while Basic Pitch's start
 /// is the model's own onset (fast run: two right notes counted wrong for that, 95.6 % sure right instead of 100 %).
+/// Below the guitar's low E the model's starts scatter (28 ms early to 60 ms late on the bass line), so such a note starts in the middle of the two.
 /// </summary>
 public static class CrossCheck
 {
@@ -43,7 +44,7 @@ public static class CrossCheck
             bool agreed = agreements.All(agreement => agreement.ContainsKey(index));
             if (agreed && !note.AfterBend)
             {
-                double start = thirdNotes == null ? note.StartSeconds : thirdNotes[agreements[^1][index]].StartSeconds;
+                double start = thirdNotes == null ? note.StartSeconds : AgreedStart(note, thirdNotes[agreements[^1][index]]);
                 bool isTouchingTheNoteBefore = thirdNotes != null && index > 0 && Math.Abs(mainNotes[index - 1].EndSeconds - note.StartSeconds) <= SameSeconds;
                 if (isTouchingTheNoteBefore)
                 {
@@ -61,6 +62,11 @@ public static class CrossCheck
 
         return marked;
     }
+
+    private static double AgreedStart(FoundNote mainNote, FoundNote basicPitchNote) =>
+        mainNote.Pitch < PitchRanges.GuitarLowestMidi
+            ? (mainNote.StartSeconds + basicPitchNote.StartSeconds) / 2
+            : basicPitchNote.StartSeconds;
 
     // One to one: the same pitch, a start within the tolerance, the closest starts first (like the scoring's matching).
     // Gives, for each main note that has one, the index of the note of the other way that agrees with it.

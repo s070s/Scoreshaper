@@ -70,6 +70,18 @@ public sealed class CrossCheckThreeWayTests
     }
 
     [Theory]
+    [InlineData(40, 1.04)] // the guitar's low E: Basic Pitch's start
+    [InlineData(39, 1.02)]
+    [InlineData(23, 1.02)]
+    public void SureNote_BelowTheGuitarsLowE_StartsInTheMiddleOfTheTwoStarts(int pitch, double expectedStart)
+    {
+        FoundNote note = Assert.Single(CrossCheck.Mark([Note(pitch, 1.0)], [Note(pitch, 1.0)], [Note(pitch, 1.04)]));
+
+        Assert.True(note.Sure);
+        Assert.Equal(expectedStart, note.StartSeconds, precision: 6);
+    }
+
+    [Theory]
     [InlineData(0.325)]
     [InlineData(0.41)]
     public void SureNote_MovedEarlierOrLater_TheNoteBeforeStaysTouching(double newStart)

@@ -23,15 +23,15 @@ public static class HumFilter
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(samples);
 
-        PitchRange? range = PitchRanges.For(kind);
-        if (range is null || notes.Count == 0)
+        int? lowestNote = PitchRanges.LowestNote(kind);
+        if (lowestNote is null || notes.Count == 0)
         {
             return notes;
         }
 
         double[] loudness = notes.Select(note => LoudestMoment(samples, sampleRate, note)).ToArray();
         double softest = loudness.Max() * Math.Pow(10, -MostDecibelsBelowLoudest / 20);
-        return notes.Where((note, index) => note.Pitch >= range.LowestMidi || loudness[index] >= softest).ToList();
+        return notes.Where((note, index) => note.Pitch >= lowestNote || loudness[index] >= softest).ToList();
     }
 
     // The highest root mean square of a short window inside the note; a note too short for that is measured at its middle.

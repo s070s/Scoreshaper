@@ -411,6 +411,29 @@ public sealed class AudioAddonTests : IDisposable
         Assert.Contains(result.Notes, note => note.Pitch == 38);
     }
 
+    [Fact]
+    public void TheLowBOfAFiveStringBass_IsFoundAtItsOwnPitch()
+    {
+        float[] silence = new float[FileRate / 2];
+        float[] lowB = Sine(30.87, FileRate, 1);
+        string path = WriteWav([.. silence, .. lowB, .. silence, .. lowB, .. silence], FileRate);
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(path, AudioKind.Bass, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.Equal([23, 23], result.Notes.Select(note => note.Pitch));
+    }
+
+    [Fact]
+    public void LowNotesOfABass_AreFoundAtTheirPitch_AndSomeAreSure()
+    {
+        int[] line = [23, 28, 26, 31, 29, 33];
+
+        AudioJobResult result = new AudioAddonJob().Transcribe(WriteWav(Line(line.Select(pitch => (pitch, -12.0))), FileRate), AudioKind.Bass, new RecordingProgress([]), CancellationToken.None);
+
+        Assert.Equal(line, result.Notes.Select(note => note.Pitch));
+        Assert.Contains(result.Notes, note => note.Sure);
+    }
+
     // Plucked notes (a tone with two overtones that dies away) one after the other, each at its loudness in decibels, then a pause.
     private static float[] Line(IEnumerable<(int Midi, double Decibels)> notes)
     {

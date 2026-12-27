@@ -19,16 +19,25 @@ public static class SpectrumNotes
     private const double AmplitudeFloor = 1e-5; // amplitude_to_db's amin
     private const double TopDecibels = 80;
     private const double LoudDecibels = -30; // below the loudest point of the whole file
-    private const double JumpDecibels = 6; // the rise from 2 frames before the start to 3 frames after it
+    private const double JumpDecibels = 6; // the rise from a little before the start to a little after it
     private const int FramesBefore = 2;
     private const int FramesAfter = 3;
+
+    // The transform measures a low pitch over a long time (0.4 s for E1), so even a note out of silence grows slowly there:
+    // below the guitar's low E the rise is measured over this share of that time, before and after the start. From there up
+    // the few frames above are enough, and a longer look reaches the other strings of a strum (clean chords: sure notes right fell from 97 to 91 %).
+    private const double LowPitchShare = 0.25;
     private const double OvertoneToleranceDecibels = 3;
     private static readonly int[] OvertoneSteps = [12, 19, 24];
 
-    /// <summary>The notes of a mono signal.</summary>
-    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, CancellationToken cancellation = default)
+    /// <summary>The notes of a mono signal, from <paramref name="lowestMidi"/> up.</summary>
+    public static IReadOnlyList<FoundNote> Transcribe(float[] samples, int sampleRate, int lowestMidi = LowestMidi, CancellationToken cancellation = default)
     {
-        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(LowestMidi), BinCount, BinsPerOctave, cancellation));
+        // One bin more below the lowest note, so that this note has a neighbour on both sides; the highest bin stays the same.
+        int firstMidi = lowestMidi - 1;
+        int binCount = LowestMidi + BinCount - firstMidi;
+        double[][] decibels = ToDecibels(Cqt.Magnitudes(samples, sampleRate, HopLength, PitchRange.MidiToHertz(firstMidi), binCount, BinsPerOctave, cancellation));
+        int[] lowPitchFrames = [.. Enumerable.Range(firstMidi, binCount).Select(midi => LowPitchFrames(midi, sampleRate))];
         double endSeconds = (double)samples.Length / sampleRate;
         var notes = new List<FoundNote>();
         var openNotes = new Dictionary<int, double>(); // bin -> start seconds
@@ -37,13 +46,14 @@ public static class SpectrumNotes
             cancellation.ThrowIfCancellationRequested();
             double start = (double)(onsetFrame * OnsetDetector.HopLength) / sampleRate;
             int frame = FrameOf(start, sampleRate);
-            int after = Math.Min(decibels[0].Length - 1, frame + FramesAfter);
-            List<int> peaks = FindPeaks(decibels, after, Math.Max(0, frame - FramesBefore));
+            int[] before = [.. lowPitchFrames.Select(frames => Math.Max(0, frame - Math.Max(FramesBefore, frames)))];
+            int[] after = [.. lowPitchFrames.Select(frames => Math.Min(decibels[0].Length - 1, frame + Math.Max(FramesAfter, frames)))];
+            List<int> peaks = FindPeaks(decibels, before, after);
             foreach (int bin in openNotes.Keys.ToList())
             {
-                if (decibels[bin][after] <= LoudDecibels || peaks.Contains(bin))
+                if (decibels[bin][after[bin]] <= LoudDecibels || peaks.Contains(bin))
                 {
-                    notes.Add(MakeNote(openNotes[bin], start, bin));
+                    notes.Add(MakeNote(openNotes[bin], start, firstMidi + bin));
                     openNotes.Remove(bin);
                 }
             }
@@ -54,8 +64,20 @@ public static class SpectrumNotes
             }
         }
 
-        notes.AddRange(openNotes.Select(open => MakeNote(open.Value, endSeconds, open.Key)));
+        notes.AddRange(openNotes.Select(open => MakeNote(open.Value, endSeconds, firstMidi + open.Key)));
         return notes.Where(note => note.EndSeconds - note.StartSeconds >= NoteCutter.MinNoteSeconds).OrderBy(note => note.StartSeconds).ToList();
+    }
+
+    // How many frames before and after a start a low pitch is looked at; 0 for the other pitches, which need no longer look.
+    private static int LowPitchFrames(int midi, int sampleRate)
+    {
+        if (midi >= PitchRanges.GuitarLowestMidi)
+        {
+            return 0;
+        }
+
+        double windowSamples = Cqt.WindowSamples(PitchRange.MidiToHertz(midi), sampleRate, BinsPerOctave);
+        return (int)Math.Round(windowSamples * LowPitchShare / HopLength);
     }
 
     // librosa.time_to_frames: whole samples (truncated), then whole hops.
@@ -78,15 +100,17 @@ public static class SpectrumNotes
         return decibels;
     }
 
-    // A pitch is a peak of the column (not the shoulder of a neighbour) that is loud and rose; overtones of a kept peak go.
-    private static List<int> FindPeaks(double[][] decibels, int after, int before)
+    // A pitch is a peak of its column (not the shoulder of a neighbour) that is loud and rose; overtones of a kept peak go.
+    // The columns before and after the start are given per bin.
+    private static List<int> FindPeaks(double[][] decibels, int[] before, int[] after)
     {
         var peaks = new List<int>();
         for (int bin = 1; bin < decibels.Length - 1; bin++)
         {
-            double level = decibels[bin][after];
-            bool isPeak = level >= decibels[bin - 1][after] && level >= decibels[bin + 1][after];
-            if (isPeak && level > LoudDecibels && level - decibels[bin][before] > JumpDecibels)
+            int column = after[bin];
+            double level = decibels[bin][column];
+            bool isPeak = level >= decibels[bin - 1][column] && level >= decibels[bin + 1][column];
+            if (isPeak && level > LoudDecibels && level - decibels[bin][before[bin]] > JumpDecibels)
             {
                 peaks.Add(bin);
             }
@@ -96,12 +120,12 @@ public static class SpectrumNotes
     }
 
     // Leaves out a peak 12, 19 or 24 bins above a kept peak that is about as loud (octave, twelfth, double octave).
-    private static List<int> DropOvertones(List<int> peaks, double[][] decibels, int frame)
+    private static List<int> DropOvertones(List<int> peaks, double[][] decibels, int[] after)
     {
         var kept = new List<int>();
         foreach (int bin in peaks)
         {
-            bool isOvertone = kept.Any(lower => OvertoneSteps.Contains(bin - lower) && decibels[lower][frame] >= decibels[bin][frame] - OvertoneToleranceDecibels);
+            bool isOvertone = kept.Any(lower => OvertoneSteps.Contains(bin - lower) && decibels[lower][after[lower]] >= decibels[bin][after[bin]] - OvertoneToleranceDecibels);
             if (!isOvertone)
             {
                 kept.Add(bin);
@@ -111,9 +135,6 @@ public static class SpectrumNotes
         return kept;
     }
 
-    private static FoundNote MakeNote(double start, double end, int bin)
-    {
-        int pitch = LowestMidi + bin;
-        return new FoundNote(pitch, start, end, Sure: true, HeardAsPitch: pitch, AfterBend: false);
-    }
+    private static FoundNote MakeNote(double start, double end, int pitch) =>
+        new(pitch, start, end, Sure: true, HeardAsPitch: pitch, AfterBend: false);
 }

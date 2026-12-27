@@ -19,7 +19,7 @@ public sealed class NoteCutterTests(ITestOutputHelper output)
     private const double Tiny = 2.2250738585072014e-308;
 
     // A guitar sound is searched between E2 and E6.
-    private static readonly PitchRange TestRange = PitchRanges.Guitar;
+    private static readonly PitchRange TestRange = new(LowestMidi: 40, HighestMidi: 88);
 
     // Samples of a tone whose pitch (in MIDI notes, may be fractional) follows the function of the time; phase-continuous.
     private static float[] Tone(double seconds, Func<double, double> midiAtTime)

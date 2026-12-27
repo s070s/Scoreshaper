@@ -6,7 +6,7 @@ namespace GuitarProWizard.AudioAccuracy;
 
 /// <summary>
 /// The add-on's pYIN pitch track cut into notes, on the single-line cases, like the research's mono-pyin. The research
-/// searched E1 to C7 for every case, so this does too (the add-on's own ranges per instrument are narrower).
+/// searched E1 to C7 for every case, so this does too (the add-on searches lower for a bass).
 /// </summary>
 public sealed class PyinMethod : IAccuracyMethod
 {

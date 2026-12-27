@@ -1,5 +1,5 @@
 {
-  "about": "The research numbers (AUDIO-RESEARCH sections 5 and 6, research/audio/results/results.json) for the seven stage-1 cases and the four chord cases of Audio 2 (two-note, chords-clean, chords-distorted, piano), on generated music only. Precision and recall in percent; found notes right when the pitch is the same and the start within 50 ms (drums: same piece). The gate names for Basic Pitch on the whole audio are basicpitch-whole (quiet overtones left out) and basicpitch-raw: the same numbers as whole-basicpitch and raw-whole-basicpitch. For the chord cases (Chords and Piano jobs find the notes with Basic Pitch and leave the overtone filter off) the job's notes are compared with basicpitch-chords, the raw numbers; two-note has none because its 86 / 100 is the overtone-filtered row (basicpitch-whole).",
+  "about": "The research numbers (AUDIO-RESEARCH sections 5 and 6, research/audio/results/results.json) for the seven stage-1 cases and the four chord cases of Audio 2 (two-note, chords-clean, chords-distorted, piano), on generated music only. Precision and recall in percent; found notes right when the pitch is the same and the start within 50 ms (drums: same piece). The gate names for Basic Pitch on the whole audio are basicpitch-whole (quiet overtones left out) and basicpitch-raw: the same numbers as whole-basicpitch and raw-whole-basicpitch. For the chord cases (Chords and Piano jobs find the notes with Basic Pitch and leave the overtone filter off) the job's notes are compared with basicpitch-chords, the raw numbers; two-note has none because its 86 / 100 is the overtone-filtered row (basicpitch-whole). The bass-line numbers of mono-pyin, crossCheckStage1 and crossCheckStage2 are the add-on's own since its search goes down to the low B of a bass and its second check hears low notes.",
   "cases": {
     "bass-line": {
       "kind": "bass line",
@@ -17,10 +17,10 @@
         "mono-pyin": {
           "pitched": {
             "right": 128,
-            "found": 113,
-            "matched": 108,
-            "precision": 95.6,
-            "recall": 84.4
+            "found": 125,
+            "matched": 123,
+            "precision": 98.4,
+            "recall": 96.1
           }
         },
         "raw-whole-basicpitch": {
@@ -119,22 +119,22 @@
           "rightNotesCoveredBySure": 66.4
         },
         "crossCheckStage2": {
-          "found": 205,
-          "sure": 10,
-          "sureRight": 10,
+          "found": 125,
+          "sure": 40,
+          "sureRight": 40,
           "surePrecision": 100,
-          "unsure": 195,
-          "unsureShare": 95.1,
-          "rightNotesCoveredBySure": 7.8
+          "unsure": 85,
+          "unsureShare": 68,
+          "rightNotesCoveredBySure": 31.3
         },
         "crossCheckStage1": {
-          "found": 113,
-          "sure": 10,
-          "sureRight": 10,
+          "found": 125,
+          "sure": 40,
+          "sureRight": 40,
           "surePrecision": 100,
-          "unsure": 103,
-          "unsureShare": 91.2,
-          "rightNotesCoveredBySure": 7.8
+          "unsure": 85,
+          "unsureShare": 68,
+          "rightNotesCoveredBySure": 31.3
         },
         "crossCheckPyin": {
           "found": 205,

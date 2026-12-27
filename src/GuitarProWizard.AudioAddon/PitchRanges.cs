@@ -16,24 +16,29 @@ public sealed record PitchRange(int LowestMidi, int HighestMidi)
     public static double MidiToHertz(int midi) => ConcertA4Hertz * Math.Pow(2, (double)(midi - ConcertA4Midi) / SemitonesPerOctave);
 }
 
-/// <summary>The pitch range the pitch finder searches for each kind of instrument.</summary>
+/// <summary>The lowest note of each kind of instrument, and the pitches searched for it.</summary>
 public static class PitchRanges
 {
-    // Guitar in standard tuning: low E string open (E2) up to the 24th fret of the high E string (E6).
-    public static readonly PitchRange Guitar = new(LowestMidi: 40, HighestMidi: 88);
+    /// <summary>The open low E string of a guitar in standard tuning (E2). Lower notes are low notes: a start is harder to see in them.</summary>
+    public const int GuitarLowestMidi = 40;
 
-    // Bass: the open low B string of a five-string bass (B0) up to the 24th fret of the G string (G4).
-    public static readonly PitchRange Bass = new(LowestMidi: 23, HighestMidi: 67);
+    private const int BassLowestMidi = 23; // the open low B string of a five-string bass (B0)
+    private const int VoiceLowestMidi = 36; // C2, the lowest bass voices
+    private const int HighestSearchedMidi = 96; // C7
 
-    // Voice: from C2 (the lowest bass voices) to C6 (the highest soprano notes).
-    public static readonly PitchRange Voice = new(LowestMidi: 36, HighestMidi: 84);
-
-    /// <summary>The range for the kind, or null for drums, which have no pitch.</summary>
-    public static PitchRange? For(AudioKind kind) => kind switch
+    /// <summary>The lowest note the kind normally plays, or null for kinds that are not searched for single notes.</summary>
+    public static int? LowestNote(AudioKind kind) => kind switch
     {
-        AudioKind.Guitar => Guitar,
-        AudioKind.Bass => Bass,
-        AudioKind.Voice => Voice,
+        AudioKind.Guitar => GuitarLowestMidi,
+        AudioKind.Bass => BassLowestMidi,
+        AudioKind.Voice => VoiceLowestMidi,
         _ => null,
     };
+
+    /// <summary>
+    /// The pitches searched for single notes: E1 to C7, as the accuracy numbers were measured (a guitar may be tuned down), and lower
+    /// only for an instrument that goes lower (the low B of a bass).
+    /// </summary>
+    public static PitchRange SearchRange(AudioKind kind) =>
+        new(Math.Min(SpectrumNotes.LowestMidi, LowestNote(kind) ?? SpectrumNotes.LowestMidi), HighestSearchedMidi);
 }

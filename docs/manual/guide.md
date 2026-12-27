@@ -2475,6 +2475,8 @@ Strings, frets and playing marks of a song made from audio are ScoreShaper's cho
 - **Hum** in the pauses (the mains hum of an electric guitar or a cheap cable) can become low notes. Very soft hum is left out.
 - **Chords** are found less well than single notes, and ScoreShaper makes no claim about how many are right. A recording of
   chords can be refused with a sentence when a bar would hold too many notes; try it again with half of the recording.
+- **Very low notes:** with **Bass**, notes are found down to the low B string of a five-string bass; with **Guitar** and **Voice**, down
+  to the low E string of a bass. A lower note is missed or can come out an octave too high.
 - **Bends, slides and vibrato** become extra notes. Playing marks (palm mutes, hammer-ons, pull-offs, let ring, harmonics)
   are not found.
 - **Very short notes** such as ornaments, with **One instrument**, are written one after the other. A note that has no room

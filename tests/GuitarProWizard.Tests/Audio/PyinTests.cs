@@ -178,15 +178,22 @@ public sealed class PyinTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void PitchRanges_CoverEachInstrument_AndDrumsHaveNone()
+    public void PitchRanges_HaveTheLowestNoteOfEachInstrument_AndDrumsHaveNone()
     {
-        Assert.Equal(82.41, PitchRanges.For(AudioKind.Guitar)!.LowestHertz, 2); // E2
-        Assert.Equal(1318.51, PitchRanges.For(AudioKind.Guitar)!.HighestHertz, 2); // E6
-        Assert.Equal(30.87, PitchRanges.For(AudioKind.Bass)!.LowestHertz, 2); // B0
-        Assert.Equal(392.00, PitchRanges.For(AudioKind.Bass)!.HighestHertz, 2); // G4
-        Assert.Equal(65.41, PitchRanges.For(AudioKind.Voice)!.LowestHertz, 2); // C2
-        Assert.Equal(1046.50, PitchRanges.For(AudioKind.Voice)!.HighestHertz, 2); // C6
-        Assert.Null(PitchRanges.For(AudioKind.Drums));
+        Assert.Equal(40, PitchRanges.LowestNote(AudioKind.Guitar)); // E2
+        Assert.Equal(23, PitchRanges.LowestNote(AudioKind.Bass)); // B0
+        Assert.Equal(36, PitchRanges.LowestNote(AudioKind.Voice)); // C2
+        Assert.Null(PitchRanges.LowestNote(AudioKind.Drums));
+    }
+
+    [Theory]
+    [InlineData(AudioKind.Guitar, 41.20)] // E1: a guitar tuned far down
+    [InlineData(AudioKind.Bass, 30.87)] // B0: the low B of a five-string bass
+    [InlineData(AudioKind.Voice, 41.20)]
+    public void SearchRange_GoesDownToTheLowestNoteOfTheInstrument(AudioKind kind, double lowestHertz)
+    {
+        Assert.Equal(lowestHertz, PitchRanges.SearchRange(kind).LowestHertz, 2);
+        Assert.Equal(2093.00, PitchRanges.SearchRange(kind).HighestHertz, 2); // C7
     }
 
     [Fact]
@@ -194,7 +201,7 @@ public sealed class PyinTests(ITestOutputHelper output)
     {
         foreach (AudioKind kind in new[] { AudioKind.Guitar, AudioKind.Bass, AudioKind.Voice })
         {
-            PyinCandidates candidates = Pyin.FindCandidates(new float[SampleRate], SampleRate, PitchRanges.For(kind)!);
+            PyinCandidates candidates = Pyin.FindCandidates(new float[SampleRate], SampleRate, PitchRanges.SearchRange(kind));
             Assert.NotEmpty(candidates.Frames);
         }
     }
@@ -205,7 +212,7 @@ public sealed class PyinTests(ITestOutputHelper output)
         float[] samples = SineTone(PitchRange.MidiToHertz(45), 60);
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        PyinCandidates candidates = Pyin.FindCandidates(samples, SampleRate, PitchRanges.Guitar);
+        PyinCandidates candidates = Pyin.FindCandidates(samples, SampleRate, new PitchRange(LowestMidi: 40, HighestMidi: 88));
 
         output.WriteLine($"60 s of audio: {candidates.Frames.Length} frames in {stopwatch.Elapsed.TotalSeconds:F2} s");
         Assert.Equal(Pyin.FrameCount(samples.Length), candidates.Frames.Length);

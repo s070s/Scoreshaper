@@ -58,6 +58,9 @@ public static class Cqt
         return Stack(octaves, binCount, frequencies, quality, sampleRate);
     }
 
+    /// <summary>How many samples long the window is that measures a frequency: the lower the frequency, the longer.</summary>
+    public static double WindowSamples(double hertz, int sampleRate, int binsPerOctave) => sampleRate / hertz / RelativeBandwidth(binsPerOctave);
+
     // __early_downsample_count: how many times librosa would halve the rate of the whole signal before the first octave.
     private static int EarlyDownsampleCount(double nyquist, double cutoff, int hopLength, int octaveCount)
     {
