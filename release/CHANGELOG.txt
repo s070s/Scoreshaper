@@ -492,6 +492,14 @@ Editing
 - Keep the frets is only offered when it can work; else the message says which notes stand in the way. The question no longer names harmonics that fit.
 - Keep the frets with a higher capo is refused when a note would lie above the last fret, and names the notes.
 - The Song check looks behind a held note for the end of a hammer-on, and lists high frets only for plucked instruments.
+- Lyrics pass over grace notes. Words that find no note or change nothing are refused with the reason and no longer take a verse off.
+- Show accidental follows the written notes of trumpet, saxophone and other transposing staves.
+- Split notes opens with At every beat and says how many notes it cuts, or why none.
+- Deleting thousands of single notes is one quick step.
+- A note that Remap pitches puts into voice 2 keeps its bend, vibrato and other marks; a hammer-on or slide that cannot stay is named.
+- Selected rests that get a longer length and push the music on are divided as one stretch.
+- New part, Export selection and prints take bars that were emptied with Delete.
+- A refused drum paste says how to add a drum that the Kit map does not list.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1122,6 +1130,8 @@ Sound
 - Swing with 1/8 is refused in 6/8, 9/8 and 12/8, where a beat has three eighths; 1/16 works.
 - Play selection in swung bars starts and ends where the notes sound.
 - A bend that starts raised and is pushed higher stays.
+- Notes left over from a strummed chord no longer sound late.
+- A trill is taken off, with a message, when a harmonic gives its note another pitch.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
