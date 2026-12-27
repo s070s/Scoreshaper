@@ -50,7 +50,8 @@ internal static class RollNotePainter
         {
             // A hit is drawn around its start, so hits just outside the window can reach into it; the rows are looked up by sound.
             long reachTicks = (long)Math.Ceiling(RollHitTest.DrumHitWidth(view) / view.PixelsPerTick);
-            foreach (var hit in input.Model.NotesIn(fromTick - reachTicks, toTick + reachTicks, int.MinValue, int.MaxValue))
+            // Grace notes last, so that no main hit covers one.
+            foreach (var hit in input.Model.NotesIn(fromTick - reachTicks, toTick + reachTicks, int.MinValue, int.MaxValue).OrderBy(note => note.IsGrace))
             {
                 PaintHit(canvas, input, hit, paints);
             }
@@ -60,7 +61,7 @@ internal static class RollNotePainter
 
         // With folded rows a note outside the scale has no row and is not drawn (FR-I10).
         var shown = input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch).Where(note => view.ValueOf(note.Pitch) >= 0).ToList();
-        foreach (var note in shown)
+        foreach (var note in shown.OrderBy(note => note.IsGrace))
         {
             PaintNote(canvas, input, note, paints);
         }
@@ -99,16 +100,8 @@ internal static class RollNotePainter
             return;
         }
 
-        float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
-        float fullRadius = (float)Math.Min(RollHitTest.DrumHitWidth(view), view.RowHeight) / 2;
-        float radius = Math.Max(2, fullRadius * (QuietHitShare + ((1 - QuietHitShare) * loudness)));
-        if (note.IsGrace)
-        {
-            // The grace hit of a flam (FR-R10) is a smaller diamond just before its main hit.
-            radius *= GraceHitShare;
-        }
-
-        float centerX = (float)view.XOf(note.Start);
+        float fullRadius = FullHitRadius(view);
+        var (centerX, radius) = HitPlaceOf(view, note);
         float centerY = (float)(view.YOf(note.Pitch) + (view.RowHeight / 2));
         float opacity = note.IsFaint ? FaintOpacity : note.IsGhost ? GhostOpacity : 1;
 
@@ -124,6 +117,27 @@ internal static class RollNotePainter
             paints.Outline.Color = input.Colours.Selected;
             canvas.DrawPath(outline, paints.Outline);
         }
+    }
+
+    private static float FullHitRadius(RollViewport view) => (float)Math.Min(RollHitTest.DrumHitWidth(view), view.RowHeight) / 2;
+
+    /// <summary>Where the middle of a hit's diamond is and how far it reaches.</summary>
+    internal static (float CenterX, float Radius) HitPlaceOf(RollViewport view, RollNote note)
+    {
+        float loudness = Math.Clamp(note.Velocity, 0, MaxVelocity) / (float)MaxVelocity;
+        float fullRadius = FullHitRadius(view);
+        float radius = Math.Max(2, fullRadius * (QuietHitShare + ((1 - QuietHitShare) * loudness)));
+        float centerX = (float)view.XOf(note.Start);
+        if (!note.IsGrace)
+        {
+            return (centerX, radius);
+        }
+
+        // The grace hit of a flam (FR-R10) is a smaller diamond left of its main hit, several in their order.
+        radius *= GraceHitShare;
+        float besideMain = (float)view.XOf(note.MainStart) - fullRadius - radius - (note.GracesAfter * 2 * radius);
+        bool hasRoom = besideMain - radius >= (float)view.XOf(0);
+        return (hasRoom ? Math.Min(centerX, besideMain) : centerX, radius);
     }
 
     /// <summary>The roll of a drum hit (FR-R11): one, two or three short slashes above the hit, as the score marks tremolo.</summary>
@@ -156,20 +170,8 @@ internal static class RollNotePainter
 
     private static void PaintNote(SKCanvas canvas, RollPaintInput input, RollNote note, NotePaints paints)
     {
-        var view = input.View;
-        bool hasGap = view.RowHeight >= 8;
-        float left = (float)view.XOf(note.Start);
-        float width = (float)Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
-        float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
-        var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
+        var box = BoxOf(input.View, note);
         float opacity = OpacityOf(input, note);
-
-        if (note.IsGrace)
-        {
-            // A grace note is a short, slimmer bar just before its main note (FR-H19).
-            float slimming = box.Height * (1 - GraceHeightShare) / 2;
-            box = new SKRect(box.Left, box.Top + slimming, box.Right, box.Bottom - slimming);
-        }
 
         if (note.IsDead)
         {
@@ -196,6 +198,27 @@ internal static class RollNotePainter
         }
     }
 
+    /// <summary>The bar of a note; a grace note is slimmer and ends where its main note begins at the latest (FR-H19).</summary>
+    internal static SKRect BoxOf(RollViewport view, RollNote note)
+    {
+        bool hasGap = view.RowHeight >= 8;
+        float left = (float)view.XOf(note.Start);
+        float width = (float)Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
+        float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
+        float height = (float)view.RowHeight - (hasGap ? 1 : 0);
+        if (!note.IsGrace)
+        {
+            return new SKRect(left, top, left + width, top + height);
+        }
+
+        float besideMain = (float)view.XOf(note.MainStart) - ((note.GracesAfter + 1) * width);
+        // At the very start of the song there is no place to the left: there it lies on its main note.
+        bool hasRoom = besideMain >= (float)view.XOf(0);
+        left = hasRoom ? Math.Min(left, besideMain) : left;
+        float slimming = height * (1 - GraceHeightShare) / 2;
+        return new SKRect(left, top + slimming, left + width, top + height - slimming);
+    }
+
     private static void PaintBar(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, float opacity, NotePaints paints)
     {
         var colours = input.Colours;
@@ -212,6 +235,9 @@ internal static class RollNotePainter
         PaintTechniqueMarks(canvas, input, note, box, paints);
         PaintLabel(canvas, input, note, box, paints);
     }
+
+    /// <summary>Black or white for the lines drawn on a note (tie marks, the outline under a curve).</summary>
+    internal static SKColor OutlineOn(RollPaintInput input, RollNote note) => LabelColour(input, note);
 
     private static SKColor LabelColour(RollPaintInput input, RollNote note) => LabelColour(FillColour(input, note), input.Colours.Sheet, OpacityOf(input, note));
 
@@ -274,7 +300,7 @@ internal static class RollNotePainter
 
         var time = input.Model.Time;
         long chainEnd = note.WrittenStart + note.WrittenTicks;
-        paints.Line.Color = input.Colours.NoteBorder;
+        paints.Line.Color = OutlineOn(input, note);
         float quarter = box.Height / 4;
         for (int bar = time.BarAt(note.WrittenStart) + 1; bar < time.BarCount && time.BarStart(bar) < chainEnd; bar++)
         {
@@ -379,7 +405,7 @@ internal static class RollNotePainter
             return;
         }
 
-        paints.Text.Color = input.Colours.NoteBorder;
+        paints.Text.Color = input.Colours.RulerText;
         RollDrawing.DrawText(canvas, letters, box.Left, box.Top - (paints.SmallFont.Size / 2) - LetterGap, paints.SmallFont, paints.Text);
     }
 

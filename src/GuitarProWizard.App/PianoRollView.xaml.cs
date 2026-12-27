@@ -284,6 +284,14 @@ public partial class PianoRollView : UserControl
         eventArgs.Handled = true;
     }
 
+    private readonly PressedSpot surfacePress = new();
+
+    private (double X, double Y) SurfacePlace()
+    {
+        Point corner = Surface.TranslatePoint(default, Window.GetWindow(this));
+        return (corner.X, corner.Y);
+    }
+
     private void OnSurfaceMouseDown(object sender, MouseButtonEventArgs eventArgs)
     {
         Focus();
@@ -310,7 +318,8 @@ public partial class PianoRollView : UserControl
             return;
         }
 
-        bool isActive = model.MouseDown(point.X, point.Y, button, CurrentModifiers(), eventArgs.ClickCount);
+        var (x, y) = surfacePress.Press((point.X, point.Y), SurfacePlace(), isRepeat: eventArgs.ClickCount > 1);
+        bool isActive = model.MouseDown(x, y, button, CurrentModifiers(), eventArgs.ClickCount);
         if (isActive)
         {
             Surface.CaptureMouse();
@@ -337,7 +346,8 @@ public partial class PianoRollView : UserControl
             return;
         }
 
-        model.MouseMove(point.X, point.Y, CurrentModifiers());
+        var (x, y) = surfacePress.At((point.X, point.Y));
+        model.MouseMove(x, y, CurrentModifiers());
     }
 
     private void OnSurfaceMouseUp(object sender, MouseButtonEventArgs eventArgs)
@@ -364,7 +374,9 @@ public partial class PianoRollView : UserControl
         }
 
         var point = eventArgs.GetPosition(Surface);
-        model.MouseUp(point.X, point.Y, button);
+        var (x, y) = surfacePress.At((point.X, point.Y));
+        surfacePress.Release();
+        model.MouseUp(x, y, button);
         if (!model.IsGestureActive)
         {
             Surface.ReleaseMouseCapture();
@@ -376,6 +388,7 @@ public partial class PianoRollView : UserControl
     /// <summary>The mouse was taken away (Alt+Tab, a window on top): the drag is cancelled and nothing is done (BR-GL49).</summary>
     private void OnSurfaceLostCapture(object sender, MouseEventArgs eventArgs)
     {
+        surfacePress.Release();
         Model?.CancelGesture();
         Model?.EndPan();
     }

@@ -189,9 +189,16 @@ public sealed class EditorScreen : IDisposable
     /// <summary>The music must be drawn again at once although no edit was made: the active voice changed while Edit one voice fades the others. <see cref="Draw"/> clears it.</summary>
     public bool IsRedrawDue
     {
-        get => isRedrawDue || OpenRunChanged();
+        // A hidden score is not drawn; the wish is kept until it shows again.
+        get => !IsScoreHidden && (isRedrawDue || OpenRunChanged());
         private set => isRedrawDue = value;
     }
+
+    /// <summary>The window shows only the piano roll: an edit only notes which lines changed, and nothing is drawn.</summary>
+    public bool IsScoreHidden { get; set; }
+
+    /// <summary>What the score's scroll bars show: the last bar's number, how many bars are in view and how far the page goes sideways.</summary>
+    public (int LastBar, int BarsInView, double SidePixels) ScrollRange => (Math.Max(0, score.MasterBars.Count - 1), BarsInView, SideScrollPixels);
 
     /// <summary>The track that edits go to: the cursor's track. Choosing one (the drop-down) puts the cursor in it, at the same bar; the selection ends.</summary>
     public int ActiveTrack
@@ -1286,6 +1293,13 @@ public sealed class EditorScreen : IDisposable
         }
 
         bars.ToList().ForEach(page.MarkChanged);
+        if (IsScoreHidden)
+        {
+            // The next draw makes the whole window again, with the marked lines.
+            windowStart = -1;
+            return;
+        }
+
         if (windowStart != FirstBar)
         {
             // The window is drawn again for its new start by the next draw, which also takes the marked lines.

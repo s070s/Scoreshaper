@@ -454,6 +454,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
         text = hit.Note is { } note ? $"{text}   {RollStatusWords.NoteFacts(note, StringsOfTrack(ModelTrack))}" : text;
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
+        string outside = hit.Note is { } red ? RollStatusWords.OutsideOf(red, TrackRanges.Of(screen!.Score.Tracks[ModelTrack])) : "";
+        text = outside.Length == 0 ? text : $"{text}   {outside}";
         // Over a note the Cut tool cannot cut, the line says why.
         string cutHint = Tool == RollTool.Cut ? ReadyGestures().CutHintAt(x, y) : "";
         text = cutHint.Length > 0 ? cutHint : text;
@@ -726,7 +728,9 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         }
 
         string hint = Model.NoteCount == 0 ? EmptyTrackHint : IdleHint;
-        StatusText = RollStatusWords.Idle(ChordStatusText(), SelectedNotes().Count, hint);
+        var chosen = SelectedNotes();
+        string outside = RollStatusWords.OutsideAmong(Model, chosen, TrackRanges.Of(screen.Score.Tracks[ModelTrack]));
+        StatusText = RollStatusWords.Idle(ChordStatusText(), chosen.Count, hint, outside);
     }
 
     /// <summary>The sentence that still holds in the state the roll is in now; "" when none does.</summary>

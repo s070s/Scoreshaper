@@ -231,5 +231,5 @@ public sealed record RollPaintInput(
         problems.Where(problem => problem.TrackIndex == track && problem.StaffIndex == staff).Select(problem => problem.BarIndex).ToHashSet();
 
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
-    public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch - note.HarmonicLift);
+    public bool IsOutOfRange(RollNote note) => RollStatusWords.IsOutside(note, Range);
 }

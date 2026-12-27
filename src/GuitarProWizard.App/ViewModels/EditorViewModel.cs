@@ -214,23 +214,56 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>How the message looks: an Error for a refusal or a problem (what a new message is), an Info for a confirmation (see <see cref="ShowNotice"/>).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownMessageKind))]
     private NoticeKind messageKind = NoticeKind.Error;
 
-    public bool HasMessage => Message.Length > 0;
+    // While the mouse button is down the line keeps what it showed at the press.
+    private readonly HeldMessage heldMessage = new();
+    private NoticeKind heldMessageKind;
+
+    public NoticeKind ShownMessageKind => heldMessage.IsHeld ? heldMessageKind : MessageKind;
+
+    public bool HasMessage => heldMessage.Shown(Message).Length > 0;
 
     /// <summary>Goes up when a refusal comes again, so the line is spoken once more (<see cref="RepeatedNotice"/>).</summary>
     [ObservableProperty]
     private int messageRepeats;
 
     /// <summary>The message as the notice shows it: a dot inside a track name does not end its bold first sentence.</summary>
-    public string ShownMessage => NoticeNames.WithTrackNames(Message, screen?.Score.Tracks.Select(track => track.Name) ?? []);
+    public string ShownMessage => NoticeNames.WithTrackNames(heldMessage.Shown(Message), screen?.Score.Tracks.Select(track => track.Name) ?? []);
+
+    /// <summary>The left mouse button went down somewhere in the Editor.</summary>
+    public void HoldMessageLine()
+    {
+        heldMessageKind = MessageKind;
+        heldMessage.Press(Message);
+    }
+
+    /// <summary>The button is up again, or the mouse was taken away: the line shows what was written meanwhile.</summary>
+    public void LetMessageLineGo()
+    {
+        if (!heldMessage.IsHeld)
+        {
+            return;
+        }
+
+        heldMessage.Release();
+        OnPropertyChanged(nameof(ShownMessage));
+        OnPropertyChanged(nameof(HasMessage));
+        OnPropertyChanged(nameof(ShownMessageKind));
+    }
 
     // A new message is a refusal or a problem unless its writer says otherwise.
-    partial void OnMessageChanged(string value) => MessageKind = NoticeKind.Error;
+    partial void OnMessageChanged(string value)
+    {
+        heldMessage.Written(value);
+        MessageKind = NoticeKind.Error;
+    }
 
     /// <summary>Shows a sentence that says something worked or is only good to know, so it does not look like a failure.</summary>
     public void ShowNotice(string message)
     {
+        heldMessage.Written(message);
         Message = message;
         MessageKind = NoticeKind.Info;
     }
@@ -254,6 +287,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     private void ShowResult(string text, bool success)
     {
         MessageRepeats = RepeatedNotice.CountAfter(MessageRepeats, Message, text, isRefusal: !success);
+        heldMessage.Written(text);
         Message = text;
         MessageKind = success ? NoticeKind.Info : NoticeKind.Error;
     }
@@ -623,8 +657,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// </summary>
     public void ClickAt(double x, double y, bool add, bool box, bool extend = false, bool isRepeat = false)
     {
-        // A click is the answer to a refusal line: it goes away (a refusal this click causes shows again below).
-        Message = "";
+        // A click is the answer to the line it found: that one goes away; a line written during this press (a box that handed over its text) stays.
+        if (heldMessage.ClickTakesLineAway)
+        {
+            Message = "";
+        }
+
         if (FocusLoopBandAt(x, y))
         {
             return;
@@ -754,7 +792,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         songOverview?.Release();
         // A refusal goes away once the button is up: before that the strip and the music would slide under the pressed mouse.
-        Message = "";
+        if (heldMessage.ClickTakesLineAway)
+        {
+            Message = "";
+        }
     }
 
     /// <summary>The tooltip of the strip cell under the pointer.</summary>
@@ -1666,6 +1707,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         openSong = result.Song;
         SaveNoticeText = "";
         screen = opened;
+        screen.IsScoreHidden = !ShowsScore;
         screen.TrackColoursChanged += OnTrackColoursChanged;
         screen.HasAddedAudio = () => backingEntry is not null;
         screen.ShowsScoreAlone = () => !ShowsRoll;
@@ -1943,7 +1985,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void SettleWindow()
     {
-        if (screen?.Settle() == true)
+        if (ShowsScore && screen?.Settle() == true)
         {
             ShowFrame();
         }
@@ -1960,15 +2002,21 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ShowTicksOfShownTracks();
         TracksText = screen.TracksText;
         ZoomText = $"{Math.Round(screen.Zoom * 100)}%";
-        isUpdatingScroll = true;
-        ScrollMaximum = Math.Max(0, screen.Score.MasterBars.Count - 1);
-        ScrollValue = screen.FirstBar;
-        isUpdatingScroll = false;
         ShowFrame();
-        UpdateSideScroll();
         UpdateTopScroll();
-        BarsInView = screen.BarsInView;
         ScrollRollWithScore();
+    }
+
+    /// <summary>The scroll bars follow the last drawing, also after an edit that draws only its lines.</summary>
+    private void UpdateScrollBars()
+    {
+        var range = screen!.ScrollRange;
+        isUpdatingScroll = true;
+        ScrollMaximum = range.LastBar;
+        ScrollValue = screen.FirstBar;
+        BarsInView = range.BarsInView;
+        isUpdatingScroll = false;
+        UpdateSideScroll();
     }
 
     private void ShowFrame()
@@ -1979,6 +2027,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (ShowsScore)
+        {
+            DrawPicture();
+        }
+        else
+        {
+            isScoreDue = true;
+        }
+
+        songOverview?.RebuildIfSongChanged();
+        UpdateScrollBars();
+        UpdateOverlay();
+    }
+
+    private void DrawPicture()
+    {
         using SKBitmap frame = screen!.Draw();
         ShowDrawProblem();
         double dpi = 96 * screen.PixelScale;
@@ -1989,8 +2053,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.GetPixels(), frame.RowBytes * frame.Height, frame.RowBytes);
-        songOverview?.RebuildIfSongChanged();
-        UpdateOverlay();
     }
 
     /// <summary>Shows the sentence of a window that could not be drawn in the message line, and takes it away when a window draws again.</summary>
@@ -2982,7 +3044,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             PianoRoll.ShowPlayLine(transport.WrittenTickAt(milliseconds), follows: transport.FollowsNow(isHolding));
         }
 
-        if (transport.Follow(isHolding))
+        // A hidden score does not turn its page: that waits until it shows again.
+        if (!ShowsScore)
+        {
+            isScoreDue = true;
+        }
+        else if (transport.Follow(isHolding))
         {
             Redraw();
             return;

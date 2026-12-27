@@ -76,7 +76,11 @@ internal static class PianoRollColours
             KeyText: text,
             Ruler: window,
             RulerText: text,
-            Marker: highlight);
+            Marker: highlight)
+        {
+            ScaleRow = highlight,
+            MarksScaleWithLines = true,
+        };
     }
 
     private static bool IsDark(SKColor colour) => (colour.Red + colour.Green + colour.Blue) / 3 < LightestDarkSheet;

@@ -28,6 +28,10 @@ public sealed record PitchRange(int Low, int High)
 /// </summary>
 public static class TrackRanges
 {
+    /// <summary>"E6 is above the range of this track (E2 to D6)".</summary>
+    public static string OutsideSentence(PitchRange range, int pitch) =>
+        $"{NoteNames.ToName(pitch)} is {(pitch < range.Low ? "below" : "above")} the range of this track ({range.Words})";
+
     private const int MostPlacesListed = 5;
 
     private const int HighestFret = 24;

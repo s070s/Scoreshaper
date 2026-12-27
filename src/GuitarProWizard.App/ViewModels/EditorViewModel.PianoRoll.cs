@@ -46,9 +46,42 @@ public sealed partial class EditorViewModel : IPianoRollHost
             OnPropertyChanged(nameof(MusicView));
             OnPropertyChanged(nameof(IsRollAlone));
             OnPropertyChanged(nameof(ShowsScoreZoom));
+            if (screen is not null)
+            {
+                screen.IsScoreHidden = !ShowsScore;
+                ShowScoreAgain();
+            }
+
             PianoRoll.Show(ShowsRoll);
             PublishScoreVoice();
         }
+    }
+
+    /// <summary>False with the piano roll alone: the score is then not drawn.</summary>
+    private bool ShowsScore => MusicView != MusicViewKind.Roll;
+
+    // Something changed or moved while the score was hidden.
+    private bool isScoreDue;
+
+    /// <summary>The score is back: the played bar, else the cursor, is brought into view and the window is drawn once.</summary>
+    private void ShowScoreAgain()
+    {
+        if (!ShowsScore || (!isScoreDue && !screen!.IsRedrawDue))
+        {
+            return;
+        }
+
+        isScoreDue = false;
+        if (transport?.IsPlaying == true)
+        {
+            transport.Follow(isHolding: false);
+        }
+        else
+        {
+            screen!.ShowCursor();
+        }
+
+        Redraw();
     }
 
     /// <summary>The zoom percent is the score's: with the roll alone on screen the zoom buttons zoom the roll, and the percent is hidden.</summary>

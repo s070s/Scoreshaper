@@ -53,7 +53,7 @@ public class NoticeNamesTests
         string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
 
         Assert.Contains("[NotifyPropertyChangedFor(nameof(ShownMessage))]", editor);
-        Assert.Contains("public string ShownMessage => NoticeNames.WithTrackNames(Message,", editor);
+        Assert.Contains("public string ShownMessage => NoticeNames.WithTrackNames(heldMessage.Shown(Message),", editor);
         Assert.Contains("<local:NoticeText Message=\"{Binding ShownMessage}\" Repeats=\"{Binding MessageRepeats}\" />", AppSource.File("EditorView.xaml"));
     }
 }

@@ -200,8 +200,7 @@ public static class EditorOverlay
                 continue;
             }
 
-            string direction = pitch < range.Low ? "below" : "above";
-            yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, $"{NoteNames.ToName(pitch)} is {direction} the range of this track ({range.Words})");
+            yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, TrackRanges.OutsideSentence(range, pitch));
         }
     }
 

@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class EditorMouse(EditorScreen screen)
 {
-    private const double DragStartPixels = 4;
+    internal const double DragStartPixels = 4;
 
     private Hit? pressed;
     private (double X, double Y) pressPoint;

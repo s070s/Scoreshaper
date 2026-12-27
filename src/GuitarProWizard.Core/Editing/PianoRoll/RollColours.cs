@@ -31,6 +31,12 @@ public sealed record RollColours(
     /// <summary>The colour of the sustain pedal bar under the notes of a keyboard track (FR-S01).</summary>
     public SKColor Pedal { get; init; } = new(110, 150, 120);
 
+    /// <summary>The mark of the rows that belong to the scale: a light tint (FR-I01).</summary>
+    public SKColor ScaleRow { get; init; } = new(70, 140, 230, 40);
+
+    /// <summary>A contrast theme: a fill cannot be strong enough and leave the notes clear, so a scale row gets a line along its lower edge.</summary>
+    public bool MarksScaleWithLines { get; init; }
+
     /// <summary>A white sheet with light grey black-key rows (BR-GF10).</summary>
     public static RollColours Light { get; } = new(
         Sheet: new SKColor(255, 255, 255),

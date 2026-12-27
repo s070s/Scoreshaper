@@ -13,6 +13,8 @@ internal static class RollCurvePainter
     private const float PointRadius = 3;
     private const float DraggedPointRadius = 4;
     private const float LineWidth = 1.5f;
+    private const float OutlineWidth = 3.5f;
+    private const float LabelPadding = 1;
     private const float LabelGap = 3;
     private const float LabelSpacing = 4;
 
@@ -28,6 +30,9 @@ internal static class RollCurvePainter
         var points = preview?.Points ?? curve.Points;
         var places = points.Select(point => RollCurves.PlaceOf(view, note, point)).ToList();
         using var line = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = LineWidth, IsAntialias = true, Color = input.Colours.Marker };
+        // A wider black or white line under the coloured one, so the pair is seen on the note and on the sheet.
+        using var under = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = OutlineWidth, IsAntialias = true, Color = RollNotePainter.OutlineOn(input, note) };
+        PaintLine(canvas, places, under);
         PaintLine(canvas, places, line);
         if (!curve.HasPoints || !view.ShowCurvePoints)
         {
@@ -74,6 +79,9 @@ internal static class RollCurvePainter
             }
 
             float middleY = (float)places[index].Y - radius - LabelGap - (RollDrawing.SmallSize / 2);
+            fill.Color = input.Colours.Sheet;
+            float halfHeight = (RollDrawing.SmallSize / 2) + LabelPadding;
+            canvas.DrawRect(new SKRect(left - LabelPadding, middleY - halfHeight, left + font.MeasureText(label) + LabelPadding, middleY + halfHeight), fill);
             RollDrawing.DrawText(canvas, label, left, middleY, font, text);
             labelRight = left + font.MeasureText(label);
         }

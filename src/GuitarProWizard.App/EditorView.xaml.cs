@@ -51,6 +51,8 @@ public partial class EditorView : UserControl
         PreviewKeyDown += OnEditorKeyDown;
         PreviewMouseLeftButtonDown += OnEditorMouseDown;
         PreviewMouseLeftButtonUp += OnEditorMouseUp;
+        PreviewMouseMove += OnEditorMouseMove;
+        LostMouseCapture += OnEditorLostCapture;
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
@@ -520,6 +522,8 @@ public partial class EditorView : UserControl
     /// </summary>
     private void OnEditorMouseDown(object sender, MouseButtonEventArgs eventArgs)
     {
+        // First of all: a box that loses the keyboard by this press may write a refusal, which must not move the music yet.
+        Model?.HoldMessageLine();
         keyPressedButton = false;
         if (ButtonOf(eventArgs.OriginalSource as DependencyObject) is { Focusable: true } button)
         {
@@ -532,7 +536,19 @@ public partial class EditorView : UserControl
     {
         pressedButton?.SetCurrentValue(FocusableProperty, true);
         pressedButton = null;
+        Model?.LetMessageLineGo();
     }
+
+    // A release that went to a menu or another window is not heard here: the first move without the button ends the hold.
+    private void OnEditorMouseMove(object sender, MouseEventArgs eventArgs)
+    {
+        if (eventArgs.LeftButton == MouseButtonState.Released)
+        {
+            Model?.LetMessageLineGo();
+        }
+    }
+
+    private void OnEditorLostCapture(object sender, MouseEventArgs eventArgs) => Model?.LetMessageLineGo();
 
     /// <summary>After a click (mouse or UI Automation) the keys go to the music. The Tracks and Go to buttons open a box that takes the keyboard itself.</summary>
     private void OnEditorButtonClick(object sender, RoutedEventArgs eventArgs)
@@ -1138,7 +1154,7 @@ public partial class EditorView : UserControl
     {
         MusicArea.Focus();
         MusicArea.CaptureMouse();
-        var (x, y) = PixelsOf(eventArgs);
+        var (x, y) = musicPress.Press(PixelsOf(eventArgs), MusicAreaPlace(), isRepeat: eventArgs.ClickCount > 1);
         Model?.ClickAt(x, y, Keyboard.Modifiers.HasFlag(ModifierKeys.Control), Keyboard.Modifiers.HasFlag(ModifierKeys.Alt), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
             isRepeat: eventArgs.ClickCount > 1);
     }
@@ -1148,7 +1164,12 @@ public partial class EditorView : UserControl
         var (x, y) = PixelsOf(eventArgs);
         if (MusicArea.IsMouseCaptured)
         {
-            Model?.DragTo(x, y);
+            if (musicPress.HasMoved((x, y), MusicAreaPlace()))
+            {
+                var (dragX, dragY) = musicPress.At((x, y));
+                Model?.DragTo(dragX, dragY);
+            }
+
             return;
         }
 
@@ -1162,6 +1183,7 @@ public partial class EditorView : UserControl
     private void OnMusicRelease(object sender, MouseButtonEventArgs eventArgs)
     {
         MusicArea.ReleaseMouseCapture();
+        musicPress.Release();
         Model?.ReleaseClick();
     }
 
@@ -1174,12 +1196,13 @@ public partial class EditorView : UserControl
         FocusMusic();
         Overview.CaptureMouse();
         Point point = eventArgs.GetPosition(Overview);
-        Model?.OverviewPress(point.X, point.Y, Overview.ActualWidth);
+        var (x, y) = overviewPress.Press((point.X, point.Y), PlaceInWindow(Overview), isRepeat: eventArgs.ClickCount > 1);
+        Model?.OverviewPress(x, y, Overview.ActualWidth);
         if (eventArgs.ClickCount == 2)
         {
             Overview.ReleaseMouseCapture();
             Model?.OverviewRelease();
-            Model?.OverviewDoubleClick(point.X, point.Y, Overview.ActualWidth);
+            Model?.OverviewDoubleClick(x, y, Overview.ActualWidth);
         }
     }
 
@@ -1442,6 +1465,23 @@ public partial class EditorView : UserControl
 
         entry.Children.ToList().ForEach(child => item.Items.Add(MenuItemOf(child)));
         return item;
+    }
+
+    private readonly PressedSpot musicPress = new();
+    private readonly PressedSpot overviewPress = new();
+
+    private (double X, double Y) PlaceInWindow(UIElement element)
+    {
+        Point corner = element.TranslatePoint(default, Window.GetWindow(this));
+        return (corner.X, corner.Y);
+    }
+
+    // In the same pixels as PixelsOf.
+    private (double X, double Y) MusicAreaPlace()
+    {
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var (x, y) = PlaceInWindow(MusicArea);
+        return (x * scale, y * scale);
     }
 
     private (double X, double Y) PixelsOf(MouseEventArgs eventArgs)

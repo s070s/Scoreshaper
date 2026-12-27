@@ -418,7 +418,7 @@
           <TextBlock Text="{x:Static vm:EditorViewModel.DemoLine}" TextWrapping="Wrap" />
         </local:InfoBar>
         <!-- What the last edit or key said: a refusal is an Error, a confirmation an Info, in the notices row above the music (never over the piano roll's tool bar). -->
-        <local:InfoBar Kind="{Binding MessageKind}" Margin="0,0,0,8" Visibility="{Binding HasMessage, Converter={StaticResource ShowWhenTrue}}">
+        <local:InfoBar Kind="{Binding ShownMessageKind}" Margin="0,0,0,8" Visibility="{Binding HasMessage, Converter={StaticResource ShowWhenTrue}}">
           <local:NoticeText Message="{Binding ShownMessage}" Repeats="{Binding MessageRepeats}" />
         </local:InfoBar>
         <local:InfoBar Kind="{Binding SaveNoticeKind}" Margin="0,0,0,8" Visibility="{Binding HasSaveNotice, Converter={StaticResource ShowWhenTrue}}">

@@ -110,7 +110,8 @@ public static class RollPainter
 
         var view = input.View;
         var time = input.Model.Time;
-        using var paint = new SKPaint { Color = scaleView.Tint, IsAntialias = false };
+        using var paint = new SKPaint { Color = input.Colours.ScaleRow, IsAntialias = false };
+        float height = input.Colours.MarksScaleWithLines ? 1 : (float)view.RowHeight;
         var (low, high) = view.VisiblePitches;
         var (fromTick, toTick) = view.VisibleTicks;
         for (int bar = time.BarAt(fromTick); bar <= time.BarAt(toTick) && bar < time.BarCount; bar++)
@@ -127,7 +128,8 @@ public static class RollPainter
             {
                 if (scale.Contains(view.PitchOfValue(value)))
                 {
-                    canvas.DrawRect(left, (float)view.YOfValue(value), right - left, (float)view.RowHeight, paint);
+                    float bottom = (float)(view.YOfValue(value) + view.RowHeight);
+                    canvas.DrawRect(left, bottom - height, right - left, height, paint);
                 }
             }
         }

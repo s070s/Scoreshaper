@@ -123,9 +123,6 @@ public sealed record RollScaleView(RollScaleMode Mode, RollScale? Chosen = null,
 {
     private const int NotesPerOctave = 12;
 
-    /// <summary>The light tint of the rows in the scale.</summary>
-    public static SKColor DefaultTint { get; } = new(70, 140, 230, 40);
-
     public static RollScaleView Off { get; } = new(RollScaleMode.Off);
 
     /// <summary>The scale of each bar's key signature.</summary>
@@ -133,8 +130,6 @@ public sealed record RollScaleView(RollScaleMode Mode, RollScale? Chosen = null,
         new(RollScaleMode.FollowSong, null, [.. score.MasterBars.Select(RollScale.FromKeySignature)]);
 
     public static RollScaleView Of(RollScale chosen) => new(RollScaleMode.Chosen, chosen);
-
-    public SKColor Tint { get; init; } = DefaultTint;
 
     /// <summary>True when the scale follows the song's key and the song changes key to a key with other notes: the bars do not all light the same rows (C major and A minor do).</summary>
     public bool ChangesKey => Mode == RollScaleMode.FollowSong && BarScales is { Count: > 0 } && BarScales.Any(scale => !SameNotes(scale, BarScales[0]));

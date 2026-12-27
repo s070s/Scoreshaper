@@ -45,6 +45,12 @@ public sealed record RollNote(
     /// <summary>The selection item that addresses this note.</summary>
     public SelectedItem Item => new(Position, NoteKey);
 
+    /// <summary>For a grace note: the written start of its main note, which the painter keeps it left of.</summary>
+    public long MainStart { get; init; }
+
+    /// <summary>For a grace note: how many more grace notes stand between it and its main note.</summary>
+    public int GracesAfter { get; init; }
+
     /// <summary>How far the pitch lies above what the track's range asks about (<see cref="TrackRanges.HarmonicLift"/>).</summary>
     public int HarmonicLift { get; init; }
 
@@ -120,6 +126,8 @@ public sealed record RollNote(
             parts.Any(part => part.HasBend),
             parts.Any(part => part.Vibrato != VibratoType.None))
         {
+            MainStart = isGrace ? MainStartOf(beat, barStart) : soundStart,
+            GracesAfter = isGrace ? GracesAfterOf(beat) : 0,
             IsPalmMute = note.IsPalmMute,
             HarmonicLift = TrackRanges.HarmonicLift(note),
             IsLetRing = note.IsLetRing,
@@ -133,6 +141,29 @@ public sealed record RollNote(
             FretSpan = isStringed ? RollMarks.FretSpanOf(beat) : 0,
             RollStrokes = beat.Voice.Bar.Staff.IsPercussion && beat.TremoloPicking is { } roll ? (int)roll.Marks : 0,
         };
+    }
+
+    /// <summary>Where the main note of a grace beat is written: the first beat after it that is no grace beat.</summary>
+    private static long MainStartOf(Beat grace, long barStart)
+    {
+        var main = grace.NextBeat;
+        while (main is not null && main.GraceType != GraceType.None)
+        {
+            main = main.NextBeat;
+        }
+
+        return main is null || main.Voice.Bar != grace.Voice.Bar ? barStart : barStart + (long)Math.Round(TupletTime.StartInBar(main));
+    }
+
+    private static int GracesAfterOf(Beat grace)
+    {
+        int count = 0;
+        for (var next = grace.NextBeat; next is not null && next.GraceType != GraceType.None; next = next.NextBeat)
+        {
+            count++;
+        }
+
+        return count;
     }
 
     /// <summary>

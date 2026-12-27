@@ -11,11 +11,36 @@ public static class RollStatusWords
     private const string Gap = "   ";
 
     /// <summary>The line while the mouse is elsewhere: the chord ("" for none), how many notes are selected (nothing for none) and the hint.</summary>
-    public static string Idle(string chord, int selected, string hint)
+    public static string Idle(string chord, int selected, string hint, string outside = "")
     {
         string count = selected switch { 0 => "", 1 => "1 note selected", _ => $"{selected} notes selected" };
-        string[] parts = [chord, count, hint];
+        // What is wrong with a chosen note comes first and takes the hint's place: the line is too short for both.
+        string[] parts = [outside, chord, count, outside.Length > 0 ? "" : hint];
         return string.Join(Gap, parts.Where(part => part.Length > 0));
+    }
+
+    /// <summary>A note the instrument of the track cannot play, which the roll paints red.</summary>
+    public static bool IsOutside(RollNote note, PitchRange? range) => !note.IsDead && range is not null && !range.Contains(note.Pitch - note.HarmonicLift);
+
+    /// <summary>Why a note under the mouse is red; "" when it is not.</summary>
+    public static string OutsideOf(RollNote note, PitchRange? range) =>
+        IsOutside(note, range) ? TrackRanges.OutsideSentence(range!, note.Pitch - note.HarmonicLift) : "";
+
+    /// <summary>The same for the chosen notes: the one note by name, several by their number; "" when all are inside.</summary>
+    public static string OutsideAmong(RollModel model, IReadOnlySet<SelectedItem> chosen, PitchRange? range)
+    {
+        if (chosen.Count == 0 || range is null)
+        {
+            return "";
+        }
+
+        var outside = Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).Where(note => chosen.Contains(note.Item) && IsOutside(note, range)).ToList();
+        return outside.Count switch
+        {
+            0 => "",
+            1 => OutsideOf(outside[0], range),
+            _ => $"{outside.Count} of the chosen notes are outside the range of this track ({range.Words})",
+        };
     }
 
     /// <summary>"string 2, fret 5, 1/4 long, velocity 95"; string and fret only on a track with strings (<paramref name="strings"/> null: without).</summary>
