@@ -106,9 +106,15 @@ public sealed class RollMarkCommand : NoteEffectCommand
         return isDone ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    /// <summary>The notes that carry the mark: a harmonic and a trill are on every part of a tie, every other mark on the selected notes.</summary>
-    private IEnumerable<Note> MarkedParts(IReadOnlyList<Note> notes) =>
-        IsHarmonic || (mark & RollMark.Trill) != RollMark.None ? notes.SelectMany(SkipRules.TieOf) : notes;
+    /// <summary>
+    /// The notes that carry the mark: a harmonic and a trill are on every part of a tie. An accent or a staccato is put on the struck note only, but taken
+    /// off every part, as a held part can carry it too. Every other mark is on the selected notes.
+    /// </summary>
+    private IEnumerable<Note> MarkedParts(IReadOnlyList<Note> notes)
+    {
+        bool takesOffHeld = !isOn && (mark & (RollMark.AnyAccent | RollMark.Staccato)) != RollMark.None;
+        return takesOffHeld || IsHarmonic || (mark & RollMark.Trill) != RollMark.None ? notes.SelectMany(SkipRules.TieOf) : notes;
+    }
 
     private bool HasMarkAsAsked(Note note) => isOn ? (RollMarks.Of(note) & mark) == mark : (RollMarks.Of(note) & mark) == RollMark.None;
 

@@ -154,7 +154,7 @@ public class TrackToolsCopyToTracksTests
         var values = ToolValues.Defaults(tool.Fields).With("copy", "true");
 
         Assert.Equal("Tick the tracks the notes are copied to.", tool.Preview!(screen, values));
-        Assert.Equal("4 notes are copied to 2 tracks.", tool.Preview!(screen, values.With("tracks", "2 3")));
+        Assert.Equal("4 notes are copied to track 2 (B) and track 3 (C).", tool.Preview!(screen, values.With("tracks", "2 3")));
     }
 
     [Fact]
@@ -169,5 +169,80 @@ public class TrackToolsCopyToTracksTests
         Assert.Contains(EditorMenuBar.MoveToTrackLine, edit.Lines.Select(line => line.Label));
         Assert.Equal("", EditorKeys.ShortcutOf(EditorAction.MoveToTrack));
         Assert.Contains(menu.Items(MenuTarget.Note), entry => entry.Label == EditorMenuBar.MoveToTrackLine && entry.Action == EditorAction.MoveToTrack);
+    }
+
+    private static string Guitars(params string[] names) =>
+        Header + string.Join(" ", names.Select((name, index) =>
+            $"\\track \"{name}\" :4 {(index == 0 ? "0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6" : "r r r r | r r r r")} |"));
+
+    private static ToolRunner Runner(TempFolder folder, params (string Key, string Text)[] answers) =>
+        new(new ToolSettingsStore(folder.Path), request => answers.Aggregate(request.Values, (current, answer) => current.With(answer.Key, answer.Text)));
+
+    private static EditorTool MoveTool() => EditorTools.Registry.ForId("move-to-track")!;
+
+    [Fact]
+    public void RepeatLast_AfterMoveToTrack_FindsTheTrackByItsName_OrSaysThereIsNone()
+    {
+        using var folder = new TempFolder("repeat-move");
+        var runner = Runner(folder, ("track", "2: Bass"));
+        var first = Open(Guitars("Guitar", "Bass"));
+        SelectFirstBar(first);
+        Assert.True(runner.Run(MoveTool(), first).Success);
+
+        var atPlaceThree = Open(Guitars("Guitar", "Piano", "Bass"));
+        SelectFirstBar(atPlaceThree);
+        var found = runner.RepeatLast(atPlaceThree, EditorTools.Registry);
+
+        Assert.True(found.Success, found.Message);
+        Assert.Empty(Pitches(atPlaceThree, 1));
+        Assert.Equal(4, Pitches(atPlaceThree, 2).Count);
+
+        var without = Open(Guitars("Guitar", "Piano"));
+        SelectFirstBar(without);
+        var before = Content(without);
+        var refused = runner.RepeatLast(without, EditorTools.Registry);
+
+        Assert.Equal("This song has no track 3 (Bass). Use Move to track to choose one.", refused.Message);
+        Assert.Equal(before, Content(without));
+    }
+
+    [Fact]
+    public void RepeatLast_InTheSameSong_GoesToTheSameTrack_AlsoWhenItWasRenamed()
+    {
+        using var folder = new TempFolder("repeat-renamed");
+        var runner = Runner(folder, ("track", "2: Bass"));
+        var screen = Open(Guitars("Guitar", "Bass"));
+        SelectFirstBar(screen);
+        Assert.True(runner.Run(MoveTool(), screen).Success);
+        screen.Score.Tracks[1].Name = "Low";
+        screen.Selection.SelectNotes(Beats(screen, 0, 1).Select(beat => beat.Notes[0]));
+
+        var repeated = runner.RepeatLast(screen, EditorTools.Registry);
+
+        Assert.True(repeated.Success, repeated.Message);
+        Assert.Equal(4, Pitches(screen, 1, 1).Count);
+    }
+
+    [Fact]
+    public void RepeatLast_AfterCopyToTracks_FindsEveryTickedTrackByName_AndTheWindowOpensWithNoTick()
+    {
+        using var folder = new TempFolder("repeat-copy");
+        var runner = Runner(folder, ("copy", "true"), ("tracks", "2 3"));
+        var first = Open(Guitars("Guitar", "Bass", "Piano"));
+        SelectFirstBar(first);
+        Assert.True(runner.Run(MoveTool(), first).Success);
+
+        var otherOrder = Open(Guitars("Guitar", "Drone", "Piano", "Bass"));
+        SelectFirstBar(otherOrder);
+        var repeated = runner.RepeatLast(otherOrder, EditorTools.Registry);
+
+        Assert.True(repeated.Success, repeated.Message);
+        Assert.Empty(Pitches(otherOrder, 1));
+        Assert.Equal(4, Pitches(otherOrder, 2).Count);
+        Assert.Equal(4, Pitches(otherOrder, 3).Count);
+        var opened = runner.SavedValues(MoveTool());
+        Assert.Equal("", opened.Text("tracks"));
+        Assert.True(opened.Flag("copy"));
+        Assert.Equal("4 notes are copied to track 3 (Piano) and track 4 (Bass).", MoveTool().Preview!(otherOrder, opened.With("tracks", "3 4")));
     }
 }

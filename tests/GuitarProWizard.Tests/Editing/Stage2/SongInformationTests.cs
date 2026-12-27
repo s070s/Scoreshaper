@@ -143,4 +143,23 @@ public class SongInformationTests
         Assert.Equal("Song information…", line.Label);
         Assert.Equal("", line.KeyText);
     }
+
+    [Fact]
+    public void AnUntouchedNotice_WithItsOwnLineBreaks_IsNoChange_AndKeepsThemBesideANewTitle()
+    {
+        var screen = Open();
+        screen.Score.Notices = "one\r\ntwo";
+        screen.Score.Artist = "A band ";
+        var tool = EditorTools.Registry.ForAction(EditorAction.SongInformation)!;
+        // As the window gives the texts back.
+        var shown = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim()));
+
+        var untouched = tool.Run(screen, shown);
+
+        Assert.Equal("The song information is already like this.", untouched.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(tool.Run(screen, shown.With("title", "New")).Success);
+        Assert.Equal(("New", "A band ", "one\r\ntwo"), (screen.Score.Title, screen.Score.Artist, screen.Score.Notices));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }

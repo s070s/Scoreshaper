@@ -18,8 +18,8 @@ public sealed class PasteLaneValuesCommand(IReadOnlyList<SelectedItem> items, IR
 }
 
 /// <summary>
-/// Marks the selected notes as Guitar Pro ghost notes (FR-L02), which sound soft and are written in brackets, or takes the mark away. A ghost note is
-/// the song's own note setting, so a Guitar Pro save keeps it. Nothing but the mark changes; one undo step puts the beats back as they were.
+/// Marks the selected notes as Guitar Pro ghost notes (FR-L02), which sound soft and are written in brackets, or takes the mark away. Every part of a tie
+/// changes, so a held note stands in brackets as a whole. A ghost note is the song's own note setting, so a Guitar Pro save keeps it. Nothing but the mark changes; one undo step puts the beats back as they were.
 /// </summary>
 public sealed class RollGhostNoteCommand(IReadOnlyList<SelectedItem> items, bool isOn) : NoteEffectCommand(items)
 {
@@ -28,13 +28,15 @@ public sealed class RollGhostNoteCommand(IReadOnlyList<SelectedItem> items, bool
     protected override string NothingChangesSentence => isOn ? "The selected notes are ghost notes already." : "The selected notes are not ghost notes.";
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.All(note => note.IsGhost == isOn) ? EffectPlan.Already : EffectPlan.Write;
+        notes.SelectMany(SkipRules.TieOf).All(note => note.IsGhost == isOn) ? EffectPlan.Already : EffectPlan.Write;
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        foreach (var note in notes)
+        foreach (var note in notes.SelectMany(SkipRules.TieOf))
         {
             note.IsGhost = isOn;
         }
     }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.SelectMany(SkipRules.TieOf).Select(part => part.Beat);
 }

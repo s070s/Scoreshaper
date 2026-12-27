@@ -136,9 +136,12 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
     /// <summary>The part a hammer-on leaves from: the next note is struck after the whole tie.</summary>
     private static Note LastOf(Note note) => SkipRules.TieOf(note)[^1];
 
-    /// <summary>A hammer-on counts when any part has it (old files have it on the first one); the other techniques are on every part.</summary>
+    /// <summary>
+    /// A hammer-on counts when any part has it (old files have it on the first one); the other techniques are on every part. A hammer-on beside a slide out
+    /// (an older version allowed both) is not there "already": choosing it again takes the slide off.
+    /// </summary>
     private bool IsAlready(IReadOnlyList<Note> notes) => technique == RollTechnique.HammerOnPullOff
-        ? notes.All(note => PartsOf(note).Any(Has) == isOn)
+        ? notes.All(note => PartsOf(note).Any(Has) == isOn && !(isOn && BendSlideExclusion.SlidesOut(note)))
         : notes.SelectMany(PartsOf).All(note => Has(note) == isOn);
 
     /// <summary>Only turning a hammer-on on needs the note after it.</summary>

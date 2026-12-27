@@ -274,4 +274,50 @@ public sealed class LengthByTests
         Assert.Contains(EditorAction.RollLengthenBy, RollNoteTools.NoteMenuActions);
         Assert.True(EditorTools.Registry.IsRollTool(tool));
     }
+
+    private static EditorScreen OpenRollWithAClippedNote(int chosen)
+    {
+        var screen = Open();
+        screen.Selection.Clear();
+        screen.RollGridChoice = RollChoices.GridStepNamed("1/16");
+        NotePerformances.Set(RollNotesOf(screen)[0], new NotePerformance(LengthTicks: 40));
+        screen.Selection.SelectNotes(RollNotesOf(screen).Take(chosen));
+        return screen;
+    }
+
+    [Fact]
+    public void Roll_Shorten_LeavesANoteShorterThanA64th_WhileTheOthersGetShorter()
+    {
+        var screen = OpenRollWithAClippedNote(chosen: 2);
+
+        var result = Tool(EditorAction.RollShortenBy).Run(screen, Roll(EditorAction.RollShortenBy, "Percent", "percent", "25"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([40, 720, Quarter, Quarter], SoundTicks(screen));
+    }
+
+    [Fact]
+    public void Roll_Shorten_OfAClippedNoteAlone_IsRefused()
+    {
+        var screen = OpenRollWithAClippedNote(chosen: 1);
+
+        var result = Tool(EditorAction.RollShortenBy).Run(screen, Roll(EditorAction.RollShortenBy, "Percent", "percent", "25"));
+
+        Assert.Equal("No selected note changes with this amount.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Score_A128th_IsNotMadeLongerByShortening_AndLengthensAsBefore()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :128 0.6 :4 r r r |"), "", SongPlace.New, [], []));
+        screen.Selection.Restore([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)], new BeatPosition(0, 0, 0, 0, 0));
+
+        var shortened = Tool(EditorAction.ShortenBy).Run(screen, Score(EditorAction.ShortenBy, "Percent", "percent", "25"));
+
+        Assert.Equal("No selected note changes with this amount.", shortened.Message);
+        Assert.Equal("128", FirstBeat(screen));
+        Assert.True(Tool(EditorAction.LengthenBy).Run(screen, Score(EditorAction.LengthenBy, "Note value", "value", "1/8")).Success);
+        Assert.Equal("8", FirstBeat(screen));
+    }
 }

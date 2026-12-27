@@ -461,7 +461,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     {
     }
 
-    protected static string CheckLength(Duration duration, int dots)
+    protected internal static string CheckLength(Duration duration, int dots)
     {
         // The dots would add 15 ticks less than the shortest rest can fill, and the bar would stay too short.
         if (duration == Duration.SixtyFourth && dots == 2)

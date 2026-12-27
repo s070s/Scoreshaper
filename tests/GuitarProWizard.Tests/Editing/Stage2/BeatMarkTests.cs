@@ -257,4 +257,16 @@ public class BeatMarkTests
         Assert.Equal(BarreShape.None, BeatAt(lower, GuitarTrack, 0).BarreShape);
         Assert.Contains("barre line in bar 1", Assert.Single(lowerWarnings));
     }
+
+    [Fact]
+    public void TheRasgueadoSentence_ExplainsEveryFingerLetterOfThePatternNames()
+    {
+        var field = BeatMarkTools.RasgueadoFields[0];
+        string letters = field.Explanation![(field.Explanation!.IndexOf(':') + 1)..];
+        var used = field.Choices!.Where(words => words != "None")
+            .SelectMany(words => words.ToLowerInvariant().Replace("triplet", "", StringComparison.Ordinal).Replace("anapaest", "", StringComparison.Ordinal))
+            .Where(char.IsLetter).Distinct();
+
+        Assert.All(used, letter => Assert.Matches($@"\b{letter} ", letters));
+    }
 }

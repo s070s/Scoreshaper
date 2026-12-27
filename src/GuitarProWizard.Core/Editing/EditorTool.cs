@@ -91,6 +91,18 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public IReadOnlyList<string> PlaceKeys { get; init; } = [];
 
     /// <summary>
+    /// For settings that name things of the song (Move to track): called after a run with its settings, it gives what Repeat last tool calls to fit them to the song as it is
+    /// then: the settings, or "" and the sentence why they cannot be used. Null (the default): a repeat takes the settings as they are.
+    /// </summary>
+    public Func<EditorScreen, ToolValues, Func<EditorScreen, (ToolValues Values, string Problem)>>? KeepForRepeat { get; init; }
+
+    /// <summary>
+    /// The key of the setting whose value takes a mark off (No tremolo picking, No brush), null when these values set something. Values that take off are not
+    /// remembered, so the quick commands go on with the last real speed or stroke. Null (the default): every run is remembered.
+    /// </summary>
+    public Func<ToolValues, string?>? TakingOffKey { get; init; }
+
+    /// <summary>
     /// For a dialog whose boxes follow another setting from the song (the Lyrics window's verses follow From bar): called once when the dialog opens, it gives the
     /// function that takes the settings after each change and says which boxes get a new text. Null (the default): no box follows.
     /// </summary>

@@ -55,7 +55,7 @@ internal sealed class VoiceFlow
         public bool IsPutIn { get; init; }
 
         /// <summary>A new rest of the length, to make when the layout is written.</summary>
-        public static Slot NewRest(Duration length) => new(null, length, 0, BeatChunker.TicksPerWhole / (int)length);
+        public static Slot NewRest(Duration length, int dots = 0) => new(null, length, dots, RhythmCommand.Ticks(length, dots));
     }
 
     /// <summary>

@@ -26,7 +26,7 @@ public static class RollLaneTools
             return EditResult.Refused(marked.Refusal);
         }
 
-        bool isOn = marked.Notes.Any(note => !note.IsGhost);
+        bool isOn = marked.Notes.Any(note => !HasGhost(note));
         return marked.Apply(screen, new RollGhostNoteCommand(MarkedNotes.ItemsOf(marked.Notes), isOn));
     }
 
@@ -34,8 +34,11 @@ public static class RollLaneTools
     public static bool HasGhostAlready(EditorScreen screen, IReadOnlyList<SelectedItem> items)
     {
         var marked = MarkedNotes.Of(screen, TiePiece.First, MarkStaff.Any, items: items);
-        return marked.Refusal.Length == 0 && marked.Notes.All(note => note.IsGhost);
+        return marked.Refusal.Length == 0 && marked.Notes.All(HasGhost);
     }
+
+    // A ghost note on a held part only counts too, so one click takes it off.
+    private static bool HasGhost(AlphaTab.Model.Note note) => SkipRules.TieOf(note).Any(part => part.IsGhost);
 
     /// <summary>Copy lane values: keeps the velocities of the selected notes, in time order, for Paste lane values.</summary>
     public static EditResult CopyLaneValues(EditorScreen screen, ToolValues values)

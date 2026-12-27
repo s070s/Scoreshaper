@@ -217,4 +217,17 @@ public class SlideMenuTests
         Assert.False(NoteAt(screen.Score, GuitarTrack, 0).IsHammerPullOrigin);
         Assert.False(NoteAt(screen.Score, GuitarTrack, 1).IsHammerPullOrigin);
     }
+
+    [Fact]
+    public void ANoteWithBothMarks_IsRepairedByChoosingTheHammerOnAgain()
+    {
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 7.6{h ss} 12.6 r r |");
+
+        Assert.True(screen.Apply(HammerOn()).Success);
+
+        var note = NoteAt(screen.Score, GuitarTrack, 0);
+        Assert.True(note.IsHammerPullOrigin);
+        Assert.Equal(SlideOutType.None, note.SlideOutType);
+        Assert.Equal("The selected notes have hammer-on or pull-off already.", screen.Apply(HammerOn()).Message);
+    }
 }

@@ -42,8 +42,9 @@ public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeE
 /// Quantize: moves the sound of each selected note toward the nearest point of a grid (counted from the start of the measure, which a pickup bar is the end of), by the strength (100 =
 /// onto the point, 50 = half way, 0 = nothing). The sound's start is its written place plus its MIDI timing offset, so by default only the
 /// offset changes and the notation stays as it is; 100 % on a note that sits on the grid clears its offset. Choices where the task left room:
-/// - With ends, the sound's end (start plus sound length) is moved toward the nearest grid point after the start, by the same strength, and
-///   written as the note's MIDI sound length (none when it equals the written length). An end that would not be after the start goes to the next point.
+/// - With ends, the sound's end (start plus sound length) is moved by the same strength toward its grid point at full strength: the point nearest to the
+///   old end, else the first one after the start's own point. So the length goes evenly to the length at 100 %. It is written as the note's MIDI sound
+///   length (none when it equals the written length).
 /// - With written notes, a beat that starts off the grid is moved onto the nearest grid point in the notation (always the whole way): the
 ///   beat before it gets longer or shorter by the same distance, so the bar keeps its length; the sound stays where it was and is then
 ///   quantized by the strength. A beat that is in a tuplet, a grace note, first in its bar, or whose own or earlier beat could not be written
@@ -163,19 +164,23 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         if (settings.IncludeEnds && !NoteLength.SoundsByItsMarks(note))
         {
             double oldEnd = oldSoundStart + (now.LengthTicks ?? oldWrittenLength);
-            length = NoteLength.StoredTicks(note, SoundLength(start + offset + missing, oldEnd + missing));
+            double startGoal = Snapped(oldSoundStart + missing, settings.GridTicks, strength: PercentBase, earliest: missing);
+            length = NoteLength.StoredTicks(note, SoundLength(start + offset + missing, startGoal, oldEnd + missing));
         }
 
         changes.Write(note, now.WithOffset(offset) with { LengthTicks = length });
     }
 
-    /// <summary>The sound length that puts the end toward the grid point after the start (both times counted in the measure).</summary>
-    private int SoundLength(double soundStart, double oldEnd)
+    /// <summary>
+    /// The sound length with the end moved toward its grid point by the strength (all times counted in the measure). The point is chosen from
+    /// <paramref name="startGoal"/>, where the start would be at full strength: a short note keeps its length until both have arrived.
+    /// </summary>
+    private int SoundLength(double soundStart, double startGoal, double oldEnd)
     {
         double target = Math.Round(oldEnd / settings.GridTicks, MidpointRounding.AwayFromZero) * settings.GridTicks;
-        if (target <= soundStart)
+        if (target <= startGoal)
         {
-            target = (Math.Floor(soundStart / settings.GridTicks) + 1) * settings.GridTicks;
+            target = (Math.Floor(startGoal / settings.GridTicks) + 1) * settings.GridTicks;
         }
 
         double end = oldEnd + ((target - oldEnd) * settings.Strength / PercentBase);

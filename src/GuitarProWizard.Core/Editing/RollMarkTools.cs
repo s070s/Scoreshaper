@@ -22,6 +22,7 @@ public static class RollMarkTools
     public const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
     private static string NoRoll => RollViewTools.ShowRollFirst;
     private const string NoTrillWords = "No trill";
+    private const string NoTremoloWords = "No tremolo picking";
 
     // These belong to the whole beat, so they go on the beat of the selected note itself, not on the first of its tie.
     private const RollMark BeatMarks = RollMark.Tapping | RollMark.AnyPickStroke | RollMark.AnySlapPop | RollMark.Tremolo;
@@ -60,7 +61,7 @@ public static class RollMarkTools
         ("1/8", Duration.Eighth),
         ("1/16", Duration.Sixteenth),
         ("1/32", Duration.ThirtySecond),
-        ("No tremolo picking", null),
+        (NoTremoloWords, null),
     ];
 
     private static readonly (string Words, TrillSecond? Second)[] TrillSeconds =
@@ -120,6 +121,9 @@ public static class RollMarkTools
         return Apply(screen, needsStrings: false, TiePiece.Selected, items => speed is { } chosen ? new TremoloCommand(items, chosen) : new RollMarkCommand(items, RollMark.Tremolo, false));
     }
 
+    /// <summary>No tremolo picking takes the mark off: that choice is not the last speed (<see cref="EditorTool.TakingOffKey"/>).</summary>
+    public static string? TremoloTakingOffKey(ToolValues values) => values.Text(SpeedKey) == NoTremoloWords ? SpeedKey : null;
+
     /// <summary>A trill of the chosen second note and speed (the Editor's own <see cref="TrillCommand"/>), or none.</summary>
     public static EditResult Trill(EditorScreen screen, ToolValues values)
     {
@@ -155,7 +159,9 @@ public static class RollMarkTools
         return Apply(screen, marked, items => new RollMarkCommand(items, isOn ? mark : family, isOn));
     }
 
-    private static bool AllHave(MarkedNotes marked, RollMark mark) => marked.Notes.All(note => (RollMarks.Of(note) & mark) != RollMark.None);
+    // Staccato counts when any part of a tie has it, so one click takes it off a held part too.
+    private static bool AllHave(MarkedNotes marked, RollMark mark) => marked.Notes.All(note =>
+        (mark == RollMark.Staccato ? SkipRules.TieOf(note) : [note]).Any(part => (RollMarks.Of(part) & mark) != RollMark.None));
 
     /// <summary>Sets the chosen mark, or takes the whole <paramref name="family"/> off for the entry that has no mark.</summary>
     private static EditResult Choose(EditorScreen screen, (string Words, RollMark Mark)[] entries, ToolValues values, RollMark family)

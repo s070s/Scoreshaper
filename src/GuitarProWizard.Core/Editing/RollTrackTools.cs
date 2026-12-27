@@ -1,5 +1,7 @@
 using System.Globalization;
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -28,6 +30,61 @@ public static class RollTrackTools
         ToolField.SongChoice(TrackKey, "Move to track").ShownOnlyWhen(values => !values.Flag(CopyKey)),
         ToolField.SongTicks(TracksKey, "Copy to tracks").ShownOnlyWhen(values => values.Flag(CopyKey)),
     ];
+
+    /// <summary>The window opens with no track ticked: a ticked number would mean another instrument in another song.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [TracksKey];
+
+    /// <summary>
+    /// A target track of a run as Repeat last tool keeps it. The track itself finds it again after a rename or a new order of the same song; it is held weakly, so
+    /// a closed song does not stay in memory.
+    /// </summary>
+    private sealed record KeptTarget(WeakReference<Track> Track, int Number, string Name);
+
+    /// <summary>Keeps the target tracks of a run; a repeat gets the settings with the numbers these tracks have in the song of then.</summary>
+    public static Func<EditorScreen, (ToolValues Values, string Problem)> KeepTargets(EditorScreen screen, ToolValues values)
+    {
+        bool isCopy = values.Flag(CopyKey);
+        var tracks = screen.Score.Tracks;
+        List<int> places = isCopy ? TickedTracks(values) : [TargetTrack(values)];
+        List<KeptTarget> kept = [.. places.Where(place => place >= 0 && place < tracks.Count)
+            .Select(place => new KeptTarget(new WeakReference<Track>(tracks[place]), place + FirstTrackNumber, tracks[place].Name))];
+        return later => FitTargets(later.Score, values, isCopy ? TracksKey : TrackKey, kept);
+    }
+
+    private static (ToolValues Values, string Problem) FitTargets(Score score, ToolValues values, string key, List<KeptTarget> kept)
+    {
+        var numbers = new List<string>();
+        foreach (var target in kept)
+        {
+            int place = PlaceNow(score, target);
+            if (place < 0)
+            {
+                return (values, $"This song has no track {target.Number} ({target.Name}). Use Move to track to choose one.");
+            }
+
+            numbers.Add((place + FirstTrackNumber).ToString(CultureInfo.InvariantCulture));
+        }
+
+        return (values.With(key, string.Join(' ', numbers)), "");
+    }
+
+    /// <summary>The place of the kept track in the song: the track itself, else the one with its number and name, else the only one with its name; -1 when there is none.</summary>
+    private static int PlaceNow(Score score, KeptTarget target)
+    {
+        if (target.Track.TryGetTarget(out var track) && score.Tracks.IndexOf(track) is var same && same >= 0)
+        {
+            return same;
+        }
+
+        int asBefore = target.Number - FirstTrackNumber;
+        if (asBefore < score.Tracks.Count && score.Tracks[asBefore].Name == target.Name)
+        {
+            return asBefore;
+        }
+
+        var named = Enumerable.Range(0, score.Tracks.Count).Where(place => score.Tracks[place].Name == target.Name).ToList();
+        return named.Count == 1 ? named[0] : -1;
+    }
 
     /// <summary>The tracks the notes may move to, by number (counted from 1, in the order of the track list) and name: every track but the active one and the drum tracks.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
@@ -111,14 +168,17 @@ public static class RollTrackTools
 
         if (values.Flag(CopyKey))
         {
-            int tracks = TickedTracks(values).Count;
-            return tracks == 0 ? TickTracks : $"{RollOperationSupport.Plural(count, "note", "is", "are")} copied to {tracks} {(tracks == 1 ? "track" : "tracks")}.";
+            List<string> names = [.. TickedTracks(values).Where(place => place < screen.Score.Tracks.Count).Select(place => TrackWords(screen.Score, place))];
+            return names.Count == 0 ? TickTracks : $"{RollOperationSupport.Plural(count, "note", "is", "are")} copied to {Counts.Listed(names)}.";
         }
 
         return target >= 0 && target < screen.Score.Tracks.Count
-            ? $"{RollOperationSupport.Plural(count, "note", "moves", "move")} to track {target + FirstTrackNumber} ({screen.Score.Tracks[target].Name})."
+            ? $"{RollOperationSupport.Plural(count, "note", "moves", "move")} to {TrackWords(screen.Score, target)}."
             : ChooseTrack;
     }
+
+    /// <summary>A track as a sentence names it: "track 2 (Bass)".</summary>
+    private static string TrackWords(Score score, int place) => $"track {place + FirstTrackNumber} ({score.Tracks[place].Name})";
 
     /// <summary>The places (from 0) of the tracks ticked in the tick boxes: the numbers of the text, each a track of the song; a number that is no track counts too, so the copy names it and refuses.</summary>
     private static List<int> TickedTracks(ToolValues values) =>

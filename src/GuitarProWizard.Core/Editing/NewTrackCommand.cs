@@ -8,7 +8,7 @@ namespace GuitarProWizard.Core.Editing;
 /// New track from the selection: for each selected track, a new track is added at the end of the song with the same sound, the same strings (tuning and
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
-/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. The other bars are whole-bar rests. A tie is
+/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. A beat with all its notes copied keeps its chord name and box. The other bars are whole-bar rests. A tie is
 /// kept when both of its notes are copied; a note held from one that is not copied starts a new sound, and a hammer-on or slide to a note
 /// that is not copied is dropped (the message counts them). Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
 /// the same kit. Refused: a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
@@ -247,6 +247,12 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             }
 
             copy.Voice = voice;
+            bool isSelected = isRepeat ? barItems.Count > 0 : place.Count > 0;
+            if (isSelected)
+            {
+                CarryChord(beat, copy, target.Staff);
+            }
+
             copy.Id = ids.TakeBeatId();
             voice.Beats.Add(copy);
             copy.Index = voice.Beats.Count - 1;
@@ -256,6 +262,18 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
         // A grace note whose main note alone was selected has no note left.
         EmptyGraceBeats.Drop(voice.Beats);
+    }
+
+    /// <summary>
+    /// The chord name and box go into the new staff's list, once for equal chords. A beat of which only some notes are copied gets none: the name would no
+    /// longer be true. The chords go with the track when it is undone.
+    /// </summary>
+    private static void CarryChord(Beat source, Beat copy, Staff target)
+    {
+        if (source.Chord is { } chord && copy.Notes.Count == source.Notes.Count)
+        {
+            copy.ChordId = PasteCommand.BoxIdFor(target, chord, []);
+        }
     }
 
     /// <summary>A copy of a beat of a repeated bar with all its notes. A tie that came into that bar is not copied: the note starts a new sound.</summary>
@@ -318,7 +336,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             }
         }
 
-        copy.ChordId = null; // a chord diagram belongs to the track it was written in
+        copy.ChordId = null; // the id belongs to the chord list of the old staff (CarryChord)
         return copy;
     }
 

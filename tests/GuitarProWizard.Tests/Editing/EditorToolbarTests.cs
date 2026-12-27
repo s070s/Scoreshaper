@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -756,5 +757,149 @@ public class EditorToolbarTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    private static EditorScreen OpenAt(string bars, int beat)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + bars), "", SongPlace.New, [], []));
+        for (int step = 0; step < beat; step++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        return screen;
+    }
+
+    private static string Written(EditorScreen screen, int bar) =>
+        string.Join(" ", screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats
+            .Select(beat => $"{(beat.Notes.Count == 0 ? "r" : "n")}{(int)beat.Duration}{new string('.', (int)beat.Dots)}{(beat.Notes.Any(note => note.IsTieDestination) ? "~" : "")}"));
+
+    [Theory]
+    [InlineData("fret")]
+    [InlineData("letter")]
+    [InlineData("played key")]
+    public void ADotChosenOnARest_StaysForTheTypedNote_WithOneUndo(string how)
+    {
+        var screen = OpenAt("r.1 | r.1 |", 0);
+        var toolbar = new EditorToolbar(screen);
+        Assert.True(toolbar.SetLength(Duration.Quarter).Success);
+        Assert.True(toolbar.ToggleDot().Success);
+        Assert.True(toolbar.HasDot);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = how switch
+        {
+            "fret" => screen.Entry.TypeFret(5),
+            "letter" => screen.Entry.TypeLetter('A'),
+            _ => screen.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(47, 90)])),
+        };
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith("n4. ", Written(screen, 0), StringComparison.Ordinal);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ADotTheRestHasFromFillingTheBar_LightsNothing_AndTheNoteIsPlain()
+    {
+        var screen = OpenAt("r.1 | r.1 |", 0);
+        var toolbar = new EditorToolbar(screen);
+        Assert.True(toolbar.SetLength(Duration.Quarter).Success);
+        Assert.True(screen.Entry.TypeFret(5).Success);
+
+        screen.Cursor.NextBeat();
+        Assert.False(toolbar.HasDot);
+        Assert.True(screen.Entry.TypeFret(7).Success);
+
+        Assert.StartsWith("n4 n4 ", Written(screen, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALengthButton_TakesTheChosenDotBack()
+    {
+        var screen = OpenAt("r.1 | r.1 |", 0);
+        var toolbar = new EditorToolbar(screen);
+        Assert.True(toolbar.SetLength(Duration.Quarter).Success);
+        Assert.True(toolbar.ToggleDot().Success);
+
+        Assert.True(toolbar.SetLength(Duration.Eighth).Success);
+        Assert.False(toolbar.HasDot);
+        Assert.True(screen.Entry.TypeFret(5).Success);
+
+        Assert.StartsWith("n8 ", Written(screen, 0), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, "n4", "n8~")]
+    [InlineData(2, "n4", "n8.~")]
+    public void ADotWithNoRoomInTheBar_IsChosenWithoutAChange_AndTheNoteIsHeldOverTheBarLine(int dots, string last, string held)
+    {
+        var screen = OpenAt("3.6 3.6 3.6 r | r.1 |", 3);
+        var toolbar = new EditorToolbar(screen);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var chosen = dots == 1 ? toolbar.ToggleDot() : toolbar.ToggleDoubleDot();
+
+        Assert.True(chosen.Success, chosen.Message);
+        Assert.Equal($"The next note is a {(dots == 1 ? "dotted" : "double dotted")} 1/4 note.", chosen.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+
+        var typed = screen.Entry.TypeFret(5);
+
+        Assert.True(typed.Success, typed.Message);
+        Assert.EndsWith(" " + last, Written(screen, 0), StringComparison.Ordinal);
+        Assert.StartsWith(held, Written(screen, 1), StringComparison.Ordinal);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void TheSameDotButtonAgain_TakesTheChoiceBack_WithoutAChange()
+    {
+        var screen = OpenAt("3.6 r 3.6 3.6 |", 1);
+        var toolbar = new EditorToolbar(screen);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(toolbar.ToggleDot().Success);
+        Assert.True(toolbar.HasDot);
+
+        var back = toolbar.ToggleDot();
+
+        Assert.Equal("The next note is a 1/4 note.", back.Message);
+        Assert.False(toolbar.HasDot);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ADotAtTheEndOfTheSong_IsChosenForTheNoteInTheNewBar()
+    {
+        var screen = OpenAt("3.6 3.6 3.6 3.6 |", 4);
+        var toolbar = new EditorToolbar(screen);
+        Assert.True(screen.Cursor.IsAtEnd);
+        Assert.True(toolbar.ToggleDot().Success);
+        Assert.True(toolbar.HasDot);
+        Assert.Equal(0, screen.History.UndoSteps);
+
+        Assert.True(screen.Entry.TypeFret(5).Success);
+
+        Assert.StartsWith("n4. ", Written(screen, 1), StringComparison.Ordinal);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void InInsertMode_TheInsertedNoteHasTheChosenDot()
+    {
+        var screen = OpenAt("3.6 r 3.6 3.6 |", 1);
+        var toolbar = new EditorToolbar(screen);
+        screen.Entry.IsInsertMode = true;
+        Assert.True(toolbar.ToggleDot().Success);
+
+        var result = screen.Entry.TypeFret(5);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith("n4 n4. r4", Written(screen, 0), StringComparison.Ordinal);
     }
 }

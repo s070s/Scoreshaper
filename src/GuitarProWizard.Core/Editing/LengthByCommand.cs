@@ -53,8 +53,8 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
     protected override bool LeavesOutGraceBeats => true;
 
     /// <summary>
-    /// The length in ticks after the change: the old length less or more the amount, never below a 1/64 note. <paramref name="tempo"/> (beats per
-    /// minute) turns milliseconds into ticks; the other units ignore it.
+    /// The length in ticks after the change: the old length less or more the amount, never below a 1/64 note; a length that is shorter than that already is not
+    /// made longer by shortening. <paramref name="tempo"/> (beats per minute) turns milliseconds into ticks; the other units ignore it.
     /// </summary>
     public static int TicksAfter(int oldTicks, bool longer, LengthByUnit unit, int amount, double tempo)
     {
@@ -65,7 +65,7 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
             _ => amount,
         };
         long target = longer ? oldTicks + change : oldTicks - change;
-        return (int)Math.Max(target, ShortestTicks);
+        return (int)Math.Max(target, longer ? ShortestTicks : Math.Min(oldTicks, ShortestTicks));
     }
 
     public override EditResult Apply(Score score)
@@ -91,6 +91,12 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
     protected override NewLength LengthFor(Beat beat)
     {
         int now = Ticks(beat.Duration, (int)beat.Dots);
+        // A 1/128 note of an opened file has no shorter length to go to.
+        if (!longer && now < ShortestTicks)
+        {
+            return new NewLength(beat.Duration, (int)beat.Dots, false);
+        }
+
         int target = TicksAfter(now, longer, unit, amount, TempoFor(beat));
         // Halfway between two lengths, the one in the asked direction wins, so the amount is not lost.
         var closest = ValidLengths.MinBy(candidate => (Math.Abs(candidate.Ticks - target), longer ? -candidate.Ticks : candidate.Ticks));

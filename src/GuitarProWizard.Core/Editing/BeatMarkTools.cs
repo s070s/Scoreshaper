@@ -29,7 +29,7 @@ public static partial class BeatMarkTools
     public static IReadOnlyList<ToolField> RasgueadoFields { get; } =
     [
         ToolField.Choice(TypeKey, "Pattern", PatternWords(Patterns[0]), [.. Patterns.Select(PatternWords), None]).WithKeys([.. Patterns.Select(pattern => pattern.ToString().ToLowerInvariant()), "none"])
-            .Explained("The right-hand fingers of the strummed run: p thumb, i index, m middle, a ring."),
+            .Explained("The right-hand fingers of the strummed run: p thumb, i index, m middle, a ring, e little finger (c in Fingering)."),
     ];
 
     public static IReadOnlyList<ToolField> WahFields { get; } =

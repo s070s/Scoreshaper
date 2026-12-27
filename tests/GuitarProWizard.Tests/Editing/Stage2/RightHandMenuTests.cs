@@ -327,4 +327,74 @@ public class RightHandMenuTests
         Assert.Equal(2, rests.Count);
         Assert.All(rests, rest => Assert.Equal("", NoteMarks(rest)));
     }
+
+    private static EditorScreen OpenChord()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 (5.6 5.5) r r r |"), "", SongPlace.New, [], []));
+        screen.Selection.SelectNotes(BeatAt(screen.Score, GuitarTrack, 0).Notes);
+        return screen;
+    }
+
+    [Fact]
+    public void NoTremoloPicking_IsNotTheLastSpeed_AndRepeatStillTakesTheMarkOff()
+    {
+        using var folder = new TempFolder("tremolo-off");
+        var dialogTool = EditorTools.Registry.ForId("roll-tremolo-picking")!;
+        var lineTool = EditorTools.Registry.ForId("tremolo-picking-last")!;
+        string speed = "1/8";
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("speed", speed));
+        var screen = OpenChord();
+        Assert.True(runner.Run(dialogTool, screen).Success);
+        speed = "No tremolo picking";
+        Assert.True(runner.Run(dialogTool, screen).Success);
+        Assert.Null(BeatAt(screen.Score, GuitarTrack, 0).TremoloPicking);
+
+        Assert.True(runner.Run(lineTool, screen).Success);
+        Assert.Equal(1, BeatAt(screen.Score, GuitarTrack, 0).TremoloPicking!.Marks);
+
+        Assert.True(runner.Run(dialogTool, screen).Success);
+        var marked = OpenChord();
+        Assert.True(runner.Run(lineTool, marked).Success);
+        runner.Last.Record(dialogTool.Id, ToolValues.Defaults(dialogTool.Fields).With("speed", "No tremolo picking"));
+        Assert.True(runner.RepeatLast(marked, EditorTools.Registry).Success);
+        Assert.Null(BeatAt(marked.Score, GuitarTrack, 0).TremoloPicking);
+    }
+
+    [Fact]
+    public void AnOlderSettingsFileWithNoTremoloPicking_GivesTheLineTheStandardSpeed()
+    {
+        using var folder = new TempFolder("tremolo-old-file");
+        var store = new ToolSettingsStore(folder.Path);
+        var dialogTool = EditorTools.Registry.ForId("roll-tremolo-picking")!;
+        store.Save(dialogTool, ToolValues.Defaults(dialogTool.Fields).With("speed", "No tremolo picking"));
+        var screen = OpenChord();
+
+        var result = new ToolRunner(store, request => null).Run(EditorTools.Registry.ForId("tremolo-picking-last")!, screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, BeatAt(screen.Score, GuitarTrack, 0).TremoloPicking!.Marks);
+    }
+
+    [Fact]
+    public void NoBrush_IsNotTheLastStroke_SoTheQuickStrumStillStrumsUp()
+    {
+        using var folder = new TempFolder("strum-off");
+        var store = new ToolSettingsStore(folder.Path);
+        var strum = EditorTools.Registry.ForId("strum")!;
+        string direction = "Upstroke";
+        var runner = new ToolRunner(store, request => request.Values.With("direction", direction));
+        var screen = OpenChord();
+        Assert.True(runner.Run(strum, screen).Success);
+        direction = "No brush";
+        Assert.True(runner.Run(strum, screen).Success);
+        Assert.Equal(BrushType.None, BeatAt(screen.Score, GuitarTrack, 0).BrushType);
+
+        var quick = runner.RunSaved(strum, screen);
+
+        Assert.True(quick.Success, quick.Message);
+        Assert.Equal(BrushType.BrushUp, BeatAt(screen.Score, GuitarTrack, 0).BrushType);
+
+        store.Save(strum, ToolValues.Defaults(strum.Fields).With("direction", "No brush"));
+        Assert.Equal("Downstroke", new ToolRunner(store, request => null).SavedValues(strum).Text("direction"));
+    }
 }

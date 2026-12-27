@@ -14,12 +14,13 @@ public static class StrumTool
     internal const string RhythmKey = "rhythm";
     internal const string OrderKey = "order";
     private const string LibraryFolder = "Strums";
+    private const string NoBrushWords = "No brush";
 
     private static readonly (string Words, StrumDirection Direction)[] Directions =
     [
         ("Downstroke", StrumDirection.Down),
         ("Upstroke", StrumDirection.Up),
-        ("No brush", StrumDirection.None),
+        (NoBrushWords, StrumDirection.None),
         ("Keep the brush", StrumDirection.Keep),
     ];
 
@@ -51,6 +52,10 @@ public static class StrumTool
             .ShownOnlyWhen(UsesStrokes),
         .. ToolLibrary.Fields,
     ];
+
+    /// <summary>No brush without a strum rhythm takes the strums off: that choice is not the last stroke (<see cref="EditorTool.TakingOffKey"/>).</summary>
+    public static string? TakingOffKey(ToolValues values) =>
+        values.Text(DirectionKey) == NoBrushWords && values.Text(RhythmKey).Trim().Length == 0 ? DirectionKey : null;
 
     /// <summary>The settings a saved strum pattern holds: the whole strum.</summary>
     internal static readonly string[] SettingKeys = [DirectionKey, SpeedKey, RingKey, RhythmKey, OrderKey];

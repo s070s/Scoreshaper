@@ -665,4 +665,75 @@ public sealed class PianoRollTechniqueTests
             "WrongBars = RollPaintInput.WrongBarsOf(screen.LengthProblems, ModelTrack, Model!.StaffIndex)",
             AppSource.File("ViewModels", "PianoRollViewModel.cs"), StringComparison.Ordinal);
     }
+
+    // ----- Signs on the held part of a note (R17-VW20-001) -----
+
+    private const string TiedTwice = Header + ":4 14.3 -.3 -.3 r |";
+
+    private static void Sign(Note note, string sign)
+    {
+        switch (sign)
+        {
+            case "accent":
+                note.Accentuated = AccentuationType.Normal;
+                break;
+            case "staccato":
+                note.IsStaccato = true;
+                break;
+            case "trill":
+                note.TrillValue = note.RealValue + 2;
+                break;
+            default:
+                note.IsGhost = true;
+                break;
+        }
+    }
+
+    private static bool HasSign(Note note, string sign) => sign switch
+    {
+        "accent" => note.Accentuated != AccentuationType.None,
+        "staccato" => note.IsStaccato,
+        "trill" => note.IsTrill,
+        _ => note.IsGhost,
+    };
+
+    private static EditResult TakeOff(EditorScreen screen, string sign) => sign switch
+    {
+        "accent" => Run(screen, EditorAction.RollAccent, ("type", "No accent")),
+        "staccato" => Run(screen, EditorAction.RollStaccato),
+        "trill" => Run(screen, EditorAction.RollTrill, ("second", "No trill")),
+        _ => RollLaneTools.GhostNote(screen, ToolValues.Defaults([])),
+    };
+
+    [Theory]
+    [InlineData("accent", Tied, "0")]
+    [InlineData("accent", Tied, "1")]
+    [InlineData("accent", TiedTwice, "012")]
+    [InlineData("staccato", TiedTwice, "2")]
+    [InlineData("staccato", Tied, "01")]
+    [InlineData("trill", TiedTwice, "2")]
+    [InlineData("ghost", TiedTwice, "2")]
+    [InlineData("ghost", Tied, "0")]
+    public void ASignOnAnyPartOfATie_IsTakenOffTheWholeNote_WithOneUndo(string sign, string song, string parts)
+    {
+        var screen = OpenSelected(song, 0);
+        foreach (char part in parts)
+        {
+            Sign(Notes(screen)[part - '0'], sign);
+        }
+
+        RunAndUndo(screen, () => TakeOff(screen, sign), () => Assert.DoesNotContain(Notes(screen), note => HasSign(note, sign)));
+    }
+
+    [Fact]
+    public void AnAccentPutOnATie_StandsOnTheStruckNoteOnly_AndAGhostNoteOnEveryPart()
+    {
+        var accented = OpenSelected(TiedTwice, 0);
+        Assert.True(Run(accented, EditorAction.RollAccent).Success);
+        Assert.Equal([true, false, false], Notes(accented).Select(note => HasSign(note, "accent")));
+
+        var ghost = OpenSelected(TiedTwice, 0);
+        Assert.True(RollLaneTools.GhostNote(ghost, ToolValues.Defaults([])).Success);
+        Assert.All(Notes(ghost), note => Assert.True(note.IsGhost));
+    }
 }

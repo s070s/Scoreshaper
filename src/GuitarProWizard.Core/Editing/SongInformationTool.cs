@@ -34,23 +34,35 @@ public sealed class SongInformationCommand(SongInformation information) : IEditC
     public EditResult Apply(Score score)
     {
         var now = SongInformation.Of(score);
-        string problem = SongInformationTool.TooLong(now, information);
+        var wanted = OnlyChanged(now, information);
+        string problem = SongInformationTool.TooLong(now, wanted);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
-        if (information == now)
+        if (wanted == now)
         {
             return EditResult.Refused("The song information is already like this.");
         }
 
         before = now;
-        Write(score, information);
+        Write(score, wanted);
         return EditResult.Done([]);
     }
 
     public void Undo(Score score) => Write(score, before);
+
+    /// <summary>The song's own text for every field that reads the same, so an untouched notice keeps its line breaks.</summary>
+    private static SongInformation OnlyChanged(SongInformation now, SongInformation typed) => new(
+        Kept(now.Title, typed.Title), Kept(now.Subtitle, typed.Subtitle), Kept(now.Artist, typed.Artist), Kept(now.Album, typed.Album),
+        Kept(now.Words, typed.Words), Kept(now.Music, typed.Music), Kept(now.Copyright, typed.Copyright), Kept(now.Transcriber, typed.Transcriber),
+        Kept(now.Notice, typed.Notice), Kept(now.Instructions, typed.Instructions));
+
+    private static string Kept(string now, string typed) => Tidied(now) == Tidied(typed) ? now : typed;
+
+    // As the window gives a text back: line breaks as \n, no blanks at the ends.
+    private static string Tidied(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
 
     private static void Write(Score score, SongInformation text)
     {

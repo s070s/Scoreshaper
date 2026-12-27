@@ -235,6 +235,9 @@ internal sealed class HeldBeat
 /// </summary>
 public sealed class InsertBeatCommand(BeatPosition position, Duration length) : IEditCommand
 {
+    /// <summary>The dots of the new beat.</summary>
+    public int Dots { get; init; }
+
     private const string InsideTuplet = "Insert mode cannot split a tuplet: put the cursor on its first note.";
     private const string OnTiedNote = "Insert mode cannot split a tie: put the cursor on the first note of the tie.";
 
@@ -323,7 +326,7 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
         }
 
         // The new beat is followed to its pieces only when a note goes onto it: a rest that is cut may lose what runs into silent bars.
-        start.Insert(insertIndex, VoiceFlow.Slot.NewRest(length) with { IsPutIn = Note is not null });
+        start.Insert(insertIndex, VoiceFlow.Slot.NewRest(length, Dots) with { IsPutIn = Note is not null });
         problem = flow.Plan();
         return problem.Length > 0 ? EditResult.Refused(problem) : WriteNote(score, flow.Apply(score));
     }
@@ -544,6 +547,9 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>The length the next entered note gets (length first); starts as a quarter note.</summary>
     public Duration Length { get; private set; } = Duration.Quarter;
 
+    /// <summary>The chosen dots of the next entered note (0, 1 or 2); a length button takes them back.</summary>
+    public int Dots { get; private set; }
+
     /// <summary>The View menu's Concert pitch: the staff then shows the sounding pitch, so a typed letter means it.</summary>
     public bool ConcertPitch { get; set; }
 
@@ -682,6 +688,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     {
         pending = null;
         Length = length;
+        Dots = 0;
         if (IsRhythmMode)
         {
             return Enter(null);
@@ -696,6 +703,49 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         var result = history.Do(new SetLengthCommand([cursor.Position!], length) { RefusesWhenUnchanged = true });
         // The length is kept for the next note either way, so nothing needs saying.
         return result.Message == SetLengthCommand.SameLength ? EditResult.Done([]) : result;
+    }
+
+    /// <summary>
+    /// Chooses the dots of the next entry; a plain rest under the cursor gets them too. A rest whose bar has no room for them keeps its length, the choice
+    /// stays and the sentence says what the next note gets. At the end of the song only the choice changes.
+    /// </summary>
+    public EditResult SetDots(int dots)
+    {
+        pending = null;
+        string problem = RhythmCommand.CheckLength(Length, dots);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        Dots = dots;
+        if (cursor.EditBeat is not { IsEmpty: false, Notes.Count: 0 } rest)
+        {
+            return EditResult.Done([]);
+        }
+
+        // A dot the rest has already is no change, so no undo step.
+        if ((int)rest.Dots != dots)
+        {
+            var result = history.Do(new DotCommand([cursor.Position!], dots));
+            if (result.Success)
+            {
+                return result;
+            }
+        }
+
+        return EditResult.DoneSaying(NextNoteSentence());
+    }
+
+    private string NextNoteSentence()
+    {
+        string dotted = Dots switch
+        {
+            0 => "",
+            1 => "dotted ",
+            _ => "double dotted ",
+        };
+        return $"The next note is a {dotted}1/{(int)Length} note.";
     }
 
     /// <summary>Enters a rest of the current length at the cursor; a grace note, a tuplet note or a shorter note becomes a rest where it stands.</summary>
@@ -900,6 +950,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         var note = makeNote?.Invoke(position);
+        // A rest takes no chosen dots: the Rest key writes the plain length.
+        int dots = note is null ? 0 : Dots;
         bool insertsNote = false;
         TypedOverJoins? joins = null;
         if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready && !silencesGrace)
@@ -909,11 +961,13 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             IEditCommand emptied = replaced is null
                 ? RestCommand.ToRest([position], isTooLongForNewPlace ? Duration.Whole : Length)
                 : DeleteBeatsCommand.ForTypingOver(position);
-            bool inserts = IsInsertMode && !addsBar && !makesVoice;
+            // An unused bar has nothing to push, so there the new rest takes its place and the note gets its dots below.
+            bool isDottedOnUnusedBar = dots > 0 && !addsBar && !makesVoice && BarRebuild.IsUnused(cursor.CurrentBeat!.Voice);
+            bool inserts = IsInsertMode && !addsBar && !makesVoice && !isDottedOnUnusedBar;
             joins = replaced is null || inserts ? null : TypedOverJoins.Into(replaced, position);
             // The inserting step writes the note itself: it knows the pieces a bar line cuts the new beat into.
             insertsNote = inserts && note is not null;
-            steps.Add(inserts ? new InsertBeatCommand(position, Length) { Note = note } : emptied);
+            steps.Add(inserts ? new InsertBeatCommand(position, Length) { Note = note, Dots = dots } : emptied);
         }
 
         bool needsLongerSpace = isOnEmptySpace && UseEmptySpaceCommand.SpaceTicks(cursor.CurrentBeat!) < RhythmCommand.Ticks(Length, 0);
@@ -932,9 +986,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.Add(note);
         }
 
-        if (isNoteInNewPlace)
+        // Also the new rest of an unused bar in insert mode gets the chosen dots here; a note typed over a note keeps that note's dots.
+        bool isDottedNewRest = dots > 0 && IsInsertMode && !insertsNote && !keepsBeat && !turnsRest && !isNoteInNewPlace;
+        if (isNoteInNewPlace || isDottedNewRest)
         {
-            steps.Add(new SetLengthCommand([position], Length, dots: 0));
+            steps.Add(new SetLengthCommand([position], Length, dots));
         }
 
         if (note is not null && keepsBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 } rest)
@@ -942,7 +998,11 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             steps.AddRange(EntryLengthSteps(position, rest));
         }
 
-        if (note is not null && needsLongerSpace)
+        if (note is not null && isOnEmptySpace && dots > 0)
+        {
+            steps.Add(new SetLengthCommand([position], Length, dots));
+        }
+        else if (note is not null && needsLongerSpace)
         {
             steps.AddRange(EntryLengthSteps(position, FirstSpaceBeat(cursor.CurrentBeat!)));
         }
@@ -1038,7 +1098,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     private static Beat FirstSpaceBeat(Beat beat) => BarRebuild.IsUnused(beat.Voice) ? BarRebuild.SpaceForUnused(beat.Voice, IdSource.For(beat))[0] : beat;
 
     /// <summary>
-    /// A note typed on a rest, or on empty space shorter than the entry length, gets the entry length, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
+    /// A note typed on a rest, or on empty space shorter than the entry length, gets the entry length and dots, not the rest's: a shorter note leaves the rest of the time as rests, a longer one
     /// takes the rests after it and pushes later music on, as a length change does.
     /// </summary>
     private List<IEditCommand> EntryLengthSteps(BeatPosition position, Beat rest)
@@ -1051,18 +1111,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         // A whole-bar rest is written with its real length before the note goes on it.
         var (duration, dots) = FullBarRest.IsNeeded(rest) ? FullBarRest.FirstPiece(rest) : (rest.Duration, (int)rest.Dots);
-        var steps = new List<IEditCommand>();
-        if (dots > 0)
-        {
-            steps.Add(new DotCommand([position], 0));
-        }
-
-        if (duration != Length)
-        {
-            steps.Add(new SetLengthCommand([position], Length));
-        }
-
-        return steps;
+        bool hasEntryLength = duration == Length && dots == Dots;
+        return hasEntryLength ? [] : [new SetLengthCommand([position], Length, Dots)];
     }
 
     /// <summary>

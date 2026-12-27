@@ -50,18 +50,15 @@ public sealed class EditorToolbar(EditorScreen screen)
     /// The length shown as on: the beat's, or the length the next typed note gets at the end of the song and on a rest under the cursor
     /// (a note typed there gets that length). A selected rest shows its own length: a length button changes the selection.
     /// </summary>
-    public Duration Length
-    {
-        get
-        {
-            var beat = Current;
-            // A rest under the cursor, or a voice the bar does not have: the length is that of the next typed note.
-            bool typesOnRest = screen.Selection.IsEmpty && (beat is { Notes.Count: 0 } || screen.Cursor.MissingVoiceSentence.Length > 0);
-            return beat is null || typesOnRest ? screen.Entry.Length : beat.Duration;
-        }
-    }
+    public Duration Length => ShowsEntry ? screen.Entry.Length : Current!.Duration;
 
-    public bool HasDot => Current?.Dots > 0;
+    /// <summary>The buttons show the next typed note: at the end of the song, and on a rest or a voice the bar does not have with nothing selected.</summary>
+    private bool ShowsEntry =>
+        Current is not { } beat || (screen.Selection.IsEmpty && (beat.Notes.Count == 0 || screen.Cursor.MissingVoiceSentence.Length > 0));
+
+    public bool HasDot => ShownDots > 0;
+
+    private double ShownDots => ShowsEntry ? screen.Entry.Dots : Current!.Dots;
 
     /// <summary>Every note the tie button works on is tied: the button is lit and takes those ties off.</summary>
     public bool IsTied
@@ -122,11 +119,23 @@ public sealed class EditorToolbar(EditorScreen screen)
         return Follow(new SetLengthCommand(Targets(), length) { RefusesWhenUnchanged = true });
     }
 
-    public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
+    public EditResult ToggleDot() => ToggleDots(1);
 
-    public bool HasDoubleDot => Current?.Dots > 1;
+    public bool HasDoubleDot => ShownDots > 1;
 
-    public EditResult ToggleDoubleDot() => OnTargets(targets => new DotCommand(targets, HasDoubleDot ? 0 : 2));
+    public EditResult ToggleDoubleDot() => ToggleDots(2);
+
+    /// <summary>With nothing selected, off a note, the dots are those of the next typed note; a rest in a tuplet changes itself, like a selected beat.</summary>
+    private EditResult ToggleDots(int dots)
+    {
+        bool isTupletRest = screen.Cursor.EditBeat is { } rest && VoiceFlow.IsTuplet(rest);
+        if (ShowsEntry && screen.Selection.IsEmpty && !isTupletRest)
+        {
+            return screen.Finish(screen.Entry.SetDots(ShownDots >= dots ? 0 : dots));
+        }
+
+        return OnTargets(targets => new DotCommand(targets, Current?.Dots >= dots ? 0 : dots));
+    }
 
     /// <summary>Each selected note (or the cursor's) becomes two of half its length with the same pitches.</summary>
     public EditResult Split() => OnTargets(targets => new SplitCommand(targets));

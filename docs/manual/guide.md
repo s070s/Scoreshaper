@@ -508,6 +508,7 @@ cursor: click the track's name in the track strip (the cursor goes there, to the
   A note typed on a rest, or as a new beat at the end of the song, gets the
   length you chose: the lit length button on a rest shows it. A shorter note leaves the rest of the time as a rest, and a
   longer one takes the rests after it and pushes the later music on. Typing also ends the selection.
+  **Dot** and **Double dot** on a rest with nothing selected choose the dots of the next note in the same way, until you press a length button.
 - The length buttons (**1**, **1/2**, **1/4**, **1/8**, **1/16**, **1/32**) set the length of the note or rest, and **+** and **-**
   make it shorter or longer. A longer or dotted note takes its extra time from the rests right after it in the bar (a rest
   that is only needed in part is cut short); when a note is in the way, the later music of that track and voice moves on, up
@@ -584,9 +585,9 @@ The groups of the **Technique** submenu:
   same string, in the same bar or on the first beat of the next bar; a beat without one is skipped and named, and **Insert bar** takes off a mark whose note it moves farther on. In playback and MIDI files the second note of a legato slide is played again where the slide alone cannot give it: when it
   has a bend, a whammy bar or a vibrato of its beat, another note is picked with it, the first note is muted, dead, staccato, bent, tremolo picked, trilled or has an exact length,
   or the two are more than 16 semitones apart.
-- **Right hand**: **Tapping**, **Tremolo picking, last speed** (the speed the **Tremolo picking** dialog of the **Tools** menu had last: 1/8, 1/16 or 1/32),
+- **Right hand**: **Tapping**, **Tremolo picking, last speed** (the speed the **Tremolo picking** dialog of the **Tools** menu had last: 1/8, 1/16 or 1/32; taking it off there with **No tremolo picking** does not change it),
   **Slap and pop**, **Pick stroke** (down or up), **Chord to strum** (the score tool, **Ctrl+Shift+F3**; see **Strum and trill**), **Golpe…**
-  (a tap on the body of the guitar, with the **Thumb** or a **Finger**) and **Rasgueado…** (a pattern of the flamenco strum). Golpe and Rasgueado mark the whole beat of the selected notes.
+  (a tap on the body of the guitar, with the **Thumb** or a **Finger**) and **Rasgueado…** (a pattern of the flamenco strum, named by the right-hand fingers: p thumb, i index, m middle, a ring, e little finger). Golpe and Rasgueado mark the whole beat of the selected notes.
 - **Touch**: **Palm mute**, **Let ring**, **Dead note** (written as an x), **Ghost note** (in brackets), **Natural harmonic**, **Other harmonics**,
   **Harmonic…** and **Wah-wah…**. **Harmonic…** chooses **Natural**, **Artificial**, **Pinch**, **Tapped**, **Semi**, **Feedback** or **None**; for the kinds
   **Artificial** and **Tapped** there is a **Fret** above the note (3 to 24; 12 is the octave). **Wah-wah…** marks the beat as played with the pedal **Open** or **Closed**, or **None**.
@@ -923,7 +924,7 @@ Every saved item (a preset, a scale in **My scales…**, a tool's saved settings
   same result, so you can come back to a result you liked.
 - **Repeat last tool** (**Ctrl+6**) runs the last tool that changed the song or the selection again, with the same settings, on the notes selected now;
   a tool that works on a bar takes the bar of the cursor. A tool that asks a question asks it again, else there is no dialog. It is off, with a tooltip, until
-  a tool has run. Showing or hiding something, playing and saving do not count, and neither does a tool you cancelled or that was refused.
+  a tool has run. Showing or hiding something, playing and saving do not count, and neither does a tool you cancelled or that was refused. After **Move to track** the repeat finds the track by its name, and is refused when the song has no such track.
 - Every tool is **one undo step**: **Ctrl+Z** takes the whole change back. The tools that only select have no undo step.
 - The pitch tools (**Transpose**, **Remap to scale**, **Remap pitches**, **Transpose diatonically**, **Mirror pitches**, **Reverse pitch only**,
   **Rotate pitches**, **Harmonize** and **Randomize** pitch) work on tracks with and without strings, such as a piano. Without strings a chord has each pitch
@@ -1096,7 +1097,7 @@ In the **Tools** menu these five tools are in the **Timing** group (so the menu 
   (**Fast** to **Very slow**; shown with a rhythm or a downstroke or upstroke), **Let ring**, **Strum rhythm** (one drop-down per stroke: **D** down, **U** up, **-** a hold (the strum before rings on, no rest is written), **D>** and **U>**
   accented; **+** adds a stroke and **-** takes the last off. The chord is written again for each stroke and fills the chord's
   length) and **String order** (one drop-down per string, 1 is the highest, for example 6 5 4 3 2 1). Without a rhythm the chord gets one
-  Guitar Pro brush. The swing or other small delay the chord has stays (with a rhythm, on the first stroke only), and a held note of the chord is not struck again.
+  Guitar Pro brush. The swing or other small delay the chord has stays (with a rhythm, on the first stroke only), and a held note of the chord is not struck again. **No brush** without a rhythm is not remembered, so **G** and **Strum** go on with the last stroke.
 - **To trill**: **Second note** (**Scale step up** or **down**, **Semitone up** or **down**, **Chosen fret** with **Fret**), **Speed**
   (1/16, 1/32 or 1/64) and **Scale**, **Root note** and **Custom notes** for the scale steps. The second note is on the
   note's string; a beat without a playable fret is skipped.
@@ -1211,7 +1212,7 @@ These tools change how long a note sounds or is written.
 - **Change durations**: **Change by** (**Set to a length** with **Length**, 1/1 to 1/64, or **Scale by percent** with **Percent**) and **Let
   the sound overlap the next note**. This changes how long the note *sounds*; the written note stays. Without the overlap box
   the sound stops at the next note.
-- **Shorten by** and **Lengthen by**: **Change by** (**Note value** with **Note value**, 1/1 to 1/64 and the dotted 1/2 to 1/32; **Milliseconds** at the tempo of the bar; or **Percent** of each note's own length, up to 100 for **Shorten by**). The *written* note value changes, to the closest valid note value (a dot when that is closer, so 150 ms off a quarter at 120 bpm becomes a dotted eighth); a result that keeps the written value is refused. Time moves as for the length keys: a longer note pushes the music on and ties at bar lines, a shorter note keeps its start and leaves rests. One undo step. In the piano roll the twins are **Shorten by (piano roll)** and **Lengthen by (piano roll)** (**Roll rhythm** in the note menu), with **Grid steps** (of the roll's grid) instead of the note value; they set the exact new length of each note as **Set length** does, never below a 1/64 note.
+- **Shorten by** and **Lengthen by**: **Change by** (**Note value** with **Note value**, 1/1 to 1/64 and the dotted 1/2 to 1/32; **Milliseconds** at the tempo of the bar; or **Percent** of each note's own length, up to 100 for **Shorten by**). The *written* note value changes, to the closest valid note value (a dot when that is closer, so 150 ms off a quarter at 120 bpm becomes a dotted eighth); a result that keeps the written value is refused. Time moves as for the length keys: a longer note pushes the music on and ties at bar lines, a shorter note keeps its start and leaves rests. One undo step. In the piano roll the twins are **Shorten by (piano roll)** and **Lengthen by (piano roll)** (**Roll rhythm** in the note menu), with **Grid steps** (of the roll's grid) instead of the note value; they set the exact new length of each note as **Set length** does, never below a 1/64 note. A note that is shorter than a 1/64 already stays as it is.
 - **Remove overlap** has no dialog. A sound that rings longer than the next note is cut at it, and Let ring goes off. The same pitch in
   two voices at once is left and named.
 - **Lengthen into gaps** has no dialog. Each selected note or chord is written as long as it takes to reach the next note of its voice, over bar lines too, and the
@@ -1284,10 +1285,10 @@ see **The play line, the ruler and loops** in the roll chapter.
 **Several tracks** in the roll chapter, or use **Find a tool** (**Ctrl+Q**).
 
 - **New track** copies the selected notes into a new track at the end of the song (one for each selected track) with the same
-  sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. A tie is kept when both of its notes are copied (with the piano roll open, a held note is always copied whole); a note held from a note that is not copied starts a new sound. A second voice and a
+  sound, strings and bars. In the selected bars every other beat is a rest of the same length; other bars are rests. A tie is kept when both of its notes are copied (with the piano roll open, a held note is always copied whole); a note held from a note that is not copied starts a new sound. Texts and lyrics of the selected beats go along, and so do chord names and chord boxes where all notes of a beat are copied. A second voice and a
   second staff are refused; a drum track gives a new drum track with the same kit.
 - **Move to track…** (also in the **Edit** menu and the right-click menu on notes; no key) takes the selected notes to the track you pick, at the same time and pitch: the notes keep their voice, every note keeps its sounding pitch and goes
-  to a string and fret that play it in the other track's tuning. Tick **Copy instead of move** to leave the notes where they are; the **Copy to tracks** list then has a tick box for each other track, so one run can copy to several tracks. A note
+  to a string and fret that play it in the other track's tuning. Tick **Copy instead of move** to leave the notes where they are; the **Copy to tracks** list then has a tick box for each other track, so one run can copy to several tracks (the window opens with no track ticked). A note
   that no string of a target track can play refuses the whole copy (the sentence names the track and the note) and nothing is written; a drum track (to or from a pitched track) and the track the notes are already in are refused. The move and the copy are one undo step.
 - **Sound change…** puts a change of sound at the start of the cursor's bar in the cursor's track: choose one of the 128 sounds and the track plays it from that bar until
   the next change to another sound; later marks that only repeat the old sound change with it, and the window says where the new sound ends. The sound's name is written above the bar (it is the text of the bar's first beat; a text you wrote there stays, and then the name is not shown). Choose
@@ -1499,7 +1500,7 @@ from the same table the program uses.
 
 To have **H** and **S** as in Guitar Pro, open **All settings**, **Editor keys**: first give the action that has the letter another key.
 
-You can also choose your own key for any score action: open **All settings** (**Ctrl+,**), **Editor keys**, find the action, press **Change**, then the key you want (**Esc** cancels). A key another action has is refused with its name, and **Reset** or **Reset all** gives the standard keys back.
+You can also choose your own key for any score action: open **All settings** (**Ctrl+,**), **Editor keys**, find the action, press **Change**, then the key you want (**Esc** cancels). A key another action has is refused with its name, and **Reset** or **Reset all** gives the standard keys back. When a key does nothing, Windows may use it itself, most often **Ctrl+Shift+0** (**Quantize**) on a PC with two keyboard languages; choose another key for the tool there, or run it from the **Tools** menu.
 
 A key that could never work is refused too, with the reason: **A** to **G** (with or without **Shift**), which write notes; **F6** and **Shift+F6**, which move between the parts of the Editor; **Alt** with the letter of a menu; **Alt** without **Ctrl** for an action that works in the music; and for an action of the piano roll anything but a plain key or **Shift** and a key. An action's own standard key can always be typed again.
 

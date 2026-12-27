@@ -336,6 +336,7 @@ public static class EditorTools
             StrumTool.Run)
         {
             Fields = StrumTool.Fields,
+            TakingOffKey = StrumTool.TakingOffKey,
             SavedItems = StrumTool.Saved,
             Preview = StrumTool.Preview,
         })
@@ -1218,6 +1219,7 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollMarkTools.TremoloFields,
+            TakingOffKey = RollMarkTools.TremoloTakingOffKey,
         })
         // Trill: the selected notes trill to a second note (a semitone up or down, or a chosen fret) at a speed, or lose the trill; the Editor's own To trill does the work.
         .RegisterRoll(new EditorTool("roll-trill", "Trill", RollNoteTools.TechniqueGroup,
@@ -1318,6 +1320,8 @@ public static class EditorTools
             SongChoices = RollTrackTools.SongChoices,
             StartWith = RollTrackTools.StartWith,
             Preview = RollTrackTools.PreviewMove,
+            ForgottenKeys = RollTrackTools.ForgottenKeys,
+            KeepForRepeat = RollTrackTools.KeepTargets,
         })
         // Sustain pedal (keyboard tracks): put the pedal down over the time selection or the selected notes, or take it away there; one undo step each.
         .RegisterRoll(new EditorTool("set-sustain-pedal", "Sustain pedal down", RollNoteTools.EditGroup,

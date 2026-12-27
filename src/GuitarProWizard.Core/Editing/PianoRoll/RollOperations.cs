@@ -267,7 +267,9 @@ public static partial class RollOperations
         {
             double tempo = tempos.At(note.WrittenStart);
             int ticks = LengthByCommand.TicksAfter(note.SoundTicks, longer, unit, amount, tempo);
-            if (note.WrittenTicks == ticks && note.SoundTicks == ticks)
+            // Shorten by goes by the sound alone: a clipped note must not get a new written length for nothing.
+            bool keepsLength = note.SoundTicks == ticks && (!longer || note.WrittenTicks == ticks);
+            if (keepsLength)
             {
                 continue;
             }

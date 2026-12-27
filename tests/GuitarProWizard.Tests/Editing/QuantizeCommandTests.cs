@@ -225,4 +225,24 @@ public class QuantizeCommandTests
         Assert.Equal("No selected note moves with these settings.", result.Message);
         Assert.Equal([(0, 4), (960, 8), (1440, 16), (1680, 8), (2160, 16), (2400, 4), (3360, 8)], Rhythm(score));
     }
+
+    [Theory]
+    [InlineData(":32 0.6 1.6 r r r r r r :4 r r r |", 240, 50, 180)]
+    [InlineData(":32 0.6 1.6 r r r r r r :4 r r r |", 240, 75, 210)]
+    [InlineData(":32 0.6 1.6 r r r r r r :4 r r r |", 240, 90, 228)]
+    [InlineData(":32 0.6 1.6 r r r r r r :4 r r r |", 240, 100, 240)]
+    [InlineData(":16 r 1.6 r r :4 r r r |", 480, 90, 456)]
+    public void Quantize_WithEnds_NeverTurnsAShortNoteIntoAClick(string bar, int grid, int strength, int ticks)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + bar);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var note = beats.Where(beat => beat.Notes.Count > 0).Last().Notes[0];
+        var command = new QuantizeCommand([new SelectedItem(BeatPosition.Of(note.Beat), null)], new QuantizeSettings(grid, strength, IncludeEnds: true));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(ticks, NotePerformances.Get(note)!.LengthTicks);
+        command.Undo(score);
+        Assert.Null(NotePerformances.Get(note));
+    }
 }

@@ -240,7 +240,11 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Done([]);
         }
 
-        settings.Save(tool, chosen);
+        if (tool.TakingOffKey?.Invoke(chosen) is null)
+        {
+            settings.Save(tool, chosen);
+        }
+
         lastChosen = chosen;
         if (trial.Keep(chosen) && trial.KeptResult is { } kept)
         {
@@ -300,8 +304,15 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     }
 
     /// <summary>The settings a tool opens with: its own saved ones, or those of the tool it borrows them from (<see cref="EditorTool.SettingsFromTool"/>).</summary>
-    public ToolValues SavedValues(EditorTool tool) =>
-        tool.SettingsFromTool is { } sourceId && EditorTools.Registry.ForId(sourceId) is { } source ? settings.Load(source) : settings.Load(tool);
+    public ToolValues SavedValues(EditorTool tool)
+    {
+        var source = tool.SettingsFromTool is { } sourceId && EditorTools.Registry.ForId(sourceId) is { } borrowed ? borrowed : tool;
+        return WithoutTakingOff(source, settings.Load(source));
+    }
+
+    /// <summary>An older settings file can hold a value that takes a mark off: that box gets its standard value.</summary>
+    private static ToolValues WithoutTakingOff(EditorTool tool, ToolValues values) =>
+        tool.TakingOffKey?.Invoke(values) is { } key ? values.With(key, tool.Fields.First(field => field.Key == key).Default) : values;
 
     /// <summary>Runs the last tool again with the settings it last ran with, on the selection as it is now, with no dialog.</summary>
     public EditResult RepeatLast(EditorScreen screen, ToolRegistry registry)
@@ -311,17 +322,23 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             return EditResult.Refused(NothingToRepeat);
         }
 
-        return OnTheCursorsNote(tool, screen, () => RepeatOnSelection(tool, screen, last.Values));
+        return OnTheCursorsNote(tool, screen, () => RepeatOnSelection(tool, screen, last));
     }
 
-    private EditResult RepeatOnSelection(EditorTool tool, EditorScreen screen, ToolValues lastValues)
+    private EditResult RepeatOnSelection(EditorTool tool, EditorScreen screen, LastTool last)
     {
         if (IsMissingSelection(tool, screen))
         {
             return EditResult.Refused(NothingSelected);
         }
 
-        var values = OnThePlaceOfNow(tool, screen, lastValues);
+        var (fitted, missing) = last.Fit?.Invoke(screen) ?? (last.Values, "");
+        if (missing.Length > 0)
+        {
+            return EditResult.Refused(missing);
+        }
+
+        var values = OnThePlaceOfNow(tool, screen, fitted);
         string problem = ProblemOfKept(tool, values);
         if (problem.Length > 0)
         {
@@ -470,7 +487,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         bool hasChanged = !ReferenceEquals(screen.History.LastCommand, before.LastStep) || !screen.Selection.Items.SequenceEqual(before.Selected);
         if (hasChanged && (tool.ChangesSong?.Invoke(values) ?? true))
         {
-            Last.Record(tool.Id, values);
+            Last.Record(tool.Id, values, tool.KeepForRepeat?.Invoke(screen, values));
         }
     }
 

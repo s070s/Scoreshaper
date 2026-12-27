@@ -202,4 +202,32 @@ public class BendPreviewTests
         Assert.Single(events.OfType<NoteOnEvent>());
         Assert.Single(events.OfType<NoteOffEvent>());
     }
+
+    [Fact]
+    public void ABentNoteSlightlyEarly_HasOneStartAndTheSameWheelAsOnTime()
+    {
+        const string Pairs = "\\title \"T\" . \\track \"G\" :4 5.6 5.6 5.6 5.6 |";
+        var onTime = Bent(TestSongs.FromAlphaTex(Pairs), 2, GuitarBendKind.Bend);
+        var early = Bent(TestSongs.FromAlphaTex(Pairs), 2, GuitarBendKind.Bend);
+        var note = BeatAt(early, 0, 2).Notes[0];
+        NotePerformances.Set(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { OffsetTicks = -20 });
+
+        var events = EventsOf(BendPreview.Midi(early, BeatAt(early, 0, 2))!);
+
+        Assert.Single(events.OfType<NoteOnEvent>());
+        Assert.Equal(WheelOf(EventsOf(BendPreview.Midi(onTime, BeatAt(onTime, 0, 2))!)), WheelOf(events));
+    }
+
+    [Fact]
+    public void ABentNoteThatSoundsLongerThanItsBeat_HasItsEnd_AndTheWheelGoesBackAfterIt()
+    {
+        var score = BentSong(0, 0);
+        var note = BeatAt(score, 0, 0).Notes[0];
+        NotePerformances.Set(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { LengthTicks = 1500 });
+
+        var preview = BendPreview.Midi(score, BeatAt(score, 0, 0))!;
+
+        Assert.Equal(1500, EndOfNote(preview));
+        Assert.Equal(WheelCentre, WheelOf(EventsOf(preview))[^1]);
+    }
 }

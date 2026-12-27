@@ -353,4 +353,59 @@ public class NewTrackCommandTests
 
         Assert.Equal(Voice(score.Tracks[0], 1), Voice(score.Tracks[1], 3));
     }
+
+    private const string Named = Header + "\\track \"G\" :4 (0.5 2.4) 1.2 (3.6 2.5) r | (0.5 2.4) r r r |";
+
+    private static void Name(Score score, int bar, int beat, string id, string name, bool showsBox)
+    {
+        var staff = score.Tracks[0].Staves[0];
+        if (staff.Chords is null || !staff.Chords.Has(id))
+        {
+            var chord = new Chord { Name = name, FirstFret = 1, ShowDiagram = showsBox };
+            foreach (int fret in new[] { -1, 1, 2, 2, 0, -1 })
+            {
+                chord.Strings.Add(fret);
+            }
+
+            staff.AddChord(id, chord);
+        }
+
+        staff.Bars[bar].Voices[0].Beats[beat].ChordId = id;
+    }
+
+    private static Score NamedSong()
+    {
+        var score = TestSongs.FromAlphaTex(Named);
+        Name(score, 0, 0, "am", "Am", showsBox: true);
+        Name(score, 0, 1, "f", "F", showsBox: false);
+        Name(score, 0, 2, "g", "G", showsBox: true);
+        Name(score, 1, 0, "am", "Am", showsBox: true);
+        return score;
+    }
+
+    // Both bars whole, but only one of the two notes of the third beat.
+    private static List<SelectedItem> AllButOneNote(Score score)
+    {
+        var third = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2];
+        return [.. Beats(0, 0, 1, 3), new SelectedItem(new BeatPosition(0, 0, 0, 0, 2), Selection.NoteKey(third.Notes[0])), .. Beats(1, 0, 1, 2, 3)];
+    }
+
+    private static string ChordsOf(Score score, int track) =>
+        string.Join(",", score.Tracks[track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)
+            .Select(beat => beat.Chord is { } chord ? $"{chord.Name}:{chord.ShowDiagram}:{string.Join('.', chord.Strings)}" : "-"));
+
+    [Fact]
+    public void ChordNamesAndBoxes_GoAlong_WhereAllNotesOfABeatAreCopied_AlsoAfterASave()
+    {
+        var score = NamedSong();
+
+        Assert.True(new NewTrackCommand(AllButOneNote(score)).Apply(score).Success);
+
+        const string Box = ":-1.1.2.2.0.-1";
+        string expected = $"Am:True{Box},F:False{Box},-,-,Am:True{Box},-,-,-";
+        Assert.Equal(expected, ChordsOf(score, 1));
+        Assert.Equal(2, score.Tracks[1].Staves[0].Chords!.Count());
+        Assert.Equal(expected, ChordsOf(TestSongs.RoundTrip(score), 1));
+        EditTestHelper.AssertUndoRestoresBytes(NamedSong(), new NewTrackCommand(AllButOneNote(NamedSong())));
+    }
 }

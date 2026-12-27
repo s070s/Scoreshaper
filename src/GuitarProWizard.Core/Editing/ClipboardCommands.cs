@@ -1476,7 +1476,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 
     /// <summary>The id of the same chord in the staff's list (the row of boxes shows it once), else of a new copy: no command changes a chord in place.</summary>
-    private static string BoxIdFor(Staff staff, Chord chord, List<(Staff Staff, string Id)> addedChords)
+    internal static string BoxIdFor(Staff staff, Chord chord, List<(Staff Staff, string Id)> addedChords)
     {
         string? heldId = staff.Chords?.Where(pair => pair.Value.UniqueId == chord.UniqueId).Select(pair => pair.Key).FirstOrDefault();
         return heldId ?? ChordNaming.AddBoxChord(staff, ChordNaming.Renamed(chord, chord.Name), addedChords);
