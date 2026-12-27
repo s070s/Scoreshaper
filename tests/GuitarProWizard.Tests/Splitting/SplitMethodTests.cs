@@ -246,6 +246,59 @@ public class SplitMethodTests
         Assert.Equal(["P3", "P2"], result.Parts[2].PatternIds);
     }
 
+    [Fact]
+    public void OneBarParts_InsideALongerRepeat_AreNamedAfterIt()
+    {
+        var analysis = Analysis(10);
+        analysis.Patterns = [new PatternOccurrence("P1", 0, 4, -1, 0), new PatternOccurrence("P1", 4, 4, -1, 0)];
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 1;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(["P1", "P1", "P1", "P1", "P1", "P1", "P1", "P1", "", ""],
+            result.Parts.Select(part => string.Join(" ", part.PatternIds)));
+    }
+
+    [Theory]
+    [InlineData(140, 32, 30, 37, new[] { 30, 40, 35, 35 })]
+    [InlineData(40, 8, 8, 11, new[] { 8, 12, 10, 10 })]
+    public void EqualParts_APartThatGrewToHoldARepeat_IsNotCutAgain(int bars, int longest, int repeatStart, int repeatEnd, int[] expected)
+    {
+        var analysis = Analysis(bars);
+        analysis.RepeatBlocks = [new RepeatBlock(repeatStart, repeatEnd, 2)];
+        var settings = Settings(SplitMethod.EqualParts);
+        settings.NumberOfParts = 4;
+        settings.MaximumBarsPerPart = longest;
+        settings.MinimumBarsPerPart = 4;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal(expected, PartSizes(result));
+    }
+
+    [Theory]
+    [InlineData(0, "Empty bars were found only at the start or end: the song stays in one part.", true)]
+    [InlineData(6, "Empty bars were found only at the start or end: the song stays in one part.", true)]
+    [InlineData(-1, "No stretch of 2 empty bars found: the song stays in one part.", false)]
+    public void ByEmptyBars_EmptyBarsOnlyAtAnEdge_AreNotCalledNotFound(int firstEmptyBar, string note, bool isInformationOnly)
+    {
+        var analysis = Analysis(10);
+        for (int bar = firstEmptyBar; firstEmptyBar >= 0 && bar < firstEmptyBar + 4; bar++)
+        {
+            analysis.EmptyBars[bar] = true;
+            analysis.EmptyInOutputTracks[bar] = true;
+        }
+
+        var settings = Settings(SplitMethod.ByEmptyBars);
+        settings.EmptyBarsInRow = 2;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([note], result.Warnings);
+        Assert.Equal(isInformationOnly, Core.Batch.InformationNote.Is(result.Warnings[0]));
+    }
+
     private static readonly string[] SectionNames =
         ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Interlude", "Solo", "Outro"];
 

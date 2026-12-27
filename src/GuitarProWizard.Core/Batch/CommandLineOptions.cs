@@ -20,7 +20,8 @@ public sealed class CommandLineOptions
         "  --move-copies           move exact copies to the Recycle Bin when the settings say so (else they stay and are skipped)\n" +
         "  --help, -h, /?          show this text\n" +
         "\n" +
-        "Exit codes: 0 all fine, 1 some files failed, 2 wrong options or settings, 3 stopped with Ctrl+C, 4 an unexpected problem.";
+        "Exit codes: 0 all fine, 1 some files failed, 2 wrong options or settings, 3 stopped with Ctrl+C, 4 an unexpected problem, "
+        + "5 no songs found, or something was left out (see the text above).";
 
     /// <summary>True for --help, -h and /?: the usage is printed and nothing runs.</summary>
     public static bool IsHelpRequest(string argument) => argument is "--help" or "-h" or "/?";

@@ -67,6 +67,23 @@ internal static class GraceSwing
     }
 
     /// <summary>
+    /// By how many ticks alphaTab's own swing (a pair of whole notes) moves the start and the end of the beat: the second note starts later, the first
+    /// one ends later. For what reads the written beats; the MIDI file has these moves already.
+    /// </summary>
+    public static (double Start, double End) WholePairShift(Beat beat)
+    {
+        if (beat.Voice.Bar.MasterBar.TripletFeel == TripletFeel.NoTripletFeel)
+        {
+            return (0, 0);
+        }
+
+        var pairs = WrittenPairsOfVoice(beat.Voice).Where(IsWhole).ToList();
+        double start = pairs.FirstOrDefault(pair => pair.Moved.Contains(beat))?.Shift ?? 0;
+        double end = pairs.FirstOrDefault(pair => pair.First == beat)?.Shift ?? 0;
+        return (start, end);
+    }
+
+    /// <summary>
     /// The length from the moved start of the beat to its end: a moved note ends where it did, a grace note moves whole, and the first note of a
     /// swung pair ends later, by as much as the second one moves.
     /// </summary>
@@ -91,7 +108,17 @@ internal static class GraceSwing
         return [.. voices.SelectMany(PairsOfVoice)];
     }
 
-    private static List<Pair> PairsOfVoice(Voice voice)
+    /// <summary>The pairs alphaTab leaves straight, which are swung here.</summary>
+    private static List<Pair> PairsOfVoice(Voice voice) => [.. WrittenPairsOfVoice(voice).Where(pair => !IsWhole(pair))];
+
+    /// <summary>Both notes last their whole written length, so alphaTab swings the pair by itself.</summary>
+    private static bool IsWhole(Pair pair)
+    {
+        int noteTicks = SoundedTiming.NoteTicksOf(pair.First.Voice.Bar.MasterBar.TripletFeel);
+        return pair.First.PlaybackDuration == noteTicks && pair.Moved[^1].PlaybackDuration == noteTicks;
+    }
+
+    private static List<Pair> WrittenPairsOfVoice(Voice voice)
     {
         var feel = voice.Bar.MasterBar.TripletFeel;
         int noteTicks = SoundedTiming.NoteTicksOf(feel);
@@ -102,7 +129,7 @@ internal static class GraceSwing
         {
             var first = mainBeats[position];
             var second = mainBeats[position + 1];
-            if (IsWrittenPair(first, second, noteTicks) && (first.PlaybackDuration != noteTicks || second.PlaybackDuration != noteTicks))
+            if (IsWrittenPair(first, second, noteTicks))
             {
                 var moved = voice.Beats.Skip((int)first.Index + 1).Take((int)second.Index - (int)first.Index).ToList();
                 found.Add(new Pair(first, moved, shift));

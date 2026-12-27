@@ -169,6 +169,100 @@ public sealed class BatchProcessorTests : IDisposable
         Assert.Equal("R", part.Tracks);
     }
 
+    // Rhythm plays bars 1-4 again as bars 5-8; no other track repeats anything.
+    private static readonly string[] RiffBand =
+    [
+        "\\track \"Drums\" :2 12.6 12.6 | 13.6 13.6 | 14.6 14.6 | 15.6 15.6 | 16.6 16.6 | 17.6 17.6 | 18.6 18.6 | 19.6 19.6 |",
+        "\\track \"Rhythm\" :2 0.6 0.6 | 2.6 2.6 | 3.6 3.6 | 5.6 5.6 | 0.6 0.6 | 2.6 2.6 | 3.6 3.6 | 5.6 5.6 |",
+        "\\track \"Lead\" :2 1.6 2.6 | 3.6 4.6 | 6.6 7.6 | 8.6 9.6 | 10.6 11.6 | 12.6 13.6 | 14.6 15.6 | 16.6 17.6 |",
+        "\\track \"Bass\" :2 0.5 1.5 | 2.5 3.5 | 4.5 5.5 | 6.5 7.5 | 8.5 9.5 | 10.5 11.5 | 12.5 13.5 | 14.5 15.5 |",
+    ];
+
+    private async Task<FileReport> RunRiffBand(string theseTracks, TrackOperationSettings? change, Action<WizardSettings>? more = null)
+    {
+        string songFolder = Path.Combine(root, "band");
+        Directory.CreateDirectory(songFolder);
+        File.WriteAllBytes(Path.Combine(songFolder, "band.gp"), TestSongs.ToGuitarProBytes(Tracks.TrackSongs.Build(RiffBand)));
+        var settings = SettingsFor("Every 4 bars");
+        settings.Input.InputFolder = songFolder;
+        settings.Duplicates.Mode = DuplicateRemovalMode.InWholeSong;
+        settings.Tracks.AnalysisMode = AnalysisTracksMode.TrackRule;
+        settings.Tracks.AnalysisRule = theseTracks;
+        if (change != null)
+        {
+            settings.Tracks.Operations.Add(change);
+        }
+
+        more?.Invoke(settings);
+        var result = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
+        return result.Files.Single();
+    }
+
+    [Theory]
+    [InlineData("#2", TrackOperationKind.Remove, "#1")]
+    [InlineData("\"Rhythm\"", TrackOperationKind.Rename, "All")]
+    public async Task TheseTracks_NamesTheTracksAsLoaded(string theseTracks, TrackOperationKind kind, string rule)
+    {
+        var change = new TrackOperationSettings
+        {
+            Kind = kind,
+            Rule = rule,
+            ReplaceText = "Rhythm",
+            WithText = "Guitar 1",
+            When = OperationTiming.BeforeSplit,
+        };
+
+        var song = await RunRiffBand(theseTracks, change);
+
+        Assert.Equal(["1-4"], song.Parts.Select(part => part.OriginalBars));
+    }
+
+    [Fact]
+    public async Task TheseTracks_AreAlsoTheSameForEveryCopyOfEveryNBeats()
+    {
+        var change = new TrackOperationSettings { Kind = TrackOperationKind.Remove, Rule = "#1", When = OperationTiming.BeforeSplit };
+
+        var song = await RunRiffBand("#2", change, settings =>
+        {
+            settings.Split.Method = SplitMethod.EveryNBeats;
+            settings.Split.BeatsPerPart = 2;
+            settings.Tracks.OutputFiles = OutputFilesMode.OnePerTrack;
+        });
+
+        var partsPerTrack = song.Parts.GroupBy(part => part.Group).Select(group => group.Count()).ToList();
+        Assert.Equal(3, partsPerTrack.Count);
+        // Lead, the second track once the drums are gone, never repeats: searched in it, all 16 pieces would stay.
+        Assert.All(partsPerTrack, count => Assert.InRange(count, 1, 8));
+        Assert.All(partsPerTrack, count => Assert.Equal(partsPerTrack[0], count));
+    }
+
+    [Fact]
+    public async Task TheseTracks_ThatNoTrackMatches_AreNamedInANote()
+    {
+        var song = await RunRiffBand("\"Nobody\"", null);
+
+        Assert.Contains("No track matches \"These tracks\", so repeats were looked for in the saved tracks.", song.Warnings);
+    }
+
+    [Theory]
+    [InlineData("", "notitle - 01")]
+    [InlineData("\\title \"Named\" ", "Named - 01")]
+    public async Task ASongWithoutATitle_IsNamedByItsFileNameWhereTheTitleIsAsked(string title, string expectedName)
+    {
+        string songFolder = Path.Combine(root, "titles");
+        Directory.CreateDirectory(songFolder);
+        var score = TestSongs.FromAlphaTex(title + "\\tempo 120 . :1 0.6 | 2.6 |");
+        File.WriteAllBytes(Path.Combine(songFolder, "notitle.gp"), TestSongs.ToGuitarProBytes(score));
+        var settings = SettingsFor("Every 4 bars");
+        settings.Input.InputFolder = songFolder;
+        settings.Output.FileNameTemplate = "{title} - {part:00}";
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var part = result.Files.Single().Parts.Single();
+        Assert.Equal(expectedName, Path.GetFileNameWithoutExtension(part.Outputs[0]));
+    }
+
     [Fact]
     public async Task KeepTracks_NamesTheTracksAsLoaded_SoARenameBeforeTheSplitNeverDropsAKeptTrack()
     {

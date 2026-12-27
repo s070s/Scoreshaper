@@ -59,6 +59,7 @@ internal sealed class MergeOperation : ITrackOperation
 
         var sentences = equalVoiceSentences.Concat(refretter.Sentences()).Concat(pedals.Sentences).Concat(SharedStrings.MergeSentences(targetStaff, joinedVoices));
         warnings.AddRange(sentences.Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
+        KeptTracks.CarrySearchMark(selectedInOrder.Select(index => score.Tracks[index]), mergedTrack);
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
             KeptTracks.MarkTrack(mergedTrack);

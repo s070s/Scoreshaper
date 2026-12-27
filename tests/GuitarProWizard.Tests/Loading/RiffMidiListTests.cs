@@ -36,7 +36,7 @@ public sealed class RiffMidiListTests
         string example = AppSource.Method(AppSource.File("ViewModels", "SettingsViewModel.More.cs"), "private static string? FindFirstSongName");
 
         Assert.Contains("SourceScanner.IsSongFile(", example);
-        Assert.Contains("MIDI (.mid, .midi, .rmi)", AppSource.File("MainWindow.xaml"));
-        Assert.Contains("MIDI (.mid, .midi, .rmi)", AppSource.File("SettingsPage.xaml"));
+        Assert.Contains("MIDI (.mid, .midi, .rmi, .kar)", AppSource.File("MainWindow.xaml"));
+        Assert.Contains("MIDI (.mid, .midi, .rmi, .kar)", AppSource.File("SettingsPage.xaml"));
     }
 }

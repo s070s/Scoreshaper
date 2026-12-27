@@ -125,8 +125,8 @@ public static class SplitRules
 
     /// <summary>
     /// "Longest part", except that "Every N bars" never cuts a part it just made: N bars (and the pickup bar counted
-    /// with the first part) are what was asked for. "Equal parts" keeps its asked number of parts the same way: its parts
-    /// are never cut below their own length (kept bars divided by the number of parts, rounded up).
+    /// with the first part) are what was asked for. "Equal parts" is never cut again; its limit, at least a part's own
+    /// length (kept bars divided by the number of parts, rounded up), says which repeat is too long to keep whole.
     /// </summary>
     public static int LongestPart(SplitContext context, int pickupOffset)
     {

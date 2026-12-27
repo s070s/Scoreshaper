@@ -461,6 +461,51 @@ public sealed class AcrossSongsTests : IDisposable
 
     private const string Raised = "\\tuning F4 C4 G#3 D#3 A#2 F2 ";
 
+    /// <summary>What a run hands over about one part it saved, with the file it wrote.</summary>
+    private static FileReport SavedRiff(string output, string name, string music)
+    {
+        string file = Path.Combine(output, name + " - 01.gp");
+        Directory.CreateDirectory(output);
+        File.WriteAllText(file, name);
+        var report = new FileReport { RelativePath = name + ".gp" };
+        report.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success, InstrumentKey = "bass", MusicKey = music, Outputs = [file] });
+        return report;
+    }
+
+    [Fact]
+    public void TwoRunsIntoOneSaveFolder_KeepBothRiffsInTheList_AndNoLineOfADeletedFile()
+    {
+        string output = Path.Combine(temp.Path, "out");
+        var first = PartRegister.Load(output);
+        var second = PartRegister.Load(output);
+        var third = PartRegister.Load(output);
+
+        first.Save(output, [SavedRiff(output, "a", "one")]);
+        second.Save(output, [SavedRiff(output, "b", "two")]);
+
+        Assert.Equal(2, IndexLines(output).Length);
+        File.Delete(Path.Combine(output, "a - 01.gp"));
+        third.Save(output, [SavedRiff(output, "c", "three")]);
+        Assert.Equal(["b - 01.gp", "c - 01.gp"], IndexLines(output).Select(line => line.Split('\t')[^1]));
+    }
+
+    [Fact]
+    public void AListFromSomewhereElse_IsOnlyFollowedInsideTheSaveFolder()
+    {
+        string output = Path.Combine(temp.Path, "out");
+        var inside = SavedRiff(output, "a", "one");
+        string outside = Path.Combine(temp.Path, "outside.gp");
+        File.WriteAllText(outside, "x");
+        string[] files = ["a - 01.gp", outside, @"\\localhost\nothing\riff.gp", @"..\outside.gp"];
+        Directory.CreateDirectory(Path.GetDirectoryName(PartRegister.IndexPath(output))!);
+        File.WriteAllLines(PartRegister.IndexPath(output), files.Select((file, number) => $"2|bass\tm{number}\told.gp \u00b7 Part 1\t{file}"));
+
+        var register = PartRegister.Load(output);
+
+        Assert.Equal(inside.Parts[0].Outputs[0], register.EarlierRunFile("bass", "m0"));
+        Assert.All(Enumerable.Range(1, files.Length - 1), number => Assert.Equal("", register.EarlierRunFile("bass", $"m{number}")));
+    }
+
     private static string[] IndexLines(string output) => File.ReadAllLines(PartRegister.IndexPath(output));
 
     private static string[] RiffFiles(string output) => Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories);

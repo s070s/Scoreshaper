@@ -751,6 +751,27 @@ public class EditorPlaybackTests
         Assert.Equal(end.TotalMicroseconds / 1000.0, range!.Value.End, OneMillisecond);
     }
 
+    // In a swung bar the first note of a pair ends later and the second one starts later.
+    [Theory]
+    [InlineData("\\tf t8 ", 0)]
+    [InlineData("\\tf t8 ", 1)]
+    [InlineData("", 1)]
+    public void PlaySelectionInABarWithoutGraceNotes_StartsAndEndsWhereTheNoteSounds(string feel, int beat)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + feel + ":8 1.6 2.6 3.6 4.6 5.6 6.6 7.6 8.6 |");
+        var file = MidiFile.Read(new MemoryStream(Core.Export.MidiWriter.ToBytes(score)));
+        var note = file.GetNotes().OrderBy(found => found.Time).ElementAt(beat);
+        var start = TimeConverter.ConvertTo<MetricTimeSpan>(note.Time, file.GetTempoMap());
+        var end = TimeConverter.ConvertTo<MetricTimeSpan>(note.Time + note.Length, file.GetTempoMap());
+        var playback = new EditorPlayback(score);
+        Prepared(playback, out _);
+
+        var range = playback.RangeOf([new BeatPosition(0, 0, 0, 0, beat)]);
+
+        Assert.Equal(start.TotalMicroseconds / 1000.0, range!.Value.Start, OneMillisecond);
+        Assert.Equal(end.TotalMicroseconds / 1000.0, range.Value.End, OneMillisecond);
+    }
+
     [Fact]
     public void APlay_KnowsTheEndOfItsLastBar_AndTheCounterStaysThereAfterIt()
     {

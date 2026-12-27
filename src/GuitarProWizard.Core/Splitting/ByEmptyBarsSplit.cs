@@ -47,6 +47,9 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
         return new PartDraft([], BoundaryReason.EmptyBars);
     }
 
+    /// <summary>True when the song has a run of empty bars that is long enough, wherever it stands.</summary>
+    public static bool HasLongEmptyRun(SplitContext context) => FindLongEmptyRuns(context).Any(inRun => inRun);
+
     /// <summary>result[position] = the bar is part of a run of at least "Empty bars" empty bars.</summary>
     private static bool[] FindLongEmptyRuns(SplitContext context)
     {

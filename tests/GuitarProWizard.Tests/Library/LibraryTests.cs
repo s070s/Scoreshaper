@@ -650,6 +650,30 @@ public sealed class LibraryTests
     private static string FingerprintOf(string bars) => SongFacts.Read(TestSongs.FromAlphaTex("\\title \"T\" . " + bars)).MusicFingerprint;
 
     [Fact]
+    public void Fingerprint_IsTheSameWithTheTracksInAnotherOrder()
+    {
+        const string guitar = "\\track \"G\" :1 0.6 |";
+        const string lead = "\\track \"L\" :1 2.6 |";
+
+        string first = SongFacts.Read(TrackSongs.Build(guitar, lead)).MusicFingerprint;
+
+        Assert.Equal(first, SongFacts.Read(TrackSongs.Build(lead, guitar)).MusicFingerprint);
+        Assert.NotEqual(first, SongFacts.Read(TrackSongs.Build("\\track \"L\" :1 3.6 |", guitar)).MusicFingerprint);
+    }
+
+    [Theory]
+    [InlineData(59.6, "1:00")]
+    [InlineData(3599.4, "59:59")]
+    [InlineData(3599.6, "1:00:00")]
+    [InlineData(3600, "1:00:00")]
+    public void LengthText_IsRoundedBeforeTheHourIsChosen(double seconds, string expected)
+    {
+        var facts = new SongFacts { Key = default!, LengthSeconds = seconds };
+
+        Assert.Equal(expected, facts.LengthText);
+    }
+
+    [Fact]
     public void Fingerprint_HearsTheSwingSign()
     {
         const string Pair = ":8 0.6 2.6 :4 3.6 3.6 3.6 |";

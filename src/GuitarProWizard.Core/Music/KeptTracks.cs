@@ -13,6 +13,42 @@ public static class KeptTracks
     private static readonly ConditionalWeakTable<Score, object> MarkedScores = new();
     private static readonly ConditionalWeakTable<Track, object> MarkedTracks = new();
 
+    // The tracks of "These tracks" (Look for repeats in), marked and carried on in the same way.
+    private static readonly ConditionalWeakTable<Score, object> ScoresMarkedForSearch = new();
+    private static readonly ConditionalWeakTable<Track, object> SearchTracks = new();
+
+    /// <summary>Marks the tracks of "These tracks"; from now on <see cref="SelectForSearch"/> answers from the marks.</summary>
+    public static void MarkForSearch(Score score, IEnumerable<int> trackIndexes)
+    {
+        ScoresMarkedForSearch.AddOrUpdate(score, score);
+        foreach (int index in trackIndexes)
+        {
+            SearchTracks.AddOrUpdate(score.Tracks[index], score);
+        }
+    }
+
+    /// <summary>A track merged from tracks of which one is searched is searched too.</summary>
+    public static void CarrySearchMark(IEnumerable<Track> sources, Track merged)
+    {
+        if (sources.Any(IsSearched))
+        {
+            SearchTracks.AddOrUpdate(merged, merged);
+        }
+    }
+
+    private static bool IsSearched(Track track) => SearchTracks.TryGetValue(track, out _);
+
+    /// <summary>0-based indexes of the tracks of "These tracks": the marked ones when the score was marked, otherwise the ones the rule matches.</summary>
+    public static IReadOnlyList<int> SelectForSearch(Score score, TrackRule rule)
+    {
+        if (!ScoresMarkedForSearch.TryGetValue(score, out _))
+        {
+            return rule.Select(score);
+        }
+
+        return Enumerable.Range(0, score.Tracks.Count).Where(index => IsSearched(score.Tracks[index])).ToList();
+    }
+
     /// <summary>Marks the tracks at these indexes as kept; from now on <see cref="Select"/> answers from the marks.</summary>
     public static void Mark(Score score, IEnumerable<int> trackIndexes)
     {
@@ -33,13 +69,16 @@ public static class KeptTracks
     {
         // Every copy of a score comes through here, so the remembered families follow too.
         SongFamilies.CopyTo(from, copy);
-        if (!MarkedScores.TryGetValue(from, out _))
+        var places = Enumerable.Range(0, Math.Min(from.Tracks.Count, copy.Tracks.Count)).ToList();
+        if (MarkedScores.TryGetValue(from, out _))
         {
-            return;
+            Mark(copy, places.Where(index => IsKept(from.Tracks[index])));
         }
 
-        var kept = Enumerable.Range(0, Math.Min(from.Tracks.Count, copy.Tracks.Count)).Where(index => IsKept(from.Tracks[index]));
-        Mark(copy, kept);
+        if (ScoresMarkedForSearch.TryGetValue(from, out _))
+        {
+            MarkForSearch(copy, places.Where(index => IsSearched(from.Tracks[index])));
+        }
     }
 
     /// <summary>

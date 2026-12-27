@@ -156,7 +156,7 @@ public static class Program
         foreach (var file in result.SongsNeedingKeyChoice)
         {
             // To copy: replace <key> by one of the keys that fit; the app never fills in a guess.
-            Console.WriteLine($"  Unclear key: --key \"{file.RelativePath}=<key>\"  (fits: {file.Facts?.Key.Text})");
+            Console.WriteLine($"  Unclear key: {CommandLineNotices.KeyOption(file.RelativePath)}  (fits: {file.Facts?.Key.Text})");
         }
 
         CommandLineKeys.UnusedLines(options, result).ForEach(Console.WriteLine);
@@ -175,7 +175,8 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
 {
     private static readonly TimeSpan LineInterval = TimeSpan.FromSeconds(1);
     private readonly object gate = new();
-    private DateTime lastLineTime = DateTime.MinValue;
+    /// <summary>Environment.TickCount64 at the last line, which never jumps as the clock on the wall does; null before the first.</summary>
+    private long? lastLineTime;
 
     public void Report(BatchProgress value)
     {
@@ -187,12 +188,12 @@ public sealed class ConsoleProgress : IProgress<BatchProgress>
                 Console.WriteLine("  " + value.LogLine);
             }
 
-            if (DateTime.Now - lastLineTime < LineInterval)
+            if (lastLineTime is long last && Environment.TickCount64 - last < LineInterval.TotalMilliseconds)
             {
                 return;
             }
 
-            lastLineTime = DateTime.Now;
+            lastLineTime = Environment.TickCount64;
             Console.WriteLine($"{value.FilesDone} / {value.FilesTotal}  {value.Fraction:P0}  elapsed {TimeEstimator.FormatDuration(value.Elapsed)}  " +
                 $"{value.TimeLeftText}  done {value.Successful} failed {value.Failed} skipped {value.Skipped}");
         }

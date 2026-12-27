@@ -7,11 +7,12 @@ public readonly record struct FileLook(bool Exists, bool Readable, long Size, Da
 /// Decides when a new or changed song file is complete: no change for a quiet time, the same size and write time on
 /// two looks in a row, and the file can be opened (a file still being copied or downloaded is locked or still growing).
 /// It also keeps the songs seen (size and write time), so a look through the folder notices only new or changed ones.
-/// Pure rules: the time and the looks are passed in, so they are easy to test.
+/// Pure rules: the time and the looks are passed in, so they are easy to test. The time is one that never jumps: the clock on the wall goes back in
+/// autumn and when the PC corrects it, and a song noted just before would wait until it has caught up.
 /// </summary>
 public sealed class WatchedFiles(TimeSpan quietTime)
 {
-    private sealed record Seen(DateTime LastChange, long Size, DateTime WriteTime);
+    private sealed record Seen(TimeSpan LastChange, long Size, DateTime WriteTime);
 
     private const long NotLookedAtYet = -1;
     /// <summary>USB sticks keep file times in steps of two seconds.</summary>
@@ -25,7 +26,7 @@ public sealed class WatchedFiles(TimeSpan quietTime)
     public int Count => files.Count;
 
     /// <summary>The file was created or changed now; it must be quiet again before it counts as complete.</summary>
-    public void Notice(string path, DateTime now) => files[path] = new Seen(now, NotLookedAtYet, DateTime.MinValue);
+    public void Notice(string path, TimeSpan now) => files[path] = new Seen(now, NotLookedAtYet, DateTime.MinValue);
 
     public void Forget(string path)
     {
@@ -44,7 +45,7 @@ public sealed class WatchedFiles(TimeSpan quietTime)
     }
 
     /// <summary>A file found by a look through the folder: noticed when it is new or changed since it was last seen.</summary>
-    public void NoticeIfChanged(string path, long size, DateTime writeTime, DateTime now)
+    public void NoticeIfChanged(string path, long size, DateTime writeTime, TimeSpan now)
     {
         if (files.ContainsKey(path))
         {
@@ -67,7 +68,7 @@ public sealed class WatchedFiles(TimeSpan quietTime)
     }
 
     /// <summary>The files that are complete now; they are no longer watched (a later change notices them again).</summary>
-    public List<string> TakeSettled(DateTime now, Func<string, FileLook> look)
+    public List<string> TakeSettled(TimeSpan now, Func<string, FileLook> look)
     {
         var ready = new List<string>();
         foreach (var (path, seen) in files.ToList())

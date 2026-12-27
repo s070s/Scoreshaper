@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Loading;
 /// changes (two different middle heights), and alphaTab reads a pre-bend (a bend that starts raised) back with only its
 /// start and end. Such curves are reduced when a song is loaded, so every saved file (.gp and .mid) has the same bends:
 /// a curve becomes its start, its peak (the height farthest from the start, from its first to its last time) and its
-/// end; a pre-bend that goes past its start or end height in between becomes its start and end.
+/// end; a pre-bend that dips below both, or goes above both and ends lower than it began, becomes its start and end.
 /// A reduced note bend also gets the form alphaTab leaves alone (no flat start or end, its own places, a named type): every edit finishes its whole bar again,
 /// and alphaTab would then cut the curve of notes nobody touched.
 /// A .gp3, .gp4 or .gp5 song gets the points of its bends from the bytes of the file, because alphaTab has cut them while it read.
@@ -137,7 +137,7 @@ public static class BendSimplifier
     private static List<BendPoint> LastingForm(List<BendPoint> points)
     {
         var trimmed = BendGraph.WithoutFlatEnds(points, point => point.Value);
-        List<BendPoint> moves = IsPreBendWithOtherMiddle(trimmed) ? [Copy(trimmed[0]), Copy(trimmed[^1])] : KeyPoints(trimmed);
+        List<BendPoint> moves = LosesItsMiddle(trimmed) ? [Copy(trimmed[0]), Copy(trimmed[^1])] : BendKeyPoints(trimmed);
         var kept = BendGraph.WithoutFlatEnds(moves, point => point.Value);
 
         // A bend and release with one middle point has it twice, as alphaTab writes it.
@@ -186,21 +186,38 @@ public static class BendSimplifier
     /// <summary>The reduced bend, or null when the bend can be saved as it is.</summary>
     private static List<BendPoint>? KeptBend(IList<BendPoint> points)
     {
-        if (IsPreBendWithOtherMiddle(points))
+        if (LosesItsMiddle(points))
         {
             return [Copy(points[0]), Copy(points[^1])];
         }
 
-        return FitsGuitarPro7(points) ? null : KeyPoints(points);
+        return FitsGuitarPro7(points) ? null : BendKeyPoints(points);
     }
 
-    /// <summary>A bend that starts raised and goes above or below both its start and end height in between.</summary>
-    private static bool IsPreBendWithOtherMiddle(IList<BendPoint> points)
+    /// <summary>
+    /// A bend that starts raised and whose middle alphaTab cuts: it dips below both its start and end height, or rises above both and ends lower
+    /// than it began. One that rises above both and ends at least as high stays.
+    /// </summary>
+    private static bool LosesItsMiddle(IList<BendPoint> points)
     {
         double start = points[0].Value;
         double end = points[^1].Value;
         bool startsRaised = start != 0;
-        return startsRaised && points.Any(point => point.Value > Math.Max(start, end) || point.Value < Math.Min(start, end));
+        bool rises = points.Any(point => point.Value > Math.Max(start, end));
+        bool dips = points.Any(point => point.Value < Math.Min(start, end));
+        return startsRaised && (rises ? end < start : dips);
+    }
+
+    /// <summary>
+    /// The key points of a note's bend. One that starts raised, rises above both ends and does not end lower keeps its highest point, also when a dip
+    /// lies farther from the start: alphaTab would cut the dip.
+    /// </summary>
+    private static List<BendPoint> BendKeyPoints(IList<BendPoint> points)
+    {
+        double start = points[0].Value;
+        double end = points[^1].Value;
+        bool keepsTheRise = start != 0 && end >= start && points.Any(point => point.Value > end);
+        return keepsTheRise ? KeyPoints([.. points.Where(point => point.Value >= start)]) : KeyPoints(points);
     }
 
     /// <summary>Up to 3 points always fit; 4 points fit when both middle points have the same height.</summary>

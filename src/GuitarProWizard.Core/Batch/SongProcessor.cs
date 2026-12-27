@@ -318,6 +318,8 @@ public sealed partial class SongProcessor
         for (int index = 0; index < groups.Count; index++)
         {
             var score = index == 0 ? song.Score : song.Source.LoadFresh();
+            // A fresh copy has no marks of the tracks chosen in the song as it was loaded.
+            KeptTracks.CopyMarks(song.Score, score);
             var groupSong = CutIntoBeats(report, song, score, groups[index], groups.Count > 1);
             var job = SongPlanner.Plan(groupSong.Score, groupSong.Pool, groups[index], settings, groupSong.ComparingMusic);
             PrepareSourceIfBarsRepeat(groupSong, [job]);
@@ -429,7 +431,18 @@ public sealed partial class SongProcessor
 
         // Here the tracks still have the names they were loaded with, which the Keep tracks rule names.
         report.Warnings.AddRange(KeptTracks.NotFoundNotes(song.Score, TrackRule.Parse(settings.Tracks.KeepTracks)));
-        return ApplyBeforeSplitOperations(report, song);
+        var prepared = ApplyBeforeSplitOperations(report, song);
+        NoteUnmatchedSearchTracks(report, prepared);
+        return prepared;
+    }
+
+    private void NoteUnmatchedSearchTracks(FileReport report, LoadedSong song)
+    {
+        bool isAsked = settings.Tracks.AnalysisMode == AnalysisTracksMode.TrackRule && settings.Split.Method != SplitMethod.WholeSong;
+        if (isAsked && KeptTracks.SelectForSearch(song.Score, TrackRule.Parse(settings.Tracks.AnalysisRule)).Count == 0)
+        {
+            report.Warnings.Add("No track matches \"These tracks\", so repeats were looked for in the saved tracks.");
+        }
     }
 
     /// <summary>The song without harmonics and trills (see OptionalContentFilter), saved and opened again when that changed it.</summary>
@@ -600,6 +613,11 @@ public sealed partial class SongProcessor
         // Keep tracks names tracks of the song as it was loaded: they are marked before the changes, which may rename or remove tracks.
         var changed = song.Source.LoadFresh();
         KeptTracks.Mark(changed, TrackRule.Parse(settings.Tracks.KeepTracks).Select(song.Score));
+        if (settings.Tracks.AnalysisMode == AnalysisTracksMode.TrackRule)
+        {
+            KeptTracks.MarkForSearch(changed, TrackRule.Parse(settings.Tracks.AnalysisRule).Select(song.Score));
+        }
+
         report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit));
         // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
         var changedSource = ScoreSource.SnapshotOf(changed);
@@ -1116,7 +1134,8 @@ public sealed partial class SongProcessor
         var values = new FileNameValues
         {
             Song = songName,
-            Title = FileNamer.Shorten(song.Score.Title ?? "", FileNamer.MaxSongNameLength),
+            // Many MIDI files and old tabs have no title: the file name then tells the files of two songs apart.
+            Title = FileNamer.Shorten(string.IsNullOrWhiteSpace(song.Score.Title) ? songName : song.Score.Title, FileNamer.MaxSongNameLength),
             Part = writtenParts.IndexOf(part) + 1,
             Parts = writtenParts.Count,
             Section = SectionNameForFile(part, writtenParts),

@@ -20,7 +20,7 @@ public sealed class PartPlan
     /// <summary>True when the part starts with the song's short first bar (pickup), counted together with the next bar.</summary>
     public bool StartsWithPickup { get; set; }
 
-    /// <summary>Pattern IDs that start inside this part, first = main Pattern ({pattern}).</summary>
+    /// <summary>Pattern IDs that start inside this part, or the one that covers its first bar; first = main Pattern ({pattern}).</summary>
     public List<string> PatternIds { get; set; } = [];
 
     /// <summary>"Part 2" when this part matches an earlier part and is dropped by duplicate removal.</summary>

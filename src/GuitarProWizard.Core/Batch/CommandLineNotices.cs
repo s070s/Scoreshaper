@@ -34,6 +34,28 @@ public static class CommandLineNotices
     public static string ForCommandLine(string sentence) =>
         All.Aggregate(sentence, (text, advice) => text.Replace(advice.App, advice.CommandLine, StringComparison.Ordinal));
 
+    /// <summary>Signs that PowerShell reads as something else than themselves inside double quotes.</summary>
+    private static readonly char[] SignsReadInDoubleQuotes = ['$', '`', '\u201C', '\u201D', '\u201E'];
+
+    /// <summary>The signs PowerShell takes as a single quote; inside single quotes each is written twice.</summary>
+    private const string SingleQuoteSigns = "'\u2018\u2019\u201A\u201B";
+
+    /// <summary>
+    /// The --key option to copy for a song. A song's name comes from outside and can hold a command, so such a name stands in single quotes,
+    /// which cmd.exe does not know.
+    /// </summary>
+    public static string KeyOption(string relativePath)
+    {
+        string value = $"{relativePath}=<key>";
+        if (relativePath.IndexOfAny(SignsReadInDoubleQuotes) < 0)
+        {
+            return $"--key \"{value}\"";
+        }
+
+        string doubled = string.Concat(value.Select(sign => SingleQuoteSigns.Contains(sign) ? $"{sign}{sign}" : $"{sign}"));
+        return $"--key '{doubled}' (for PowerShell)";
+    }
+
     /// <summary>What is said about a preset asked for by an old name.</summary>
     public static string OldPresetLine(string askedName, string currentName) => BuiltInPresets.KeepsOldSettings(askedName)
         ? $"Preset \"{askedName}\" is an old name. It still works as before; no preset of today makes the same files."

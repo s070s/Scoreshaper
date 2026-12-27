@@ -886,6 +886,7 @@ public sealed partial class BatchProcessor
             {
                 // The new files are already saved; a report that cannot be written must not hide the results.
                 result.ReportFolder = "";
+                result.IsReportUnsaved = true;
                 result.Notices.Add(ErrorText.Describe(error, "The report could not be saved"));
             }
         }

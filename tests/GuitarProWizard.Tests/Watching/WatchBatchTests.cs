@@ -311,6 +311,29 @@ public sealed class WatchBatchTests : IDisposable
     }
 
     [Fact]
+    public async Task WatchBatch_SameMusicWithAlsoAcrossSongs_StillSaysWhereThatMusicIsSaved()
+    {
+        WriteSong("Riff.gp", OtherTab);
+        var settings = Settings();
+        settings.Library.SkipSameMusic = true;
+        settings.Duplicates.AcrossSongs = true;
+        var firstRun = await Run(settings);
+        var session = new WatchSession();
+        session.Seed(firstRun.Files, input, output);
+        WriteSong("Riff again.gp", OtherTab.Replace("Riff", "Riff again", StringComparison.Ordinal));
+        var watchSettings = WatchSettings();
+        watchSettings.Library.SkipSameMusic = true;
+        watchSettings.Duplicates.AcrossSongs = true;
+
+        var result = await Run(watchSettings, ["Riff again.gp"], session);
+
+        // With the riff library on, the sentence also names the part.
+        Assert.StartsWith("Same music as Riff.gp", result.Files.Single().Reason, StringComparison.Ordinal);
+        Assert.Contains(", saved as ", result.Files.Single().Reason, StringComparison.Ordinal);
+        Assert.Contains(Path.GetFileName(SavedSongs().Single()), result.Files.Single().Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task WatchBatch_OtherSongWithTheSameOutputName_NeverOverwritesTheFirstSongsFiles()
     {
         var settings = Settings();

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
@@ -34,6 +35,11 @@ public sealed class PartRegister
 
     private const string SongEnd = " · ";
     private const string PartStart = " Part ";
+
+    // Another PC can share the save folder: its run holds the lock for a moment, so this one waits a few seconds.
+    private const string LockEnding = ".lock";
+    private const int TriesWhileTheListIsInUse = 50;
+    private static readonly TimeSpan PauseBetweenTries = TimeSpan.FromMilliseconds(100);
 
     private readonly ConcurrentDictionary<(string Instrument, string Music), (PartOrder Order, string Description)> claims = new();
     private readonly Dictionary<(string Instrument, string Music), IndexEntry> earlierRuns;
@@ -102,11 +108,19 @@ public sealed class PartRegister
     /// <param name="inputFolder">The songs folder, to see which songs are gone ("" when only the list is rewritten).</param>
     public static PartRegister Load(string outputFolder, string inputFolder = "")
     {
+        var (entries, otherVersionLines) = ReadList(outputFolder);
+        return new PartRegister(outputFolder, inputFolder, entries, otherVersionLines);
+    }
+
+    private static (Dictionary<(string Instrument, string Music), IndexEntry> Entries, List<string[]> OtherVersionLines) ReadList(string outputFolder)
+    {
         var entries = new Dictionary<(string Instrument, string Music), IndexEntry>();
         var otherVersionLines = new List<string[]>();
         string path = IndexPath(outputFolder);
-        string[] lines = File.Exists(path) ? File.ReadAllLines(path) : [];
-        foreach (string[] columns in lines.Select(line => line.Split(Separator)).Where(columns => columns.Length == ColumnsPerLine))
+        string[] lines = File.Exists(path) ? WhenFree(() => File.ReadAllLines(path)) : [];
+        var listed = lines.Select(line => line.Split(Separator))
+            .Where(columns => columns.Length == ColumnsPerLine && IsInside(outputFolder, columns[3]));
+        foreach (string[] columns in listed)
         {
             var (version, instrument) = ReadFirstColumn(columns[0]);
             if (version != KeyVersion)
@@ -119,7 +133,40 @@ public sealed class PartRegister
             }
         }
 
-        return new PartRegister(outputFolder, inputFolder, entries, otherVersionLines);
+        return (entries, otherVersionLines);
+    }
+
+    /// <summary>
+    /// The list can come with a save folder from somebody else: a full path or one that leads out of the folder is never looked up, which could
+    /// make Windows contact a foreign computer.
+    /// </summary>
+    private static bool IsInside(string outputFolder, string file) =>
+        !Path.IsPathRooted(file) && SourceScanner.IsSameOrInside(Path.GetFullPath(Path.Combine(outputFolder, file)), outputFolder);
+
+    /// <summary>Holds the list for this run alone until it is disposed; the lock file goes away with it.</summary>
+    private static FileStream LockList(string outputFolder)
+    {
+        string path = IndexPath(outputFolder);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        return WhenFree(() => new FileStream(path + LockEnding, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose));
+    }
+
+    /// <summary>Tries again for a few seconds while another run has the file; the last problem goes to the caller.</summary>
+    private static T WhenFree<T>(Func<T> open)
+    {
+        for (int attempt = 1; attempt < TriesWhileTheListIsInUse; attempt++)
+        {
+            try
+            {
+                return open();
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(PauseBetweenTries);
+            }
+        }
+
+        return open();
     }
 
     private static string FirstColumn(string instrument) => $"{KeyVersion}{VersionSeparator}{instrument}";
@@ -246,8 +293,8 @@ public sealed class PartRegister
         {
             try
             {
+                using var listLock = LockList(outputFolder);
                 string path = IndexPath(outputFolder);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 // A line break first: the last line of a run that was cut off can lack its own.
                 File.AppendAllText(path, Environment.NewLine + line, new UTF8Encoding(false));
             }
@@ -271,7 +318,11 @@ public sealed class PartRegister
             .SelectMany(entry => entry.Part.Outputs.Where(output => !PartWriter.IsSkippedOutputText(output))
                 .Select(output => (File: Path.GetFullPath(output), Music: (entry.Part.InstrumentKey, entry.Part.MusicKey))))
             .ToLookup(file => file.File, file => file.Music, StringComparer.OrdinalIgnoreCase);
-        var entries = earlierRuns.Values
+        // Read again while no other run can write: a run on another PC may have added lines since this one started.
+        using var listLock = LockList(outputFolder);
+        string path = IndexPath(outputFolder);
+        var (listed, otherLines) = File.Exists(path) ? ReadList(outputFolder) : (earlierRuns, otherVersionLines);
+        var entries = listed.Values
             .Where(entry => musicByFile[FullPath(entry.RelativeFile)].All(music => music == (entry.Instrument, entry.Music)))
             .Where(entry => File.Exists(FullPath(entry.RelativeFile)))
             .ToDictionary(entry => (entry.Instrument, entry.Music));
@@ -294,11 +345,9 @@ public sealed class PartRegister
             entries[key] = entry;
         }
 
-        string path = IndexPath(outputFolder);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var lines = entries.Values.OrderBy(entry => entry.RelativeFile, StringComparer.OrdinalIgnoreCase)
             .Select(entry => string.Join(Separator, FirstColumn(entry.Instrument), entry.Music, entry.Description, entry.RelativeFile));
-        var untouchedLines = otherVersionLines.Where(columns => !musicByFile.Contains(FullPath(columns[3])))
+        var untouchedLines = otherLines.Where(columns => !musicByFile.Contains(FullPath(columns[3])))
             .Select(columns => string.Join(Separator, columns));
         // Swapped in whole, so a full disk never leaves half a list. A name with half an emoji is written too.
         string text = string.Concat(lines.Concat(untouchedLines).Select(line => line + Environment.NewLine));

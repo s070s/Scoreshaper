@@ -289,7 +289,8 @@ public class BendGraphTests
     [Theory]
     [InlineData("0:0 20:2 60:4", "0:0 60:4")]
     [InlineData("0:0 20:6 60:2", "0:0 20:6 60:2")]
-    [InlineData("0:2 20:4 40:4 60:2", "0:2 60:2")]
+    [InlineData("0:2 20:4 40:4 60:2", "0:2 20:4 40:4 60:2")]
+    [InlineData("0:2 20:4 40:4 60:0", "0:2 60:0")]
     [InlineData("0:0 20:4 40:4 60:2", "0:0 20:4 40:4 60:2")]
     [InlineData("0:0 15:4 30:6 60:6", "0:0 30:6")]
     [InlineData("0:3 20:3 40:5 60:5", "20:3 40:5")]
@@ -410,6 +411,35 @@ public class BendGraphTests
             Assert.Equal(Centre + TwoSemitones, WheelAt(song, 960));
             Assert.Equal(Centre + TwoSemitones, WheelAt(song, 3700));
         }
+    }
+
+    private static string BendPointsOf(Bar bar) => string.Join(",", bar.Voices[0].Beats[0].Notes[0].BendPoints!
+        .Select(point => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Math.Round(point.Offset)}:{Math.Round(point.Value)}")));
+
+    [Theory]
+    [InlineData("0 4 15 6 45 6 60 4", "0:4,15:6,45:6,60:4")]
+    [InlineData("0 4 30 0 60 4", "0:4,60:4")]
+    // The dip lies farther from the start than the rise: the rise is what can be kept.
+    [InlineData("0 4 15 0 30 6 45 6 60 4", "0:4,30:6,45:6,60:4")]
+    public void ABendPushedUpFromARaisedStart_StaysThroughLoadingAnEditAndASave(string written, string kept)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :1 3.3{{be ({written})}} |");
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+
+        BendSimplifier.Fix(score);
+        BarRules.Finish([bar]);
+
+        Assert.Equal(kept, BendPointsOf(bar));
+        var reopened = ScoreReader.Load(TestSongs.ToGuitarProBytes(score));
+        Assert.Equal(kept, BendPointsOf(reopened.Tracks[0].Staves[0].Bars[0]));
+    }
+
+    [Fact]
+    public void ForFile_KeepsTheHigherMiddleOfARaisedBend()
+    {
+        List<(int Offset, int Value)> curve = [(0, 4), (15, 6), (45, 6), (60, 4)];
+
+        Assert.Equal(curve, BendGraph.ForFile(curve));
     }
 
     [Fact]

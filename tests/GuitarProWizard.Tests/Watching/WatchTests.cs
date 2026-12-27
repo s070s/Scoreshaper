@@ -1,5 +1,6 @@
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests.Watching;
 
@@ -11,23 +12,34 @@ public class WatchTests
 
     private static FileLook Present(long size, bool readable = true) => new(true, readable, size, Start);
 
+    private static TimeSpan At(int seconds) => TimeSpan.FromSeconds(seconds);
+
+    // The clock on the wall goes back an hour in autumn; a waiting time measured with it would take an hour.
+    [Theory]
+    [InlineData("GuitarProWizard.Core", "Watching", "FolderWatcher.cs")]
+    [InlineData("GuitarProWizard.Cli", "", "Program.cs")]
+    public void WaitingTimes_AreNotMeasuredWithTheClockOnTheWall(string project, string folder, string file)
+    {
+        Assert.DoesNotContain("DateTime.Now", AppSource.File("..", project, folder, file), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WatchedFiles_FileStillChanging_IsNotReady()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
+        watched.Notice(Song, At(0));
 
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(1), _ => Present(100)));
+        Assert.Empty(watched.TakeSettled(At(1), _ => Present(100)));
     }
 
     [Fact]
     public void WatchedFiles_QuietFileWithSameSizeTwice_IsReady()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
+        watched.Notice(Song, At(0));
 
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => Present(100)));
-        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(4), _ => Present(100)));
+        Assert.Empty(watched.TakeSettled(At(3), _ => Present(100)));
+        Assert.Equal([Song], watched.TakeSettled(At(4), _ => Present(100)));
         Assert.Equal(0, watched.Count);
     }
 
@@ -35,31 +47,31 @@ public class WatchTests
     public void WatchedFiles_GrowingFile_WaitsUntilItStopsGrowing()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
+        watched.Notice(Song, At(0));
 
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => Present(100)));
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(4), _ => Present(200)));
-        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(5), _ => Present(200)));
+        Assert.Empty(watched.TakeSettled(At(3), _ => Present(100)));
+        Assert.Empty(watched.TakeSettled(At(4), _ => Present(200)));
+        Assert.Equal([Song], watched.TakeSettled(At(5), _ => Present(200)));
     }
 
     [Fact]
     public void WatchedFiles_LockedFile_WaitsUntilItCanBeOpened()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
+        watched.Notice(Song, At(0));
 
-        watched.TakeSettled(Start.AddSeconds(3), _ => Present(100, readable: false));
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(4), _ => Present(100, readable: false)));
-        Assert.Equal([Song], watched.TakeSettled(Start.AddSeconds(5), _ => Present(100)));
+        watched.TakeSettled(At(3), _ => Present(100, readable: false));
+        Assert.Empty(watched.TakeSettled(At(4), _ => Present(100, readable: false)));
+        Assert.Equal([Song], watched.TakeSettled(At(5), _ => Present(100)));
     }
 
     [Fact]
     public void WatchedFiles_DeletedFile_IsForgotten()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
+        watched.Notice(Song, At(0));
 
-        Assert.Empty(watched.TakeSettled(Start.AddSeconds(3), _ => new FileLook(false, false, 0, DateTime.MinValue)));
+        Assert.Empty(watched.TakeSettled(At(3), _ => new FileLook(false, false, 0, DateTime.MinValue)));
         Assert.Equal(0, watched.Count);
     }
 
@@ -208,9 +220,9 @@ public class WatchTests
     private static WatchedFiles WithAHandedOverSong()
     {
         var watched = new WatchedFiles(Quiet);
-        watched.Notice(Song, Start);
-        watched.TakeSettled(Start.AddSeconds(3), _ => Present(100));
-        watched.TakeSettled(Start.AddSeconds(4), _ => Present(100));
+        watched.Notice(Song, At(0));
+        watched.TakeSettled(At(3), _ => Present(100));
+        watched.TakeSettled(At(4), _ => Present(100));
         return watched;
     }
 
@@ -226,7 +238,7 @@ public class WatchTests
     {
         var watched = WithAHandedOverSong();
 
-        watched.NoticeIfChanged(Song, size, Start.AddSeconds(secondsLater), Start.AddMinutes(20));
+        watched.NoticeIfChanged(Song, size, Start.AddSeconds(secondsLater), At(1200));
 
         Assert.Equal(isNoticed ? 1 : 0, watched.Count);
     }
@@ -237,12 +249,12 @@ public class WatchTests
         var watched = WithAHandedOverSong();
         watched.Remember(@"C:\Songs\There.gp", 50, Start);
 
-        watched.NoticeIfChanged(@"C:\Songs\There.gp", 50, Start, Start);
+        watched.NoticeIfChanged(@"C:\Songs\There.gp", 50, Start, At(0));
         Assert.Equal(0, watched.Count);
-        watched.NoticeIfChanged(@"C:\Songs\Old.gp", 100, Start.AddDays(-30), Start);
+        watched.NoticeIfChanged(@"C:\Songs\Old.gp", 100, Start.AddDays(-30), At(0));
         Assert.Equal(1, watched.Count);
         watched.Forget(Song);
-        watched.NoticeIfChanged(Song, 100, Start, Start);
+        watched.NoticeIfChanged(Song, 100, Start, At(0));
         Assert.Equal(2, watched.Count);
     }
 
@@ -255,7 +267,7 @@ public class WatchTests
     /// <summary>A folder watcher with a clock of the test's own, so no test waits for the quiet time.</summary>
     private sealed class WatchRig : IDisposable
     {
-        private DateTime now = Start;
+        private TimeSpan now = TimeSpan.Zero;
 
         public WatchRig(TempFolder folder, Func<string, IEnumerable<string>>? listFolder = null)
         {
@@ -286,7 +298,7 @@ public class WatchTests
 
         public void Look(int secondsLater = 3)
         {
-            now = now.AddSeconds(secondsLater);
+            now += TimeSpan.FromSeconds(secondsLater);
             Watcher.LookNow();
         }
 

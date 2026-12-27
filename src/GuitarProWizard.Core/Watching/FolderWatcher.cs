@@ -27,7 +27,7 @@ public sealed class FolderWatcher : IDisposable
     private readonly Action<IReadOnlyList<string>> onReady;
     private readonly Action<bool>? onReachable;
     private readonly Func<string, FileSystemWatcher> makeWatcher;
-    private readonly Func<DateTime> clock;
+    private readonly Func<TimeSpan> clock;
     private readonly Func<string, IEnumerable<string>> listFolder;
     private readonly WatchedFiles watched = new(QuietTime);
     private readonly Lock watchLock = new();
@@ -41,15 +41,15 @@ public sealed class FolderWatcher : IDisposable
     private volatile bool isDisposed;
     private bool isReachable = true;
     private bool isListFilled;
-    private DateTime nextTry = DateTime.MinValue;
+    private TimeSpan nextTry = TimeSpan.Zero;
 
     /// <param name="onReady">Called (on a background thread) with the songs that are complete.</param>
     /// <param name="onReachable">Called (on a background thread) when the songs folder can no longer be watched, and when it is again.</param>
     /// <param name="makeWatcher">Makes Windows' watcher of a folder; a test hands in one whose error it can raise.</param>
-    /// <param name="clock">The time now; a test hands in its own.</param>
+    /// <param name="clock">The time since some start, one that never jumps; a test hands in its own.</param>
     /// <param name="listFolder">The song files of a folder; null = found the way a run finds them.</param>
     public FolderWatcher(InputSettings input, string outputFolder, Action<IReadOnlyList<string>> onReady,
-        Action<bool>? onReachable = null, Func<string, FileSystemWatcher>? makeWatcher = null, Func<DateTime>? clock = null,
+        Action<bool>? onReachable = null, Func<string, FileSystemWatcher>? makeWatcher = null, Func<TimeSpan>? clock = null,
         Func<string, IEnumerable<string>>? listFolder = null)
     {
         inputFolder = Path.GetFullPath(input.InputFolder);
@@ -60,7 +60,7 @@ public sealed class FolderWatcher : IDisposable
         this.onReady = onReady;
         this.onReachable = onReachable;
         this.makeWatcher = makeWatcher ?? (folder => new FileSystemWatcher(folder));
-        this.clock = clock ?? (() => DateTime.Now);
+        this.clock = clock ?? (() => TimeSpan.FromMilliseconds(Environment.TickCount64));
         this.listFolder = listFolder ?? ListSongs;
         watcher = StartWatcher();
         timer = new Timer(_ => LookUnlessBusy(), null, LookInterval, LookInterval);

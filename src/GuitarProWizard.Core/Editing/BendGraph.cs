@@ -140,15 +140,15 @@ public sealed class BendGraph
 
     /// <summary>
     /// The points a note keeps of this curve, the same in the song and in a saved file: without a flat end or start, and without what alphaTab drops when the bar is finished
-    /// (a curve that starts raised keeps only its start and end, any other only the middle points that rise above both). Two curves with the same result are the same bend,
+    /// (only the middle points that rise above both, and none for a curve that starts raised and ends lower). Two curves with the same result are the same bend,
     /// so a bend read from a note is matched with a kind and height by this.
     /// </summary>
     public static List<(int Offset, int Value)> ForFile(IReadOnlyList<(int Offset, int Value)> curve)
     {
         var fitted = WithoutFlatEnds(FitToFile([.. curve]), point => point.Value);
         int ceiling = Math.Max(fitted[0].Value, fitted[^1].Value);
-        bool startsRaised = fitted[0].Value > 0;
-        return [fitted[0], .. fitted[1..^1].Where(point => !startsRaised && point.Value > ceiling), fitted[^1]];
+        bool fallsFromRaised = fitted[0].Value > 0 && fitted[^1].Value < fitted[0].Value;
+        return [fitted[0], .. fitted[1..^1].Where(point => !fallsFromRaised && point.Value > ceiling), fitted[^1]];
     }
 
     /// <summary>

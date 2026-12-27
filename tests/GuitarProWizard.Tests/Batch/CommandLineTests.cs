@@ -55,9 +55,40 @@ public sealed class CommandLineOptionsTests
     [InlineData(1, true, "The disk is full.", 1)]
     public void TheExitCode_FollowsTheResult(int failed, bool cancelled, string stoppedBecause, int expected)
     {
-        var result = new BatchResult { Failed = failed, WasCancelled = cancelled, StoppedBecause = stoppedBecause };
+        var result = new BatchResult { Failed = failed, WasCancelled = cancelled, StoppedBecause = stoppedBecause, Files = [new FileReport()] };
 
         Assert.Equal(expected, CommandLineExit.CodeOf(result));
+    }
+
+    [Theory]
+    [InlineData(0, 0, false, 0, 5)]
+    [InlineData(1, 1, false, 0, 5)]
+    [InlineData(1, 0, true, 0, 5)]
+    [InlineData(1, 0, false, 1, 5)]
+    [InlineData(1, 0, false, 0, 0)]
+    public void TheExitCode_SaysWhenSomethingWasLeftOut(int songs, int unreadableFolders, bool isReportUnsaved, int sheetsMissing, int expected)
+    {
+        var song = new FileReport();
+        song.Parts.Add(new PartReport { SheetsMissing = sheetsMissing });
+        var result = new BatchResult
+        {
+            Files = [.. Enumerable.Repeat(song, songs)],
+            UnreadableFolders = [.. Enumerable.Repeat("Locked", unreadableFolders)],
+            IsReportUnsaved = isReportUnsaved,
+        };
+
+        Assert.Equal(expected, CommandLineExit.CodeOf(result));
+    }
+
+    [Theory]
+    [InlineData("sub\\Song.gp", "--key \"sub\\Song.gp=<key>\"")]
+    [InlineData("Don't.gp", "--key \"Don't.gp=<key>\"")]
+    [InlineData("Song $(Get-Date).gp", "--key 'Song $(Get-Date).gp=<key>' (for PowerShell)")]
+    [InlineData("A$AP's.gp", "--key 'A$AP''s.gp=<key>' (for PowerShell)")]
+    [InlineData("A$AP\u2019s.gp", "--key 'A$AP\u2019\u2019s.gp=<key>' (for PowerShell)")]
+    public void TheKeyOption_CannotRunACommandFromASongsName(string relativePath, string expected)
+    {
+        Assert.Equal(expected, CommandLineNotices.KeyOption(relativePath));
     }
 }
 

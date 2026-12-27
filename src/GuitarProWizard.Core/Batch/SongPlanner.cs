@@ -182,7 +182,7 @@ public static class SongPlanner
             return group.TrackIndexes;
         }
 
-        var chosen = TrackRule.Parse(tracks.AnalysisRule).Select(score);
+        var chosen = KeptTracks.SelectForSearch(score, TrackRule.Parse(tracks.AnalysisRule));
         // A rule that matches nothing in this song falls back to the output tracks.
         return chosen.Count > 0 ? chosen : group.TrackIndexes;
     }

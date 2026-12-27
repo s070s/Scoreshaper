@@ -48,7 +48,7 @@ public sealed class SongFacts
 
     public string TempoText => LowestTempo == HighestTempo ? $"{MainTempo}" : $"{MainTempo} ({LowestTempo}-{HighestTempo})";
 
-    public string LengthText => TimeSpan.FromSeconds(Math.Round(LengthSeconds)).ToString(LengthSeconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
+    public string LengthText => Audio.AudioChoice.LengthText(TimeSpan.FromSeconds(LengthSeconds));
 
     public static SongFacts Read(Score score)
     {

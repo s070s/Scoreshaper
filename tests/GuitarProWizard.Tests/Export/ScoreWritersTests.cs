@@ -1,6 +1,8 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
 using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
@@ -126,6 +128,28 @@ public sealed class ScoreWritersTests : IDisposable
 
     private static List<(int Key, long Time, int Velocity)> DrumHits(Score score) =>
         [.. NotesOf(MidiWriter.ToBytes(score)).Select(note => ((int)note.NoteNumber, note.Time, (int)note.Velocity)).OrderBy(hit => hit.Item1).ThenBy(hit => hit.Item2)];
+
+    [Fact]
+    public void TwoDrumTracks_KeepTheirOwnNamesInTheMidiFile()
+    {
+        var score = TrackSongs.TwoDrumTracks();
+        var file = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score)));
+
+        var names = file.GetTrackChunks().Skip(1).Select(chunk => chunk.Events.OfType<SequenceTrackNameEvent>().First().Text);
+
+        Assert.Equal(score.Tracks.Select(track => track.Name), names);
+    }
+
+    [Fact]
+    public void ASheetWithoutSpaceSavers_KeepsConcertPitch()
+    {
+        var sheet = new SheetSettings { MultiBarRests = true }.WithConcertPitch(true);
+
+        var plainer = sheet.WithoutSpaceSavers();
+
+        Assert.True(plainer.ConcertPitch);
+        Assert.False(plainer.MultiBarRests);
+    }
 
     [Theory]
     [InlineData(DrumBeat, 0, 10, 0)]

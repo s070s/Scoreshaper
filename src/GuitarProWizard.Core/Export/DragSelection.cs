@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Validation;
@@ -131,6 +132,27 @@ public static class DragSelection
         return ListOf(paths, reasons, list.SourceTimes, null);
     }
 
+    private const int ShortCodeLength = 6;
+
+    /// <summary>
+    /// The name of a song's drag file. A shortened name can be another song's too, and a file that is there is handed over as it is, so such a name
+    /// gets a code made from the song's full path.
+    /// </summary>
+    private static string DragName(string folder, string songName, string sourcePath)
+    {
+        const string ending = MidiWriter.Extension + SafeFile.TemporaryEnding;
+        string fitted = FileNamer.FitFileName(folder, songName, ending);
+        bool isCut = FileNamer.NeedsShortening(Path.GetFileNameWithoutExtension(sourcePath)) || fitted.Length < songName.Length;
+        if (!isCut)
+        {
+            return fitted;
+        }
+
+        // Windows takes "Riff" and "riff" for one file.
+        string code = " " + SongFacts.Hash(Path.GetFullPath(sourcePath).ToUpperInvariant())[..ShortCodeLength];
+        return FileNamer.FitFileName(folder, songName, code + ending) + code;
+    }
+
     /// <summary>A song row is made from its song; a part row from any of its music files, whichever is the newest then.</summary>
     private static Dictionary<string, DateTime> WriteTimesOfSources(IEnumerable<DragRow> rows) => rows
         .SelectMany(row => row.IsSong ? [row.SourcePath] : row.Outputs.Where(PartPlayback.IsMusicFile))
@@ -192,7 +214,7 @@ public static class DragSelection
         {
             var processor = new SongProcessor(job.Settings, false, new HashSet<string>());
             string folder = MirroredFolder(job.SaveFolder, song.RelativePath);
-            string name = FileNamer.FitFileName(folder, processor.WholeSongName(song.SourcePath), MidiWriter.Extension + SafeFile.TemporaryEnding);
+            string name = DragName(folder, processor.WholeSongName(song.SourcePath), song.SourcePath);
             string target = Path.Combine(folder, name + MidiWriter.Extension);
             if ((target + SafeFile.TemporaryEnding).Length > DragMidi.LongestPath)
             {

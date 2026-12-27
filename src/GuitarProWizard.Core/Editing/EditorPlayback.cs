@@ -396,7 +396,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
         var first = playedBars[stretch.First];
         var last = playedBars[stretch.Last];
-        double start = beats.Where(beat => beat.Voice.Bar.Index == firstBar).Min(beat => TickOf(first, beat));
+        double start = beats.Where(beat => beat.Voice.Bar.Index == firstBar).Min(beat => SoundStartTickOf(first, beat));
         double end = beats.Where(beat => beat.Voice.Bar.Index == lastBar).Max(beat => EndTickOf(last, beat));
         return (start, end);
     }
@@ -407,7 +407,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         var spans = beats
             .Select(beat => (Beat: beat, Played: playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index)))
             .Where(found => found.Played is not null)
-            .Select(found => (Start: TickOf(found.Played!, found.Beat), End: EndTickOf(found.Played!, found.Beat)))
+            .Select(found => (Start: SoundStartTickOf(found.Played!, found.Beat), End: EndTickOf(found.Played!, found.Beat)))
             .ToList();
         return spans.Count == 0 ? (0, 0) : (spans.Min(span => span.Start), spans.Max(span => span.End));
     }
@@ -419,7 +419,11 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     internal static bool FillsItsBar(Beat beat) =>
         (beat.IsEmpty && beat.Voice.Beats.Count == 1) || BarRebuild.IsUnused(beat.Voice) || beat.Voice.Bar.SimileMark != SimileMark.None;
 
-    private static double EndTickOf(PlayedMasterBar played, Beat beat) => FillsItsBar(beat) ? played.EndTick : TickOf(played, beat) + GraceSwing.HeardLength(beat);
+    // Where the beat's notes start and end in the sound: TickOf knows the swung place of pairs with grace notes only, the pairs alphaTab swings are added.
+    private static double SoundStartTickOf(PlayedMasterBar played, Beat beat) => TickOf(played, beat) + GraceSwing.WholePairShift(beat).Start;
+
+    private static double EndTickOf(PlayedMasterBar played, Beat beat) =>
+        FillsItsBar(beat) ? played.EndTick : TickOf(played, beat) + GraceSwing.HeardLength(beat) + GraceSwing.WholePairShift(beat).End;
 
     /// <summary>
     /// The written position (alphaTab ticks, a quarter note is 960, in written bar order) of the time heard (milliseconds from the start of the MIDI).

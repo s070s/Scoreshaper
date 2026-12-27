@@ -8,6 +8,7 @@ public static class CommandLineExit
     public const int BadArguments = 2;
     public const int Stopped = 3;
     public const int UnexpectedProblem = 4;
+    public const int SomethingLeftOut = 5;
 
     /// <summary>The exit code for a run that ended.</summary>
     public static int CodeOf(BatchResult result)
@@ -23,6 +24,13 @@ public static class CommandLineExit
             return Stopped;
         }
 
-        return result.Failed > 0 ? SomeFilesFailed : Success;
+        if (result.Failed > 0)
+        {
+            return SomeFilesFailed;
+        }
+
+        // No song was found, or something the run should have made is missing.
+        bool isIncomplete = result.Files.Count == 0 || result.UnreadableFolders.Count > 0 || result.IsReportUnsaved || result.SheetsMissing > 0;
+        return isIncomplete ? SomethingLeftOut : Success;
     }
 }

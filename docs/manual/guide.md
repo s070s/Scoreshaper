@@ -2565,7 +2565,7 @@ found from the music are used by By sections and to choose where a long part is 
 and rhythm (pitch and timing only) or exact (also playing techniques and dynamics); **Match transposed** and
 **Match octaves** also count the same music moved up or down; **How alike** (50–100%) is how many of the notes of each bar must
 match, and 100% means exactly the same notes. Leaving out repeats always compares all tracks of a part together. **Shortest repeat** and **Longest repeat** set how many bars in a row count as a
-repeat: 2 means repeats of 2 bars or more count, so use 1 for one-bar riffs. **Remove** chooses what is left out:
+repeat: 2 means repeats of 2 bars or more count, and to give every one-bar riff its own number, set this and Longest repeat to 1. **Remove** chooses what is left out:
 **Off**, **Repeated bars** (repeated bars in the whole song, before cutting), **Repeated parts** (whole parts that sound like
 an earlier part; nothing is cut out of a part) or **Both**; each choice has a line that says what it does. A setting saved by an
 earlier version as "After split" still works as before and shows as a fifth choice, **After cutting (older setting)**, only while it is the saved choice; choosing another choice hides it again. **Repeats to keep** and **Which repeats** say how many times each repeat stays and whether the first or

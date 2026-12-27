@@ -61,6 +61,45 @@ public sealed class DragSelectionTests : IDisposable
     private static List<MidiNote> PartsEndToEnd(FileReport report, int gapBars = 0) => MidiNotes.Sorted(Enumerable.Range(0, report.Parts.Count)
         .SelectMany(index => MidiNotes.Shifted(MidiNotes.Of(File.ReadAllBytes(MidiOfPart(report, index))), (long)index * (BarsPerPart + gapBars) * BarTicks)));
 
+    // dragFolderLength: the length of the drag folder's path, for a deep save folder; 0 = as it is.
+    [Theory]
+    [InlineData(0, 70)]
+    [InlineData(180, 70)]
+    [InlineData(197, 50)]
+    public void WholeSong_OfTwoSongsWhoseShortenedNamesAreTheSame_GetsAFileOfItsOwn(int dragFolderLength, int nameLength)
+    {
+        var settings = Settings();
+        string saveFolder = Output;
+        if (dragFolderLength > 0)
+        {
+            saveFolder = Path.Combine(temp.Path, new string('x', dragFolderLength - temp.Path.Length - DragMidi.FolderName.Length - 2));
+        }
+
+        Directory.CreateDirectory(saveFolder);
+        var job = new DragJob(settings, saveFolder, DateTime.UtcNow.AddMinutes(-5));
+        var files = new List<byte[]>();
+        // Both songs are there before the first drag, or the second one would be newer than the first one's file.
+        var rows = new List<DragRow>();
+        foreach (var (year, fret) in new[] { ("2019", 1), ("2021", 3) })
+        {
+            string name = new string('a', nameLength - year.Length - 1) + " " + year + ".gp";
+            string path = Path.Combine(Input, name);
+            Directory.CreateDirectory(Input);
+            File.WriteAllBytes(path, TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(fret, fret)));
+            rows.Add(DragRow.ForSong(FileStatus.Success, path, name));
+        }
+
+        foreach (var row in rows)
+        {
+            bool made = DragSelection.TryGetWholeSong(row, job, out string? midiPath, out string problem);
+
+            Assert.True(made, problem);
+            files.Add(File.ReadAllBytes(midiPath!));
+        }
+
+        Assert.NotEqual(files[0], files[1]);
+    }
+
     [Fact]
     public void Collect_StopsAfterTheRowAtWhichItIsCancelled()
     {

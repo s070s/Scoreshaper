@@ -14,6 +14,9 @@ public static class Splitter
 {
     private const int NamesShownInPartName = 2;
 
+    /// <summary>The start of the note for a song whose empty bars cut nothing, because they open or close it.</summary>
+    public const string EmptyBarsOnlyAtEdges = "Empty bars were found only at the start or end";
+
     public static SplitResult Split(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
     {
         CheckBarsAreInSong(analysis, bars);
@@ -106,7 +109,8 @@ public static class Splitter
     {
         var movedBlocks = SplitRules.KeepRepeatBlocksWhole(parts, context, warnings);
         SplitRules.JoinShortParts(parts, context.Settings);
-        var finalParts = SplitRules.CutLongParts(parts, context, warnings);
+        // Equal parts keeps the number asked for: a part that grew to hold a repeat is not cut again.
+        var finalParts = context.Settings.Method == SplitMethod.EqualParts ? parts : SplitRules.CutLongParts(parts, context, warnings);
         SplitRules.AddMovedCutNotes(movedBlocks, finalParts, context, warnings);
         return finalParts;
     }
@@ -135,6 +139,11 @@ public static class Splitter
         if (nothingFound == null || partsFromMethod > 1)
         {
             return;
+        }
+
+        if (settings.Method == SplitMethod.ByEmptyBars && ByEmptyBarsSplit.HasLongEmptyRun(context))
+        {
+            nothingFound = EmptyBarsOnlyAtEdges;
         }
 
         warnings.Add(finalPartCount > 1
@@ -195,7 +204,10 @@ public static class Splitter
         return string.Join(" + ", names.Take(NamesShownInPartName)) + $" + {names.Count - NamesShownInPartName} more";
     }
 
-    /// <summary>Pattern IDs that start inside the part, in the order they appear in the part (first = main).</summary>
+    /// <summary>
+    /// Pattern IDs that start inside the part, in the order they appear in the part (first = main). When none does, the part lies inside a longer
+    /// repeat: the one that covers its first bar.
+    /// </summary>
     private static List<string> FindPatternIds(List<int> bars, List<PatternOccurrence> patterns)
     {
         var positionByBar = new Dictionary<int, int>();
@@ -204,11 +216,21 @@ public static class Splitter
             positionByBar[bars[position]] = position;
         }
 
-        return patterns
+        var startingHere = patterns
             .Where(pattern => positionByBar.ContainsKey(pattern.StartBar))
             .OrderBy(pattern => positionByBar[pattern.StartBar])
             .Select(pattern => pattern.PatternId)
             .Distinct()
+            .ToList();
+        if (startingHere.Count > 0)
+        {
+            return startingHere;
+        }
+
+        return patterns
+            .Where(pattern => pattern.StartBar <= bars[0] && bars[0] < pattern.StartBar + pattern.BarCount)
+            .Select(pattern => pattern.PatternId)
+            .Take(1)
             .ToList();
     }
 }

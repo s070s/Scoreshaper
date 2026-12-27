@@ -114,6 +114,7 @@ public static class InformationNote
 
     public static bool Is(string note) =>
         note is RepeatCut or RepeatBarsLeftOut
+        || note.StartsWith(Splitting.Splitter.EmptyBarsOnlyAtEdges, StringComparison.Ordinal)
         || note.StartsWith(OwnLoudnessStart, StringComparison.Ordinal)
         || note.EndsWith(CountsBySound, StringComparison.Ordinal)
         || note.EndsWith(JumpLeftOut, StringComparison.Ordinal) || note.EndsWith(JumpNotInSpeedUp, StringComparison.Ordinal);
@@ -278,6 +279,8 @@ public sealed class BatchResult
     public double? WorkPerSecond { get; set; }
     /// <summary>Folder with report.csv and log.txt ("" for Preview or when the report could not be saved).</summary>
     public string ReportFolder { get; set; } = "";
+    /// <summary>True when a run tried to save its report and could not.</summary>
+    public bool IsReportUnsaved { get; set; }
     /// <summary>Plain messages to show after the run, such as files skipped because they exist or a report that could not be saved.</summary>
     public List<string> Notices { get; set; } = [];
 
