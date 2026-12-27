@@ -22,6 +22,73 @@ internal static class GuitarProLinks
 }
 
 /// <summary>
+/// The slides, hammer-ons and pull-offs a Guitar Pro file keeps now, for a command that puts bar lines into the music: <see cref="Take"/> before the
+/// change, <see cref="TakeOffParted"/> when the bars are finished. Marks that were too far on already are left alone.
+/// </summary>
+internal sealed class KeptLinks
+{
+    private sealed record Kept(Note Note, Note Target, bool IsHammerPullOrigin, SlideOutType SlideOutType, bool KeepsTarget);
+
+    private List<Kept> kept = [];
+
+    /// <param name="beats">The beats whose notes are looked at.</param>
+    /// <param name="keepsTarget">True for a mark that also goes when it would lead to another note than now.</param>
+    public static KeptLinks Take(IEnumerable<Beat> beats, Func<Note, Note, bool>? keepsTarget = null)
+    {
+        var links = new KeptLinks();
+        foreach (var note in beats.Where(beat => beat.Voice.Bar.Staff.IsStringed).SelectMany(beat => beat.Notes).Where(HasMark))
+        {
+            var target = Note.NextNoteOnSameLine(note);
+            if (target is not null && GuitarProLinks.Keeps(note, target))
+            {
+                links.kept.Add(new Kept(note, target, note.IsHammerPullOrigin, note.SlideOutType, keepsTarget?.Invoke(note, target) == true));
+            }
+        }
+
+        return links;
+    }
+
+    /// <summary>Leaves out the marks another rule has taken off (and counted) since <see cref="Take"/>.</summary>
+    public void LeaveOutTakenOff() => kept = [.. kept.Where(entry => HasMark(entry.Note))];
+
+    /// <summary>
+    /// Takes off the marks whose second note is too far on now, or is another one where that counts, and those the finishing of the bars dropped. Returns
+    /// their notes; <see cref="GiveBack"/> gives the marks back.
+    /// </summary>
+    public List<Note> TakeOffParted()
+    {
+        kept = [.. kept.Where(IsParted)];
+        foreach (var entry in kept)
+        {
+            entry.Note.IsHammerPullOrigin = false;
+            entry.Note.SlideOutType = IsSlide(entry.Note.SlideOutType) ? SlideOutType.None : entry.Note.SlideOutType;
+        }
+
+        return [.. kept.Select(entry => entry.Note)];
+    }
+
+    public void GiveBack()
+    {
+        foreach (var entry in kept)
+        {
+            entry.Note.IsHammerPullOrigin = entry.IsHammerPullOrigin;
+            entry.Note.SlideOutType = entry.SlideOutType;
+        }
+    }
+
+    private static bool IsParted(Kept entry)
+    {
+        bool isDropped = entry.IsHammerPullOrigin != entry.Note.IsHammerPullOrigin || IsSlide(entry.SlideOutType) != IsSlide(entry.Note.SlideOutType);
+        var target = Note.NextNoteOnSameLine(entry.Note);
+        return isDropped || !GuitarProLinks.Keeps(entry.Note, target) || (entry.KeepsTarget && target != entry.Target);
+    }
+
+    private static bool HasMark(Note note) => note.IsHammerPullOrigin || IsSlide(note.SlideOutType);
+
+    private static bool IsSlide(SlideOutType slide) => slide is SlideOutType.Shift or SlideOutType.Legato;
+}
+
+/// <summary>
 /// The hammer-ons, pull-offs, shift slides and legato slides of the bar before a place where new bars go in. New bars may push their second note too far
 /// on for a Guitar Pro file, and alphaTab itself drops a mark while three or more new bars are still empty.
 /// </summary>

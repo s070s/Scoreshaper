@@ -570,4 +570,31 @@ public class Stage3PickupTests
         Assert.StartsWith("A tied note leaves the first bar", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    [Fact]
+    public void ALeadInTypedAtTheEndOfTheBar_KeepsItsNote_AndTheRestsInFrontGo()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :2 r{d} :4 5.6 | -.6 6.6 7.6 8.6 | \\track \"B\" r.1 | :4 5.6 6.6 7.6 8.6 |");
+        var before = EditTestHelper.SavedContent(score);
+        var command = new PickupBarCommand(4);
+        Assert.Empty(PickupBarCommand.Lost(score, 4));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["5"], Frets(FirstBar(score)));
+        Assert.Equal(["r"], Frets(FirstBar(score, 1)));
+        Assert.Equal(Beat, FirstBar(score, 1).Sum(beat => beat.PlaybackDuration));
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].IsTieDestination);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ARestFollowedByANoteThatIsNotAtTheEnd_AsksAsBefore()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :2 r 5.6 |");
+
+        Assert.NotEmpty(PickupBarCommand.Lost(score, 4));
+    }
 }

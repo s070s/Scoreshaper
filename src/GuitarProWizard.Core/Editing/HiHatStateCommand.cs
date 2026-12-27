@@ -20,15 +20,16 @@ public static class HiHatStates
     private const int ClosedId = 42;
     private const int HalfOpenId = 92;
     private const int OpenId = 46;
-    private const int ClosedSound = 42;
-    private const int OpenSound = 46;
 
-    /// <summary>The state a drum of the drum list stands for; null for every drum that is not a closed, half-open or open hi-hat.</summary>
-    public static HiHatState? Of(InstrumentArticulation drum) => ((int)drum.Id, (int)drum.OutputMidiNumber) switch
+    /// <summary>
+    /// The state a drum of the drum list stands for; null for every drum that is not a closed, half-open or open hi-hat. The id alone says it, as the
+    /// Kit map can give a drum another number.
+    /// </summary>
+    public static HiHatState? Of(InstrumentArticulation drum) => (int)drum.Id switch
     {
-        (ClosedId, ClosedSound) => HiHatState.Closed,
-        (HalfOpenId, OpenSound) => HiHatState.HalfOpen,
-        (OpenId, OpenSound) => HiHatState.Open,
+        ClosedId => HiHatState.Closed,
+        HalfOpenId when !DrumVariantCommand.IsAddedPiece(drum) => HiHatState.HalfOpen,
+        OpenId => HiHatState.Open,
         _ => null,
     };
 
@@ -75,6 +76,20 @@ public sealed class HiHatStateCommand(IReadOnlyList<SelectedItem> items) : DrumV
     protected override int? NewPlace(Note hit, bool isWriting)
     {
         var next = HiHatStates.Next(HiHatStates.Of(hit)!.Value);
-        return PlaceOf(hit.Beat.Voice.Bar.Staff.Track, drum => HiHatStates.Of(drum) == next, HiHatStates.StandardDrum(next), isWriting);
+        var track = hit.Beat.Voice.Bar.Staff.Track;
+        return PlaceOf(track, drum => HiHatStates.Of(drum) == next, HiHatStates.StandardDrum(next), isWriting, NumberFor(track, next));
+    }
+
+    /// <summary>A half-open hi-hat that is added plays the number of the track's open one, and the other way round; else the standard number stays.</summary>
+    private static double? NumberFor(Track track, HiHatState added)
+    {
+        if (added == HiHatState.Closed)
+        {
+            return null;
+        }
+
+        var partner = added == HiHatState.HalfOpen ? HiHatState.Open : HiHatState.HalfOpen;
+        int place = HiHatStates.IndexOf(track, partner);
+        return place < 0 ? null : track.PercussionArticulations[place].OutputMidiNumber;
     }
 }

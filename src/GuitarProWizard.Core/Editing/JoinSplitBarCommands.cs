@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -153,7 +154,7 @@ internal sealed class BarRebuild
 /// Join bars: the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> (0-based, ends included) become one bar in every track, with the time signature
 /// of all of them added up (four 4/4 bars become one 16/4 bar). The music of each voice of each staff follows in order, ties and all; empty space stays empty
 /// space and a bar a voice does not use becomes empty space of its length when the voice has music in another of the bars. Refused: a time signature, key or clef that
-/// differs in a later bar, a repeat that starts or ends between the bars, other endings, a section marker or jump in a later bar, a pickup bar, voices that differ in number, or a result
+/// differs in a later bar, a repeat that starts or ends between the bars, other endings, a section marker or sign in a later bar, a jump before the last one, a pickup bar, voices that differ in number, or a result
 /// of more than <see cref="MostBeats"/> beats. Tempo changes, fermatas and pedals keep their time. One undo step: the bars go back as they were.
 /// </summary>
 public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarriesMarks
@@ -164,6 +165,8 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
     private readonly BarRebuild rebuild = new();
     private List<BarColumn> removed = [];
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
+    private readonly List<FullBarRest> rewritten = [];
+    private readonly List<string> saidOfMarks = [];
 
     public string Description => "Join bars";
 
@@ -177,13 +180,16 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
 
         // Written out before the checks, which then see the music the marked bars stand for.
         writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), OrderAfterJoin(score), bar => bar.Index >= firstBar && bar.Index <= lastBar);
+        WriteWholeRests(score);
         string problem = Check(score);
         if (problem.Length > 0)
         {
+            TakeBackWholeRests();
             SimileWriter.PutBack(writtenOut);
             return EditResult.Refused(problem);
         }
 
+        saidOfMarks.Clear();
         var masterBars = score.MasterBars;
         var joined = masterBars[firstBar];
         var lengths = Enumerable.Range(firstBar, lastBar - firstBar + 1).Select(index => masterBars[index].CalculateDuration()).ToList();
@@ -213,7 +219,8 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         }
 
         NoteCommand.RefreshBars(bars);
-        return EditResult.Done([firstBar]);
+        var result = EditResult.Done([firstBar]);
+        return saidOfMarks.Count == 0 ? result : result with { Message = string.Join(" ", saidOfMarks) };
     }
 
     public void Undo(Score score)
@@ -225,9 +232,29 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
 
         rebuild.Undo();
         BarLayout.Relink(score);
+        TakeBackWholeRests();
         SimileWriter.PutBack(writtenOut);
         BarLayout.Settle(score, firstBar, removed.Count);
         removed = [];
+    }
+
+    /// <summary>
+    /// A whole-bar rest fills a bar of any length, but beside other notes it counts as a whole note: before the bars are measured, each gets the rests
+    /// of its own bar.
+    /// </summary>
+    private void WriteWholeRests(Score score)
+    {
+        rewritten.Clear();
+        var rests = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars.Skip(firstBar).Take(lastBar - firstBar + 1))
+            .SelectMany(bar => bar.Voices).Where(voice => voice.Beats.Count == 1).Select(voice => voice.Beats[0]).ToList();
+        var ids = new IdSource(score);
+        rewritten.AddRange(rests.Select(rest => FullBarRest.Write(rest, ids)).OfType<FullBarRest>());
+    }
+
+    private void TakeBackWholeRests()
+    {
+        rewritten.ForEach(rest => rest.Undo());
+        rewritten.Clear();
     }
 
     /// <summary>The bars of the song as they stand after the join; null is the joined bar.</summary>
@@ -256,7 +283,45 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             beats += (int)masterBars[index].TimeSignatureNumerator;
         }
 
-        return beats > MostBeats ? TooLongSentence(beats) : CheckLengths(score);
+        if (beats > MostBeats)
+        {
+            return TooLongSentence(beats);
+        }
+
+        // Last, as a person can take these off: it is only worth doing when nothing else stands in the way.
+        string marked = CheckMarks(score);
+        return marked.Length > 0 ? marked : CheckLengths(score);
+    }
+
+    /// <summary>"" or the one sentence that names every bar whose section marker or jump the join would lose or move.</summary>
+    private string CheckMarks(Score score)
+    {
+        var numbers = Enumerable.Range(firstBar, lastBar - firstBar + 1).Where(index => HasLostMark(score.MasterBars[index], index))
+            .Select(index => (index + 1).ToString(CultureInfo.InvariantCulture)).ToList();
+        if (numbers.Count == 0)
+        {
+            return "";
+        }
+
+        if (numbers.Count == 1)
+        {
+            return $"Bar {numbers[0]} has a section marker or a jump, which a join would lose: take it off first.";
+        }
+
+        string all = $"{string.Join(", ", numbers[..^1])} and {numbers[^1]}";
+        return $"Bars {all} have a section marker or a jump, which a join would lose: take them off first.";
+    }
+
+    /// <summary>
+    /// The joined bar keeps the marker and the signs Segno and Coda of the first bar, and gets the jump or Fine that ends the last one; every other
+    /// marker or jump would be lost or moved.
+    /// </summary>
+    private bool HasLostMark(MasterBar masterBar, int index)
+    {
+        var directions = masterBar.Directions ?? Enumerable.Empty<Direction>();
+        bool losesStartMark = index > firstBar && (!SectionMarker.Of(masterBar).IsEmpty || directions.Any(direction => !IsAtBarEnd(direction)));
+        bool losesEndMark = index < lastBar && directions.Any(IsAtBarEnd);
+        return losesStartMark || losesEndMark;
     }
 
     private string TooLongSentence(int beats)
@@ -327,16 +392,6 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             return $"Bar {number} is in other endings than bar {firstBar + 1}: only bars with the same endings join.";
         }
 
-        if (isInner && (!SectionMarker.Of(masterBar).IsEmpty || masterBar.Directions?.Any() == true))
-        {
-            return $"Bar {number} has a section marker or a jump, which a join would lose: take it off first.";
-        }
-
-        if (index < lastBar && masterBar.Directions?.Any(IsAtBarEnd) == true)
-        {
-            return $"Bar {number} ends with a jump or Fine, which a join would move to a later place: take it off first.";
-        }
-
         if (masterBar.TripletFeel != first.TripletFeel || masterBar.IsFreeTime != first.IsFreeTime)
         {
             return $"Bar {number} has another swing feel or free time than bar {firstBar + 1}: only bars with the same join.";
@@ -392,8 +447,11 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         for (int voiceIndex = 0; voiceIndex < bars[0].Voices.Count; voiceIndex++)
         {
             var parts = bars.Select(bar => bar.Voices[voiceIndex]).ToList();
+            // A bar the voice does not use can still carry a change of sound, volume or pan, a text or a chord name.
+            var marks = HeldRunMarks.TakeStandIns(parts, lengths);
             if (parts.All(BarRebuild.IsUnused))
             {
+                PlaceMarks(marks, parts[0]);
                 continue;
             }
 
@@ -421,6 +479,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             }
 
             rebuild.SetBeats(parts[0], beats);
+            PlaceMarks(marks, parts[0]);
         }
 
         double shift = 0;
@@ -443,6 +502,12 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         var lineBefore = firstBarOfStaff.BarLineRight;
         firstBarOfStaff.BarLineRight = last.BarLineRight;
         rebuild.Remember(() => firstBarOfStaff.BarLineRight = lineBefore);
+    }
+
+    private void PlaceMarks(HeldRunMarks marks, Voice joined)
+    {
+        saidOfMarks.AddRange(marks.PlaceIn(joined));
+        rebuild.Remember(marks.Undo);
     }
 
     /// <summary>The tempo changes and fermatas of the later bars move into the joined bar, every mark at its time; the repeat end of the last bar goes with it.</summary>
@@ -475,6 +540,10 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         }
 
         var last = score.MasterBars[lastBar];
+        // A jump or Fine happens at the end of a bar, so the joined bar gets those of the last one.
+        var atEnd = last.Directions?.Where(IsAtBarEnd).ToList() ?? [];
+        atEnd.ForEach(joined.AddDirection);
+        rebuild.Remember(() => atEnd.ForEach(direction => joined.Directions!.Delete(direction)));
         bool doubleBefore = SetBarlineCommand.IsDouble(joined);
         SetBarlineCommand.SetDouble(joined, SetBarlineCommand.IsDouble(last));
         rebuild.Remember(() => SetBarlineCommand.SetDouble(joined, doubleBefore));
@@ -510,11 +579,14 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
     /// <summary>The tied notes of the bar behind the split bar, so Undo can tie them again.</summary>
     private List<Note> heldIntoNext = [];
 
+    private bool tookMarks;
+
     public string Description => "Split bar";
 
     public EditResult Apply(Score score)
     {
         inserted = null;
+        tookMarks = false;
         var beat = Selection.Find(score, position);
         if (beat is null)
         {
@@ -545,6 +617,10 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             .SelectMany(staff => staff.Bars.ElementAtOrDefault(position.Bar + 1)?.Voices ?? Enumerable.Empty<Voice>())
             .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Where(note => note.IsTieDestination).ToList();
         var faults = BarFaults.Of(BarLayout.Neighbourhood(score, position.Bar, 1));
+        // The bar line may part a note from the one it slides or hammers on to, which a Guitar Pro file cannot keep.
+        var links = KeptLinks.Take(BarLayout.StavesOf(score)
+            .SelectMany(staff => staff.Bars.Skip(Math.Max(position.Bar - 1, 0)).Take(position.Bar == 0 ? 1 : 2))
+            .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats));
         var insert = new InsertBarsCommand(position.Bar + 1, 1) { LeavesTiesToCaller = true };
         var made = insert.Apply(score);
         if (!made.Success)
@@ -573,7 +649,15 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
 
         // Once, with the music in both halves: the ties into the bar behind them are linked with the right beat before them.
         BarLayout.Settle(score, position.Bar, 2);
+        var parted = links.TakeOffParted();
+        rebuild.Remember(links.GiveBack);
+        tookMarks = parted.Count > 0;
         var bars = BarLayout.Neighbourhood(score, position.Bar, 2);
+        if (tookMarks)
+        {
+            BarRules.Finish(bars);
+        }
+
         string lengthProblem = BarRules.Check(bars, before: faults);
         if (lengthProblem.Length > 0)
         {
@@ -582,7 +666,8 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         }
 
         NoteCommand.RefreshBars(bars);
-        return EditResult.Done([position.Bar, position.Bar + 1]);
+        var result = EditResult.Done([position.Bar, position.Bar + 1]);
+        return tookMarks ? result with { Message = LooseJoins.Sentence(parted.Count) } : result;
     }
 
     public void Undo(Score score)
@@ -592,7 +677,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         inserted?.Undo(score);
         inserted = null;
         SimileWriter.PutBack(writtenOut);
-        if (wasInserted && heldIntoNext.Count > 0)
+        if (wasInserted && (heldIntoNext.Count > 0 || tookMarks))
         {
             heldIntoNext.ForEach(note => note.IsTieDestination = true);
             BarLayout.Settle(score, position.Bar, 1);

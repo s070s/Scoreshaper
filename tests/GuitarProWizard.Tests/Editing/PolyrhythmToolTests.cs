@@ -230,7 +230,8 @@ public class PolyrhythmToolTests
         var screen = Open();
         var before = EditTestHelper.SavedContent(screen.Score);
 
-        Assert.Equal("Line A: 11 notes in a beat cannot be written (a tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8): change the ratio.", PolyrhythmTool.Run(screen, Values(("notesA", "11"))).Message);
+        var seven = Open("\\title \"T\" . \\track \"A\" \\ts 7 8 :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 |");
+        Assert.Equal("Line A: 3 notes in the bar cannot be written: change the ratio.", PolyrhythmTool.Run(seven, Values(("span", "One bar"))).Message);
         Assert.Equal("The pitch E0 cannot be played on the strings of this track.", PolyrhythmTool.Run(screen, Values(("pitchA", "E0"))).Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
@@ -244,5 +245,27 @@ public class PolyrhythmToolTests
         var screen = Open();
 
         Assert.True(PolyrhythmTool.Run(screen, Values(("lines", lines), (unusedPitchKey, "E0"))).Success);
+    }
+
+    [Theory]
+    [InlineData(3, 5, "One bar", "5:3", 4)]
+    [InlineData(3, 7, "One bar", "7:6", 8)]
+    [InlineData(3, 9, "One bar", "9:6", 8)]
+    [InlineData(3, 10, "One bar", "10:6", 8)]
+    [InlineData(3, 11, "One bar", "11:6", 8)]
+    [InlineData(4, 10, "One bar", "10:8", 8)]
+    [InlineData(4, 11, "One bar", "11:8", 8)]
+    [InlineData(4, 12, "One bar", "12:8", 8)]
+    [InlineData(4, 11, "One beat", "11:8", 32)]
+    public void ARatioOfTheOtherTupletWindow_IsWritten_AndTheSongCheckFindsNothing(int beats, int notes, string span, string ratio, int value)
+    {
+        var screen = Open($"\\title \"T\" . \\track \"A\" \\ts {beats} 4 r.1 |");
+
+        var result = PolyrhythmTool.Run(screen, Values(("notesA", notes.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("span", span)));
+
+        Assert.True(result.Success, result.Message);
+        var first = Bar(screen, 0, 0)[0];
+        Assert.Equal((value, ratio), (first.Value, first.Tuplet));
+        Assert.Empty(SongCheck.Run(screen.Score));
     }
 }

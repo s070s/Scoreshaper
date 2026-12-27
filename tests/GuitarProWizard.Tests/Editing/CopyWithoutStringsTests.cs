@@ -39,8 +39,8 @@ public class CopyWithoutStringsTests
         Assert.False(copy.ShowTablature);
         var notes = copy.Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).ToList();
         Assert.Equal([60, 60], notes.Select(note => (int)note.RealValue));
-        // New track starts every copied note anew, on a track with strings too.
-        Assert.Equal(!isNewTrack, notes[1].IsTieDestination);
+        // Both notes of the tie are copied, so the new track holds it too.
+        Assert.True(notes[1].IsTieDestination);
         var later = new SetLengthCommand([new BeatPosition(1, 0, 0, 0, 2)], Duration.Eighth).Apply(score);
         Assert.True(later.Success, later.Message);
     }

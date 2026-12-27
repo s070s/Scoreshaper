@@ -11,13 +11,12 @@ namespace GuitarProWizard.Core.Editing;
 public static class RimShots
 {
     internal const int RimShotId = 91;
-    private const int SnareSound = 38;
 
     /// <summary>True for a plain snare drum of the list: id 38 or 40, whatever number the Kit map gave it (Sticks, id 31, is none).</summary>
     public static bool IsSnare(InstrumentArticulation drum) => MainDrums.IsSnareId((int)drum.Id);
 
     /// <summary>True for the rim shot drum of the list.</summary>
-    public static bool IsRimShot(InstrumentArticulation drum) => (int)drum.Id == RimShotId && (int)drum.OutputMidiNumber == SnareSound;
+    public static bool IsRimShot(InstrumentArticulation drum) => (int)drum.Id == RimShotId && !DrumVariantCommand.IsAddedPiece(drum);
 
     /// <summary>The drum of the list a note plays; null when the note is not a drum hit of the list.</summary>
     public static InstrumentArticulation? DrumOf(Note note)
@@ -60,6 +59,7 @@ public sealed class RimShotCommand(IReadOnlyList<SelectedItem> items, bool isOn)
         }
 
         Func<InstrumentArticulation, bool> isTarget = isOn ? RimShots.IsRimShot : drum => (int)drum.Id == snare;
-        return PlaceOf(track, isTarget, DrumKitFixer.StandardDrumWithId(isOn ? RimShots.RimShotId : snare), isWriting);
+        // A drum that is added plays the number of the one it is made from.
+        return PlaceOf(track, isTarget, DrumKitFixer.StandardDrumWithId(isOn ? RimShots.RimShotId : snare), isWriting, RimShots.DrumOf(hit)!.OutputMidiNumber);
     }
 }

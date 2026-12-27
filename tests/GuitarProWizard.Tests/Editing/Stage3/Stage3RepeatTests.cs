@@ -84,4 +84,24 @@ public class Stage3RepeatTests
 
         Assert.Contains("x3", Stage3Drawing.Texts(score));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASongWithTwoFaultyEndings_CanBeMendedOneAfterTheOther(bool hasRepeatEnd)
+    {
+        var score = Song(8);
+        if (hasRepeatEnd)
+        {
+            score.MasterBars[5].RepeatCount = 2;
+            score.MasterBars[0].IsRepeatStart = true;
+        }
+
+        score.MasterBars[3].AlternateEndings = 1;
+        score.MasterBars[4].AlternateEndings = 4;
+        BarLayout.Relink(score);
+
+        Assert.True(new EndingCommand(3, 3, 0).Apply(score).Success);
+        Assert.True(new EndingCommand(4, 4, 0).Apply(score).Success);
+    }
 }

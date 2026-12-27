@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -89,9 +90,10 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
 
     /// <summary>
     /// The place in the track's drum list of the first drum that <paramref name="matches"/>; a drum the list lacks is taken from <paramref name="standard"/>
-    /// and added when writing (when only planning, the place it would get). Null when the list lacks it and there is no standard drum.
+    /// and added when writing (when only planning, the place it would get), with <paramref name="number"/> as its MIDI number when there is one. Null when
+    /// the list lacks it and there is no standard drum.
     /// </summary>
-    protected int? PlaceOf(Track track, Func<InstrumentArticulation, bool> matches, InstrumentArticulation? standard, bool isWriting)
+    protected int? PlaceOf(Track track, Func<InstrumentArticulation, bool> matches, InstrumentArticulation? standard, bool isWriting, double? number)
     {
         int index = track.PercussionArticulations.ToList().FindIndex(drum => matches(drum));
         if (index >= 0)
@@ -109,10 +111,32 @@ public abstract class DrumVariantCommand(IReadOnlyList<SelectedItem> items) : No
             return track.PercussionArticulations.Count;
         }
 
-        track.PercussionArticulations.Add(standard);
-        addedDrums.Add((track, standard));
+        // A copy: the standard drum is shared by every song without a kit of its own.
+        var drum = CopyOf(standard, number ?? standard.OutputMidiNumber);
+        track.PercussionArticulations.Add(drum);
+        addedDrums.Add((track, drum));
         return track.PercussionArticulations.Count - 1;
     }
+
+    /// <summary>
+    /// A piece the person added in the Kit map with the number 91 or 92 gets that as its id too, and is no half-open hi-hat or rim shot: it has another
+    /// word for its kind than the standard drum with that id.
+    /// </summary>
+    internal static bool IsAddedPiece(InstrumentArticulation drum) =>
+        (int)drum.OutputMidiNumber == (int)drum.Id && drum.ElementType != DrumKitFixer.StandardDrumWithId((int)drum.Id)?.ElementType;
+
+    private static InstrumentArticulation CopyOf(InstrumentArticulation drum, double number) => new()
+    {
+        Id = drum.Id,
+        ElementType = drum.ElementType,
+        StaffLine = drum.StaffLine,
+        OutputMidiNumber = number,
+        NoteHeadDefault = drum.NoteHeadDefault,
+        NoteHeadHalf = drum.NoteHeadHalf,
+        NoteHeadWhole = drum.NoteHeadWhole,
+        TechniqueSymbol = drum.TechniqueSymbol,
+        TechniqueSymbolPlacement = drum.TechniqueSymbolPlacement,
+    };
 
     /// <summary>The notes of the tie that play the hit's drum, the first of them first (only the hit itself when it is not held).</summary>
     internal static List<Note> PartsOf(Note hit) =>

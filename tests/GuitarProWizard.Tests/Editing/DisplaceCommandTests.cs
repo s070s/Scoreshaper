@@ -11,6 +11,7 @@ public class DisplaceCommandTests
     private const string TwoBars = Header + ":4 1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |";
     private const int Eighth = 480;
     private const int Sixteenth = 240;
+    private const int Quarter = 960;
 
     private static List<SelectedItem> Beats(int bar, int from, int to) =>
         [.. Enumerable.Range(from, to - from + 1).Select(beat => new SelectedItem(NoteCommandTests.Beat(bar, beat), null))];
@@ -132,5 +133,26 @@ public class DisplaceCommandTests
     {
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(OneBar), Displace(Sixteenth, DisplaceEdge.Wrap));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TwoBars), new DisplaceCommand([.. Beats(0, 0, 3), .. Beats(1, 0, 3)], Eighth, DisplaceEdge.Cut));
+    }
+
+    [Theory]
+    [InlineData("ss", DisplaceEdge.Cut, "5.6 r r r", Eighth)]
+    [InlineData("h", DisplaceEdge.Cut, "5.6 r r r", Eighth)]
+    [InlineData("ss", DisplaceEdge.Wrap, "5.6 6.6 7.6 9.6", Quarter)]
+    public void Displace_TakesOffAMarkFromTheBarBeforeThatLostItsSecondNote(string mark, DisplaceEdge edge, string second, int shift)
+    {
+        var score = TestSongs.FromAlphaTex(Header + $":4 1.6 1.6 3.6{{{mark}}} r | {second} |");
+        var before = EditTestHelper.SavedContent(score);
+        var command = Displace(shift, edge, bar: 1, from: 0, to: 3);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("Dropped 1 slide or hammer-on that lost its next note.", result.Message, StringComparison.Ordinal);
+        var leading = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes[0];
+        Assert.False(leading.IsHammerPullOrigin);
+        Assert.Equal(SlideOutType.None, leading.SlideOutType);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 }

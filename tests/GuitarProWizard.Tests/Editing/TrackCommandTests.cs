@@ -825,4 +825,24 @@ public class TrackCommandTests
 
         Assert.Equal([Clef.G2, Clef.F4], score.Tracks[0].Staves.Select(staff => staff.Bars[0].Clef));
     }
+
+    [Theory]
+    [InlineData(29, Ottavia._8vb)]
+    [InlineData(33, Ottavia.Regular)]
+    public void AnEmptyTrackWithAnOctaveSign_KeepsItWithItsStringsAndClef_AndLosesItWithAnotherClef(int program, Ottavia expected)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" \\instrument 27 \\tuning E4 B3 G3 D3 A2 E2 :1 r | r |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        foreach (var bar in bars)
+        {
+            bar.ClefOttava = Ottavia._8vb;
+        }
+
+        var command = new SetInstrumentCommand(0, program);
+        Assert.True(command.Apply(score).Success);
+
+        Assert.All(bars, bar => Assert.Equal(expected, bar.ClefOttava));
+        command.Undo(score);
+        Assert.All(bars, bar => Assert.Equal(Ottavia._8vb, bar.ClefOttava));
+    }
 }

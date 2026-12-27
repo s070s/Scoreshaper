@@ -382,7 +382,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     private List<Staff> takenStaves = [];
 
     /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
-    private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<Clef> Clefs);
+    private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<(Clef Clef, Ottavia Ottava)> Clefs);
 
     public string Description => "Change sound";
 
@@ -438,7 +438,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     public static bool HasNotes(Track track) => ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Count > 0);
 
     private static StaffLook LookOf(Staff staff) =>
-        new(staff.StringTuning, staff.Capo, staff.ShowTablature, staff.ShowStandardNotation, [.. staff.Bars.Select(bar => bar.Clef)]);
+        new(staff.StringTuning, staff.Capo, staff.ShowTablature, staff.ShowStandardNotation, [.. staff.Bars.Select(bar => (bar.Clef, bar.ClefOttava))]);
 
     /// <summary>An empty track takes the new instrument's staff: a guitar or bass gets its usual strings (a track of the same kind keeps its own) and the tab, any other instrument loses its strings; bass reads the bass clef.</summary>
     private static void Restring(Staff staff, InstrumentFamily oldFamily, InstrumentFamily family)
@@ -447,7 +447,10 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         bool keepsStrings = hasStrings && staff.IsStringed && oldFamily == family;
         var tuning = !hasStrings ? new Tuning(string.Empty, [], false) : keepsStrings ? staff.StringTuning : TrackLayout.UsualTuning(family);
         var clef = family == InstrumentFamily.Bass ? Clef.F4 : Clef.G2;
-        SetLook(staff, new StaffLook(tuning, hasStrings ? staff.Capo : 0, hasStrings, true, [.. staff.Bars.Select(_ => clef)]));
+        // An octave sign belongs to the clef and the strings it was set for: with both as they were, it stays.
+        bool keepsTuning = tuning.Tunings.SequenceEqual(staff.StringTuning.Tunings);
+        var clefs = staff.Bars.Select(bar => (clef, keepsTuning && bar.Clef == clef ? bar.ClefOttava : Ottavia.Regular)).ToList();
+        SetLook(staff, new StaffLook(tuning, hasStrings ? staff.Capo : 0, hasStrings, true, clefs));
     }
 
     private static void SetLook(Staff staff, StaffLook look)
@@ -458,7 +461,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         staff.ShowStandardNotation = look.ShowsStandard;
         for (int index = 0; index < staff.Bars.Count; index++)
         {
-            staff.Bars[index].Clef = look.Clefs[index];
+            (staff.Bars[index].Clef, staff.Bars[index].ClefOttava) = look.Clefs[index];
         }
     }
 

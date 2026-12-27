@@ -42,6 +42,44 @@ internal sealed class HeldRunMarks
     }
 
     /// <summary>
+    /// Join bars: the marks on the stand-ins of unused voices, which the joined voice does not take over. The parts are one voice in the bars of the run,
+    /// <paramref name="lengths"/> their lengths; to be taken before the joined voice gets its beats and placed with <see cref="PlaceIn"/>.
+    /// </summary>
+    public static HeldRunMarks TakeStandIns(IReadOnlyList<Voice> parts, IReadOnlyList<double> lengths)
+    {
+        var held = new List<Held>();
+        double barStart = 0;
+        for (int part = 0; part < parts.Count; part++)
+        {
+            if (BarRebuild.IsUnused(parts[part]))
+            {
+                held.AddRange(MarkedRests(parts[part], barStart));
+            }
+
+            barStart += lengths[part];
+        }
+
+        return new HeldRunMarks((int)parts[0].Bar.Index, held);
+    }
+
+    /// <summary>Gives the marks of <see cref="TakeStandIns"/> to the beats of the joined voice at their times. Returns what the message has to say.</summary>
+    public List<string> PlaceIn(Voice joined)
+    {
+        var said = new List<string>();
+        // A voice that no bar uses keeps the stand-in of the first bar, with its marks; the later ones go on it in the order of time.
+        foreach (var entry in held.Where(entry => !joined.Beats.Contains(entry.Rest)).OrderBy(entry => entry.Time))
+        {
+            var target = joined.Beats.Count == 1 ? joined.Beats[0] : BeatAt([joined.Bar], (int)joined.Index, entry.Time, takesEmptyVoices: true);
+            if (target is not null)
+            {
+                said.AddRange(HandTo(entry.Rest, target, withSounds: true));
+            }
+        }
+
+        return said;
+    }
+
+    /// <summary>
     /// Gives the marks of every rest that is gone to the beat of its voice that starts at its time now, else to the one that lies over that time; a mark
     /// behind the new end goes to the last beat. Returns what the message has to say.
     /// </summary>
@@ -69,10 +107,11 @@ internal sealed class HeldRunMarks
     /// The same for the first bar after it became shorter or longer: a text past the end of a pickup goes on its last beat, and a sound, volume or pan
     /// change there goes on the first beat of bar 2 when that has none of its own.
     /// </summary>
-    public List<string> PlaceInPickup(int newTicks)
+    /// <param name="removedInFront">By how many ticks the music of the bar moved earlier.</param>
+    public List<string> PlaceInPickup(int newTicks, double removedInFront = 0)
     {
         var said = new List<string>();
-        var gone = Gone();
+        var gone = Gone().Select(entry => entry with { Offset = Math.Max(0, entry.Offset - removedInFront) }).ToList();
         foreach (var entry in gone)
         {
             bool isPastEnd = entry.Offset >= newTicks - SameTime;
@@ -133,7 +172,7 @@ internal sealed class HeldRunMarks
     private List<Held> Gone() => [.. held.Where(entry => !entry.Rest.Voice.Beats.Contains(entry.Rest)).OrderBy(entry => entry.Time)];
 
     /// <summary>The beat of the voice that starts at the time, else the one that lies over it; the last one for a time behind the end.</summary>
-    private static Beat? BeatAt(List<Bar> bars, int voiceIndex, double time)
+    private static Beat? BeatAt(List<Bar> bars, int voiceIndex, double time, bool takesEmptyVoices = false)
     {
         Beat? found = null;
         double foundAt = 0;
@@ -142,7 +181,7 @@ internal sealed class HeldRunMarks
         {
             double start = barStart;
             var voice = bar.Voices.ElementAtOrDefault(voiceIndex);
-            foreach (var beat in voice is { IsEmpty: false } ? voice.Beats : [])
+            foreach (var beat in voice is not null && (takesEmptyVoices || !voice.IsEmpty) ? voice.Beats : [])
             {
                 // A grace note shares its time with the note behind it: only one at the bar start is taken, where the sound is read.
                 bool isCandidate = beat.GraceType == GraceType.None || start <= barStart;

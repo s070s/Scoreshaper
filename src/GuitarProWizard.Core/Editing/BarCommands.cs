@@ -948,7 +948,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         trim = null;
         // The reason of the layout speaks of a selection and of nothing being changed, and here there is neither.
         string message = arrangeResult.Success
-            ? $"{arrange?.StruckSentence} {arrange?.MarksMessage}".Trim()
+            ? $"{arrange?.LostLinksSentence} {arrange?.StruckSentence} {arrange?.MarksMessage}".Trim()
             : $"The notes stay where they were: they could not be laid out in {newBeats}/{newUnit} bars.";
         if (arrangeResult.Success)
         {
@@ -1449,12 +1449,23 @@ internal sealed class RepeatSnapshot
     private const int MostPasses = 8;
 
     private readonly List<(MasterBar MasterBar, bool IsStart, double Count, double Endings)> saved;
-    private readonly string problemBefore;
+    private readonly HashSet<(RepeatFault Kind, int Bar)> faultsBefore;
+
+    /// <summary>What can be wrong with the repeats of a song. The sentence holds the play count, so faults are told apart by kind and bar.</summary>
+    private enum RepeatFault
+    {
+        StartWithoutEnd,
+        Crossed,
+        EndingWithoutEnd,
+        PassNotPlayed,
+    }
+
+    private sealed record Fault(RepeatFault Kind, int Bar, string Sentence);
 
     public RepeatSnapshot(Score score)
     {
         saved = score.MasterBars.Select(masterBar => (masterBar, masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings)).ToList();
-        problemBefore = Check(score);
+        faultsBefore = Check(score).Select(fault => (fault.Kind, fault.Bar)).ToHashSet();
     }
 
     public static bool IsPassMask(int passes) => passes >= 0 && passes < 1 << MostPasses;
@@ -1469,28 +1480,37 @@ internal sealed class RepeatSnapshot
     public EditResult Finish(Score score, IReadOnlyList<int> changedBars)
     {
         BarLayout.Relink(score);
-        string problem = Check(score);
-        if (problem.Length == 0 || problem == problemBefore)
+        var made = Check(score).FirstOrDefault(fault => !faultsBefore.Contains((fault.Kind, fault.Bar)));
+        if (made is null)
         {
             return EditResult.Done(changedBars);
         }
 
         Restore(score);
-        return EditResult.Refused(problem);
+        return EditResult.Refused(made.Sentence);
     }
 
-    private static string Check(Score score)
+    private static List<Fault> Check(Score score)
     {
-        string problem = OutputValidator.CheckRepeatSigns(score);
-        problem = problem.Length > 0 ? problem : CheckCrossed(score.MasterBars);
-        return problem.Length > 0 ? problem : CheckEndings(score.MasterBars);
+        var faults = new List<Fault>();
+        string signs = OutputValidator.CheckRepeatSigns(score);
+        if (signs.Length > 0)
+        {
+            // One sentence for the whole song, so it names no bar.
+            faults.Add(new Fault(RepeatFault.StartWithoutEnd, 0, signs));
+        }
+
+        faults.AddRange(CheckCrossed(score.MasterBars));
+        faults.AddRange(Enumerable.Range(0, score.MasterBars.Count).Where(index => score.MasterBars[index].AlternateEndings != 0)
+            .Select(index => CheckEnding(score.MasterBars, index)).OfType<Fault>());
+        return faults;
     }
 
     /// <summary>
     /// Repeats may sit inside each other (the format and the player keep them as nested), but they may not cross: a repeat start inside the later bars of an
     /// ending would open a repeat in the middle of another one.
     /// </summary>
-    private static string CheckCrossed(IList<MasterBar> bars)
+    private static IEnumerable<Fault> CheckCrossed(IList<MasterBar> bars)
     {
         int endingStart = -1;
         for (int index = 0; index < bars.Count; index++)
@@ -1499,40 +1519,25 @@ internal sealed class RepeatSnapshot
             endingStart = inEnding ? (endingStart < 0 ? index : endingStart) : -1;
             if (inEnding && index > endingStart && bars[index].IsRepeatStart)
             {
-                return $"The repeat that starts at bar {index + 1} begins inside the ending at bar {endingStart + 1}, so the repeats cross. Move the repeat start out of the ending.";
+                string sentence = $"The repeat that starts at bar {index + 1} begins inside the ending at bar {endingStart + 1}, so the repeats cross. Move the repeat start out of the ending.";
+                yield return new Fault(RepeatFault.Crossed, index, sentence);
             }
         }
-
-        return "";
     }
 
     /// <summary>Each bar with an ending needs a repeat end of its repeat, and every pass it names must be played by that repeat.</summary>
-    private static string CheckEndings(IList<MasterBar> bars)
-    {
-        for (int index = 0; index < bars.Count; index++)
-        {
-            string problem = bars[index].AlternateEndings != 0 ? CheckEnding(bars, index) : "";
-            if (problem.Length > 0)
-            {
-                return problem;
-            }
-        }
-
-        return "";
-    }
-
-    private static string CheckEnding(IList<MasterBar> bars, int index)
+    private static Fault? CheckEnding(IList<MasterBar> bars, int index)
     {
         int end = OwnEnd(bars, index);
         if (end < 0)
         {
-            return $"The ending at bar {index + 1} needs a repeat end after it.";
+            return new Fault(RepeatFault.EndingWithoutEnd, index, $"The ending at bar {index + 1} needs a repeat end after it.");
         }
 
         int highestPass = HighestPass(bars[index].AlternateEndings);
         return highestPass > bars[end].RepeatCount
-            ? $"The ending at bar {index + 1} plays on pass {highestPass}, but the repeat plays only {bars[end].RepeatCount} times."
-            : "";
+            ? new Fault(RepeatFault.PassNotPlayed, index, $"The ending at bar {index + 1} plays on pass {highestPass}, but the repeat plays only {bars[end].RepeatCount} times.")
+            : null;
     }
 
     public static int HighestPass(double passes) => (int)Math.Log2(passes) + 1;

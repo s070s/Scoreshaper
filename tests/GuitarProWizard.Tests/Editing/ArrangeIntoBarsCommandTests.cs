@@ -159,4 +159,20 @@ public class ArrangeIntoBarsCommandTests
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         AssertRefused(TwoBars, new ArrangeIntoBarsCommand([]), "Select notes or rests first.");
     }
+
+    [Fact]
+    public void ASlideThatANewBarLineParts_IsTakenOffAndCounted()
+    {
+        var score = Open(Header + "\\track \"A\" :4 1.5 1.5 3.6{ss} 2.5 | 5.6 r r r |", ThreeQuarters);
+        var before = EditTestHelper.SavedContent(score);
+        var command = Arrange(0, 1);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("Dropped 1 slide or hammer-on that lost its next note.", result.Message, StringComparison.Ordinal);
+        Assert.Equal(SlideOutType.None, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes[0].SlideOutType);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

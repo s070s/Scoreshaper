@@ -64,6 +64,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private List<Bar> bars = [];
     private int droppedLinks;
 
+    /// <summary>After Apply: "" or how many slides and hammer-ons were taken off.</summary>
+    internal string LostLinksSentence => LooseJoins.Sentence(droppedLinks);
+
     public virtual string Description => "Rhythmic displacement";
 
     /// <summary>True for a tool that leaves the first beat of its range where it is: a note held over an edge of the range does not refuse it.</summary>
@@ -291,11 +294,15 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var heldOn = HeldOverAddedBars.Select(tie => new HeldOn(tie.Held, tie.Origin, HeldBend.Read(tie.Held))).Concat(changedRanges.SelectMany(HeldOutOf)).DistinctBy(tie => tie.Held).ToList();
         var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat })
             .Concat(heldOn.Select(tie => tie.Held.Beat)).OfType<Beat>().ToList();
+        var leading = NotesLeadingIn(changedRanges);
+        neighbours.AddRange(leading.Select(note => note.Beat));
         var voices = changedRanges.SelectMany(range => range.Bars.Select(bar => bar.Voices[range.VoiceIndex])).Distinct().ToList();
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats).Concat(neighbours).Distinct());
         voiceSizes = voices.Select(voice => (voice, voice.Beats.Count)).ToList();
         bars = snapshot.Bars.Concat(voices.Select(voice => voice.Bar)).Distinct().ToList();
         droppedLinks = 0;
+        // A note in the bar before must keep its second note; the others only have to stay near enough.
+        var links = KeptLinks.Take(voices.SelectMany(voice => voice.Beats).Concat(neighbours).Distinct(), (note, _) => leading.Contains(note));
         heldChanges = KeepsChangesAtTheirTime ? HeldChanges.Take(voices.Select(voice => voice.Bar)) : null;
         heldFermatas = HeldFermatas.Take(bars);
         restMarks = HandsOverRestMarks ? HeldRestMarks.Take(voices) : null;
@@ -322,7 +329,15 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         heldFermatas.Place();
+        links.LeaveOutTakenOff();
         BarRules.Finish(bars);
+        var parted = links.TakeOffParted();
+        droppedLinks += parted.Count;
+        if (parted.Count > 0)
+        {
+            BarRules.Finish(bars);
+        }
+
         string barProblem = BarRules.Check(bars, before: snapshot.Faults);
         if (barProblem.Length > 0)
         {
@@ -341,6 +356,22 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var sentences = new[] { dropped, StruckSentence, Note, StayedMarks(score) }.Concat(stayedVoices).Concat(saidOfMarks);
         string message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
         return message.Length == 0 ? result : result with { Message = message };
+    }
+
+    /// <summary>The notes in the bar before a range, in its voice, that slide or hammer on to a note of the range.</summary>
+    private static HashSet<Note> NotesLeadingIn(List<VoiceRange> ranges)
+    {
+        var found = new HashSet<Note>();
+        foreach (var range in ranges)
+        {
+            var inRange = range.Beats.ToHashSet();
+            var barBefore = range.Bars[0].PreviousBar;
+            var beatsBefore = barBefore?.Voices.ElementAtOrDefault(range.VoiceIndex)?.Beats ?? [];
+            found.UnionWith(beatsBefore.SelectMany(beat => beat.Notes)
+                .Where(note => LooseJoins.TargetOf(note) is { } target && inRange.Contains(target.Beat)));
+        }
+
+        return found;
     }
 
     private string StayedMarks(Score score)

@@ -40,6 +40,11 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         }
 
         int newTicks = sixteenths * TicksPerSixteenth;
+        if (TakesFromFront(score, newTicks))
+        {
+            return [];
+        }
+
         var lost = new List<(string, int)>();
         foreach (var track in score.Tracks)
         {
@@ -74,8 +79,9 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             return EditResult.Refused(sixteenths == 0 ? "The first bar is not a pickup bar." : $"The first bar is a pickup of {sixteenths} sixteenths already.");
         }
 
-        var voices = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[0].Voices).Where(voice => !voice.IsEmpty).ToList();
-        var cut = voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).ToList();
+        var voices = UsedVoices(score);
+        bool takesFront = TakesFromFront(score, newTicks);
+        var cut = takesFront ? [] : voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).ToList();
         if (cut.Any(note => note.TieDestination is { } destination && destination.Beat.Voice.Bar.Index > 0))
         {
             return EditResult.Refused(TieProblem);
@@ -95,15 +101,17 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         // A kept note must not go on sounding into a note that is cut.
         cut.ForEach(TieRelease.Release);
         var ids = new IdSource(score);
+        double removedInFront = takesFront ? oldTicks - newTicks : 0;
         foreach (var voice in voices)
         {
+            CutBefore(voice, removedInFront, oldTicks, ids);
             CutAfter(voice, newTicks);
             TimeSignatureCommand.FitVoice(voice, newTicks, ids);
         }
 
-        BarMarks.Move(score, oldTicks, newTicks);
+        BarMarks.Move(score, oldTicks, newTicks, removedInFront);
         BarLayout.Settle(score, 0, 1);
-        var saidOfMarks = restMarks.PlaceInPickup(newTicks);
+        var saidOfMarks = restMarks.PlaceInPickup(newTicks, removedInFront);
         string struck = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination));
         return EditResult.Done([0]) with { Message = string.Join(" ", saidOfMarks.Prepend(struck).Where(sentence => sentence.Length > 0)) };
     }
@@ -127,6 +135,71 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         barMarks?.Restore(score);
         BarLayout.Settle(score, 0, 1);
         marks?.RestoreAfterFinishing();
+    }
+
+    private static List<Voice> UsedVoices(Score score) =>
+        [.. BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[0].Voices).Where(voice => !voice.IsEmpty)];
+
+    /// <summary>
+    /// True when a cut at the end would lose a note and every used voice begins with rests for the time that has to go: the bar is a lead-in typed at the
+    /// end of the bar, so that time comes off the front.
+    /// </summary>
+    private static bool TakesFromFront(Score score, int newTicks)
+    {
+        var voices = UsedVoices(score);
+        double oldTicks = score.MasterBars[0].CalculateDuration();
+        bool losesNotes = voices.Any(voice => voice.Beats.Skip(KeptBeats(voice, newTicks)).Any(beat => beat.Notes.Count > 0));
+        return newTicks < oldTicks && losesNotes && voices.All(voice => BeginsWithRests(voice, oldTicks - newTicks, oldTicks));
+    }
+
+    private static bool BeginsWithRests(Voice voice, double gone, double barTicks)
+    {
+        double start = 0;
+        foreach (var beat in voice.Beats)
+        {
+            if (beat.Notes.Count > 0 || beat.HasTuplet)
+            {
+                return false;
+            }
+
+            double end = start + LengthInBar(beat, barTicks);
+            if (end >= gone - TickTolerance)
+            {
+                return end <= gone + TickTolerance || SplitBarCommand.IsExactInRests((int)Math.Round(end - gone));
+            }
+
+            start = end;
+        }
+
+        return false;
+    }
+
+    /// <summary>A whole-bar rest is as long as its bar, whatever is written.</summary>
+    private static double LengthInBar(Beat beat, double barTicks) => FullBarRest.IsNeeded(beat) ? barTicks : BarRules.WrittenLength(beat);
+
+    /// <summary>Takes <paramref name="gone"/> ticks of rests off the start of the voice; a rest that is only partly in the way becomes shorter.</summary>
+    private static void CutBefore(Voice voice, double gone, double barTicks, IdSource ids)
+    {
+        double start = 0;
+        while (start < gone - TickTolerance)
+        {
+            var rest = voice.Beats[0];
+            double end = start + LengthInBar(rest, barTicks);
+            voice.Beats.RemoveAt(0);
+            if (end > gone + TickTolerance)
+            {
+                var pieces = SplitBarCommand.Pieces(rest, (int)Math.Round(end - gone), ids);
+                pieces.ForEach(piece => piece.Voice = voice);
+                for (int index = 0; index < pieces.Count; index++)
+                {
+                    voice.Beats.Insert(index, pieces[index]);
+                }
+            }
+
+            start = end;
+        }
+
+        RhythmCommand.Renumber(voice, 0);
     }
 
     /// <summary>How many beats from the start of the voice end inside the new length (a beat that reaches over the end is not kept).</summary>
@@ -184,20 +257,34 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             };
         }
 
-        public static void Move(Score score, double oldTicks, int newTicks)
+        /// <param name="removedInFront">By how many ticks the music of the first bar moved earlier.</param>
+        public static void Move(Score score, double oldTicks, int newTicks, double removedInFront)
         {
-            MoveTempos(score, oldTicks, newTicks);
+            MoveTempos(score, oldTicks, newTicks, removedInFront);
             // A pedal mark past the end goes to the end of the pickup.
             foreach (var pedal in FirstBarPedals(score))
             {
-                pedal.RatioPosition = Math.Min(1, pedal.RatioPosition * oldTicks / newTicks);
+                pedal.RatioPosition = Math.Clamp(((pedal.RatioPosition * oldTicks) - removedInFront) / newTicks, 0, 1);
             }
 
             var first = score.MasterBars[0];
+            if (removedInFront > 0)
+            {
+                MoveFermatas(first, removedInFront);
+                return;
+            }
+
             foreach (double offset in FermataOffsets(first).Where(offset => offset >= newTicks - TickTolerance))
             {
                 first.Fermata!.Delete(offset);
             }
+        }
+
+        private static void MoveFermatas(MasterBar first, double removedInFront)
+        {
+            var moved = FermataOffsets(first).Order().Select(offset => (Offset: offset, Mark: first.Fermata!.Get(offset)!)).ToList();
+            moved.ForEach(fermata => first.Fermata!.Delete(fermata.Offset));
+            moved.ForEach(fermata => first.AddFermata(Math.Max(0, fermata.Offset - removedInFront), fermata.Mark));
         }
 
         public void Restore(Score score)
@@ -221,13 +308,13 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         private static List<double> FermataOffsets(MasterBar bar) => bar.Fermata?.Keys().ToList() ?? [];
 
         /// <summary>A tempo past the new end goes to the start of bar 2, the latest one first, unless bar 2 has a tempo there: the song goes on at the right speed.</summary>
-        private static void MoveTempos(Score score, double oldTicks, int newTicks)
+        private static void MoveTempos(Score score, double oldTicks, int newTicks, double removedInFront)
         {
             var first = score.MasterBars[0];
             var second = score.MasterBars.Count > 1 ? score.MasterBars[1] : null;
             foreach (var tempo in first.TempoAutomations.OrderByDescending(mark => mark.RatioPosition).ToList())
             {
-                double tick = tempo.RatioPosition * oldTicks;
+                double tick = Math.Max(0, (tempo.RatioPosition * oldTicks) - removedInFront);
                 if (tick < newTicks - TickTolerance)
                 {
                     tempo.RatioPosition = tick / newTicks;
@@ -275,7 +362,7 @@ public static class PickupTool
         }
 
         string list = string.Join("\n", lost.Select(entry => $"{entry.Track}: {entry.Notes} {(entry.Notes == 1 ? "note" : "notes")}"));
-        return ($"These notes of the first bar are longer than the pickup and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off");
+        return ($"These notes of the first bar come after the end of the pickup or reach over it, and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off");
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new PickupBarCommand(values.Int(PickupKey)));

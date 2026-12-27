@@ -295,4 +295,63 @@ public class HiHatStateTests
         Assert.False(result.Success);
         Assert.Equal(("Open", "Open"), (Drum(DrumBeat(score, 0, 3).Notes[0]), Drum(held)));
     }
+
+    private static InstrumentArticulation Renumbered(InstrumentArticulation drum, int number) => new()
+    {
+        Id = drum.Id,
+        ElementType = drum.ElementType,
+        StaffLine = drum.StaffLine,
+        OutputMidiNumber = number,
+        NoteHeadDefault = drum.NoteHeadDefault,
+        NoteHeadHalf = drum.NoteHeadHalf,
+        NoteHeadWhole = drum.NoteHeadWhole,
+        TechniqueSymbol = drum.TechniqueSymbol,
+        TechniqueSymbolPlacement = drum.TechniqueSymbolPlacement,
+    };
+
+    [Fact]
+    public void AHiHatOnOtherNumbers_StepsThroughItsStates_AndOnlyTheMissingDrumIsAdded()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 42 46 r r |");
+        var drums = score.Tracks[0].PercussionArticulations;
+        drums[0] = Renumbered(drums[0], 22);
+        drums[1] = Renumbered(drums[1], 26);
+        var command = new HiHatStateCommand([Beat(0, 0, 0)]);
+        var numbers = new List<int>();
+
+        for (int step = 0; step < 4; step++)
+        {
+            numbers.Add(MusicReader.SoundingPitch(NoteAt(score, 0, 0)));
+            Assert.True(new HiHatStateCommand([Beat(0, 0, 0)]).Apply(score).Success);
+        }
+
+        Assert.Equal([22, 26, 26, 22], numbers);
+        Assert.Equal(3, drums.Count);
+    }
+
+    [Fact]
+    public void ANewPieceWithTheNumber92_IsNoHiHat()
+    {
+        var piece = new InstrumentArticulation { Id = 92, ElementType = "Splash", OutputMidiNumber = 92 };
+
+        Assert.Null(HiHatStates.Of(piece));
+        Assert.Equal(HiHatState.HalfOpen, HiHatStates.Of(HiHatStates.StandardDrum(HiHatState.HalfOpen)!));
+    }
+
+    [Fact]
+    public void ASnareOnAnotherNumber_BecomesARimShotWithThatNumber_AndGoesBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 38 r r r |");
+        var drums = score.Tracks[0].PercussionArticulations;
+        drums[0] = Renumbered(drums[0], 40);
+        var on = new RimShotCommand([Beat(0, 0, 0)], true);
+
+        var result = on.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(RimShots.IsRimShotHit(NoteAt(score, 0, 0)));
+        Assert.Equal(40, MusicReader.SoundingPitch(NoteAt(score, 0, 0)));
+        Assert.True(new RimShotCommand([Beat(0, 0, 0)], false).Apply(score).Success);
+        Assert.Equal(0, (int)NoteAt(score, 0, 0).PercussionArticulation);
+    }
 }

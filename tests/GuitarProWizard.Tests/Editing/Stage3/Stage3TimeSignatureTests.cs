@@ -58,4 +58,25 @@ public class Stage3TimeSignatureTests
         Assert.Equal(sentence, new TimeSignatureCommand(0, 0, 4).Apply(TestSongs.FromAlphaTex(Song)).Message);
         Assert.Equal(sentence, new TimeSignatureCommand(0, 4, 64).Apply(TestSongs.FromAlphaTex(Song)).Message);
     }
+
+    [Theory]
+    [InlineData("ss")]
+    [InlineData("h")]
+    public void ASlideOrHammerOnThatTheNewBarsPart_IsTakenOffAndCounted(string mark)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" :8 1.5 1.5 1.5 1.5 1.5 3.6{{{mark}}} 2.5 5.6 |");
+        var before = EditTestHelper.SavedContent(score);
+        var command = new TimeSignatureCommand(0, 3, 4);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("Dropped 1 slide or hammer-on that lost its next note.", result.Message, StringComparison.Ordinal);
+        var parted = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[^1].Notes[0];
+        Assert.False(parted.IsHammerPullOrigin);
+        Assert.Equal(SlideOutType.None, parted.SlideOutType);
+        TestSongs.RoundTrip(score);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

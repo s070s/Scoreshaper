@@ -83,7 +83,12 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             return EditResult.Refused("A selected beat is no longer in the song.");
         }
 
-        if (trackItems.Any(item => item.Position.Staff != 0 || item.Position.Voice != 0))
+        if (trackItems.Any(item => item.Position.Staff != 0))
+        {
+            return EditResult.Refused("New track copies only the upper staff of a track. Select notes of the upper staff only.");
+        }
+
+        if (trackItems.Any(item => item.Position.Voice != 0))
         {
             return EditResult.Refused("Only the first voice of a track can be copied to a new track.");
         }
@@ -116,6 +121,12 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         }
 
         CopyStaff(source.Staves[0], target);
+        // Every bar, not only the selected ones: a clef holds on until the next one.
+        foreach (var (from, to) in source.Staves[0].Bars.Zip(target.Bars))
+        {
+            DuplicateTrackCommand.CopyClef(from, to);
+        }
+
         var copies = new List<Beat>();
         var bars = new List<Bar>();
         var ids = new IdSource(score).ScanNow(); // CopyBar clears the new track's rests, which the highest id may belong to
@@ -204,14 +215,13 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     private static void CopyStaff(Staff source, Staff target)
     {
         target.DisplayTranspositionPitch = source.DisplayTranspositionPitch;
-        target.ShowTablature = source.ShowTablature;
+        DuplicateTrackCommand.CopyShownStaves(source, target);
         DuplicateTrackCommand.CopyStrings(source, target);
     }
 
-    /// <summary>The bar of the new track gets the source bar's clef and key, and its first voice the source voice's beats, as copies or as rests.</summary>
+    /// <summary>The first voice of the new track's bar gets the source voice's beats, as copies or as rests.</summary>
     private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, HashSet<Note> chosen, List<Beat> copies, IdSource ids)
     {
-        target.Clef = source.Clef;
         var sourceVoice = source.Voices[0];
         if (sourceVoice.IsEmpty)
         {

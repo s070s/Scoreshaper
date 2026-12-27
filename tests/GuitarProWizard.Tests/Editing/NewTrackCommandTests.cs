@@ -253,4 +253,56 @@ public class NewTrackCommandTests
         Assert.Equal(FirstNote(score.Tracks[0], 0, firstBeat).SlideOutType, copy.SlideOutType);
         Assert.Equal(FirstNote(score.Tracks[0], 0, firstBeat).SlideInType, copy.SlideInType);
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    public void ATrackWithTwoStaves_IsRefusedWithTheSentenceAboutStaves(int firstStaff, int lastStaff)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Grand\" \\instrument 0 \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 0.1 r r r | \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |");
+        var items = new List<SelectedItem> { new(new BeatPosition(0, lastStaff, 0, 0, 0), null) };
+        if (firstStaff != lastStaff)
+        {
+            items.Add(new SelectedItem(new BeatPosition(0, firstStaff, 0, 0, 0), null));
+        }
+
+        var result = new NewTrackCommand(items).Apply(score);
+
+        Assert.Equal(lastStaff == 0 ? "" : "New track copies only the upper staff of a track. Select notes of the upper staff only.", result.Message);
+        Assert.Equal(lastStaff == 0 ? 2 : 1, score.Tracks.Count);
+    }
+
+    [Fact]
+    public void ASelectionInTheSecondVoice_KeepsTheSentenceAboutVoices()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice :4 7.5 7.5 7.5 7.5 | r.1 |");
+
+        var result = new NewTrackCommand([new SelectedItem(new BeatPosition(0, 0, 0, 1, 0), null)]).Apply(score);
+
+        Assert.Equal("Only the first voice of a track can be copied to a new track.", result.Message);
+    }
+
+    [Fact]
+    public void EveryBarOfTheNewTrackHasTheClefAndOctaveSignOfTheSource_AndItShowsTheSameStaves()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 " + string.Concat(Enumerable.Repeat(":4 0.4 1.4 2.4 3.4 | ", 12)));
+        var staff = score.Tracks[0].Staves[0];
+        foreach (var bar in staff.Bars)
+        {
+            (bar.Clef, bar.ClefOttava) = bar.Index < 5 ? (Clef.F4, Ottavia.Regular) : (Clef.C4, Ottavia._8vb);
+        }
+
+        (staff.ShowTablature, staff.ShowStandardNotation) = (true, false);
+        var items = Enumerable.Range(4, 4).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+
+        var command = new NewTrackCommand(items);
+        Assert.True(command.Apply(score).Success);
+
+        var copy = score.Tracks[1].Staves[0];
+        Assert.Equal(staff.Bars.Select(bar => (bar.Clef, bar.ClefOttava)), copy.Bars.Select(bar => (bar.Clef, bar.ClefOttava)));
+        Assert.Equal((true, false), (copy.ShowTablature, copy.ShowStandardNotation));
+        command.Undo(score);
+        Assert.Single(score.Tracks);
+    }
 }

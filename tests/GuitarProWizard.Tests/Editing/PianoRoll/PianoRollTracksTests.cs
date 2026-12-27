@@ -1440,4 +1440,61 @@ public class PianoRollTracksTests
         Assert.True(whole.Success, whole.Message);
         Assert.Equal("", whole.Message);
     }
+
+    private static List<int> DrumsOf(Beat beat) => [.. beat.Notes.Select(note => (int)note.PercussionArticulation).Order()];
+
+    [Fact]
+    public void Flam_OnAHitBehindAGraceHitOfAnotherDrum_AddsItsOwn_AndAgainTakesOnlyItsOwn()
+    {
+        var screen = Open(Header + "\\track \"Drums\" \\instrument percussion :4 r (36 38) r r |");
+        var kick = Beats(screen)[1].Notes.Single(note => screen.Score.Tracks[0].PercussionArticulations[(int)note.PercussionArticulation].OutputMidiNumber == Kick);
+        screen.Selection.SelectNote(kick);
+        Assert.True(Run(screen, "flam").Success);
+        var kickOnly = DrumsOf(Beats(screen)[1]);
+        var before = Content(screen);
+        var snare = Beats(screen)[2].Notes.Single(note => !kickOnly.Contains((int)note.PercussionArticulation));
+        screen.Selection.SelectNote(snare);
+
+        var added = Run(screen, "flam");
+
+        Assert.True(added.Success, added.Message);
+        Assert.Equal(5, Beats(screen).Count);
+        Assert.Equal(2, Beats(screen)[1].Notes.Count);
+
+        screen.Selection.SelectNote(Beats(screen)[2].Notes.Single(note => !kickOnly.Contains((int)note.PercussionArticulation)));
+        var taken = Run(screen, "flam");
+
+        Assert.True(taken.Success, taken.Message);
+        Assert.Equal(kickOnly, DrumsOf(Beats(screen)[1]));
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Fact]
+    public void Flam_TakesAwayEveryGraceHitOfTheDrumInFrontOfTheHit()
+    {
+        var screen = Open(Header + "\\track \"Drums\" \\instrument percussion :4 r 38 r r |");
+        SelectBeatNote(screen, 1);
+        Assert.True(Run(screen, "flam").Success);
+        var voice = Beats(screen)[0].Voice;
+        for (int copy = 0; copy < 2; copy++)
+        {
+            var grace = BeatSnapshot.Copy(voice.Beats[1]);
+            grace.Voice = voice;
+            voice.Beats.Insert(1, grace);
+        }
+
+        RhythmCommand.Renumber(voice, 0);
+        BarRules.Finish([voice.Bar]);
+        var before = Content(screen);
+        screen.Selection.SelectNote(Beats(screen)[^3].Notes[0]);
+
+        var result = Run(screen, "flam");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(4, Beats(screen).Count);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
 }

@@ -62,7 +62,7 @@ public static class RollDrumTools
         }
 
         // A selected grace hit is a flam already; with only those selected the tool takes them away.
-        bool isOn = notes.Any(note => note.Beat.GraceType == GraceType.None && !FlamCommand.HasFlam(note.Beat));
+        bool isOn = notes.Any(note => note.Beat.GraceType == GraceType.None && !FlamCommand.HasFlam(note));
         var command = new FlamCommand(Items(screen), isOn);
         var result = screen.Apply(command);
         if (!result.Success)

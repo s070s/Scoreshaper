@@ -150,4 +150,21 @@ public class Stage3OctaveTests
         Assert.False(result.Success);
         Assert.Contains("no octave line", result.Message);
     }
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 0)]
+    public void AnOctaveLineOnOnePartOfAHeldNote_GoesOnAndOffBothParts(int bar, int beat)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | -.6 6.6 7.6 8.6 |");
+        var before = EditTestHelper.SavedContent(score);
+        var on = new OctaveLineCommand([Item(bar, 0, beat)], Ottavia._8va);
+
+        Assert.True(on.Apply(score).Success);
+
+        Assert.Equal("-,-,-,_8va,_8va,-,-,-", Lines(score));
+        Assert.True(new OctaveLineCommand([Item(bar, 0, beat)], Ottavia.Regular).Apply(score).Success);
+        Assert.Equal("-,-,-,-,-,-,-,-", Lines(score));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

@@ -24,6 +24,8 @@ public sealed class OctaveLineCommand(IReadOnlyList<SelectedItem> items, Ottavia
             return EditResult.Refused(problem);
         }
 
+        // A held note is one note, so both of its parts carry the line or neither does.
+        ranges = [.. ranges.Select(SlurCommand.OverHeldBeats)];
         if (line != Ottavia.Regular)
         {
             ranges = HairpinCommand.WithRestsInUnusedBars(ranges, restVoices);
@@ -76,7 +78,7 @@ public static class OctaveTools
             return EditResult.Refused(problem);
         }
 
-        bool hasIt = ranges.SelectMany(range => range).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Ottava == line);
+        bool hasIt = ranges.SelectMany(SlurCommand.OverHeldBeats).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Ottava == line);
         return screen.Apply(new OctaveLineCommand(screen.Selection.Items, hasIt ? Ottavia.Regular : line));
     };
 }

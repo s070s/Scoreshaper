@@ -398,4 +398,19 @@ public class DuplicateSectionTests
 
         AssertPlays(score, 3, "1 2 3 4 5 4 6 4 5 4 6", "");
     }
+
+    [Theory]
+    [InlineData("Bridge", "Verse 2", "Verse 3")]
+    [InlineData("verse 2", "Verse 3", "Verse 4")]
+    public void TheCopyTakesTheFirstFreeNumber(string otherName, string firstName, string secondName)
+    {
+        var score = Song();
+        Assert.True(new SetSectionCommand(3, new SectionMarker("B", otherName)).Apply(score).Success);
+
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+        Assert.True(new DuplicateSectionCommand(0).Apply(score).Success);
+
+        // The second copy goes right behind the section, in front of the first one.
+        Assert.Equal((secondName, firstName), (SectionMarker.Of(score.MasterBars[3]).Name, SectionMarker.Of(score.MasterBars[6]).Name));
+    }
 }

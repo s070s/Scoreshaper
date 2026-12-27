@@ -96,6 +96,29 @@ public sealed class SlurCommand(IReadOnlyList<SelectedItem> items, bool remove) 
         return "";
     }
 
+    /// <summary>
+    /// The range widened to the whole of its held notes, for a mark that a note keeps as long as it sounds: it goes on while every note of the next
+    /// beat is held, and back while every note of the first beat is held.
+    /// </summary>
+    internal static List<Beat> OverHeldBeats(List<Beat> range)
+    {
+        var first = range[0];
+        while (IsAllHeld(first) && first.PreviousBeat is { } before)
+        {
+            first = before;
+        }
+
+        var last = range[^1];
+        while (last.NextBeat is { } after && IsAllHeld(after))
+        {
+            last = after;
+        }
+
+        return HairpinCommand.BeatsFromTo(first, last);
+    }
+
+    private static bool IsAllHeld(Beat beat) => beat.Notes.Count > 0 && beat.Notes.All(note => note.IsTieDestination);
+
     /// <summary>Whether every beat of every slur already has its mark (the line then takes the slur off).</summary>
     public static bool HaveAll(IEnumerable<List<Beat>> slurs) =>
         slurs.All(slur => slur.Take(slur.Count - 1).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.IsLegatoOrigin));

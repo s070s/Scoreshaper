@@ -107,8 +107,7 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
         to.IsPercussion = from.IsPercussion;
         to.TranspositionPitch = from.TranspositionPitch;
         to.DisplayTranspositionPitch = from.DisplayTranspositionPitch;
-        to.ShowTablature = from.ShowTablature;
-        to.ShowStandardNotation = from.ShowStandardNotation;
+        CopyShownStaves(from, to);
         CopyStrings(from, to);
         if (from.Chords is not null)
         {
@@ -117,6 +116,20 @@ public sealed class DuplicateTrackCommand(int trackIndex) : IEditCommand, ICarri
                 to.AddChord(chordId, CopyChord(chord));
             }
         }
+    }
+
+    /// <summary>Which of tab and standard notation the staff shows.</summary>
+    internal static void CopyShownStaves(Staff from, Staff to)
+    {
+        to.ShowTablature = from.ShowTablature;
+        to.ShowStandardNotation = from.ShowStandardNotation;
+    }
+
+    /// <summary>The clef of a bar and the octave sign on it.</summary>
+    internal static void CopyClef(Bar from, Bar to)
+    {
+        to.Clef = from.Clef;
+        to.ClefOttava = from.ClefOttava;
     }
 
     /// <summary>

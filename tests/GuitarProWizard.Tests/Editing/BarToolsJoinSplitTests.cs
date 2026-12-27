@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -416,7 +417,7 @@ public class BarToolsJoinSplitTests
     {
         var jump = Open(ThreeBars);
         jump.Score.MasterBars[0].AddDirection(Direction.JumpDaCapo);
-        AssertJoinRefused(jump, "jump or Fine");
+        AssertJoinRefused(jump, "Bar 1 has a section marker or a jump");
 
         var swing = Open(ThreeBars);
         swing.Score.MasterBars[1].TripletFeel = TripletFeel.Triplet8th;
@@ -523,7 +524,7 @@ public class BarToolsJoinSplitTests
         Assert.Single(first.Automations, mark => mark.Type == AutomationType.Instrument && mark.Value == 30);
         var second = Assert.Single(Beats(screen, 1, 1));
         Assert.Null(second.Text);
-        Assert.Equal(30, GuitarProWizard.Core.Building.SoundCarrier.ReadSoundsAtBarStarts(track)[1][AutomationType.Instrument]);
+        Assert.Equal(30, SoundCarrier.ReadSoundsAtBarStarts(track)[1][AutomationType.Instrument]);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, Content(screen));
     }
@@ -541,5 +542,182 @@ public class BarToolsJoinSplitTests
 
         Assert.Equal(sentence, result.Message);
         Assert.Equal(before, Content(screen));
+    }
+
+    // ----- Join bars: marks on bars a track does not use -----
+
+    /// <summary>Makes the bar what an old Guitar Pro file has where a track does nothing: one empty quarter beat.</summary>
+    private static Beat StandIn(EditorScreen screen, int track, int bar)
+    {
+        var target = screen.Score.Tracks[track].Staves[0].Bars[bar];
+        var beat = target.Voices[0].Beats[0];
+        beat.IsEmpty = true;
+        BarRules.Finish([target]);
+        Assert.True(target.Voices[0].IsEmpty);
+        return beat;
+    }
+
+    private static void GiveMarks(Beat beat, int sound, string text)
+    {
+        beat.Automations.Add(Automation.BuildInstrumentAutomation(false, 0, sound));
+        beat.Automations.Add(new Automation { Type = AutomationType.Volume, Value = 5 });
+        beat.Text = text;
+    }
+
+    private static List<Beat> AllBeats(EditorScreen screen, int track) =>
+        [.. screen.Score.Tracks[track].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)];
+
+    [Theory]
+    [InlineData(":4 2.6 2.6 2.6 2.6", ":4 r", false, true)]
+    [InlineData(":4 r r r r", ":4 r", false, true)]
+    [InlineData(":4 r", ":4 2.6 2.6 2.6 2.6", true, false)]
+    [InlineData(":4 r", ":4 r", true, true)]
+    public void Join_KeepsTheMarksOfABarTheTrackDoesNotUse(string first, string second, bool firstIsEmpty, bool secondIsEmpty)
+    {
+        var screen = Open(Header + $"\\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" {first} | {second} | :4 3.6 3.6 3.6 3.6 |");
+        if (firstIsEmpty)
+        {
+            GiveMarks(StandIn(screen, 1, 0), 30, "strings");
+        }
+
+        if (secondIsEmpty)
+        {
+            var beat = StandIn(screen, 1, 1);
+            GiveMarks(beat, firstIsEmpty ? 40 : 30, firstIsEmpty ? "" : "strings");
+        }
+
+        int newSound = firstIsEmpty && secondIsEmpty ? 40 : 30;
+        var track = screen.Score.Tracks[1];
+        double oldStart = SoundCarrier.ReadSoundsAtBarStarts(track)[0].GetValueOrDefault(AutomationType.Instrument, -1);
+
+        JoinTwoAndUndo(screen, () =>
+        {
+            Assert.Equal(newSound, SoundCarrier.ReadSoundsAtBarStarts(track)[1][AutomationType.Instrument]);
+            var marks = AllBeats(screen, 1).SelectMany(beat => beat.Automations).ToList();
+            Assert.Single(marks, mark => mark.Type == AutomationType.Instrument && mark.Value == newSound);
+            Assert.Single(marks, mark => mark.Type == AutomationType.Volume);
+            Assert.Single(AllBeats(screen, 1), beat => beat.Text == "strings");
+            if (!firstIsEmpty)
+            {
+                Assert.Equal(oldStart, SoundCarrier.ReadSoundsAtBarStarts(track)[0].GetValueOrDefault(AutomationType.Instrument, -1));
+            }
+        });
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(newSound, SoundCarrier.ReadSoundsAtBarStarts(track)[1][AutomationType.Instrument]);
+    }
+
+    // ----- Join bars: whole-bar rests -----
+
+    [Theory]
+    [InlineData("3 4", "r.1", "r.1", 2)]
+    [InlineData("3 4", "r.1", ":4 2.6 2.6 2.6", 2)]
+    [InlineData("3 4", ":4 2.6 2.6 2.6", "r.1", 2)]
+    [InlineData("4 2", "r.1", ":2 2.6 2.6 2.6 2.6", 2)]
+    [InlineData("6 4", "r.1", ":4 2.6 2.6 2.6 2.6 2.6 2.6", 2)]
+    public void Join_AWholeBarRestIsAsLongAsItsBar(string signature, string first, string second, int bars)
+    {
+        var screen = Open(Header + $"\\track \"A\" \\ts {signature} {first} | {second} |");
+        screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Text = "tacet";
+        double total = screen.Score.MasterBars.Take(bars).Sum(bar => bar.CalculateDuration());
+        var starts = NoteStarts(screen.Score, 0);
+
+        JoinTwoAndUndo(screen, () =>
+        {
+            Assert.Equal(total, Beats(screen, 0, 0).Sum(beat => beat.PlaybackDuration));
+            Assert.Equal(starts, NoteStarts(screen.Score, 0));
+            Assert.Equal("tacet", Beats(screen, 0, 0)[0].Text);
+        });
+    }
+
+    [Fact]
+    public void Join_ADottedWholeRestInFourFourBecomesTheRestsOfItsBar()
+    {
+        var screen = Open(Header + "\\track \"A\" r.1 | :4 2.6 2.6 2.6 2.6 |");
+        var rest = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        rest.Dots = 1;
+        BarRules.Finish([rest.Voice.Bar]);
+
+        JoinTwoAndUndo(screen, () => Assert.Equal(7680, Beats(screen, 0, 0).Sum(beat => beat.PlaybackDuration)));
+    }
+
+    // ----- Join bars: markers and jumps -----
+
+    private static string Bars44(int count) => Header + "\\track \"A\" " + string.Concat(Enumerable.Repeat(":4 0.6 0.6 0.6 0.6 | ", count));
+
+    private static void Mark(EditorScreen screen, params int[] bars) =>
+        bars.ToList().ForEach(bar => Assert.True(screen.Apply(new SetSectionCommand(bar, new SectionMarker("A", "Verse"))).Success));
+
+    private static string Refusal(EditorScreen screen, int lastBar)
+    {
+        SelectBars(screen, 0, lastBar);
+        var result = Run(screen, "join-bars");
+        Assert.False(result.Success);
+        return result.Message;
+    }
+
+    [Fact]
+    public void Join_NamesWhatCannotBeTakenOffBeforeTheMarkers_AndAllMarkedBarsInOneSentence()
+    {
+        var tooLong = Open(Bars44(5));
+        Mark(tooLong, 2);
+        Assert.Contains("20 beats", Refusal(tooLong, 4), StringComparison.Ordinal);
+
+        var one = Open(Bars44(2));
+        Mark(one, 1);
+        Assert.Equal("Bar 2 has a section marker or a jump, which a join would lose: take it off first.", Refusal(one, 1));
+
+        var otherTime = Open(Bars44(2) + " \\ts 3 4 :4 0.6 0.6 0.6 |");
+        Mark(otherTime, 1);
+        Assert.Contains("time signature", Refusal(otherTime, 2), StringComparison.Ordinal);
+
+        var two = Open(Bars44(4));
+        Mark(two, 1, 2);
+        Assert.Equal("Bars 2 and 3 have a section marker or a jump, which a join would lose: take them off first.", Refusal(two, 3));
+    }
+
+    [Fact]
+    public void Join_KeepsTheMarkerOfTheFirstBarAndTheJumpThatEndsTheLastOne()
+    {
+        var marked = Open(ThreeBars);
+        Mark(marked, 0);
+        JoinTwoAndUndo(marked, () => Assert.Equal("Verse", SectionMarker.Of(marked.Score.MasterBars[0]).Name));
+
+        var jump = Open(ThreeBars);
+        jump.Score.MasterBars[1].AddDirection(Direction.JumpDaCapo);
+        JoinTwoAndUndo(jump, () => Assert.Contains(Direction.JumpDaCapo, jump.Score.MasterBars[0].Directions!));
+        Assert.Contains(Direction.JumpDaCapo, jump.Score.MasterBars[1].Directions!);
+    }
+
+    // ----- Split bar: slides and hammer-ons -----
+
+    [Theory]
+    [InlineData("ss")]
+    [InlineData("h")]
+    public void Split_TakesOffASlideOrHammerOnWhoseSecondNoteIsNowTooFar_AndKeepsOneThatReachesTheNextBar(string mark)
+    {
+        var parted = Open(Header + $"\\track \"A\" :4 3.6{{{mark}}} 2.5 5.6 7.6 |");
+        var before = Content(parted);
+        GoToBeat(parted, 0, 1);
+
+        var result = Run(parted, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 1 slide or hammer-on that lost its next note.", result.Message);
+        var first = Beats(parted, 0, 0)[0].Notes[0];
+        Assert.False(first.IsHammerPullOrigin);
+        Assert.Equal(SlideOutType.None, first.SlideOutType);
+        TestSongs.RoundTrip(parted.Score);
+        Assert.True(parted.Undo().Success);
+        Assert.Equal(before, Content(parted));
+
+        var kept = Open(Header + $"\\track \"A\" :4 3.6{{{mark}}} 2.5 5.6 7.6 |");
+        GoToBeat(kept, 0, 2);
+
+        var keptResult = Run(kept, "split-bar");
+
+        Assert.True(keptResult.Success, keptResult.Message);
+        Assert.DoesNotContain("Dropped", keptResult.Message, StringComparison.Ordinal);
+        var held = Beats(kept, 0, 0)[0].Notes[0];
+        Assert.True(held.IsHammerPullOrigin || held.SlideOutType == SlideOutType.Shift);
     }
 }

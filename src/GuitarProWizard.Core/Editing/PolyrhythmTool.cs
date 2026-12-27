@@ -194,7 +194,7 @@ public static class PolyrhythmTool
             if (shape is null)
             {
                 string span = perBeat ? "a beat" : "the bar";
-                problem = $"Line {line}: {notes} notes in {span} cannot be written (a tuplet is 3 in 2, 2 in 3, 5, 6 or 7 in 4, or 9 in 8): change the ratio.";
+                problem = $"Line {line}: {notes} notes in {span} cannot be written: change the ratio.";
                 return null;
             }
 
@@ -222,6 +222,24 @@ public static class PolyrhythmTool
         {
             int inTimeOf = unit / written;
             if (TupletCommand.Allowed.Contains((notes, inTimeOf)))
+            {
+                return new LineShape(new StepTuplet(notes, inTimeOf, written));
+            }
+        }
+
+        return OtherShapeOf(unit, notes);
+    }
+
+    /// <summary>
+    /// A tuplet of the Other tuplet window: the one note length for which the notes are more than the plain notes of that length, but fewer than twice
+    /// as many. A longer or shorter length would give a ratio that nobody can read (7:3 quarters for 7 notes).
+    /// </summary>
+    private static LineShape? OtherShapeOf(int unit, int notes)
+    {
+        foreach (int written in WrittenTicks.Where(ticks => unit % ticks == 0))
+        {
+            int inTimeOf = unit / written;
+            if (inTimeOf < notes && notes < 2 * inTimeOf && CustomTuplet.Problem(notes, inTimeOf).Length == 0)
             {
                 return new LineShape(new StepTuplet(notes, inTimeOf, written));
             }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Building;
@@ -7,13 +8,13 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Duplicate section: the section of the cursor's bar (from its marker to the bar before the next marker, or the song's end) is copied in every track right after
-/// the section, with its time signatures (a pickup bar gets the one of its length), keys, tempos, fermatas, pedal marks and repeat signs (those of a repeat that goes past the section are left out). The copy's marker takes the next free letter and the name with " 2" added. The copy has no
+/// the section, with its time signatures (a pickup bar gets the one of its length), keys, tempos, fermatas, pedal marks and repeat signs (those of a repeat that goes past the section are left out). The copy's marker takes the next free letter and the name with " 2" added, or the next free number. The copy has no
 /// Segno, Coda, Fine or jump of its own (a second one would make the jumps unclear). A note held into the section is struck at the start of the copy; a note
 /// held out of the section is held from the copy. One undo step.
 /// </summary>
 public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMarks
 {
-    private const string NameAddition = " 2";
+    private const int FirstNameNumber = 2;
     private const string RepeatNotCopied = "The repeat that goes past this section was not copied.";
 
     private BarsCopiedBehind? copiedBars;
@@ -37,9 +38,10 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
         int last = LastBarOfSection(score, first);
         var marker = SectionMarker.Of(bars[first]);
-        if (marker.Name.Length + NameAddition.Length > SectionMarker.MostNameCharacters)
+        string addition = NameAddition(score, marker.Name);
+        if (marker.Name.Length + addition.Length > SectionMarker.MostNameCharacters)
         {
-            return EditResult.Refused($"The name \"{marker.Name}\" is too long to add \"{NameAddition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters.");
+            return EditResult.Refused($"The name \"{marker.Name}\" is too long to add \"{addition.Trim()}\": the name can have at most {SectionMarker.MostNameCharacters} characters.");
         }
 
         if (BarsCopiedBehind.HasUnwritablePickup(bars[first]))
@@ -48,7 +50,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         }
 
         int count = last - first + 1;
-        var copyMarker = new SectionMarker(marker.Letter.Length > 0 ? SectionLetters.NextFree(score) : "", marker.Name.Length > 0 ? marker.Name + NameAddition : "");
+        var copyMarker = new SectionMarker(marker.Letter.Length > 0 ? SectionLetters.NextFree(score) : "", marker.Name.Length > 0 ? marker.Name + addition : "");
         var leftOut = SignsThatGoPast(score, first, last);
         var copier = new BarsCopiedBehind(first, count, copies: 1);
         var copied = copier.Apply(score, (copy, step) => leftOut[step].TakeOffFrom(copy));
@@ -68,6 +70,19 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
     }
 
     public void Undo(Score score) => copiedBars?.Undo(score);
+
+    /// <summary>The first number from 2 on that gives a name no section of the song has, capitals aside.</summary>
+    private static string NameAddition(Score score, string name)
+    {
+        var taken = score.MasterBars.Select(masterBar => SectionMarker.Of(masterBar).Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int number = FirstNameNumber;
+        while (taken.Contains($"{name} {number.ToString(CultureInfo.InvariantCulture)}"))
+        {
+            number++;
+        }
+
+        return $" {number.ToString(CultureInfo.InvariantCulture)}";
+    }
 
     /// <summary>The signs a copied bar does not take over.</summary>
     private record struct LeftOutSigns(bool Start, bool End, bool Ending)

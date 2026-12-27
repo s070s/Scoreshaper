@@ -616,4 +616,12 @@ public class Stage3VoiceMoveTests
 
         EditTestHelper.AssertUndoRestoresBytes(WithWords(), new CopyVoiceCommand(0, 0, 0, 0, 1, 2, false));
     }
+
+    [Fact]
+    public void TheExplanations_DoNotCallTheBoxesTheFirstAndSecondVoice()
+    {
+        var explanations = VoiceMoveTool.Fields.Select(field => field.Explanation ?? "").ToList();
+
+        Assert.DoesNotContain(explanations, text => text.Contains("first voice", StringComparison.OrdinalIgnoreCase) || text.Contains("second voice", StringComparison.OrdinalIgnoreCase));
+    }
 }

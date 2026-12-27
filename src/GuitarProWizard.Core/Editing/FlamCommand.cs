@@ -6,8 +6,9 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Flam (FR-R10): a flam is a short grace hit on the same drum just before the main hit, as Guitar Pro writes it. Turned on, a grace beat (before the
 /// beat; on the beat for the first beat of a bar, which has no earlier beat in its bar to borrow time from) with the same drums as the selected hits is put in
-/// front of each selected beat; the grace beat takes no written time, so the bar keeps its length. Turned off, the grace beat in front of each selected
-/// hit is taken out (a selected grace hit itself is taken out too). A hit that already has a flam is left when turning on; a beat that is not on a
+/// front of each selected beat (a grace beat that stands there already gets the drums); the grace beat takes no written time, so the bar keeps its
+/// length. A flam is a grace hit of the same drum among the grace beats right before the hit. Turned off, the grace hits of the selected drums go, and a
+/// grace beat that is empty then (a selected grace hit itself goes too). A hit that already has a flam is left when turning on; a beat that is not on a
 /// drum track or is itself a grace beat is skipped and named. Undo puts the voices back as they were.
 /// </summary>
 public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : IEditCommand
@@ -17,6 +18,7 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
     private BeatSnapshot? snapshot;
     private List<Bar> bars = [];
     private readonly List<Beat> added = [];
+    private readonly List<Note> addedHits = [];
     private readonly List<(Voice Voice, int Index, Beat Beat)> removed = [];
 
     public string Description => isOn ? "Add flam" : "Remove flam";
@@ -24,12 +26,13 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
     /// <summary>The new grace hits (valid after turning on), for the selection that follows the change.</summary>
     public IReadOnlyList<SelectedItem> Placed { get; private set; } = [];
 
-    /// <summary>True when the hit's beat has a grace beat right before it: a flam.</summary>
-    public static bool HasFlam(Beat beat) => FlamBefore(beat) is not null;
+    /// <summary>True when a grace beat right before the hit's beat holds the same drum: a flam.</summary>
+    public static bool HasFlam(Note hit) => FlamBefore(hit).Count > 0;
 
     public EditResult Apply(Score score)
     {
         added.Clear();
+        addedHits.Clear();
         removed.Clear();
         string problem = VelocityNotes.Collect(score, items, out var notes);
         if (problem.Length > 0)
@@ -73,9 +76,9 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
             {
                 skipped.Add(beat, SkipReason.Grace);
             }
-            else if (!HasFlam(beat))
+            else if (group.Where(note => !HasFlam(note)).ToList() is { Count: > 0 } lacking)
             {
-                plans.Add((beat, [.. group]));
+                plans.Add((beat, lacking));
             }
         }
 
@@ -92,39 +95,36 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
     private EditResult TurnOff(Score score, List<Note> notes)
     {
         var skipped = new SkipReport();
-        var graces = new List<Beat>();
-        foreach (var beat in notes.Select(note => note.Beat).Distinct())
+        var graceHits = new List<Note>();
+        foreach (var note in notes)
         {
+            var beat = note.Beat;
             if (!beat.Voice.Bar.Staff.IsPercussion)
             {
                 skipped.Add(beat, SkipReason.NotDrum);
                 continue;
             }
 
-            var grace = beat.GraceType != GraceType.None ? beat : FlamBefore(beat);
-            if (grace is not null && !graces.Contains(grace))
-            {
-                graces.Add(grace);
-            }
+            graceHits.AddRange(beat.GraceType != GraceType.None ? [note] : FlamBefore(note));
         }
 
-        if (graces.Count == 0)
+        if (graceHits.Count == 0)
         {
             return EditResult.Refused(skipped.IsEmpty ? "The selected hits have no flam." : skipped.Sentence());
         }
 
+        graceHits = [.. graceHits.Distinct()];
+        var graces = graceHits.Select(note => note.Beat).Distinct().ToList();
         Take(graces);
-        removed.AddRange(graces.Select(grace => (grace.Voice, (int)grace.Index, grace)));
-        foreach (var grace in graces)
+        foreach (var note in graceHits)
         {
-            grace.Voice.Beats.Remove(grace);
+            note.Beat.RemoveNote(note);
         }
 
-        foreach (var voice in graces.Select(grace => grace.Voice).Distinct())
-        {
-            RhythmCommand.Renumber(voice, 0);
-        }
-
+        var emptied = graces.Where(EmptyGraceBeats.IsOne).ToList();
+        removed.AddRange(emptied.Select(grace => (grace.Voice, (int)grace.Index, grace)));
+        // A text or a sound change on a grace beat that goes moves to the beat behind it.
+        EmptyGraceBeats.Drop(emptied);
         return Finish(score, skipped);
     }
 
@@ -147,7 +147,7 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
         }
 
         NoteCommand.RefreshBars(bars);
-        Placed = [.. added.SelectMany(grace => grace.Notes.Select(note => new SelectedItem(BeatPosition.Of(grace), Selection.NoteKey(note))))];
+        Placed = [.. addedHits.Select(note => new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note)))];
         var result = EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
         return skipped.IsEmpty ? result : result with { Message = skipped.Sentence() };
     }
@@ -158,16 +158,23 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
         double nextNoteId = NoteCommand.NextNoteId(plans[0].Main);
         foreach (var (main, hits) in plans)
         {
-            var grace = new Beat { Voice = main.Voice, Id = nextBeatId++, Duration = FlamDuration, GraceType = GraceTypeBefore(main), Dynamics = main.Dynamics };
+            var standing = main.Index > 0 && main.Voice.Beats[(int)main.Index - 1] is { GraceType: not GraceType.None } before ? before : null;
+            var grace = standing ?? new Beat { Voice = main.Voice, Id = nextBeatId++, Duration = FlamDuration, GraceType = GraceTypeBefore(main), Dynamics = main.Dynamics };
             foreach (var hit in hits)
             {
                 grace.IsEmpty = false;
                 var small = new Note { Id = nextNoteId++, PercussionArticulation = hit.PercussionArticulation };
                 NoteCommand.CopySmallNoteSound(hit, small);
                 grace.AddNote(small);
+                addedHits.Add(small);
             }
 
             NoteCommand.NumberNotes(grace);
+            if (standing is not null)
+            {
+                continue;
+            }
+
             main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
             RhythmCommand.GiveRunningMarks(grace);
             added.Add(grace);
@@ -179,13 +186,18 @@ public sealed class FlamCommand(IReadOnlyList<SelectedItem> items, bool isOn) : 
         }
     }
 
-    /// <summary>The grace beat right before the beat on a drum staff; null when there is none.</summary>
-    private static Beat? FlamBefore(Beat beat)
+    /// <summary>The grace hits of the hit's drum in the grace beats right before its beat, on a drum staff.</summary>
+    private static List<Note> FlamBefore(Note hit)
     {
-        int index = (int)beat.Index;
-        bool isDrum = beat.Voice.Bar.Staff.IsPercussion;
-        var before = isDrum && beat.GraceType == GraceType.None && index > 0 ? beat.Voice.Beats[index - 1] : null;
-        return before is { GraceType: not GraceType.None } ? before : null;
+        var beat = hit.Beat;
+        var found = new List<Note>();
+        bool isDrumHit = beat.Voice.Bar.Staff.IsPercussion && beat.GraceType == GraceType.None;
+        for (int index = (int)beat.Index - 1; isDrumHit && index >= 0 && beat.Voice.Beats[index].GraceType != GraceType.None; index--)
+        {
+            found.AddRange(beat.Voice.Beats[index].Notes.Where(note => note.PercussionArticulation == hit.PercussionArticulation));
+        }
+
+        return found;
     }
 
     /// <summary>The same rule as the grace notes of pitched tracks: the first beat of a bar has no earlier beat in its bar to borrow time from.</summary>
