@@ -1103,6 +1103,9 @@ Files
 - A MIDI file or text tab is no longer called damaged when the mistake is ScoreShaper's.
 - A new song and a song saved under another name open again in the view they were last used in.
 - Opening a song of a drive that is back shows it and the other songs of that drive again under Recent.
+- Folder paths typed with forward slashes or ".." work with Undo of Delete results.
+- A presets file that holds a name twice no longer stops the start; both presets are kept.
+- The box about a problem at the last close no longer depends on the clock of the PC.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1386,6 +1389,13 @@ Results
 - The end notice names hidden folders that hold songs.
 - With Write out repeats, a pass that is left out reads "kept once" and no longer looks like missing bars.
 - With Keep repeats whole, silent bars at the start or end of a repeat stay, so its signs stay too.
+- Stopping the watch folder before a song came says "No run yet", not "Starting…".
+- A new run shows all rows again, whatever view or search was left on.
+- The question before a very large run is not asked again in the middle of it.
+- A song renamed while it waits in the watch folder no longer gives "No songs found".
+- Move chosen songs names the songs that are no longer in the songs folder.
+- A line beside the search box says how many songs are left, also to a screen reader.
+- A catalogue of a stopped run says how many songs it holds.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1486,6 +1496,12 @@ Windows
 - After files are dropped on ScoreShaper the keyboard belongs to it, so Ctrl+Z no longer reaches the program the files came from.
 - The explanations of the fretboard, the keyboard and the bend graph stand above them and no longer cover them.
 - Check the notes and Later on the Audio page are grey while the tempo is being changed.
+- Greyed buttons say the real reason, also while the watch folder is on.
+- Reset to the preset still knows the preset after a restart.
+- The example under File name follows Family folders.
+- Boxes on the Songs and files page show their red line there and not in the list as well.
+- The hidden "Keep every bar?" link no longer takes the Tab key.
+- The Demo names the way on while the watch folder is on.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
