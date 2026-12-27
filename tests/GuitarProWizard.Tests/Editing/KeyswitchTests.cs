@@ -86,6 +86,22 @@ public sealed class KeyswitchTests : IDisposable
     }
 
     [Fact]
+    public void AnotherLeadTimeAlone_IsAChange_AndTheSameMapAgainIsNamed()
+    {
+        var screen = Open(Riff + ":4 3.6{st} 5.6{st} r r |");
+        AddToBar(screen, Map("Staccato=C1", 20));
+
+        AddToBar(screen, Map("Staccato=C1", 40));
+        Assert.Equal(40, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+        var again = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Staccato=C1", 40)));
+
+        Assert.False(again.Success);
+        Assert.Equal("The selected notes already have these keyswitches.", again.Message);
+        screen.History.Undo();
+        Assert.Equal(20, KeyswitchMaps.LeadTicksOf(screen.Score.Tracks[0]));
+    }
+
+    [Fact]
     public void TheNormalLine_IsReadLast_AndComesBackFromTheSavedMaps()
     {
         var map = Map("normal=C0, palm mute=C1");

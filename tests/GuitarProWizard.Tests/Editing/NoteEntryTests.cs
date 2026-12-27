@@ -115,6 +115,18 @@ public class NoteEntryTests
     }
 
     [Fact]
+    public void TypeFret_TwoDigitsOnADeadNote_GiveASoundingNote()
+    {
+        var start = Start(Song("x.6 2.6 3.6 0.6 |"));
+
+        Assert.True(start.Entry.TypeFret(1).Success);
+        Assert.True(start.Entry.TypeFret(2).Success);
+
+        var note = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Equal((12.0, false), (note.Fret, note.IsDead));
+    }
+
+    [Fact]
     public void TypeFret_OnAGraceNote_ChangesOnlyItsPitch()
     {
         var start = Start(Song("0.6 3.6.8{gr} 2.6.4 3.6 5.6 |"), beat: 1);

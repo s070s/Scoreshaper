@@ -177,5 +177,8 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
     }
 
     internal static bool IsPlainRest(Beat beat) =>
-        beat.Notes.Count == 0 && !beat.IsEmpty && !beat.Voice.IsEmpty && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
+        HasNothingToPlay(beat) && !beat.IsEmpty && !beat.Voice.IsEmpty && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
+
+    /// <summary>No notes and no dead slap: a dead slap has no notes but is heard, so it counts like a note.</summary>
+    internal static bool HasNothingToPlay(Beat beat) => beat.Notes.Count == 0 && !beat.DeadSlapped;
 }

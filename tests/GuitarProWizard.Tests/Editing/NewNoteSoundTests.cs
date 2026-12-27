@@ -105,6 +105,31 @@ public class NewNoteSoundTests
         Assert.All(last.Notes, note => Assert.Equal(DynamicValue.PP, note.Dynamics));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReverseAndRotate_OfAChordAndASingleNote_KeepLoudnessAndTechniques(bool rotates)
+    {
+        var screen = Open("\\title \"S\" . :4 (3.6 5.5) 5.6 r r |");
+        foreach (var note in BeatOf(screen.Score, 0, 0).Notes.Concat(BeatOf(screen.Score, 0, 1).Notes))
+        {
+            MakeSoftPalmMuted(note);
+        }
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        IEditCommand command = rotates ? new RotatePitchesCommand(screen.Selection.Items, 1) : new ReversePitchesCommand(screen.Selection.Items);
+
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(BeatOf(screen.Score, 0, 0).Notes);
+        Assert.Equal(2, BeatOf(screen.Score, 0, 1).Notes.Count);
+        Assert.All(BeatOf(screen.Score, 0, 0).Notes.Concat(BeatOf(screen.Score, 0, 1).Notes), AssertSameSound);
+        screen.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
     private const string Rests = "\\title \"S\" . :4 0.6 r r r |";
 
     private static Note NoteOn(Score score, int beat, int stringNumber) => BeatOf(score, 0, beat).GetNoteOnString(stringNumber)!;

@@ -446,6 +446,19 @@ public class PitchCommandTests
     }
 
     [Fact]
+    public void SetPitch_WithACapo_TakesAnotherStringWhenTheNearestFretIsBehindTheLastOne()
+    {
+        // Capo 2 leaves frets 0 to 22. From fret 21 the nearest D#5 would be fret 23 on string 4; string 3 plays it on fret 18.
+        const string song = "\\title \"T\" . \\capo 2 :4 21.1 r r r |";
+        const int DSharp5 = 75;
+        const int AboveEveryString = 89;
+        const int ThirdFromTheTop = 4;
+
+        AssertSoundsAfterReopen(song, new SetPitchCommand(Beat(0, 1), DSharp5, AutomaticString), 0, 1, ThirdFromTheTop, DSharp5);
+        AssertRefused(song, new SetPitchCommand(Beat(0, 1), AboveEveryString, AutomaticString), "The note F6 cannot be played on a free string of this track.");
+    }
+
+    [Fact]
     public void MoveToString_CountsTheCapoAndTheTuning()
     {
         string dropD = "\\title \"T\" . \\tuning E4 B3 G3 D3 A2 D2 \\capo 3 :4 0.5 7.6 0.6 0.6 |";

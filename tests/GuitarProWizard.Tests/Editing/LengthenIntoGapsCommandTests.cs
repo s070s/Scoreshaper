@@ -7,6 +7,20 @@ namespace GuitarProWizard.Tests.Editing;
 
 public class LengthenIntoGapsCommandTests
 {
+    [Fact]
+    public void ADeadSlap_IsNoGap_SoTheNoteEndsInFrontOfIt()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 r r r |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].DeadSlapped = true;
+
+        var result = Lengthen(0, 0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(Duration.Half, beats[0].Duration);
+        Assert.True(beats[1].DeadSlapped);
+    }
+
     private static LengthenIntoGapsCommand Lengthen(int bar, params int[] beats) => new([.. beats.Select(beat => new SelectedItem(Beat(bar, beat), null))]);
 
     [Fact]

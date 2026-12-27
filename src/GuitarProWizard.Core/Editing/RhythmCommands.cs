@@ -506,7 +506,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         return copy;
     }
 
-    protected static bool IsPlainRest(Beat beat) => beat.Notes.Count == 0 && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
+    protected static bool IsPlainRest(Beat beat) => LengthenIntoGapsCommand.HasNothingToPlay(beat) && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
 
     /// <param name="ids">The command's <see cref="IdSource"/>: the song is scanned for the next free id once and not for each rest.</param>
     /// <param name="loudness">Only where the caller knows better than <see cref="RestLoudness"/>.</param>
@@ -1346,6 +1346,8 @@ public sealed class DeleteBeatsCommand : RhythmCommand
 /// </summary>
 public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyString = null, IReadOnlyDictionary<BeatPosition, IReadOnlyCollection<int>>? keysPerBeat = null) : IEditCommand
 {
+    private const string GraceInTheWay = "This note has a grace note on its string, so it cannot be held from the note before: delete the grace note first.";
+
     private BeatSnapshot? snapshot;
     private readonly List<Note> made = [];
     private readonly List<FullBarRest> rewritten = [];
@@ -1369,7 +1371,8 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         repeats.Write(beats.OfType<Beat>().Select(beat => beat.Voice.Bar));
         var tied = NamedBeats().OfType<Beat>().ToList();
         // The beats before are saved too: tying changes the tie link on their notes, and the exact length on the first note of the tie.
-        var touched = tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct().ToList();
+        // Grace notes can stand between, so the beats back to the last main beat are all saved.
+        var touched = tied.Concat(tied.SelectMany(BeatsBackToMain)).Distinct().ToList();
         snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
         made.Clear();
         rewritten.Clear();
@@ -1429,12 +1432,24 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 
         if (beat.Notes.Count == 0)
         {
+            var back = BeatsBackToMain(beat).ToList();
+            var main = back[^1];
+            if (main.GraceType != GraceType.None || main.Notes.Count == 0)
+            {
+                return "There is no note before this one to tie to.";
+            }
+
+            if (HasGraceOnStringOf(back, main))
+            {
+                return GraceInTheWay;
+            }
+
             if (FullBarRest.Write(beat, ids) is { } rest)
             {
                 rewritten.Add(rest);
             }
 
-            TieRestToBefore(beat, before);
+            TieRestToBefore(beat, main);
             return "";
         }
 
@@ -1448,22 +1463,59 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
     // that note's harmonic and x, also when it had others.
     private string TieOnStrings(List<Note> notes, Beat before)
     {
-        if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
+        var origins = notes.Select(note => OriginOnString(note, before)).ToList();
+        if (notes.Count == 0 || origins.Contains(null))
         {
             return "There is no note on this string before it to tie to.";
         }
 
-        made.AddRange(notes.Where(note => !note.IsTieDestination));
-        foreach (var note in notes)
+        // The file keeps only the mark "held": opened again, the note would take the fret of the grace note.
+        if (notes.Zip(origins).Any(pair => pair.Second!.Beat.GraceType != GraceType.None && pair.Second.Fret != pair.First.Fret))
         {
-            var origin = before.GetNoteOnString(note.String)!;
-            note.Fret = origin.Fret;
+            return GraceInTheWay;
+        }
+
+        made.AddRange(notes.Where(note => !note.IsTieDestination));
+        foreach (var (note, origin) in notes.Zip(origins))
+        {
+            note.Fret = origin!.Fret;
             CopyHarmonicAndMute(origin, note);
             note.IsTieDestination = true;
+            // The link is set here: past a grace note, finishing the bar keeps a tie only when it is there already.
+            note.TieOrigin = origin;
         }
 
         return "";
     }
+
+    /// <summary>The note the note on this string is held from: grace notes on other strings are passed over; null when there is none.</summary>
+    private static Note? OriginOnString(Note note, Beat before)
+    {
+        var from = before;
+        while (from is not null && from.GraceType != GraceType.None && from.GetNoteOnString(note.String) is null)
+        {
+            from = BarRules.BeatBefore(from);
+        }
+
+        return from?.GetNoteOnString(note.String);
+    }
+
+    /// <summary>The beats before this one back to the last that is no grace note, nearest first.</summary>
+    private static IEnumerable<Beat> BeatsBackToMain(Beat beat)
+    {
+        for (var before = BarRules.BeatBefore(beat); before is not null; before = BarRules.BeatBefore(before))
+        {
+            yield return before;
+            if (before.GraceType == GraceType.None)
+            {
+                yield break;
+            }
+        }
+    }
+
+    private static bool HasGraceOnStringOf(List<Beat> back, Beat main) =>
+        main.Voice.Bar.Staff.IsStringed
+        && back.Where(other => other != main).Any(grace => main.Notes.Any(note => grace.GetNoteOnString(note.String) is not null));
 
     private string TiePitches(Beat beat, List<Note> notes, Beat before)
     {
@@ -1504,7 +1556,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         beat.IsEmpty = false;
         foreach (var origin in before.Notes)
         {
-            var held = new Note { Id = ids.TakeNoteId(), IsTieDestination = true };
+            var held = new Note { Id = ids.TakeNoteId(), IsTieDestination = true, TieOrigin = origin };
             CopyPlace(origin, held);
             beat.AddNote(held);
         }

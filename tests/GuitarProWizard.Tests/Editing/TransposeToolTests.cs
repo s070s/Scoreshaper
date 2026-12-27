@@ -36,7 +36,7 @@ public class TransposeToolTests
         var result = Tool().Run(screen, values);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("", result.Message);
+        Assert.Equal(KeyStays, result.Message);
         Assert.Equal([54, 56, 58, 59], PitchesOfBar(screen, 0));
         Assert.Equal([48, 47, 45, 43], PitchesOfBar(screen, 1));
         Assert.Equal(1, screen.History.UndoSteps);
@@ -44,6 +44,44 @@ public class TransposeToolTests
         Assert.True(screen.Undo().Success);
         Assert.Equal([43, 45, 47, 48], PitchesOfBar(screen, 0));
         Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    private const string KeyStays = "The key signature is still C/Am; Bar key signature changes it.";
+
+    [Fact]
+    public void Run_OfAllTheMusicOfItsBars_SaysThatTheKeySignatureStays_AndChangesNone()
+    {
+        var screen = Open(InC);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("semitones", "2"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(KeyStays, result.Message);
+        Assert.All(screen.Score.MasterBars, bar => Assert.Equal(0, (int)bar.KeySignature));
+    }
+
+    [Theory]
+    [InlineData(InC, "12", true)]
+    [InlineData(InC, "2", false)]
+    [InlineData("\\title \"R\" . \\track \"A\" :4 3.6 5.6 7.6 8.6 | \\track \"B\" :4 3.6 5.6 7.6 8.6 |", "2", true)]
+    [InlineData("\\title \"R\" . :4 0.6 5.6 7.6 8.6 |", "-2", true)]
+    public void Run_OfAPartOfTheMusic_OrByOctaves_SaysNothingAboutTheKey(string song, string semitones, bool selectsWholeBar)
+    {
+        var screen = Open(song);
+        if (selectsWholeBar)
+        {
+            SelectBar(screen, 0);
+        }
+        else
+        {
+            screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+        }
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("semitones", semitones));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("key signature", result.Message, StringComparison.Ordinal);
     }
 
     [Fact]

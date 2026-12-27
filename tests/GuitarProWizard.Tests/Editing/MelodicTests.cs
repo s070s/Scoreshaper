@@ -177,6 +177,97 @@ public class MelodicTests
         Assert.Equal([48, 50, 48, 48], PitchesOfBar(screen, 0));
     }
 
+    private static Note NoteAt(Score score, int beat) => BarsOf(score)[0].Voices[0].Beats[beat].Notes[0];
+
+    private static IList<Bar> BarsOf(Score score) => score.Tracks[0].Staves[0].Bars;
+
+    private static Score Turned(string bar) => TestSongs.FromAlphaTex("\\title \"R\" . :4 " + bar);
+
+    private static RetrogradeCommand TurnBar(Score score) =>
+        new([.. Enumerable.Range(0, BarsOf(score)[0].Voices[0].Beats.Count).Select(beat => Item(0, beat))]);
+
+    [Theory]
+    [InlineData("3.6.4 -.6.2 5.6.4 |", 0)]
+    [InlineData("3.6.4 -.6.4 -.6.4 5.6.4 |", 0)]
+    public void Retrograde_MovesWhatBelongsToTheAttackToTheStruckPart(string bar, int firstBeat)
+    {
+        var score = Turned(bar);
+        var first = NoteAt(score, firstBeat);
+        first.Accentuated = AccentuationType.Normal;
+        first.IsStaccato = true;
+        first.IsGhost = true;
+        NotePerformances.Set(first, new NotePerformance(Velocity: 40, LengthTicks: 2000));
+
+        var result = TurnBar(score).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var struck = NoteAt(score, 1);
+        Assert.Equal((false, AccentuationType.Normal, true, true), (struck.IsTieDestination, struck.Accentuated, struck.IsStaccato, struck.IsGhost));
+        Assert.Equal((40, 2000), (NotePerformances.Get(struck)?.Velocity, NotePerformances.Get(struck)?.LengthTicks));
+        var held = NoteAt(score, 2);
+        Assert.Equal((true, AccentuationType.None, false, false), (held.IsTieDestination, held.Accentuated, held.IsStaccato, held.IsGhost));
+        Assert.Null(NotePerformances.Get(held));
+    }
+
+    [Theory]
+    [InlineData("3.6.4 -.6.2 5.6.4 |", DynamicValue.F, DynamicValue.PP)]
+    [InlineData("(3.6 5.5).4 (-.6 -.5).2 5.6.4 |", DynamicValue.F, DynamicValue.PP)]
+    [InlineData("3.6.4 (-.6 5.5).2 5.6.4 |", DynamicValue.PP, DynamicValue.F)]
+    public void Retrograde_MovesTheLoudnessMarkOfBeatsThatHoldOnlyTies(string bar, DynamicValue struck, DynamicValue held)
+    {
+        var score = Turned(bar);
+        var beats = BarsOf(score)[0].Voices[0].Beats;
+        beats[0].Dynamics = DynamicValue.F;
+        beats[1].Dynamics = DynamicValue.PP;
+
+        var result = TurnBar(score).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        foreach (var song in new[] { score, TestSongs.RoundTrip(score) })
+        {
+            var turned = BarsOf(song)[0].Voices[0].Beats;
+            Assert.Equal((struck, held), (turned[1].Dynamics, turned[2].Dynamics));
+        }
+    }
+
+    [Fact]
+    public void Retrograde_Twice_GivesTheStartAgain_AlsoWithASwungTie_AndUndoToo()
+    {
+        const int Swing = 160;
+        var score = TestSongs.FromAlphaTex("\\title \"R\" . :8 1.6 2.6 -.6 3.6 4.6 5.6 6.6 7.6 |");
+        foreach (int beat in new[] { 1, 3, 5, 7 })
+        {
+            NotePerformances.Set(NoteAt(score, beat), new NotePerformance(Velocity: 40, OffsetTicks: Swing, SwingTicks: Swing));
+        }
+
+        NoteAt(score, 1).Accentuated = AccentuationType.Normal;
+        var before = EditTestHelper.SavedContent(score);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, TurnBar(score));
+        Assert.True(TurnBar(score).Apply(score).Success);
+        Assert.Equal(Swing, NotePerformances.Get(NoteAt(score, 5))?.SwingTicks);
+        Assert.True(TurnBar(score).Apply(score).Success);
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Retrograde_ATurnedNoteThatIsCutAtABarLine_HasOneAccent()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"R\" . :4 1.6 2.6 3.6 4.6 | :2 5.6 :4 6.6 7.6 |");
+        var note = BarsOf(score)[1].Voices[0].Beats[0].Notes[0];
+        note.Accentuated = AccentuationType.Normal;
+        note.IsStaccato = true;
+
+        var result = new RetrogradeCommand([Item(0, 3), Item(1, 0)]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var first = BarsOf(score)[0].Voices[0].Beats[3].Notes[0];
+        var rest = BarsOf(score)[1].Voices[0].Beats[0].Notes[0];
+        Assert.Equal((AccentuationType.Normal, true), (first.Accentuated, first.IsStaccato));
+        Assert.Equal((true, AccentuationType.None, false), (rest.IsTieDestination, rest.Accentuated, rest.IsStaccato));
+    }
+
     private static SelectedItem Item(int bar, int beat) => new(NoteCommandTests.Beat(bar, beat), null);
 
     [Fact]

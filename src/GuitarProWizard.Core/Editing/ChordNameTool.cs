@@ -266,7 +266,7 @@ public static class ChordNameTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Text(NameKey, "Name", "", ChordName.Problem).Explained("Such as Am7, F#m7b5 or C/G. \"-\" or N.C. means no chord. Leave it empty (and the list below empty) to take the name off."),
-        ToolField.SongChoice(UsedKey, "Names in this song").Explained("Choose a name that is written already; a typed name wins."),
+        ToolField.SongChoice(UsedKey, "Names in this song").Explained("Choose a name that is written already; it replaces the beat's own name in the Name box, but a name you type wins."),
         ToolField.Toggle(NextKey, "Then go to the next beat with notes", false).Explained("After OK the window opens again on the next beat that has notes."),
     ];
 
@@ -287,7 +287,7 @@ public static class ChordNameTool
 
     public static string Preview(EditorScreen screen, ToolValues values)
     {
-        string chosen = NameOf(values);
+        string chosen = NameOf(screen, values);
         string problem = ChordName.Problem(chosen);
         if (problem.Length > 0)
         {
@@ -309,7 +309,8 @@ public static class ChordNameTool
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         // Going on through the song with the name left as it was, empty, must not take off a diagram that has no name.
-        bool isOnlyGoingOn = values.Flag(NextKey) && NameOf(values).Trim().Length == 0
+        string chosen = NameOf(screen, values);
+        bool isOnlyGoingOn = values.Flag(NextKey) && chosen.Trim().Length == 0
             && FirstBeat(screen)?.Chord is { } chord && string.IsNullOrEmpty(chord.Name) && ChordWriting.HasDiagram(chord);
         if (isOnlyGoingOn)
         {
@@ -324,12 +325,12 @@ public static class ChordNameTool
 
         List<SelectedItem> items = [.. positions.Select(position => new SelectedItem(position, null))];
         // Going on through the song: a beat that stays as it is is passed over, it is no refusal.
-        if (values.Flag(NextKey) && SetChordNameCommand.HasNothingToChange(screen.Score, items, NameOf(values)))
+        if (values.Flag(NextKey) && SetChordNameCommand.HasNothingToChange(screen.Score, items, chosen))
         {
             return EditResult.Done([]);
         }
 
-        return screen.Apply(new SetChordNameCommand(items, NameOf(values)));
+        return screen.Apply(new SetChordNameCommand(items, chosen));
     }
 
     /// <summary>Name from notes: the selected beats, or the beat under the cursor.</summary>
@@ -367,8 +368,14 @@ public static class ChordNameTool
         return null;
     }
 
-    /// <summary>The typed name, else the name picked from the song's list.</summary>
-    private static string NameOf(ToolValues values) => values.Text(NameKey).Trim().Length > 0 ? values.Text(NameKey) : values.Text(UsedKey);
+    /// <summary>The typed name, else the name picked from the song's list. The beat's own name, which the window put into the box, is not a typed one.</summary>
+    private static string NameOf(EditorScreen screen, ToolValues values)
+    {
+        string typed = values.Text(NameKey);
+        string picked = values.Text(UsedKey);
+        bool isUntouched = typed.Trim().Length == 0 || typed == (FirstBeat(screen)?.Chord?.Name ?? "");
+        return isUntouched && picked.Length > 0 ? picked : typed;
+    }
 
     internal static List<BeatPosition> Positions(EditorScreen screen)
     {
@@ -406,7 +413,15 @@ public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IE
 
         bool songUsesFlats = ChordBuilderTool.SongKey(score).UseFlats;
         var named = new List<(Beat Beat, string Name)>();
-        foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
+        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
+        // A drum's number is its sound, not a pitch.
+        var pitched = withNotes.Where(beat => !beat.Voice.Bar.Staff.IsPercussion).ToList();
+        if (withNotes.Count > 0 && pitched.Count == 0)
+        {
+            return EditResult.Refused("Drum hits have no chord name.");
+        }
+
+        foreach (var beat in pitched)
         {
             bool useFlats = ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, songUsesFlats);
             // A muted note (x) is no tone of the chord.

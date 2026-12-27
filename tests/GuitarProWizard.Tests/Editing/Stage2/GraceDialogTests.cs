@@ -14,6 +14,42 @@ public class GraceDialogTests
 {
     private static EditorScreen Open() => new(new EditorSong(Song(), "", SongPlace.New, [], []));
 
+    private static EditorScreen OpenBar(string bar) =>
+        new(new EditorSong(TestSongs.FromAlphaTex("\\title \"G\" . :4 " + bar), "", SongPlace.New, [], []));
+
+    [Theory]
+    [InlineData("3.6 0.6 r r |", "-1 2", "Bar 1: 1 grace note of -1 semitone has no place on the strings.")]
+    [InlineData("3.6 (24.1 0.6) r r |", "2", "Bar 1: 1 grace note of 2 semitones has no place on the strings.")]
+    public void AStepWithoutAPlaceOnTheStrings_IsNamed(string bar, string steps, string sentence)
+    {
+        var screen = OpenBar(bar);
+        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1]);
+
+        var result = Run(screen, "Acciaccatura (before the beat)", steps);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(sentence, result.Message);
+    }
+
+    [Fact]
+    public void AGraceNoteBesideAHeldNote_LeavesTheHeldNoteItsFret()
+    {
+        // The grace note of the open B string would fit best on the G string, which the held note uses.
+        const int HeldString = 4;
+        const int OpenString = 5;
+        var screen = OpenBar("4.3 (-.3 0.2) r r |");
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].GetNoteOnString(OpenString)!);
+
+        var result = Run(screen, "Acciaccatura (before the beat)", "-1");
+
+        Assert.True(result.Success, result.Message);
+        foreach (var score in new[] { screen.Score, TestSongs.RoundTrip(screen.Score) })
+        {
+            var held = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].GetNoteOnString(HeldString)!;
+            Assert.Equal((true, 4.0), (held.IsTieDestination, held.Fret));
+        }
+    }
+
     private static EditResult Run(EditorScreen screen, string kind, string steps)
     {
         var tool = EditorTools.Registry.ForId("grace-notes")!;

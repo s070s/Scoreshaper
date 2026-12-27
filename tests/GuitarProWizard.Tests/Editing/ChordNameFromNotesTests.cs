@@ -20,6 +20,18 @@ public class ChordNameFromNotesTests
         .Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)).Select(beat => $"{beat.Index + 1}={beat.Chord!.Name}"));
 
     [Fact]
+    public void DrumHits_GetNoChordName()
+    {
+        // The sound numbers 36, 40 and 43 would read as a C major chord.
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 (36 40 43) r r r |");
+
+        var result = new NameFromNotesCommand([Item(score, 0)]).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Drum hits have no chord name.", result.Message);
+    }
+
+    [Fact]
     public void TheNameThatFitsTheNotes_IsKeptByASave_AndUndoneByUndo()
     {
         var score = Song();

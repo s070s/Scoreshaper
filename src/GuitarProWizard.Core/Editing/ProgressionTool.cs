@@ -86,10 +86,11 @@ public static class ProgressionTool
 
         int bars = plan.Value.Span.BarTicks.Count;
         string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, plan.Value.UseFlats)));
-        return $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
+        string sentence = $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
+        return $"{sentence} {plan.Value.Fallback}".Trim();
     }
 
-    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes, string Fallback)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -116,7 +117,7 @@ public static class ProgressionTool
     }
 
     /// <summary>The rhythm of the progression and a slot for each chord that can be played; a chord the track cannot play stays a rest and is named.</summary>
-    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes)? Slots(
+    private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes, string Fallback)? Slots(
         EditorScreen screen, GeneratorSpan span, ScaleChoice key, List<ChordSpec> specs, ToolValues values, out string problem)
     {
         int perBar = values.Int(PerBarKey);
@@ -127,6 +128,8 @@ public static class ProgressionTool
         var unplayable = new Dictionary<string, int>();
         // The chords repeat through the song, so each one is placed on the strings once (a search for every slot is slow for a whole song).
         var placedChords = new Dictionary<ChordSpec, IReadOnlyList<ChordPlace>?>();
+        // What the window says when a chord gets another voicing than the chosen one: the first such case.
+        string fallback = "";
         // With "Song key" the numeral above a chord is counted in the key of its bar, as it is read again from there.
         bool isSongKey = values.Text(ScaleKey) == ScaleRemapTool.SongKeyChoice && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
         var songScales = new SongScales(screen.Score);
@@ -149,8 +152,9 @@ public static class ProgressionTool
                 int slotStart = barStart + slot * slotTicks;
                 if (!placedChords.TryGetValue(spec, out var places))
                 {
-                    places = ChordPlacement.Place(span.Staff, spec, 0);
+                    places = ChordPlacement.Place(span.Staff, spec, 0, out var usedVoicing);
                     placedChords[spec] = places;
+                    fallback = fallback.Length > 0 ? fallback : ChordBuilderTool.FallbackNote(spec.Voicing, usedVoicing);
                 }
 
                 if (places is null)
@@ -183,7 +187,7 @@ public static class ProgressionTool
 
         problem = steps.Count == 0 ? "None of the chords can be played on this track." : "";
         string notes = LeftOutSentence(unplayable);
-        return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, useFlats, notes);
+        return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, useFlats, notes, fallback);
     }
 
     private static string LeftOutSentence(Dictionary<string, int> unplayable)

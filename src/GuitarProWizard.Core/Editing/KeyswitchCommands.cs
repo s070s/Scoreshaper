@@ -88,9 +88,20 @@ public sealed class SetKeyswitchesCommand(int trackIndex, IReadOnlyList<Selected
             }
         }
 
-        if (changed.Count == 0)
+        var touched = changed.Select(entry => entry.Note).ToList();
+        if (touched.Count == 0)
         {
-            return EditResult.Refused(map is null ? "No selected note has a keyswitch." : "No selected note has a technique that the map gives a keyswitch.");
+            // The notes can have their keyswitches already while the map's lead time is new.
+            touched = map is null ? [] : notes.Where(note => HasSwitchOf(map, note)).ToList();
+            if (touched.Count == 0)
+            {
+                return EditResult.Refused(map is null ? "No selected note has a keyswitch." : "No selected note has a technique that the map gives a keyswitch.");
+            }
+
+            if (map!.SameAs(KeyswitchMaps.Of(track)))
+            {
+                return EditResult.Refused("The selected notes already have these keyswitches.");
+            }
         }
 
         oldMap = KeyswitchMaps.Of(track);
@@ -99,8 +110,11 @@ public sealed class SetKeyswitchesCommand(int trackIndex, IReadOnlyList<Selected
             KeyswitchMaps.Set(track, map);
         }
 
-        return EditResult.Done([.. changed.Select(entry => (int)entry.Note.Beat.Voice.Bar.Index).Distinct().Order()]);
+        return EditResult.Done([.. touched.Select(note => (int)note.Beat.Voice.Bar.Index).Distinct().Order()]);
     }
+
+    private static bool HasSwitchOf(KeyswitchMap map, Note note) =>
+        !note.IsTieDestination && NotePerformances.Get(note)?.Keyswitch is { } current && (current == map.PitchFor(note) || current == map.NormalPitch);
 
     public void Undo(Score score)
     {

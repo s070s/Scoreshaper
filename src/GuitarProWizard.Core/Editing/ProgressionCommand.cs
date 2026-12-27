@@ -56,7 +56,8 @@ public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, 
         }
 
         TieContinuations(score, positions);
-        string message = string.Join(" ", messages.Where(text => text.Length > 0));
+        // Every chord can say the same thing, such as that the voicing cannot be played: once is enough.
+        string message = string.Join(" ", messages.Where(text => text.Length > 0).Distinct());
         return written with { Message = message };
     }
 

@@ -26,6 +26,52 @@ public class BarCommandTests
         "\\track \"B\" :4 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 | " +
         "\\track \"C\" :4 r r r r | 7.6 7.6 7.6 7.6 | r r r r |";
 
+    private static Score WithDeadSlaps(string song, params int[] beats)
+    {
+        var score = TestSongs.FromAlphaTex(Header + song);
+        foreach (int beat in beats)
+        {
+            score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].DeadSlapped = true;
+        }
+
+        return score;
+    }
+
+    private static int DeadSlapsOf(Score score) =>
+        score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Count(beat => beat.DeadSlapped);
+
+    [Fact]
+    public void ALongerBar_KeepsItsDeadSlaps()
+    {
+        var score = WithDeadSlaps(":4 r r r r |", 0, 1, 2, 3);
+
+        var result = new TimeSignatureCommand(0, 5, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(4, DeadSlapsOf(score));
+    }
+
+    [Fact]
+    public void AShorterBar_DoesNotCutADeadSlapAtItsEnd()
+    {
+        var score = WithDeadSlaps(":4 0.6 r r r |", 3);
+        var voice = score.Tracks[0].Staves[0].Bars[0].Voices[0];
+
+        TimeSignatureCommand.FitVoice(voice, 3 * BeatChunker.TicksPerWhole / 4, new IdSource(score));
+
+        Assert.Equal(1, DeadSlapsOf(score));
+    }
+
+    [Fact]
+    public void FixBarLengths_DoesNotTakeADeadSlapForARest()
+    {
+        var score = WithDeadSlaps("\\ts 3 4 :4 0.6 2.6 3.6 r |", 3);
+
+        new FixBarLengthsCommand(SongCheck.BarLengths(score)).Apply(score);
+
+        Assert.Equal(1, DeadSlapsOf(score));
+    }
+
     private const string TwoEmptyEndBars = Header +
         "\\track \"A\" :4 0.6 0.6 0.6 0.6 | r r r r | r r r r | \\track \"B\" :4 2.6 2.6 2.6 2.6 | r r r r | r r r r |";
 

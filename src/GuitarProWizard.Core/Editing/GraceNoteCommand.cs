@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -50,7 +51,8 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
         var plans = new List<(Beat Main, List<List<GracePlace>> Graces)>();
         foreach (var group in byBeat)
         {
-            var graces = chosen.Steps.Select(step => PlacesFor(group.Key, group.ToList(), step)).Where(places => places.Count > 0).ToList();
+            var perStep = chosen.Steps.Select(step => (Step: step, Places: PlacesFor(group.Key, group.ToList(), step))).ToList();
+            var graces = perStep.Select(entry => entry.Places).Where(places => places.Count > 0).ToList();
             if (graces.Count == 0)
             {
                 skipped.Add(SkipSentence(group.Key));
@@ -63,10 +65,18 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
                 skipped.Add($"Bar {(int)group.Key.Voice.Bar.Index + 1} starts with this beat, which has no earlier beat to borrow time from, so its grace notes are on the beat.");
             }
 
+            int barNumber = (int)group.Key.Voice.Bar.Index + 1;
+            if (settings is not null)
+            {
+                skipped.AddRange(perStep.Where(entry => entry.Places.Count < group.Count())
+                    .Select(entry => MissingSentence(barNumber, group.Count() - entry.Places.Count, entry.Step)));
+                continue;
+            }
+
             int leftNotes = group.Count() - graces.Min(places => places.Count);
             if (leftNotes > 0)
             {
-                skipped.Add($"Left {leftNotes} {(leftNotes == 1 ? "note" : "notes")} in bar {(int)group.Key.Voice.Bar.Index + 1} with no pitch a semitone below on the strings.");
+                skipped.Add($"Left {leftNotes} {(leftNotes == 1 ? "note" : "notes")} in bar {barNumber} with no pitch a semitone below on the strings.");
             }
         }
 
@@ -121,7 +131,8 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
             return [.. selected.Select(hit => new GracePlace(hit, 0, 0, 0))];
         }
 
-        var taken = new HashSet<int>();
+        // A held note keeps its string: a grace note there would give it the grace note's fret.
+        var taken = main.Notes.Where(note => note.IsTieDestination).Select(note => (int)note.String).ToHashSet();
         foreach (var note in selected)
         {
             int pitch = MusicReader.SoundingPitch(note) + step;
@@ -177,6 +188,8 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
                     AddGraceNote(grace, place, nextNoteId++);
                 }
 
+                // A beat that was never finished has no play length, and a note held from further back would be let go at it.
+                grace.UpdateDurations();
                 main.Voice.Beats.Insert(main.Voice.Beats.IndexOf(main), grace);
                 RhythmCommand.GiveRunningMarks(grace);
                 added.Add(grace);
@@ -217,6 +230,14 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
         grace.IsEmpty = false;
         grace.AddNote(note);
         NoteCommand.NumberNotes(grace);
+    }
+
+    private static string MissingSentence(int barNumber, int missing, int step)
+    {
+        string notes = missing == 1 ? "grace note" : "grace notes";
+        string semitones = Math.Abs(step) == 1 ? "semitone" : "semitones";
+        string has = missing == 1 ? "has" : "have";
+        return string.Create(CultureInfo.InvariantCulture, $"Bar {barNumber}: {missing} {notes} of {step} {semitones} {has} no place on the strings.");
     }
 
     private string SkipSentence(Beat beat) =>

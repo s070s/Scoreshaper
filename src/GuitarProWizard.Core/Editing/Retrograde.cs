@@ -37,6 +37,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
     private KeptSwing? keptSwing;
+    private readonly PerformanceChanges attackValues = new();
     private readonly FilledRestVoices restVoices = new();
     private readonly WrittenRepeats repeats = new();
     // The selected items with every beat of a bar that was written out.
@@ -102,8 +103,10 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         heldChanges = HeldChanges.Take(ranges.SelectMany(range => range.Bars));
         heldFermatas = HeldFermatas.Take(bars);
         keptSwing = KeptSwing.Take(bars);
+        attackValues.Clear();
         for (int index = 0; index < ranges.Count; index++)
         {
+            MoveAttacks(ranges[index], attackValues);
             Commit(ranges[index], plans[index], dropped, continuations, ref nextBeatId);
         }
 
@@ -131,6 +134,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         restVoices.Reopen();
         keptSwing?.Undo();
         keptSwing = null;
+        attackValues.Undo();
+        attackValues.Clear();
         heldChanges?.Undo();
         heldChanges = null;
         foreach (var (voice, beatCount) in voiceSizes)
@@ -238,6 +243,58 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         var inside = range.Beats.ToHashSet();
         var tied = range.Beats.SelectMany(beat => beat.Notes).SelectMany(note => new[] { note.TieOrigin, note.TieDestination }).OfType<Note>();
         return tied.Any(partner => !inside.Contains(partner.Beat)) ? "A tied note reaches out of the selection, so nothing was changed." : "";
+    }
+
+    /// <summary>
+    /// A turned tie is struck at its old last note, so what belongs to the attack changes places between its first and last note: the signs, the
+    /// harmonic and the x, the exact MIDI values, and the loudness mark of the beats that hold nothing but these ties.
+    /// </summary>
+    private static void MoveAttacks(VoiceRange range, PerformanceChanges values)
+    {
+        var ties = new Dictionary<Note, Note>();
+        foreach (var first in range.Beats.SelectMany(beat => beat.Notes).Where(note => !note.IsTieDestination && note.TieDestination is not null))
+        {
+            var last = first;
+            while (last.TieDestination is { IsTieDestination: true } next)
+            {
+                last = next;
+            }
+
+            if (last != first)
+            {
+                ties[first] = last;
+            }
+        }
+
+        foreach (var (first, last) in ties)
+        {
+            SwapAttack(first, last, values);
+        }
+
+        // Once for each pair of beats: a second swap would give a chord its old marks back.
+        foreach (var (first, last) in ties.Select(tie => (tie.Key.Beat, tie.Value.Beat)).Distinct().ToList())
+        {
+            bool isOnlyTheseTies = first.Notes.All(note => ties.TryGetValue(note, out var end) && end.Beat == last)
+                && last.Notes.All(note => ties.Any(tie => tie.Value == note && tie.Key.Beat == first));
+            if (isOnlyTheseTies)
+            {
+                (first.Dynamics, last.Dynamics) = (last.Dynamics, first.Dynamics);
+            }
+        }
+    }
+
+    private static void SwapAttack(Note first, Note last, PerformanceChanges values)
+    {
+        (first.Accentuated, last.Accentuated) = (last.Accentuated, first.Accentuated);
+        (first.IsStaccato, last.IsStaccato) = (last.IsStaccato, first.IsStaccato);
+        (first.IsGhost, last.IsGhost) = (last.IsGhost, first.IsGhost);
+        (first.IsDead, last.IsDead) = (last.IsDead, first.IsDead);
+        (first.HarmonicType, last.HarmonicType) = (last.HarmonicType, first.HarmonicType);
+        (first.HarmonicValue, last.HarmonicValue) = (last.HarmonicValue, first.HarmonicValue);
+        var struck = NotePerformances.Get(first) ?? new NotePerformance();
+        var held = NotePerformances.Get(last) ?? new NotePerformance();
+        values.Write(first, held);
+        values.Write(last, struck);
     }
 
     /// <summary>
@@ -408,6 +465,13 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         {
             var note = beat.Notes[index];
             note.IsTieDestination = piece.IsContinuation || endsTie[piece.Source.Notes[index]];
+            if (piece.IsContinuation)
+            {
+                // The later pieces of a cut note are not struck.
+                note.Accentuated = AccentuationType.None;
+                note.IsStaccato = false;
+            }
+
             note.TieOrigin = null;
             note.TieDestination = null;
         }

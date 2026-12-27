@@ -390,6 +390,8 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
 
         StaffPitch.ShiftTrill(note, fret - (int)note.Fret);
         note.Fret = fret;
+        // A muted hit never shows or plays its number, so who types one wants a sounding note.
+        note.IsDead = false;
         BarreLine.TakeFingerOffOpenString(note);
         KeepNaturalHarmonic(note);
     }

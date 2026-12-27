@@ -247,6 +247,58 @@ public class RhythmCommandTests
         AssertProven(Song(song), () => new TieCommand(At(1)), "(0.6 3.5) (-.6 -.5) 3.6 0.6 |");
     }
 
+    private const string GraceInTheWay = "This note has a grace note on its string, so it cannot be held from the note before: delete the grace note first.";
+
+    [Theory]
+    [InlineData("7.6.4 6.6.8{gr} 7.6.4 3.6 0.6 |", GraceInTheWay)]
+    [InlineData("7.6.4 6.6.8{gr} r.4 3.6 0.6 |", GraceInTheWay)]
+    [InlineData("7.6.4 3.5.4 5.4.8{gr} 7.6.4 0.6 |", "There is no note on this string before it to tie to.")]
+    public void Tie_OverAGraceNoteOnTheStringIsRefused(string bar, string sentence)
+    {
+        int tied = bar.Contains("3.5.4", StringComparison.Ordinal) ? 3 : 2;
+
+        AssertRefused(Song(bar), new TieCommand(At(tied)), sentence);
+    }
+
+    [Theory]
+    [InlineData("7.6.4 3.5.8{gr} 7.6.4 3.6 0.6 |")]
+    [InlineData("7.6.4 3.5.8{gr} r.4 3.6 0.6 |")]
+    [InlineData("7.6.4 7.6.8{gr} 7.6.4 3.6 0.6 |")]
+    public void Tie_PastAGraceNoteOnAnotherStringOrWithTheSameFret_HoldsTheNote(string bar)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bar));
+
+        var result = new TieCommand(At(2)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        foreach (var song in new[] { score, TestSongs.RoundTrip(score) })
+        {
+            var held = song.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes.Single();
+            Assert.Equal((true, 7.0), (held.IsTieDestination, held.Fret));
+        }
+
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Song(bar)), new TieCommand(At(2)));
+    }
+
+    private static Score WithDeadSlap(string bars, int beat)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].DeadSlapped = true;
+        return score;
+    }
+
+    [Fact]
+    public void ALongerNote_StopsAtADeadSlap_AsAtANote()
+    {
+        var withNote = new SetLengthCommand(At(0), Duration.Half).Apply(TestSongs.FromAlphaTex(Song("0.6 2.6 r r |")));
+        var score = WithDeadSlap("0.6 r r r |", 1);
+
+        var result = new SetLengthCommand(At(0), Duration.Half).Apply(score);
+
+        Assert.Equal((withNote.Success, withNote.Message), (result.Success, result.Message));
+        Assert.Single(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats, beat => beat.DeadSlapped);
+    }
+
     [Fact]
     public void Tie_WithoutANoteOnTheStringBeforeOrNoNoteBeforeIsRefused()
     {

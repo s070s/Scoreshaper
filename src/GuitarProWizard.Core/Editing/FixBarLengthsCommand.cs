@@ -92,7 +92,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
             : "Not fixed: the extra length is not made of whole rests at the end of the bar.";
     }
 
-    private static bool IsRest(Beat beat) => beat.Notes.Count == 0 && !beat.IsEmpty;
+    private static bool IsRest(Beat beat) => LengthenIntoGapsCommand.HasNothingToPlay(beat) && !beat.IsEmpty;
 
     private EditResult? FixOne(Score score, Voice voice)
     {

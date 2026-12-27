@@ -175,7 +175,7 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
         }
 
         var places = pitches.Select((pitch, index) => new ChordPlace(pitch, strings[index]!.Value, StaffPitch.FretFor(staff, strings[index]!.Value, pitch))).ToList();
-        return new BeatChange(beat, selected, places);
+        return new BeatChange(beat, selected, places, selected[0]);
     }
 
     /// <summary>On a track without strings the new notes are named by their pitch, and a chord has each pitch once.</summary>
@@ -188,7 +188,7 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
             return null;
         }
 
-        return new BeatChange(beat, selected, [.. pitches.Select(pitch => new ChordPlace(pitch, 0, 0))]);
+        return new BeatChange(beat, selected, [.. pitches.Select(pitch => new ChordPlace(pitch, 0, 0))], selected[0]);
     }
 }
 

@@ -182,6 +182,23 @@ public class ChordNameTests
         Assert.Equal("1.1=Dm;1.4=Dm", Names(screen.Score));
     }
 
+    [Theory]
+    [InlineData("Am7", "Dm", "1.1=Dm;1.4=Dm")]
+    [InlineData("G", "G", "1.1=G;1.4=Dm")]
+    public void ANameChosenFromTheList_ReplacesTheBeatsOwnName_ButNotATypedOne(string typed, string written, string names)
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.ChordName)!;
+        Assert.True(new SetChordNameCommand(Items(screen.Score, (0, 0)), "Am7").Apply(screen.Score).Success);
+        Assert.True(new SetChordNameCommand(Items(screen.Score, (0, 3)), "Dm").Apply(screen.Score).Success);
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text)).With("name", typed).With("used", "Dm");
+
+        Assert.StartsWith($"Writes {written} ", tool.Preview!(screen, values), StringComparison.Ordinal);
+        Assert.True(tool.Run(screen, values).Success);
+
+        Assert.Equal(names, Names(screen.Score));
+    }
+
     [Fact]
     public void Next_SavesTheName_AndOpensTheWindowAgainOnTheNextBeatWithNotes_UntilCancel()
     {

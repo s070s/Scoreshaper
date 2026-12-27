@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -41,6 +42,22 @@ public class ProgressionToolTests
         Assert.Equal([(3840, "2,7,11", "G")], Bar(screen, 3));
         Assert.Equal([(960, 40)], screen.Score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats.Take(1).Select(beat => ((int)beat.DisplayDuration, MusicReader.SoundingPitch(beat.Notes[0]))));
         Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AVoicingTheTrackCannotPlay_IsSaidOnceInThePreviewAndOnceAfterOk()
+    {
+        var screen = Open();
+        string drop3 = ChordBuilderTool.Voicings.First(voicing => voicing.Voicing == ChordVoicing.Drop3).Words;
+        const string CannotBePlayed = "Drop 3 cannot be played here)";
+
+        string preview = ProgressionTool.Preview(screen, Values(("voicing", drop3)));
+        var result = ProgressionTool.Run(screen, Values(("voicing", drop3)));
+
+        Assert.EndsWith(CannotBePlayed, preview, StringComparison.Ordinal);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, result.Message.Split(CannotBePlayed).Length);
+        Assert.EndsWith("bars.", ProgressionTool.Preview(screen, Values()), StringComparison.Ordinal);
     }
 
     [Fact]

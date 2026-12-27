@@ -72,6 +72,29 @@ public class NoteCommandTests
     }
 
     [Fact]
+    public void SetFret_OnADeadNote_MakesItSound_KeepsItsOtherMarks_AndUndoGivesTheXBack()
+    {
+        string song = Song("x.6{g pm} 2.6 3.6 0.6 |");
+        var score = TestSongs.FromAlphaTex(song);
+
+        Assert.True(new SetFretCommand(Beat(0, 0), LowestString, 7).Apply(score).Success);
+
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.Equal((7.0, false, true, true), (note.Fret, note.IsDead, note.IsPalmMute, note.IsGhost));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new SetFretCommand(Beat(0, 0), LowestString, 7));
+    }
+
+    [Fact]
+    public void MoveNote_OnADeadNote_KeepsTheX()
+    {
+        var score = TestSongs.FromAlphaTex(Song("x.6 2.6 3.6 0.6 |"));
+
+        Assert.True(MoveNoteCommand.ByFrets(Beat(0, 0), LowestString, 1).Apply(score).Success);
+
+        Assert.True(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].IsDead);
+    }
+
+    [Fact]
     public void MoveNote_ChangesTheFretRaisesAndLowers()
     {
         AssertProven(TwoBars, () => MoveNoteCommand.ToFret(Beat(0, 0), LowestString, 4), "4.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 |");

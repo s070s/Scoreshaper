@@ -47,7 +47,7 @@ internal sealed class VoiceFlow
         /// <summary>The beat whose notes this slot holds, or null for a rest to make.</summary>
         public Beat? Source => Old ?? CopyOf;
 
-        public bool IsRest => Source is null || Source.Notes.Count == 0;
+        public bool IsRest => Source is null || LengthenIntoGapsCommand.HasNothingToPlay(Source);
 
         public bool IsTieDestination => CopyOf is not null || (Old is not null && Old.Notes.Any(note => note.IsTieDestination));
 
@@ -452,7 +452,7 @@ internal sealed class VoiceFlow
     }
 
     /// <summary>The voice of the bar has no notes (or is an empty voice).</summary>
-    private bool IsSilent(Bar bar) => voiceIndex >= bar.Voices.Count || bar.Voices[voiceIndex].Beats.All(beat => beat.Notes.Count == 0);
+    private bool IsSilent(Bar bar) => voiceIndex >= bar.Voices.Count || bar.Voices[voiceIndex].Beats.All(LengthenIntoGapsCommand.HasNothingToPlay);
 
     internal static bool IsTuplet(Beat beat) => beat.TupletNumerator > 1 || beat.TupletDenominator > 1;
 

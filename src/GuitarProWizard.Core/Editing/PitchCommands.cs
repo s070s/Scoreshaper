@@ -228,9 +228,9 @@ internal static class StaffPitch
         var tuning = new MidiTuning(freeStrings.Select(number => OpenPitch(staff, number)).ToArray());
         var written = pitches.Select(pitch => pitch + (int)staff.TranspositionPitch).ToList();
 
-        // PlaceChord counts frets up to 24 without the capo, so a place beyond this staff's limit is no place.
-        var places = TabPlanner.PlaceChord(written, tuning, handPosition, lowestFret, highestFret);
-        return places.Select(place => place is not null && FretFits(staff, place.Fret) ? freeStrings[place.String - 1] : (int?)null).ToArray();
+        // A capo takes frets away, so the search itself stops there and tries the next string.
+        var places = TabPlanner.PlaceChord(written, tuning, handPosition, lowestFret, Math.Min(highestFret, BarRules.HighestFret(staff)));
+        return places.Select(place => place is null ? (int?)null : freeStrings[place.String - 1]).ToArray();
     }
 
     /// <summary>The hand position of the nearest earlier beat of the voice with a fretted note; open strings say nothing about the hand (0 when there is none).</summary>

@@ -1145,7 +1145,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
     private static IEnumerable<Voice> VoicesOf(List<MasterBar> run) =>
         run.SelectMany(masterBar => BarLayout.StavesOf(masterBar.Score).Select(staff => staff.Bars[(int)masterBar.Index])).SelectMany(bar => bar.Voices).Where(voice => !voice.IsEmpty);
 
-    private static bool IsRestsOnly(Voice voice) => voice.Beats.All(beat => beat.Notes.Count == 0);
+    private static bool IsRestsOnly(Voice voice) => voice.Beats.All(LengthenIntoGapsCommand.HasNothingToPlay);
 
     /// <summary>
     /// A voice of rests is made again for the new length; a voice with notes loses the rests at its end that no longer fit
@@ -1173,7 +1173,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         while (voice.Beats.Count > 0 && length > newTicks)
         {
             var last = voice.Beats[voice.Beats.Count - 1];
-            bool isPlainRest = last.Notes.Count == 0 && last.TupletNumerator <= 1 && last.TupletDenominator <= 1;
+            bool isPlainRest = LengthenIntoGapsCommand.HasNothingToPlay(last) && last.TupletNumerator <= 1 && last.TupletDenominator <= 1;
             if (!isPlainRest)
             {
                 break;
