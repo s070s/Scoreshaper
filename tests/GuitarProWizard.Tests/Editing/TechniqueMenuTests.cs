@@ -31,8 +31,9 @@ public class TechniqueMenuTests
     {
         foreach (var line in TechniqueLines())
         {
-            var found = ToolSearch.Find(EditorTools.Registry, line.Label);
-            Assert.Contains(found, tool => tool.Action == line.Action);
+            var state = new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true);
+            var found = ToolSearch.FindItems(EditorTools.Registry, line.Label, state, []);
+            Assert.Contains(found, item => item.Line.Action == line.Action);
             Assert.DoesNotContain('_', line.Label);
         }
     }

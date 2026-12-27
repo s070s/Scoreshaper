@@ -4,7 +4,12 @@ namespace GuitarProWizard.Tests.Editing;
 
 public sealed class ToolSearchTests
 {
-    private static List<string> Labels(string text) => [.. ToolSearch.Find(EditorTools.Registry, text).Select(tool => tool.Label)];
+    // A song is open with something to undo and redo, a file, a selection and a stringed track.
+    private static readonly EditorMenuState Working = new(true, true, true, true, true, true, true, true, true, HasSelection: true);
+
+    // The tools among the lines of the box, in its order.
+    private static List<string> Labels(string text) => [.. ToolSearch.FindItems(EditorTools.Registry, text, Working, [])
+        .Select(item => EditorTools.Registry.All.FirstOrDefault(tool => tool.Action == item.Line.Action)).OfType<EditorTool>().Select(tool => tool.Label)];
 
     [Theory]
     [InlineData("")]

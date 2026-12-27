@@ -27,9 +27,12 @@ public static class SpokenCursor
 
     private const string NoNoteHere = "no note here";
 
-    /// <summary>The words for the spot the cursor is on; "End of song" after the last beat. <paramref name="earlier"/> is where it was before its last move.</summary>
-    public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null) =>
-        StaffWords(score, cursor, earlier) + PlaceSentence(score, cursor, earlier);
+    /// <summary>
+    /// The words for the spot the cursor is on; "End of song" after the last beat. <paramref name="earlier"/> is where it was before its last
+    /// move. On a track with a written pitch the notes have the names the staff shows, unless <paramref name="concertPitch"/>.
+    /// </summary>
+    public static string Sentence(Score score, EditorCursor cursor, SpokenPlace? earlier = null, bool concertPitch = false) =>
+        StaffWords(score, cursor, earlier) + PlaceSentence(score, cursor, earlier, concertPitch);
 
     /// <summary>
     /// The beat the key entered its note on, <paramref name="before"/> being the cursor's place before the key: that beat, except at the end of the song
@@ -116,7 +119,7 @@ public static class SpokenCursor
         return cursor.StaffIndex switch { 0 => "Upper staff, ", 1 => "Lower staff, ", _ => $"Staff {cursor.StaffIndex + 1}, " };
     }
 
-    private static string PlaceSentence(Score score, EditorCursor cursor, SpokenPlace? earlier)
+    private static string PlaceSentence(Score score, EditorCursor cursor, SpokenPlace? earlier, bool concertPitch)
     {
         if (cursor.IsAtEnd || cursor.CurrentBeat is not { } beat)
         {
@@ -124,7 +127,7 @@ public static class SpokenCursor
         }
 
         var when = WhenWords(cursor, beat);
-        var what = WhatWords(cursor, beat);
+        var what = WhatWords(cursor, beat, concertPitch);
         // Last, so a user who moves on quickly is not held up.
         var marks = PlayingMarks.WordsOf(beat, cursor.MatchingNote);
         bool isOnlySpotChanged = earlier is not null && SpokenPlace.Of(cursor).HasOnlyChangedItsSpot(earlier);
@@ -163,9 +166,9 @@ public static class SpokenCursor
     }
 
     /// <summary>The string, pitch or drum of the cursor and what stands there.</summary>
-    private static List<string> WhatWords(EditorCursor cursor, Beat beat)
+    private static List<string> WhatWords(EditorCursor cursor, Beat beat, bool concertPitch)
     {
-        var words = new List<string> { PlaceWords(cursor, beat) };
+        var words = new List<string> { PlaceWords(cursor, beat, concertPitch) };
         // A bar with a percent sign shows nothing of its own, yet it sounds: "empty bar" would be wrong.
         var bar = beat.Voice.Bar;
         if (beat.Notes.Count == 0 && SimileWriter.RepeatsAnotherBar(bar))
@@ -193,7 +196,7 @@ public static class SpokenCursor
             return words;
         }
 
-        AddNoteWords(words, cursor, beat);
+        AddNoteWords(words, cursor, beat, concertPitch);
         // Named notes say how many there are themselves.
         if (beat.Notes.Count > 1 && !NamesTheNotes(cursor))
         {
@@ -203,14 +206,14 @@ public static class SpokenCursor
         return words;
     }
 
-    private static void AddNoteWords(List<string> words, EditorCursor cursor, Beat beat)
+    private static void AddNoteWords(List<string> words, EditorCursor cursor, Beat beat, bool concertPitch)
     {
         if (cursor.MatchingNote is not { } note)
         {
             words.Add(NoNoteHere);
             if (NamesTheNotes(cursor))
             {
-                words.Add($"the beat has {NotesOf(cursor, beat)}");
+                words.Add($"the beat has {NotesOf(cursor, beat, concertPitch)}");
             }
 
             words.Add(NoteWords(beat));
@@ -229,10 +232,27 @@ public static class SpokenCursor
         {
             words.Add("dead note");
         }
-        else if (isOnTab)
+        else
         {
-            // A staff has said the name already, as its place.
-            words.Add(NameWords(EditorCursor.SoundOf(note), beat.Voice.Bar));
+            AddNameWords(words, note, isOnTab, concertPitch);
+        }
+    }
+
+    /// <summary>A written pitch gives the note two names: the one of the staff, then what sounds.</summary>
+    private static void AddNameWords(List<string> words, Note note, bool isOnTab, bool concertPitch)
+    {
+        var bar = note.Beat.Voice.Bar;
+        int sound = EditorCursor.SoundOf(note);
+        var shown = WrittenKeySignature.NoteShown(bar, sound, concertPitch);
+        // A staff has said the name already, as its place.
+        if (isOnTab)
+        {
+            words.Add(shown is { } written ? SaidName(written.Name) : NameWords(sound, bar));
+        }
+
+        if (shown is not null)
+        {
+            words.Add($"sounds {NameWords(sound, bar)}");
         }
     }
 
@@ -240,15 +260,15 @@ public static class SpokenCursor
     private static bool NamesTheNotes(EditorCursor cursor) => cursor.Kind != StaffKind.Tab && cursor.MatchingNote is null;
 
     /// <summary>The notes of the beat, lowest first: pitches with their octave, or the drums of the kit.</summary>
-    private static string NotesOf(EditorCursor cursor, Beat beat)
+    private static string NotesOf(EditorCursor cursor, Beat beat, bool concertPitch)
     {
         var sounds = beat.Notes.Select(EditorCursor.SoundOf).Order();
-        var names = sounds.Select(sound => cursor.IsOnDrums ? DrumKit.NameOf(cursor.CurrentStaff, sound) : OctaveName(sound, beat.Voice.Bar));
+        var names = sounds.Select(sound => cursor.IsOnDrums ? DrumKit.NameOf(cursor.CurrentStaff, sound) : OctaveName(sound, beat.Voice.Bar, concertPitch));
         return string.Join(", ", names);
     }
 
     /// <summary>The string on the tab, the pitch with its octave on a staff, the drum on a drum track.</summary>
-    private static string PlaceWords(EditorCursor cursor, Beat beat)
+    private static string PlaceWords(EditorCursor cursor, Beat beat, bool concertPitch)
     {
         var staff = cursor.CurrentStaff;
         if (cursor.IsOnDrums)
@@ -256,7 +276,7 @@ public static class SpokenCursor
             return DrumKit.NameOf(staff, cursor.Pitch);
         }
 
-        return cursor.Kind == StaffKind.Tab ? $"string {staff.Tuning.Count - cursor.StringNumber + 1}" : OctaveName(cursor.Pitch, beat.Voice.Bar);
+        return cursor.Kind == StaffKind.Tab ? $"string {staff.Tuning.Count - cursor.StringNumber + 1}" : OctaveName(cursor.Pitch, beat.Voice.Bar, concertPitch);
     }
 
     /// <summary>A grace note takes no time of its own, so its written length would mislead: it is said without one.</summary>
@@ -301,10 +321,17 @@ public static class SpokenCursor
         };
     }
 
-    /// <summary>A note name with its octave as it is said: "C sharp 4". The bar spellings have no B sharp or C flat, so the octave is the pitch's own.</summary>
-    internal static string OctaveName(int pitch, Bar bar) => $"{NameWords(pitch, bar)} {KeySpelling.OctaveOf(pitch)}";
+    /// <summary>
+    /// A note name with its octave as it is said: "C sharp 4", on a track with a written pitch the note of the staff. The bar spellings have no B sharp
+    /// or C flat, so the octave is the pitch's own.
+    /// </summary>
+    internal static string OctaveName(int pitch, Bar bar, bool concertPitch = false) =>
+        WrittenKeySignature.NoteShown(bar, pitch, concertPitch) is { } written
+            ? $"{SaidName(written.Name)} {written.Octave}"
+            : $"{NameWords(pitch, bar)} {KeySpelling.OctaveOf(pitch)}";
 
     /// <summary>The note name as it is said, spelled for the bar's key: "C sharp", "B flat", "A".</summary>
-    private static string NameWords(int pitch, Bar bar) =>
-        KeySpelling.NameOf(pitch, bar).Replace("#", " sharp", StringComparison.Ordinal).Replace("b", " flat", StringComparison.Ordinal);
+    private static string NameWords(int pitch, Bar bar) => SaidName(KeySpelling.NameOf(pitch, bar));
+
+    private static string SaidName(string name) => name.Replace("#", " sharp", StringComparison.Ordinal).Replace("b", " flat", StringComparison.Ordinal);
 }

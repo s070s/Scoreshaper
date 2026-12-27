@@ -6,7 +6,8 @@ namespace GuitarProWizard.App;
 
 /// <summary>
 /// For a row made of a label and its field (the Field style in App.xaml): the box or drop-down next to the label is named
-/// by it, so a screen reader says "Bars per part, edit" and not just "edit". The first child text is the label.
+/// by it, so a screen reader says "Bars per part, edit" and not just "edit". The first child text is the label. A tooltip of the row
+/// explains the field, so it becomes the field's help text.
 /// </summary>
 public static class FieldLabels
 {
@@ -39,6 +40,11 @@ public static class FieldLabels
             if (isField && AutomationProperties.GetLabeledBy(child) == null && AutomationProperties.GetName(child).Length == 0)
             {
                 AutomationProperties.SetLabeledBy(child, label);
+            }
+
+            if (isField && row.ToolTip is string explanation && AutomationProperties.GetHelpText(child).Length == 0)
+            {
+                AutomationProperties.SetHelpText(child, explanation);
             }
         }
     }

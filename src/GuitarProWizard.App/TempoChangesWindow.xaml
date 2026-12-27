@@ -4,18 +4,26 @@
         xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="Tempo changes"
         Width="460"
-        SizeToContent="Height"
+        Height="540"
         MinHeight="420"
         ResizeMode="CanResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <!-- The first bar and every tempo mark: bar, beat and tempo, at most 400 rows with a scroll bar. Change and Remove run the Tempo command, one undo step each; there is nothing to cancel. -->
-  <app:WindowFrame>
-    <StackPanel Margin="24">
-      <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" />
-      <DataGrid x:Name="TempoGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
-                SelectionMode="Single" SelectionUnit="FullRow" Height="240" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Tempo changes list" KeyboardNavigation.TabNavigation="Once"
+  <app:WindowFrame ScrollViewer.VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" />
+      <DataGrid Grid.Row="1" x:Name="TempoGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                SelectionMode="Single" SelectionUnit="FullRow" MinHeight="120" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Tempo changes list" KeyboardNavigation.TabNavigation="Once"
                 SelectionChanged="OnRowPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Bar" Binding="{Binding Bar, Mode=OneWay}" Width="80" />
@@ -23,16 +31,16 @@
           <DataGridTextColumn Header="Tempo (beats per minute)" Binding="{Binding TempoText, Mode=OneWay}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
-      <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
+      <DockPanel Grid.Row="2" KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
         <Button x:Name="ChangeButton" DockPanel.Dock="Right" Content="Change" MinWidth="90" Margin="8,0,0,0" Click="OnChangeClick" TabIndex="1" AutomationProperties.Name="Change tempo"
                 ToolTip="Give the picked bar the tempo typed here." />
         <TextBox x:Name="TempoBox" TabIndex="0" VerticalContentAlignment="Center" KeyDown="OnTempoKeyDown" TextChanged="OnTempoChanged" AutomationProperties.Name="New tempo" ToolTip="The new tempo of the picked bar, 20 to 400 beats per minute." />
       </DockPanel>
-      <Button x:Name="RemoveButton" Content="Remove" MinWidth="90" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnRemoveClick" AutomationProperties.Name="Remove tempo"
+      <Button Grid.Row="3" x:Name="RemoveButton" Content="Remove" MinWidth="90" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnRemoveClick" AutomationProperties.Name="Remove tempo"
               ToolTip="Take the tempo off the picked bar, so it plays the tempo of the bar before. The first bar cannot be taken off." />
-      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
-      <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,12,0,0" />
-    </StackPanel>
+      <TextBlock Grid.Row="4" x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+      <TextBlock Grid.Row="5" x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,12,0,0" />
+    </Grid>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

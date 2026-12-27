@@ -109,6 +109,9 @@ public class SlideMenuTests
         Assert.NotNull(NoteAt(screen.Score, GuitarTrack, 0).SlideTarget);
     }
 
+    private static IReadOnlyList<FoundItem> Found(string text) =>
+        ToolSearch.FindItems(EditorTools.Registry, text, new EditorMenuState(true, true, true, true, true, true, true, true, true, HasSelection: true), []);
+
     [Fact]
     public void ADoitIsSlideOutUp_AndAFallIsSlideOutDown_FoundByTheirOwnNames_AndKeptBySave()
     {
@@ -117,8 +120,8 @@ public class SlideMenuTests
 
         Assert.Contains("doit", up.Key.Words);
         Assert.Contains("fall", down.Key.Words);
-        Assert.Contains(ToolSearch.Find(EditorTools.Registry, "doit"), tool => tool.Id == up.Id);
-        Assert.Contains(ToolSearch.Find(EditorTools.Registry, "fall"), tool => tool.Id == down.Id);
+        Assert.Contains(Found("doit"), item => item.Line.Action == up.Action);
+        Assert.Contains(Found("fall"), item => item.Line.Action == down.Action);
 
         var score = Song();
         AssertKeptByASaveAndUndoneByUndo(score, new SlideCommand(Beats(GuitarTrack, 0), SlideKind.OutUp), Slides);

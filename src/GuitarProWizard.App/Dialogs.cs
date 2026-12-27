@@ -219,9 +219,9 @@ public static class Dialogs
 
     /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
     public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
-        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
+        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
     {
-        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, run) { Owner = CurrentOwner() };
+        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, run, songsFolderLine) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
     }
 

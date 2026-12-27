@@ -16,7 +16,7 @@ public class OpenWindowLinesTests
     [InlineData("PresetNameWindow")]
     public void AWindowThatStaysOpen_HasADoneLineWithoutAFixedName(string window)
     {
-        string line = Regex.Match(AppSource.File(window + ".xaml"), "<TextBlock x:Name=\"DoneText\"[^>]*>").Value;
+        string line = Regex.Match(AppSource.File(window + ".xaml"), "<TextBlock [^>]*x:Name=\"DoneText\"[^>]*>").Value;
 
         Assert.Contains("Style=\"{StaticResource DoneText}\"", line);
         Assert.DoesNotContain("AutomationProperties.Name", line);

@@ -4,18 +4,23 @@
         xmlns:app="clr-namespace:GuitarProWizard.App"
         Title="Song check"
         Width="720"
-        SizeToContent="Height"
+        Height="490"
         MinHeight="420"
         ResizeMode="CanResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
   <!-- Every problem of the song with its kind, track, bar and voice, at most 500 lines with a scroll bar. A click on a line puts the cursor on the note at fault. Fix all runs one undo step. -->
-  <app:WindowFrame>
-    <StackPanel Margin="24">
-      <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" app:LiveText.Announces="True" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Song check result: {0}'}" />
-      <DataGrid x:Name="ProblemGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
-                SelectionMode="Single" SelectionUnit="FullRow" Height="280" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Song check list" KeyboardNavigation.TabNavigation="Once"
+  <app:WindowFrame ScrollViewer.VerticalScrollBarVisibility="Disabled">
+    <Grid Margin="24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <TextBlock Grid.Row="0" x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" app:LiveText.Announces="True" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Song check result: {0}'}" />
+      <DataGrid Grid.Row="1" x:Name="ProblemGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                SelectionMode="Single" SelectionUnit="FullRow" MinHeight="120" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Song check list" KeyboardNavigation.TabNavigation="Once"
                 SelectionChanged="OnRowPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="130" />
@@ -25,8 +30,8 @@
           <DataGridTextColumn Header="What is wrong" Binding="{Binding Text, Mode=OneWay}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
-      <TextBlock x:Name="MessageText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
-    </StackPanel>
+      <TextBlock Grid.Row="2" x:Name="MessageText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+    </Grid>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

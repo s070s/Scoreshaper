@@ -106,7 +106,7 @@ public static class EditTestHelper
         content[MidiValuesEntry] = string.Join(";", ScoreFacts.AllNotes(score).Select(note => NotePerformances.Get(note)).Select(values =>
             values is null ? "-" : $"{values.Velocity}/{values.OffsetTicks}/{values.LengthTicks}/{values.Keyswitch}/{string.Join(",", values.Wheel)}"));
         // The pitch ranges of the tracks are not in the file either (they are kept beside it), so they are listed too.
-        content[RangesEntry] = TrackRanges.Describe(score);
+        content[RangesEntry] = string.Join(";", score.Tracks.Select(track => $"{track.Index}:{(TrackRanges.Custom(track) is { } range ? $"{range.Low}-{range.High}" : "-")}"));
         content[KeyswitchMapsEntry] = string.Join(";", score.Tracks.Select(track => KeyswitchMaps.Of(track) is { } map ? $"{map.Text}/{map.LeadTicks}" : "-"));
         return content;
     }

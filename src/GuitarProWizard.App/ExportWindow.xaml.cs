@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -16,6 +17,7 @@ public partial class ExportWindow : Window
     private readonly Score score;
     private readonly string songName;
     private readonly Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run;
+    private readonly Func<ExportFormat, string, string> songsFolderLine;
 
     /// <summary>What the export did; the files are there when <see cref="ExportResult.Problem"/> is empty.</summary>
     public ExportResult Result { get; private set; } = new("", []);
@@ -24,8 +26,9 @@ public partial class ExportWindow : Window
     public string Folder => FolderBox.Text.Trim();
 
     public ExportWindow(Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
-        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
+        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run, Func<ExportFormat, string, string> songsFolderLine)
     {
+        this.songsFolderLine = songsFolderLine;
         this.score = score;
         this.songName = songName;
         this.run = run;
@@ -38,6 +41,7 @@ public partial class ExportWindow : Window
         PartBoxes.Fill(PartList, score, new PartTicks([SongParts.AllTracksName], onScreen));
         ShowFormat();
         ClearProblemOnChange();
+        FolderBox.TextChanged += (sender, eventArgs) => ShowSongsFolderLine();
         Loaded += (sender, eventArgs) => PartList.Children[0].Focus();
     }
 
@@ -52,6 +56,14 @@ public partial class ExportWindow : Window
         PdfPanel.Visibility = Format == ExportFormat.Pdf ? Visibility.Visible : Visibility.Collapsed;
         PngPanel.Visibility = Format == ExportFormat.Png ? Visibility.Visible : Visibility.Collapsed;
         ProblemText.Text = "";
+        ShowSongsFolderLine();
+    }
+
+    private void ShowSongsFolderLine()
+    {
+        string line = songsFolderLine(Format, Folder);
+        SongsFolderText.Text = line;
+        SongsFolderText.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>A refusal spoke of the parts, the bars and the folder as they were.</summary>
@@ -73,7 +85,16 @@ public partial class ExportWindow : Window
         }
     }
 
-    private void OnBarBoxFocus(object sender, RoutedEventArgs eventArgs) => BarRangeButton.IsChecked = true;
+    // Only typing and clicking choose Bars: Tab and Shift+Tab walk past the boxes. The window's own first texts come before it is loaded.
+    private void OnBarBoxTyped(object sender, TextChangedEventArgs eventArgs)
+    {
+        if (IsLoaded)
+        {
+            BarRangeButton.IsChecked = true;
+        }
+    }
+
+    private void OnBarBoxClicked(object sender, MouseButtonEventArgs eventArgs) => BarRangeButton.IsChecked = true;
 
     private void OnBrowseClick(object sender, RoutedEventArgs eventArgs)
     {

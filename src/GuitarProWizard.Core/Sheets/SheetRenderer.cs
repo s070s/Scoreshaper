@@ -92,12 +92,12 @@ public static class SheetRenderer
     /// <param name="chosenNumbers">The bar numbers chosen for the song, or null to read them from the score (a copy read from
     /// bytes no longer knows that Every bar was chosen).</param>
     public static SheetDrawing Draw(Score score, SheetSettings sheet, double width, IReadOnlyList<Music.InstrumentFamily>? families = null,
-        IReadOnlyList<int>? songBars = null, BarNumberDisplay? chosenNumbers = null, double? stretchForce = null)
+        IReadOnlyList<int>? songBars = null, BarNumberDisplay? chosenNumbers = null, double? stretchForce = null, IReadOnlyList<string>? shortNames = null)
     {
         var numbers = new SongNumbers(SongBarsFit(score, songBars) ? songBars : null, chosenNumbers ?? Editing.BarNumberChoice.PrintDisplay(score));
         var stored = score.Stylesheet.BarNumberDisplay; // the score must come back unchanged: the print may draw another look
         var storedNames = Editing.StaffNameStyle.Of(score); // the print's own name look must not be read back as a choice of the song
-        var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers);
+        var writtenKeys = PrepareForPrint(score, sheet, FamiliesOf(score, families), numbers, shortNames);
         var settings = PrintSettings(sheet);
         settings.Display.StretchForce = stretchForce ?? settings.Display.StretchForce;
         var hiddenSigns = new List<Action>();
@@ -302,7 +302,8 @@ public static class SheetRenderer
     }
 
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
-    private static List<(Bar Bar, KeySignature Key)> PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, SongNumbers numbers)
+    private static List<(Bar Bar, KeySignature Key)> PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, SongNumbers numbers,
+        IReadOnlyList<string>? shortNames)
     {
         ChooseStaves(score, sheet, families);
 
@@ -338,7 +339,7 @@ public static class SheetRenderer
             return writtenKeys;
         }
 
-        GiveShortNames(score, families);
+        GiveShortNames(score, families, shortNames);
         // Long track names written sideways overlap each other; short names across the page read like a printed score.
         style.SingleTrackTrackNamePolicy = TrackNamePolicy.Hidden;
         style.MultiTrackTrackNamePolicy = TrackNamePolicy.AllSystems;
@@ -433,16 +434,30 @@ public static class SheetRenderer
     /// tracks the same short name ("s.guit."), which tells nothing. One word cannot tell winds, strings or keys apart,
     /// so those are called by their track names.
     /// </summary>
-    private static void GiveShortNames(Score score, IReadOnlyList<Music.InstrumentFamily> families)
+    private static void GiveShortNames(Score score, IReadOnlyList<Music.InstrumentFamily> families, IReadOnlyList<string>? givenNames)
     {
-        var ownNames = score.Tracks.Select(track => Editing.TrackLayout.ShortNameOf((track.Name ?? "").Trim())).ToList();
+        bool fitsThisScore = givenNames != null && givenNames.Count == score.Tracks.Count;
+        var names = fitsThisScore ? givenNames! : ShortNames([.. score.Tracks], families);
         for (int index = 0; index < score.Tracks.Count; index++)
+        {
+            score.Tracks[index].ShortName = names[index];
+        }
+    }
+
+    /// <summary>The short name of each of these tracks, numbered among them: give all of a song's tracks for the names of its full score.</summary>
+    public static List<string> ShortNames(IReadOnlyList<Track> tracks, IReadOnlyList<Music.InstrumentFamily> families)
+    {
+        var ownNames = tracks.Select(track => Editing.TrackLayout.ShortNameOf((track.Name ?? "").Trim())).ToList();
+        var names = new List<string>();
+        for (int index = 0; index < tracks.Count; index++)
         {
             var family = families[index];
             string? word = WordFor(family);
             bool ownNameTellsIt = word == null && ownNames[index].Length > 0 && IsOnlyOnce(ownNames, families, ownNames[index]);
-            score.Tracks[index].ShortName = ownNameTellsIt ? ownNames[index] : Numbered(FamilyWord(family) ?? ownNames[index], families, index);
+            names.Add(ownNameTellsIt ? ownNames[index] : Numbered(FamilyWord(family) ?? ownNames[index], families, index));
         }
+
+        return names;
     }
 
     /// <summary>The word that stands for a track of these families whatever its name; null for the others.</summary>

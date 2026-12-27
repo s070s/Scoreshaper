@@ -31,7 +31,7 @@ public static class SheetWriter
 
     /// <summary>The part's file bytes and, when known, each track's instrument family as decided on the whole song.</summary>
     private sealed record PartSource(byte[] GuitarProBytes, IReadOnlyList<Music.InstrumentFamily>? Families, IReadOnlyList<int>? SongBars,
-        AlphaTab.Model.BarNumberDisplay? BarNumbers = null);
+        AlphaTab.Model.BarNumberDisplay? BarNumbers = null, IReadOnlyList<string>? ShortNames = null);
 
     /// <param name="partGuitarProBytes">The part as written to its .gp file (the sheet is made from exactly that).</param>
     /// <param name="readPart">Those bytes already read by the output check, or null; it becomes the sheet's own copy.</param>
@@ -41,8 +41,10 @@ public static class SheetWriter
     /// null to number the lines by the part's own bars.</param>
     /// <param name="barNumbers">The bar numbers chosen for the open song, or null to read them from the bytes.</param>
     public static SheetFile Make(byte[] partGuitarProBytes, SheetHeading heading, SheetSettings sheet, AlphaTab.Model.Score? readPart = null,
-        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null, AlphaTab.Model.BarNumberDisplay? barNumbers = null) =>
-        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars, barNumbers), heading, sheet, readPart), "The sheet writer did not finish for this part");
+        IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null, AlphaTab.Model.BarNumberDisplay? barNumbers = null,
+        IReadOnlyList<string>? shortNames = null) =>
+        TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars, barNumbers, shortNames), heading, sheet, readPart),
+            "The sheet writer did not finish for this part");
 
     /// <summary>What the Notation page adds to its Result line while the Editor's Concert pitch is on, which the sheets of a run follow too; "" without sheets.</summary>
     public static string ConcertPitchSentence(SheetSettings sheet, bool concertPitch, bool formatWritesSongs) =>
@@ -135,7 +137,7 @@ public static class SheetWriter
                 }
             }
 
-            return SheetRenderer.Draw(score, sheet, width, source.Families, source.SongBars, source.BarNumbers, stretchForce);
+            return SheetRenderer.Draw(score, sheet, width, source.Families, source.SongBars, source.BarNumbers, stretchForce, source.ShortNames);
         }
         finally
         {

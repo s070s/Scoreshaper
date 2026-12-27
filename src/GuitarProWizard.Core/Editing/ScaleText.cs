@@ -69,6 +69,10 @@ public static class ScaleText
         return [.. names.Where(name => name.Contains(wanted, StringComparison.OrdinalIgnoreCase))];
     }
 
+    /// <summary>The line beside the Find box when no scale name has the typed text; "" for an empty box and for one that finds something.</summary>
+    public static string NoMatchLine(IEnumerable<string> names, string text) =>
+        text.Trim().Length > 0 && Matching(names, text).Count == 0 ? "No scale matches." : "";
+
     /// <summary>Each note with the letter after the one before, or null when the scale has not seven notes or a note would need two flats or sharps.</summary>
     private static string[]? LetterNames(ScaleChoice choice)
     {

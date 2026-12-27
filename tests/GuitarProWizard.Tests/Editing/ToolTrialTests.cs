@@ -96,6 +96,34 @@ public class ToolTrialTests
     }
 
     [Fact]
+    public void AShownChangeThatIsTakenBack_LeavesThePictureBehind_UntilItIsDrawn()
+    {
+        var screen = OpenSelected();
+        var trial = new ToolTrial(screen, Sample);
+        trial.TakeBackShown();
+        Assert.False(trial.IsPictureBehind);
+        Assert.True(trial.Try(Bar(1)).Success);
+
+        // What the dialog does when a setting changes to one that cannot be tried.
+        trial.TakeBackShown();
+
+        Assert.False(ToolTrial.CanTry(Sample, Bar(1, "Save the bar")));
+        Assert.Null(trial.Shown);
+        Assert.True(trial.IsPictureBehind);
+        trial.PictureDrawn();
+        Assert.False(trial.IsPictureBehind);
+    }
+
+    [Fact]
+    public void TheDialog_DrawsTheMusic_AlsoWhenTheChangeWasTakenOutBefore()
+    {
+        string takeBack = AppSource.Method(AppSource.File("ToolDialog.xaml.cs"), "private void TakeBackShown(");
+
+        Assert.Contains("trial.Shown is null && !trial.IsPictureBehind", takeBack);
+        Assert.Contains("DrawTrial(trial);", takeBack);
+    }
+
+    [Fact]
     public void Keep_WithTheShownSettings_LeavesTheChangeAsOneUndoStep_AndWithOtherSettingsTakesItBack()
     {
         var screen = OpenSelected();

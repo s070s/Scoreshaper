@@ -46,11 +46,11 @@ public static class AddTrackChoices
     /// <summary>The lines of the Sound list in order: Drums first when <paramref name="withDrums"/>, then the 128 sounds by family.</summary>
     public static IReadOnlyList<SoundLine> Lines(bool withDrums) => withDrums ? [new SoundLine(Drums, DrumsGroup), .. PitchedLines] : PitchedLines;
 
-    /// <summary>The lines whose name has the text in it (any case), as the Find a song box does; an empty text keeps all.</summary>
+    /// <summary>The lines whose name has the text in it, or every word of it (any case, accents or not), as the Find a song box does; an empty text keeps all.</summary>
     public static IReadOnlyList<SoundLine> Matching(bool withDrums, string text)
     {
         string trimmed = text.Trim();
-        return [.. Lines(withDrums).Where(line => line.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase))];
+        return [.. Lines(withDrums).Where(line => Library.ShownText.Matches(trimmed, line.Name, "", 0))];
     }
 
     /// <summary>The instrument of a name of the list; null for a name that is not in it.</summary>

@@ -60,6 +60,8 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
         OnPropertyChanged(nameof(ScaleChoices));
         OnPropertyChanged(nameof(ScaleName)); // after the list, so the box finds its line
+        OnPropertyChanged(nameof(ScaleFindLine));
+        OnPropertyChanged(nameof(HasScaleFindLine));
         // The scale of this name may have other notes now.
         RebuildHighlight();
     }
@@ -87,7 +89,13 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ScaleChoices))]
+    [NotifyPropertyChangedFor(nameof(ScaleFindLine))]
+    [NotifyPropertyChangedFor(nameof(HasScaleFindLine))]
     private string scaleFind = "";
+
+    public string ScaleFindLine => ScaleText.NoMatchLine(PaneHighlight.ScaleChoices, ScaleFind);
+
+    public bool HasScaleFindLine => ScaleFindLine.Length > 0;
 
     [ObservableProperty]
     private string scaleName = PaneHighlight.Off;

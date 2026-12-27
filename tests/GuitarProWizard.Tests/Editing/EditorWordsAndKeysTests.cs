@@ -191,7 +191,7 @@ public class EditorWordsAndKeysTests
         Assert.Equal(EditorKeyActions.NoOctaveOnTab, EditorMenuBar.OffReason(line, onTab));
         foreach (string words in new[] { "octave up", "octave higher", "octave down" })
         {
-            Assert.Contains(ToolSearch.Find(EditorTools.Registry, words), tool => tool.Action == EditorAction.Transpose);
+            Assert.Contains(ToolSearch.FindItems(EditorTools.Registry, words, OnGuitar, []), item => item.Line.Action == EditorAction.Transpose);
         }
     }
 

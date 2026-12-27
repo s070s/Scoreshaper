@@ -34,9 +34,9 @@
         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
           <RadioButton x:Name="BarRangeButton" GroupName="ExportRange" Content="Bars" AutomationProperties.Name="Bars, from first to last" VerticalAlignment="Center"
                        ToolTip="Only these bars, numbered as the song numbers them." />
-          <TextBox x:Name="FirstBarBox" Width="56" Margin="8,0,0,0" Text="1" AutomationProperties.Name="First bar" GotFocus="OnBarBoxFocus" />
+          <TextBox x:Name="FirstBarBox" Width="56" Margin="8,0,0,0" Text="1" AutomationProperties.Name="First bar" TextChanged="OnBarBoxTyped" PreviewMouseLeftButtonDown="OnBarBoxClicked" />
           <TextBlock Text="to" Margin="8,0,0,0" VerticalAlignment="Center" />
-          <TextBox x:Name="LastBarBox" Width="56" Margin="8,0,0,0" AutomationProperties.Name="Last bar" GotFocus="OnBarBoxFocus" />
+          <TextBox x:Name="LastBarBox" Width="56" Margin="8,0,0,0" AutomationProperties.Name="Last bar" TextChanged="OnBarBoxTyped" PreviewMouseLeftButtonDown="OnBarBoxClicked" />
         </StackPanel>
         <RadioButton x:Name="SelectionButton" GroupName="ExportRange" Content="The selection" Margin="0,6,0,0" AutomationProperties.Name="The selection"
                      ToolTip="The bars from the first to the last selected one." />
@@ -59,6 +59,7 @@
         <Button DockPanel.Dock="Right" Content="Browse…" Margin="8,0,0,0" Click="OnBrowseClick" TabIndex="1" AutomationProperties.Name="Browse for a folder" />
         <TextBox x:Name="FolderBox" TabIndex="0" VerticalContentAlignment="Center" AutomationProperties.Name="Export folder" ToolTip="The files are made here. A name that is taken gets a number." />
       </DockPanel>
+      <TextBlock x:Name="SongsFolderText" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0" />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
     </StackPanel>
     <app:WindowFrame.Footer>

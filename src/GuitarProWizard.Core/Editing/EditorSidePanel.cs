@@ -340,6 +340,24 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
     }
 
+    /// <summary>
+    /// The line under the Pitch and Octave boxes when the staff shows another note than the one that sounds ("" otherwise, and when the notes
+    /// they speak for are shown differently).
+    /// </summary>
+    public string WrittenPitchText
+    {
+        get
+        {
+            var shown = PitchNotes().Select(ShownName).Distinct().ToList();
+            return shown.Count == 1 && shown[0].Length > 0 ? $"The staff shows this note as {shown[0]}." : "";
+        }
+    }
+
+    private string ShownName(Note note) =>
+        WrittenKeySignature.NoteShown(note.Beat.Voice.Bar, (int)note.RealValue, screen.ConcertPitch) is { } written
+            ? written.Name + written.Octave.ToString(CultureInfo.InvariantCulture)
+            : "";
+
     /// <summary>The section marker of the bar under the cursor, for the read-only Section line: the letter, the name and the signs ("A Verse, Segno"); "" when the bar has none.</summary>
     public string SectionText
     {

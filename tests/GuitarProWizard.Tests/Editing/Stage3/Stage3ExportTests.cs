@@ -120,6 +120,15 @@ public sealed class Stage3ExportTests : IDisposable
     }
 
     [Fact]
+    public void Png_HoldsItsDotsPerInch_RightAfterTheHeader()
+    {
+        var result = Run(Song(), Request(ExportFormat.Png) with { PictureResolution = 300 });
+
+        byte[] bytes = File.ReadAllBytes(result.Files[0]);
+        Assert.Equal("pHYs", System.Text.Encoding.ASCII.GetString(bytes, 37, 4));
+    }
+
+    [Fact]
     public void Pdf_OnePdfPerPart_AndOnePdfWithAllParts_GiveOneFileEachWayAndABookmarkPerPart()
     {
         var score = Song();

@@ -19,8 +19,6 @@ public readonly record struct FretRange(int First, int Last)
     /// <summary>Every fret: 0 to 24.</summary>
     public static FretRange All { get; } = new(LowestFret, HighestFret);
 
-    public bool Contains(int fret) => fret >= First && fret <= Last;
-
     /// <summary>The range the two boxes' texts say, kept between 0 and 24.</summary>
     public static FretRange Read(string? firstText, string? lastText)
     {

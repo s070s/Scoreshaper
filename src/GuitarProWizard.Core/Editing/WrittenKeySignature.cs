@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -23,6 +24,23 @@ public static class WrittenKeySignature
         }
 
         return Moved(bar.KeySignature, semitonesAbove);
+    }
+
+    /// <summary>
+    /// The note the bar's staff shows for a sounding pitch: its name spelled for the written key, and its octave. Null when the staff shows the
+    /// sounding note: no written pitch or a whole number of octaves, a drum track, Concert pitch, or no notation staff.
+    /// </summary>
+    public static (string Name, int Octave)? NoteShown(Bar bar, int soundingPitch, bool concertPitch = false)
+    {
+        int semitonesAbove = -(int)bar.Staff.DisplayTranspositionPitch;
+        bool isSoundingNote = concertPitch || bar.Staff.IsPercussion || !bar.Staff.ShowStandardNotation || semitonesAbove % MusicLimits.SemitonesPerOctave == 0;
+        if (isSoundingNote)
+        {
+            return null;
+        }
+
+        int written = soundingPitch + semitonesAbove;
+        return (KeyNames.PitchClassName(written, (int)Shown(bar) < 0), KeySpelling.OctaveOf(written));
     }
 
     /// <summary>The key signature of music in <paramref name="key"/> moved up by <paramref name="semitonesAbove"/> (down when negative), with at most six signs.</summary>

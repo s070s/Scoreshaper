@@ -252,6 +252,8 @@
       <Style TargetType="app:WindowFrame">
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
+        <!-- A window whose own list scrolls turns this off, so the list gets the room that is left. -->
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="app:WindowFrame">
@@ -260,7 +262,7 @@
                   <RowDefinition Height="*" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ScrollViewer VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                   <ContentPresenter />
                 </ScrollViewer>
                 <ContentPresenter Grid.Row="1" ContentSource="Footer" />

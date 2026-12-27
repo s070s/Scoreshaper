@@ -7,13 +7,16 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Chooses how many bars a line of the sheet holds, for the whole song: Auto (as many as fit) or 1 to 8. The choice is the song's own systems layout
-/// (<see cref="Score.DefaultSystemsLayout"/>), which a Guitar Pro save keeps. A Guitar Pro file keeps no line breaks, page size, margins, scale or first-line indent,
-/// so none of those is offered. One undo step.
+/// (<see cref="Score.DefaultSystemsLayout"/>), which a Guitar Pro save keeps. A page with one instrument follows the track's own number, and a list may name the
+/// bars of single lines, so a chosen number goes into every track too and empties the lists. A Guitar Pro file keeps no line breaks, page size, margins,
+/// scale or first-line indent, so none of those is offered. One undo step.
 /// </summary>
 public sealed class BarsPerLineCommand(int barsPerLine) : IEditCommand
 {
     private double before;
     private bool wasChosen;
+    private IList<double> linesBefore = [];
+    private List<(double Default, IList<double> Lines)> tracksBefore = [];
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Set bars per line";
@@ -27,7 +30,15 @@ public sealed class BarsPerLineCommand(int barsPerLine) : IEditCommand
             return EditResult.Refused(barsPerLine == 0 ? "The bars per line are on Auto already." : $"The bars per line are set to {barsPerLine} already.");
         }
 
-        score.DefaultSystemsLayout = barsPerLine == 0 ? BarsPerLineChoice.ReaderDefault : barsPerLine;
+        linesBefore = score.SystemsLayout;
+        tracksBefore = [.. score.Tracks.Select(track => (track.DefaultSystemsLayout, track.SystemsLayout))];
+        SetNumbers(score, barsPerLine == 0 ? BarsPerLineChoice.ReaderDefault : barsPerLine);
+        // Auto leaves the lists: they are what the maker of the file set line by line.
+        if (barsPerLine != 0)
+        {
+            EmptyLineLists(score);
+        }
+
         BarsPerLineChoice.SetChosen(score, barsPerLine != 0);
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]);
     }
@@ -35,7 +46,32 @@ public sealed class BarsPerLineCommand(int barsPerLine) : IEditCommand
     public void Undo(Score score)
     {
         score.DefaultSystemsLayout = before;
+        score.SystemsLayout = linesBefore;
+        foreach (var (track, old) in score.Tracks.Zip(tracksBefore))
+        {
+            track.DefaultSystemsLayout = old.Default;
+            track.SystemsLayout = old.Lines;
+        }
+
         BarsPerLineChoice.SetChosen(score, wasChosen);
+    }
+
+    private static void SetNumbers(Score score, int bars)
+    {
+        score.DefaultSystemsLayout = bars;
+        foreach (var track in score.Tracks)
+        {
+            track.DefaultSystemsLayout = bars;
+        }
+    }
+
+    private static void EmptyLineLists(Score score)
+    {
+        score.SystemsLayout = new List<double>();
+        foreach (var track in score.Tracks)
+        {
+            track.SystemsLayout = new List<double>();
+        }
     }
 }
 

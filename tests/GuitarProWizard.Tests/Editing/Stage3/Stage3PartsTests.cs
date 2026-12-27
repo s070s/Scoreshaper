@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Editing.Stage3;
@@ -39,6 +40,44 @@ public sealed class Stage3PartsTests : IDisposable
     }
 
     private static string Names(IEnumerable<Track> tracks) => string.Join(",", tracks.Select(track => track.Name));
+
+    // The singer's words stand under the first bar only, so the second bar alone does not tell that they sing.
+    private const string FourGuitarsAndASinger = "\\title \"Band\" . \\track \"A\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | "
+        + "\\track \"B\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\track \"C\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | "
+        + "\\track \"D\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\track \"Timo\" \\lyrics \"one two three four\" :4 0.3 2.3 3.3 2.3 | 0.3 2.3 3.3 2.3 |";
+
+    [Fact]
+    public void APartsSheet_NamesItsTracksAsTheFullScoreDoes_AndTheSongIsUnchanged()
+    {
+        var score = TestSongs.FromAlphaTex(FourGuitarsAndASinger);
+        var part = Make(score, "Second band", 2, 3);
+        var before = EditTestHelper.SavedContent(score);
+
+        var (families, names) = SongParts.PrintNames(score, part);
+        var (_, allNames) = SongParts.PrintNames(score, null);
+
+        Assert.Equal(["Gtr. 1", "Gtr. 2", "Gtr. 3", "Gtr. 4", "Voc."], allNames);
+        Assert.Equal(["Gtr. 3", "Gtr. 4"], names);
+        var sheet = ScoreReader.Load(SongParts.PrintableBytes(score, part));
+        SheetRenderer.Draw(sheet, new SheetSettings(), 1200, families, shortNames: names);
+        Assert.Equal(["Gtr. 3", "Gtr. 4"], sheet.Tracks.Select(track => track.ShortName));
+        Assert.NotEmpty(SongParts.PrintedSheet(score, part, new SheetSettings()).Bytes);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ASingerKnownByTheWords_StaysOneInBarsWithoutWords()
+    {
+        var score = TestSongs.FromAlphaTex(FourGuitarsAndASinger);
+        var part = Make(score, "Singer", 4);
+
+        var (families, names) = SongParts.PrintNames(score, part);
+        var sheet = ScoreReader.Load(SongParts.PrintableBytes(score, part, (2, 2)));
+        SheetRenderer.Draw(sheet, new SheetSettings(), 1200, families, shortNames: names);
+
+        Assert.Equal([InstrumentFamily.Vocals], families);
+        Assert.Equal("Voc.", sheet.Tracks[0].ShortName);
+    }
 
     [Fact]
     public void NewRenameDuplicateDelete_MakeAPartOfEveryTrackRenameItCopyItAndRemoveIt_NamesAreChecked()

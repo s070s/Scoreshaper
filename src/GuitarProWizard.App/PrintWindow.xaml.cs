@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -30,7 +31,16 @@ public partial class PrintWindow : Window
         Loaded += (sender, eventArgs) => PartList.Children[0].Focus();
     }
 
-    private void OnBarBoxFocus(object sender, RoutedEventArgs eventArgs) => BarRangeButton.IsChecked = true;
+    // Only typing and clicking choose Bars: Tab and Shift+Tab walk past the boxes. The window's own first texts come before it is loaded.
+    private void OnBarBoxTyped(object sender, TextChangedEventArgs eventArgs)
+    {
+        if (IsLoaded)
+        {
+            BarRangeButton.IsChecked = true;
+        }
+    }
+
+    private void OnBarBoxClicked(object sender, MouseButtonEventArgs eventArgs) => BarRangeButton.IsChecked = true;
 
     private static int NumberIn(TextBox box) =>
         int.TryParse(box.Text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;

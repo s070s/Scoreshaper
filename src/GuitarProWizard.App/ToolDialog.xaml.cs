@@ -371,7 +371,7 @@ public partial class ToolDialog : Window
         }
 
         var result = trial.Try(values);
-        request.TrialChanged?.Invoke();
+        DrawTrial(trial);
         ProblemText.Text = result.Success ? "" : result.Message;
     }
 
@@ -391,13 +391,20 @@ public partial class ToolDialog : Window
 
     private void TakeBackShown(ToolTrial trial)
     {
-        if (trial.Shown is null)
+        // A setting that was changed took the change out of the song already, without drawing the music.
+        if (trial.Shown is null && !trial.IsPictureBehind)
         {
             return;
         }
 
         trial.Cancel();
+        DrawTrial(trial);
+    }
+
+    private void DrawTrial(ToolTrial trial)
+    {
         request.TrialChanged?.Invoke();
+        trial.PictureDrawn();
     }
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)

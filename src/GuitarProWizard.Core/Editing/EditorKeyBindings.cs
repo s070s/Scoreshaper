@@ -100,6 +100,12 @@ public sealed class EditorKeyBindings(Dictionary<string, string> overrides, Acti
             .Where(row => words.All(word => Matches(row, word))).ToList();
     }
 
+    /// <summary>The line above a list that the search left empty.</summary>
+    public const string NothingFound = "No action matches.";
+
+    /// <summary>The line above the listed rows: <see cref="NothingFound"/> for none, else what the last change said.</summary>
+    public string MessageFor(IReadOnlyCollection<KeyBindingRow> rows) => rows.Count == 0 ? NothingFound : Message;
+
     /// <summary>Starts changing the key of an action. Refused (with the message) for a range of keys such as the digits.</summary>
     public void BeginChange(EditorAction action)
     {

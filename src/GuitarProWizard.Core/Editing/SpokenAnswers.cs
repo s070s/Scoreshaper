@@ -46,7 +46,7 @@ public static class SpokenAnswers
         }
 
         var lowest = notes.MinBy(EditorCursor.SoundOf)!;
-        return $"{sentence}, lowest {SpokenCursor.OctaveName(EditorCursor.SoundOf(lowest), lowest.Beat.Voice.Bar)}";
+        return $"{sentence}, lowest {SpokenCursor.OctaveName(EditorCursor.SoundOf(lowest), lowest.Beat.Voice.Bar, screen.ConcertPitch)}";
     }
 
     public static string OfSelectionMode(SelectionMode mode) => mode switch

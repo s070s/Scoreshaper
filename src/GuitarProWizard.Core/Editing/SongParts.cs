@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Tracks;
@@ -257,8 +258,21 @@ public static class SongParts
         // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song. What each staff shows
         // is read here too, so the paper shows what the screen shows.
         var sheetOfPart = BarsPerLineChoice.Apply(score, sheet).WithStaffViews(StaffViewsOf(score, part));
-        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part, nameWhenUntitled), sheetOfPart, songBars: songBars,
-            barNumbers: BarNumberChoice.PrintDisplay(score));
+        var (families, shortNames) = PrintNames(score, part);
+        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part, nameWhenUntitled), sheetOfPart, families: families,
+            songBars: songBars, barNumbers: BarNumberChoice.PrintDisplay(score), shortNames: shortNames);
+    }
+
+    /// <summary>
+    /// The kind of instrument and the short name of each track of the part, both decided on the whole song: a part's sheet names its tracks
+    /// as the full score does, and a singer known by the words stays one in bars without them.
+    /// </summary>
+    public static (List<InstrumentFamily> Families, List<string> ShortNames) PrintNames(Score score, SongPart? part)
+    {
+        var songFamilies = score.Tracks.Select(InstrumentFamilies.Of).ToList();
+        var songNames = SheetRenderer.ShortNames([.. score.Tracks], songFamilies);
+        var indexes = IndexesOf(score, part).Order().ToList();
+        return ([.. indexes.Select(index => songFamilies[index])], [.. indexes.Select(index => songNames[index])]);
     }
 
     /// <summary>What each staff of the part's tracks shows, in song order.</summary>

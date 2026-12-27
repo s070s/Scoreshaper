@@ -285,9 +285,5 @@ public static class TrackRanges
     public static (Track Track, int Bar, int Voice, int Beat, int Pitch) KeyOf(Note note) =>
         (note.Beat.Voice.Bar.Staff.Track, (int)note.Beat.Voice.Bar.Index, (int)note.Beat.Voice.Index, (int)note.Beat.Index, (int)note.RealValue);
 
-    /// <summary>The custom ranges as text for a test or a log ("0:36-88;1:-"); every track in order, "-" for the default.</summary>
-    public static string Describe(Score score) =>
-        string.Join(";", score.Tracks.Select(track => $"{track.Index}:{(Custom(track) is { } range ? $"{range.Low}-{range.High}" : "-")}"));
-
     internal static IEnumerable<Track> WithCustomRange(Score score) => score.Tracks.Where(track => Custom(track) is not null);
 }

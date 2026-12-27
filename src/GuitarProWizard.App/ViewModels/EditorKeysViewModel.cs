@@ -52,7 +52,7 @@ public sealed partial class EditorKeysViewModel(Func<Dictionary<string, string>>
         var rows = Bindings.Rows(Search);
         Rows.Clear();
         rows.ToList().ForEach(row => Rows.Add(new KeyListRow(row, row.Action == Bindings.Changing)));
-        Message = Bindings.Message;
+        Message = Bindings.MessageFor(rows);
     }
 
     [RelayCommand]

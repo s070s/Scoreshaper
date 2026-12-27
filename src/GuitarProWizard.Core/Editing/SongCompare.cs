@@ -117,6 +117,30 @@ public static class SongCompare
     private const int CutNameLength = 40;
     private const int LettersACutNameCanLose = 4;
 
+    /// <summary>
+    /// What the Compare window calls the two songs: their file names. Two equal names get their folder behind them, and the whole folder
+    /// path when the folders are named alike too.
+    /// </summary>
+    public static (string First, string Second) NamesOf(string firstPath, string secondPath)
+    {
+        string firstName = Path.GetFileName(firstPath);
+        string secondName = Path.GetFileName(secondPath);
+        if (!firstName.Equals(secondName, StringComparison.OrdinalIgnoreCase))
+        {
+            return (firstName, secondName);
+        }
+
+        string firstFolder = Path.GetDirectoryName(Path.GetFullPath(firstPath)) ?? "";
+        string secondFolder = Path.GetDirectoryName(Path.GetFullPath(secondPath)) ?? "";
+        if (!Path.GetFileName(firstFolder).Equals(Path.GetFileName(secondFolder), StringComparison.OrdinalIgnoreCase))
+        {
+            firstFolder = Path.GetFileName(firstFolder);
+            secondFolder = Path.GetFileName(secondFolder);
+        }
+
+        return ($"{firstName} ({firstFolder})", $"{secondName} ({secondFolder})");
+    }
+
     /// <summary>Reads both song files (any kind the Editor opens) and compares them; a file that cannot be read gives its plain sentence in <see cref="SongComparison.Message"/>.</summary>
     public static SongComparison Run(string firstPath, string secondPath)
     {

@@ -108,31 +108,12 @@ public static class ToolSearch
 
     private static readonly char[] WordBreaks = [' ', '-', '/', '(', ')', '.', ','];
 
-    /// <summary>The tools that match the text, best first; every tool, in menu order, when the text is empty.</summary>
-    public static IReadOnlyList<EditorTool> Find(ToolRegistry tools, string text)
-    {
-        string query = Clean(text);
-        if (query.Length == 0)
-        {
-            return tools.All;
-        }
-
-        var queryWords = WordsOf(query);
-        return tools.All
-            .Select((tool, index) => (Tool: tool, Index: index, Rank: RankOf(tool, query, queryWords)))
-            .Where(found => found.Rank is not null)
-            .OrderBy(found => found.Rank)
-            .ThenBy(found => found.Index)
-            .Select(found => found.Tool)
-            .ToList();
-    }
-
     /// <summary>How many used items are remembered for the ranking.</summary>
     public const int MostRecentKept = 10;
 
     /// <summary>
     /// What "Find a tool" lists for the text: the tools, then every other line of the menu bar (an action with a menu line, with its live key), best first.
-    /// A tool and its menu line are one row. Ranks are those of <see cref="Find"/>; within a rank the items used lately (<paramref name="recent"/>, the
+    /// A tool and its menu line are one row. The ranks are those of the class summary; within a rank the items used lately (<paramref name="recent"/>, the
     /// ids of <see cref="IdOf"/>, latest first) come first, then the menu order. An item that cannot run now is in the list with its reason.
     /// </summary>
     public static IReadOnlyList<FoundItem> FindItems(ToolRegistry tools, string text, EditorMenuState state, IReadOnlyList<string> recent)
@@ -200,12 +181,9 @@ public static class ToolSearch
 
     private sealed record Candidate(string Label, string Group, string KeyWords, MenuBarItem Line, EditorTool? Tool);
 
-    /// <summary>The rank of a tool for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
-    private static int? RankOf(EditorTool tool, string query, IReadOnlyList<string> queryWords) =>
-        RankOf(tool.Label, tool.Group, tool.Key.Words, "", query, queryWords);
-
     private static string SearchWordsOf(string label) => SearchWords.GetValueOrDefault(label.TrimEnd('…'), "");
 
+    /// <summary>The rank of a line for the text (lower is better), or null when one of the typed words is nowhere in it.</summary>
     private static int? RankOf(string label, string group, string keyWords, string searchWords, string query, IReadOnlyList<string> queryWords)
     {
         string name = Clean(label);

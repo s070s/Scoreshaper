@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Midi;
@@ -73,7 +74,7 @@ public static class BarLayout
             if (bars.Count >= MostBars && start < endStep)
             {
                 throw new InvalidDataException(
-                    $"This MIDI file is longer than {MostBars:N0} bars (a note probably lasts far too long), so it was not read.");
+                    string.Create(CultureInfo.InvariantCulture, $"This MIDI file is longer than {MostBars:N0} bars (a note probably lasts far too long), so it was not read."));
             }
 
             int numerator = Math.Min(beatsLeft, MostBeatsInABar);

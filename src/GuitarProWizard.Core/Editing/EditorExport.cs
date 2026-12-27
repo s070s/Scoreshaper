@@ -52,6 +52,37 @@ public static class EditorExport
     private const string NothingExported = "Nothing was exported.";
     private const string PngEnding = ".png";
 
+    /// <summary>Said when a file made in this folder is a song of the next run.</summary>
+    public const string SongsFolderSentence = "This is your songs folder: Process reads these files as songs too.";
+
+    /// <summary>
+    /// <see cref="SongsFolderSentence"/> when a run would read a file with this ending in <paramref name="folder"/> as a song: the ending
+    /// is one of the ticked file types and the folder lies in the songs folder, not in the save folder. Else "".
+    /// </summary>
+    public static string SongsFolderLine(string ending, string folder, (string SongsFolder, string SaveFolder) folders, InputSettings input)
+    {
+        string songsFolder = FolderPaths.Clean(folders.SongsFolder);
+        bool isRead = input.FileTypes.Contains(ending, StringComparer.OrdinalIgnoreCase);
+        if (!isRead || songsFolder.Length == 0 || string.IsNullOrWhiteSpace(folder) || folder.Contains('\0'))
+        {
+            return "";
+        }
+
+        bool isInSongs = input.IncludeSubfolders
+            ? SourceScanner.IsSameOrInside(folder, songsFolder)
+            : SourceScanner.NormalizeFolder(folder).Equals(SourceScanner.NormalizeFolder(songsFolder), StringComparison.OrdinalIgnoreCase);
+        bool isInSaveFolder = SourceScanner.IsSameOrInside(folder, FolderPaths.Clean(folders.SaveFolder));
+        return isInSongs && !isInSaveFolder ? SongsFolderSentence : "";
+    }
+
+    /// <summary>The line of the Export window: only its Guitar Pro and MIDI files can be read as songs.</summary>
+    public static string SongsFolderLine(ExportFormat format, string folder, (string SongsFolder, string SaveFolder) folders, InputSettings input) => format switch
+    {
+        ExportFormat.GuitarPro => SongsFolderLine(GuitarProWriter.Extension, folder, folders, input),
+        ExportFormat.Midi => SongsFolderLine(MidiWriter.Extension, folder, folders, input),
+        _ => "",
+    };
+
     /// <summary>
     /// Makes the files. <paramref name="selection"/> is the Editor's selection (only used by <see cref="ExportRange.Selection"/>);
     /// <paramref name="check"/> is the open song's list of unsure notes (null when it has none). <paramref name="show"/> is told what is made
@@ -263,7 +294,8 @@ public static class EditorExport
             {
                 show?.Invoke(ProgressLine("page", files.Count + 1, total));
                 cancel.ThrowIfCancellationRequested();
-                byte[] picture = SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page - 1, request.PictureResolution);
+                byte[] drawn = SheetPdfWriter.PreviewPage(printed.Drawing!, heading, sheet.Paper, scale, page - 1, request.PictureResolution);
+                byte[] picture = PngResolution.Mark(drawn, request.PictureResolution);
                 files.Add((Path.Combine(request.Folder, FileName(name, PngEnding, page)), picture));
             }
         }

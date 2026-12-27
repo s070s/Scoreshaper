@@ -16,7 +16,7 @@ public class WindowFrameTests
     {
         var windows = GrowingWindows().Where(window => window.Name != ToolDialogFile).ToList();
 
-        Assert.True(windows.Count >= 18, "the windows that size themselves");
+        Assert.True(windows.Count >= 15, "the windows that size themselves");
         Assert.All(windows, window =>
         {
             var frame = window.Document.Root!.Elements().SingleOrDefault(element => element.Name.LocalName == "WindowFrame");

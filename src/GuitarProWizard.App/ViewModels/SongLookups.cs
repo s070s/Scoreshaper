@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
@@ -435,7 +436,7 @@ public sealed partial class SongLookups : ObservableObject
                     return;
                 }
 
-                ReadingSongsText = $"Reading songs… {done:N0} of {all:N0}";
+                ReadingSongsText = string.Create(CultureInfo.InvariantCulture, $"Reading songs… {done:N0} of {all:N0}");
                 ShowFoundValues(reading);
             });
         }, stop);

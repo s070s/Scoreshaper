@@ -118,7 +118,7 @@ public sealed class EditorToolbar(EditorScreen screen)
 
     private int? HeardTrack => trackSaidWhilePlaying ?? spokenPlace?.Track;
 
-    private (SpokenPlace Place, string Sentence) PlaceNow() => (SpokenPlace.Of(screen.Cursor), SpokenCursor.Sentence(screen.Score, screen.Cursor));
+    private (SpokenPlace Place, string Sentence) PlaceNow() => (SpokenPlace.Of(screen.Cursor), SpokenCursor.Sentence(screen.Score, screen.Cursor, concertPitch: screen.ConcertPitch));
 
     private string TrackWords(int track) => $"Track {track + 1}, {screen.Score.Tracks[track].Name}";
 
@@ -331,7 +331,7 @@ public sealed class EditorToolbar(EditorScreen screen)
         }
 
         answeredAt = null;
-        string sentence = SpokenCursor.Sentence(screen.Score, screen.Cursor, earlierPlace);
+        string sentence = SpokenCursor.Sentence(screen.Score, screen.Cursor, earlierPlace, screen.ConcertPitch);
         return namesTrack ? $"{TrackWords(place.Track)}, {sentence}" : sentence;
     }
 

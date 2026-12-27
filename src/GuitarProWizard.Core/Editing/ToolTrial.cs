@@ -30,6 +30,9 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     /// <summary>The settings of the change shown now (null: none is shown).</summary>
     public ToolValues? Shown { get; private set; }
 
+    /// <summary>The picture still shows a change that was taken out of the song again, so it has to be drawn once more.</summary>
+    public bool IsPictureBehind { get; private set; }
+
     /// <summary>The tool's result of the change kept by <see cref="Keep"/> (its message names what changed and what was skipped).</summary>
     public EditResult? KeptResult { get; private set; }
 
@@ -70,6 +73,9 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     /// worked out on that song) and the next <see cref="Try"/> shows the change again.
     /// </summary>
     public void TakeBackShown() => TakeBack();
+
+    /// <summary>The window has drawn the music again, so the picture shows the song as it is.</summary>
+    public void PictureDrawn() => IsPictureBehind = false;
 
     /// <summary>
     /// OK with the settings shown: the change stays as the tool's undo step. False when another run is needed (other settings, or none shown); the redo
@@ -117,6 +123,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         if (isWithdrawn)
         {
             screen.Withdraw(shownSteps);
+            IsPictureBehind = true;
         }
 
         shownSteps = 0;

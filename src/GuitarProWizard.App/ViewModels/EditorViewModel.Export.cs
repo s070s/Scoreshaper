@@ -28,6 +28,9 @@ public sealed partial class EditorViewModel
         }
     }
 
+    /// <summary>What a run reads in the songs folder, for the line that says an export lands among the songs.</summary>
+    public Func<InputSettings> SongsFolderInput { get; set; } = () => new InputSettings();
+
     private void OpenExport()
     {
         if (!CanSave || SongReadyToWrite() is not { } current)
@@ -46,7 +49,7 @@ public sealed partial class EditorViewModel
             current.History.ReadGate.MarkTouched();
             return current.History.ReadGate.Read(() =>
                 EditorExport.Run(current.Score, items, request, sheet, saver, current.Review?.Check, show, cancel: cancel));
-        }));
+        }, (format, target) => EditorExport.SongsFolderLine(format, target, folders(), SongsFolderInput())));
         if (asked is not var (result, folder) || result.Files.Count == 0)
         {
             return;
@@ -124,7 +127,8 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string line = EditorExport.DoneLine(result.Files);
+        string folderLine = EditorExport.SongsFolderLine(Path.GetExtension(path), Path.GetDirectoryName(path) ?? "", folders(), SongsFolderInput());
+        string line = $"{EditorExport.DoneLine(result.Files)} {folderLine}".TrimEnd();
         ShowSaveNotice(result.Warning.Length > 0 ? $"{line} {result.Warning}" : line, result.Warning.Length > 0 ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = Path.GetDirectoryName(path) ?? "";
     }

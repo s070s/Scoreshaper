@@ -26,8 +26,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        string firstName = Path.GetFileName(firstPath);
-        string secondName = Path.GetFileName(secondPath);
+        var (firstName, secondName) = SongCompare.NamesOf(firstPath, secondPath);
         var extras = new PageExtras { Links = LinksOf(comparison, firstPath, secondPath, firstName, secondName) };
         var lines = UnsavedCompare.WithNotice(SongCompare.Sentences(comparison, firstName, secondName), firstPath, secondPath, openSong?.FilePath ?? "", HasUnsavedChanges);
         Dialogs.ShowTextBeside("Compare songs", lines, extras);

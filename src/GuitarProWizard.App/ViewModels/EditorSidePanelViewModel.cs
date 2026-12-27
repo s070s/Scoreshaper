@@ -86,6 +86,13 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         BarFields.Single(field => field.Field == PanelField.Key).HelpText = writtenKey;
         BarFields.Single(field => field.Field == PanelField.KeyQuality).LineBelow = writtenKey;
 
+        // So is the note the staff shows, under the Pitch and Octave boxes.
+        string writtenPitch = source.WrittenPitchText;
+        NoteFields.Single(field => field.Field == PanelField.Pitch).HelpText = writtenPitch;
+        var octaveBox = NoteFields.Single(field => field.Field == PanelField.Octave);
+        octaveBox.HelpText = writtenPitch;
+        octaveBox.LineBelow = writtenPitch;
+
         BarText = source.BarText;
         TechniqueSummary = source.TechniqueSummary();
         BeatText = source.BeatText;

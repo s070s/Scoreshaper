@@ -73,6 +73,50 @@ public class Stage3BarsPerLineTests
         Assert.Equal(0, BarsPerLineChoice.Of(TestSongs.RoundTrip(score)));
     }
 
+    private static Score TwoTracksWithLineLists()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :1 3.6 | 3.6 | 3.6 | 3.6 | 3.6 | \\track \"B\" :1 3.6 | 3.6 | 3.6 | 3.6 | 3.6 |");
+        score.SystemsLayout = new List<double> { 2, 3 };
+        foreach (var track in score.Tracks)
+        {
+            track.SystemsLayout = new List<double> { 4, 1 };
+        }
+
+        return score;
+    }
+
+    private static string Lines(Score score) => string.Join(" ",
+        score.Tracks.Select(track => $"{track.DefaultSystemsLayout}:{string.Join(",", track.SystemsLayout)}")
+            .Prepend($"{score.DefaultSystemsLayout}:{string.Join(",", score.SystemsLayout)}"));
+
+    [Fact]
+    public void AChosenNumber_GoesIntoEveryTrackToo_AndTakesTheLineListsAway()
+    {
+        var score = TwoTracksWithLineLists();
+        Assert.Equal("3:2,3 3:4,1 3:4,1", Lines(TestSongs.RoundTrip(score)));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new BarsPerLineCommand(5);
+
+        Assert.True(command.Apply(score).Success);
+        Assert.Equal("5: 5: 5:", Lines(TestSongs.RoundTrip(score)));
+
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Equal("3:2,3 3:4,1 3:4,1", Lines(score));
+    }
+
+    [Fact]
+    public void Auto_GivesTheTracksTheReadersNumber_AndLeavesTheLists()
+    {
+        var score = TwoTracksWithLineLists();
+        Assert.True(new BarsPerLineCommand(6).Apply(score).Success);
+        score.SystemsLayout = new List<double> { 2 };
+
+        Assert.True(new BarsPerLineCommand(0).Apply(score).Success);
+
+        Assert.Equal("3:2 3: 3:", Lines(score));
+    }
+
     [Fact]
     public void ThePartPrint_FollowsTheSessionsChoiceOfThree()
     {
