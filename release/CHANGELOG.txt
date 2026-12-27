@@ -420,6 +420,7 @@ Piano roll
 - A note that already sits above the highest fret no longer stops you moving other notes of its bar.
 - A part with another sound, such as a synth, no longer gets guitar advice when a note is out of reach.
 - With Fold on, the selection box stays on the rows that are shown.
+- Drum hits nudged later keep their full length, and a note cut by a moved note keeps its palm mute, dead note, staccato or let ring.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -751,6 +752,7 @@ Sound
 - Speed, mute, solo, metronome, volume and start place changed while the sounds load now apply when the song starts.
 - Tremolo picking and trills on muted and staccato notes play for the whole beat.
 - The song no longer starts again by itself when its audio file has been read, and a start time changed meanwhile is kept.
+- The bend you hear after OK plays at the song's tempo and swing, and Release and Hold on tied notes are heard.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
