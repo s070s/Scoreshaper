@@ -45,6 +45,9 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
     /// <summary>True in the Demo edition, which never saves: a tool that would save asks this first, so it refuses before it asks for a file.</summary>
     public bool IsDemo => demo;
 
+    /// <summary>Whether the old file at this path can go to the Recycle Bin when it is replaced.</summary>
+    public bool HasRecycleBin(string targetPath) => driveHasRecycleBin(targetPath);
+
     /// <summary>"" when the song is saved as the file, otherwise why not (the target and any old file are then unchanged).</summary>
     public string Save(Score score, string targetPath, SaveOptions? options = null) => Save(score, targetPath, options, out _);
 

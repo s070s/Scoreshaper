@@ -16,14 +16,29 @@ public enum DynamicScope
 /// velocity of its notes when a bar is finished). An exact velocity of a note is not touched and wins over the mark. Taking a mark off gives its beats the loudness
 /// of the beat before (f at the start of a voice). One undo step.
 /// </summary>
-public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicValue? value, DynamicScope scope = DynamicScope.ThisVoice) : IEditCommand
+public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicValue? value, DynamicScope scope = DynamicScope.ThisVoice) : IStretchCommand
 {
     private readonly List<(BeatPosition Position, DynamicValue Before)> changed = [];
 
     public string Description => value is null ? "Remove dynamic" : "Add dynamic";
 
+    int IStretchCommand.FirstBar => items.Min(item => item.Position.Bar);
+
+    public bool IsThereAlready { get; private set; }
+
+    // The same chosen notes and the same scope.
+    bool IStretchCommand.IsSamePlace(IEditCommand other) =>
+        other is DynamicCommand command && command.Scope == Scope && command.ChosenItems.SetEquals(ChosenItems);
+
+    object IStretchCommand.Chosen => (Value: value, Scope: scope);
+
+    private DynamicScope Scope => scope;
+
+    private HashSet<SelectedItem> ChosenItems => [.. items];
+
     public EditResult Apply(Score score)
     {
+        IsThereAlready = false;
         if (items.Count == 0)
         {
             return EditResult.Refused("Nothing is selected.");
@@ -48,6 +63,7 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
         var planned = Plan(targets.Distinct().OrderBy(OrderKey));
         if (planned.Count == 0)
         {
+            IsThereAlready = true;
             return EditResult.Refused(value is null ? "The selected beats have no dynamic mark." : "The selected beats have this dynamic already.");
         }
 

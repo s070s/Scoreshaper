@@ -1572,7 +1572,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             // The song opens after the tool has finished, so the window is not replaced while the tool still runs.
             PartTarget = new NewPartTarget(() => FolderPaths.Clean(folders().SongsFolder), new SongSaver(),
                 path => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => OpenPath(path))),
-            MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver()),
+            MidiExportTarget = new MidiExportTarget(suggestedName => Dialogs.PickMidiSavePath(ExportMidiTitle, suggestedName, ExportFolder()), new SongSaver(),
+                question => Dialogs.Ask(question, "Replace", removesFiles: true)),
             VelocityStep = () => editorSettings().VelocityStep,
             SongPath = () => openSong?.FilePath ?? "",
         };

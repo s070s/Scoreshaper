@@ -118,9 +118,45 @@ public sealed class EditorKeyBindings(Dictionary<string, string> overrides, Acti
             return;
         }
 
-        Message = $"\"{ActionName(action)}\" has its own key again.";
+        var alsoReset = ResetHoldersOfDefaultKeys(action);
+        Message = alsoReset.Count == 0
+            ? $"\"{ActionName(action)}\" has its own key again."
+            : $"\"{ActionName(action)}\" has its own key again, so {SentenceList(alsoReset)} went back to {(alsoReset.Count == 1 ? "its own key" : "their own keys")} too.";
         changed?.Invoke();
     }
+
+    /// <summary>
+    /// The actions that were given a default key of an action that just went back lose their own key too, so no entry stays in the settings that the Editor
+    /// would leave out without a word. Each of them goes back in turn, and its default key may be taken as well. Returns their quoted names.
+    /// </summary>
+    private List<string> ResetHoldersOfDefaultKeys(EditorAction first)
+    {
+        var goneBack = new Queue<EditorAction>([first]);
+        var names = new List<string>();
+        while (goneBack.TryDequeue(out var action))
+        {
+            var standard = EditorKeys.Defaults.First(row => row.Action == action);
+            foreach (var holder in HoldersOf(standard))
+            {
+                overrides.Remove(holder.ToString());
+                names.Add($"\"{ActionName(holder)}\"");
+                goneBack.Enqueue(holder);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>The other actions whose own key is the key of this row, in the same place: a key of the piano roll never clashes with one of the Editor.</summary>
+    private List<EditorAction> HoldersOf(EditorKey standard) => EditorKeys.Defaults.GroupBy(row => row.Action).Select(group => group.First())
+        .Where(row => row.Action != standard.Action && row.Scope == standard.Scope && overrides.TryGetValue(row.Action.ToString(), out var text)
+            && KeyChord.Parse(text) is { } own && own.Ctrl == standard.Ctrl && own.Shift == standard.Shift && own.Alt == standard.Alt
+            && EditorKeys.Contains(standard, own.Key))
+        .Select(row => row.Action).ToList();
+
+    /// <summary>"A", "A and B" or "A, B and C".</summary>
+    private static string SentenceList(List<string> names) =>
+        names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
 
     /// <summary>Gives every action its default key back.</summary>
     public void ResetAll()

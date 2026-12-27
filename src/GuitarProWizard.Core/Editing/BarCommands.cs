@@ -752,7 +752,7 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 /// new bar line would cut a tuplet or a grace note. A voice that cannot be laid out (voice 1 empty in a bar of the run, or all voices when the arranging is
 /// refused for a tie) stays as it is: rests at its end are cut short or added, and a voice with notes that is longer than the bar shows the red over-full mark.
 /// </summary>
-public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
+public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
 {
     private const int MostBeats = 32;
     private static readonly int[] Units = [1, 2, 4, 8, 16, 32];
@@ -792,11 +792,20 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => remove ? "Remove time signature" : $"Set time signature {beats}/{unit}";
 
+    int IStretchCommand.FirstBar => barIndex;
+
+    public bool IsThereAlready { get; private set; }
+
+    bool IStretchCommand.IsSamePlace(IEditCommand other) => other is TimeSignatureCommand command && command.barIndex == barIndex;
+
+    object IStretchCommand.Chosen => (remove, beats, unit);
+
     /// <summary>The bar takes the time signature of the bar before it.</summary>
     public static TimeSignatureCommand Remove(int barIndex) => new(barIndex);
 
     public EditResult Apply(Score score)
     {
+        IsThereAlready = false;
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
             return EditResult.Refused(BarLayout.NoSuchBar(score));
@@ -816,8 +825,10 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         }
 
         var run = FindRun(score);
-        if (run.All(masterBar => masterBar.TimeSignatureNumerator == newBeats && masterBar.TimeSignatureDenominator == newUnit))
+        bool HasNewSignature(MasterBar masterBar) => masterBar.TimeSignatureNumerator == newBeats && masterBar.TimeSignatureDenominator == newUnit;
+        if (run.All(HasNewSignature))
         {
+            IsThereAlready = true;
             return EditResult.Refused(remove ? $"Bar {barIndex + 1} has no time signature of its own." : $"Bar {barIndex + 1} has this time signature already.");
         }
 
@@ -827,6 +838,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
             return EditResult.Refused($"The pickup bar is not shorter than a {newBeats}/{newUnit} bar: take the pickup off or make it shorter first.");
         }
 
+        bool runsIntoLater = score.MasterBars.ElementAtOrDefault(barIndex + run.Count) is { } later && HasNewSignature(later);
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, barIndex, run.Count), keepsLinks: true);
         writtenOut = SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), barIndex, barIndex + run.Count - 1);
         // Silent and short bars get rests up to the length they have now, so this is measured before the signature changes.
@@ -901,6 +913,14 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
         {
             string keptMessage = TakeOutNewEmptyBars(score, barIndex + run.Count - 1 + (arrange?.AddedBars ?? 0), emptyBefore);
             message = $"{message} {keptMessage}".Trim();
+        }
+
+        if (runsIntoLater)
+        {
+            int last = barIndex + score.MasterBars.Skip(barIndex).TakeWhile(HasNewSignature).Count();
+            string signature = $"{newBeats}/{newUnit}";
+            string sentence = StretchChoice.RunsOnSentence(barIndex, last, signature, $"{signature} stood at bar {barIndex + run.Count + 1}");
+            message = $"{message} {sentence} A new time signature at bar {barIndex + 1} changes them all.".Trim();
         }
 
         var result = EditResult.Done(changedBars.Where(index => index < score.MasterBars.Count).ToList());
@@ -1137,7 +1157,7 @@ public sealed class TimeSignatureCommand : IEditCommand, ICarriesMarks
 /// Sets or removes (the bar takes the key before it) the key signature at a bar, for every track. It holds from that bar
 /// until the next bar with another key. No pitch changes. A sign fixed on a note that only says what the old key says goes, so the new key names that note.
 /// </summary>
-public sealed class KeySignatureCommand : IEditCommand
+public sealed class KeySignatureCommand : IStretchCommand
 {
     private const int MostAccidentals = 7;
 
@@ -1166,11 +1186,20 @@ public sealed class KeySignatureCommand : IEditCommand
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => remove ? "Remove key signature" : $"Set key {key.Text}";
 
+    int IStretchCommand.FirstBar => barIndex;
+
+    public bool IsThereAlready { get; private set; }
+
+    bool IStretchCommand.IsSamePlace(IEditCommand other) => other is KeySignatureCommand command && command.barIndex == barIndex;
+
+    object IStretchCommand.Chosen => (remove, key, isMinor);
+
     /// <summary>The bar takes the key of the bar before it.</summary>
     public static KeySignatureCommand Remove(int barIndex) => new(barIndex);
 
     public EditResult Apply(Score score)
     {
+        IsThereAlready = false;
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
         {
             return EditResult.Refused(BarLayout.NoSuchBar(score));
@@ -1190,8 +1219,10 @@ public sealed class KeySignatureCommand : IEditCommand
         var newKey = source is null ? (KeySignature)key.Signature : source.KeySignature;
         var newType = source is null ? (isMinor ? KeySignatureType.Minor : KeySignatureType.Major) : source.KeySignatureType;
         var run = FindRun(score);
-        if (run.All(masterBar => masterBar.KeySignature == newKey && masterBar.KeySignatureType == newType))
+        bool HasNewKey(MasterBar masterBar) => masterBar.KeySignature == newKey && masterBar.KeySignatureType == newType;
+        if (run.All(HasNewKey))
         {
+            IsThereAlready = true;
             return EditResult.Refused($"Bar {barIndex + 1} has this key already.");
         }
 
@@ -1201,10 +1232,25 @@ public sealed class KeySignatureCommand : IEditCommand
         // Asked while the bars still have their old key.
         oldSigns = bars.SelectMany(SignsTheKeySays).ToList();
         oldSigns.ForEach(old => old.Note.AccidentalMode = NoteAccidentalMode.Default);
+        bool runsIntoLater = score.MasterBars.ElementAtOrDefault(barIndex + run.Count) is { } later && HasNewKey(later);
         run.ForEach(masterBar => (masterBar.KeySignature, masterBar.KeySignatureType) = (newKey, newType));
         bars.ForEach(bar => (bar.KeySignature, bar.KeySignatureType) = (newKey, newType));
-        return EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
+        var result = EditResult.Done(run.Select(masterBar => (int)masterBar.Index).ToList());
+        if (!runsIntoLater)
+        {
+            return result;
+        }
+
+        int last = barIndex + score.MasterBars.Skip(barIndex).TakeWhile(HasNewKey).Count();
+        string name = NameOf(newKey, newType);
+        string sentence = StretchChoice.RunsOnSentence(barIndex, last, name, $"{name} stood at bar {barIndex + run.Count + 1}");
+        return result with { Message = $"{sentence} A new key at bar {barIndex + 1} changes them all." };
     }
+
+    /// <summary>"G major", "E minor".</summary>
+    private static string NameOf(KeySignature signature, KeySignatureType type) => type == KeySignatureType.Minor
+        ? $"{KeyNames.MinorName((int)signature)[..^1]} minor"
+        : $"{KeyNames.MajorName((int)signature)} major";
 
     public void Undo(Score score)
     {
@@ -1497,6 +1543,12 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
             return EditResult.Refused("An alternate ending plays on passes 1 to 8.");
         }
 
+        string problem = IsFirstPass(passes) ? FirstEndingProblem(score) : "";
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         snapshot = new RepeatSnapshot(score);
         for (int index = firstBar; index <= lastBar; index++)
         {
@@ -1507,4 +1559,23 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
     }
 
     public void Undo(Score score) => snapshot!.Restore(score);
+
+    private static bool IsFirstPass(int mask) => (mask & 1) != 0;
+
+    /// <summary>
+    /// Why the first marked bar cannot start a first ending, or "": the repeat end it leads to must belong to a repeat that has begun by then.
+    /// Asked here and not of every song, because an opened song may rightly have a second ending in the bar after its repeat end.
+    /// </summary>
+    private string FirstEndingProblem(Score score)
+    {
+        var fromFirst = score.MasterBars.Skip(firstBar).ToList();
+        int end = fromFirst.FindIndex(masterBar => masterBar.IsRepeatEnd);
+        if (end < 0)
+        {
+            return $"The ending at bar {firstBar + 1} needs a repeat end after it.";
+        }
+
+        bool startsLater = fromFirst.Take(end + 1).Skip(1).Any(masterBar => masterBar.IsRepeatStart);
+        return startsLater ? $"Bar {firstBar + 1} is in no repeat, so it cannot be a first ending." : "";
+    }
 }

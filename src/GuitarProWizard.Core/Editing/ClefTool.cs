@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// Sets, replaces or removes (the bar takes the clef before it) the clef at a bar, for one staff of a track. It holds from that bar until the next bar with
 /// another clef. Notes are frets, strings and sounding pitches, so no note changes; only the way the staff is drawn does. A drum track has no clef to choose.
 /// </summary>
-public sealed class SetClefCommand : IEditCommand
+public sealed class SetClefCommand : IStretchCommand
 {
     private const string DrumsProblem = "A drum track has no clef to change.";
 
@@ -42,8 +42,18 @@ public sealed class SetClefCommand : IEditCommand
     /// <summary>The bar takes the clef of the bar before it.</summary>
     public static SetClefCommand Remove(int track, int barIndex, int staff = 0) => new(track, barIndex, staff);
 
+    int IStretchCommand.FirstBar => barIndex;
+
+    public bool IsThereAlready { get; private set; }
+
+    bool IStretchCommand.IsSamePlace(IEditCommand other) =>
+        other is SetClefCommand command && command.barIndex == barIndex && command.track == track && command.staffIndex == staffIndex;
+
+    object IStretchCommand.Chosen => (remove, clef, ottava);
+
     public EditResult Apply(Score score)
     {
+        IsThereAlready = false;
         if (track < 0 || track >= score.Tracks.Count)
         {
             return EditResult.Refused("The song has no such track.");
@@ -70,30 +80,45 @@ public sealed class SetClefCommand : IEditCommand
             return EditResult.Refused("The track has no such staff.");
         }
 
-        var changes = NewClefsOf(staves[staffIndex]).ToList();
+        var bars = staves[staffIndex].Bars;
+        var run = RunOf(staves[staffIndex]).ToList();
+        var (newClef, newOttava) = NewClefOf(staves[staffIndex]);
+        bool HasNewClef(Bar bar) => bar.Clef == newClef && bar.ClefOttava == newOttava;
+        var changes = run.Where(bar => !HasNewClef(bar)).ToList();
         if (changes.Count == 0)
         {
+            IsThereAlready = true;
             return EditResult.Refused(remove ? $"Bar {barIndex + 1} has no clef change of its own." : $"Bar {barIndex + 1} has this clef already.");
         }
 
-        before = changes.Select(change => (change.Bar, change.Bar.Clef, change.Bar.ClefOttava)).ToList();
-        changes.ForEach(change => (change.Bar.Clef, change.Bar.ClefOttava) = (change.Clef, change.Ottava));
-        return EditResult.Done(changes.Select(change => (int)change.Bar.Index).ToList());
+        bool runsIntoLater = bars.ElementAtOrDefault(barIndex + run.Count) is { } later && HasNewClef(later);
+        before = changes.Select(bar => (bar, bar.Clef, bar.ClefOttava)).ToList();
+        changes.ForEach(bar => (bar.Clef, bar.ClefOttava) = (newClef, newOttava));
+        var result = EditResult.Done(changes.Select(bar => (int)bar.Index).ToList());
+        if (!runsIntoLater)
+        {
+            return result;
+        }
+
+        int last = barIndex + bars.Skip(barIndex).TakeWhile(HasNewClef).Count();
+        string name = $"the {ClefTool.WordsOf(newClef, newOttava).ToLowerInvariant()} clef";
+        return result with { Message = StretchChoice.RunsOnSentence(barIndex, last, name, $"it stood at bar {barIndex + run.Count + 1}") };
     }
 
     public void Undo(Score score) => before.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (old.Clef, old.Ottava));
 
-    /// <summary>The bars of the staff from the bar to the next bar with another clef that do not have the wanted clef yet, with the clef each one gets.</summary>
-    private IEnumerable<(Bar Bar, Clef Clef, Ottavia Ottava)> NewClefsOf(Staff staff)
+    /// <summary>The bars of the staff from the bar to the next bar with another clef.</summary>
+    private IEnumerable<Bar> RunOf(Staff staff)
+    {
+        var first = staff.Bars[barIndex];
+        return staff.Bars.Skip(barIndex).TakeWhile(bar => bar.Clef == first.Clef && bar.ClefOttava == first.ClefOttava);
+    }
+
+    /// <summary>The chosen clef, or that of the bar before for a change that is taken off.</summary>
+    private (Clef Clef, Ottavia Ottava) NewClefOf(Staff staff)
     {
         var source = remove ? staff.Bars[barIndex - 1] : null;
-        var newClef = source?.Clef ?? clef;
-        var newOttava = source?.ClefOttava ?? ottava;
-        var first = staff.Bars[barIndex];
-        return staff.Bars.Skip(barIndex)
-            .TakeWhile(bar => bar.Clef == first.Clef && bar.ClefOttava == first.ClefOttava)
-            .Where(bar => bar.Clef != newClef || bar.ClefOttava != newOttava)
-            .Select(bar => (bar, newClef, newOttava));
+        return (source?.Clef ?? clef, source?.ClefOttava ?? ottava);
     }
 }
 

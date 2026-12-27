@@ -893,7 +893,7 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
-    public EditResult Apply(IEditCommand command) => RunSynced(() => ApplyKeepingPlaces(command));
+    public EditResult Apply(IEditCommand command) => RunSynced(() => ApplyKeepingPlaces(StretchChoice.Ready(History, command)));
 
     /// <summary>Runs a change through the roll's keeper; a change inside a change (a tool that applies several edits) is part of the outer one.</summary>
     private EditResult RunSynced(Func<EditResult> change)
@@ -1026,7 +1026,7 @@ public sealed class EditorScreen : IDisposable
         var cursorTrack = score.Tracks.ElementAtOrDefault(place.Track);
         var selectedBefore = Selection.Items;
         var anchorBefore = Selection.Anchor;
-        var result = KeepingSelection(() => Finish(History.Do(command)));
+        var result = KeepingSelection(() => DoAndFinish(command));
         if (result.Success)
         {
             StayWithTrack(cursorTrack, place);
@@ -1042,6 +1042,18 @@ public sealed class EditorScreen : IDisposable
         }
 
         return result;
+    }
+
+    private EditResult DoAndFinish(IEditCommand command)
+    {
+        var result = History.Do(command);
+        if (command is ReplaceLastStepCommand { IsStretchChoice: true })
+        {
+            // The choice before was taken back, which can change the number of bars: the window is drawn anew, as after an undo.
+            Forget();
+        }
+
+        return Finish(result);
     }
 
     /// <summary>As an edit; the cursor goes to the track that was at the place of the first run, wherever the redone change puts it.</summary>

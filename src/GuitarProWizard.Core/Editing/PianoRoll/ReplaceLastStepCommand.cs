@@ -9,17 +9,29 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 public sealed class ReplaceLastStepCommand(IEditCommand before, IEditCommand? now, IReadOnlyList<SelectedItem>? placedWhenTakenBack = null) : IRollEditCommand
 {
-    public string Description => (now ?? before).Description;
+    private readonly string description = (now ?? before).Description;
+    // The first bar of a choice that replaces the choice before (StretchChoice); null for a run of arrow presses.
+    private readonly int? stretchStart = now is SlurStepCommand { Inner: IStretchCommand stretch } ? stretch.FirstBar : null;
+    // Null also after a choice turned out to be only the taking back.
+    private IEditCommand? nowStep = now;
 
-    public IReadOnlyList<SelectedItem> Placed => now is null ? placedWhenTakenBack ?? [] : (now as IRollEditCommand)?.Placed ?? [];
+    public string Description => description;
 
-    public string Notice => (now as IRollEditCommand)?.Notice ?? "";
+    public IReadOnlyList<SelectedItem> Placed => nowStep is null ? placedWhenTakenBack ?? [] : (nowStep as IRollEditCommand)?.Placed ?? [];
 
-    /// <summary>The move with the whole distance; null when the notes go back to where they were.</summary>
-    internal IEditCommand? Now => now;
+    public string Notice => (nowStep as IRollEditCommand)?.Notice ?? "";
 
-    /// <summary>The bars of the press before, which are written again when it is taken back.</summary>
-    internal IReadOnlyList<int> TakenBackBars => (before as RollRunStep)?.ChangedBars ?? [];
+    /// <summary>The new command as it is applied, with its slur step when it has one.</summary>
+    internal IEditCommand? NowStep => nowStep;
+
+    /// <summary>The move with the whole distance, or the new choice; null when the song goes back to where it was.</summary>
+    internal IEditCommand? Now => nowStep is SlurStepCommand step ? step.Inner : nowStep;
+
+    /// <summary>A time signature, key, clef or loudness chosen again: it can change the number of bars, so the whole window is drawn anew.</summary>
+    internal bool IsStretchChoice => stretchStart is not null;
+
+    /// <summary>Valid after the step before was taken back: the bars that this wrote again.</summary>
+    internal IReadOnlyList<int> TakenBackBars { get; private set; } = [];
 
     public EditResult Apply(Score score)
     {
@@ -29,7 +41,7 @@ public sealed class ReplaceLastStepCommand(IEditCommand before, IEditCommand? no
 
     public void Undo(Score score)
     {
-        now?.Undo(score);
+        nowStep?.Undo(score);
         before.Apply(score);
     }
 
@@ -38,18 +50,28 @@ public sealed class ReplaceLastStepCommand(IEditCommand before, IEditCommand? no
     {
         before.Undo(score);
         RollSustainPedals.DropHoldsOfNothing(score);
+        TakenBackBars = stretchStart is { } first
+            ? [.. Enumerable.Range(first, Math.Max(score.MasterBars.Count - first, 0))]
+            : (before as RollRunStep)?.ChangedBars ?? [];
     }
 
     /// <summary>Call after <see cref="TakeBack"/>. A refused move leaves the song with the press before made again.</summary>
     internal EditResult ApplyNow(Score score)
     {
         var takenBack = TakenBackBars;
-        if (now is null)
+        if (nowStep is null)
         {
             return EditResult.Done(takenBack);
         }
 
-        var result = now.Apply(score);
+        var result = nowStep.Apply(score);
+        if (!result.Success && Now is IStretchCommand { IsThereAlready: true })
+        {
+            // Without the step before, the song has the chosen value here already: taking it back is the whole choice.
+            nowStep = null;
+            return EditResult.Done(takenBack);
+        }
+
         if (!result.Success)
         {
             before.Apply(score);

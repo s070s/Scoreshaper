@@ -1253,4 +1253,56 @@ public class PianoRollTracksTests
         Assert.Null(tension.Command);
         Assert.Equal("Select two neighbouring notes.", tension.Refusal);
     }
+
+    // ----- Drum roll with another speed -----
+
+    private const string EighthSnare = Header + "\\track \"Drums\" \\instrument percussion :8 38 r r r r r r r |";
+    private const string ThreeSnares = Header + "\\track \"Drums\" \\instrument percussion :4 38 38 38 r |";
+
+    private static string? DrumRollPreview(EditorScreen screen, string speed)
+    {
+        var tool = EditorTools.Registry.ForId("drum-roll")!;
+        return tool.Preview?.Invoke(screen, ToolValues.Defaults(tool.Fields).With("speed", speed));
+    }
+
+    [Fact]
+    public void DrumRoll_AtAnotherSpeed_ChangesTheRoll_AndAtThatSpeedAgainTakesItAway()
+    {
+        var screen = Open(QuarterSnare);
+        SelectBeatNote(screen, 0);
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/16")).Success);
+
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/32")).Success);
+        Assert.Equal(3, (int)DrumBeat(screen.Score, 0).TremoloPicking!.Marks);
+
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/32")).Success);
+        Assert.Null(DrumBeat(screen.Score, 0).TremoloPicking);
+    }
+
+    [Fact]
+    public void DrumRoll_AtASpeedNoSelectedHitIsLongEnoughFor_KeepsTheRoll_AndSaysSo()
+    {
+        var screen = Open(EighthSnare);
+        SelectBeatNote(screen, 0);
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/16")).Success);
+
+        var result = Run(screen, "drum-roll", ("speed", "1/8"));
+
+        Assert.False(result.Success);
+        Assert.Contains("length does not fit", result.Message, StringComparison.Ordinal);
+        Assert.Equal(2, (int)DrumBeat(screen.Score, 0).TremoloPicking!.Marks);
+        Assert.Equal("No selected hit is long enough for a roll of 1/8.", DrumRollPreview(screen, "1/8"));
+    }
+
+    [Fact]
+    public void DrumRoll_PreviewCountsTheHitsThatGetARollOrLoseIt()
+    {
+        var screen = Open(ThreeSnares);
+        SelectBeatNotes(screen, 0, 1, 2);
+
+        Assert.Equal("3 hits get a roll of 1/32.", DrumRollPreview(screen, "1/32"));
+        Assert.True(Run(screen, "drum-roll", ("speed", "1/32")).Success);
+        SelectBeatNotes(screen, 0, 1, 2);
+        Assert.Equal("3 hits lose their roll.", DrumRollPreview(screen, "1/32"));
+    }
 }

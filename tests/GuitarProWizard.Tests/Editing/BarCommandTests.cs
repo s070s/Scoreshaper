@@ -1660,4 +1660,265 @@ public class BarCommandTests
         var heard = score.Tracks[0].Staves[0].Bars[1].Voices[1].Beats[0];
         Assert.Equal(8, heard.Automations.Single(automation => automation.Type == AutomationType.Volume).Value);
     }
+
+    // ----- A first ending belongs to a repeat -----
+
+    private static readonly string TwelveBars = Header + ":4 " + string.Concat(Enumerable.Repeat("0.6 2.6 3.6 0.6 | ", 12));
+
+    private static Score Applied(params IEditCommand[] commands)
+    {
+        var score = TestSongs.FromAlphaTex(TwelveBars);
+        Assert.All(commands, command => Assert.True(command.Apply(score).Success));
+        return score;
+    }
+
+    [Theory]
+    [InlineData(false, "The ending at bar 5 needs a repeat end after it.")]
+    [InlineData(true, "Bar 5 is in no repeat, so it cannot be a first ending.")]
+    public void Ending_OnTheBarAfterARepeatWithAnEnding_IsRefused(bool hasLaterRepeat, string sentence)
+    {
+        var score = Applied(RepeatCommand.End(3, 2), RepeatCommand.Start(0, true), new EndingCommand(3, 3, 1));
+        if (hasLaterRepeat)
+        {
+            Assert.True(RepeatCommand.End(11, 2).Apply(score).Success);
+            Assert.True(RepeatCommand.Start(8, true).Apply(score).Success);
+        }
+
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new EndingCommand(4, 4, 1).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Ending_InsideEachOfTwoRepeats_AndMarkedBarByBar_Works()
+    {
+        var score = Applied(RepeatCommand.End(3, 2), RepeatCommand.Start(0, true), RepeatCommand.End(11, 2), RepeatCommand.Start(8, true));
+
+        List<int> endingBars = [2, 3, 11];
+
+        Assert.All(endingBars, bar => Assert.True(new EndingCommand(bar, bar, 1).Apply(score).Success));
+    }
+
+    [Fact]
+    public void Repeat_CanStillBeAddedToASongWithFirstAndSecondEndings()
+    {
+        var score = Applied(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1), new EndingCommand(2, 2, 2));
+
+        Assert.True(RepeatCommand.End(7, 2).Apply(score).Success);
+        Assert.True(RepeatCommand.Start(5, true).Apply(score).Success);
+    }
+
+    // ----- A choice that is tried and then changed starts from the song before the first try -----
+
+    private const string OtherMeter = Header + ":4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | \\ts 3 4 5.6 6.6 7.6 | 8.6 7.6 6.6 |";
+    private const string OtherKey = Header + ":4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | \\ks D 5.6 6.6 7.6 8.6 | \\ks D 8.6 7.6 6.6 5.6 |";
+    private const string TripletInTheStretch = Header + ":4 0.6 2.6 3.6 0.6 | :8 0.6{tu 3} 2.6{tu 3} 3.6{tu 3} :4 0.6 2.6 3.6 | 2.6 2.6 2.6 2.6 | " +
+        "\\ts 3 4 5.6 6.6 7.6 | 8.6 7.6 6.6 |";
+
+    private static EditorScreen ScreenOf(Score score) => new(new EditorSong(score, "", SongPlace.New, [], []));
+
+    private static void Choose(EditorScreen screen, IEditCommand command)
+    {
+        var result = screen.Apply(command);
+        Assert.True(result.Success, result.Message);
+    }
+
+    private static SelectedItem FirstBeatOfBar(int bar) => new(new BeatPosition(0, 0, bar, 0, 0), null);
+
+    /// <summary>Loudness p from bar 4 on, f before it.</summary>
+    private static Score SoftFromBarFour()
+    {
+        var score = TestSongs.FromAlphaTex(OtherMeter);
+        Assert.True(new DynamicCommand([FirstBeatOfBar(3)], DynamicValue.P).Apply(score).Success);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(OtherMeter, false)]
+    [InlineData(OtherMeter, true)]
+    [InlineData(TripletInTheStretch, false)]
+    public void TimeSignature_TriedAndSetBack_GivesTheOldBytes(string song, bool isRemoved)
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(song));
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Choose(screen, new TimeSignatureCommand(1, 3, 4));
+        var tried = EditTestHelper.SavedContent(screen.Score);
+
+        Choose(screen, isRemoved ? TimeSignatureCommand.Remove(1) : new TimeSignatureCommand(1, 4, 4));
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(tried, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.NotNull(screen.Cursor.CurrentBeat);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Key_TriedAndSetBack_GivesTheOldBytes(bool isRemoved)
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherKey));
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Choose(screen, new KeySignatureCommand(1, new MusicalKey(2, 2)));
+
+        Choose(screen, isRemoved ? KeySignatureCommand.Remove(1) : new KeySignatureCommand(1, new MusicalKey(0, 0)));
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Loudness_TriedAndSetBack_GivesTheOldBytes(bool isRemoved)
+    {
+        using var screen = ScreenOf(SoftFromBarFour());
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Choose(screen, new DynamicCommand([FirstBeatOfBar(1)], DynamicValue.P));
+
+        Choose(screen, new DynamicCommand([FirstBeatOfBar(1)], isRemoved ? null : DynamicValue.F));
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void AThirdChoice_StartsFromTheSongBeforeTheFirst_AndUndoAndRedoWalkThroughEach()
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherMeter));
+        var states = new List<Dictionary<string, string>> { EditTestHelper.SavedContent(screen.Score) };
+        foreach (var (beats, unit) in new[] { (3, 4), (2, 4), (4, 4) })
+        {
+            Choose(screen, new TimeSignatureCommand(1, beats, unit));
+            states.Add(EditTestHelper.SavedContent(screen.Score));
+        }
+
+        Assert.Equal(states[0], states[3]);
+        for (int state = 2; state >= 0; state--)
+        {
+            Assert.True(screen.Undo().Success);
+            Assert.Equal(states[state], EditTestHelper.SavedContent(screen.Score));
+        }
+
+        for (int state = 1; state <= 3; state++)
+        {
+            Assert.True(screen.Redo().Success);
+            Assert.Equal(states[state], EditTestHelper.SavedContent(screen.Score));
+        }
+    }
+
+    [Fact]
+    public void AFirstChoiceThatRunsIntoALaterStretch_SaysWhichBarsNowBelongToIt()
+    {
+        using var meter = ScreenOf(TestSongs.FromAlphaTex(OtherMeter));
+        using var key = ScreenOf(TestSongs.FromAlphaTex(OtherKey));
+
+        var meterResult = meter.Apply(new TimeSignatureCommand(1, 3, 4));
+        var keyResult = key.Apply(new KeySignatureCommand(1, new MusicalKey(2, 2)));
+
+        Assert.Contains("Bars 2 to 6 are all in 3/4 now, because 3/4 stood at bar 4 already. A new time signature at bar 2 changes them all.", meterResult.Message);
+        Assert.Equal("Bars 2 to 5 are all in D major now, because D major stood at bar 4 already. A new key at bar 2 changes them all.", keyResult.Message);
+    }
+
+    [Fact]
+    public void AnEditBetweenTwoChoices_GivesTheResultOfAPlainChoice()
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherMeter));
+        Choose(screen, new TimeSignatureCommand(1, 3, 4));
+        Choose(screen, new DynamicCommand([FirstBeatOfBar(0)], DynamicValue.PP));
+
+        Choose(screen, new TimeSignatureCommand(1, 4, 4));
+
+        Assert.All(screen.Score.MasterBars.Skip(1), masterBar => Assert.Equal(4, (int)masterBar.TimeSignatureNumerator));
+        Assert.Equal(3, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AChoiceAtAnotherBar_IsAPlainOne()
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherKey));
+        var plain = TestSongs.FromAlphaTex(OtherKey);
+        Assert.True(new KeySignatureCommand(1, new MusicalKey(2, 2)).Apply(plain).Success);
+        Assert.True(new KeySignatureCommand(2, new MusicalKey(0, 0)).Apply(plain).Success);
+
+        Choose(screen, new KeySignatureCommand(1, new MusicalKey(2, 2)));
+        Choose(screen, new KeySignatureCommand(2, new MusicalKey(0, 0)));
+
+        Assert.Equal(EditTestHelper.SavedContent(plain), EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void LoudnessOnOtherNotes_IsAPlainChoice()
+    {
+        using var screen = ScreenOf(SoftFromBarFour());
+        var plain = SoftFromBarFour();
+        Assert.True(new DynamicCommand([FirstBeatOfBar(1)], DynamicValue.P).Apply(plain).Success);
+        Assert.True(new DynamicCommand([FirstBeatOfBar(2)], DynamicValue.F).Apply(plain).Success);
+
+        Choose(screen, new DynamicCommand([FirstBeatOfBar(1)], DynamicValue.P));
+        Choose(screen, new DynamicCommand([FirstBeatOfBar(2)], DynamicValue.F));
+
+        Assert.Equal(EditTestHelper.SavedContent(plain), EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData("time signature")]
+    [InlineData("key")]
+    [InlineData("clef")]
+    [InlineData("loudness")]
+    public void TheSameChoiceTwice_IsRefusedAsThereAlready_AndAddsNoStep(string kind)
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherMeter));
+        IEditCommand Choice() => kind switch
+        {
+            "time signature" => new TimeSignatureCommand(1, 3, 4),
+            "key" => new KeySignatureCommand(1, new MusicalKey(2, 2)),
+            "clef" => new SetClefCommand(0, 1, Clef.F4, Ottavia.Regular),
+            _ => new DynamicCommand([FirstBeatOfBar(1)], DynamicValue.P),
+        };
+        Choose(screen, Choice());
+        var tried = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(Choice());
+
+        Assert.False(result.Success);
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.Equal(tried, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ARefusedSecondChoice_LeavesTheFirstChoiceThere()
+    {
+        using var screen = ScreenOf(TestSongs.FromAlphaTex(OtherMeter));
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Choose(screen, new TimeSignatureCommand(1, 3, 4));
+        var tried = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new TimeSignatureCommand(1, 5, 3));
+
+        Assert.False(result.Success);
+        Assert.Equal(tried, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATimeSignatureThatTookASlurOff_SetBack_BringsTheSlurBack()
+    {
+        var score = TestSongs.FromAlphaTex(OtherMeter);
+        score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[3].IsLegatoOrigin = true;
+        using var screen = ScreenOf(score);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Choose(screen, new TimeSignatureCommand(1, 3, 4));
+        Assert.DoesNotContain(screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats), beat => beat.IsLegatoOrigin);
+
+        Choose(screen, new TimeSignatureCommand(1, 4, 4));
+
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

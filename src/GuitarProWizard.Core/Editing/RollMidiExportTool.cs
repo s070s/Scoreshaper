@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// nothing can be saved (the tool then says so).
 /// </summary>
 /// <param name="PickPath">Asks for the .mid file to write, starting with the suggested name; returns the path, or null on Cancel.</param>
-public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver);
+/// <param name="ConfirmForGood">Asks before a file is replaced on a drive without a Recycle Bin; true for yes. Null asks nothing, so such a file stays.</param>
+public sealed record MidiExportTarget(Func<string, string?> PickPath, SongSaver Saver, Func<string, bool>? ConfirmForGood = null);
 
 /// <summary>
 /// Export selection MIDI (FR-O03, O10, O21, O22): one tool with a window of three choices. The window is the tools dialog, which keeps the last choices
@@ -70,7 +71,14 @@ public static class RollMidiExportTool
             return EditResult.Done([]);
         }
 
-        problem = target.Saver.Save(part, path);
+        // The file window asked "replace?" already. Where the old file cannot go to the Recycle Bin, the person also has to agree that it is gone.
+        bool isGoneForGood = File.Exists(path) && !target.Saver.HasRecycleBin(path);
+        if (isGoneForGood && target.ConfirmForGood?.Invoke(EditorFileActions.ReplaceQuestion(path, hasBin: false)) == false)
+        {
+            return EditResult.Done([]);
+        }
+
+        problem = target.Saver.Save(part, path, new SaveOptions(ConfirmedForGood: isGoneForGood && target.ConfirmForGood is not null));
         return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]) with { Message = EditorSaving.SavedLine(path, isCopy: false, isPicked: true) };
     }
 }

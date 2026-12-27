@@ -489,4 +489,61 @@ public class PianoRollMidiExportTests
             .Select(timed => (int)((ProgramChangeEvent)timed.Event).ProgramNumber).ToList();
         Assert.Contains(30, programs);
     }
+
+    // ----- A drive without a Recycle Bin -----
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheTool_OnADriveWithoutABin_AsksThatTheOldFileIsGone_AndReplacesItOnlyOnYes(bool isAgreed)
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        string path = Path.Combine(rig.FolderPath, "old.mid");
+        File.WriteAllText(path, "old");
+        string? question = null;
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ => path, new SongSaver(_ => "", _ => false), asked =>
+        {
+            question = asked;
+            return isAgreed;
+        });
+        rig.Screen.Selection.SelectNotes([NoteOf(rig, RollKeyEdits.EditedNotes(rig.Model())[0])]);
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("deleted for good", question);
+        Assert.Equal(isAgreed, File.ReadAllBytes(path).Length > "old".Length);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void TheTool_WithABinOrANewFile_AsksNothingMore(bool hasBin, bool isThereAlready)
+    {
+        using var rig = new RollSaveRig(TwoTracks);
+        string path = Path.Combine(rig.FolderPath, "picked.mid");
+        if (isThereAlready)
+        {
+            File.WriteAllText(path, "old");
+        }
+
+        int asked = 0;
+        rig.Screen.MidiExportTarget = new MidiExportTarget(_ => path, new SongSaver(_ => "", _ => hasBin), _ =>
+        {
+            asked++;
+            return false;
+        });
+        rig.Screen.Selection.SelectNotes([NoteOf(rig, RollKeyEdits.EditedNotes(rig.Model())[0])]);
+
+        var result = EditorTools.Registry.ForId(ExportToolId)!.Run(rig.Screen, ToolValues.Defaults(RollMidiExportTool.Fields));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(0, asked);
+        Assert.True(File.ReadAllBytes(path).Length > "old".Length);
+    }
+
+    [Fact]
+    public void TheWindow_AsksTheQuestionOfTheExportWithAReplaceButton() =>
+        Assert.Contains("question => Dialogs.Ask(question, \"Replace\", removesFiles: true)", AppSource.File("ViewModels", "EditorViewModel.cs"));
 }

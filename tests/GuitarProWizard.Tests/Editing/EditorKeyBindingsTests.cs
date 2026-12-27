@@ -307,6 +307,38 @@ public class EditorKeyBindingsTests
 
         Assert.Equal(EditorKeys.Defaults, rows);
     }
+
+    [Fact]
+    public void ResetOne_WhoseDefaultKeyAnotherActionHasNow_GivesThatOneItsOwnKeyBackToo_AndSaysSo()
+    {
+        var overrides = new Dictionary<string, string>();
+        var bindings = new EditorKeyBindings(overrides);
+        Assert.Null(bindings.TrySet(EditorAction.Rest, FreeKey));
+        Assert.Null(bindings.TrySet(EditorAction.Dot, new KeyChord("R", false, false, false)));
+
+        bindings.Reset(EditorAction.Rest);
+
+        Assert.Equal("\"Rest\" has its own key again, so \"Dot\" went back to its own key too.", bindings.Message);
+        Assert.Empty(overrides);
+    }
+
+    [Fact]
+    public void ResetOne_FollowsTheWholeChainOfTakenKeys_AndLeavesThePianoRollAlone()
+    {
+        var overrides = new Dictionary<string, string>();
+        var bindings = new EditorKeyBindings(overrides);
+        Assert.Null(bindings.TrySet(EditorAction.Rest, FreeKey));
+        Assert.Null(bindings.TrySet(EditorAction.Dot, new KeyChord("R", false, false, false)));
+        Assert.Null(bindings.TrySet(EditorAction.Tie, new KeyChord(".", false, false, false)));
+        // In the piano roll R is Ramp note's key: that one moves first, so another roll action can take R.
+        Assert.Null(bindings.TrySet(EditorAction.RampNote, new KeyChord("W", false, false, false)));
+        Assert.Null(bindings.TrySet(EditorAction.RollPencil, new KeyChord("R", false, false, false)));
+
+        bindings.Reset(EditorAction.Rest);
+
+        Assert.Equal("\"Rest\" has its own key again, so \"Dot\" and \"Tie\" went back to their own keys too.", bindings.Message);
+        Assert.Equal([nameof(EditorAction.RampNote), nameof(EditorAction.RollPencil)], overrides.Keys.Order());
+    }
 }
 
 /// <summary>The live keys are one static list, so the tests that change it run one at a time and always put the defaults back.</summary>

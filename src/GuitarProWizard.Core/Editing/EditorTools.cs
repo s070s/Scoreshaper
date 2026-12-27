@@ -1259,13 +1259,14 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
         })
-        // Drum roll: the selected hits get a roll (tremolo) at the chosen speed, or lose it when every one has it.
+        // Drum roll: the selected hits get a roll (tremolo) at the chosen speed, or lose it when every one that can has that speed.
         .Register(new EditorTool("drum-roll", "Drum roll", TrackTools.Group,
             RollNoKey(EditorAction.DrumRoll, "Add or remove a roll on the selected drum hits"),
             RollDrumTools.DrumRoll)
         {
             Needs = ToolNeeds.Song,
             Fields = RollDrumTools.RollFields,
+            Preview = RollDrumTools.PreviewDrumRoll,
         })
         // Hi-hat state: each selected hi-hat hit goes one step on, closed, half open, open, closed again.
         .Register(new EditorTool("hi-hat-state", "Hi-hat state", TrackTools.Group,

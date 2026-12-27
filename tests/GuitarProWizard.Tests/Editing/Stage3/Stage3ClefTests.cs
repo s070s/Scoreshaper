@@ -352,4 +352,50 @@ public class Stage3ClefTests
 
         Assert.InRange(onTheRest - onTheNote, -HeadTolerance, HeadTolerance);
     }
+
+    // ----- A clef that is tried and then changed starts from the song before the first try -----
+
+    /// <summary>Bass, and the treble clef again from bar 20.</summary>
+    private static EditorScreen BassUntilBarTwenty()
+    {
+        var score = TestSongs.FromAlphaTex(FiftyBars);
+        Assert.True(new SetClefCommand(0, 0, Clef.F4, Ottavia.Regular).Apply(score).Success);
+        Assert.True(new SetClefCommand(0, 19, Clef.G2, Ottavia.Regular).Apply(score).Success);
+        return new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(15, false)]
+    [InlineData(0, false)]
+    public void Clef_TriedAndSetBack_GivesTheOldBytes(int barIndex, bool isRemoved)
+    {
+        using var screen = BassUntilBarTwenty();
+        var before = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(screen.Apply(new SetClefCommand(0, barIndex, Clef.G2, Ottavia.Regular)).Success);
+        var tried = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(isRemoved ? SetClefCommand.Remove(0, barIndex) : new SetClefCommand(0, barIndex, Clef.F4, Ottavia.Regular));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(tried, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Clef_ThatRunsIntoALaterStretch_SaysSo_AndAfterAnotherEditTheSecondChoiceTakesItAll()
+    {
+        using var screen = BassUntilBarTwenty();
+
+        var first = screen.Apply(new SetClefCommand(0, 15, Clef.G2, Ottavia.Regular));
+        Assert.True(screen.Apply(new SetClefCommand(0, 40, Clef.C3, Ottavia.Regular)).Success);
+        Assert.True(screen.Apply(new SetClefCommand(0, 15, Clef.F4, Ottavia.Regular)).Success);
+
+        Assert.Equal("Bars 16 to 50 are all in the treble clef now, because it stood at bar 20 already.", first.Message);
+        Assert.Equal("F4 Regular@1 C3 Regular@41", Clefs(screen.Score));
+        Assert.Equal(3, screen.History.UndoSteps);
+    }
 }

@@ -75,7 +75,7 @@ public static class RollDrumTools
         return result;
     }
 
-    /// <summary>Drum roll: the selected hits get a roll at the chosen speed, or lose it when every selected hit has one.</summary>
+    /// <summary>Drum roll: the selected hits get a roll at the chosen speed, or lose it when every hit that can take that speed has it already.</summary>
     public static EditResult DrumRoll(EditorScreen screen, ToolValues values)
     {
         var notes = SelectedNotes(screen, out string problem);
@@ -84,9 +84,45 @@ public static class RollDrumTools
             return EditResult.Refused(problem);
         }
 
-        bool isOn = notes.Any(note => note.Beat.TremoloPicking is null);
-        return screen.Apply(new DrumRollCommand(Items(screen), TremoloTool.Read(values), isOn));
+        var speed = TremoloTool.Read(values);
+        return screen.Apply(new DrumRollCommand(Items(screen), speed, IsRollSwitchedOn(notes, speed)));
     }
+
+    /// <summary>The sentence under the Drum roll settings: how many hits get a roll at this speed, or lose theirs.</summary>
+    public static string PreviewDrumRoll(EditorScreen screen, ToolValues values)
+    {
+        var notes = SelectedNotes(screen, out string problem);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
+        var speed = TremoloTool.Read(values);
+        var drumBeats = notes.Select(note => note.Beat).Distinct().Where(beat => beat.Voice.Bar.Staff.IsPercussion).ToList();
+        if (!IsRollSwitchedOn(notes, speed))
+        {
+            int losing = drumBeats.Count(beat => beat.TremoloPicking is not null);
+            return losing == 1 ? "1 hit loses its roll." : $"{losing} hits lose their roll.";
+        }
+
+        int getting = drumBeats.Count(beat => CanRoll(beat, speed));
+        return getting switch
+        {
+            0 => $"No selected hit is long enough for a roll of 1/{(int)speed}.",
+            1 => $"1 hit gets a roll of 1/{(int)speed}.",
+            _ => $"{getting} hits get a roll of 1/{(int)speed}.",
+        };
+    }
+
+    /// <summary>Off only when some selected hit can take this speed and all that can have it already; else the roll goes on (or changes its speed).</summary>
+    private static bool IsRollSwitchedOn(List<Note> notes, Duration speed)
+    {
+        var able = notes.Select(note => note.Beat).Distinct().Where(beat => CanRoll(beat, speed)).ToList();
+        return able.Count == 0 || able.Any(beat => beat.TremoloPicking?.Marks != TremoloCommand.MarksFor(beat, speed));
+    }
+
+    private static bool CanRoll(Beat beat, Duration speed) =>
+        beat.Voice.Bar.Staff.IsPercussion && beat.GraceType == GraceType.None && TremoloCommand.MarksFor(beat, speed) is not null;
 
     /// <summary>Hi-hat state: each selected hi-hat hit goes to the next state (closed, half open, open, closed).</summary>
     public static EditResult HiHatState(EditorScreen screen, ToolValues values)
