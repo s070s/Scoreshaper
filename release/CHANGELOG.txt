@@ -449,6 +449,19 @@ Editing
 - Merging says when two voices share a string or play the same note twice, and Song check lists such places as "Two frets on one string".
 - Change instrument writes each instrument in its usual octave and changes between the guitar and the bass clef.
 - A staff that shows the chord shapes at the capo keeps showing them when you move the capo.
+- The Bend window on a track without strings points to Bend and vibrato.
+- A loudness mark set on a rest can be read and taken off at the next note, where the page shows it.
+- No tool writes a 1/64 with two dots any more, so the bars stay full.
+- Split notes at the cursor cuts at the written start of a note behind a grace note.
+- Retrograde also takes bars with groups of seven, nine, eleven or thirteen notes.
+- Retrograde drops drawn bends and says how many.
+- Transpose also moves chord names that stand above rests.
+- Retrograde inversion says when nothing could be mirrored.
+- Close gaps and Lengthen into gaps keep slides and hammer-ons that go over a rest.
+- Randomize pitch keeps held notes held.
+- Triplet works on beats with a grace note between them.
+- Typing a new fret over the second note of a hammer-on or a slide keeps the mark.
+- The Influence setting of Ramp velocity no longer begins one step too soft.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
