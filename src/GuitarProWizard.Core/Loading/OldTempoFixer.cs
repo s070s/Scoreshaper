@@ -27,11 +27,35 @@ internal static class OldTempoFixer
                 changes.Insert(0, new Change(0, 0, song.StartTempo, song.IsStartTempoHidden));
             }
 
-            // One change alone is read right by alphaTab.
+            // One change alone is read right by alphaTab, which only drops that it is hidden.
             if (changes.Count > 1)
             {
                 SetMarks(masterBar, changes);
             }
+            else
+            {
+                HideMarks(masterBar, changes[0]);
+            }
+        }
+
+        // With a change in bar 1, the start tempo is one of the changes above.
+        if (!changesByBar.Contains(0))
+        {
+            HideMarks(score.MasterBars[0], new Change(0, 0, song.StartTempo, song.IsStartTempoHidden));
+        }
+    }
+
+    /// <summary>Hides every mark of the bar with this tempo (alphaTab puts the start tempo there twice); the tempo still plays.</summary>
+    private static void HideMarks(MasterBar masterBar, Change change)
+    {
+        if (!change.IsHidden)
+        {
+            return;
+        }
+
+        foreach (var mark in masterBar.TempoAutomations.Where(mark => mark.Value == change.Tempo))
+        {
+            mark.IsVisible = false;
         }
     }
 

@@ -111,6 +111,22 @@ public sealed class RseMixTests
     }
 
     [Fact]
+    public void TwoTracksWithTheSameNumber_AreRead_AndTheLaterOneCounts()
+    {
+        var score = Loaded(Quarters, root =>
+        {
+            var tracks = root.Element("Tracks")!;
+            var later = new XElement(tracks.Element("Track")!);
+            later.Element("Name")!.Value = "Later";
+            tracks.Add(later);
+            ChangeTrack(root, 1, Change(TrackVolume, 2, "0", "0.5"));
+        });
+
+        Assert.Equal("Later", Assert.Single(score.Tracks).Name);
+        Assert.Equal([(0L, 96), (Bar * 2, 64)], Values(score, VolumeController));
+    }
+
+    [Fact]
     public void AGlidingMasterFade_FallsStepByStepToSilence()
     {
         var score = Loaded(Quarters, root => ChangeMaster(root,

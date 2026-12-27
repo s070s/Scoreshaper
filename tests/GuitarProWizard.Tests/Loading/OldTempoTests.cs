@@ -71,6 +71,65 @@ public sealed class OldTempoTests
         Assert.Equal(100, TempoAt(score, TicksPerBar));
     }
 
+    private static TestBeat Hidden(int tempo) => new() { Mix = new TestMix(Tempo: tempo, IsTempoHidden: true) };
+
+    private static List<(int Tempo, bool IsShown)> Shown(Score score, int bar) =>
+        score.MasterBars[bar].TempoAutomations.Select(mark => ((int)mark.Value, mark.IsVisible)).ToList();
+
+    [Fact]
+    public void AHiddenChange_PlaysAndIsNotShown_AlsoAfterASaveAsGp()
+    {
+        var song = new OldSongBuilder { Version = 510 };
+
+        var score = ScoreReader.Load(song.Build(Bar(Rest), Bar(Rest, Hidden(60))));
+
+        Assert.Equal([(60, false)], Shown(score, 1));
+        Assert.Equal(60, TempoAt(score, TicksPerBar + 960));
+        Assert.Equal([(60, false)], Shown(TestSongs.RoundTrip(score), 1));
+    }
+
+    [Fact]
+    public void AVisibleChange_StaysShown()
+    {
+        var song = new OldSongBuilder { Version = 510 };
+
+        var score = ScoreReader.Load(song.Build(Bar(Rest), Bar(Rest, TestBeat.Tempo(60))));
+
+        Assert.Equal([(60, true)], Shown(score, 1));
+    }
+
+    [Fact]
+    public void AChangeThatOneTrackHidesAndAnotherShows_IsShown()
+    {
+        var song = new OldSongBuilder { Version = 510, Tracks = [new TestTrack("One"), new TestTrack("Two")] };
+
+        var score = ScoreReader.Load(song.Build([[Rest], [Rest]], [[Hidden(90)], [TestBeat.Tempo(90)]]));
+
+        Assert.Equal([(90, true)], Shown(score, 1));
+    }
+
+    [Fact]
+    public void AHiddenStartTempo_ShowsNoMarkInBar1()
+    {
+        var song = new OldSongBuilder { Version = 510, IsStartTempoHidden = true };
+
+        var score = ScoreReader.Load(song.Build(Bar(Rest), Bar(Rest)));
+
+        Assert.All(score.MasterBars[0].TempoAutomations, mark => Assert.False(mark.IsVisible));
+        Assert.Equal(120, TempoAt(score, 0));
+    }
+
+    [Fact]
+    public void AVersion500File_HasNoHiddenMarks_AndReadsRight()
+    {
+        var song = new OldSongBuilder { Version = 500, IsStartTempoHidden = true };
+
+        var score = ScoreReader.Load(song.Build(Bar(Rest), Bar(Rest, Hidden(60))));
+
+        Assert.All(score.MasterBars[0].TempoAutomations, mark => Assert.True(mark.IsVisible));
+        Assert.Equal([(60, true)], Shown(score, 1));
+    }
+
     [Fact]
     public void ABackToTheStartTempo_AfterAChangeOnTheFirstBeat_IsPlayed()
     {

@@ -224,9 +224,55 @@ public sealed class MidiJoinerTests
 
         byte[] joined = MidiJoiner.Join([part, part], 0);
 
-        // A joined track keeps the name event of every part it is made of.
-        Assert.Equal(2, NameBytes(part).Count);
+        // The song's title and the two tracks; a joined track keeps the name event of every part it is made of.
+        Assert.Equal(3, NameBytes(part).Count);
         Assert.Equal(NameBytes(part), NameBytes(joined).Distinct());
+    }
+
+    /// <summary>The MIDI file of one bar, with this name (null for none) on its track of the tempos.</summary>
+    private static byte[] PartOfSong(string? title, int tempo)
+    {
+        using var input = new MemoryStream(MidiOf($"\\tempo {tempo} . :4 0.6 0.6 0.6 0.6 |"));
+        var file = MidiFile.Read(input);
+        var conductor = file.GetTrackChunks().First();
+        conductor.Events.RemoveAll(midiEvent => midiEvent is SequenceTrackNameEvent);
+        if (title is not null)
+        {
+            conductor.Events.Insert(0, new SequenceTrackNameEvent(title));
+        }
+
+        using var output = new MemoryStream();
+        file.Write(output);
+        return output.ToArray();
+    }
+
+    /// <summary>The names on each track of the file that has no notes, one list for each of them.</summary>
+    private static List<List<string>> NamesOfTracksWithoutNotes(byte[] midi)
+    {
+        using var stream = new MemoryStream(midi);
+        return [.. MidiFile.Read(stream).GetTrackChunks().Where(chunk => chunk.GetNotes().Count == 0)
+            .Select(chunk => chunk.Events.OfType<SequenceTrackNameEvent>().Select(name => name.Text).ToList())];
+    }
+
+    [Theory]
+    [InlineData("First", "Second")]
+    [InlineData(null, "Second")]
+    public void Join_PartsOfSeveralSongs_GiveOneTempoTrackWithoutATitle(string? first, string? second)
+    {
+        byte[] joined = MidiJoiner.Join([PartOfSong(first, 120), PartOfSong(second, 90)], 0);
+
+        Assert.Empty(Assert.Single(NamesOfTracksWithoutNotes(joined)));
+        var songEvents = MidiNotes.SongEvents(joined);
+        Assert.Contains("0: tempo 500000", songEvents);
+        Assert.Contains(songEvents, songEvent => songEvent.StartsWith("3840: tempo 6666", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Join_PartsOfOneSong_KeepItsTitleOnce()
+    {
+        byte[] joined = MidiJoiner.Join([PartOfSong("Song", 120), PartOfSong("Song", 120)], 0);
+
+        Assert.Equal(["Song"], Assert.Single(NamesOfTracksWithoutNotes(joined)));
     }
 
     /// <summary>Every track name, each byte as one character.</summary>

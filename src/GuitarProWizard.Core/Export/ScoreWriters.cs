@@ -166,7 +166,7 @@ public static class MidiWriter
     public static byte[] ToBytesOfShownTracks(Score score) => TimeLimit.Run(() =>
     {
         var draft = Draft(score, leavesOutHiddenTracks: true);
-        return Finish(draft.Bytes, draft.TrackNames);
+        return Finish(draft.Bytes, draft.TrackNames, score.Title);
     }, WriterStuck);
 
     /// <summary>Runs alphaTab's MIDI writer on this thread (ToBytes adds the time limit; the warm-up calls this directly).</summary>
@@ -175,7 +175,7 @@ public static class MidiWriter
     private static (byte[] Bytes, IReadOnlyList<PlayedMasterBar> PlayedBars) GenerateWithBars(Score score)
     {
         var draft = Draft(score);
-        return (Finish(draft.Bytes, draft.TrackNames), draft.PlayedBars);
+        return (Finish(draft.Bytes, draft.TrackNames, score.Title), draft.PlayedBars);
     }
 
     /// <summary>
@@ -198,9 +198,9 @@ public static class MidiWriter
     /// </summary>
     public static MidiDraft ToBytesInTwoSteps(Score score, bool playsRepeats = true) => TimeLimit.Run(() => Draft(score, playsRepeats), WriterStuck);
 
-    /// <summary>The second step: the end markers and the track names, on the bytes only.</summary>
-    public static byte[] Finish(byte[] draftBytes, IReadOnlyList<string> trackNames) =>
-        MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames);
+    /// <summary>The second step: the end markers and the track names, on the bytes only. A file to keep gets the song's title too.</summary>
+    public static byte[] Finish(byte[] draftBytes, IReadOnlyList<string> trackNames, string title = "") =>
+        MidiTrackNamer.Name(MidiTrackEndFixer.Fix(draftBytes), trackNames, OldTextCodePage.OfThisPc, title);
 
     private static MidiDraft Draft(Score score, bool playsRepeats = true, bool leavesOutHiddenTracks = false)
     {
@@ -242,6 +242,8 @@ public static class MidiWriter
         PickupSignature.Apply(score, midiFile, generator.TickLookup, handler.Inner);
         AddConductorTrack(midiFile);
         var writtenTracks = leavesOutHiddenTracks ? RemoveHiddenTracks(score, midiFile) : [.. score.Tracks];
+        // Last, so the conductor track is rounded with the others.
+        RoundToWholeTicks(midiFile);
         var curve = new Music.TempoCurve(score);
         IReadOnlyList<PlayedMasterBar> playedBars =
         [
@@ -250,6 +252,18 @@ public static class MidiWriter
         ];
         byte[] bytes = AlphaTabBytes.ToArray(midiFile.ToBinary());
         return new MidiDraft(bytes, playedBars, [.. writtenTracks.Select(track => track.Name)], tickShift);
+    }
+
+    /// <summary>
+    /// A file holds whole ticks only. alphaTab cuts off what is behind the point of each step to the next event, and these parts would add up along
+    /// a track (rasgueado strokes, a tempo mark between two ticks). Rounding keeps the order, and no event is off by more than half a tick.
+    /// </summary>
+    private static void RoundToWholeTicks(MidiFile midiFile)
+    {
+        foreach (var midiEvent in midiFile.Tracks.SelectMany(track => track.Events))
+        {
+            midiEvent.Tick = Math.Round(midiEvent.Tick);
+        }
     }
 
     /// <summary>Takes the MIDI tracks of the hidden tracks out (the writer makes one per track, after the tempo track); returns the tracks that stay.</summary>

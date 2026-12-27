@@ -54,6 +54,25 @@ public sealed class TextTabReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Read_AVeryLongRunOfSpaces_IsJudgedAtOnce()
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(new string(' ', 1_000_000) + "x");
+
+        var reading = Task.Run(() => TextTabReader.Read(bytes, "Sample"));
+
+        Assert.Same(reading, await Task.WhenAny(reading, Task.Delay(TimeSpan.FromSeconds(10))));
+        Assert.Equal(TextTabReader.NoTab, (await reading).Message);
+    }
+
+    [Fact]
+    public void Read_AnIndentedTab_GivesTheSameNotes()
+    {
+        string indented = string.Join("\n", Tab(Bar("-3--5")).Split('\n').Select(line => line.Length == 0 ? line : "    " + line));
+
+        Assert.Equal(StringsAndFrets(Open(Tab(Bar("-3--5"))), 0), StringsAndFrets(Open(indented), 0));
+    }
+
+    [Fact]
     public void Read_SixLines_GivesTheStringsAndFretsOfEachNote_TheTopLineIsString6()
     {
         string text = "e|-0--2--3--5-|-5--3--2--0-|\nB|------------|------------|\nG|------------|------------|\nD|------------|------------|\nA|------------|------------|\nE|------------|-7----------|\n";

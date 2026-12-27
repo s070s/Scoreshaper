@@ -57,7 +57,8 @@ public class MidiTrackNamerTests
 
         byte[] bytes = Core.Export.MidiWriter.ToBytes(score);
 
-        Assert.Equal([null, "Rhythm Guitar"], NamesOf(bytes));
+        // The first track has the song's title.
+        Assert.Equal(["Test", "Rhythm Guitar"], NamesOf(bytes));
         var chunks = MidiFile.Read(new MemoryStream(bytes)).GetTrackChunks().ToList();
         Assert.Empty(chunks[0].GetNotes());
         Assert.Single(chunks[0].Events.OfType<SetTempoEvent>());

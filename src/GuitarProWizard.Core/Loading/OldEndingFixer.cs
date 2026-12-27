@@ -8,7 +8,10 @@ namespace GuitarProWizard.Core.Loading;
 /// </summary>
 internal static class OldEndingFixer
 {
-    public static void Fix(Score score)
+    // A bar holds the endings as one bit for each of the numbers 1 to 8.
+    private const int MostNumbers = 8;
+
+    public static void Fix(Score score, OldFileSong? song)
     {
         int used = 0;
         foreach (var bar in score.MasterBars)
@@ -17,6 +20,14 @@ internal static class OldEndingFixer
             if (bar.IsRepeatStart)
             {
                 used = 0;
+            }
+
+            // alphaTab counts the numbers of the repeat before too, so an ending of a later repeat without a start sign can get none.
+            int highest = song?.HighestEndings[(int)bar.Index] ?? 0;
+            if (ending == 0 && highest > 0)
+            {
+                ending = 1 << (Math.Min(highest, MostNumbers) - 1);
+                bar.AlternateEndings = ending;
             }
 
             // At least one number stays, so an ending of a later repeat without a start sign keeps its own.

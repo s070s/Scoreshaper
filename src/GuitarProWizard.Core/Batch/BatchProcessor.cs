@@ -4,6 +4,7 @@ using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Core.Watching;
 
@@ -26,6 +27,18 @@ public sealed partial class BatchProcessor
 
     /// <summary>The reason a song past the Demo limit gets (the audio step uses it too).</summary>
     public static string OverTheLimitReason(int limit) => $"{OverTheLimitStart}: Process saves {limit} songs per run.";
+
+    internal static string UnreadableFoldersNotice(int count, string names)
+    {
+        string whose = count == 1 ? "its" : "their";
+        return $"{Counts.Of(count, "folder")} could not be opened, so {whose} songs were left out: {names}.";
+    }
+
+    internal static string StuckSavesNotice(int stuck)
+    {
+        string keep = stuck == 1 ? "keeps" : "keep";
+        return $"{Counts.Of(stuck, "save", "is", "are")} stuck in the background and {keep} the processor busy. Close and reopen the app to free it.";
+    }
 
     private readonly Func<TimeSpan>? clockOverride;
     private readonly int? songLimit;
@@ -897,7 +910,7 @@ public sealed partial class BatchProcessor
                 string names = string.Join(", ", unreadableFolders.Take(MostFoldersNamed));
                 string elsewhere = previewOnly ? $" and {unreadableFolders.Count - MostFoldersNamed} more (see Log)" : " and more (see log.txt)";
                 string more = unreadableFolders.Count > MostFoldersNamed ? elsewhere : "";
-                result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
+                result.Notices.Add(UnreadableFoldersNotice(unreadableFolders.Count, $"{names}{more}"));
             }
 
             result.Files.ForEach(file => file.KeepsUsersFiles = UsersFilesLeftAlone(file).Count > 0);
@@ -939,8 +952,7 @@ public sealed partial class BatchProcessor
             int stuck = TimeLimit.StuckCount;
             if (stuck > 0)
             {
-                string saves = stuck == 1 ? "1 save is" : $"{stuck} saves are";
-                result.Notices.Add($"{saves} stuck in the background and keep the processor busy. Close and reopen the app to free it.");
+                result.Notices.Add(StuckSavesNotice(stuck));
             }
         }
 

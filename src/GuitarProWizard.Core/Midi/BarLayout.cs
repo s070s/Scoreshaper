@@ -4,6 +4,9 @@ namespace GuitarProWizard.Core.Midi;
 public sealed record BarSlot(int Start, int Length, int Numerator, int Denominator)
 {
     public int End => Start + Length;
+
+    /// <summary>True when the next bar is part of the same bar of the file, which was too long and was cut.</summary>
+    public bool GoesOn { get; init; }
 }
 
 /// <summary>
@@ -15,6 +18,8 @@ public static class BarLayout
     public const int StepsPerQuarter = 48;
     private const int StepsPerThirtySecond = 6;
     private const int ThirtySecondsPerWhole = 32;
+    // alphaTab and Guitar Pro know no time signature with more beats.
+    private const int MostBeatsInABar = 32;
     /// <summary>Real songs have a few hundred bars; a damaged file (one note lasting hours) would fill the memory.</summary>
     public const int MostBars = 10_000;
 
@@ -30,6 +35,7 @@ public static class BarLayout
     {
         var bars = new List<BarSlot>();
         bool warnedAboutSignature = false;
+        bool warnedAboutLength = false;
         int start = 0;
         do
         {
@@ -43,20 +49,41 @@ public static class BarLayout
                 warnedAboutSignature = true;
             }
 
+            if (signature.Numerator > MostBeatsInABar && !warnedAboutLength)
+            {
+                warnings.Add($"A bar of {signature.Numerator}/{signature.Denominator} is longer than Guitar Pro allows, so it was cut into shorter bars.");
+                warnedAboutLength = true;
+            }
+
+            start = AddBar(bars, start, endStep, signature);
+        }
+        while (start < endStep || spareBars-- > 0);
+
+        return bars;
+    }
+
+    /// <summary>Adds one bar, or all the bars a too long one is cut into, and returns where the next bar starts.</summary>
+    private static int AddBar(List<BarSlot> bars, int start, int endStep, MidiTimeSignature signature)
+    {
+        int beatsLeft = signature.Numerator;
+        do
+        {
             // A spare bar is cut off again when nothing is written in it, so it does not count against the limit.
-            if (bars.Count == MostBars && start < endStep)
+            if (bars.Count >= MostBars && start < endStep)
             {
                 throw new InvalidDataException(
                     $"This MIDI file is longer than {MostBars:N0} bars (a note probably lasts far too long), so it was not read.");
             }
 
-            int length = Math.Max(1, thirtySeconds) * StepsPerThirtySecond;
-            bars.Add(new BarSlot(start, length, signature.Numerator, signature.Denominator));
+            int numerator = Math.Min(beatsLeft, MostBeatsInABar);
+            beatsLeft -= numerator;
+            int length = Math.Max(1, ThirtySecondsPerWhole * numerator / signature.Denominator) * StepsPerThirtySecond;
+            bars.Add(new BarSlot(start, length, numerator, signature.Denominator) { GoesOn = beatsLeft > 0 });
             start += length;
         }
-        while (start < endStep || spareBars-- > 0);
+        while (beatsLeft > 0);
 
-        return bars;
+        return start;
     }
 
     private static long ToTick(int step, int ticksPerQuarter) =>

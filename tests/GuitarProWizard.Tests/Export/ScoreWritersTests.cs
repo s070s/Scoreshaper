@@ -383,7 +383,8 @@ public sealed class ScoreWritersTests : IDisposable
     {
         var score = Tracks.TrackSongs.ManyGuitars(17);
 
-        var names = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks()
+        // Behind the first track, which holds the tempos and the song's title.
+        var names = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTrackChunks().Skip(1)
             .SelectMany(chunk => chunk.Events.OfType<SequenceTrackNameEvent>().Take(1)).Select(name => name.Text);
 
         Assert.Equal(score.Tracks.Select(track => track.Name), names);

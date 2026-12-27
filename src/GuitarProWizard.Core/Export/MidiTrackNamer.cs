@@ -24,9 +24,11 @@ public static class MidiTrackNamer
 
     /// <param name="trackNames">The score tracks' names in song order, for the MIDI tracks that have channel events (a tempo track has none).</param>
     /// <param name="pcCodePage">The Windows code page of the PC, which the reader of the names goes by.</param>
-    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames, int pcCodePage)
+    /// <param name="title">The song's title: the name of a first track that only holds the tempos; empty for none.</param>
+    public static byte[] Name(byte[] bytes, IReadOnlyList<string> trackNames, int pcCodePage, string title = "")
     {
         int place = 0;
+        bool isFirstTrack = true;
         using var output = new MemoryStream();
         int position = 0;
         while (position + ChunkHeaderLength <= bytes.Length)
@@ -42,7 +44,12 @@ public static class MidiTrackNamer
                 namedContent = hasName || place >= trackNames.Count ? content : WithName(content, trackNames[place], pcCodePage);
                 place++;
             }
+            else if (isTrack && isFirstTrack && !hasName)
+            {
+                namedContent = WithName(content, title, pcCodePage);
+            }
 
+            isFirstTrack &= !isTrack;
             output.Write(bytes, position, 4);
             MidiTrackEndFixer.WriteBigEndian(output, namedContent.Length);
             output.Write(namedContent);

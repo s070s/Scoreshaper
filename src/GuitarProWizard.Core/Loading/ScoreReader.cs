@@ -216,7 +216,7 @@ public static class ScoreReader
             // Only these versions leave the numbers of the endings to the reader.
             if (FileSignatures.OldGuitarProVersion(bytes) is 3 or 4)
             {
-                OldEndingFixer.Fix(score);
+                OldEndingFixer.Fix(score, oldSong);
             }
 
             TempoFixer.MakeOldMarksJumps(score, bytes);

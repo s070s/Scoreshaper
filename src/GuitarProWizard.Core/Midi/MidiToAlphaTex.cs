@@ -30,6 +30,12 @@ public static class MidiToAlphaTex
     // with a duration marker after its settings (settings must come before it). Every beat carries its own length anyway.
     private const string BarContentStart = ":4 ";
 
+    // A song may end with silent bars; an end mark far behind the last note adds no more than this.
+    private const int MostSilentBarsAtTheEnd = 100;
+    // Bars, their length and the tracks multiply: above this a tiny damaged file would fill the memory with rests.
+    private const int MostWholeNotes = 1_000_000;
+    private const int StepsPerWholeNote = 4 * BarLayout.StepsPerQuarter;
+
     public static string Write(MidiSong song, List<string> warnings) => Write(song, warnings, out _);
 
     /// <summary>
@@ -51,8 +57,12 @@ public static class MidiToAlphaTex
         }
 
         int endStep = BarLayout.StepAtOrAfter(parts.SelectMany(part => part.Notes).Max(note => note.EndTick), song.TicksPerQuarter);
-        // One spare bar: a start can be rounded up onto the end of the last bar. The bars nothing needs are cut off below.
-        var bars = BarLayout.Build(song, endStep, warnings, spareBars: 1);
+        int endMarkStep = BarLayout.StepAtOrAfter(song.EndTick, song.TicksPerQuarter);
+        // One spare bar: a start can be rounded up onto the end of the last bar. More for the silent bars up to the end mark.
+        // The bars nothing needs are cut off below.
+        int spareBars = endMarkStep > endStep ? MostSilentBarsAtTheEnd + 1 : 1;
+        var bars = BarLayout.Build(song, endStep, warnings, spareBars);
+        RefuseTooMuchMusic(bars, endStep, parts.Count);
         var text = new StringBuilder();
         if (song.Title.Length > 0)
         {
@@ -81,7 +91,7 @@ public static class MidiToAlphaTex
         }
 
         written = tracks.Select(track => track.Written).ToList();
-        var neededBars = bars.Take(CountNeededBars(bars, written)).ToList();
+        var neededBars = bars.Take(CountBarsToWrite(bars, written, endMarkStep)).ToList();
         for (int index = 0; index < tracks.Count; index++)
         {
             AppendTrack(text, tracks[index], neededBars, writeBarSettings: index == 0);
@@ -92,6 +102,38 @@ public static class MidiToAlphaTex
 
     /// <summary>A part with its grid, strings and voices, ready to be written as text.</summary>
     private sealed record PreparedTrack(MidiPart Part, RhythmGrid Grid, Tuning Tuning, WrittenTrack Written);
+
+    private static void RefuseTooMuchMusic(List<BarSlot> bars, int endStep, int trackCount)
+    {
+        long wholeNotes = bars.Where(bar => bar.Start < endStep).Sum(bar => (long)bar.Length) / StepsPerWholeNote;
+        if (wholeNotes * trackCount <= MostWholeNotes)
+        {
+            return;
+        }
+
+        throw new InvalidDataException(
+            $"This MIDI file is longer than {MostWholeNotes:N0} whole notes over all its tracks (a note probably lasts far too long), so it was not read.");
+    }
+
+    /// <summary>The bars the notes need, then the silent ones up to the end mark of the file.</summary>
+    private static int CountBarsToWrite(List<BarSlot> bars, List<WrittenTrack> tracks, int endMarkStep)
+    {
+        int count = CountNeededBars(bars, tracks);
+        int mostBars = Math.Min(bars.Count, count + MostSilentBarsAtTheEnd);
+        // A silent bar counts when the end mark reaches its end; one grid step is allowed for the rounding.
+        while (count < mostBars && bars[count].End <= endMarkStep + 1)
+        {
+            count++;
+        }
+
+        // A long bar that was cut stays whole.
+        while (count < bars.Count && bars[count - 1].GoesOn)
+        {
+            count++;
+        }
+
+        return count;
+    }
 
     /// <summary>
     /// The bars up to the last one that a written note needs: one starts in it, or a pitched note goes on into it. The end of a drum hit
@@ -147,18 +189,57 @@ public static class MidiToAlphaTex
         var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile, isShortGap);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, tuningLowestNote ?? part.Notes.Min(note => note.Pitch));
-        var barsLeftOut = new SortedSet<int>();
-        int leftOut = tuning.IsFretted ? PlaceOnStrings(voices, tuning, bars, barsLeftOut) : 0;
-        leftOut += part.IsDrums ? RemoveUnknownDrumSounds(voices, bars, barsLeftOut) : 0;
-        if (leftOut > 0)
+        var crowdedOut = new LeftOutNotes();
+        var unwritable = new LeftOutNotes();
+        if (tuning.IsFretted)
         {
-            string where = BarRanges.Describe([.. barsLeftOut]);
-            string notes = leftOut == 1 ? "1 note could not be written" : $"{leftOut} notes could not be written";
-            string verb = leftOut == 1 ? "was" : "were";
-            warnings.Add($"{part.Name}: {notes} ({DescribeLimit(part, tuning)}) and {verb} left out of {where}.");
+            PlaceOnStrings(voices, tuning, bars, crowdedOut, unwritable);
         }
 
+        if (part.IsDrums)
+        {
+            RemoveUnknownDrumSounds(voices, bars, unwritable);
+        }
+
+        WarnAboutLeftOutNotes(part, tuning, crowdedOut, unwritable, warnings);
         return new PreparedTrack(part, grid, tuning, new WrittenTrack(voices, part.IsDrums, tuning.IsFretted));
+    }
+
+    /// <summary>Notes left out for one reason: how many, and the bars (0-based) they were in.</summary>
+    private sealed class LeftOutNotes
+    {
+        public int Count { get; private set; }
+
+        public SortedSet<int> Bars { get; } = [];
+
+        // The bar of the step is looked for only when a note was left out: it walks the bars.
+        public void Add(int count, List<BarSlot> bars, int step)
+        {
+            if (count == 0)
+            {
+                return;
+            }
+
+            Count += count;
+            Bars.Add(BarAt(bars, step));
+        }
+    }
+
+    /// <summary>One sentence for each reason: a chord with more notes than free strings, and a note the track cannot play at all.</summary>
+    private static void WarnAboutLeftOutNotes(MidiPart part, Tuning tuning, LeftOutNotes crowdedOut, LeftOutNotes unwritable, List<string> warnings)
+    {
+        if (crowdedOut.Count > 0)
+        {
+            string notes = crowdedOut.Count == 1 ? "1 note had no free string in its chord and was" : $"{crowdedOut.Count} notes had no free string in their chord and were";
+            warnings.Add($"{part.Name}: {notes} left out of {BarRanges.Describe([.. crowdedOut.Bars])}.");
+        }
+
+        if (unwritable.Count > 0)
+        {
+            string notes = unwritable.Count == 1 ? "1 note could not be written" : $"{unwritable.Count} notes could not be written";
+            string verb = unwritable.Count == 1 ? "was" : "were";
+            warnings.Add($"{part.Name}: {notes} ({DescribeLimit(part, tuning)}) and {verb} left out of {BarRanges.Describe([.. unwritable.Bars])}.");
+        }
     }
 
     private static void AppendTrack(StringBuilder text, PreparedTrack track, List<BarSlot> bars, bool writeBarSettings)
@@ -242,10 +323,11 @@ public static class MidiToAlphaTex
     }
 
     /// <summary>
-    /// Chooses strings and frets for the whole track at once, the chords of all voices that start together as one. Returns notes left out;
-    /// barsLeftOut gets the bars they were in.
+    /// Chooses strings and frets for the whole track at once, the chords of all voices that start together as one. A note that got no
+    /// string is counted in <paramref name="crowdedOut"/> when it lies on the neck, else in <paramref name="unwritable"/>.
     /// </summary>
-    private static int PlaceOnStrings(List<List<Chord>> voices, Tuning tuning, List<BarSlot> bars, SortedSet<int> barsLeftOut)
+    private static void PlaceOnStrings(
+        List<List<Chord>> voices, Tuning tuning, List<BarSlot> bars, LeftOutNotes crowdedOut, LeftOutNotes unwritable)
     {
         var together = voices.SelectMany(voice => voice).GroupBy(chord => chord.Start).OrderBy(group => group.Key)
             .Select(group => group.ToList()).ToList();
@@ -257,24 +339,26 @@ public static class MidiToAlphaTex
             [])).ToList();
         var places = TabPlanner.PlaceVoice(moments);
 
-        int leftOut = 0;
         for (int index = 0; index < together.Count; index++)
         {
             GiveBack(together[index], places[index], tuning);
             foreach (var chord in together[index])
             {
-                int notPlaced = chord.Places.Count(place => place is null);
-                if (notPlaced > 0)
-                {
-                    barsLeftOut.Add(BarAt(bars, chord.Start));
-                }
-
-                leftOut += notPlaced;
+                CountNotPlaced(chord, tuning, bars, crowdedOut, unwritable);
             }
         }
 
         EndRingingNotes(voices, together);
-        return leftOut;
+    }
+
+    private static void CountNotPlaced(Chord chord, Tuning tuning, List<BarSlot> bars, LeftOutNotes crowdedOut, LeftOutNotes unwritable)
+    {
+        int lowest = tuning.OpenStrings.Min();
+        int highest = tuning.OpenStrings.Max() + MusicLimits.HighestFret;
+        var notPlaced = Enumerable.Range(0, chord.Places.Length).Where(index => chord.Places[index] is null).Select(index => chord.Pitches[index]).ToList();
+        int offTheNeck = notPlaced.Count(pitch => pitch < lowest || pitch > highest);
+        unwritable.Add(offTheNeck, bars, chord.Start);
+        crowdedOut.Add(notPlaced.Count - offTheNeck, bars, chord.Start);
     }
 
     /// <summary>A string holds one note: where a new note has to take a string that still rings, the ringing note ends there.</summary>
@@ -346,21 +430,13 @@ public static class MidiToAlphaTex
         }
     }
 
-    private static int RemoveUnknownDrumSounds(List<List<Chord>> voices, List<BarSlot> bars, SortedSet<int> barsLeftOut)
+    private static void RemoveUnknownDrumSounds(List<List<Chord>> voices, List<BarSlot> bars, LeftOutNotes leftOut)
     {
-        int removed = 0;
         foreach (var chord in voices.SelectMany(voice => voice))
         {
             int removedFromChord = chord.Pitches.RemoveAll(pitch => pitch < LowestDrumSound || pitch > HighestDrumSound);
-            if (removedFromChord > 0)
-            {
-                barsLeftOut.Add(BarAt(bars, chord.Start));
-            }
-
-            removed += removedFromChord;
+            leftOut.Add(removedFromChord, bars, chord.Start);
         }
-
-        return removed;
     }
 
     private static void AppendVoice(StringBuilder text, List<Chord> voice, List<BarSlot> bars, RhythmGrid grid, Tuning tuning, bool isDrums, bool writeBarSettings)

@@ -54,6 +54,9 @@ public sealed class MidiSong
 
     public int TicksPerQuarter { get; init; }
 
+    /// <summary>Where the latest track of the file ends; 0 when the file was read without its end marks.</summary>
+    public long EndTick { get; init; }
+
     public List<MidiPart> Parts { get; } = [];
 
     /// <summary>Sorted by tick; the first one is at tick 0.</summary>

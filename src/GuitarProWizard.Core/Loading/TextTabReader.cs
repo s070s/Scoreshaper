@@ -75,7 +75,8 @@ public static class TextTabReader
     private static readonly (int Sixteenths, int Duration, bool Dotted)[] Lengths =
         [(16, 1, false), (12, 2, true), (8, 2, false), (6, 4, true), (4, 4, false), (3, 8, true), (2, 8, false), (1, 16, false)];
 
-    private static readonly Regex TabLine = new(@"^\s*(?<label>[A-Ha-h][#b]?)?\s*(?<body>\|[-0-9xhpbr/\\~()| ]*)$", RegexOptions.CultureInvariant);
+    // Matched on the trimmed line: two groups of spaces side by side would try every way of sharing a long run of them.
+    private static readonly Regex TabLine = new(@"^(?<label>[A-Ha-h][#b]?)?\s*(?<body>\|[-0-9xhpbr/\\~()| ]*)$", RegexOptions.CultureInvariant);
     private static readonly Regex NumberLine = new(@"^\s*[0-9]+(\s+[0-9]+)*\s*$", RegexOptions.CultureInvariant);
     // "x4" says to play something four times; a dead note has no digit behind it.
     private static readonly Regex RepeatSign = new(@"x\d+", RegexOptions.CultureInvariant);
@@ -194,7 +195,7 @@ public static class TextTabReader
 
     internal static bool IsTabLine(string line)
     {
-        var match = TabLine.Match(line.TrimEnd());
+        var match = TabLine.Match(line.Trim());
         return match.Success && match.Groups["body"].Value.Contains('-');
     }
 
@@ -202,7 +203,7 @@ public static class TextTabReader
     internal static string ShapeOf(string body) => $"{body.Length}:{string.Join(',', BarLineColumns(body))}";
 
     /// <summary>The shape of a tab line; null for any other line.</summary>
-    internal static string? ShapeOfLine(string line) => IsTabLine(line) ? ShapeOf(TabLine.Match(line.TrimEnd()).Groups["body"].Value) : null;
+    internal static string? ShapeOfLine(string line) => IsTabLine(line) ? ShapeOf(TabLine.Match(line.Trim()).Groups["body"].Value) : null;
 
     /// <summary>The block of lines as bars; a line that is not as long as the others, or has its bar lines elsewhere, is refused.</summary>
     private static TabBlock ParseBlock(string[] lines, int first, int count)
@@ -211,7 +212,7 @@ public static class TextTabReader
         var bodies = new string[count];
         for (int line = 0; line < count; line++)
         {
-            var match = TabLine.Match(lines[first + line].TrimEnd());
+            var match = TabLine.Match(lines[first + line].Trim());
             labels[line] = match.Groups["label"].Success ? match.Groups["label"].Value : null;
             bodies[line] = match.Groups["body"].Value;
         }

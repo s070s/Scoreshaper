@@ -30,6 +30,7 @@ internal sealed class OldGuitarProReader
     private readonly List<OldFileTrack> tracks = [];
     private readonly List<int> stringCounts = [];
     private readonly List<OldFileBeat> beats = [];
+    private readonly List<int> highestEndings = [];
 
     private OldGuitarProReader(Score score, byte[] fileBytes, int version)
     {
@@ -115,7 +116,11 @@ internal sealed class OldGuitarProReader
             ReadBarsOfAllTracks(bar);
         }
 
-        return new OldFileSong(version, keyNumber, startTempo, isStartTempoHidden, tracks, beats) { FirstKeyBar = firstKeyBar };
+        return new OldFileSong(version, keyNumber, startTempo, isStartTempoHidden, tracks, beats)
+        {
+            FirstKeyBar = firstKeyBar,
+            HighestEndings = highestEndings,
+        };
     }
 
     /// <summary>The version, the texts of the song, its lyrics and the page setup: everything in front of the start tempo.</summary>
@@ -176,7 +181,7 @@ internal sealed class OldGuitarProReader
         cursor.Skip((flags & 0x01) != 0 ? 1 : 0); // beats of the bar
         cursor.Skip((flags & 0x02) != 0 ? 1 : 0); // their length
         cursor.Skip((flags & 0x08) != 0 ? 1 : 0); // repeats
-        cursor.Skip((flags & 0x10) != 0 && version < 500 ? 1 : 0); // ending
+        highestEndings.Add((flags & 0x10) != 0 && version < 500 ? cursor.Byte() : 0);
         if ((flags & 0x20) != 0)
         {
             cursor.SkipSizedText(); // section name

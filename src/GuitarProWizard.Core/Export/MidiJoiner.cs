@@ -14,12 +14,14 @@ public static class MidiJoiner
     private const int DefaultNumerator = 4;
     private const int DefaultDenominator = 4;
     private const int QuartersPerWhole = 4;
+    // The key of the track in front that holds only the tempos; a key made of a name and a program always has a bar in it.
+    private const string ConductorKey = "";
 
     // Latin-1 turns every byte into one character and back, so the names of the parts stay the bytes they are.
     private static readonly System.Text.Encoding ByteForByte = System.Text.Encoding.Latin1;
 
     /// <summary>One track of one part, with its events at their time in the part.</summary>
-    private sealed record PartTrack(string Key, bool HasNotes, long EndTime, List<(long Time, MidiEvent Event)> Events);
+    private sealed record PartTrack(string Key, bool HasNotes, long EndTime, List<(long Time, MidiEvent Event)> Events, string SongTitle);
 
     /// <summary>The joined file as bytes. Throws InvalidDataException with a plain sentence when a part cannot be joined.</summary>
     public static byte[] Join(IReadOnlyList<byte[]> partFiles, int gapBars)
@@ -27,6 +29,7 @@ public static class MidiJoiner
         long ticksPerQuarter = 0;
         long offset = 0;
         var joined = new Dictionary<string, List<(long Time, MidiEvent Event)>>();
+        var songTitles = new HashSet<string>(StringComparer.Ordinal);
         foreach (byte[] partFile in partFiles)
         {
             var file = Read(partFile);
@@ -58,9 +61,26 @@ public static class MidiJoiner
             }
 
             offset += length + gapBars * BarTicks(signatures, length - 1, ticksPerQuarter);
+            songTitles.Add(tracks[0].SongTitle);
         }
 
+        GiveSharedTitle(joined, songTitles);
         return ToBytes(joined, (short)ticksPerQuarter);
+    }
+
+    /// <summary>Parts of one song keep its title, once at the start; parts of several songs get none.</summary>
+    private static void GiveSharedTitle(Dictionary<string, List<(long Time, MidiEvent Event)>> joined, HashSet<string> songTitles)
+    {
+        if (songTitles.Count != 1 || !joined.TryGetValue(ConductorKey, out var conductor))
+        {
+            return;
+        }
+
+        string title = songTitles.Single();
+        if (title.Length > 0)
+        {
+            conductor.Insert(0, (0, new SequenceTrackNameEvent(title)));
+        }
     }
 
     private static MidiFile Read(byte[] bytes)
@@ -96,7 +116,17 @@ public static class MidiJoiner
             }
 
             bool hasNotes = events.Any(item => item.Event is NoteOnEvent);
-            tracks.Add(new PartTrack($"{instrument}|{seenKeys[instrument]}", hasNotes, Math.Max(endTime, time), events));
+            string key = $"{instrument}|{seenKeys[instrument]}";
+            string songTitle = "";
+            // The tracks of the tempos of all parts are one, whatever their titles are.
+            if (tracks.Count == 0 && !hasNotes)
+            {
+                key = ConductorKey;
+                songTitle = name;
+                events.RemoveAll(item => item.Event is SequenceTrackNameEvent);
+            }
+
+            tracks.Add(new PartTrack(key, hasNotes, Math.Max(endTime, time), events, songTitle));
         }
 
         return tracks;

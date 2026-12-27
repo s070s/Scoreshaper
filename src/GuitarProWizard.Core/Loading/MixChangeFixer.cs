@@ -101,7 +101,7 @@ internal static class MixChangeFixer
 
         var master = MasterCurve(score, masterTrack);
         var trackIds = (masterTrack.Element("Tracks")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var tracksById = tracks.Elements("Track").Where(track => track.Attribute("id") != null).ToDictionary(track => track.Attribute("id")!.Value);
+        var tracksById = TracksById(tracks);
         for (int index = 0; index < trackIds.Length && index < score.Tracks.Count; index++)
         {
             if (tracksById.TryGetValue(trackIds[index], out var element))
@@ -109,6 +109,21 @@ internal static class MixChangeFixer
                 GiveChanges(score.Tracks[index], element, master);
             }
         }
+    }
+
+    /// <summary>Two tracks can have the same number in a file; the later one counts, as it does for alphaTab.</summary>
+    private static Dictionary<string, XElement> TracksById(XElement tracks)
+    {
+        var tracksById = new Dictionary<string, XElement>();
+        foreach (var track in tracks.Elements("Track"))
+        {
+            if (track.Attribute("id") is { } id)
+            {
+                tracksById[id.Value] = track;
+            }
+        }
+
+        return tracksById;
     }
 
     /// <summary>The two parts of the text that hold the changes; reading stops behind them, far before the notes.</summary>

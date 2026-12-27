@@ -17,7 +17,7 @@ internal static class TextTabFaultyLines
     // A string letter before a colon or a bar line, a colon or a bar line alone, or a string letter directly before dashes.
     private static readonly Regex StringStart = new(@"^\s*(?:(?:[A-Ha-h][#b]?\s*)?[:|]|[A-Ha-h][#b]?(?=-))(?<rest>.*)$", RegexOptions.CultureInvariant);
     private static readonly Regex StringLetter = new(@"^[A-Ha-h][#b]?", RegexOptions.CultureInvariant);
-    private static readonly Regex TextInFront = new($@"^\s*(?<front>[^|]{{1,{MostFrontCharacters}}}?)\s*(?<body>\|.*)$", RegexOptions.CultureInvariant);
+    private static readonly Regex TextInFront = new($@"^(?<front>[^|]{{1,{MostFrontCharacters}}}?)\s*(?<body>\|.*)$", RegexOptions.CultureInvariant);
 
     /// <summary>Throws the sentence that names the first faulty line.</summary>
     public static void Check(string[] lines)
@@ -70,7 +70,7 @@ internal static class TextTabFaultyLines
     /// <summary>A few words before the first bar line, where the rest is shaped like the tab line above or below.</summary>
     private static bool HasTextInFront(string[] lines, int index)
     {
-        var match = TextInFront.Match(lines[index].TrimEnd());
+        var match = TextInFront.Match(lines[index].Trim());
         if (!match.Success || TextTabReader.IsTabLine(lines[index]) || IsStringLetter(match.Groups["front"].Value))
         {
             return false;

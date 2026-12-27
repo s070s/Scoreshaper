@@ -49,6 +49,10 @@ public static class MidiFileReader
     private const int TrackCountOffset = 10;
     private const int EndOfTrackLength = 3;
 
+    // A karaoke file marks its title so, and names its first track so, which is the title of no song.
+    private const string KaraokeTitleMark = "@T";
+    private const string KaraokeTrackName = "Soft karaoke";
+
     public static MidiSong Read(byte[] bytes) => Read(bytes, []);
 
     public static MidiSong Read(byte[] bytes, List<string> warnings) => Read(bytes, warnings, OldTextCodePage.OfThisPc);
@@ -65,7 +69,10 @@ public static class MidiFileReader
             throw new InvalidDataException(ReadFailures.CutShort);
         }
 
-        var file = ReadFile(bytes, pcCodePage);
+        // Only the import needs the end marks: the Editor's Play writes the files it reads again, so it reads them without.
+        var settings = TolerantReadingFor(pcCodePage);
+        settings.EndOfTrackStoringPolicy = EndOfTrackStoringPolicy.Store;
+        var file = ReadFile(bytes, settings);
         var song = SongOf(file);
         MidiLeftOut.Warn(InTimeOrder(file.GetTrackChunks()), warnings);
         WarnAboutUnknownInstruments(song, warnings);
@@ -110,7 +117,7 @@ public static class MidiFileReader
             throw new InvalidDataException("This MIDI file gives a beat no length, so its timing cannot be read.");
         }
 
-        var song = new MidiSong { Title = FindTitle(file), TicksPerQuarter = division.TicksPerQuarterNote };
+        var song = new MidiSong { Title = FindTitle(file), TicksPerQuarter = division.TicksPerQuarterNote, EndTick = LatestEndMark(file) };
         var tempoMap = file.GetTempoMap();
         AddTimeSignatures(song, tempoMap);
         AddTempos(song, tempoMap);
@@ -118,13 +125,20 @@ public static class MidiFileReader
     }
 
     /// <summary>Reads the bytes with <see cref="TolerantReading"/> into the library's file.</summary>
-    internal static MidiFile ReadFile(byte[] bytes) => ReadFile(bytes, OldTextCodePage.OfThisPc);
+    internal static MidiFile ReadFile(byte[] bytes) => ReadFile(bytes, TolerantReading);
 
-    private static MidiFile ReadFile(byte[] bytes, int pcCodePage)
+    private static MidiFile ReadFile(byte[] bytes, ReadingSettings settings)
     {
         using var stream = new MemoryStream(bytes);
-        return MidiFile.Read(stream, TolerantReadingFor(pcCodePage));
+        return MidiFile.Read(stream, settings);
     }
+
+    private static long LatestEndMark(MidiFile file) => file.GetTrackChunks()
+        .SelectMany(chunk => chunk.GetTimedEvents())
+        .Where(timed => timed.Event is EndOfTrackEvent)
+        .Select(timed => timed.Time)
+        .DefaultIfEmpty(0)
+        .Max();
 
     /// <summary>The events of the tracks as they are heard; events of one tick keep the order of their tracks.</summary>
     private static List<TimedEvent> InTimeOrder(IEnumerable<TrackChunk> chunks) =>
@@ -347,13 +361,15 @@ public static class MidiFileReader
                 hasUnknownInstrument = false;
             }
 
+            // The name of the only track of a file is the song's name, so it names no instrument when the track holds several.
+            string nameOfParts = chunks.Count == 1 && instruments.Count > 1 ? "" : chunkName;
             foreach (var instrumentNotes in instruments)
             {
                 int firstChannel = instrumentNotes.Min(note => note.Channel) + 1;
                 var partNotes = instrumentNotes.ToList();
                 var part = new MidiPart
                 {
-                    Name = PartName(chunkName, chunkIndex, instrumentNotes.Key, instruments.Count > 1, firstChannel, song.Parts),
+                    Name = PartName(nameOfParts, chunkIndex, instrumentNotes.Key, instruments.Count > 1, firstChannel, song.Parts),
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
                     HasUnknownInstrument = hasUnknownInstrument,
@@ -610,22 +626,40 @@ public static class MidiFileReader
         "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot",
     ];
 
-    private static string TrackName(TrackChunk chunk)
-    {
-        string text = chunk.Events.OfType<SequenceTrackNameEvent>().FirstOrDefault()?.Text ?? "";
-        // Some programs end a name with a zero byte; the song reader would take it for the end of the whole song.
-        return string.Concat(text.Where(character => !char.IsControl(character))).Trim();
-    }
+    private static string TrackName(TrackChunk chunk) =>
+        Readable(chunk.Events.OfType<SequenceTrackNameEvent>().FirstOrDefault()?.Text ?? "");
 
-    /// <summary>MIDI files usually keep the song title as the name of the first track, which has no notes.</summary>
+    // Some programs end a text with a zero byte; the song reader would take it for the end of the whole song.
+    private static string Readable(string text) => string.Concat(text.Where(character => !char.IsControl(character))).Trim();
+
+    /// <summary>
+    /// The title of a karaoke file stands in its texts. Other MIDI files keep it as the name of the first track: the only track, or
+    /// one without notes in front of the instruments.
+    /// </summary>
     private static string FindTitle(MidiFile file)
     {
-        var first = file.GetTrackChunks().FirstOrDefault();
-        if (first is null || first.GetNotes().Count > 0)
+        var chunks = file.GetTrackChunks().ToList();
+        string karaokeTitle = KaraokeTitle(chunks);
+        if (karaokeTitle.Length > 0)
+        {
+            return karaokeTitle;
+        }
+
+        if (chunks.Count == 0 || (chunks.Count > 1 && chunks[0].GetNotes().Count > 0))
         {
             return "";
         }
 
-        return TrackName(first);
+        string name = TrackName(chunks[0]);
+        return name.Equals(KaraokeTrackName, StringComparison.OrdinalIgnoreCase) ? "" : name;
+    }
+
+    /// <summary>The first text that starts with "@T" (the second one names the singer); empty when there is none.</summary>
+    private static string KaraokeTitle(List<TrackChunk> chunks)
+    {
+        string mark = chunks.SelectMany(chunk => chunk.Events.OfType<TextEvent>())
+            .Select(text => Readable(text.Text ?? ""))
+            .FirstOrDefault(text => text.StartsWith(KaraokeTitleMark, StringComparison.Ordinal)) ?? "";
+        return mark.Length == 0 ? "" : mark[KaraokeTitleMark.Length..].Trim();
     }
 }

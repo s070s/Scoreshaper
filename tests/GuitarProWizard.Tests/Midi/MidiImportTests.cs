@@ -690,7 +690,9 @@ public class MidiImportTests
 
         _ = SavedAndReloaded(BytesOf(new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) }), warnings);
 
-        Assert.Contains(warnings, warning => warning.Contains("52 notes could not be written", StringComparison.Ordinal));
+        // 52 notes are left out of the eight strings: only the highest is above the last fret.
+        Assert.Contains("Distortion Guitar, channel 1: 51 notes had no free string in their chord and were left out of bar 1.", warnings);
+        Assert.Contains("Distortion Guitar, channel 1: 1 note could not be written (outside 8 strings and 24 frets) and was left out of bar 1.", warnings);
     }
 
     private static byte[] PianoMidi(params (long Start, long End, int Pitch)[] notes)

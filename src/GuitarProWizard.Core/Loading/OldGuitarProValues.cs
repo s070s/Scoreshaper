@@ -13,6 +13,9 @@ internal sealed record OldFileSong(
 {
     /// <summary>The first bar (from 0) that names a key of its own; the number of bars when none does.</summary>
     public int FirstKeyBar { get; init; }
+
+    /// <summary>Versions 3 and 4: for each bar the highest number of its ending, 0 for none. Version 5 gives only zeros.</summary>
+    public IReadOnlyList<int> HighestEndings { get; init; } = [];
 }
 
 internal sealed record OldFileTrack(Track Track, bool IsMute, bool IsSolo);
