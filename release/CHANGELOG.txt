@@ -482,6 +482,9 @@ Editing
 - Move to voice says when the selected notes sound at the same time in two voices.
 - The sentences of insert mode name the bar and say whether a note or a triplet is too long.
 - A sound that a paste carries along keeps the right written octave.
+- The loop stays on its music when a new time signature, a pickup bar or Join bars changes the bars, also without the piano roll.
+- In a bar that is too long the counter names the bar of the cursor, not the next one.
+- The Editor and the Audio page show that they take a file while it is dragged over them.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -659,6 +662,12 @@ Piano roll
 - Paste from the right-click menu puts a copy from the score at the clicked place.
 - The list of notes outside the scale says which of several notes in a beat a line means.
 - Tap tempo, time selection and keyboard lines show their message whichever way they are started.
+- The time selection stays on its music when bars get another length.
+- The Stamp adds the bars it needs at the end of the song.
+- Notes that Build chord adds sound as loud as the selected note and take its techniques.
+- A click below the lowest row writes no note.
+- Open string marks on black keys and the capo text are easy to read.
+- Copied lane values can be pasted in the next song.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
