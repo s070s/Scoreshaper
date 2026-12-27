@@ -20,7 +20,8 @@ public class PianoRollScreenSyncTests
     {
         public Rig(bool attachesSync = true)
         {
-            Screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], [], (AudioCheck?)null));
+            // The roll is on screen, so a selection off the change can be seen and is kept.
+            Screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], [], (AudioCheck?)null)) { ShowsScoreAlone = () => false };
             Sync = new RollSync(Screen);
             if (attachesSync)
             {
