@@ -44,22 +44,20 @@ public sealed partial class EditorViewModel
 
         Dialogs.ShowParts(screen.Score);
 
-        // Parts are no edit of the song, so a save may never come: a song that has a file keeps them beside it at once.
-        if (openSong is { FilePath.Length: > 0 } file)
-        {
-            SongParts.Store.SaveParts(file.FilePath, screen.Score);
-        }
+        screen.KeepParts();
 
         // A part the window deleted may be the one on screen; the tracks stay shown.
         ShowTrackStates();
     }
 
     /// <summary>Says which parts a track removal deleted (a part whose last track is gone), once.</summary>
-    private void ShowPartNotes()
+    private void ShowPartNotes(EditResult result)
     {
         if (screen?.TakePartNotes() is { Count: > 0 } notes)
         {
-            ShowNotice(string.Join(" ", notes));
+            // The sentence follows what the change itself said.
+            string before = result.Message.Length > 0 ? $"{Message} " : "";
+            ShowNotice(before + string.Join(" ", notes));
         }
     }
 }

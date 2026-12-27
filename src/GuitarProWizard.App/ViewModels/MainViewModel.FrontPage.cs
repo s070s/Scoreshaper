@@ -576,7 +576,14 @@ public sealed partial class MainViewModel
     private readonly FolderState folders = new();
 
     /// <summary>The window is the active one again: folders and songs may have come or gone outside the app meanwhile.</summary>
-    public void WindowActivated() => LookAtFoldersAgain();
+    public void WindowActivated()
+    {
+        LookAtFoldersAgain();
+        if (SelectedArea == AppArea.Editor)
+        {
+            Editor.Files.ReadAgainOnReturn();
+        }
+    }
 
     private void LookAtFoldersAgain()
     {

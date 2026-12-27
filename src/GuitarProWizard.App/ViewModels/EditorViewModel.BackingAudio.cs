@@ -223,7 +223,13 @@ public sealed partial class EditorViewModel
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            problem = AudioFailures.Damaged;
+            problem = SoundFileFailures.WhyNotOpened(path) ?? AudioFailures.Damaged;
+        }
+        catch (Exception error)
+        {
+            // Else the line "Reading…" would stay for ever.
+            CrashLog.Write(error, "reading an added audio file");
+            problem = AudioFailures.Unexpected;
         }
 
         if (source.IsCancellationRequested || screen is null)

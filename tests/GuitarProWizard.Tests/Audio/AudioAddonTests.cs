@@ -121,7 +121,7 @@ public sealed class AudioAddonTests : IDisposable
 
         var error = Assert.Throws<InvalidDataException>(() => new AudioAddonJob().Transcribe(path, AudioKind.Guitar, new RecordingProgress([]), CancellationToken.None));
 
-        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat });
+        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat, GuitarProWizard.Core.Playback.SoundFileFailures.WrongKind });
     }
 
     [Fact]

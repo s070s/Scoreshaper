@@ -59,6 +59,19 @@ public sealed class BankLoads(object gate, Func<string, OpenedBank> open, Action
         }
     }
 
+    /// <summary>
+    /// The line a page shows after a sentence from the loading: an empty one says the loading is done, so the loading sentence goes; any other line stays.
+    /// </summary>
+    public static string MessageAfter(string message, string sentence, string loadingSentence)
+    {
+        if (sentence.Length > 0)
+        {
+            return sentence;
+        }
+
+        return message == loadingSentence ? "" : message;
+    }
+
     // Returns the bank to load after this one, or null when the loading is over.
     private string? LoadOne(string key)
     {

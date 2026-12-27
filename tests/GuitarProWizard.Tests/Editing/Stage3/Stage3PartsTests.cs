@@ -80,6 +80,37 @@ public sealed class Stage3PartsTests : IDisposable
     }
 
     [Fact]
+    public void ThePartSentence_GoesWithAnUndo_AndComesOnceWithARedo()
+    {
+        var screen = Open(Song());
+        Make(screen.Score, "Bass only", 1);
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Empty(screen.TakePartNotes());
+
+        Assert.True(screen.Redo().Success);
+        Assert.Single(screen.TakePartNotes());
+    }
+
+    [Fact]
+    public void ThePartSentence_OfAChangeThatWasOnlyShown_GoesWithIt_AndThreeTriesAndOneOkSayItOnce()
+    {
+        var screen = Open(Song());
+        Make(screen.Score, "Bass only", 1);
+
+        for (int tries = 0; tries < 3; tries++)
+        {
+            Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+            Assert.True(screen.Withdraw(1).Success);
+        }
+
+        Assert.Empty(screen.TakePartNotes());
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+        Assert.Single(screen.TakePartNotes());
+    }
+
+    [Fact]
     public void NewRenameDuplicateDelete_MakeAPartOfEveryTrackRenameItCopyItAndRemoveIt_NamesAreChecked()
     {
         var score = Song();

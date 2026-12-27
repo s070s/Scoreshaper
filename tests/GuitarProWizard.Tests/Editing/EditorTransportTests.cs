@@ -1013,7 +1013,7 @@ public class EditorTransportTests : IDisposable
         Assert.Contains("screen?.LetGoOfOneBeatElsewhere();", AppSource.Method(editor, "private void PauseByPerson("));
         Assert.Contains("if (!ShowsRoll)", AppSource.Method(editor, "private void PauseByPerson("));
         Assert.Contains("PauseByPerson();", AppSource.Method(editor, "private void PlayPause("));
-        Assert.Contains("PauseByPerson();", AppSource.Method(editor, "public void PauseWhenHidden("));
+        Assert.Contains("PauseByPerson();", AppSource.Method(editor, "public void PauseOutOfReach("));
         Assert.Contains("PauseByPerson();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.PianoRoll.cs"), "public void StopAllSound("));
         Assert.DoesNotContain("LetGoOfOneBeat", AppSource.Method(editor, "private void EndSound("));
     }

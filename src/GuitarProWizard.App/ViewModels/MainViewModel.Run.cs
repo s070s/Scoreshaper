@@ -43,6 +43,11 @@ public sealed partial class MainViewModel
         }
 
         StayAwake.Wishes.EndWork();
+        // The run may have written songs into the folders the Editor's list shows.
+        if (SelectedArea == AppArea.Editor)
+        {
+            _ = Editor.Files.RefreshAsync();
+        }
     }
 
     [ObservableProperty]

@@ -1,5 +1,7 @@
 using GuitarProWizard.AudioAddon;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Playback;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -86,7 +88,19 @@ public sealed class AudioFileTests : IDisposable
 
         var error = Assert.Throws<InvalidDataException>(() => AudioFile.Read(path));
 
-        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat });
+        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat, SoundFileFailures.WrongKind });
+    }
+
+    [Fact]
+    public void AFileThatAnotherProgramHolds_IsSaidToBeInUse()
+    {
+        string path = Path.Combine(folder, "held.wav");
+        File.WriteAllBytes(path, new byte[2000]);
+        using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var error = Assert.Throws<InvalidDataException>(() => AudioFile.Read(path));
+
+        Assert.Equal(ReadFailures.InUse("held.wav"), error.Message);
     }
 
     [Fact]

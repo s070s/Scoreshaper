@@ -1053,6 +1053,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             }
 
             ShowWarningAgain(result);
+            ShowPartNotes(result);
         }
 
         // Asked first, so a track shown again does not keep the cursor out of view; the page keys scroll away from it on purpose.
@@ -1137,7 +1138,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var result = RunWithCursorHeld(entry.Run);
         ShowResult(result); // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
-        ShowPartNotes();
+        ShowPartNotes(result);
         if (result.Success && result.Message.Length == 0)
         {
             // A line of the menu that started the play, or muted a track, cleared the message line just now.
@@ -1345,7 +1346,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var cursorBefore = screen?.Cursor.Place;
         var result = action(toolbar);
         ShowResult(result);
-        ShowPartNotes();
+        ShowPartNotes(result);
 
         if (redrawsAll && result.Success)
         {
@@ -1407,6 +1408,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var leavingScreen = screen;
         int revisionAtStart = leavingScreen?.History.SongRevision ?? 0;
         OpeningText = $"Opening {Path.GetFileName(path)}…";
+        // The cover takes the keys and the mouse, so the song left behind must not go on sounding.
+        PauseOutOfReach();
         IsOpening = true;
         // Keys held now belong to the song that is left.
         ForgetHeldScoreKeys();
@@ -2516,6 +2519,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    // Every save and export names its folder here, also one that wrote a copy or a new file beside the songs.
+    partial void OnSaveNoticeFolderChanged(string value) => Files.ReadAgainAfterWriting(value);
+
     /// <summary>What <see cref="EditorSaveFlow"/> asks of this window.</summary>
     private sealed class WindowSaveSteps(EditorViewModel editor) : ISaveSteps
     {
@@ -2765,8 +2771,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Play(atLoopStart: true);
     }
 
-    /// <summary>The Editor is no longer on screen (another area opened): the song stops sounding where it is, as Pause does, so nothing plays that the user cannot stop.</summary>
-    public void PauseWhenHidden()
+    /// <summary>
+    /// The Editor goes out of reach (another area opened, or the next song is being read): the song stops sounding where it is, as Pause does, so nothing plays that
+    /// the user cannot stop.
+    /// </summary>
+    public void PauseOutOfReach()
     {
         if (transport?.IsPlaying == true)
         {

@@ -35,6 +35,7 @@ public sealed class EditorScreen : IDisposable
     private const string NotDrawn = "These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.";
 
     private readonly Score score;
+    private readonly MarksBesideFile marksBesideFile;
     private List<int> shownTracks;
     private List<Track> knownTracks;
     private EditorPage? page;
@@ -60,6 +61,7 @@ public sealed class EditorScreen : IDisposable
         SongParts.Store.Load(song.FilePath, score);
         TrackColours.Store.Load(song.FilePath, score);
         History = new EditHistory(score);
+        marksBesideFile = new MarksBesideFile(score, History, () => SongPath());
         // The first listener: the ones after it draw the window, which reads the cursor and the selection.
         History.Changed += BringInLine;
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
@@ -113,10 +115,13 @@ public sealed class EditorScreen : IDisposable
         }
 
         TrackColours.Set(score.Tracks[track], colour);
-        TrackColours.Store.Save(SongPath(), score);
+        marksBesideFile.KeepColours();
         TrackColoursChanged?.Invoke();
         return EditResult.Done([]);
     }
+
+    /// <summary>After the Parts window: parts are no edit of the song, so they are kept beside its file at once, as far as that is safe.</summary>
+    public void KeepParts() => marksBesideFile.KeepParts();
 
     /// <summary>The Check bar lengths marks (a + or - above the bar number) are on; the song is not changed, and it lasts until the song is closed or the check is switched off.</summary>
     public bool ShowsBarLengthMarks { get; set; }
@@ -1010,13 +1015,20 @@ public sealed class EditorScreen : IDisposable
     }
 
     /// <summary>Takes back the last change. An undo does not name its bars, so the whole window is drawn again.</summary>
-    public EditResult Undo() => RunSynced(UndoKeepingSelection);
+    public EditResult Undo() => TakingBack(UndoKeepingSelection);
 
     /// <summary>Takes back the last changes and forgets them (<see cref="EditHistory.Withdraw"/>); the whole window is drawn again.</summary>
-    public EditResult Withdraw(int steps) => RunSynced(() => KeepingSelection(() => FinishWholeSong(History.Withdraw(steps))));
+    public EditResult Withdraw(int steps) => TakingBack(() => KeepingSelection(() => FinishWholeSong(History.Withdraw(steps))));
 
     /// <summary>Makes the last undone change again; the whole window is drawn again.</summary>
-    public EditResult Redo() => RunSynced(RedoKeepingPlaces);
+    public EditResult Redo() => TakingBack(RedoKeepingPlaces);
+
+    // A sentence that waits belongs to the change that is taken back or made again now; the step adds its own after this.
+    private EditResult TakingBack(Func<EditResult> change)
+    {
+        partNotes.Clear();
+        return RunSynced(change);
+    }
 
     /// <summary>True while no piano roll shows; the window says so. The roll keeps its chosen notes after an Undo or Redo.</summary>
     public Func<bool> ShowsScoreAlone { get; set; } = () => true;

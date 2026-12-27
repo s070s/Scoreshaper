@@ -52,7 +52,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         int ticket = latestRefresh.Begin();
         var (songsFolder, saveFolder) = folders();
         var recentPaths = RecentSongs.Ordered(editorSettings()).ToList();
-        var (scanned, read) = await Task.Run(() =>
+        var (scanned, read) = await CountedAsync(Task.Run(() =>
         {
             var scan = EditorFiles.Scan(FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
             var read = new Dictionary<string, SongFileFacts>();
@@ -62,7 +62,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
             }
 
             return (scan, read);
-        });
+        }));
         if (!latestRefresh.IsLatest(ticket))
         {
             return;
@@ -71,6 +71,41 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         lists = scanned;
         known.Replace(read);
         Rebuild();
+    }
+
+    /// <summary>ScoreShaper's window is active again: songs may have been copied in or taken away meanwhile.</summary>
+    public void ReadAgainOnReturn()
+    {
+        if (rereading.MayReadOnReturn(DateTime.UtcNow))
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    /// <summary>ScoreShaper wrote into this folder: the list is read again when it shows it.</summary>
+    public void ReadAgainAfterWriting(string folder)
+    {
+        var (songsFolder, saveFolder) = folders();
+        if (FilesRereading.LiesIn(folder, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder)))
+        {
+            _ = RefreshAsync();
+        }
+    }
+
+    private readonly FilesRereading rereading = new();
+
+    // Counts the reading while it runs, so coming back to the window starts no second one.
+    private async Task<T> CountedAsync<T>(Task<T> reading)
+    {
+        rereading.Began(DateTime.UtcNow);
+        try
+        {
+            return await reading;
+        }
+        finally
+        {
+            rereading.Ended();
+        }
     }
 
     /// <summary>Shows the Recent group again after a song was opened.</summary>

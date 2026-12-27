@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Playback;
 using NAudio.Wave;
 
 namespace GuitarProWizard.AudioAddon;
@@ -20,10 +21,6 @@ public static class AudioFile
     public const double MostSeconds = AudioFailures.MostMinutes * 60;
 
     private const int SamplesPerReadPerChannel = 4096;
-
-    // Media Foundation's "no handler for this file" codes; anything else it reports for a file we treat as damaged.
-    private const int UnsupportedByteStream = unchecked((int)0xC00D36C4);
-    private const int UnsupportedFormat = unchecked((int)0xC00D36B4);
 
     /// <summary>The length of the file in seconds, read from its header only (cheap, so the app can show it before the job).</summary>
     public static double ReadSeconds(string path)
@@ -49,10 +46,10 @@ public static class AudioFile
 
             return new AudioSamples(samples, SampleRate, sourceSampleRate);
         }
-        catch (COMException)
+        catch (Exception error) when (error is COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             // Media Foundation can also fail halfway through a cut-off file.
-            throw new InvalidDataException(AudioFailures.Damaged);
+            throw new InvalidDataException(SoundFileFailures.WhyNotOpened(path) ?? AudioFailures.Damaged, error);
         }
     }
 
@@ -76,10 +73,9 @@ public static class AudioFile
         {
             throw new InvalidDataException(AudioFailures.NoMediaFoundation, error);
         }
-        catch (COMException error)
+        catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException)
         {
-            bool unknown = error.HResult is UnsupportedByteStream or UnsupportedFormat;
-            throw new InvalidDataException(unknown ? AudioFailures.UnknownFormat : AudioFailures.Damaged, error);
+            throw new InvalidDataException(SoundFileFailures.AfterFailedRead(path, error.HResult), error);
         }
     }
 

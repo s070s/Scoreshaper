@@ -764,7 +764,7 @@ public partial class EditorView : UserControl
         Model?.SetPageShown(IsVisible);
         if (!IsVisible)
         {
-            Model?.PauseWhenHidden();
+            Model?.PauseOutOfReach();
             return;
         }
 

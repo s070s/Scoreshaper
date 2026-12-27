@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
@@ -18,9 +19,7 @@ internal sealed class MicrophoneListener : IDisposable
     private const int FloatBits = 32;
     private const int ShortBits = 16;
     private const float ShortFullScale = 32768f;
-    private const int AccessDeniedCode = unchecked((int)0x80070005);
-
-    public const string NoMicrophone = "No microphone was found. Plug one in and open the Tuner again, or press a string to hear its note.";
+    public const string NoMicrophone = MicrophoneProblems.NoMicrophone;
 
     public const string Blocked = "Windows is not giving ScoreShaper any sound from the microphone. In Windows Settings, open Privacy & security, then Microphone, and turn on Microphone access and Let desktop apps access your microphone. Then open the Tuner again.";
 
@@ -74,7 +73,7 @@ internal sealed class MicrophoneListener : IDisposable
         catch (Exception error) when (error is UnauthorizedAccessException or COMException or InvalidOperationException or ArgumentException or NotSupportedException or DllNotFoundException or IOException)
         {
             opened?.Dispose();
-            return error is UnauthorizedAccessException || error.HResult == AccessDeniedCode ? Blocked : NoMicrophone;
+            return MicrophoneProblems.IsAccessDenied(error) ? Blocked : MicrophoneProblems.ForFailure(error.HResult);
         }
     }
 

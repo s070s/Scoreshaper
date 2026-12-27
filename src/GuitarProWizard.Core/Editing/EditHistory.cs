@@ -91,8 +91,15 @@ public sealed class EditHistory(Score score)
     {
         savedSteps = undoList.Count;
         savedLastCommand = undoList.Count == 0 ? null : undoList[^1];
+        Saved?.Invoke();
         RaiseListChanged();
     }
+
+    /// <summary>Raised when the song as it is now became the saved one.</summary>
+    public event Action? Saved;
+
+    /// <summary>True for a song opened from a backup copy and not saved since.</summary>
+    public bool IsRestoredCopy => savedSteps < 0;
 
     /// <summary>The song was opened from a backup copy: it differs from its file, whatever is undone, until it is saved.</summary>
     public void MarkUnsaved()

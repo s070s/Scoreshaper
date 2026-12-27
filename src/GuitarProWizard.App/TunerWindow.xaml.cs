@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App;
 
@@ -19,7 +20,6 @@ public partial class TunerWindow : Window
     private const int QuietShowsBeforeListening = 6;
     private const double NeedleBarWidth = 400;
     private const double NeedleWidth = 4;
-    private const string NoMicrophoneNote = "No microphone";
     private const string ListeningNote = "Play a string";
     private const string AimedStatus = "Tuning to this string";
 
@@ -69,7 +69,7 @@ public partial class TunerWindow : Window
         microphoneProblem = listener.Start();
         if (microphoneProblem.Length > 0)
         {
-            ShowNothing(NoMicrophoneNote);
+            ShowNothing(MicrophoneProblems.BigText(microphoneProblem));
             MessageText.Text = microphoneProblem;
             return;
         }
@@ -91,7 +91,7 @@ public partial class TunerWindow : Window
             timer.Stop();
             stopListening();
             microphoneProblem = problem;
-            ShowNothing(NoMicrophoneNote);
+            ShowNothing(MicrophoneProblems.BigText(problem));
             MessageText.Text = problem;
             return;
         }

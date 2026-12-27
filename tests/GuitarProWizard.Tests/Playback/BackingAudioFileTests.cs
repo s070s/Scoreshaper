@@ -1,5 +1,6 @@
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Playback;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -117,7 +118,18 @@ public sealed class BackingAudioFileTests : IDisposable
 
         var error = Assert.Throws<InvalidDataException>(() => BackingAudioFile.Load(path, PlayRate));
 
-        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat });
+        Assert.Contains(error.Message, new[] { AudioFailures.Damaged, AudioFailures.UnknownFormat, SoundFileFailures.WrongKind });
+    }
+
+    [Fact]
+    public void AWavThatAnotherProgramHolds_IsSaidToBeInUse_NotDamaged()
+    {
+        string path = MakeWav(2);
+        using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var error = Assert.Throws<InvalidDataException>(() => BackingAudioFile.Load(path, PlayRate));
+
+        Assert.Equal(ReadFailures.InUse(Path.GetFileName(path)), error.Message);
     }
 
     [Fact]

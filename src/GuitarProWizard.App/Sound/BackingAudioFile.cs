@@ -51,10 +51,6 @@ public static class BackingAudioFile
     private const int FramesPerRead = 4096;
     private const float FullScale = 32767f;
 
-    // Media Foundation's "no handler for this file" codes; anything else it reports for a file we treat as damaged.
-    private const int UnsupportedByteStream = unchecked((int)0xC00D36C4);
-    private const int UnsupportedFormat = unchecked((int)0xC00D36B4);
-
     /// <summary>The words of the file open dialog's filter: the three kinds the Editor plays along with.</summary>
     public static readonly string[] Endings = [".wav", ".mp3", ".flac"];
 
@@ -95,10 +91,10 @@ public static class BackingAudioFile
 
             return new BackingAudioData(path, samples.Array, samples.Count, sampleRate);
         }
-        catch (COMException)
+        catch (Exception error) when (error is COMException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             // Media Foundation can also fail halfway through a cut-off file.
-            throw new InvalidDataException(AudioFailures.Damaged);
+            throw new InvalidDataException(SoundFileFailures.WhyNotOpened(path) ?? AudioFailures.Damaged, error);
         }
     }
 
@@ -117,10 +113,9 @@ public static class BackingAudioFile
         {
             throw new InvalidDataException(AudioFailures.NoMediaFoundation, error);
         }
-        catch (COMException error)
+        catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException)
         {
-            bool unknown = error.HResult is UnsupportedByteStream or UnsupportedFormat;
-            throw new InvalidDataException(unknown ? AudioFailures.UnknownFormat : AudioFailures.Damaged, error);
+            throw new InvalidDataException(SoundFileFailures.AfterFailedRead(path, error.HResult), error);
         }
     }
 

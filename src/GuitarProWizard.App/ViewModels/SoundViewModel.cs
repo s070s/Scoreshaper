@@ -3,6 +3,7 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -114,9 +115,6 @@ public sealed partial class SoundViewModel : ObservableObject
     /// <summary>A sentence from the sound (any thread): the page shows it, so a problem is read where the choice is made.</summary>
     private void ShowNotice(string sentence)
     {
-        if (sentence.Length > 0)
-        {
-            Application.Current?.Dispatcher.BeginInvoke(() => Message = sentence);
-        }
+        Application.Current?.Dispatcher.BeginInvoke(() => Message = BankLoads.MessageAfter(Message, sentence, SampledSound.LoadingSentence));
     }
 }
