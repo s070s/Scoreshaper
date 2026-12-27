@@ -1180,6 +1180,10 @@ Files
 - Two parts whose names give the same file name are exported as two files.
 - The questions before replacing a saved item or a sound file say that it cannot be undone, and deleting the open song asks once and names unsaved changes.
 - A song renamed only in its capital letters keeps its view.
+- Settings that do nothing with the chosen output are greyed with the reason, and the Result line names only what the files hold.
+- The Track changes page says in which order the changes are done.
+- The split choice By repeats is now called Between repeat signs.
+- Stop run while a folder is watched stops the watching too.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1506,6 +1510,12 @@ Results
 - With At empty bars, a short phrase between two silences stays a part of its own instead of joining music from another place.
 - Sections without a name get a letter that the song does not use yet; Section letters in the Editor do the same.
 - After Stop run, the Demo says which songs were past its limit.
+- Putting a changed setting back makes the results current again.
+- A screen reader reads what to check on a row and in the details.
+- The window stays responsive with very large results tables.
+- Searching the results while a part plays keeps its marked bars and its speed.
+- Delete results no longer reads out the old run again, and says when it was stopped before anything moved.
+- The time line says how many songs the last run had.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1635,6 +1645,9 @@ Windows
 - The songs folder box stays while you empty it to type another one.
 - Root lists of the Fretboard pane, the Chord library and the piano roll name a black key both ways, such as A#/Bb.
 - A red line goes as soon as you change what it speaks of, and the preset window says when a preset was renamed or deleted.
+- The tip about the Editor shows on the Start page only, and the tip Drag parts out no longer makes the table jump.
+- The search of the keyboard shortcuts finds keys with a dot, a comma or a minus.
+- All settings and the guide say tick for ticking a box.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
