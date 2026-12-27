@@ -318,6 +318,10 @@ Editing
 - Rhythmic displacement and Close gaps move triplets and grace notes too; a bar line exactly in the middle of a triplet writes it as two.
 - The cursor keeps your string and your choice of tab or staff after a visit to another track, also after Play, Undo and Redo.
 - A Shift selection and Invert selection take every note that starts while the last selected one sounds, in all voices and tracks between.
+- Deleting the note a hammer-on or pull-off leads to takes the mark off and says so, instead of joining it to a later note.
+- Clear techniques on some notes of a chord leaves the vibrato of the others and the whammy bar of the chord, and says why the bar stayed.
+- Scales and the chords that fit them are written with the right sharps and flats, and the scale finder leaves out muted notes.
+- A chord diagram without a name can be removed, and Chord to strum no longer promises a string order or let ring it does not use.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
