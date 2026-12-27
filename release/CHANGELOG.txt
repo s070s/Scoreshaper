@@ -776,6 +776,10 @@ Files
 - MusicXML files of TuxGuitar 1.x open with their real note lengths and chords.
 - Section names of a MusicXML song, such as Verse, are names and no longer letters.
 - Every bar of a written MusicXML file lasts as long as its time signature; a bar with too many notes is named.
+- Tab made from MIDI or a recording ends a ringing note when a new note needs its string.
+- A MIDI file of one bar with overlapping notes stays one bar.
+- A Guitar Pro save prints no stray loudness mark at held notes and rests, and names the bars where it replaced a mark of the song.
+- A song opened while other work is running keeps its falls, fingerings and instrument changes on the right notes.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -913,6 +917,7 @@ Sound
 - A change to an instrument in another pitch inside a MusicXML part sounds right.
 - A MIDI file opens with the volume and pan of each track.
 - A tremolo between two notes of a MusicXML song goes to and fro.
+- A fermata holds only its own note, also when another track rests or holds a long note.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
