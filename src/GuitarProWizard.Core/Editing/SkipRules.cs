@@ -211,6 +211,22 @@ public static class SkipRules
         return chain;
     }
 
+    /// <summary>The items with every later piece of the ties their notes start: the roll names a held note by its first piece only.</summary>
+    public static List<SelectedItem> WithTiedPieces(Score score, IReadOnlyList<SelectedItem> items) =>
+        [.. items.SelectMany(item => LaterPiecesOf(score, item).Prepend(item)).Distinct()];
+
+    private static IEnumerable<SelectedItem> LaterPiecesOf(Score score, SelectedItem item)
+    {
+        var beat = item.NoteKey is null ? null : Selection.Find(score, item.Position);
+        var note = beat is null ? null : Selection.NoteByKey(beat, item.NoteKey!.Value);
+        if (note is null || note.IsTieDestination)
+        {
+            return [];
+        }
+
+        return TieOf(note).Skip(1).Select(piece => new SelectedItem(BeatPosition.Of(piece.Beat), Selection.NoteKey(piece)));
+    }
+
     /// <summary>The words after "Skipped 2 beats".</summary>
     public static string WhatOf(SkipReason reason) => reason switch
     {

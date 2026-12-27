@@ -544,4 +544,76 @@ public class Stage3VoiceMoveTests
         Assert.Equal(1920, beats.Take(place).Sum(BarRules.WrittenLength), 0);
         EditTestHelper.AssertUndoRestoresBytes(FiveFourWithAText(), new MoveToVoiceCommand([Item(0, 0, 0)], 2));
     }
+
+    private const string TwoGraceNotes = "\\title \"T\" . \\track \"G\" :4 5.6 :16 8.6{gr} 9.6{gr} :4 6.6 7.6 8.6 |";
+
+    [Fact]
+    public void Move_TakesTheGraceNotesOfTheNoteAlong_ThereAndBack()
+    {
+        var score = Song(TwoGraceNotes);
+        var before = ReadBeats(score);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MoveToVoiceCommand([Item(0, 0, 3)], 2), ReadBeats);
+
+        Assert.StartsWith("5,r,7,8 ; r,g8,g9,6", applied);
+        Assert.True(new MoveToVoiceCommand([Item(0, 0, 3)], 2).Apply(score).Success);
+        Assert.True(new MoveToVoiceCommand([Item(0, 1, 3)], 1).Apply(score).Success);
+        Assert.Equal(before, ReadBeats(score).Split(" ; ")[0]);
+    }
+
+    [Fact]
+    public void Move_OfAGraceNoteTogetherWithItsNote_IsTheSameMove()
+    {
+        var score = Song(TwoGraceNotes);
+
+        var result = new MoveToVoiceCommand([Item(0, 0, 1), Item(0, 0, 2), Item(0, 0, 3)], 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith("5,r,7,8 ; r,g8,g9,6", ReadBeats(score));
+    }
+
+    [Fact]
+    public void Move_OfAGraceNoteWithoutItsNote_IsRefused_AndChangesNothing()
+    {
+        var score = Song(TwoGraceNotes);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new MoveToVoiceCommand([Item(0, 0, 1)], 2).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("grace note", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private static Score WithWords()
+    {
+        var score = Song(OneVoice);
+        var staff = score.Tracks[0].Staves[0];
+        staff.AddChord("1", new Chord { Name = "Am", ShowDiagram = false });
+        var beat = staff.Bars[0].Voices[0].Beats[0];
+        beat.Text = "slowly";
+        beat.ChordId = "1";
+        beat.Lyrics = ["la"];
+        return score;
+    }
+
+    [Fact]
+    public void Copy_LeavesTheTextTheChordNameAndTheLyricsWithTheOriginal_AfterASaveToo()
+    {
+        var score = WithWords();
+
+        Assert.True(new CopyVoiceCommand(0, 0, 0, 0, 1, 2, false).Apply(score).Success);
+
+        foreach (var song in new[] { score, TestSongs.RoundTrip(score) })
+        {
+            var voices = song.Tracks[0].Staves[0].Bars[0].Voices;
+            var original = voices[0].Beats[0];
+            Assert.Equal(("slowly", true), (original.Text, original.HasChord));
+            Assert.NotNull(original.Lyrics);
+            var copy = voices[1].Beats[0];
+            Assert.True(string.IsNullOrEmpty(copy.Text) && !copy.HasChord && copy.Lyrics is null);
+        }
+
+        EditTestHelper.AssertUndoRestoresBytes(WithWords(), new CopyVoiceCommand(0, 0, 0, 0, 1, 2, false));
+    }
 }

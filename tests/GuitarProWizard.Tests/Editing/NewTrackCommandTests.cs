@@ -131,6 +131,65 @@ public class NewTrackCommandTests
         Assert.Empty(BarRules.FindLengthProblems(score));
     }
 
+    /// <summary>The first note of the beat is held from the note before it, and linked to it.</summary>
+    private static bool IsHeld(Track track, int bar, int beat) => FirstNote(track, bar, beat) is { IsTieDestination: true, TieOrigin: not null };
+
+    private static SelectedItem One(int bar, int beat) => Beats(bar, beat)[0];
+
+    [Theory]
+    [InlineData(":4 5.3 -.3 1.1 1.1", 0, 1)]
+    [InlineData(":4 1.1 1.1 1.1 5.3 | -.3 1.1 1.1 1.1", 1, 0)]
+    public void ATieWithBothNotesSelected_StaysATie_AfterASaveToo_AndUndoAndRedoGiveTheSameSong(string bars, int bar, int beat)
+    {
+        string song = $"{Header}{bars} |";
+        var first = bar == 0 ? One(0, 0) : One(0, 3);
+        var command = new NewTrackCommand([first, One(bar, beat)]);
+        var score = TestSongs.FromAlphaTex(song);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.True(IsHeld(score.Tracks[1], bar, beat));
+        Assert.True(IsHeld(TestSongs.RoundTrip(score).Tracks[1], bar, beat));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new NewTrackCommand([first, One(bar, beat)]));
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(song), new NewTrackCommand([first, One(bar, beat)]));
+    }
+
+    [Fact]
+    public void ATieOverThreeBars_StaysATie()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 1.1 1.1 1.1 5.3 | :1 -.3 | :4 -.3 1.1 1.1 1.1 |");
+
+        Assert.True(new NewTrackCommand([One(0, 3), One(1, 0), One(2, 0)]).Apply(score).Success);
+
+        Assert.True(IsHeld(score.Tracks[1], 1, 0));
+        Assert.True(IsHeld(score.Tracks[1], 2, 0));
+    }
+
+    [Fact]
+    public void AHeldNoteWhoseBeginningIsNotSelected_IsStruck()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 1.1 1.1 1.1 5.3 | -.3 1.1 1.1 1.1 |");
+
+        Assert.True(new NewTrackCommand([One(1, 0)]).Apply(score).Success);
+
+        var copy = FirstNote(score.Tracks[1], 1, 0);
+        Assert.False(copy.IsTieDestination);
+        Assert.Equal(5, copy.Fret);
+    }
+
+    [Fact]
+    public void OfAHeldChordOneNoteSelected_OnlyThatOneIsCopied_AndStaysHeld()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 1.1 1.1 1.1 (5.3 5.4) | (-.3 -.4) 1.1 1.1 1.1 |");
+        int key = Selection.NoteKey(FirstNote(score.Tracks[0], 0, 3));
+        var places = new[] { new BeatPosition(0, 0, 0, 0, 3), new BeatPosition(0, 0, 1, 0, 0) };
+
+        Assert.True(new NewTrackCommand([.. places.Select(place => new SelectedItem(place, key))]).Apply(score).Success);
+
+        Assert.Single(score.Tracks[1].Staves[0].Bars[1].Voices[0].Beats[0].Notes);
+        Assert.True(IsHeld(score.Tracks[1], 1, 0));
+    }
+
     private const string DroppedOne = "Dropped 1 slide or hammer-on that lost its next note.";
 
     private static bool IsJoined(Note note) => note.IsHammerPullOrigin || note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;

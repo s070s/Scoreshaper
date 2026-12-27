@@ -211,6 +211,10 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     {
         var copy = BeatSnapshot.Copy(beat);
         copy.Automations.Clear();
+        // Words and chord names would stand in the song twice.
+        copy.Text = null;
+        copy.ChordId = null;
+        copy.Lyrics = null;
         // A stem direction was chosen for the voice the beat stood in.
         copy.PreferredBeamDirection = null;
         copy.Id = ids.TakeBeatId();

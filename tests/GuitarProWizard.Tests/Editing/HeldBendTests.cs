@@ -96,6 +96,104 @@ public class HeldBendTests
         EditTestHelper.AssertUndoRestoresBytes(PreBent(GuitarBendKind.Release, null), SlideCommandTests.Slide(SlideKind.OutDown, (0, 0)));
     }
 
+    private const string FourParts = "17.3 -.3 -.3 -.3 |";
+
+    /// <summary>A whole-tone bend on the first part and a hold on each of the next <paramref name="holds"/> parts.</summary>
+    private static Score Bent(string bars, int holds)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bars));
+        Assert.True(Bend(0, GuitarBendKind.Bend, Whole).Apply(score).Success);
+        for (int beat = 1; beat <= holds; beat++)
+        {
+            Assert.True(Bend(beat, GuitarBendKind.Hold, Whole).Apply(score).Success);
+        }
+
+        return score;
+    }
+
+    private static GuitarBendCommand Release(params int[] beats) =>
+        new([.. beats.Select(beat => new SelectedItem(Beat(0, beat), null))], new GuitarBendSettings(GuitarBendKind.Release, Whole));
+
+    /// <summary>The release runs as one undo step, and undoing it gives the song of before.</summary>
+    private static string ReleaseAndUndo(Score score, params int[] beats)
+    {
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+        var result = history.Do(Release(beats));
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(1, history.UndoSteps);
+        Assert.Equal((Whole, 0), (Heights(score, 1)[0], Heights(score, 1)[^1]));
+        Assert.All(Enumerable.Range(2, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count - 2), beat =>
+            Assert.Empty(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes.SelectMany(note => note.BendPoints ?? [])));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        return result.Message;
+    }
+
+    [Theory]
+    [InlineData(0, 1, 2)]
+    [InlineData(0, 2, 1)]
+    [InlineData(2, 1, 2)]
+    [InlineData(2, 2, 1)]
+    public void ARelease_OnTwoHeldNotes_ReleasesTheFirst_AndNamesTheSecond(int holds, int first, int second)
+    {
+        string message = ReleaseAndUndo(Bent(Held, holds), first, second);
+
+        Assert.Contains("to release or hold: bar 1, beat 3", message);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 2)]
+    [InlineData(2, 1, 0)]
+    public void ARelease_OnTheWholePhrase_ReleasesTheFirstHeldNote(int first, int second, int third)
+    {
+        string message = ReleaseAndUndo(Bent(Held, 2), first, second, third);
+
+        Assert.Contains("to release or hold", message);
+    }
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(3, 1)]
+    public void ARelease_WithAnOldHoldBetweenTheSelectedNotes_SkipsTheLaterOne(int first, int second)
+    {
+        string message = ReleaseAndUndo(Bent(FourParts, 3), first, second);
+
+        Assert.Contains("to release or hold: bar 1, beat 4", message);
+    }
+
+    [Fact]
+    public void ARelease_OnTheFirstHeldNoteAlone_TakesTheHoldOffTheNoteAfterIt() => ReleaseAndUndo(Bent(Held, 2), 1);
+
+    [Fact]
+    public void ARelease_ThroughTheDialogTrial_DoesTheSame_AndCancelGivesTheSongBack()
+    {
+        var score = Bent(FourParts, 3);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Selection.SelectNotes([Part(score, 1), Part(score, 3)]);
+        var before = EditTestHelper.SavedContent(score);
+        var trial = new ToolTrial(screen, EditorTools.Registry.ForId("guitar-bend")!);
+
+        var result = trial.Try(ToolValues.Defaults(GuitarBendTool.Fields).With("type", GuitarBendKind.Release.Name));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Empty(Heights(score, 3));
+        trial.Cancel();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ARelease_OnANoteThatIsNotTied_IsRefused_AndChangesNothing()
+    {
+        var score = TestSongs.FromAlphaTex(Song("17.3 17.3 r r |"));
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = Release(1).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
     [Fact]
     public void AHeldPartThatStartsItsOwnBendFromZero_Stays()
     {

@@ -75,7 +75,8 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         }
 
         var voices = BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[0].Voices).Where(voice => !voice.IsEmpty).ToList();
-        if (voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).Any(note => note.IsTieOrigin))
+        var cut = voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).ToList();
+        if (cut.Any(note => note.TieDestination is { } destination && destination.Beat.Voice.Bar.Index > 0))
         {
             return EditResult.Refused(TieProblem);
         }
@@ -91,6 +92,8 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         // Read before the bar changes: a tempo and a pedal mark have their place as a share of this length.
         double oldTicks = first.CalculateDuration();
         first.IsAnacrusis = sixteenths > 0;
+        // A kept note must not go on sounding into a note that is cut.
+        cut.ForEach(TieRelease.Release);
         var ids = new IdSource(score);
         foreach (var voice in voices)
         {

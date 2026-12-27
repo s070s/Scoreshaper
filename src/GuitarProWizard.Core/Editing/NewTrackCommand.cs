@@ -8,8 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 /// New track from the selection: for each selected track, a new track is added at the end of the song with the same sound, the same strings (tuning and
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
-/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. The other bars are whole-bar rests. Ties are not
-/// copied: a copied note starts a new sound, and a hammer-on or slide to a note
+/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. The other bars are whole-bar rests. A tie is
+/// kept when both of its notes are copied; a note held from one that is not copied starts a new sound, and a hammer-on or slide to a note
 /// that is not copied is dropped (the message counts them). Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
 /// the same kit. Refused: a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
 /// </summary>
@@ -239,6 +239,9 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     private static List<Note> ChosenNotes(Beat beat, List<SelectedItem> place) =>
         [.. beat.Notes.Where(note => place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note)))];
 
+    /// <summary>The note is held from a note that is copied too.</summary>
+    private static bool IsHeldFrom(Note note, HashSet<Note> copied) => note.TieOrigin is { } origin && copied.Contains(origin);
+
     /// <summary>A copy of the beat with its selected notes only.</summary>
     private static Beat SelectedCopy(Beat beat, List<SelectedItem> place, HashSet<Note> chosen)
     {
@@ -252,9 +255,11 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             }
         }
 
-        foreach (var note in copy.Notes)
+        for (int index = 0; index < copy.Notes.Count; index++)
         {
-            note.IsTieDestination = false;
+            var note = copy.Notes[index];
+            // The finish of the bars links a kept tie to the copy of the note before.
+            note.IsTieDestination = IsHeldFrom(kept[index], chosen);
             note.TieOrigin = null;
             note.TieDestination = null;
         }
@@ -268,15 +273,16 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             }
         }
 
-        // Every held note is struck in the new track.
+        // A held note whose beginning stays behind is struck in the new track.
         for (int index = 0; index < copy.Notes.Count; index++)
         {
-            if (kept[index].IsTieDestination)
+            if (kept[index].IsTieDestination && !IsHeldFrom(kept[index], chosen))
             {
                 HeldBend.Strike(copy.Notes[index], HeldBend.Read(kept[index]));
             }
 
-            if (kept[index].TieDestination is not null)
+            // The exact length stood for the whole tie.
+            if (IsHeldOutOf(kept[index], chosen))
             {
                 NoteLength.ForgetExactLength(copy.Notes[index]);
             }

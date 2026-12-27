@@ -520,4 +520,54 @@ public class Stage3PickupTests
 
         Assert.Equal([0.5, 1.0], bar.SustainPedals.Select(pedal => pedal.RatioPosition));
     }
+
+    // A quarter tied to a half note, then two eighths.
+    private const string TieOverTheNewEnd = "\\title \"T\" . \\track \"G\" :4 5.6 :2 -.6 :8 7.6 7.6 | :1 8.6 |";
+
+    // Both notes of the tie lie behind the new end.
+    private const string TieInTheCutPart = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 :8 7.6 -.6 7.6 -.6 | :1 8.6 |";
+
+    [Fact]
+    public void ATieOverTheNewEnd_IsTakenOffTheKeptNote_WhichSoundsAsLongAsItIsWritten()
+    {
+        var score = TestSongs.FromAlphaTex(TieOverTheNewEnd);
+        NotePerformances.Set(FirstBar(score)[0].Notes[0], new NotePerformance(LengthTicks: 2880));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new PickupBarCommand(4);
+
+        Assert.True(command.Apply(score).Success);
+
+        var kept = FirstBar(score)[0].Notes[0];
+        Assert.Null(kept.TieDestination);
+        Assert.Equal(Beat, MidiNotes(score)[0].Length * Beat / QuartersInTicks(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.NotNull(FirstBar(score)[0].Notes[0].TieDestination);
+    }
+
+    [Fact]
+    public void ATieInsideTheCutPart_GoesWithItsNotes_AndUndoGivesTheSameSong()
+    {
+        var score = TestSongs.FromAlphaTex(TieInTheCutPart);
+
+        var result = new PickupBarCommand(4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["5"], Frets(FirstBar(score)));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(TieInTheCutPart), new PickupBarCommand(4));
+        EditTestHelper.AssertRedoRepeatsApply(TestSongs.FromAlphaTex(TieInTheCutPart), new PickupBarCommand(4));
+    }
+
+    [Fact]
+    public void ATieIntoBarTwo_IsRefused_AndChangesNothing()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | -.6 6.6 7.6 8.6 |");
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new PickupBarCommand(4).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.StartsWith("A tied note leaves the first bar", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

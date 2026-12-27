@@ -160,8 +160,8 @@ internal static class VoiceSlots
 /// Move to voice: the selected notes go to voice <paramref name="voiceNumber"/> (1 to 4) of their staff, in the same bars and at the same times. A rest of the
 /// same length stays where a beat lost all its notes; of a chord only the selected notes leave, and the beat keeps its text, chord name, lyrics, fermata and
 /// sound changes. A tied note moves with its whole tie chain, also into the bars the selection does not reach. Where
-/// the target voice has rests, they give way; the voice is made with rests where the bar does not have it yet. Refused, with nothing changed: no note selected,
-/// a grace note, notes already in that voice, and notes in the target voice at the same time. Undo puts every voice back as it was.
+/// the target voice has rests, they give way; the voice is made with rests where the bar does not have it yet. The grace notes of a beat that leaves go
+/// along. Refused, with nothing changed: no note selected, a grace note without its note, notes already in that voice, and notes in the target voice at the same time. Undo puts every voice back as it was.
 /// </summary>
 public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int voiceNumber) : IEditCommand
 {
@@ -211,6 +211,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         }
 
         var leaving = WithTieChains(selected.Values.SelectMany(notes => notes));
+        AddGraceNotes(leaving);
         var moving = leaving.Select(note => note.Beat).Distinct()
             .OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Index).ToList();
         if (problem.Length == 0)
@@ -260,6 +261,17 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         return all;
     }
 
+    /// <summary>Adds the notes of the grace beats before every beat that leaves whole: they would lead to nothing where they are.</summary>
+    private static void AddGraceNotes(HashSet<Note> leaving)
+    {
+        var whole = leaving.Select(note => note.Beat).Distinct().Where(beat => beat.GraceType == GraceType.None && beat.Notes.All(leaving.Contains));
+        leaving.UnionWith(whole.SelectMany(GraceNotesBefore.BeatsBefore).SelectMany(grace => grace.Notes).ToList());
+    }
+
+    /// <summary>The beat a grace note leads to is one of the moving beats.</summary>
+    private static bool LeadsToOneOf(Beat grace, List<Beat> moving) =>
+        grace.Voice.Beats.Skip((int)grace.Index).FirstOrDefault(beat => beat.GraceType == GraceType.None) is { } main && moving.Contains(main);
+
     /// <summary>"" when the beats can go, else the sentence that says why not. Changes nothing.</summary>
     private string Check(List<Beat> moving)
     {
@@ -268,9 +280,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             return $"The selected notes are in voice {voiceNumber} already.";
         }
 
-        if (moving.Any(beat => beat.GraceType != GraceType.None))
+        if (moving.Any(beat => beat.GraceType != GraceType.None && !LeadsToOneOf(beat, moving)))
         {
-            return "A grace note cannot be moved to another voice.";
+            return "A grace note moves with its note: select that note too.";
         }
 
         foreach (var group in moving.GroupBy(beat => beat.Voice.Bar))
@@ -480,7 +492,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             return rest;
         }
 
-        return [.. source.Beats.Select(beat => moved.Contains(beat) ? RestFor(beat) : beat)];
+        // A grace note takes no time, so no rest stays in its place.
+        var kept = source.Beats.Where(beat => beat.GraceType == GraceType.None || !moved.Contains(beat));
+        return [.. kept.Select(beat => moved.Contains(beat) ? RestFor(beat) : beat)];
     }
 
     /// <summary>

@@ -926,6 +926,24 @@ public class PianoRollTracksTests
         Assert.Single(screen.Score.Tracks);
     }
 
+    [Theory]
+    [InlineData("\\tuning E4 B3 G3 D3 A2 E2")]
+    [InlineData("\\instrument piano \\tuning E4 B3 G3 D3 A2 E2")]
+    public void NewTrack_WhileTheRollIsOpen_CopiesAHeldNoteWithEveryPiece_AndSelectsThemAll(string sound)
+    {
+        var screen = Open(Header + "\\track \"A\" " + sound + " :4 1.1 1.1 1.1 5.3 | :1 -.3 | :4 -.3 1.1 1.1 1.1 |");
+        screen.RollView = new OpenRoll();
+        SelectBeatNote(screen, 3);
+
+        var result = Run(screen, "new-track");
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(Beats(screen, 1, 1)[0].Notes[0].IsTieDestination);
+        Assert.True(Beats(screen, 1, 2)[0].Notes[0].IsTieDestination);
+        Assert.Equal(3, screen.Selection.Items.Count);
+        Assert.All(screen.Selection.Items, item => Assert.Equal(1, item.Position.Track));
+    }
+
     // ----- Transposing instruments (FR-S11) -----
 
     [Fact]

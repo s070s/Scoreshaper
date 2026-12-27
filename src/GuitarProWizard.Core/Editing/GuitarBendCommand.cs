@@ -74,7 +74,9 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     private Note? unisonNote;
     private int quarters = settings.Quarters;
     private bool changedHeldPart;
-    // The height each planned note ends at, for a Hold or Release on the note tied after it: the song has it only after the writing.
+    // Worked out in song order before anything is written, as the first write changes what the song says: the height each planned note
+    // gets, and the height it ends at, for a Hold or Release on the note tied after it.
+    private readonly Dictionary<Note, int> plannedHeights = [];
     private readonly Dictionary<Note, int> plannedEnds = [];
 
     protected override bool FollowsSongOrder => true;
@@ -136,10 +138,28 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
         foreach (var note in notes)
         {
-            plannedEnds[note] = settings.Kind!.Points(HeightFor(note)!.Value)[^1].Value;
+            Remember(note, HeightFor(note)!.Value);
         }
 
-        return notes.All(note => IsAsAsked(note, HeightFor(note)!.Value)) ? EffectPlan.Already : EffectPlan.Write;
+        return notes.All(note => IsAsAsked(note, plannedHeights[note])) ? EffectPlan.Already : EffectPlan.Write;
+    }
+
+    private void Remember(Note note, int height)
+    {
+        plannedHeights[note] = height;
+        int end = settings.Kind!.Points(height)[^1].Value;
+        plannedEnds[note] = end;
+        if (end != 0)
+        {
+            return;
+        }
+
+        // Back at the fretted note: a note tied further on has nothing to release, up to one that starts a bend of its own.
+        var after = SkipRules.TieOf(note).SkipWhile(part => part != note).Skip(1);
+        foreach (var part in after.TakeWhile(part => part.BendPoints is not { Count: > 0 } points || points[0].Value != 0))
+        {
+            plannedEnds[part] = 0;
+        }
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
@@ -158,7 +178,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         {
             BendSlideExclusion.ClearBend(note);
             BendSlideExclusion.ClearSlides(note);
-            BendSlideExclusion.Write(note, settings.Kind!.Points(HeightFor(note)!.Value));
+            BendSlideExclusion.Write(note, settings.Kind!.Points(plannedHeights[note]));
             changedHeldPart |= BendSlideExclusion.CarryToHeldParts(note, note.BendPoints![^1].Value).Count > 0;
         }
     }
@@ -179,6 +199,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
         var slid = selected.Where(BendSlideExclusion.HasSlide).ToList();
         changedHeldPart = false;
+        plannedHeights.Clear();
         plannedEnds.Clear();
         var result = base.Apply(score);
         var said = BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
@@ -216,6 +237,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             return EffectPlan.Skip;
         }
 
+        plannedHeights[unisonNote] = quarters;
         return IsAsAsked(unisonNote, quarters) ? EffectPlan.Already : EffectPlan.Write;
     }
 

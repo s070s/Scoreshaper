@@ -146,7 +146,8 @@ public static class RollTrackTools
             return EditResult.Refused(RollOperationSupport.NoneSelected);
         }
 
-        var copied = notes.Select(note => note.Item).ToList();
+        // A held note is one note in the roll: every piece of it is copied, else it would end at the first tie.
+        var copied = SkipRules.WithTiedPieces(screen.Score, [.. notes.Select(note => note.Item)]);
         var result = screen.Apply(new NewTrackCommand(copied));
         if (!result.Success)
         {
