@@ -322,6 +322,8 @@ Editing
 - Clear techniques on some notes of a chord leaves the vibrato of the others and the whammy bar of the chord, and says why the bar stayed.
 - Scales and the chords that fit them are written with the right sharps and flats, and the scale finder leaves out muted notes.
 - A chord diagram without a name can be removed, and Chord to strum no longer promises a string order or let ring it does not use.
+- A note typed on a rest of a Guitar Pro 3 to 5 song is as loud as the music before it, and a loudness set with Dynamics… reaches past rests.
+- Stems of songs from MusicXML and newer Guitar Pro files turn with the notes when you move them; Stem up and Stem down are still kept.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -681,6 +683,8 @@ Files
 - A Guitar Pro save gives a beat the loudness of its loudest note, and keeps the written mark when fewer than half the notes were changed.
 - Guitar tracks of Guitar Pro 6 songs that were written without strings get strings and frets on opening, so they can be transposed and edited; a warning says so.
 - The repairs made while a song is opened run in one fixed order; volume changes in some old Guitar Pro songs keep their exact place in the bar.
+- MusicXML songs whose bars begin with skipped space, or that list their parts bar by bar, open with every note in its place.
+- A MusicXML bar that is shorter or longer than its time signature plays at its real length, and a signature such as 2/4 + 3/8 is shown as 7/8 with a warning.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
