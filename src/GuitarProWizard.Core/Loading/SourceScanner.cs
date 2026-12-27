@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Loading;
@@ -233,6 +234,11 @@ public sealed class SkippedFiles
     private int officeTemp;
     private int otherTypes;
     private int madeByScoreShaper;
+    // Songs of other programs, by ending in lower case.
+    private readonly SortedDictionary<string, int> unreadableTypes = [];
+
+    /// <summary>The endings of music files that ScoreShaper cannot read.</summary>
+    public static IReadOnlyList<string> UnreadableMusicTypes { get; } = [".cap", ".capx", ".ptb", ".tg", ".mscz"];
 
     /// <summary>The name of the tick box (All settings) that reads each ending, without the endings in brackets.</summary>
     public static IReadOnlyDictionary<string, string> BoxNames { get; } = new Dictionary<string, string>
@@ -252,7 +258,7 @@ public sealed class SkippedFiles
     };
 
     /// <summary>True when files were met that no tick box reads.</summary>
-    public bool MetOtherTypes => otherTypes > 0;
+    public bool MetOtherTypes => otherTypes > 0 || unreadableTypes.Count > 0;
 
     /// <summary>"Not read: 2 .xml files (tick MusicXML as .xml under File types to read them).", or "" when no song file of an unticked type was met.</summary>
     public string UntickedText => untickedTypes.Count == 0 ? "" : $"Not read: {string.Join(", ", UntickedParts())}.";
@@ -268,6 +274,12 @@ public sealed class SkippedFiles
         if (InputFileTypes.All.Contains(lowerCase))
         {
             untickedTypes[lowerCase] = untickedTypes.GetValueOrDefault(lowerCase) + 1;
+            return;
+        }
+
+        if (UnreadableMusicTypes.Contains(lowerCase))
+        {
+            unreadableTypes[lowerCase] = unreadableTypes.GetValueOrDefault(lowerCase) + 1;
             return;
         }
 
@@ -288,7 +300,8 @@ public sealed class SkippedFiles
         : $"Left out: {madeByScoreShaper:N0} {(madeByScoreShaper == 1 ? "file" : "files")} made by ScoreShaper.";
 
     /// <summary>"Not read: 2 .xml files (tick MusicXML as .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
-    public string Describe()
+    /// <param name="withExportAdvice">False when the run says already what to do with songs of other programs.</param>
+    public string Describe(bool withExportAdvice = true)
     {
         var parts = UntickedParts().ToList();
 
@@ -307,12 +320,17 @@ public sealed class SkippedFiles
             parts.Add($"{officeTemp} Office temp {(officeTemp == 1 ? "file" : "files")}");
         }
 
+        parts.AddRange(unreadableTypes.Select(pair => $"{pair.Value:N0} {pair.Key} {(pair.Value == 1 ? "file" : "files")}"));
+
         if (otherTypes > 0)
         {
             parts.Add(otherTypes == 1 ? "1 file of another type" : $"{otherTypes} files of other types");
         }
 
         string notRead = parts.Count == 0 ? "" : $"Not read: {string.Join(", ", parts)}.";
-        return string.Join(" ", new[] { notRead, MadeByScoreShaperText }.Where(sentence => sentence.Length > 0));
+        string advice = withExportAdvice && unreadableTypes.Count > 0
+            ? $"Export the {Counts.Listed([.. unreadableTypes.Keys])} songs as MusicXML or MIDI first to use them."
+            : "";
+        return string.Join(" ", new[] { notRead, advice, MadeByScoreShaperText }.Where(sentence => sentence.Length > 0));
     }
 }

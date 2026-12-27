@@ -55,7 +55,8 @@ public static class ScoreReader
                 DrumKitFixer.UseStandardKit(track);
             }
 
-            // Blocks F to J and L of the order at Import.
+            // Blocks F to J and L of the order at Import, and of K the double lines.
+            DoubleBarFixer.Fix(score);
             RepairDrumsAndStrings(score, fileBytes: null);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
@@ -167,17 +168,17 @@ public static class ScoreReader
     //    MusicXmlTremolo (every later step sees its short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
-    //    OldKey, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
+    //    OldKey, OldBeamGroup, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
     //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
     //    OldChordBox (no whole-song finish), OldGraceBend (the grace notes have their last frets), then for every file but MusicXML
     //    UnknownFinger (only the old reader gives that value; changes only finger numbers).
-    // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
+    // C  .gp/.gpx: SoundChangePlaces, GpifTimer, GpifSongWords, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
     //    Harmony.ReplaceSigns, SectionName, Clef (all staves of the file there), Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
     //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
     //    Muted (ties linked), BeatLength, Beam (written lengths done), LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio, MarkLine,
-    //    TextPlace.
+    //    TextPlace, VerseOrder (all words of the song are laid).
     //    HeldBend stands after Muted (ties linked).
     // E  RepeatCount (changes only the repeat counts), VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
@@ -241,8 +242,9 @@ public static class ScoreReader
                 OldBeatMarkFixer.Fix(oldSong);
                 // Before any note is taken out: the mark of a beat is the loudness most of its struck notes have in the file.
                 OldLoudnessFixer.Fix(oldSong);
-                OldTempoFixer.Fix(score, oldSong);
+                OldTempoFixer.Fix(score, oldSong, pcCodePage);
                 OldKeyFixer.Fix(score, oldSong);
+                OldBeamGroupFixer.Fix(score, oldSong);
             }
 
             // Only these versions leave the numbers of the endings to the reader.
@@ -292,7 +294,12 @@ public static class ScoreReader
             if (FileSignatures.IsGuitarPro6To8(bytes))
             {
                 SoundChangePlaces.Fix(score);
+                // The time marks of the file count seconds, alphaTab thousandths.
+                GpifTimerFixer.Fix(score);
             }
+
+            // Words the file does not want under the notes, which alphaTab lays there all the same.
+            GpifSongWords.Fix(score, scoreText);
 
             // Before the start volume repair, which sees the volume changes it adds.
             MixChangeFixer.Fix(score, scoreText);
@@ -375,6 +382,8 @@ public static class ScoreReader
                 // After every repair that moves beats: the lines of palm mute and let ring are found by the places of the beats.
                 MusicXmlMarkLineFixer.Fix(score, musicXml);
                 MusicXmlTextPlaceFixer.Fix(score, bytes);
+                // After every step that lays or moves words.
+                MusicXmlVerseOrderFixer.Fix(score, musicXml);
             }
 
             // E.

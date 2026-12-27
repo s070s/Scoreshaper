@@ -5,6 +5,7 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>
 /// Two marks of a beat of a Guitar Pro 3 file that alphaTab does not read right: it takes the finger vibrato for a vibrato of the whammy bar,
 /// and it passes over the depth of a dive with the bar. The byte reader hands over both.
+/// Versions 4 and 5 also set a vibrato on single points of a bend, which alphaTab drops; the note or the beat gets the mark.
 /// </summary>
 internal static class OldBeatMarkFixer
 {
@@ -24,6 +25,21 @@ internal static class OldBeatMarkFixer
         {
             MoveFingerVibratoToTheNotes(fileBeat);
             AddDive(fileBeat);
+            MarkCurveVibrato(fileBeat);
+        }
+    }
+
+    // Guitar Pro 7 and 8 keep no place inside the bend either. A mark the note or beat has already stays.
+    private static void MarkCurveVibrato(OldFileBeat fileBeat)
+    {
+        if (fileBeat.DiveVibrato > 0 && fileBeat.Beat.Vibrato == VibratoType.None)
+        {
+            fileBeat.Beat.Vibrato = VibratoType.Slight;
+        }
+
+        foreach (var note in fileBeat.Notes.Where(note => note.BendVibrato > 0 && note.Note.Vibrato == VibratoType.None))
+        {
+            note.Note.Vibrato = VibratoType.Slight;
         }
     }
 

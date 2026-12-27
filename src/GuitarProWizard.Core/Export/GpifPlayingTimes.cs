@@ -6,8 +6,9 @@ using GuitarProWizard.Core.Building;
 namespace GuitarProWizard.Core.Export;
 
 /// <summary>
-/// Two times of a Guitar Pro 6 to 8 file that alphaTab neither reads nor writes: the time of an arpeggio (it writes it as the time of a strum) and the
-/// speed of a trill. They are put into score.gpif here; <see cref="Loading.GpifPlayingTimesFixer"/> reads them. Only the file is changed: the song is read, never written.
+/// Times of a Guitar Pro 6 to 8 file that alphaTab does not write right: the time of an arpeggio (it writes it as the time of a strum), the
+/// speed of a trill and the time mark of a beat, which the file counts in seconds and alphaTab in thousandths. They are put into score.gpif here;
+/// <see cref="Loading.GpifPlayingTimesFixer"/> and <see cref="Loading.GpifTimerFixer"/> read them. Only the file is changed: the song is read, never written.
 /// </summary>
 internal static partial class GpifPlayingTimes
 {
@@ -23,6 +24,9 @@ internal static partial class GpifPlayingTimes
     [GeneratedRegex("<Beat id=\"[0-9]+\">.*?</Beat>", RegexOptions.Singleline)]
     private static partial Regex BeatElement();
 
+    [GeneratedRegex("<Timer>(?<time>[^<]*)</Timer>")]
+    private static partial Regex TimerElement();
+
     [GeneratedRegex("<Note id=\"[0-9]+\">.*?</Note>", RegexOptions.Singleline)]
     private static partial Regex NoteElement();
 
@@ -34,9 +38,9 @@ internal static partial class GpifPlayingTimes
 
     public static string Write(string xml, Score score)
     {
-        string text = BeatElement().Replace(xml, beat => beat.Value.Contains("<Arpeggio>", StringComparison.Ordinal)
+        string text = BeatElement().Replace(xml, beat => WithSecondTimer(beat.Value.Contains("<Arpeggio>", StringComparison.Ordinal)
             ? beat.Value.Replace($"\"{StrumTimeId}\"", $"\"{ArpeggioTimeId}\"", StringComparison.Ordinal)
-            : beat.Value);
+            : beat.Value));
 
         // The file has its notes in the order of the song, and a Trill element for each note with a trill.
         var trills = ScoreFacts.AllNotes(score).Where(note => note.IsTrill).ToList();
@@ -45,6 +49,17 @@ internal static partial class GpifPlayingTimes
             ? WithSpeed(note.Value, trills[index++].TrillSpeed)
             : note.Value);
     }
+
+    private static string WithSecondTimer(string beat) => TimerElement().Replace(beat, timer =>
+    {
+        if (!double.TryParse(timer.Groups["time"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double thousandths))
+        {
+            return timer.Value;
+        }
+
+        double seconds = Math.Round(thousandths / Loading.GpifTimerFixer.ThousandthsPerSecond, MidpointRounding.AwayFromZero);
+        return $"<Timer>{seconds.ToString(CultureInfo.InvariantCulture)}</Timer>";
+    });
 
     private static int TicksOf(Duration speed) => TicksPerWholeNote / (int)speed;
 

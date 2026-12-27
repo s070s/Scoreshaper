@@ -63,6 +63,12 @@ public static class MusicXmlNoteFixer
             MarkHarmonics(facts);
             TakeOverArticulations(facts);
             MoveWithTheBar(facts);
+            // After the ties and harmonics: a trill is counted from the pitch the note has now.
+            if (content is not null)
+            {
+                MusicXmlTrillFixer.Fix(score, content.Document, facts.ToDictionary(pair => pair.Value.Element, pair => pair.Key));
+            }
+
             fingers.AddRange(facts.Where(pair => pair.Value.Finger is not null).Select(pair => (pair.Key, pair.Value.Finger!)));
         }
 

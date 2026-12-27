@@ -39,9 +39,11 @@ internal static class OldSongWords
     }
 
     /// <summary>Puts the words at the end of the Notice, under their own heading.</summary>
-    public static void AddToNotices(Score score, byte[] fileBytes, int pcCodePage)
+    public static void AddToNotices(Score score, byte[] fileBytes, int pcCodePage) => AddToNotices(score, Of(fileBytes, pcCodePage));
+
+    /// <summary>The same for words that are read already; "" adds nothing.</summary>
+    public static void AddToNotices(Score score, string words)
     {
-        string words = Of(fileBytes, pcCodePage);
         if (words.Length == 0)
         {
             return;
@@ -109,7 +111,7 @@ internal static class OldSongWords
     }
 
     /// <summary>UTF-8 first, else the code page of the PC, and Western when that would mix two alphabets inside words.</summary>
-    private static List<string> Decode(List<byte[]> texts, int pcCodePage)
+    internal static List<string> Decode(List<byte[]> texts, int pcCodePage)
     {
         var read = texts.ConvertAll(bytes => OldTextCodePage.Decode(bytes, pcCodePage));
         if (OldTextCodePage.SuitsTheTexts(read))
@@ -120,7 +122,7 @@ internal static class OldSongWords
         return texts.ConvertAll(bytes => OldTextCodePage.Decode(bytes, OldTextCodePage.Western));
     }
 
-    private static string PartOf(int firstBar, string text)
+    internal static string PartOf(int firstBar, string text)
     {
         string plain = text.ReplaceLineEndings("\n").Trim();
         if (plain.Length == 0)

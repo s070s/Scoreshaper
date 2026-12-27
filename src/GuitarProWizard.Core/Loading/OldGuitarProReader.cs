@@ -31,6 +31,7 @@ internal sealed class OldGuitarProReader
     private readonly List<int> stringCounts = [];
     private readonly List<OldFileBeat> beats = [];
     private readonly List<int> highestEndings = [];
+    private readonly List<byte[]> beamGroups = [];
 
     private OldGuitarProReader(Score score, byte[] fileBytes, int version)
     {
@@ -120,6 +121,7 @@ internal sealed class OldGuitarProReader
         {
             FirstKeyBar = firstKeyBar,
             HighestEndings = highestEndings,
+            BeamGroups = beamGroups,
         };
     }
 
@@ -190,14 +192,16 @@ internal sealed class OldGuitarProReader
 
         bool namesKey = (flags & 0x40) != 0;
         cursor.Skip(namesKey ? 2 : 0); // key
-        if (version >= 500)
-        {
-            // The beams of a new time signature, the ending, the triplet feel and a blank.
-            cursor.Skip((flags & 0x03) != 0 ? 4 : 0);
-            cursor.Skip(3);
-        }
-
+        beamGroups.Add(version >= 500 ? ReadBeamsAndRest(flags) : []);
         return namesKey;
+    }
+
+    /// <summary>Version 5: the beams of a new time signature, then the ending, the triplet feel and a blank.</summary>
+    private byte[] ReadBeamsAndRest(int flags)
+    {
+        byte[] groups = (flags & 0x03) != 0 ? [cursor.Byte(), cursor.Byte(), cursor.Byte(), cursor.Byte()] : [];
+        cursor.Skip(3);
+        return groups;
     }
 
     private void ReadTrack(Track track)

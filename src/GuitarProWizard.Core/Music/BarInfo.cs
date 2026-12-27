@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Music;
 
@@ -132,6 +133,8 @@ public static class BarInfoReader
         bool startsDouble = barIndex < staffBars.Count && staffBars[barIndex].BarLineLeft == BarLineStyle.LightLight;
         bool previousEndsDouble = barIndex > 0 && barIndex - 1 < staffBars.Count
             && staffBars[barIndex - 1].BarLineRight == BarLineStyle.LightLight;
-        return startsDouble || previousEndsDouble;
+        // An opened song keeps the line in the flag of the song's bar only.
+        bool previousHasTheFlag = barIndex > 0 && SetBarlineCommand.IsDouble(score.MasterBars[barIndex - 1]);
+        return startsDouble || previousEndsDouble || previousHasTheFlag;
     }
 }

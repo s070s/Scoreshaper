@@ -350,6 +350,13 @@ public static class BeatChunker
         var last = pieces[^1];
         last.RepeatCount = old.RepeatCount;
         old.RepeatCount = 0;
+        // A double line stands at the end of the bar, so the last piece gets it.
+        if (Editing.SetBarlineCommand.IsDouble(old))
+        {
+            Editing.SetBarlineCommand.SetDouble(old, false);
+            Editing.SetBarlineCommand.SetDouble(last, true);
+        }
+
         old.IsAnacrusis = false;
         old.TimeSignatureCommon = false;
         bool hadBeamGroups = old.BeamingRules != null;

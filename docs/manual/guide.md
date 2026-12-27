@@ -73,7 +73,7 @@ you choose that folder itself as the songs folder.
 | MusicXML saved as plain `.xml` | `.xml` | No: tick **MusicXML as .xml** under **File types** |
 | alphaTex | `.atex`, `.alphatex` | Yes |
 
-ScoreShaper cannot read Capella files (`.capx`): in Capella, export the song as MusicXML and open that file.
+ScoreShaper cannot read Capella (`.cap`, `.capx`), Power Tab (`.ptb`), TuxGuitar (`.tg`) or MuseScore (`.mscz`) files: in that program, export the song as MusicXML and open that file. A run says how many such files it did not read.
 
 Guitar Pro 3 to 5 files do not say which alphabet their texts use. Accented, Greek and other such letters are read in the
 alphabet of this Windows PC, as Guitar Pro 5 did (Western when that would mix two alphabets inside words).

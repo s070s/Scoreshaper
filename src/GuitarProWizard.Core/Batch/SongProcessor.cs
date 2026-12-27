@@ -694,13 +694,14 @@ public sealed partial class SongProcessor
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
         warnings.AddRange(DrumKitFixer.WarningsFor(score));
-        if (OldSongWords.Of(bytes, OldTextCodePage.OfThisPc).Length > 0)
+        if (OldSongWords.Of(bytes, OldTextCodePage.OfThisPc).Length > 0 || GpifSongWords.HasMovedWords(score))
         {
             warnings.Add(OldSongWords.Warning);
         }
 
         warnings.AddRange(MusicXmlSoundNameFixer.WarningsFor(score));
         warnings.AddRange(LaterPickupFixer.WarningsFor(score));
+        warnings.AddRange(MusicXmlTrillFixer.WarningsFor(score));
         warnings.AddRange(MusicXmlBarLengthFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
         warnings.AddRange(MissingStringsFixer.WarningsFor(score));

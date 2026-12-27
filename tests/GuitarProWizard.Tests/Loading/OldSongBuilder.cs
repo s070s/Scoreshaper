@@ -4,7 +4,11 @@ namespace GuitarProWizard.Tests.Loading;
 
 /// <summary>A change of the mix table on a beat. -1 leaves a value as it is.</summary>
 internal sealed record TestMix(int Tempo = -1, int Volume = -1, int Pan = -1, byte TempoLength = 0, byte VolumeLength = 0, byte PanLength = 0,
-    byte AllTracks = 0, bool IsTempoHidden = false, sbyte Instrument = -1);
+    byte AllTracks = 0, bool IsTempoHidden = false, sbyte Instrument = -1)
+{
+    /// <summary>Version 5: the word of the tempo change.</summary>
+    public string Words { get; init; } = "";
+}
 
 /// <summary>A grace note before a note: its fret and how it goes over into the note (2 is a bend).</summary>
 internal sealed record TestGrace(byte Fret, byte Transition)
@@ -28,6 +32,9 @@ internal sealed record TestNote(int Line, byte Fret)
     public TestGrace? Grace { get; init; }
     public byte[]? Harmonic { get; init; }
     public (int Offset, int Value)[] Bend { get; init; } = [];
+
+    /// <summary>The vibrato value of the last point of the bend, 0 to 3.</summary>
+    public byte BendVibrato { get; init; }
 
     /// <summary>The vibrato mark of the note, which versions 4 and 5 have.</summary>
     public bool HasVibrato { get; init; }
@@ -73,6 +80,9 @@ internal sealed record TestBeat
     /// <summary>Versions 4 and 5: the points of the curve of <see cref="Dive"/>: places from 0 to 60 and heights of 100 for a whole tone.</summary>
     public (int Offset, int Value)[] DivePoints { get; init; } = [];
 
+    /// <summary>The vibrato value of the last point of the whammy bar curve, 0 to 3.</summary>
+    public byte DiveVibrato { get; init; }
+
     /// <summary>Version 5: the second byte pair of beat marks; 2 is a stem set down, 8 a stem set up.</summary>
     public short SecondFlags { get; init; }
 
@@ -93,7 +103,16 @@ internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
 }
 
 /// <summary>The signs of one bar. <see cref="Ending"/> is the highest number of an ending of versions 3 and 4; 0 for none.</summary>
-internal sealed record TestBarSigns(bool IsRepeatStart = false, bool IsRepeatEnd = false, byte Ending = 0, sbyte? Key = null);
+internal sealed record TestBarSigns(bool IsRepeatStart = false, bool IsRepeatEnd = false, byte Ending = 0, sbyte? Key = null)
+{
+    public bool IsDoubleBar { get; init; }
+
+    /// <summary>A new time signature of the bar.</summary>
+    public (byte Count, byte Unit)? Time { get; init; }
+
+    /// <summary>Version 5: the four beam groups, in eighths, of a new time signature.</summary>
+    public byte[]? Beams { get; init; }
+}
 
 /// <summary>Writes small Guitar Pro 3, 4, 5.00 and 5.10 songs, byte by byte.</summary>
 internal sealed class OldSongBuilder
@@ -246,10 +265,12 @@ internal sealed class OldSongBuilder
 
     private void WriteMasterBar(BinaryWriter writer, bool isFirst, TestBarSigns signs)
     {
-        int flags = (isFirst ? 0x03 : 0) | (signs.IsRepeatStart ? 0x04 : 0) | (signs.IsRepeatEnd ? 0x08 : 0)
+        bool hasTime = isFirst || signs.Time is not null;
+        int flags = (hasTime ? 0x03 : 0) | (signs.IsDoubleBar ? 0x80 : 0) | (signs.IsRepeatStart ? 0x04 : 0) | (signs.IsRepeatEnd ? 0x08 : 0)
             | (signs.Ending != 0 ? 0x10 : 0) | (signs.Key is not null ? 0x40 : 0);
         writer.Write((byte)flags);
-        writer.Write(isFirst ? new byte[] { 4, 4 } : []);
+        var (count, unit) = signs.Time ?? (4, 4);
+        writer.Write(hasTime ? new[] { count, unit } : []);
         if (signs.IsRepeatEnd)
         {
             writer.Write((byte)1); // one repeat
@@ -271,9 +292,9 @@ internal sealed class OldSongBuilder
             return;
         }
 
-        if (isFirst)
+        if (hasTime)
         {
-            writer.Write(new byte[4]); // beams of the new time signature
+            writer.Write(signs.Beams ?? new byte[4]); // beams of the new time signature
         }
 
         writer.Write(new byte[3]); // no endings, no triplet feel, a blank
@@ -445,12 +466,7 @@ internal sealed class OldSongBuilder
         writer.Write((byte)1); // kind of curve
         writer.Write(beat.Dive!.Value);
         writer.Write(beat.DivePoints.Length);
-        foreach (var (offset, value) in beat.DivePoints)
-        {
-            writer.Write(offset);
-            writer.Write(value);
-            writer.Write((byte)0); // no vibrato
-        }
+        WritePoints(writer, beat.DivePoints, beat.DiveVibrato);
     }
 
     private void WriteMix(BinaryWriter writer, TestMix mix)
@@ -466,7 +482,7 @@ internal sealed class OldSongBuilder
         writer.Write(new byte[] { 255, 255, 255, 255 }); // chorus, reverb, phaser and tremolo stay
         if (Version >= 500)
         {
-            WriteText(writer, "");
+            WriteText(writer, mix.Words);
         }
 
         writer.Write(mix.Tempo);
@@ -561,7 +577,7 @@ internal sealed class OldSongBuilder
 
         if (note.Bend.Length > 0)
         {
-            WriteBend(writer, note.Bend);
+            WriteBend(writer, note.Bend, note.BendVibrato);
         }
 
         if (note.Grace is { } grace)
@@ -588,16 +604,22 @@ internal sealed class OldSongBuilder
         }
     }
 
-    private static void WriteBend(BinaryWriter writer, (int Offset, int Value)[] points)
+    private static void WriteBend(BinaryWriter writer, (int Offset, int Value)[] points, byte vibrato)
     {
         writer.Write((byte)1); // kind of bend
         writer.Write(100);
         writer.Write(points.Length);
-        foreach (var (offset, value) in points)
+        WritePoints(writer, points, vibrato);
+    }
+
+    // Only the last point has the vibrato.
+    private static void WritePoints(BinaryWriter writer, (int Offset, int Value)[] points, byte vibrato)
+    {
+        for (int point = 0; point < points.Length; point++)
         {
-            writer.Write(offset);
-            writer.Write(value);
-            writer.Write((byte)0); // no vibrato
+            writer.Write(points[point].Offset);
+            writer.Write(points[point].Value);
+            writer.Write(point == points.Length - 1 ? vibrato : (byte)0);
         }
     }
 

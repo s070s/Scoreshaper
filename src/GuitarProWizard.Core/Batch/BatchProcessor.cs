@@ -808,7 +808,8 @@ public sealed partial class BatchProcessor
             };
             LogEstimateAccuracy(result.Elapsed, result.WasCancelled);
             // Songs picked again from a finished run were all found before; only a whole-folder run says what was left out.
-            AddNotices(result, unreadableFolders, onlyFiles == null ? notRead.Describe() : "");
+            // Without a song, the notice about that says what to do with songs of other programs.
+            AddNotices(result, unreadableFolders, onlyFiles == null ? notRead.Describe(withExportAdvice: result.Files.Count > 0) : "");
             if (leftOutByLimit > 0 && songLimit is int limit)
             {
                 result.AddNotice(previewOnly ? DemoPreviewNotice(limit) : DemoRunNotice(result, limit), NoticeAction.Buy);

@@ -16,6 +16,9 @@ internal sealed record OldFileSong(
 
     /// <summary>Versions 3 and 4: for each bar the highest number of its ending, 0 for none. Version 5 gives only zeros.</summary>
     public IReadOnlyList<int> HighestEndings { get; init; } = [];
+
+    /// <summary>Version 5: for each bar the four beam groups, in eighths, of its new time signature; empty for a bar without one.</summary>
+    public IReadOnlyList<byte[]> BeamGroups { get; init; } = [];
 }
 
 internal sealed record OldFileTrack(Track Track, bool IsMute, bool IsSolo);
@@ -37,6 +40,12 @@ internal sealed record OldFileBeat(Beat Beat, IReadOnlyList<OldFileNote> Notes)
 
     /// <summary>The last byte of a chord box, which switches the box on or off; null for a chord that has none.</summary>
     public byte? ChordBoxSwitch { get; init; }
+
+    /// <summary>Versions 4 and 5: the highest vibrato value (0 to 3) of the points of the whammy bar curve.</summary>
+    public int DiveVibrato { get; init; }
+
+    /// <summary>Version 5: the letters of the word of a tempo change, as the file holds them; empty for none.</summary>
+    public byte[] TempoWords { get; init; } = [];
 }
 
 /// <param name="StringLine">The string as alphaTab counts it, 1 for the lowest; drum notes lose it in alphaTab's song.</param>
@@ -57,6 +66,9 @@ internal sealed record OldFileNote(Note Note, int StringLine)
 
     /// <summary>The bend as it stands in the file: places from 0 to 60 and heights of 100 for a whole tone.</summary>
     public IReadOnlyList<(int Offset, int Value)> BendPoints { get; init; } = [];
+
+    /// <summary>The highest vibrato value (0 to 3) of the points of the bend.</summary>
+    public int BendVibrato { get; init; }
 }
 
 /// <summary>The grace note before a note, and how it goes over into it: 0 none, 1 slide, 2 bend, 3 hammer-on.</summary>

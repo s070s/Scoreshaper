@@ -7,7 +7,6 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
 {
     private const int StringBits = 7;
     private const int MostCurvePoints = 240;
-    private const int CurvePointBytes = 9;
 
     /// <summary>The next beat of the file, tied to <paramref name="beat"/> and to the grace beats alphaTab made of its notes.</summary>
     public OldFileBeat Read(Beat beat, Queue<Beat> graceBeats, int stringCount)
@@ -22,11 +21,19 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
             cursor.SkipText();
         }
 
-        var (vibratoBits, diveDepth) = (flags & 0x08) != 0 ? ReadBeatEffects() : (0, null);
-        var mix = (flags & 0x10) != 0 ? ReadMix() : null;
+        var (vibratoBits, diveDepth, diveVibrato) = (flags & 0x08) != 0 ? ReadBeatEffects() : (0, null, 0);
+        var (mix, tempoWords) = (flags & 0x10) != 0 ? ReadMix() : (null, []);
         var notes = ReadNotes(beat, graceBeats, stringCount);
         SkipBeatLayout();
-        return new OldFileBeat(beat, notes) { Mix = mix, VibratoBits = vibratoBits, DiveDepth = diveDepth, ChordBoxSwitch = chordBoxSwitch };
+        return new OldFileBeat(beat, notes)
+        {
+            Mix = mix,
+            TempoWords = tempoWords,
+            VibratoBits = vibratoBits,
+            DiveDepth = diveDepth,
+            DiveVibrato = diveVibrato,
+            ChordBoxSwitch = chordBoxSwitch,
+        };
     }
 
     private byte? ReadChord()
@@ -56,20 +63,17 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
         return cursor.Byte();
     }
 
-    private (int VibratoBits, int? DiveDepth) ReadBeatEffects()
+    private (int VibratoBits, int? DiveDepth, int DiveVibrato) ReadBeatEffects()
     {
         int first = cursor.Byte();
         int second = version >= 400 ? cursor.Byte() : 0;
         int? diveDepth = (first & 0x20) != 0 ? ReadTapOrDive() : null;
-        if ((second & 0x04) != 0)
-        {
-            cursor.Skip(5); // kind and depth of the whammy bar curve
-            cursor.Skip(cursor.Count(MostCurvePoints) * CurvePointBytes);
-        }
+        // The whammy bar curve is laid out as a bend.
+        int diveVibrato = (second & 0x04) != 0 ? ReadBend().Vibrato : 0;
 
         cursor.Skip((first & 0x40) != 0 ? 2 : 0); // strum
         cursor.Skip((second & 0x02) != 0 ? 1 : 0); // pick stroke
-        return (version < 400 ? first & 0x03 : 0, diveDepth);
+        return (version < 400 ? first & 0x03 : 0, diveDepth, diveVibrato);
     }
 
     /// <summary>Tapping, slapping or popping; in version 3 a zero is the whammy bar, and the number behind it its depth.</summary>
@@ -85,17 +89,15 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
         return kind == 0 ? depth : null;
     }
 
-    private OldFileMix ReadMix()
+    private (OldFileMix? Mix, byte[] TempoWords) ReadMix()
     {
         cursor.Skip(1 + (version >= 500 ? 16 : 0)); // instrument
         int volume = cursor.SignedByte();
         int pan = cursor.SignedByte();
         int[] otherEffects = [cursor.SignedByte(), cursor.SignedByte(), cursor.SignedByte(), cursor.SignedByte()];
-        if (version >= 500)
-        {
-            cursor.SkipSizedText(); // tempo words
-        }
-
+        // The sized text starts with a byte that holds the number of its letters.
+        byte[] sizedWords = version >= 500 ? cursor.SizedText() : [];
+        byte[] tempoWords = sizedWords.Length > 0 ? sizedWords[1..] : [];
         int tempo = cursor.Int32();
         // One length for each value that changes.
         int volumeLength = volume >= 0 ? cursor.Byte() : 0;
@@ -111,8 +113,9 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
             cursor.SkipSizedText();
         }
 
-        return new OldFileMix(
+        var mix = new OldFileMix(
             tempo >= 0 ? tempo : null, tempoLength, isTempoHidden, volume >= 0 ? volume : null, volumeLength, pan >= 0 ? pan : null, panLength, allTracks);
+        return (mix, tempoWords);
     }
 
     private List<OldFileNote> ReadNotes(Beat beat, Queue<Beat> graceBeats, int stringCount)
@@ -159,27 +162,28 @@ internal sealed class OldGuitarProBeatReader(OldGuitarProCursor cursor, int vers
     {
         int first = cursor.Byte();
         int second = version >= 400 ? cursor.Byte() : 0;
-        var bendPoints = (first & 0x01) != 0 ? ReadBend() : [];
+        var (bendPoints, bendVibrato) = (first & 0x01) != 0 ? ReadBend() : ([], 0);
         var grace = (first & 0x10) != 0 ? ReadGrace(graceBeats) : null;
         cursor.Skip((second & 0x04) != 0 ? 1 : 0); // tremolo picking
         cursor.Skip((second & 0x08) != 0 ? 1 : 0); // slide
         var harmonic = (second & 0x10) != 0 ? ReadHarmonic() : null;
         cursor.Skip((second & 0x20) != 0 ? 2 : 0); // trill
-        return note with { BendPoints = bendPoints, Grace = grace, Harmonic = harmonic };
+        return note with { BendPoints = bendPoints, BendVibrato = bendVibrato, Grace = grace, Harmonic = harmonic };
     }
 
-    private List<(int Offset, int Value)> ReadBend()
+    private (List<(int Offset, int Value)> Points, int Vibrato) ReadBend()
     {
         cursor.Skip(5); // kind and height
         int count = cursor.Count(MostCurvePoints);
         var points = new List<(int Offset, int Value)>();
+        int vibrato = 0;
         for (int point = 0; point < count; point++)
         {
             points.Add((cursor.Int32(), cursor.Int32()));
-            cursor.Skip(1); // vibrato
+            vibrato = Math.Max(vibrato, cursor.Byte());
         }
 
-        return points;
+        return (points, vibrato);
     }
 
     private OldFileGrace ReadGrace(Queue<Beat> graceBeats)

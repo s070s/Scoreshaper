@@ -72,8 +72,8 @@ public static class MusicXmlConcertKeys
     }
 
     /// <summary>
-    /// A change of instrument between two notes holds for the bars behind it: its transposition and its key. Without a key of its own the written key of the
-    /// old instrument says nothing about the new one.
+    /// A change of instrument or of key between two notes holds for the bars behind it. Without a key of its own the written key of the old instrument
+    /// says nothing about the new one.
     /// </summary>
     private static StaffKey AfterAChangeInTheBar(StaffKey current, XElement measure, int staffNumber, bool isOldAppFile)
     {
@@ -81,12 +81,11 @@ public static class MusicXmlConcertKeys
         foreach (var attributes in later)
         {
             var elements = attributes.Elements().Where(element => AppliesTo(element, staffNumber)).ToList();
-            if (!elements.Exists(element => element.Name.LocalName == "transpose"))
+            if (elements.Exists(element => element.Name.LocalName == "transpose"))
             {
-                continue;
+                current = current with { Fifths = null };
             }
 
-            current = current with { Fifths = null };
             foreach (var element in elements)
             {
                 current = Read(current, element, isOldAppFile);
