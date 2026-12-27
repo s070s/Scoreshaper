@@ -414,6 +414,9 @@ Piano roll
 - A drag taken back keeps the selection, a double-click behind the end leaves it alone, and a note out of reach names the string.
 - A guessed key, the first tip or a note about an edit leaves the status line once you move on.
 - A finished Repeat or stretch that leaves notes out says so as a normal message, not as an error.
+- Moving notes with the arrow keys no longer shortens the notes they pass; only where they end up counts, as with a drag.
+- A note that already sits above the highest fret no longer stops you moving other notes of its bar.
+- A part with another sound, such as a synth, no longer gets guitar advice when a note is out of reach.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
