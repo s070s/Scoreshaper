@@ -580,6 +580,8 @@ Editing
 - One note cut or copied out of a chord leaves the chord name, text and syllable with the chord.
 - Chord boxes of Guitar Pro files show a barre that the ring finger holds.
 - The bar about notes to check goes away once the finished song is saved; Undo of the last check brings it back.
+- Tempo ramp says when your own text stays and rit. or accel. is not written.
+- The ready strum Bass-note strum is now Slow folk strum and is drawn and saved as a real strum.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1396,6 +1398,8 @@ Results
 - Move chosen songs names the songs that are no longer in the songs folder.
 - A line beside the search box says how many songs are left, also to a screen reader.
 - A catalogue of a stopped run says how many songs it holds.
+- A short first bar is still a pickup when its time signature comes back here and there later.
+- A muted hit (x) counts as the same whatever fret stands under it, and never as a note with a pitch, also in Compare and the Riff library.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1502,6 +1506,12 @@ Windows
 - Boxes on the Songs and files page show their red line there and not in the list as well.
 - The hidden "Keep every bar?" link no longer takes the Tab key.
 - The Demo names the way on while the watch folder is on.
+- Tempo changes opens on the tempo at the cursor.
+- Tempo changes, Chord library, My scales, Parts, Tuning and Kit map say what they did, also to a screen reader.
+- The red line in Tempo changes, Kit map, Add track, New song, My scales, Chord box and the saved patterns goes away once its cause is changed.
+- Enter on a line reached with Tab in the Chord library and Find scale chooses that line.
+- The Pattern library names patterns of the whole library when you save, rename, move or delete.
+- Details, the track list and the Sound window call every sound by the same name.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
