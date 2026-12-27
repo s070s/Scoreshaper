@@ -341,6 +341,7 @@ Editing
 - A track that its file shows in no view, mostly drums, now shows its notes.
 - Chord by pitch, Move to voice, Split into voices and Soloize remove a hammer-on or slide that lost its second note, and say how many.
 - A muted hit no longer stops Change instrument or a new sound.
+- After an edit the cursor stays at the same moment of its bar.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -482,6 +483,9 @@ Piano roll
 - Editing a bar no longer cuts short a held note whose tie goes on after other notes.
 - The menu of the piano roll has Add a note at the cursor, and the guide says how to use Insert with a screen reader.
 - The piano roll shows the endings of repeats, pick scrapes and two notes that lie on top of each other.
+- A muted note no longer stops the selection from being moved, pasted or soloized.
+- A long note added where a tied note ends no longer lengthens the tied note.
+- Undo and Redo of a change in the piano roll select the notes you had selected, not their neighbours.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
