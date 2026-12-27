@@ -163,7 +163,7 @@ public sealed class TuningToolTests : IDisposable
         string button = "";
         var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("tuning", "A2 D3 G3 C4 E4 A4"))
         {
-            Confirm = (_, buttonText) => { button = buttonText; return true; },
+            Confirm = (_, buttonText, removes) => { Assert.False(removes); button = buttonText; return true; },
         };
 
         Assert.True(runner.Run(EditorTools.Registry.ForId("tuning")!, screen).Success);

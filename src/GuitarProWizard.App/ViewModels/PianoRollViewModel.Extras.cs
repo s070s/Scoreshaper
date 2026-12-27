@@ -142,7 +142,7 @@ public sealed partial class PianoRollViewModel
                 break;
             case ExtrasDrag.BoxHandle:
                 boxNow = RollSelectionExtras.BoxAfterDrag(View, boxBeforeDrag!, draggedBoxHandle, handlePress!, x, y, Model!.Time, snapStep);
-                ShowGhosts(RollSelectionExtras.StretchGhosts(boxNotes, boxBeforeDrag!, boxNow));
+                ShowGhosts(RollSelectionExtras.StretchGhosts(boxNotes, boxBeforeDrag!, boxNow, BoxScaleLock()));
                 StatusText = "Stretch the selected notes: let go to apply, Esc to cancel.";
                 break;
             case ExtrasDrag.RepeatButton:
@@ -153,6 +153,9 @@ public sealed partial class PianoRollViewModel
                 break;
         }
     }
+
+    /// <summary>The scale Scale lock keeps a stretch in: that at the start of the box; none while Ctrl is held.</summary>
+    private RollScale? BoxScaleLock() => lastModifiers.HasFlag(RollModifiers.Ctrl) ? null : ScaleLockAt(boxBeforeDrag!.StartTick);
 
     private void ShowGhosts(IReadOnlyList<RollGhost> ghosts) => GhostRects = ghosts.Select(MarkOf).OfType<RollOverlayRect>().ToList();
 
@@ -188,7 +191,7 @@ public sealed partial class PianoRollViewModel
         }
 
         var result = finished == ExtrasDrag.BoxHandle
-            ? RollOperations.StretchBox(screen.Score, Model, SelectedNotes(), boxNow!)
+            ? RollOperations.StretchBox(screen.Score, Model, SelectedNotes(), boxNow!, BoxScaleLock())
             : RollOperations.Repeat(screen.Score, Model, SelectedNotes(), repeatCopies, step.Ticks, step.Tuplet);
         if (result.Command is not { } command)
         {

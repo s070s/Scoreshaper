@@ -127,13 +127,13 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     /// The question to ask before a run with these settings, with the words of its main button, from the settings the dialog was closed with;
     /// null asks nothing (also when the property is null). Answering no cancels the run like Cancel.
     /// </summary>
-    public Func<ToolValues, (string Question, string Button)?>? Question { get; init; }
+    public Func<ToolValues, (string Question, string Button, bool Removes)?>? Question { get; init; }
 
     /// <summary>
     /// Like <see cref="Question"/> for a question that needs the song (what a run would cut off); asked after <see cref="Question"/>. A tool that has one is also <see cref="NoTrial"/>,
     /// because a trial would already have made the change the question is about.
     /// </summary>
-    public Func<EditorScreen, ToolValues, (string Question, string Button)?>? QuestionAbout { get; init; }
+    public Func<EditorScreen, ToolValues, (string Question, string Button, bool Removes)?>? QuestionAbout { get; init; }
 
     /// <summary>
     /// The run that may ask a yes-or-no question while it works (the Tuning tool asks whether to keep the frets); it gets the asking function, which

@@ -10,6 +10,8 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// </summary>
 public static class RollChordNames
 {
+    private const int BeatTicks = 960;
+
     /// <summary>The chord name of the pitches, or "" when they are fewer than two notes or no known chord. <paramref name="keySignature"/> is the key's sharps (+) or flats (-).</summary>
     public static string NameOf(IEnumerable<int> pitches, int keySignature)
     {
@@ -27,6 +29,18 @@ public static class RollChordNames
     /// <summary>The name of the chord sounding at the tick, from the edited voice's notes (FR-I12: the play line or the mouse position).</summary>
     public static string NameAt(RollModel model, long tick, int keySignature) =>
         NameOf(model.NotesIn(tick, tick + 1, 0, int.MaxValue).Where(note => !note.IsFaint).Select(note => note.Pitch), keySignature);
+
+    /// <summary>
+    /// The name of the chord written over the tick, for the cursor, which stands on a written place: a strummed or humanized chord sounds beside it.
+    /// Grace notes do not count.
+    /// </summary>
+    public static string NameAtCursor(RollModel model, long tick, int keySignature)
+    {
+        // A moved note can sound a little outside its written place, so it is looked for a beat to both sides.
+        var near = model.NotesIn(tick - BeatTicks, tick + BeatTicks, 0, int.MaxValue);
+        var written = near.Where(note => !note.IsFaint && !note.IsGrace && note.WrittenStart <= tick && tick < note.WrittenStart + note.WrittenTicks);
+        return NameOf(written.Select(note => note.Pitch), keySignature);
+    }
 
     /// <summary>The name of the chord the selected notes play (FR-I13).</summary>
     public static string NameOfSelection(RollModel model, IEnumerable<SelectedItem> selection, int keySignature) =>

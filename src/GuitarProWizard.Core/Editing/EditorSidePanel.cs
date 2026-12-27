@@ -290,7 +290,17 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
 
         var state = new TuningWindowState(screen.Score, screen.Cursor.Track, screen.Cursor.StaffIndex);
-        return showWindow(state) ? state.Apply(screen, askKeepFrets) : EditResult.Done([]);
+        while (showWindow(state))
+        {
+            var result = state.Apply(screen, askKeepFrets);
+            // No answers the question, not the window: it comes back with the typed strings.
+            if (!state.WasDeclined)
+            {
+                return result;
+            }
+        }
+
+        return EditResult.Done([]);
     }
 
     /// <summary>The free text of the beat under the cursor, for the read-only Text line ("" when there is none).</summary>

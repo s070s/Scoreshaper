@@ -102,7 +102,7 @@ public sealed partial class RollGestures
         return pressedRows is { } rows ? rows.SoundAtSlot((rows.SlotOf(note.Pitch) ?? 0) + pitchMove) ?? note.Pitch : Locked(note.Pitch + pitchMove);
     }
 
-    private RollEdit? StampResult()
+    private RollAction? StampResult()
     {
         if (pressedOnDrums)
         {
@@ -115,7 +115,8 @@ public sealed partial class RollGestures
             pitchesToHear = [.. StampNotesOn(anchorPitch).Select(note => note.Pitch)];
         }
 
-        return edit;
+        bool isThere = edit is null && RollChordStamp.IsThere(Model, SnapTick(anchorTick, roundToNearest: false), StampNotesOn(anchorPitch));
+        return isThere ? new RollMessage(RollChordStamp.AlreadyThere) : edit;
     }
 
     private RollEdit? StampEditAt(long start, int pitch) =>

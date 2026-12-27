@@ -27,6 +27,8 @@ public static class RollChordStamp
 {
     private const int FirstOctaveNumber = -1;
 
+    public const string AlreadyThere = "The chord is there already.";
+
     /// <summary>The power chord (root and fifth): not in the Chord builder's list, so the stamp offers it beside that list.</summary>
     public static ChordQuality Power => ChordQualities.Power;
 
@@ -113,7 +115,10 @@ public static class RollChordStamp
         return [new RollStampNote(lowerPitch, lowerString), .. chord];
     }
 
-    /// <summary>The edit that places the chord with its root on the row at the tick (FR-B16): every note one beat or the given length long, one undo step.</summary>
+    /// <summary>
+    /// The edit that places the chord with its root on the row at the tick (FR-B16): every note one beat or the given length long, one undo step. Only the
+    /// notes the beat does not hold yet are added; null when there is nothing to add or the chord cannot be placed.
+    /// </summary>
     public static RollEdit? StampEdit(
         Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, GridTuplet tripletGrid,
         RollStampBass bass = RollStampBass.Chord)
@@ -124,14 +129,39 @@ public static class RollChordStamp
             return null;
         }
 
-        var additions = notes.Select(note => new RollNoteChange(start, ticks, ticks, note.Pitch, null, note.StringNumber)).ToList();
-        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [], additions, "Stamp chord", gridStepTicks, tripletGrid, addsBarsAtEnd: true);
+        if (IsThere(model, start, notes))
+        {
+            return null;
+        }
+
+        var there = new ChordBeat(staff, NotesAtBeat(model, start));
+        // With no free string for a note the whole chord is handed on, and the command says why it cannot be written.
+        var plan = there.Add(notes) ?? new ChordPlan([], notes);
+        var removals = plan.Moved.Select(moved => moved.Note.Item).ToList();
+        var additions = plan.Added.Select(note => new RollNoteChange(start, ticks, ticks, note.Pitch, null, note.StringNumber))
+            .Concat(plan.Moved.Select(moved => OnString(moved.Note, moved.StringNumber)))
+            .ToList();
+        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, removals, additions, "Stamp chord", gridStepTicks, tripletGrid, addsBarsAtEnd: true);
         return new RollEdit(command);
     }
 
+    /// <summary>True when the beat of the edited voice that starts at the tick already holds every pitch of the chord.</summary>
+    internal static bool IsThere(RollModel model, long start, IReadOnlyList<RollStampNote> chord)
+    {
+        var pitches = NotesAtBeat(model, start).Where(note => !note.IsMuted).Select(note => note.Pitch).ToHashSet();
+        return chord.Count > 0 && chord.All(note => pitches.Contains(note.Pitch));
+    }
+
+    private static List<RollNote> NotesAtBeat(RollModel model, long start) =>
+        [.. RollOperationSupport.EditedNotes(model).Where(note => note.WrittenStart == start && !note.IsGrace)];
+
+    private static RollNoteChange OnString(RollNote note, int? stringNumber) =>
+        new(note.Start, note.WrittenTicks, note.SoundTicks, note.Pitch, note.Item, stringNumber, WrittenStart: note.WrittenStart);
+
     /// <summary>
     /// Build a chord on selected notes (FR-B22): each selected note becomes the root of the chord, with the note's start and length, as one undo step.
-    /// A note that is tied, a harmonic, on a drum track or has no playable chord on the strings is left as it is and named.
+    /// Only the notes its beat does not hold yet are added. A note that is tied, a harmonic, on a drum track or has no playable chord on the strings
+    /// is left as it is and named.
     /// </summary>
     public static RollOperationResult BuildChordOn(
         Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, ChordQuality chordType, int inversion = 0, ChordVoicing voicing = ChordVoicing.GuitarShape,
@@ -160,20 +190,141 @@ public static class RollChordStamp
 
         var removals = new List<SelectedItem>();
         var additions = new List<RollNoteChange>();
-        foreach (var note in chosen.Notes)
+        var notesByBeat = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace).ToLookup(note => note.Position);
+        int addedNotes = 0;
+        int leftOut = 0;
+        foreach (var roots in chosen.Notes.GroupBy(note => note.Position))
         {
-            removals.Add(note.Item);
-            var sound = SoundOf(score, note.Item);
-            foreach (var chordNote in ChordOn(note.Pitch)!)
+            var beat = new ChordBeat(staff, notesByBeat[roots.Key]);
+            var moved = new Dictionary<RollNote, int?>();
+            var heldByAChord = roots.SelectMany(root => ChordOn(root.Pitch)!).Select(chordNote => chordNote.Pitch).ToHashSet();
+            foreach (var root in roots)
             {
-                var from = chordNote.Pitch == note.Pitch ? note.Item : null;
-                var template = from is null ? sound : null;
-                additions.Add(new RollNoteChange(
-                    note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber, Template: template, WrittenStart: note.WrittenStart));
+                var chord = ChordOn(root.Pitch)!;
+                // An inversion can leave the root's own pitch out of the chord: the root then goes, as the chord takes its place. A root that another
+                // chord of the beat holds stays.
+                bool isReplaced = !heldByAChord.Contains(root.Pitch);
+                if (beat.Add(chord, isReplaced ? root : null) is not { } plan)
+                {
+                    chosen.Skips.Add(Selection.Find(score, root.Position)!, SkipReason.NoPlayablePlace);
+                    leftOut++;
+                    continue;
+                }
+
+                if (isReplaced)
+                {
+                    removals.Add(root.Item);
+                }
+                else
+                {
+                    // The root is written again where it is, so the whole chord stays selected.
+                    moved.TryAdd(root, root.StringNumber);
+                }
+
+                foreach (var (note, stringNumber) in plan.Moved)
+                {
+                    moved[note] = stringNumber;
+                }
+
+                var sound = SoundOf(score, root.Item);
+                additions.AddRange(plan.Added.Select(added => new RollNoteChange(
+                    root.Start, root.WrittenTicks, root.SoundTicks, added.Pitch, null, added.StringNumber, Template: sound, WrittenStart: root.WrittenStart)));
+                addedNotes += plan.Added.Count;
             }
+
+            removals.AddRange(moved.Keys.Select(note => note.Item));
+            additions.AddRange(moved.Select(entry => OnString(entry.Key, entry.Value)));
+        }
+
+        if (addedNotes == 0)
+        {
+            return RollOperationResult.Refused(leftOut == 0 ? AlreadyThere : $"Nothing was changed. {chosen.Skips.Sentence()}");
         }
 
         return RollOperationSupport.Make(model, chosen, removals, additions, "Build chord", stepTicks, tripletGrid);
+    }
+
+    /// <summary>What a chord brings to a beat: the notes it moves to other strings and the notes it adds.</summary>
+    private sealed record ChordPlan(List<(RollNote Note, int? StringNumber)> Moved, IReadOnlyList<RollStampNote> Added);
+
+    /// <summary>The notes of one beat while chords are built on it: what stands there, on which string, and what was added.</summary>
+    private sealed class ChordBeat(Staff? staff, IEnumerable<RollNote> standing)
+    {
+        private readonly List<RollNote> notes = [.. standing];
+        private readonly Dictionary<RollNote, int?> movedTo = [];
+        private readonly HashSet<RollNote> placed = [];
+        private readonly List<RollStampNote> added = [];
+
+        /// <summary>
+        /// Adds the chord notes whose pitch the beat does not hold. On a staff with strings the notes that stand move to the strings of the chord
+        /// shape, and a note whose string is taken gets another one; null, with nothing changed, when there is none. <paramref name="replaced"/>
+        /// is a note that goes, so its string is free.
+        /// </summary>
+        public ChordPlan? Add(IReadOnlyList<RollStampNote> chord, RollNote? replaced = null)
+        {
+            var members = chord.Select(chordNote => (ChordNote: chordNote, Standing: notes.FirstOrDefault(note => !note.IsMuted && note.Pitch == chordNote.Pitch))).ToList();
+            var movers = members.Where(member => member.Standing is { } note && CanMove(note) && !placed.Contains(note)).ToList();
+            var taken = notes.Where(note => note != replaced && movers.All(mover => mover.Standing != note)).Select(StringOf).OfType<int>()
+                .Concat(added.Select(note => note.StringNumber).OfType<int>())
+                .ToHashSet();
+            var moves = new List<(RollNote Note, int? StringNumber)>();
+            foreach (var (chordNote, standingNote) in movers)
+            {
+                int? stringNumber = chordNote.StringNumber is null ? null : FreeString(chordNote, taken) ?? FreeString(chordNote with { StringNumber = standingNote!.StringNumber }, taken);
+                if (stringNumber is null && chordNote.StringNumber is not null)
+                {
+                    return null;
+                }
+
+                moves.Add((standingNote!, stringNumber));
+                Take(taken, stringNumber);
+            }
+
+            var missing = new List<RollStampNote>();
+            foreach (var (chordNote, _) in members.Where(member => member.Standing is null && added.All(note => note.Pitch != member.ChordNote.Pitch)))
+            {
+                int? stringNumber = chordNote.StringNumber is null ? null : FreeString(chordNote, taken);
+                if (stringNumber is null && chordNote.StringNumber is not null)
+                {
+                    return null;
+                }
+
+                missing.Add(chordNote with { StringNumber = stringNumber });
+                Take(taken, stringNumber);
+            }
+
+            foreach (var (note, stringNumber) in moves)
+            {
+                movedTo[note] = stringNumber;
+            }
+
+            if (replaced is not null)
+            {
+                notes.Remove(replaced);
+            }
+
+            placed.UnionWith(members.Select(member => member.Standing).OfType<RollNote>());
+            added.AddRange(missing);
+            return new ChordPlan([.. moves.Where(move => move.StringNumber != move.Note.StringNumber)], missing);
+        }
+
+        private int? StringOf(RollNote note) => movedTo.GetValueOrDefault(note, note.StringNumber);
+
+        /// <summary>The string of the chord note when it is free, else a free one that fits the hand.</summary>
+        private int? FreeString(RollStampNote chordNote, HashSet<int> taken) =>
+            chordNote.StringNumber is { } wanted && !taken.Contains(wanted) ? wanted : StaffPitch.ChooseStrings(staff!, [chordNote.Pitch], taken, 0)[0];
+
+        private static void Take(HashSet<int> taken, int? stringNumber)
+        {
+            if (stringNumber is { } number)
+            {
+                taken.Add(number);
+            }
+        }
+
+        /// <summary>A note whose marks belong to its string keeps it.</summary>
+        private static bool CanMove(RollNote note) => !note.IsTiedChain && !note.IsHarmonic && !note.HasBend && !note.IsHammerPullOrigin
+            && note.SlideIn == SlideInType.None && note.SlideOut == SlideOutType.None;
     }
 
     /// <summary>

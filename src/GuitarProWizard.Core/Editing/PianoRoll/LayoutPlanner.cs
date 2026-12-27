@@ -89,6 +89,9 @@ internal sealed class LayoutBeat(long start)
 internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 {
     internal const int GridTicks = 60; // a 64th note
+
+    /// <summary>The tuplet groups the change knows it makes, wherever in a bar they start.</summary>
+    public IReadOnlyList<TupletCell> AskedCells { get; init; } = [];
     private const int SameStartTicks = 2;
     private const int NoHand = 0;
     private const int LegatoOverlapTicks = 240; // a recorded note played on for no more than a sixteenth after the next one starts is legato, not held
@@ -137,15 +140,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     {
         unchangedNotes = [.. notesAsRead ?? []];
         readSoundTicks = unchangedNotes.ToDictionary(note => note.Template, note => note.SoundTicks, (IEqualityComparer<Note>)ReferenceEqualityComparer.Instance);
-        string problem = CheckBarLengths();
-        if (problem.Length > 0)
-        {
-            return problem;
-        }
-
         // A hit of the song that did not change stays as it is written, also when it rings on into the next bar.
         var all = staff.IsPercussion ? notes.Select(note => unchangedNotes.Contains(note) ? note : CutAtBarEnd(note)).ToList() : notes.ToList();
-        problem = CheckNotes(all);
+        string problem = CheckNotes(all);
         if (problem.Length > 0)
         {
             return problem;
@@ -184,16 +181,20 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return [.. bars.Where((bar, position) => !notesBefore[position].SequenceEqual(notesNow[position]))];
     }
 
-    /// <summary>The notes that touch each bar (by position in the range), each bar's notes in time, then pitch, then string order; the notes are sorted once, not once per bar.</summary>
+    /// <summary>
+    /// The notes that touch each bar (by position in the range), each bar's notes in time, then pitch, then string order; the notes are sorted once, not
+    /// once per bar. A note counts in the bars its beat is written in, not where its own timing offset lets it sound (the last string of a slow strum).
+    /// </summary>
     private List<PlacedNote>[] NotesByBar(IEnumerable<PlacedNote> notes)
     {
         var byBar = bars.Select(_ => new List<PlacedNote>()).ToArray();
         foreach (var note in notes.OrderBy(note => note.Start).ThenBy(note => note.Pitch).ThenBy(note => note.StringNumber))
         {
-            long end = note.Start + note.WrittenTicks;
-            for (int position = BarSpan.PositionAt(bars, note.Start); position < bars.Count && bars[position].Start < end; position++)
+            long start = SlotOf(StartKeyOf(note));
+            long end = start + note.WrittenTicks;
+            for (int position = BarSpan.PositionAt(bars, start); position < bars.Count && bars[position].Start < end; position++)
             {
-                if (bars[position].End > note.Start)
+                if (bars[position].End > start)
                 {
                     byBar[position].Add(note);
                 }
@@ -205,9 +206,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     // ----- Checks -----
 
-    private string CheckBarLengths()
+    /// <summary>"" when the bars that are written have a length the 64th grid fills, else the refusal sentence. The bars only read do not count.</summary>
+    public static string CheckBarLengths(IEnumerable<BarSpan> written)
     {
-        var odd = bars.FirstOrDefault(bar => bar.Length % GridTicks != 0);
+        var odd = written.FirstOrDefault(bar => bar.Length % GridTicks != 0);
         return odd is null ? "" : $"Bar {odd.Index + 1} has a length that notes cannot be written in here.";
     }
 
@@ -484,8 +486,16 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     // ----- Beats -----
 
-    /// <summary>The nearest 64th from the start of the range.</summary>
-    private long OnGrid(long tick) => RangeStart + (long)Math.Floor((tick - RangeStart) / (double)GridTicks + 0.5) * GridTicks;
+    /// <summary>
+    /// The nearest 64th from the start of the bar that holds the tick, at most that bar's end: after a pickup of an odd length the next bars still start
+    /// on their bar line. A tick before or past the range counts from the nearest bar's start and keeps its distance.
+    /// </summary>
+    private long OnGrid(long tick)
+    {
+        var bar = bars[BarSpan.PositionAt(bars, tick)];
+        long place = bar.Start + (long)Math.Floor((tick - bar.Start) / (double)GridTicks + 0.5) * GridTicks;
+        return tick < bar.End ? Math.Min(place, bar.End) : place;
+    }
 
     /// <summary>Where a beat starting at this start key is written: on the nearest place inside a tuplet group, else on the nearest 64th.</summary>
     private long SlotOf(long key) => TupletCellAt(key) is { } cell ? cell.PlaceStart(cell.PlaceAt(key)) : OnGrid(key);
@@ -687,8 +697,30 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     private List<TupletCell> FindTupletCells(List<PlacedNote> notes)
     {
         var cells = KeptCells(WithTheirRealEnds(notes), SlapCells);
+        AddAskedCells(notes, cells);
         cells.AddRange(GridCells(notes, cells));
         return [.. cells.OrderBy(cell => cell.Start)];
+    }
+
+    /// <summary>Adds the groups the caller asks for (Chop notes knows where each begins) that lie inside one bar, overlap no other group and are filled.</summary>
+    private void AddAskedCells(List<PlacedNote> notes, List<TupletCell> cells)
+    {
+        if (AskedCells.Count == 0)
+        {
+            return;
+        }
+
+        var keyed = new KeyedNotes(notes.Select(note => (Note: note, Key: StartKeyOf(note))).OrderBy(entry => entry.Key).ToList());
+        foreach (var cell in AskedCells)
+        {
+            var bar = bars[BarSpan.PositionAt(bars, cell.Start)];
+            bool isInsideTheBar = cell.Start >= bar.Start && cell.End <= bar.End;
+            bool overlaps = cells.Any(other => other.Start < cell.End && other.End > cell.Start);
+            if (isInsideTheBar && !overlaps && NotesFillExactly(cell, keyed))
+            {
+                cells.Add(cell);
+            }
+        }
     }
 
     /// <summary>The tuplet groups the note was read from: that of its first beat and those of its tied pieces.</summary>

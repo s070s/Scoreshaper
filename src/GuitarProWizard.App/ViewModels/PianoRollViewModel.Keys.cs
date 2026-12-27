@@ -53,7 +53,7 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>Insert, and the menu line of the same name.</summary>
     private bool AddNoteAtCursor() => Model is { } model && screen is { } editor
-        && ApplyKeyEdit(RollKeyEdits.InsertAtCursor(model, KeyContext(), CursorTick(), editor.Cursor, host.PencilTicks), hearsOwnVelocity: false);
+        && ApplyKeyEdit(RollKeyEdits.InsertAtCursor(model, KeyContext(), CursorTick(), editor.Cursor, host.PencilTicks, ScaleLockAt(CursorTick())), hearsOwnVelocity: false);
 
     /// <summary>Q, Shift+Q, G, Shift+G: the Editor runs the roll's line for the Quantize or Strum tool on the selected notes, with its last settings or with its dialog.</summary>
     private bool RunRollToolKey(EditorAction action)

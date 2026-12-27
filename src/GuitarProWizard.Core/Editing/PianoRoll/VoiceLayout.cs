@@ -69,6 +69,9 @@ public sealed class VoiceLayout
     /// <summary>The tuplet of the grid step (none for a straight step): a stretch of its places that the notes fill is written as a tuplet group, the places no note takes as rests (BR-GB5).</summary>
     public GridTuplet TripletGrid { get; set; }
 
+    /// <summary>The tuplet groups the change knows it makes (<see cref="LayoutPlanner.AskedCells"/>).</summary>
+    internal IReadOnlyList<TupletCell> AskedCells { get; set; } = [];
+
     /// <summary>After <see cref="Write"/>: "" or the one-line note about notes that stopped being harmonics.</summary>
     public string Notice { get; private set; } = "";
 
@@ -160,7 +163,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars) { VoiceIndex = voiceIndex, GridStepTicks = GridStepTicks, GridTuplet = TripletGrid, SlapCells = SlapCellsOfRange(staff) };
+        var planner = new LayoutPlanner(staff, bars) { VoiceIndex = voiceIndex, GridStepTicks = GridStepTicks, GridTuplet = TripletGrid, SlapCells = SlapCellsOfRange(staff), AskedCells = AskedCells };
         // Music past the end of a long bar stays where it is written, so it is no part of the bars after it.
         var before = notesAsRead.Where(note => !notesPastTheEnd.Contains(note)).ToList();
         var now = Notes.Where(note => !notesPastTheEnd.Contains(note)).ToList();
@@ -196,6 +199,12 @@ public sealed class VoiceLayout
         if (unwritable is not null)
         {
             return Failure(unwritableBars[unwritable.Index]);
+        }
+
+        string oddLength = LayoutPlanner.CheckBarLengths(changed);
+        if (oddLength.Length > 0)
+        {
+            return Failure(oddLength);
         }
 
         string tooShort = ShortNoteProblem(bars, changed, before, now);

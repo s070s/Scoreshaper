@@ -441,6 +441,20 @@ public class PianoRollDrumTests
     }
 
     [Fact]
+    public void DraggingAHitWithAlt_StillKeepsItOnTheGrid()
+    {
+        var rig = new Rig();
+        int rowAbove = rig.Rows.SoundAtSlot(rig.Rows.SlotOf(Snare)!.Value + 1)!.Value;
+
+        rig.Gestures.Press(rig.X(Quarter), rig.Y(Snare), RollButton.Left, RollModifiers.Alt, 1);
+        rig.Gestures.Move(rig.X(Quarter + 150), rig.Y(rowAbove), RollModifiers.Alt);
+        rig.Gestures.Release(rig.X(Quarter + 150), rig.Y(rowAbove));
+        rig.Apply(rig.Gestures.Finished);
+
+        Assert.Contains($"{Quarter}:{rowAbove}", rig.Hits());
+    }
+
+    [Fact]
     public void ScaleLock_IsIgnoredOnDrums()
     {
         var rig = new Rig();

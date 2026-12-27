@@ -340,7 +340,10 @@ public sealed partial class PianoRollViewModel
         }
 
         long tick = playTick ?? CursorTick();
-        string name = RollChordNames.NameAt(Model, tick, KeySignatureAt(tick));
+        // The play line stands on a sounding place, the cursor on a written one.
+        string name = playTick is null
+            ? RollChordNames.NameAtCursor(Model, tick, KeySignatureAt(tick))
+            : RollChordNames.NameAt(Model, tick, KeySignatureAt(tick));
         return name.Length == 0 ? "" : ChordNameStart + name;
     }
 

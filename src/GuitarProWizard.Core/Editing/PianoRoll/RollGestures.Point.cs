@@ -71,7 +71,7 @@ public sealed partial class RollGestures
         }
 
         var points = found.Note.Curve!.Points;
-        int wheel = CurveLimit.Clamp(RollCurves.SnapWheel(RollCurves.WheelAt(View, found.Note, y), modifiers.HasFlag(RollModifiers.Shift)));
+        int wheel = CurveLimit.Clamp(DraggedWheel(found, points[found.Index].Value, y));
         var moved = RollCurveEdits.Move(points, found.Index, DraggedTick(found, points, x), wheel, CurveLimit);
         curveDraft = moved.Points ?? points;
 
@@ -83,12 +83,26 @@ public sealed partial class RollGestures
         }
     }
 
-    /// <summary>The tick, counted from the note's start, the pointer asks for: on the grid, and kept between the neighbours of the point. The first and the last point keep their tick.</summary>
+    /// <summary>
+    /// The height the drag asks for: the point's old value plus the rows moved since the press, snapped. A point taken beside its middle keeps its
+    /// value until the pointer has moved by half a step.
+    /// </summary>
+    private int DraggedWheel(RollCurveHit found, int own, double y)
+    {
+        bool toSemitones = modifiers.HasFlag(RollModifiers.Shift);
+        double moved = RollCurves.WheelAt(View, found.Note, y) - RollCurves.WheelAt(View, found.Note, pressY);
+        return RollCurves.SnapWheel(moved, toSemitones) == 0 ? own : RollCurves.SnapWheel(own + moved, toSemitones);
+    }
+
+    /// <summary>
+    /// The tick, counted from the note's start, the pointer asks for: on the grid, and kept between the neighbours of the point. The first and the last
+    /// point keep their tick, and so does a point dragged nearly straight up or down.
+    /// </summary>
     private int DraggedTick(RollCurveHit found, IReadOnlyList<PitchWheelPoint> points, double x)
     {
         int own = points[found.Index].Tick;
         bool isEnd = found.Index == 0 || found.Index == points.Count - 1;
-        if (isEnd)
+        if (isEnd || IsNearlyVertical(View.TickAt(x) - View.TickAt(pressX)))
         {
             return own;
         }

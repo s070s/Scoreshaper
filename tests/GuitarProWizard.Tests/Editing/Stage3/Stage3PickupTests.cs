@@ -158,7 +158,8 @@ public class Stage3PickupTests
         var tool = EditorTools.Registry.ForAction(EditorAction.PickupBar)!;
         var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text)).With("pickup", "4");
 
-        var (question, button) = tool.QuestionAbout!(screen, values)!.Value;
+        var (question, button, removes) = tool.QuestionAbout!(screen, values)!.Value;
+        Assert.True(removes);
 
         Assert.Contains("G: 3 notes", question, StringComparison.Ordinal);
         Assert.Contains("B: 1 note\n", question + "\n", StringComparison.Ordinal);
@@ -177,9 +178,15 @@ public class Stage3PickupTests
         var tool = EditorTools.Registry.ForAction(EditorAction.PickupBar)!;
         string asked = "";
         bool answer = false;
-        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("pickup", "4"))
+        // After a No the window opens again: it is filled in once and then cancelled.
+        bool isFilled = false;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
         {
-            Confirm = (question, _) =>
+            isFilled = !isFilled;
+            return isFilled || answer ? request.Values.With("pickup", "4") : null;
+        })
+        {
+            Confirm = (question, _, _) =>
             {
                 asked = question;
                 return answer;

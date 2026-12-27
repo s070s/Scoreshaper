@@ -404,6 +404,33 @@ public class EditorSidePanelTests
         Assert.Equal("Standard", panel.Value(PanelField.Tuning));
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void ChangeTuning_AfterNo_ShowsTheWindowAgainWithTheTypedStrings(bool appliesAgain, int undoSteps)
+    {
+        var (screen, panel) = Open("\\title \"T\" . :4 0.6 0.5 0.4 0.3 |");
+        int shown = 0;
+        string lowestAtSecondShow = "";
+
+        var result = panel.ChangeTuning(
+            state =>
+            {
+                shown++;
+                if (shown == 1)
+                {
+                    return state.SetAll(["A2", "D3", "G3", "C4", "E4", "A4"]).Success;
+                }
+
+                lowestAtSecondShow = state.NoteName(0);
+                return appliesAgain && state.SetAll(["D2", "A2", "D3", "G3", "B3", "E4"]).Success;
+            },
+            _ => false);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal((2, "A2", undoSteps), (shown, lowestAtSecondShow, screen.History.UndoSteps));
+    }
+
     [Fact]
     public void ChangeTuning_OnATrackWithoutStrings_SaysSo()
     {

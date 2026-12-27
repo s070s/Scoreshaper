@@ -70,7 +70,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     public Action? TrialChanged { get; set; }
 
     /// <summary>Asks a question (the first paragraph is its title) with the words of the main button; the window supplies it. Unset, every question is answered yes.</summary>
-    public Func<string, string, bool> Confirm { get; set; } = (_, _) => true;
+    public Func<string, string, bool, bool> Confirm { get; set; } = (_, _, _) => true;
 
     /// <summary>
     /// Runs before a tool that can show its change opens its dialog (and before the Kit map window). The shown change is taken back as the
@@ -212,33 +212,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         }
 
         var before = SongState.Of(screen);
-        var trial = new ToolTrial(screen, tool);
-        var chosen = ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
+        if (AskUntilConfirmed(tool, screen, values, focusKey) is not { } answer)
         {
-            // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
-            Trial = tool.NoTrial ? null : trial,
-            Following = tool.Following?.Invoke(screen),
-            FocusKey = focusKey,
-            ShowsChange = ShowsChange,
-            ShowsChangeSet = OnShowsChangeSet,
-            TrialChanged = TrialChanged,
-            Found = tool.Found?.Invoke(screen) ?? [],
-            FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
-            SongChoices = tool.SongChoices?.Invoke(screen) ?? new Dictionary<string, IReadOnlyList<string>>(),
-            SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score, ScaleRemapTool.TouchedBars(screen)),
-            SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score, ScaleRemapTool.TouchedBars(screen)).Scale.Name,
-        });
-        if (chosen is null)
-        {
-            trial.Cancel();
             return EditResult.Done([]);
         }
 
-        if (!IsConfirmed(tool, screen, chosen))
-        {
-            trial.Cancel();
-            return EditResult.Done([]);
-        }
+        var (chosen, trial) = answer;
 
         if (tool.TakingOffKey?.Invoke(chosen) is null)
         {
@@ -254,6 +233,48 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
 
         return RunWith(tool, screen, chosen);
     }
+
+    /// <summary>
+    /// Shows the tool's window until it is closed with settings whose questions are answered with yes; null when the window is cancelled. No answers
+    /// the question, not the window: it opens again with what was set in it.
+    /// </summary>
+    private (ToolValues Chosen, ToolTrial Trial)? AskUntilConfirmed(EditorTool tool, EditorScreen screen, ToolValues values, string? focusKey)
+    {
+        while (true)
+        {
+            var trial = new ToolTrial(screen, tool);
+            var chosen = AskOnce(tool, screen, values, trial, focusKey);
+            if (chosen is not null && IsConfirmed(tool, screen, chosen))
+            {
+                return (chosen, trial);
+            }
+
+            trial.Cancel();
+            if (chosen is null)
+            {
+                return null;
+            }
+
+            values = chosen;
+        }
+    }
+
+    private ToolValues? AskOnce(EditorTool tool, EditorScreen screen, ToolValues values, ToolTrial trial, string? focusKey) =>
+        ask(new ToolRequest(tool, values, preview => tool.Preview?.Invoke(screen, preview) ?? "")
+        {
+            // A tool that never tries its change gets no trial, so its dialog shows no "Show the change" box.
+            Trial = tool.NoTrial ? null : trial,
+            Following = tool.Following?.Invoke(screen),
+            FocusKey = focusKey,
+            ShowsChange = ShowsChange,
+            ShowsChangeSet = OnShowsChangeSet,
+            TrialChanged = TrialChanged,
+            Found = tool.Found?.Invoke(screen) ?? [],
+            FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
+            SongChoices = tool.SongChoices?.Invoke(screen) ?? new Dictionary<string, IReadOnlyList<string>>(),
+            SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score, ScaleRemapTool.TouchedBars(screen)),
+            SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score, ScaleRemapTool.TouchedBars(screen)).Scale.Name,
+        });
 
     /// <summary>Runs a tool at once with the settings it was last given in its dialog (its defaults before that), with no dialog: the piano roll's Q and G keys.</summary>
     public EditResult RunSaved(EditorTool tool, EditorScreen screen)
@@ -387,12 +408,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Asks the tool's questions about these settings; false when one is answered with no.</summary>
     private bool IsConfirmed(EditorTool tool, EditorScreen screen, ToolValues values)
     {
-        if (tool.Question?.Invoke(values) is var (question, button) && !Confirm(question, button))
+        if (tool.Question?.Invoke(values) is var (question, button, removes) && !Confirm(question, button, removes))
         {
             return false;
         }
 
-        if (tool.QuestionAbout?.Invoke(screen, values) is var (songQuestion, songButton) && !Confirm(songQuestion, songButton))
+        if (tool.QuestionAbout?.Invoke(screen, values) is var (songQuestion, songButton, songRemoves) && !Confirm(songQuestion, songButton, songRemoves))
         {
             return false;
         }
@@ -479,7 +500,7 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
         return result;
     }
 
-    private bool AskKeepFrets(string question) => Confirm(question, "Keep the frets");
+    private bool AskKeepFrets(string question) => Confirm(question, "Keep the frets", false);
 
     /// <summary>A run that added no undo step and left the selection alone (a view, playback or file line) is not one to repeat: the last tool stays.</summary>
     private void RecordIfRepeatable(EditorTool tool, ToolValues values, EditorScreen screen, SongState before)

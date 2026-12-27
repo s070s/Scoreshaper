@@ -45,6 +45,9 @@ public sealed class TuningWindowState
     /// <summary>What happens to the notes: they keep their sound (frets and strings move) or their frets (they sound different).</summary>
     public TuningKeep Keep { get; set; } = TuningKeep.Sound;
 
+    /// <summary>True after <see cref="Apply"/> asked its question and got No: the window is shown again as it was.</summary>
+    public bool WasDeclined { get; private set; }
+
     public int StringCount => pitches.Count;
 
     /// <summary>The track's name, for the window's title; with two staves that have strings it says which one is changed.</summary>
@@ -272,12 +275,15 @@ public sealed class TuningWindowState
     {
         var command = new SetTuningCommand(trackIndex, pitches, capo, Keep, lowEndStrings, staffIndex);
         var result = screen.Apply(command);
+        WasDeclined = false;
         if (!command.IsQuestion)
         {
             return result;
         }
 
-        if (askKeepFrets is null || !askKeepFrets(result.Message))
+        bool isKeepingFrets = askKeepFrets?.Invoke(result.Message) == true;
+        WasDeclined = askKeepFrets is not null && !isKeepingFrets;
+        if (!isKeepingFrets)
         {
             return EditResult.Refused("The tuning was not changed.");
         }

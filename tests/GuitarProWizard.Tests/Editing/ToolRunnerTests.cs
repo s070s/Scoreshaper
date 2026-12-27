@@ -121,6 +121,30 @@ public class ToolRunnerTests
     }
 
     [Fact]
+    public void AQuestionAnsweredNo_OpensTheWindowAgainWithWhatWasSet_AndCancelThereChangesNothing()
+    {
+        using var folder = new TempFolder("tools");
+        var screen = OpenSelected();
+        var startedWith = new List<int>();
+        var asks = Sample with { QuestionAbout = (_, _) => ("Sure?", "Do it", false) };
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            startedWith.Add(request.Values.Int("bar"));
+            return startedWith.Count == 1 ? request.Values.With("bar", "2") : null;
+        })
+        {
+            Confirm = (_, _, _) => false,
+        };
+
+        var result = runner.Run(asks, screen);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([1, 2], startedWith);
+        Assert.Equal(2, BarCount(screen));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
     public void AChangeShownInTheDialog_IsTakenBackOnCancel()
     {
         using var folder = new TempFolder("tools");

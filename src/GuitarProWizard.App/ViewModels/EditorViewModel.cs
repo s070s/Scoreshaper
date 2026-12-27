@@ -114,7 +114,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         toolRunner.BeforeTrial = FinishWhatIsWaiting;
         toolRunner.IsKeyboardInRoll = () => IsRollTheMusicPart;
         toolRunner.HoldCursor = () => transport?.HoldCursor();
-        toolRunner.Confirm = (question, button) => Dialogs.Ask(question, button, removesFiles: button != "Replace");
+        toolRunner.Confirm = (question, button, removes) => Dialogs.Ask(question, button, removesFiles: removes);
         toolRunner.ShowChordBox = Dialogs.AskChordBox;
         toolRunner.ShowTempoChanges = state => Dialogs.ShowTempoChanges(state, Redraw);
         toolRunner.ShowScaleFinder = state => Dialogs.ShowScaleFinder(state, ShowScaleInPane);

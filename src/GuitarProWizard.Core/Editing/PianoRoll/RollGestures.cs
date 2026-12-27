@@ -578,18 +578,16 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     /// <summary>
     /// A nearly vertical drag keeps the start (FR-C02); else the move is a whole number of grid steps, so a note keeps its place inside the grid; a tuplet note goes to the nearest grid line.
-    /// With Alt the note goes to the exact spot of the mouse (FR-C04): no vertical lock and no grid.
+    /// With Alt the note goes to the exact spot of the mouse (FR-C04): no vertical lock and no grid. Hits on drum rows always snap (BR-GC15).
     /// </summary>
     private long SnappedMoveTicks(long rawTicks)
     {
-        if (modifiers.HasFlag(RollModifiers.Alt))
+        if (modifiers.HasFlag(RollModifiers.Alt) && pressedRows is null)
         {
             return rawTicks;
         }
 
-        double stepPixels = Math.Max(GridStepTicks, 0) * View.PixelsPerTick;
-        double lockPixels = Math.Max(VerticalLockPixels, stepPixels / 4);
-        if (Math.Abs(rawTicks) * View.PixelsPerTick < lockPixels)
+        if (IsNearlyVertical(rawTicks))
         {
             return 0;
         }
@@ -613,6 +611,14 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         }
 
         return RollGrid.SnapDelta(rawTicks, ExactStepTicks);
+    }
+
+    /// <summary>True when a drag of so many ticks has gone too little sideways to move anything in time.</summary>
+    private bool IsNearlyVertical(double movedTicks)
+    {
+        double stepPixels = Math.Max(GridStepTicks, 0) * View.PixelsPerTick;
+        double lockPixels = Math.Max(VerticalLockPixels, stepPixels / 4);
+        return Math.Abs(movedTicks) * View.PixelsPerTick < lockPixels;
     }
 
     private void UpdateResize(double x)

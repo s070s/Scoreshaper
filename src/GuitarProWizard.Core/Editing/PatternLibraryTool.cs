@@ -59,7 +59,7 @@ public static class PatternLibraryTool
     public static IReadOnlyList<string> ForgottenKeys { get; } = [ActionKey];
 
     /// <summary>The question before a delete or before a save over a pattern of the same name: neither can be undone (the library is not in the undo history); none for every other action.</summary>
-    public static (string Question, string Button)? Question(ToolValues values)
+    public static (string Question, string Button, bool Removes)? Question(ToolValues values)
     {
         string name = values.Text(NameKey).Trim();
         // A pattern that comes with ScoreShaper can be neither deleted nor replaced, so nothing is asked and the run says why.
@@ -71,11 +71,11 @@ public static class PatternLibraryTool
         string action = values.Text(ActionKey);
         if (action == DeleteAction)
         {
-            return ($"Delete the pattern {name}?\n\nThis cannot be undone.", "Delete");
+            return ($"Delete the pattern {name}?\n\nThis cannot be undone.", "Delete", true);
         }
 
         bool replaces = action == SaveAction && Store.Find(PatternKinds.Notes, name) is not null;
-        return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace") : null;
+        return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace", false) : null;
     }
 
     /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat last tool leaves them out.</summary>

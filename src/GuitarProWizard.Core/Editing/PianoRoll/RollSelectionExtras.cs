@@ -343,10 +343,10 @@ public static class RollSelectionExtras
     }
 
     /// <summary>The notes as faint marks in the stretched box, to show where a handle drag will put them.</summary>
-    public static IReadOnlyList<RollGhost> StretchGhosts(IReadOnlyList<RollNote> notes, RollNoteBox from, RollNoteBox to)
+    public static IReadOnlyList<RollGhost> StretchGhosts(IReadOnlyList<RollNote> notes, RollNoteBox from, RollNoteBox to, RollScale? scaleLock = null)
     {
         var map = new RollBoxMap(from, to);
-        return [.. notes.Select(note => new RollGhost(map.Tick(note.Start), map.Ticks(note.SoundTicks), map.Pitch(note.Pitch), IsErase: false))];
+        return [.. notes.Select(note => new RollGhost(map.Tick(note.Start), map.Ticks(note.SoundTicks), RollBoxMap.Locked(note.Pitch, map.Pitch(note.Pitch), scaleLock), IsErase: false))];
     }
 
     // ----- The repeat button (FR-D11) -----
@@ -457,6 +457,10 @@ internal sealed class RollBoxMap
     private readonly RollNoteBox to;
     private readonly double timeFactor;
     private readonly double pitchFactor;
+
+    /// <summary>The pitch Scale lock gives a stretched note: a note that keeps its pitch stays, also outside the scale.</summary>
+    public static int Locked(int oldPitch, int newPitch, RollScale? scaleLock) =>
+        scaleLock is null || newPitch == oldPitch ? newPitch : scaleLock.Nearest(newPitch);
 
     public RollBoxMap(RollNoteBox fromBox, RollNoteBox toBox)
     {

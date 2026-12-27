@@ -28,6 +28,9 @@ public partial class TuningWindow : Window, IDisposable
         CountBox.ItemsSource = Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).ToList();
         BuildRows();
         ShowTuning();
+        // The window can come back after No to the question, so the choice is shown as it was.
+        KeepFretsButton.IsChecked = state.Keep == TuningKeep.Frets;
+        KeepSoundButton.IsChecked = state.Keep == TuningKeep.Sound;
         Loaded += (sender, eventArgs) => CountBox.Focus();
         player.Finished += _ => player.Stop();
         Closed += (sender, eventArgs) => Dispose();

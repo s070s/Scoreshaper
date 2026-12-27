@@ -488,7 +488,7 @@ public static class PickupTool
         [(PickupKey, PickupBarCommand.CurrentSixteenths(screen.Score).ToString(CultureInfo.InvariantCulture))];
 
     /// <summary>The question before notes are cut off: it names the tracks and how many notes each loses; none when only rests go.</summary>
-    public static (string Question, string Button)? Question(EditorScreen screen, ToolValues values)
+    public static (string Question, string Button, bool Removes)? Question(EditorScreen screen, ToolValues values)
     {
         var lost = PickupBarCommand.Lost(screen.Score, values.Int(PickupKey));
         if (lost.Count == 0)
@@ -497,7 +497,7 @@ public static class PickupTool
         }
 
         string list = string.Join("\n", lost.Select(entry => $"{entry.Track}: {entry.Notes} {(entry.Notes == 1 ? "note" : "notes")}"));
-        return ($"These notes of the first bar come after the end of the pickup or reach over it, and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off");
+        return ($"These notes of the first bar come after the end of the pickup or reach over it, and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off", true);
     }
 
     /// <summary>The window's sentence for a first bar that is short by its time signature and has no pickup mark; "" for every other song.</summary>

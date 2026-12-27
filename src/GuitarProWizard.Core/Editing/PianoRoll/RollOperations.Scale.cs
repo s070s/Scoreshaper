@@ -93,7 +93,7 @@ public static partial class RollOperations
     /// keeps its place between the box's edges (the edges that did not move hold their notes). A string keeps its note when the new pitch fits on it, else the
     /// fret choice picks the nearest fret. Not on a drum track. Refused when a note would leave the song or the range of pitches.
     /// </summary>
-    public static RollOperationResult StretchBox(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollNoteBox target)
+    public static RollOperationResult StretchBox(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, RollNoteBox target, RollScale? scaleLock = null)
     {
         var from = RollNoteBox.Of(RollOperationSupport.SelectedNotes(score, model, selection));
         if (from is null)
@@ -107,14 +107,20 @@ public static partial class RollOperations
         }
 
         var map = new RollBoxMap(from, target);
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToStretch(beat, note, StretchedPitch(note, map)));
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToStretch(beat, note, StretchedPitch(note, map, scaleLock)));
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        var strings = RollGestures.KeptStrings([.. chosen.Notes.Select(note => (note, StretchedPitch(note, map)))], model.HighestFret);
-        var changes = chosen.Notes.Select((note, index) => StretchedBoxNote(note, map, strings[index])).ToList();
+        var strings = RollGestures.KeptStrings([.. chosen.Notes.Select(note => (note, StretchedPitch(note, map, scaleLock)))], model.HighestFret);
+        var changes = chosen.Notes.Select((note, index) => StretchedBoxNote(note, map, StretchedPitch(note, map, scaleLock), strings[index])).ToList();
+        // With Scale lock every pitch can snap back to where it was.
+        if (changes.Select((change, index) => IsAsBefore(chosen.Notes[index], change)).All(isAsBefore => isAsBefore))
+        {
+            return RollOperationResult.Refused("The notes cannot move that way.");
+        }
+
         if (changes.Any(change => change.Pitch is < 0 or > HighestPitch))
         {
             return RollOperationResult.Refused($"A note would leave the range of pitches (0 to {HighestPitch}), so nothing was changed.");
@@ -138,16 +144,19 @@ public static partial class RollOperations
     private static SkipReason? ReasonNotToStretch(Beat beat, RollNote note, int newPitch) =>
         newPitch == note.Pitch && !beat.Voice.Bar.Staff.IsPercussion ? null : ReasonNotToSetPitch(beat, note, newPitch);
 
-    private static RollNoteChange StretchedBoxNote(RollNote note, RollBoxMap map, int? keptString)
+    private static bool IsAsBefore(RollNote note, RollNoteChange change) =>
+        change.Pitch == note.Pitch && change.Start == note.Start && change.WrittenTicks == note.WrittenTicks && change.SoundTicks == note.SoundTicks;
+
+    private static RollNoteChange StretchedBoxNote(RollNote note, RollBoxMap map, int pitch, int? keptString)
     {
-        int pitch = StretchedPitch(note, map);
         int writtenTicks = map.Ticks(note.WrittenTicks);
         int soundTicks = map.Ticks(note.SoundTicks);
         return new RollNoteChange(map.Tick(note.Start), writtenTicks, soundTicks, pitch, note.Item, keptString, WrittenStart: map.Tick(note.WrittenStart));
     }
 
-    /// <summary>A muted note only moves in time.</summary>
-    private static int StretchedPitch(RollNote note, RollBoxMap map) => note.IsMuted ? note.Pitch : map.Pitch(note.Pitch);
+    /// <summary>A muted note only moves in time. With Scale lock a note whose pitch changes goes to the nearest note of the scale.</summary>
+    private static int StretchedPitch(RollNote note, RollBoxMap map, RollScale? scaleLock) =>
+        note.IsMuted ? note.Pitch : RollBoxMap.Locked(note.Pitch, map.Pitch(note.Pitch), scaleLock);
 
     private static int MovedPitch(int pitch, int semitones, RollScale? scaleLock)
     {

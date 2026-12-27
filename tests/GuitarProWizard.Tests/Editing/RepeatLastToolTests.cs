@@ -160,7 +160,7 @@ public class RepeatLastToolTests
         int asked = 0;
         bool answer = true;
         var runner = RunnerWith(folder, ("pickup", "4"));
-        runner.Confirm = (_, _) =>
+        runner.Confirm = (_, _, _) =>
         {
             asked++;
             return answer;

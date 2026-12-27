@@ -56,22 +56,31 @@ public class PatternLibraryToolTests
         {
             using var folder = new TempFolder("patterntoolreplace");
             var screen = Open();
-            var asked = new List<(string Question, string Button)>();
+            var asked = new List<(string Question, string Button, bool Removes)>();
             bool answer = false;
-            var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("action", "Save the selection as the pattern").With("name", "Mine"))
+            // After a No the window opens again: it is filled in once and then cancelled.
+            bool isFilled = false;
+            var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
             {
-                Confirm = (question, button) =>
+                isFilled = !isFilled;
+                return isFilled || answer ? request.Values.With("action", "Save the selection as the pattern").With("name", "Mine") : null;
+            })
+            {
+                Confirm = (question, button, removes) =>
                 {
-                    asked.Add((question, button));
+                    asked.Add((question, button, removes));
                     return answer;
                 },
             };
 
+            answer = true;
             Assert.True(runner.Run(Tool(), screen).Success);
             Assert.Empty(asked);
 
+            answer = false;
+            isFilled = false;
             runner.Run(Tool(), screen);
-            Assert.Equal([("Replace the pattern Mine?\n\nA saved pattern with this name already exists.", "Replace")], asked);
+            Assert.Equal([("Replace the pattern Mine?\n\nA saved pattern with this name already exists.", "Replace", false)], asked);
 
             answer = true;
             Assert.True(runner.Run(Tool(), screen).Success);
@@ -90,10 +99,17 @@ public class PatternLibraryToolTests
             var asked = new List<string>();
             bool answer = false;
             var settings = new ToolSettingsStore(folder.Path);
-            var runner = new ToolRunner(settings, request => request.Values.With("action", "Delete the pattern").With("name", "Mine"))
+            // After a No the window opens again: it is filled in once and then cancelled.
+            bool isFilled = false;
+            var runner = new ToolRunner(settings, request =>
             {
-                Confirm = (question, _) =>
+                isFilled = !isFilled;
+                return isFilled || answer ? request.Values.With("action", "Delete the pattern").With("name", "Mine") : null;
+            })
+            {
+                Confirm = (question, _, removes) =>
                 {
+                    Assert.True(removes);
                     asked.Add(question);
                     return answer;
                 },

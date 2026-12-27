@@ -583,6 +583,30 @@ public class PianoRollCurveTests
     }
 
     [Fact]
+    public void Point_DragStraightUpOrDown_KeepsItsTimeBesideTheGrid()
+    {
+        var rig = new PointRig(OneNote, BendOf("0:0,20:4,60:4"));
+
+        rig.Apply(rig.Drag(1, 0, 10));
+
+        Assert.Equal((320, 3 * QuarterTone), rig.Points()[1]);
+    }
+
+    [Fact]
+    public void Point_TakenAboveItsMiddleAndDraggedSideways_KeepsItsHeight()
+    {
+        var rig = new PointRig(OneNote, BendOf(ThreePoints));
+        var (x, y) = rig.Place(1);
+
+        rig.Gestures.Press(x, y - 5, RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x + 48, y - 5, RollModifiers.None);
+        rig.Gestures.Release(x + 48, y - 5);
+        rig.Apply(rig.Gestures.Finished);
+
+        Assert.Equal(2 * Semitone, rig.Points()[1].Value);
+    }
+
+    [Fact]
     public void Point_DragWithShift_SnapsToASemitone()
     {
         var rig = new PointRig(OneNote, BendOf(ThreePoints));

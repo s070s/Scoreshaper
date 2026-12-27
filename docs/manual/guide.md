@@ -2039,7 +2039,7 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
   note an octave below it. The **speaker** button next to it turns the chord preview on or off: on, a chord is played when it
   is placed. **Hear stamp chord** (right-click menu, **Tools**, **Piano roll view**, or **Find a tool**) plays the
   chord at the mouse before you place it, whatever the speaker button says.
-- **Stamp: build chord** (in the **Tools** menu, **Pitch**) turns each selected note into a chord with that note as its root.
+- **Stamp: build chord** (in the **Tools** menu, **Pitch**) turns each selected note into a chord with that note as its root. Notes its beat already holds are not added again.
 - The status line names the chord that the notes under the cursor make. A drum track shows no chord name.
 
 ### The play line, the ruler and loops

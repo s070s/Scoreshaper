@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -45,8 +46,35 @@ public static partial class RollOperations
         var removals = cut.Select(entry => entry.Note.Item).ToList();
         var pieces = cut.SelectMany(entry => PiecesOf(entry.Note, entry.Points)).ToList();
         var (stepTicks, tripletGrid) = TripletPartsOf(chosen.Notes, parts);
-        return RollOperationSupport.Make(model, chosen, removals, pieces, "Chop notes", stepTicks, tripletGrid);
+        var result = RollOperationSupport.Make(model, chosen, removals, pieces, "Chop notes", stepTicks, tripletGrid);
+        result.Command!.AskedCells = [.. cut.SelectMany(entry => TripletCellsOf(entry.Note, parts))];
+        return result;
     }
+
+    /// <summary>
+    /// The 3:2 groups of one note cut into 3, 6 or 12 parts, counted from its own start: one, two or four groups. Only a note that is one plain value
+    /// without a dot and is written as long as it sounds has them; any other note keeps its exact lengths.
+    /// </summary>
+    private static IEnumerable<TupletCell> TripletCellsOf(RollNote note, int parts)
+    {
+        bool isPlainValue = IsPlainValue(note.WrittenTicks) && note.SoundTicks == note.WrittenTicks;
+        if (!isPlainValue || parts is not (3 or 6 or 12) || note.WrittenTicks % parts != 0)
+        {
+            return [];
+        }
+
+        var triplet = GridTuplet.Triplet;
+        int placeTicks = triplet.PlaceTicksOf(note.WrittenTicks / parts);
+        if (MeterGrid.LengthOf(placeTicks) is not { Dots: 0 })
+        {
+            return [];
+        }
+
+        int cellLength = triplet.InTimeOf * placeTicks;
+        return Enumerable.Range(0, parts / triplet.Notes).Select(group => new TupletCell(note.WrittenStart + (group * cellLength), triplet.Notes, triplet.InTimeOf, placeTicks));
+    }
+
+    private static bool IsPlainValue(int ticks) => RollGrid.Steps.Any(step => step.Ticks == ticks && step.Tuplet.IsNone && !step.IsDotted);
 
     /// <summary>
     /// 3, 6 or 12 parts of notes that are all one plain value (a whole, half, quarter... note, written as sounded) are triplet steps: the layout then writes them
@@ -55,7 +83,7 @@ public static partial class RollOperations
     private static (int StepTicks, GridTuplet TripletGrid) TripletPartsOf(IReadOnlyList<RollNote> notes, int parts)
     {
         int ticks = notes[0].WrittenTicks;
-        bool isPlainValue = RollGrid.Steps.Any(step => step.Ticks == ticks && step.Tuplet.IsNone && !step.IsDotted) && notes.All(note => note.WrittenTicks == ticks && note.SoundTicks == ticks);
+        bool isPlainValue = IsPlainValue(ticks) && notes.All(note => note.WrittenTicks == ticks && note.SoundTicks == ticks);
         bool isTripletParts = parts is 3 or 6 or 12 && ticks % parts == 0;
         return isPlainValue && isTripletParts ? (ticks / parts, GridTuplet.Triplet) : (0, default);
     }

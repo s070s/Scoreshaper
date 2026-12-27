@@ -102,6 +102,9 @@ public sealed class RollChangeCommand(
     /// </summary>
     internal int? OwnAdditions { get; init; }
 
+    /// <summary>The tuplet groups the change makes wherever they start in their bar (Chop notes in 3, 6 or 12 parts).</summary>
+    internal IReadOnlyList<TupletCell> AskedCells { get; set; } = [];
+
     /// <summary>The notes the command adds, in the order given.</summary>
     public IReadOnlyList<RollNoteChange> Additions => additions;
 
@@ -252,6 +255,7 @@ public sealed class RollChangeCommand(
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
         layout.GridStepTicks = gridStepTicks;
         layout.TripletGrid = tripletGrid;
+        layout.AskedCells = AskedCells;
         string problem = ChangeNotes(staff, RollTimeMap.From(score), layout, out var plans, out var keptPlaces);
         if (problem.Length > 0)
         {

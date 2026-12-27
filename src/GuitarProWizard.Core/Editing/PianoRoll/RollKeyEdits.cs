@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -214,13 +215,15 @@ public static class RollKeyEdits
 
     /// <summary>
     /// The Insert key: on a tab it adds the open note of the cursor's string on that string (the capo counts), else a note at the cursor's pitch
-    /// as <see cref="Insert"/> does. A string that already has a note on the beat is refused.
+    /// as <see cref="Insert"/> does. A string that already has a note on the beat is refused. With Scale lock (<paramref name="scaleLock"/>) the note is
+    /// the nearest one of the scale, on a tab the lowest fret of the string that has one; when that is another note, the message names it.
     /// </summary>
-    public static RollKeyEdit InsertAtCursor(RollModel model, RollKeyContext context, long tick, EditorCursor cursor, int ticks)
+    public static RollKeyEdit InsertAtCursor(RollModel model, RollKeyContext context, long tick, EditorCursor cursor, int ticks, RollScale? scaleLock = null)
     {
         if (context.IsDrumStaff || cursor.Kind != StaffKind.Tab)
         {
-            return Insert(model, context, tick, cursor.Pitch, ticks);
+            int locked = context.IsDrumStaff || scaleLock is null ? cursor.Pitch : scaleLock.Nearest(cursor.Pitch);
+            return NamingTheNote(Insert(model, context, tick, locked, ticks), cursor.Pitch, locked);
         }
 
         var staff = cursor.CurrentStaff;
@@ -232,11 +235,15 @@ public static class RollKeyEdits
             return RollKeyEdit.Refused(NoteIsThere);
         }
 
-        int pitch = StaffPitch.OpenPitch(staff, stringNumber) - (int)staff.TranspositionPitch;
+        int open = StaffPitch.OpenPitch(staff, stringNumber) - (int)staff.TranspositionPitch;
+        int pitch = scaleLock is null ? open : Enumerable.Range(open, OctaveSemitones).First(scaleLock.Contains);
         var added = new RollNoteChange(tick, ticks, ticks, pitch) { StringNumber = stringNumber };
         var command = NewCommand(context, [], [added], "Add note", addsBarsAtEnd: true);
-        return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch);
+        return NamingTheNote(new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, pitch, pitch), pitch), open, pitch);
     }
+
+    private static RollKeyEdit NamingTheNote(RollKeyEdit edit, int asked, int written) =>
+        edit.Command is null || asked == written ? edit : edit with { Message = $"Scale lock: wrote {NoteNames.ToName(written)}." };
 
     private static List<RollNote> SelectedNotes(RollModel model, IEnumerable<SelectedItem> selection) =>
         selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
