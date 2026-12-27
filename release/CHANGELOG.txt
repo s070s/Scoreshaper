@@ -284,6 +284,7 @@ Editing
 - After a new key signature, sharps and flats that only repeated the old key are written by the new key.
 - Transpose diatonically, Remap and Harmonize fit bends to the scale, so bent notes stay in key.
 - The Bend window shows a very quick bend as it is, and OK without a change leaves it alone.
+- A passage pasted at another beat than it was copied from keeps its rhythm: notes over a bar line are tied, no old notes are left in the middle, and it is no longer refused with "Bar is full".
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
