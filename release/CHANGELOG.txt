@@ -1184,6 +1184,10 @@ Files
 - The Track changes page says in which order the changes are done.
 - The split choice By repeats is now called Between repeat signs.
 - Stop run while a folder is watched stops the watching too.
+- Songs that a phone, a Mac or Linux has deleted but still keeps are no longer read as songs.
+- A subfolder whose name ends in a dot, or that vanishes during the search, no longer hides the other subfolders.
+- A keyboard track with two staves that is written higher or lower than it sounds keeps this on both staves after a save.
+- A seventh string without a tuning, which no note uses, gets one, so a guitar solo no longer stands in the bass clef.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1375,6 +1379,8 @@ Sound
 - Loop these bars switches Loop on, and Clear the loop switches it off.
 - Play selection with Loop on plays a very short note once and stops, instead of playing on to the end of the song.
 - Keep note no longer stops the music: it goes on from the next unsure note.
+- Turns and mordents play the notes next to the written one in the key of the bar, not always a half step below.
+- A crescendo or diminuendo that a run cuts into parts goes on in the next MIDI file where it stands in the song; Export selection MIDI does the same.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1516,6 +1522,10 @@ Results
 - Searching the results while a part plays keeps its marked bars and its speed.
 - Delete results no longer reads out the old run again, and says when it was stopped before anything moved.
 - The time line says how many songs the last run had.
+- After a Preview the songs say Ready, and same music says 'will be saved as'.
+- A run names the bars that hold more notes than their time signature allows.
+- With Also across songs a note says how many parts of the song PDF have no file of their own.
+- The Demo's notices of a catalogue run no longer speak of saved songs.
 
 Windows
 - Windows contrast themes keep their colours in the app.
