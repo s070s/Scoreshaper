@@ -600,6 +600,15 @@ Editing
 - Switching MIDI keyboard entry on says that keys played along are written into the song, and a played chord that stops the music says so.
 - Messages about the recording beside the song stay readable when the music starts again.
 - Unticking the only track that is shown says why it stays on screen.
+- The Time signature box lists the last five you set.
+- Go to with the name of a section goes on to the next section of that name.
+- A section mark without a name stays through a new time signature and Undo; Join bars says when it leaves one out.
+- Half/double time, Repeat selected and Close gaps say when the other tracks did not move along.
+- A chord box with two barres keeps both.
+- Save in a tool window refuses a number that the tool does not take.
+- The Chord library has a Hear button for the chosen fingering, so it works from the keyboard.
+- The tool New part is now called Selection to new song, so it is not mixed up with the parts of a band.
+- A template name typed with .gp is kept without it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1611,6 +1620,8 @@ Windows
 - The Log window stays where you read while songs are made.
 - The box about an unexpected problem says only what is sure, and tells you to look at the open song.
 - The songs folder box stays while you empty it to type another one.
+- Root lists of the Fretboard pane, the Chord library and the piano roll name a black key both ways, such as A#/Bb.
+- A red line goes as soon as you change what it speaks of, and the preset window says when a preset was renamed or deleted.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
