@@ -576,6 +576,8 @@ Editing
 - A six-string guitar tuning can be saved under a name that is built in for a bass or for another number of strings, such as Drop A.
 - Keys still held on a MIDI keyboard are not written into another song that opens.
 - The line that says a recording is running stays while you play chords, and a drum track shows no chord names.
+- A longer length chosen on a rest without room is kept for the next note, with a sentence that says so.
+- One note cut or copied out of a chord leaves the chord name, text and syllable with the chord.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -777,6 +779,11 @@ Piano roll
 - The Off scale list builds only the rows in view, for songs with many notes off the scale.
 - Accent, staccato and ghost note come off a held note as a whole.
 - Choosing a hammer-on again on a note that also slides out takes the slide off.
+- A sustain pedal over selected notes begins and ends in their own bars, also when they sound a little early or late.
+- Join also joins notes that stand side by side on the page when the first stops a little early.
+- Clicking again on notes that lie on top of each other picks only notes under the mouse.
+- Change string says when the other direction has a string for the note.
+- Exact timing nudge says that only the first note goes to an exact place; Bend preset names a missing preset before OK.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
