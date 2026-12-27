@@ -15,7 +15,7 @@ internal static class LayoutPieces
     /// The pieces of <paramref name="length"/> ticks that start <paramref name="start"/> ticks into the bar, in order (both multiples of a 64th).
     /// A stretch that is one written value stays one note (a dotted quarter stays a dotted quarter, a syncopated half stays a half); else the
     /// longest plain value that starts where a value of its own length would start comes first, so the bar's beats stay readable.
-    /// Uses <see cref="MeterGrid.LengthOf"/> (the written form of a length); RhythmGrid works on MIDI grids and has no 64th, so it does not fit.
+    /// Uses <see cref="MeterGrid.LengthOf"/> (the written form of a length); RhythmGrid works on MIDI grids (its 64th is only for crowded beats of MIDI files), so it does not fit.
     /// </summary>
     internal static List<SheetLength> Cut(int start, int length)
     {

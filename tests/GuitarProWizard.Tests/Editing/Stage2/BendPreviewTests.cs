@@ -23,6 +23,35 @@ public class BendPreviewTests
         return [.. MidiFile.Read(stream).GetTrackChunks().SelectMany(chunk => chunk.Events)];
     }
 
+    private static Score Bent(Score score, int beat, GuitarBendKind kind)
+    {
+        var command = new GuitarBendCommand([Beat(GuitarTrack, 0, beat)], new GuitarBendSettings(kind, 4));
+        Assert.True(command.Apply(score).Success);
+        return score;
+    }
+
+    private static List<int> WheelOf(List<MidiEvent> events) => [.. events.OfType<PitchBendEvent>().Select(bend => (int)bend.PitchValue)];
+
+    /// <summary>The tick of the only note-off; the file can hold one chunk per channel, each with its own time.</summary>
+    private static long EndOfNote(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        foreach (var chunk in MidiFile.Read(stream).GetTrackChunks())
+        {
+            long time = 0;
+            foreach (var midiEvent in chunk.Events)
+            {
+                time += midiEvent.DeltaTime;
+                if (midiEvent is NoteOffEvent)
+                {
+                    return time;
+                }
+            }
+        }
+
+        return -1;
+    }
+
     private static Score BentSong(int bar, int beat)
     {
         var score = TestSongs.FromAlphaTex(Song);
@@ -80,5 +109,97 @@ public class BendPreviewTests
         transport.HearsEntries = true;
         transport.Begin();
         Assert.Null(transport.BendSound(position));
+    }
+
+    [Fact]
+    public void ASlowSong_IsHeardAtItsTempo()
+    {
+        var score = Bent(TestSongs.FromAlphaTex("\\title \"T\" \\tempo 60 . \\track \"G\" :4 5.6 6.6 7.6 8.6 |"), 0, GuitarBendKind.Bend);
+
+        var tempo = EventsOf(BendPreview.Midi(score, BeatAt(score, 0, 0))!).OfType<SetTempoEvent>().Single();
+
+        Assert.Equal(1_000_000L, tempo.MicrosecondsPerQuarterNote);
+    }
+
+    [Fact]
+    public void ASongAt120_HasNoTempoInItsPreview()
+    {
+        var score = BentSong(0, 0);
+
+        Assert.Empty(EventsOf(BendPreview.Midi(score, BeatAt(score, 0, 0))!).OfType<SetTempoEvent>());
+    }
+
+    [Theory]
+    [InlineData("Release")]
+    [InlineData("Hold")]
+    public void ABendOnATiedNote_IsHeardFromTheFirstNoteOfItsTie(string kind)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 -.6 7.6 8.6 |");
+        Bent(score, 0, GuitarBendKind.Bend);
+        Bent(score, 1, GuitarBendKind.All.Single(candidate => candidate.Name == kind));
+
+        var events = EventsOf(BendPreview.Midi(score, BeatAt(score, 0, 1))!);
+
+        Assert.Single(events.OfType<NoteOnEvent>());
+        Assert.Single(events.OfType<NoteOffEvent>());
+        var wheel = WheelOf(events);
+        Assert.Contains(wheel, value => value > WheelCentre);
+        Assert.Equal(WheelCentre, wheel[^1]);
+    }
+
+    [Fact]
+    public void ABendOnTheFirstNoteOfATie_EndsItsNoteWithTheBeat()
+    {
+        var score = Bent(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 -.6 7.6 8.6 |"), 0, GuitarBendKind.Bend);
+
+        var preview = BendPreview.Midi(score, BeatAt(score, 0, 0))!;
+
+        Assert.Single(EventsOf(preview).OfType<NoteOffEvent>());
+        Assert.Equal(960, EndOfNote(preview));
+    }
+
+    private const string Eighths = "\\title \"T\" . \\track \"G\" :8 5.6 6.6 7.6 8.6 5.6 6.6 7.6 8.6 |";
+
+    [Fact]
+    public void ABentFirstEighthOfATripletFeel_IsHeardToItsSwungEnd()
+    {
+        var straight = Bent(TestSongs.FromAlphaTex(Eighths), 0, GuitarBendKind.Bend);
+        var swung = TestSongs.FromAlphaTex(Eighths);
+        swung.MasterBars[0].TripletFeel = TripletFeel.Triplet8th;
+        Bent(swung, 0, GuitarBendKind.Bend);
+
+        var preview = BendPreview.Midi(swung, BeatAt(swung, 0, 0))!;
+        var events = EventsOf(preview);
+
+        Assert.Equal(640, EndOfNote(preview));
+        Assert.Equal(WheelOf(EventsOf(BendPreview.Midi(straight, BeatAt(straight, 0, 0))!)).Max(), WheelOf(events).Max());
+    }
+
+    [Fact]
+    public void ABentSecondEighthOfAScottishPair_IsHeard()
+    {
+        var score = TestSongs.FromAlphaTex(Eighths);
+        score.MasterBars[0].TripletFeel = TripletFeel.Scottish8th;
+        Bent(score, 1, GuitarBendKind.Bend);
+
+        var events = EventsOf(BendPreview.Midi(score, BeatAt(score, 0, 1))!);
+
+        Assert.Single(events.OfType<NoteOnEvent>());
+        Assert.Single(events.OfType<NoteOffEvent>());
+    }
+
+    [Theory]
+    [InlineData(-120)]
+    [InlineData(240)]
+    public void ABentNoteWithATimingOffset_IsHeardWhole_WithoutItsNeighbourOfTheSamePitch(int offset)
+    {
+        var score = Bent(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 5.6 5.6 5.6 |"), 2, GuitarBendKind.Bend);
+        var note = BeatAt(score, 0, 2).Notes[0];
+        NotePerformances.Set(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { OffsetTicks = offset });
+
+        var events = EventsOf(BendPreview.Midi(score, BeatAt(score, 0, 2))!);
+
+        Assert.Single(events.OfType<NoteOnEvent>());
+        Assert.Single(events.OfType<NoteOffEvent>());
     }
 }

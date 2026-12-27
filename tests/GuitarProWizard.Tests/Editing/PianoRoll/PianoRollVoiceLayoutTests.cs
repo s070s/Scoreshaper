@@ -582,4 +582,92 @@ public class PianoRollVoiceLayoutTests
 
         Assert.Same(VoiceOf(score, 0).Beats[0], broken);
     }
+
+    // ----- A fret the song has that no new note may get -----
+
+    private const int FretAboveTheTop = 27;
+    private const int FretBelowZero = -5;
+    private const int HighEString = 6;
+    private const int OpenHighE = 64;
+
+    /// <summary>Two bars "1.1 3.5 r r" and "r 3.5 r r"; the first note then gets the fret, which alphaTex cannot write below zero.</summary>
+    private static Score SongWithOldFret(int fret)
+    {
+        var score = Song(":4 1.1 3.5 r r | r 3.5 r r |");
+        VoiceOf(score, 0).Beats[0].Notes[0].Fret = fret;
+        return score;
+    }
+
+    private static List<RollNote> RollNotes(Score score)
+    {
+        var model = RollModel.Build(score, 0, 0);
+        return [.. model.NotesIn(0, model.Time.SongEnd + 1, 0, 127).OrderBy(note => note.Start)];
+    }
+
+    private static SelectedItem ItemStartingAt(Score score, long start) => RollNotes(score).Single(note => note.Start == start).Item;
+
+    private static void Run(Score score, RollChangeCommand command)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+    }
+
+    private static void AssertOldFretStays(Score score, int fret) => Assert.Equal(fret, (int)VoiceOf(score, 0).Beats[0].Notes[0].Fret);
+
+    [Theory]
+    [InlineData(FretAboveTheTop, 0)]
+    [InlineData(FretAboveTheTop, 1)]
+    [InlineData(FretBelowZero, 0)]
+    [InlineData(FretBelowZero, 1)]
+    public void ANoteIsMovedLengthenedDrawnAndDeleted_BesideAnOldFret_WhichStays(int fret, int bar)
+    {
+        var score = SongWithOldFret(fret);
+        long barStart = BarStart(score, bar);
+        int pitch = OpenLowA + 3;
+
+        Run(score, RollCommand([ItemStartingAt(score, barStart + Quarter)], new RollNoteChange(barStart + 2 * Quarter, Quarter, Quarter, pitch, ItemStartingAt(score, barStart + Quarter))));
+        Run(score, RollCommand([ItemStartingAt(score, barStart + 2 * Quarter)], new RollNoteChange(barStart + 2 * Quarter, 2 * Quarter, 2 * Quarter, pitch, ItemStartingAt(score, barStart + 2 * Quarter))));
+        Run(score, RollCommand([], new RollNoteChange(barStart + Quarter, Quarter, Quarter, SomeHigherPitch)));
+        Run(score, RollCommand([ItemStartingAt(score, barStart + 2 * Quarter)]));
+
+        Assert.Equal([SomeHigherPitch], RollNotes(score).Where(note => note.Start >= barStart && note.Start < barStart + BarTicks && note.Start != 0).Select(note => note.Pitch));
+        AssertOldFretStays(score, fret);
+    }
+
+    [Theory]
+    [InlineData(FretAboveTheTop, 1, false)]
+    [InlineData(FretAboveTheTop, -3, true)]
+    [InlineData(FretBelowZero, 1, true)]
+    public void SelectAllAndMoveInPitch_IsRefusedOnlyWhenTheHighNoteFindsNoPlace(int fret, int semitones, bool isDone)
+    {
+        var score = SongWithOldFret(fret);
+        var model = RollModel.Build(score, 0, 0);
+        var all = RollNotes(score).Select(note => note.Item).ToList();
+        var pitches = RollNotes(score).Select(note => note.Pitch + semitones).ToList();
+        var context = new RollKeyContext(0, 0, 0, false, Eighth, false, null);
+
+        var edit = RollKeyEdits.MoveInPitch(model, all, context, semitones, new RollMoveRun(new EditHistory(score)));
+        var applied = edit.Command!.Apply(score);
+
+        Assert.Equal(isDone, applied.Success);
+        if (isDone)
+        {
+            Assert.Equal(pitches, RollNotes(score).Select(note => note.Pitch));
+            return;
+        }
+
+        Assert.Contains("in bar 1", applied.Message);
+        AssertOldFretStays(score, fret);
+    }
+
+    [Fact]
+    public void ANewNoteOnFret25_IsStillRefused()
+    {
+        var score = SongWithOldFret(FretAboveTheTop);
+
+        var result = RollCommand([], new RollNoteChange(2 * Quarter, Quarter, Quarter, OpenHighE + 25, StringNumber: HighEString)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Contains("cannot be played", result.Message);
+    }
 }

@@ -2,6 +2,9 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using Melanchall.DryWetMidi.Interaction;
+using MidiFile = Melanchall.DryWetMidi.Core.MidiFile;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
 
@@ -545,6 +548,141 @@ public class PianoRollEditCommandTests
     {
         var screen = Open(":4 0.6 -.6 5.6 r |");
         var result = RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 7, RollNudgePart.WholeNote);
+
+        EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
+    }
+
+    private static List<long> MidiLengths(Score score)
+    {
+        using var stream = new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score));
+        return [.. MidiFile.Read(stream).GetNotes().OrderBy(note => note.Time).Select(note => note.Length)];
+    }
+
+    private static List<Note> NotesOf(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes)];
+
+    private static void ApplyNudge(EditorScreen screen, long ticks, params int[] noteNumbers)
+    {
+        var selection = noteNumbers.Length == 0 ? PickAll(screen.Score) : Pick(screen.Score, noteNumbers);
+        AssertDone(screen, RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), selection, ticks, RollNudgePart.WholeNote));
+    }
+
+    [Theory]
+    [InlineData(24)]
+    [InlineData(7)]
+    public void NudgeBy_LaterAndBack_LeavesNoExactLengthAndThenNoValues(int ticks)
+    {
+        var screen = Open(":4 0.6 2.6 5.6 r |");
+
+        ApplyNudge(screen, ticks);
+        Assert.All(NotesOf(screen.Score), note => Assert.Null(NotePerformances.Get(note)?.LengthTicks));
+
+        ApplyNudge(screen, -ticks);
+        Assert.All(NotesOf(screen.Score), note => Assert.Null(NotePerformances.Get(note)));
+    }
+
+    [Theory]
+    [InlineData("0.6{pm}")]
+    [InlineData("x.6")]
+    [InlineData("0.6{st}")]
+    [InlineData("0.6{lr}")]
+    public void NudgeBy_OfMarkedEighths_KeepsHowLongTheySound(string note)
+    {
+        var screen = Open($":8 {note} {note} {note} {note} r r r r |");
+        var before = MidiLengths(screen.Score);
+
+        ApplyNudge(screen, 24);
+
+        Assert.Equal(before, MidiLengths(screen.Score));
+        Assert.All(NotesOf(screen.Score), each => Assert.Null(NotePerformances.Get(each)?.LengthTicks));
+    }
+
+    [Fact]
+    public void Transpose_OfAHumanizedPalmMutedNote_KeepsItsShortSound()
+    {
+        var screen = Open(":8 0.6{pm} 0.6{pm} r r r r r r |");
+        NotePerformances.Set(FirstNote(screen.Score), new NotePerformance(OffsetTicks: 24));
+        var before = MidiLengths(screen.Score);
+
+        AssertDone(screen, RollOperations.Transpose(screen.Score, ModelOf(screen.Score), Pick(screen.Score, 0), 1));
+
+        Assert.Null(NotePerformances.Get(FirstNote(screen.Score))?.LengthTicks);
+        Assert.Equal(before, MidiLengths(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(24)]
+    [InlineData(7)]
+    public void NudgeBy_LaterOnDrums_CutsNoHitAtWhereTheNextIsWritten(int ticks)
+    {
+        var screen = Open("\\track \"Drums\" \\instrument percussion :4 36 42 38 r |");
+
+        ApplyNudge(screen, ticks);
+        Assert.All(NotesOf(screen.Score), note => Assert.Null(NotePerformances.Get(note)?.LengthTicks));
+
+        ApplyNudge(screen, -ticks);
+        Assert.All(NotesOf(screen.Score), note => Assert.Null(NotePerformances.Get(note)));
+    }
+
+    [Fact]
+    public void NudgeBy_LaterOnDrums_StillEndsAHitWithItsBar()
+    {
+        var screen = Open("\\track \"Drums\" \\instrument percussion :4 36 42 38 42 | r r r r |");
+
+        ApplyNudge(screen, 24, 3);
+
+        Assert.Equal(Quarter - 24, Sorted(ModelOf(screen.Score))[3].SoundTicks);
+    }
+
+    [Fact]
+    public void NudgeBy_OfTheNextNoteIntoANote_CutsItWhereTheNextIsHeard()
+    {
+        var screen = Open(":4 0.6 2.6 r r |");
+
+        ApplyNudge(screen, 264 - Quarter, 1);
+
+        Assert.Equal($"0+264:40 264+{Quarter}:42", Text(screen.Score));
+    }
+
+    [Fact]
+    public void NudgeBy_OfTheNextNoteIntoAPalmMutedNote_CutsOnlyItsWrittenLength()
+    {
+        var screen = Open(":4 0.6{pm} 2.6 r r |");
+
+        ApplyNudge(screen, 264 - Quarter, 1);
+
+        var first = FirstNote(screen.Score);
+        Assert.Null(NotePerformances.Get(first)?.LengthTicks);
+        Assert.Equal(240, (int)first.Beat.PlaybackDuration);
+    }
+
+    [Fact]
+    public void NudgeBy_OfAMarkedNoteWithAnExactLength_KeepsThatLength()
+    {
+        var screen = Open(":8 0.6{pm} r r r r r r r |");
+        NotePerformances.Set(FirstNote(screen.Score), new NotePerformance(LengthTicks: 200));
+
+        ApplyNudge(screen, 24);
+
+        Assert.Equal(200, NotePerformances.Get(FirstNote(screen.Score))?.LengthTicks);
+    }
+
+    [Fact]
+    public void NudgeBy_OfANoteHeldOverABarLine_KeepsItsTiedParts()
+    {
+        var screen = Open(":4 r r r 0.6 | -.6 r r r |");
+
+        ApplyNudge(screen, 24);
+
+        Assert.Equal($"{3 * Quarter + 24}+{2 * Quarter}:40", Text(screen.Score));
+        Assert.True(NotesOf(screen.Score)[^1].IsTieDestination);
+    }
+
+    [Fact]
+    public void NudgeBy_OfMarkedNotes_UndoesToExactlyTheSongAsItWas()
+    {
+        var screen = Open(":8 0.6{pm} 0.6{st} r r r r r r |");
+        var result = RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 24, RollNudgePart.WholeNote);
 
         EditTestHelper.AssertUndoRestoresBytes(screen.Score, result.Command!);
     }

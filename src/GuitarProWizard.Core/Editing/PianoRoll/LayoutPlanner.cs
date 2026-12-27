@@ -267,8 +267,10 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
                 }
 
                 var cutting = isUnchanged ? NextCutOf(note, index, groups, cuttingGroups) : CutOfChangedNote(note, index, groups, allGroups);
-                long end = cutting?.Slot ?? long.MaxValue;
-                cutNotes.Add(CutAt(note, StartKeyOf(note), Math.Min(end, forcedEnds.GetValueOrDefault(note.Template, long.MaxValue))));
+                long forcedEnd = forcedEnds.GetValueOrDefault(note.Template, long.MaxValue);
+                long writtenEnd = Math.Min(cutting?.Slot ?? long.MaxValue, forcedEnd);
+                long soundEnd = Math.Min(SoundStartOf(cutting), forcedEnd);
+                cutNotes.Add(CutAt(note, StartKeyOf(note), writtenEnd, soundEnd));
             }
 
             cutGroups.Add(groups[index] with { Notes = cutNotes });
@@ -298,7 +300,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             foreach (var note in groups[index].Notes)
             {
                 var cutting = unchangedNotes.Contains(note) ? null : CutOfChangedNote(note, index, groups, allGroups);
-                ended.Add(cutting is null ? note : CutAt(note, StartKeyOf(note), cutting.FirstKey));
+                ended.Add(cutting is null ? note : CutAt(note, StartKeyOf(note), cutting.FirstKey, SoundStartOf(cutting)));
             }
         }
 
@@ -415,11 +417,24 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             .Any(mate => !unchangedNotes.Contains(mate) && mate.Pitch == next.Pitch && StartKeyOf(mate) == StartKeyOf(held)
                 && EndSlotOf(mate) == group.Slot));
 
-    /// <summary>Cuts the note at the next beat: the written length counts from the written start (<paramref name="writtenStart"/>), the sound from the exact start.</summary>
-    private static PlacedNote CutAt(PlacedNote note, long writtenStart, long nextStart)
+    /// <summary>When the first note of the group is heard: a moved or humanized note sounds beside its written place. Never, without a group.</summary>
+    private static long SoundStartOf(StartGroup? group) => group?.Notes.Min(note => note.Start) ?? long.MaxValue;
+
+    /// <summary>
+    /// Cuts the note at the next beat: the written length counts from the written start to the next written place (<paramref name="nextPlace"/>),
+    /// the sound from the exact start to where the next note is heard (<paramref name="nextSound"/>). A note whose marks decide how long it sounds is
+    /// only cut as written: an exact length would win over its palm mute, dead note, staccato or let ring.
+    /// </summary>
+    private static PlacedNote CutAt(PlacedNote note, long writtenStart, long nextPlace, long nextSound)
     {
-        long writtenRoom = Math.Max(nextStart - writtenStart, 1);
-        long soundRoom = Math.Max(nextStart - note.Start, 1);
+        long writtenRoom = Math.Max(nextPlace - writtenStart, 1);
+        if (note.SoundTicks == note.WrittenTicks && NoteLength.SoundsByItsMarks(note.Template))
+        {
+            int ticks = (int)Math.Min(note.WrittenTicks, writtenRoom);
+            return ticks == note.WrittenTicks ? note : note with { WrittenTicks = ticks, SoundTicks = ticks };
+        }
+
+        long soundRoom = Math.Max(nextSound - note.Start, 1);
         if (writtenRoom >= note.WrittenTicks && soundRoom >= note.SoundTicks)
         {
             return note;
