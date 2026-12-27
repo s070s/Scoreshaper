@@ -559,4 +559,28 @@ public sealed class TextTabReaderTests : IDisposable
 
         Assert.Equal(chords, string.Join(" ", StringsAndFrets(score, 0)));
     }
+    [Theory]
+    [InlineData("utf-8", false)]
+    [InlineData("utf-8", true)]
+    [InlineData("utf-16", true)]
+    [InlineData("utf-16BE", true)]
+    public void Read_ATabWithAMarkOfItsEncoding_GivesTheSameNotes(string encodingName, bool hasMark)
+    {
+        var encoding = Encoding.GetEncoding(encodingName);
+        byte[] text = encoding.GetBytes(Tab(Bar("-0--2--3--5")));
+        byte[] bytes = hasMark ? [.. encoding.GetPreamble(), .. text] : text;
+
+        var result = TextTabReader.Read(bytes, "Sample");
+
+        Assert.Equal("", result.Message);
+        Assert.Equal(["6.0", "6.2", "6.3", "6.5"], StringsAndFrets(result.Score!, 0));
+    }
+
+    [Fact]
+    public void Read_FourLines_GivesTheBassClefInEveryBar()
+    {
+        var score = Open("G|-0--2--3--5-|-5--3--2--0-|\nD|------------|------------|\nA|------------|------------|\nE|------------|------------|\n");
+
+        Assert.All(score.Tracks[0].Staves[0].Bars, bar => Assert.Equal(Clef.F4, bar.Clef));
+    }
 }

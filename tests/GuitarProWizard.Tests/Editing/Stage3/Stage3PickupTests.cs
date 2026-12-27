@@ -451,4 +451,73 @@ public class Stage3PickupTests
         Assert.Equal(sixteenths * 240, FirstBar(score).Sum(beat => beat.PlaybackDuration));
         Assert.Equal($"pickup {sixteenths * 240} 3840", Lengths(score));
     }
+    private const double MarkTempo = 90;
+
+    private static Score WithTempo(double ratio)
+    {
+        var score = Open();
+        score.MasterBars[0].TempoAutomations.Add(Automation.BuildTempoAutomation(false, ratio, MarkTempo, 2));
+        return score;
+    }
+
+    /// <summary>Where the test's tempo mark stands: "bar:share of the bar".</summary>
+    private static string MarkPlaces(Score score) => string.Join(" ", score.MasterBars.SelectMany(bar => bar.TempoAutomations
+        .Where(tempo => tempo.Value == MarkTempo)
+        .Select(tempo => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{bar.Index}:{Math.Round(tempo.RatioPosition, 3)}"))));
+
+    [Theory]
+    [InlineData(0.5, 12, "0:0.667")]
+    [InlineData(0.75, 12, "1:0")]
+    [InlineData(0.5, 4, "1:0")]
+    [InlineData(0.75, 4, "1:0")]
+    public void ATempoInTheFirstBar_KeepsItsTime_OrGoesToBarTwo_AndUndoGivesTheSameSong(double ratio, int sixteenths, string expected)
+    {
+        var score = WithTempo(ratio);
+        EditTestHelper.AssertUndoRestoresBytes(score, new PickupBarCommand(sixteenths));
+
+        Assert.True(new PickupBarCommand(sixteenths).Apply(score).Success);
+
+        Assert.Equal(expected, MarkPlaces(score));
+    }
+
+    [Fact]
+    public void RemovingAPickup_KeepsTheTimeOfItsTempo()
+    {
+        var score = Open();
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+        score.MasterBars[0].TempoAutomations.Add(Automation.BuildTempoAutomation(false, 0.5, MarkTempo, 2));
+        EditTestHelper.AssertUndoRestoresBytes(score, new PickupBarCommand(0));
+
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+
+        Assert.Equal("0:0.125", MarkPlaces(score));
+    }
+
+    [Fact]
+    public void AFermataOnACutNote_IsTakenOut_AlsoAfterThePickupIsRemovedAgain_AndUndoBringsItBack()
+    {
+        var score = Open();
+        score.MasterBars[0].AddFermata(2 * Beat, new Fermata { Type = FermataType.Medium, Length = 1 });
+        EditTestHelper.AssertUndoRestoresBytes(score, new PickupBarCommand(8));
+
+        Assert.True(new PickupBarCommand(8).Apply(score).Success);
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+
+        Assert.Empty(score.MasterBars[0].Fermata?.Keys().ToList() ?? []);
+        Assert.All(FirstBar(score), beat => Assert.Null(beat.Fermata));
+    }
+
+    [Fact]
+    public void PedalMarks_KeepTheirTime_AndOnePastTheEndGoesToTheEndOfThePickup()
+    {
+        var score = Open();
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Down, RatioPosition = 0.125 });
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Up, RatioPosition = 0.75 });
+        EditTestHelper.AssertUndoRestoresBytes(score, new PickupBarCommand(4));
+
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+
+        Assert.Equal([0.5, 1.0], bar.SustainPedals.Select(pedal => pedal.RatioPosition));
+    }
 }

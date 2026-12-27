@@ -33,4 +33,28 @@ public class OptionalContentFilterTests
 
         Assert.True(mutedNote.IsDead);
     }
+    [Fact]
+    public void RemovingTechniques_LeavesNoneOfTheLaterMarks()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.3 5.3 r r |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var (first, second) = (beats[0].Notes[0], beats[1].Notes[0]);
+        beats[0].Fade = (FadeType)1;
+        beats[0].WahPedal = (WahPedal)1;
+        beats[0].Rasgueado = (Rasgueado)1;
+        beats[0].Golpe = (GolpeType)1;
+        beats[0].IsLegatoOrigin = true;
+        first.IsLeftHandTapped = true;
+        first.Ornament = (NoteOrnament)1;
+        first.SlurDestination = second;
+        second.SlurOrigin = first;
+        second.IsSlurDestination = true;
+
+        OptionalContentFilter.Apply(score, new KeepSettings { PlayingTechniques = false });
+
+        Assert.Equal((FadeType.None, WahPedal.None, Rasgueado.None, GolpeType.None, false),
+            (beats[0].Fade, beats[0].WahPedal, beats[0].Rasgueado, beats[0].Golpe, beats[0].IsLegatoOrigin));
+        Assert.Equal((false, NoteOrnament.None, false, false), (first.IsLeftHandTapped, first.Ornament, first.IsSlurOrigin, second.IsSlurDestination));
+        Assert.Null(second.SlurOrigin);
+    }
 }

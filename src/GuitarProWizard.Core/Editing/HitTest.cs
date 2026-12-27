@@ -148,7 +148,8 @@ public static class HitTest
     {
         double lineSpacing = LineSpacing(staff);
         double step = staff.Kind == StaffKind.Tab ? lineSpacing : lineSpacing / StepsPerStaffSpace;
-        double lineY = staff.Box.Y + (Math.Round((unitsY - staff.Box.Y) / step) * step);
+        double firstLineY = FirstLineY(staff);
+        double lineY = firstLineY + (Math.Round((unitsY - firstLineY) / step) * step);
         return new SpotBox(CenterX(beat.Box) - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
     }
 
@@ -178,7 +179,7 @@ public static class HitTest
                 return null;
             }
 
-            lineY = staff.Box.Y + (halfSpaces.Value * (lineSpacing / StepsPerStaffSpace));
+            lineY = FirstLineY(staff) + (halfSpaces.Value * (lineSpacing / StepsPerStaffSpace));
         }
 
         return new SpotBox(centerX - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
@@ -207,7 +208,7 @@ public static class HitTest
             return new Hit(bar, staff.Kind, beat.Beat, null, Math.Clamp(stringCount - fromTop, 1, stringCount), null);
         }
 
-        int halfSpaces = (int)Math.Round((unitsY - staff.Box.Y) / (lineSpacing / StepsPerStaffSpace));
+        int halfSpaces = (int)Math.Round((unitsY - FirstLineY(staff)) / (lineSpacing / StepsPerStaffSpace));
         int? pitch = staff.Bar.Staff.IsPercussion ? DrumKit.SoundAt(staff.Bar.Staff, halfSpaces) : PitchOnStaff(staff, halfSpaces, beat.Beat.Ottava);
         return new Hit(bar, staff.Kind, beat.Beat, null, null, pitch);
     }
@@ -262,10 +263,23 @@ public static class HitTest
             .Where(spot => spot.Kind == staff.Kind && spot.Beat.Voice.Bar == staff.Bar && spot.Beat.Voice.Index == voice)
             .MinBy(spot => Math.Max(0, Math.Max(spot.Box.X - unitsX, unitsX - (spot.Box.X + spot.Box.Width))));
 
+    /// <summary>Where the first drawn line is: alphaTab draws the lines of a staff with fewer than five in the middle of its box.</summary>
+    private static double FirstLineY(StaffSpot staff)
+    {
+        if (staff.Kind == StaffKind.Tab)
+        {
+            return staff.Box.Y;
+        }
+
+        int missingLines = Math.Max(0, StaffLineCount - (int)staff.Bar.Staff.StandardNotationLineCount);
+        return staff.Box.Y + (missingLines * LineSpacing(staff) / 2);
+    }
+
     /// <summary>The distance between two lines (strings, or a line and the next on the standard staff).</summary>
     private static double LineSpacing(StaffSpot staff)
     {
-        int lines = staff.Kind == StaffKind.Tab ? staff.Bar.Staff.Tuning.Count : StaffLineCount;
+        // A staff of fewer than five lines has the height of five.
+        int lines = staff.Kind == StaffKind.Tab ? staff.Bar.Staff.Tuning.Count : Math.Max(StaffLineCount, (int)staff.Bar.Staff.StandardNotationLineCount);
         return staff.Box.Height / Math.Max(1, lines - 1);
     }
 

@@ -379,6 +379,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     private List<(Automation Automation, double Value)> oldFirstSounds = [];
     private StaffLook? oldLook;
     private List<(Note Note, NoteAccidentalMode Sign)> signsBefore = [];
+    private List<Staff> takenStaves = [];
 
     /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
     private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<Clef> Clefs);
@@ -406,9 +407,14 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)TrackLayout.DisplayShift(program));
         Set(track, program, TrackLayout.DisplayShift(program));
         oldFirstSounds.ForEach(old => old.Automation.Value = program);
-        oldLook = HasNotes(track) ? null : LookOf(track.Staves[0]);
+        // A piano's two staves stay as they are under another keyboard sound.
+        bool keepsStaves = track.Staves.Count > 1 && SetStavesCommand.IsKeyboard(track);
+        oldLook = HasNotes(track) || keepsStaves ? null : LookOf(track.Staves[0]);
+        takenStaves = [];
         if (oldLook is not null)
         {
+            takenStaves = [.. track.Staves.Skip(1)];
+            takenStaves.ForEach(staff => track.Staves.Remove(staff));
             Restring(track.Staves[0], InstrumentFamilies.OfProgram((int)oldProgram), InstrumentFamilies.OfProgram(program));
         }
 
@@ -418,6 +424,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     public void Undo(Score score)
     {
         var track = score.Tracks[trackIndex];
+        takenStaves.ForEach(track.AddStaff);
         Set(track, oldProgram, oldShift);
         StaffPitch.GiveSignsBack(signsBefore);
         oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);

@@ -8,7 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 /// stay in the first staff and the notes below it go to the second (chord names, text and lyrics stay with the first); each staff keeps a rest where its notes left, so both staves have the same beats (grace notes aside) and every note keeps
 /// its time and pitch. Sound, volume and pan marks stay on the first staff only. One staff: the notes of the second staff go back into the first, which works while both staves still have the same beats (a staff that was
 /// edited into other beats refuses with a sentence). A track that already has two staves and is asked for two again is merged and split again at the new pitch.
-/// Refused, with nothing changed: a track that is not a keyboard track, a pitch outside the MIDI range, a track that already has one staff when one is asked for.
+/// A staff with strings (every pitched track of a Guitar Pro file has them) becomes a staff of notes first: tab, strings and frets go, the pitches stay.
+/// Refused, with nothing changed: two staves for a track that is not a keyboard track, a drum track, a pitch outside the MIDI range, a track that already has one staff when one is asked for.
 /// A Guitar Pro save keeps both staves and their notes; where a note goes is only the split of this command (the file stores no split pitch). One undo step.
 /// </summary>
 public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPitch = SetStavesCommand.MiddleC) : IEditCommand
@@ -25,11 +26,12 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     private readonly List<string> addedChords = [];
     private List<(Bar Bar, List<SustainPedalMarker> Pedals)> pedalsBefore = [];
     private readonly SortedSet<int> barsWithLostMarks = [];
+    private readonly List<StringedStaff> unstrung = [];
 
     public string Description => isDouble ? "Make two staves" : "Make one staff";
 
-    /// <summary>Whether the track is one a double staff makes sense for: a keyboard instrument (piano, organ, synth keys) with notation only.</summary>
-    public static bool IsKeyboard(Track track) => !track.IsPercussion && !track.Staves[0].IsStringed && InstrumentFamilies.Of(track) == InstrumentFamily.Keys;
+    /// <summary>Whether the track is one a double staff makes sense for: a keyboard instrument (piano, organ, synth keys), with or without strings.</summary>
+    public static bool IsKeyboard(Track track) => !track.IsPercussion && InstrumentFamilies.Of(track) is InstrumentFamily.Keys or InstrumentFamily.Synth;
 
     public EditResult Apply(Score score)
     {
@@ -41,11 +43,13 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         var track = score.Tracks[trackIndex];
+        TakeOffStrings(track);
         if (track.Staves.Count == 2)
         {
             problem = Merge(track);
             if (problem.Length > 0)
             {
+                Undo(score);
                 return EditResult.Refused(problem);
             }
         }
@@ -88,6 +92,8 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
             AddVoiceCommand.Finish(firstBars);
         }
 
+        // Last, as the strings came off before anything else.
+        unstrung.ForEach(PutStringsBack);
         Forget();
     }
 
@@ -103,6 +109,53 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         addedChords.Clear();
         pedalsBefore = [];
         barsWithLostMarks.Clear();
+        unstrung.Clear();
+    }
+
+    /// <summary>A staff as it was before its strings came off.</summary>
+    private sealed record StringedStaff(Staff Staff, Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, BeatSnapshot Beats);
+
+    private void TakeOffStrings(Track track)
+    {
+        foreach (var staff in track.Staves.Where(staff => staff.IsStringed).ToList())
+        {
+            var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
+            unstrung.Add(new StringedStaff(staff, staff.StringTuning, staff.Capo, staff.ShowTablature, staff.ShowStandardNotation, BeatSnapshot.Take(beats)));
+            // All pitches are read before the strings go: a note's pitch comes from them.
+            var pitched = beats.Select(beat => (Beat: beat, Notes: beat.Notes.Select(note => (Note: note, Pitch: (int)note.RealValueWithoutHarmonic)).ToList())).ToList();
+            staff.StringTuning = new Tuning(string.Empty, [], false);
+            staff.Capo = 0;
+            staff.ShowTablature = false;
+            staff.ShowStandardNotation = true;
+            pitched.ForEach(entry => WritePitches(entry.Beat, entry.Notes, staff));
+            AddVoiceCommand.Finish([.. staff.Bars]);
+        }
+    }
+
+    /// <summary>Two notes of one beat that sound the same on two strings become one: a tied one first, then the louder.</summary>
+    private static void WritePitches(Beat beat, List<(Note Note, int Pitch)> notes, Staff staff)
+    {
+        var kept = notes.GroupBy(entry => entry.Pitch)
+            .Select(same => same.OrderByDescending(entry => entry.Note.IsTieOrigin || entry.Note.IsTieDestination).ThenByDescending(entry => entry.Note.Dynamics).First())
+            .ToList();
+        notes.ForEach(entry => beat.RemoveNote(entry.Note));
+        foreach (var (note, pitch) in kept)
+        {
+            StaffPitch.TakeOffStrings(note, staff, pitch);
+            beat.AddNote(note);
+        }
+
+        NoteCommand.NumberNotes(beat);
+    }
+
+    private static void PutStringsBack(StringedStaff old)
+    {
+        old.Staff.StringTuning = old.Tuning;
+        old.Staff.Capo = old.Capo;
+        old.Staff.ShowTablature = old.ShowsTab;
+        old.Staff.ShowStandardNotation = old.ShowsStandard;
+        old.Beats.Restore();
+        AddVoiceCommand.Finish([.. old.Staff.Bars]);
     }
 
     private string Check(Score score)
@@ -114,7 +167,8 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         var track = score.Tracks[trackIndex];
-        if (!IsKeyboard(track))
+        // One staff is for any pitched track with two: a sound changed since must not keep them apart.
+        if (isDouble && !IsKeyboard(track))
         {
             return "Only a keyboard track (piano, organ or synth keys) can have two staves.";
         }

@@ -8,7 +8,7 @@ using GuitarProWizard.Core.Editing;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The bend graph: Guitar Pro's grid (12 steps across the note, a quarter tone up each line, a line stronger at every whole tone), the curve and its points. It only draws and
+/// The bend graph: Guitar Pro's grid (12 steps across the note, a quarter tone up each line, a line stronger at every whole tone; on a large grid the whole tones only), the curve and its points. It only draws and
 /// turns the mouse into the graph's own units (<see cref="BendGraphEditor"/> does the rest and says when the curve changed). The height range comes from the graph, so the
 /// whammy bar can use it with heights below zero. Colours are the theme brushes of App.xaml, looked up at each drawing, so a theme change shows at once.
 /// </summary>
@@ -74,6 +74,9 @@ public sealed class BendGraphControl : FrameworkElement
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
         DrawGrid(drawingContext, text, line, strongLine);
         var points = editor.Graph.Points.Select(ScreenOf).ToList();
+        // A move that starts late or ends early holds its first and last height to the edges of the note.
+        drawingContext.DrawLine(new Pen(accent, CurveThickness), new Point(LeftMargin, points[0].Y), points[0]);
+        drawingContext.DrawLine(new Pen(accent, CurveThickness), points[^1], new Point(LeftMargin + PlotWidth, points[^1].Y));
         for (int index = 1; index < points.Count; index++)
         {
             drawingContext.DrawLine(new Pen(accent, CurveThickness), points[index - 1], points[index]);
@@ -102,6 +105,11 @@ public sealed class BendGraphControl : FrameworkElement
         {
             double y = TopMargin + (PlotHeight * (graph.Highest - quarters) / (graph.Highest - graph.Lowest));
             bool isWholeTone = quarters % QuartersPerTone == 0;
+            if (!isWholeTone && !graph.DrawsQuarterLines)
+            {
+                continue;
+            }
+
             drawingContext.PushOpacity(isWholeTone ? 1 : MinorLineOpacity);
             drawingContext.DrawLine(new Pen(isWholeTone ? strongLine : line, 1), new Point(LeftMargin, y), new Point(LeftMargin + PlotWidth, y));
             drawingContext.Pop();

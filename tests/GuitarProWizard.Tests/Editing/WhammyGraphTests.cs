@@ -153,11 +153,11 @@ public class WhammyGraphTests
 
     [Theory]
     [InlineData("0:0 60:0", "flat")]
-    [InlineData("5:0 60:-4", "start")]
-    [InlineData("0:0 32:-4 60:-4", "start")]
-    [InlineData("0:0 30:-13 60:0", "start")]
-    [InlineData("0:0 30:5 60:0", "start")]
-    [InlineData("0:0 30:-4 20:-4 60:0", "start")]
+    [InlineData("0:0 32:-4 60:-4", "in order")]
+    [InlineData("0:0 30:-33 60:0", "in order")]
+    [InlineData("0:0 30:33 60:0", "in order")]
+    [InlineData("0:0 65:-4", "in order")]
+    [InlineData("0:0 30:-4 20:-4 60:0", "in order")]
     [InlineData("0:0 10:-4 20:-8 40:-8 60:0", "four points")]
     [InlineData("0:0 10:-4 20:-4 30:-4 40:-4 60:0", "four points")]
     [InlineData("0:0 15:-4 30:-8 60:0", "four points")]
@@ -194,6 +194,7 @@ public class WhammyGraphTests
     [InlineData("0:0 20:-8 40:-8 60:0")]
     [InlineData("0:-12 60:4")]
     [InlineData("0:0 5:-1 55:-1 60:0")]
+    [InlineData("5:0 60:-4")]
     public void ADrawnCurveAFileCanKeep_IsReadBackExactly_KeptBySave_AndUndone(string curve)
     {
         var score = TestSongs.FromAlphaTex(Song);

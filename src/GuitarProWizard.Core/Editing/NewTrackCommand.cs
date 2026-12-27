@@ -7,7 +7,7 @@ namespace GuitarProWizard.Core.Editing;
 /// New track from the selection: for each selected track, a new track is added at the end of the song with the same sound, the same strings (tuning and
 /// capo) and the same bars (time signatures, keys and clefs; the bar lines are the song's own), and the selected notes are copied into it at the same
 /// places. In the bars from the first to the last selected one, every beat keeps its length (tuplets and dots too): a selected beat gets copies of its
-/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a rest of the same length. The other bars are whole-bar rests. Ties are not
+/// selected notes (with the notes' strings, frets and MIDI values), any other beat becomes a plain rest of the same length that keeps its changes of sound, volume and pan. The other bars are whole-bar rests. Ties are not
 /// copied: a copied note starts a new sound. Pitch, string and fret never change, so no note can be left out. A drum track gives a new drum track with
 /// the same kit. Refused: a second voice or staff, nothing selected, no free MIDI channel. Undo takes the added tracks out.
 /// </summary>
@@ -137,24 +137,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         foreach (var beat in sourceVoice.Beats)
         {
             var place = barItems.Where(item => item.Position.Beat == beat.Index).ToList();
-            var copy = BeatSnapshot.Copy(beat);
-            var kept = beat.Notes.Where(note => place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note))).ToList();
-            for (int index = copy.Notes.Count - 1; index >= 0; index--)
-            {
-                if (!kept.Contains(beat.Notes[index]))
-                {
-                    copy.RemoveNote(copy.Notes[index]);
-                }
-            }
-
-            foreach (var note in copy.Notes)
-            {
-                note.IsTieDestination = false;
-                note.TieOrigin = null;
-                note.TieDestination = null;
-            }
-
-            copy.ChordId = null; // a chord diagram belongs to the track it was written in
+            var copy = place.Count == 0 ? RestFor(beat) : SelectedCopy(beat, place);
             copy.Voice = voice;
             copy.Id = ids.TakeBeatId();
             voice.Beats.Add(copy);
@@ -165,5 +148,55 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
         // A grace note whose main note alone was selected has no note left.
         EmptyGraceBeats.Drop(voice.Beats);
+    }
+
+    /// <summary>A copy of the beat with its selected notes only.</summary>
+    private static Beat SelectedCopy(Beat beat, List<SelectedItem> place)
+    {
+        var copy = BeatSnapshot.Copy(beat);
+        var kept = beat.Notes.Where(note => place.Any(item => item.IsWholeBeat || item.NoteKey == Selection.NoteKey(note))).ToList();
+        for (int index = copy.Notes.Count - 1; index >= 0; index--)
+        {
+            if (!kept.Contains(beat.Notes[index]))
+            {
+                copy.RemoveNote(copy.Notes[index]);
+            }
+        }
+
+        foreach (var note in copy.Notes)
+        {
+            note.IsTieDestination = false;
+            note.TieOrigin = null;
+            note.TieDestination = null;
+        }
+
+        copy.ChordId = null; // a chord diagram belongs to the track it was written in
+        return copy;
+    }
+
+    /// <summary>
+    /// A rest in the place of a beat that is not selected: the same length and loudness and its changes of sound, volume and pan; its text, lyrics, chord name
+    /// and swell sign stay behind. A grace beat stays one, so it is dropped with the empty grace beats and hands its changes to the beat behind it.
+    /// </summary>
+    private static Beat RestFor(Beat beat)
+    {
+        var rest = new Beat
+        {
+            Duration = beat.Duration,
+            Dots = beat.Dots,
+            TupletNumerator = beat.TupletNumerator,
+            TupletDenominator = beat.TupletDenominator,
+            Dynamics = beat.Dynamics,
+            GraceType = beat.GraceType,
+            IsEmpty = beat.IsEmpty,
+        };
+        var changes = BeatSnapshot.Copy(beat).Automations
+            .Where(change => change.Type is AutomationType.Instrument or AutomationType.Bank or AutomationType.Volume or AutomationType.Balance);
+        foreach (var change in changes)
+        {
+            rest.Automations.Add(change);
+        }
+
+        return rest;
     }
 }

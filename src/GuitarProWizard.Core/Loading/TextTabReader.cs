@@ -111,7 +111,9 @@ public static class TextTabReader
     /// <summary>Reads the file's bytes as a text tab; <paramref name="title"/> is the song's title.</summary>
     public static TextTabResult Read(byte[] bytes, string title)
     {
-        string text = Utf8.GetString(bytes).TrimStart('\uFEFF');
+        // UTF-8 unless a mark at the start names another encoding: Notepad's "Unicode" is UTF-16.
+        using var reader = new StreamReader(new MemoryStream(bytes), Utf8, detectEncodingFromByteOrderMarks: true);
+        string text = reader.ReadToEnd();
         string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
         try
         {
@@ -646,6 +648,12 @@ public static class TextTabReader
             int program = instrument?.Program ?? (lettered.IsBass ? BassGuitar : AcousticGuitar);
             text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(track.Name?.Text ?? $"Tab {index + 1}")} \\instrument {program} ");
             text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.Select(NoteNames.ToName))} ");
+            if (InstrumentFamilies.OfProgram(program) == InstrumentFamily.Bass)
+            {
+                // alphaTab gives no bass clef once the text names a tuning.
+                text.Append("\\clef bass ");
+            }
+
             for (int bar = 0; bar < barCount; bar++)
             {
                 if (index == 0 && bar == 0)

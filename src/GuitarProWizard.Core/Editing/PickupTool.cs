@@ -21,6 +21,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private BeatSnapshot? beatsBefore;
     private NoteMarks? marks;
+    private BarMarks? barMarks;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => sixteenths == 0 ? "Remove pickup bar" : "Set pickup bar";
@@ -84,6 +85,9 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         beatsBefore = BeatSnapshot.Take(oldVoices.SelectMany(entry => entry.Beats));
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, 0, 1), keepsLinks: true);
         var held = HeldNotes.At(BarLayout.Neighbourhood(score, 0, 1).Where(bar => bar.Index == 1));
+        barMarks = BarMarks.Take(score);
+        // Read before the bar changes: a tempo and a pedal mark have their place as a share of this length.
+        double oldTicks = first.CalculateDuration();
         first.IsAnacrusis = sixteenths > 0;
         var ids = new IdSource(score);
         foreach (var voice in voices)
@@ -92,6 +96,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             TimeSignatureCommand.FitVoice(voice, newTicks, ids);
         }
 
+        BarMarks.Move(score, oldTicks, newTicks);
         BarLayout.Settle(score, 0, 1);
         return EditResult.Done([0]) with { Message = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination)) };
     }
@@ -111,6 +116,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         }
 
         beatsBefore?.Restore();
+        barMarks?.Restore(score);
         BarLayout.Settle(score, 0, 1);
         marks?.RestoreAfterFinishing();
     }
@@ -146,6 +152,87 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         while (voice.Beats.Count > kept)
         {
             voice.Beats.RemoveAt(voice.Beats.Count - 1);
+        }
+    }
+
+    /// <summary>The tempo, pedal and fermata marks of the first bar (and the tempo marks of bar 2), moved to their times in the new length, and as they were.</summary>
+    private sealed class BarMarks
+    {
+        private List<(MasterBar Bar, List<Automation> Marks)> tempos = [];
+        private List<(Automation Mark, double Ratio)> tempoPlaces = [];
+        private List<(SustainPedalMarker Mark, double Ratio)> pedalPlaces = [];
+        private List<(double Offset, Fermata Mark)> fermatas = [];
+
+        public static BarMarks Take(Score score)
+        {
+            var bars = score.MasterBars.Take(2).ToList();
+            var first = bars[0];
+            return new BarMarks
+            {
+                tempos = [.. bars.Select(bar => (bar, bar.TempoAutomations.ToList()))],
+                tempoPlaces = [.. bars.SelectMany(bar => bar.TempoAutomations).Select(mark => (mark, mark.RatioPosition))],
+                pedalPlaces = [.. FirstBarPedals(score).Select(mark => (mark, mark.RatioPosition))],
+                fermatas = [.. FermataOffsets(first).Select(offset => (offset, first.Fermata!.Get(offset)!))],
+            };
+        }
+
+        public static void Move(Score score, double oldTicks, int newTicks)
+        {
+            MoveTempos(score, oldTicks, newTicks);
+            // A pedal mark past the end goes to the end of the pickup.
+            foreach (var pedal in FirstBarPedals(score))
+            {
+                pedal.RatioPosition = Math.Min(1, pedal.RatioPosition * oldTicks / newTicks);
+            }
+
+            var first = score.MasterBars[0];
+            foreach (double offset in FermataOffsets(first).Where(offset => offset >= newTicks - TickTolerance))
+            {
+                first.Fermata!.Delete(offset);
+            }
+        }
+
+        public void Restore(Score score)
+        {
+            tempoPlaces.ForEach(place => place.Mark.RatioPosition = place.Ratio);
+            foreach (var (bar, marks) in tempos)
+            {
+                bar.TempoAutomations.Clear();
+                marks.ForEach(bar.TempoAutomations.Add);
+            }
+
+            pedalPlaces.ForEach(place => place.Mark.RatioPosition = place.Ratio);
+            var first = score.MasterBars[0];
+            // All again in the old order, which a saved file keeps.
+            FermataOffsets(first).ForEach(offset => first.Fermata!.Delete(offset));
+            fermatas.ForEach(fermata => first.AddFermata(fermata.Offset, fermata.Mark));
+        }
+
+        private static List<SustainPedalMarker> FirstBarPedals(Score score) => [.. BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[0].SustainPedals)];
+
+        private static List<double> FermataOffsets(MasterBar bar) => bar.Fermata?.Keys().ToList() ?? [];
+
+        /// <summary>A tempo past the new end goes to the start of bar 2, the latest one first, unless bar 2 has a tempo there: the song goes on at the right speed.</summary>
+        private static void MoveTempos(Score score, double oldTicks, int newTicks)
+        {
+            var first = score.MasterBars[0];
+            var second = score.MasterBars.Count > 1 ? score.MasterBars[1] : null;
+            foreach (var tempo in first.TempoAutomations.OrderByDescending(mark => mark.RatioPosition).ToList())
+            {
+                double tick = tempo.RatioPosition * oldTicks;
+                if (tick < newTicks - TickTolerance)
+                {
+                    tempo.RatioPosition = tick / newTicks;
+                    continue;
+                }
+
+                first.TempoAutomations.Remove(tempo);
+                if (second is not null && !second.TempoAutomations.Any(mark => mark.RatioPosition <= 0))
+                {
+                    tempo.RatioPosition = 0;
+                    second.TempoAutomations.Insert(0, tempo);
+                }
+            }
         }
     }
 }

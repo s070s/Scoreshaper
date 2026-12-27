@@ -104,6 +104,14 @@ public static class OptionalContentFilter
         beat.Pop = false;
         beat.PickStroke = PickStroke.None;
         beat.BrushType = BrushType.None;
+        beat.Fade = FadeType.None;
+        beat.WahPedal = WahPedal.None;
+        beat.Rasgueado = Rasgueado.None;
+        beat.Golpe = GolpeType.None;
+        beat.IsLegatoOrigin = false;
+        beat.IsEffectSlurOrigin = false;
+        beat.EffectSlurOrigin = null;
+        beat.EffectSlurDestination = null;
     }
 
     private static void ClearNoteTechniques(Note note)
@@ -125,5 +133,14 @@ public static class OptionalContentFilter
         note.Vibrato = VibratoType.None;
         note.IsLetRing = false;
         note.TrillValue = -1;
+        note.IsLeftHandTapped = false;
+        note.Ornament = NoteOrnament.None;
+        note.IsSlurDestination = false;
+        note.SlurOrigin = null;
+        note.SlurDestination = null;
+        note.HasEffectSlur = false;
+        note.IsEffectSlurOrigin = false;
+        note.EffectSlurOrigin = null;
+        note.EffectSlurDestination = null;
     }
 }

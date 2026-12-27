@@ -401,4 +401,29 @@ public class HitTestTests(ITestOutputHelper output)
         Assert.All(page.DrawWindow(thirdLine), AssertNoTuningField);
         Assert.All(page.DrawWindow(secondLine), AssertNoTuningField);
     }
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void OnADrumStaffWithFewerLines_TheCursorAndAClickAreAtTheDrawnHeads(int lineCount)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"Hit\" . \\track \"D\" \\instrument percussion :4 38 42 36 38 | r r r r |");
+        score.Tracks[0].Staves[0].StandardNotationLineCount = lineCount;
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+        var line = page.DrawWindow(0)[0];
+        var restBeat = line.Beats.First(spot => spot.Kind == StaffKind.Standard && spot.Beat.Voice.Bar.Index == 1);
+        var restStaff = line.Staves.Single(spot => spot.Kind == StaffKind.Standard && spot.Bar.Index == 1);
+        double centerX = restBeat.Box.X + (restBeat.Box.Width / 2);
+
+        foreach (var head in line.Notes.Where(spot => spot.Kind == StaffKind.Standard))
+        {
+            double headY = head.Box.Y + (head.Box.Height / 2);
+            int drum = EditorCursor.SoundOf(head.Note);
+            var cursor = HitTest.CursorBox(restStaff, centerX, 0, drum)!.Value;
+            var preview = HitTest.PreviewBox(restStaff, restBeat, headY);
+
+            Assert.InRange(cursor.Y + (cursor.Height / 2) - headY, -1.5, 1.5);
+            Assert.InRange(preview.Y + (preview.Height / 2) - headY, -1.5, 1.5);
+            Assert.Equal(drum, HitTest.Find(line, centerX, headY, 1)?.Pitch);
+        }
+    }
 }

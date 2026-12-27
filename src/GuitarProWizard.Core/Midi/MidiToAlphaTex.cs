@@ -127,6 +127,9 @@ public static class MidiToAlphaTex
             text.Append(CultureInfo.InvariantCulture, $"\\tuning {string.Join(" ", tuning.OpenStrings.Select(NoteNames.ToName))} ");
         }
 
+        // alphaTab names no clef for these itself: a bass would be drawn in the treble clef, and so would drums.
+        text.Append(family == InstrumentFamily.Bass ? "\\clef bass " : part.IsDrums ? "\\clef neutral " : "");
+
         for (int voiceIndex = 0; voiceIndex < voices.Count; voiceIndex++)
         {
             if (voiceIndex > 0)

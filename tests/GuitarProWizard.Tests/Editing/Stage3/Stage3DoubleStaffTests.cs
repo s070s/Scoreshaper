@@ -381,4 +381,72 @@ public class Stage3DoubleStaffTests
         remove.Undo(score);
         Assert.Equal(2, Sounds(score, 0, 1).Count);
     }
+    private const string PianoWithStrings = Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 (8.1 3.5) 0.1 3.6 7.1 |";
+
+    private static void AssertNoStrings(Score score) =>
+        Assert.All(score.Tracks[0].Staves, staff => Assert.Equal((false, false), (staff.IsStringed, staff.ShowTablature)));
+
+    [Fact]
+    public void APianoWithStrings_GetsTwoStaves_ItsTabGoes_EveryNoteSoundsTheSame_AndUndoBringsTheStringsBack()
+    {
+        var score = Song(PianoWithStrings);
+        var sounding = Sounding(score);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetStavesCommand(0, true));
+
+        var result = new SetStavesCommand(0, true).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        AssertNoStrings(score);
+        Assert.Equal("G2 C5 E4 r B4 || F4 C3 r G2 r", Read(score));
+        Assert.Equal(sounding, Sounding(score));
+        Assert.Equal(sounding, Sounding(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void OneStaff_OfATwoStaffTrackWithStrings_PutsTheNotesTogether_AndUndoBringsTheStringsBack()
+    {
+        var score = Song(Header + "\\track \"Organ\" \\instrument 16 \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 8.1 0.1 3.1 7.1 | \\staff{score} \\tuning E4 B3 G3 D3 A2 E2 :4 3.5 3.6 3.6 3.6 |");
+        Assert.Equal(2, score.Tracks[0].Staves.Count);
+        var sounding = Sounding(score);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetStavesCommand(0, false));
+
+        var result = new SetStavesCommand(0, false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(score.Tracks[0].Staves);
+        AssertNoStrings(score);
+        Assert.Equal(sounding, Sounding(score));
+    }
+
+    [Fact]
+    public void ATwoStaffPiano_ThatGotAStringsSound_GoesBackToOneStaff_AndUndoBringsBothBack()
+    {
+        var score = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        Assert.True(new ChangeSoundCommand(0, 48).Apply(score).Success);
+        var sounding = Sounding(score);
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetStavesCommand(0, false));
+
+        var result = new SetStavesCommand(0, false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Single(score.Tracks[0].Staves);
+        Assert.Equal(sounding, Sounding(score));
+    }
+
+    [Fact]
+    public void ASynthPad_CanGetTwoStaves_AndAFluteStillCannot()
+    {
+        var pad = Song(Header + "\\track \"Pad\" \\instrument 88 \\tuning E4 B3 G3 D3 A2 E2 :4 8.1 3.5 3.6 7.1 |");
+        var flute = Song(Header + "\\track \"Flute\" \\instrument 73 :4 c5 c3 e4 g2 |");
+
+        var onPad = new SetStavesCommand(0, true).Apply(pad);
+        var onFlute = new SetStavesCommand(0, true).Apply(flute);
+
+        Assert.True(onPad.Success, onPad.Message);
+        Assert.Equal(2, pad.Tracks[0].Staves.Count);
+        Assert.False(onFlute.Success);
+        Assert.Contains("keyboard track", onFlute.Message);
+        Assert.Single(flute.Tracks[0].Staves);
+    }
 }

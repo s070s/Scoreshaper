@@ -37,18 +37,17 @@ public sealed record WhammyKind(string Name, Func<int, IReadOnlyList<(int Offset
     public static WhammyKind Custom(IReadOnlyList<(int Offset, int Value)> points) => new(CustomName, _ => points, IsCustom: true);
 
     /// <summary>
-    /// "" when the points are a curve of the graph that a Guitar Pro file keeps whole, else the sentence that says why not: a point at the start and at the end of the beat, in order, on the graph's
-    /// grid (12 steps across, quarter tones up and down), not flat, at most four points with the two middle ones of a four-point curve at one height (alphaTab's writer drops a longer curve), and not with every middle
+    /// "" when the points are a curve of the graph that a Guitar Pro file keeps whole, else the sentence that says why not: at least two points, in order, on the graph's
+    /// grid (12 steps across, quarter tones up and down, also beyond what the window offers for a new move), not flat, at most four points with the two middle ones of a four-point curve at one height (alphaTab's writer drops a longer curve), and not with every middle
     /// point strictly between the start and end heights (the writer turns that into a straight line from the start to the end). A middle point at the start's or end's height is kept.
     /// </summary>
     public static string Problem(IReadOnlyList<(int Offset, int Value)> curve)
     {
-        bool isSpanning = curve.Count >= 2 && curve[0].Offset == 0 && curve[^1].Offset == EndOffset;
-        bool isOnGrid = curve.All(point => point.Offset % BendGraph.OffsetPerStep == 0 && point.Value >= WhammySettings.LowestQuarters && point.Value <= WhammySettings.HighestQuarters);
+        bool isOnGrid = curve.All(point => point.Offset is >= 0 and <= EndOffset && point.Offset % BendGraph.OffsetPerStep == 0 && Math.Abs(point.Value) <= WhammySettings.MostCurveQuarters);
         bool isInOrder = Enumerable.Range(1, Math.Max(0, curve.Count - 1)).All(index => curve[index].Offset > curve[index - 1].Offset);
-        if (!isSpanning || !isOnGrid || !isInOrder)
+        if (curve.Count < 2 || !isOnGrid || !isInOrder)
         {
-            return "The whammy curve needs a point at the start and at the end of the beat, in order, on the grid (from 3 tones down to 1 tone up).";
+            return "The whammy curve needs at least two points, in order, on the grid.";
         }
 
         bool isKept = curve.Count <= BendGraph.MostPoints && (curve.Count < BendGraph.MostPoints || curve[1].Value == curve[2].Value);
@@ -73,6 +72,9 @@ public sealed record WhammySettings(WhammyKind? Kind, int Quarters)
 {
     public const int LowestQuarters = -12;
     public const int HighestQuarters = 4;
+
+    /// <summary>How far a curve may go up or down: songs hold moves far beyond what the window offers for a new one.</summary>
+    public const int MostCurveQuarters = 32;
 
     /// <summary>What the dialog starts with: a dive down one whole tone.</summary>
     public static readonly WhammySettings Default = new(WhammyKind.Dive, -4);
@@ -171,9 +173,7 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
 
     private static bool IsPlain(Beat beat) => (beat.WhammyBarPoints?.Count ?? 0) == 0 && beat.WhammyBarType == WhammyType.None;
 
-    private static bool IsAsAsked(Beat beat, IReadOnlyList<(int Offset, int Value)> want)
-    {
-        var have = beat.WhammyBarPoints ?? [];
-        return have.Count == want.Count && have.Zip(want).All(pair => pair.First.Offset == pair.Second.Offset && pair.First.Value == pair.Second.Value);
-    }
+    /// <summary>The beat's curve is read as the window reads it, so OK without a change leaves a move alone whose places are not on the graph's steps.</summary>
+    private static bool IsAsAsked(Beat beat, IReadOnlyList<(int Offset, int Value)> want) =>
+        beat.WhammyBarPoints is { Count: >= 2 } && WhammyTool.ReadCurve(beat).SequenceEqual(want);
 }

@@ -97,4 +97,37 @@ public class NewTrackCommandTests
         Assert.DoesNotContain(beats, beat => beat.GraceType != GraceType.None);
         Assert.Equal(4, beats.Count);
     }
+    [Fact]
+    public void ABeatThatIsNotSelected_BecomesAPlainRest_ThatKeepsItsSoundChange()
+    {
+        var score = TestSongs.FromAlphaTex(DropDGuitar);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[0].Text = "Solo";
+        beats[0].Lyrics = ["la"];
+        beats[0].Crescendo = CrescendoType.Crescendo;
+        beats[1].Automations.Add(Automation.BuildInstrumentAutomation(false, 0, 30));
+
+        Assert.True(new NewTrackCommand(Beats(0, 2)).Apply(score).Success);
+
+        var copy = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal((null, null, CrescendoType.None), (copy[0].Text, copy[0].Lyrics, copy[0].Crescendo));
+        Assert.Contains(copy[1].Automations, change => change.Type == AutomationType.Instrument && change.Value == 30);
+        Assert.Equal(("Solo", CrescendoType.Crescendo), (beats[0].Text, beats[0].Crescendo));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
+
+    [Fact]
+    public void AGraceNoteThatIsNotSelected_LeavesNoBeat_AndNoText()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"Lead\" \\instrument 29 :4 3.6 7.6{gr} 5.6 3.6 3.6 |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[1].Text = "slide up";
+
+        Assert.True(new NewTrackCommand(Beats(0, 3)).Apply(score).Success);
+
+        var copy = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(4, copy.Count);
+        Assert.All(copy, beat => Assert.Null(beat.Text));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
 }

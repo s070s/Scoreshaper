@@ -18,7 +18,9 @@ public partial class ToolDialog
 
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeCurve(ToolField field, string text)
     {
-        var editor = new BendGraphEditor(new BendGraph(field.Min, field.Max));
+        // The graph holds the curve the window opens with, also where it goes beyond the field's usual range.
+        var opened = BendGraph.TryParse(text, out var parsed) ? parsed : [];
+        var editor = new BendGraphEditor(BendGraph.For(field.Min, field.Max, opened));
         SetCurve(editor, text);
         editor.Changed += () => OnGraphChanged(field, editor);
         var presetList = field.CurvePresets ?? BendGraphPreset.All;
@@ -50,7 +52,7 @@ public partial class ToolDialog
     {
         if (BendGraph.TryParse(text, out var curve))
         {
-            editor.SetCurve(curve);
+            editor.SetCurve(curve, keepsEndPlaces: true);
         }
     }
 

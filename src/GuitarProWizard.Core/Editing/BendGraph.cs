@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// A curve on Guitar Pro's bend grid: points (position 0 to 60 across the note, height in quarter tones) that snap to the grid, 12 steps across the note and a quarter tone up.
-/// The first point is always at position 0 and the last at the note's end (<see cref="GuitarBendKind.EndOffset"/>), so a curve always spans the whole note; only their height moves.
+/// The first point is at position 0 and the last at the note's end (<see cref="GuitarBendKind.EndOffset"/>), so a new curve spans the whole note; a whammy bar move of a song keeps its own
+/// first and last place (<see cref="Load"/>). Only the height of these two points moves.
 /// A Guitar Pro 7 file keeps at most four points, and with four the two middle ones at one height (alphaTab's writer drops a longer bend and bends the heights of unequal middle points), so a curve has at most
 /// four points: a point added to a three-point curve takes the height of its middle point, and the two middle points of a four-point curve move up and down together.
 /// The height range is a parameter (bend: 0 to 3 tones, so a whammy bar can use a range below zero). <see cref="GuitarBendCommand"/> writes these points as the note's bend points, without a flat end or start (<see cref="WithoutFlatEnds"/>).
@@ -16,6 +17,8 @@ public sealed class BendGraph
     public const int OffsetPerStep = GuitarBendKind.EndOffset / TimeSteps;
     public const int HighestQuarters = 12;
     public const int MostPoints = 4;
+    private const int QuartersPerTone = 4;
+    private const int MostTonesWithQuarterLines = 4;
 
     private static readonly IReadOnlyList<(int Offset, int Value)> DefaultCurve = GuitarBendKind.Bend.Points(GuitarBendSettings.Default.Quarters);
 
@@ -33,6 +36,20 @@ public sealed class BendGraph
         Load(DefaultCurve);
     }
 
+    /// <summary>A grid of this range, grown to the next whole tone where the curve goes beyond it, so a large move of a song is shown as it is.</summary>
+    public static BendGraph For(int lowest, int highest, IEnumerable<(int Offset, int Value)> curve)
+    {
+        var heights = curve.Select(point => point.Value).ToList();
+        int lowestHeight = heights.Count == 0 ? lowest : heights.Min();
+        int highestHeight = heights.Count == 0 ? highest : heights.Max();
+        int toneBelow = (int)Math.Floor((double)lowestHeight / QuartersPerTone) * QuartersPerTone;
+        int toneAbove = (int)Math.Ceiling((double)highestHeight / QuartersPerTone) * QuartersPerTone;
+        return new BendGraph(Math.Min(lowest, toneBelow), Math.Max(highest, toneAbove));
+    }
+
+    /// <summary>Whether the grid has room for a line at every quarter tone; a larger grid draws the whole tones only.</summary>
+    public bool DrawsQuarterLines => Highest - Lowest <= MostTonesWithQuarterLines * QuartersPerTone;
+
     /// <summary>The lowest and highest height of the grid, in quarter tones.</summary>
     public int Lowest { get; }
 
@@ -49,12 +66,13 @@ public sealed class BendGraph
         (Math.Clamp((int)Math.Round(offset / OffsetPerStep, MidpointRounding.AwayFromZero) * OffsetPerStep, 0, GuitarBendKind.EndOffset), Math.Clamp((int)Math.Round(value, MidpointRounding.AwayFromZero), Lowest, Highest));
 
     /// <summary>
-    /// Replaces the curve with these points in time order. The first and the last keep their own height and move to position 0 and the note's end; the points
-    /// between them snap to the steps inside the note, and of two on one step the last stays. So a very quick bend still starts where it starts.
+    /// Replaces the curve with these points in time order. The first and the last keep their own height and move to position 0 and the note's end, or with
+    /// <paramref name="keepsEndPlaces"/> stay at the step nearest their place (<see cref="EndPlaces"/>); the points between them snap to the steps inside
+    /// these two, and of two on one step the last stays. So a very quick bend still starts where it starts.
     /// A curve a file cannot keep (more than four points, or four with middle points of two heights) is cut to its start, its middle point farthest from the start's height, and its end.
     /// Fewer than two points leave the default bend.
     /// </summary>
-    public void Load(IEnumerable<(int Offset, int Value)> newPoints)
+    public void Load(IEnumerable<(int Offset, int Value)> newPoints, bool keepsEndPlaces = false)
     {
         var ordered = newPoints.OrderBy(point => point.Offset).ToList();
         if (ordered.Count < 2)
@@ -62,18 +80,28 @@ public sealed class BendGraph
             ordered = [.. DefaultCurve];
         }
 
-        var start = (Offset: 0, Snap(ordered[0].Offset, ordered[0].Value).Value);
-        var end = (Offset: GuitarBendKind.EndOffset, Snap(ordered[^1].Offset, ordered[^1].Value).Value);
-        var between = ordered[1..^1].Select(point => SnapInside(point.Offset, point.Value)).GroupBy(point => point.Offset).Select(group => group.Last());
+        var (firstOffset, lastOffset) = keepsEndPlaces ? EndPlaces(ordered) : (0, GuitarBendKind.EndOffset);
+        var start = (Offset: firstOffset, Snap(ordered[0].Offset, ordered[0].Value).Value);
+        var end = (Offset: lastOffset, Snap(ordered[^1].Offset, ordered[^1].Value).Value);
+        var between = ordered[1..^1].Select(point => SnapInside(point, firstOffset, lastOffset)).GroupBy(point => point.Offset).Select(group => group.Last());
         points.Clear();
         points.AddRange(FitToFile([start, .. between, end]));
     }
 
-    /// <summary>The grid spot of a point between the two ends: never on the start or the end of the note.</summary>
-    private (int Offset, int Value) SnapInside(int offset, int value)
+    /// <summary>The steps nearest the first and last place, at least one step apart, and two where a point stands between them.</summary>
+    private (int First, int Last) EndPlaces(List<(int Offset, int Value)> ordered)
     {
-        var (snappedOffset, snappedValue) = Snap(offset, value);
-        return (Math.Clamp(snappedOffset, OffsetPerStep, GuitarBendKind.EndOffset - OffsetPerStep), snappedValue);
+        int room = ordered.Count > 2 ? 2 * OffsetPerStep : OffsetPerStep;
+        int first = Math.Min(Snap(ordered[0].Offset, 0).Offset, GuitarBendKind.EndOffset - room);
+        int last = Math.Max(Snap(ordered[^1].Offset, 0).Offset, first + room);
+        return (first, last);
+    }
+
+    /// <summary>The grid spot of a point between the two ends: never on the first or the last point's step.</summary>
+    private (int Offset, int Value) SnapInside((int Offset, int Value) point, int firstOffset, int lastOffset)
+    {
+        var (snappedOffset, snappedValue) = Snap(point.Offset, point.Value);
+        return (Math.Clamp(snappedOffset, firstOffset + OffsetPerStep, lastOffset - OffsetPerStep), snappedValue);
     }
 
     private static List<(int Offset, int Value)> FitToFile(List<(int Offset, int Value)> curve)
@@ -122,13 +150,14 @@ public sealed class BendGraph
     }
 
     /// <summary>
-    /// Adds a point at the grid spot nearest the position; the index it got, or -1 when that position has a point already (or is the note's start or end) or the curve has four points.
+    /// Adds a point at the grid spot nearest the position; the index it got, or -1 when that position has a point already, lies outside the first and last point, or the curve has four points.
     /// A point that makes four takes the height of the middle point it joins; any other keeps the height given.
     /// </summary>
     public int Add(double offset, double value)
     {
         var (snappedOffset, snappedValue) = Snap(offset, value);
-        if (points.Count >= MostPoints || points.Any(point => point.Offset == snappedOffset))
+        bool isOutside = snappedOffset < points[0].Offset || snappedOffset > points[^1].Offset;
+        if (points.Count >= MostPoints || isOutside || points.Any(point => point.Offset == snappedOffset))
         {
             return -1;
         }
@@ -180,9 +209,14 @@ public sealed class BendGraph
         return true;
     }
 
-    /// <summary>The height of the straight line between the points at this position.</summary>
+    /// <summary>The height of the straight line between the points at this position; before the first and after the last point, their height.</summary>
     public double ValueAt(double offset)
     {
+        if (offset <= points[0].Offset)
+        {
+            return points[0].Value;
+        }
+
         for (int index = 1; index < points.Count; index++)
         {
             var (before, after) = (points[index - 1], points[index]);
@@ -455,11 +489,11 @@ public sealed class BendGraphEditor(BendGraph graph)
         SetCurve(preset.Points(height));
     }
 
-    /// <summary>Gives the graph this curve (snapped); <see cref="Changed"/> comes when it differs from the present one.</summary>
-    public void SetCurve(IEnumerable<(int Offset, int Value)> curve)
+    /// <summary>Gives the graph this curve (snapped, see <see cref="BendGraph.Load"/>); <see cref="Changed"/> comes when it differs from the present one.</summary>
+    public void SetCurve(IEnumerable<(int Offset, int Value)> curve, bool keepsEndPlaces = false)
     {
         var before = graph.ToText();
-        graph.Load(curve);
+        graph.Load(curve, keepsEndPlaces);
         Grabbed = -1;
         if (graph.ToText() != before)
         {

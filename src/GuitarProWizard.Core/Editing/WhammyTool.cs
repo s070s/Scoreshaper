@@ -1,8 +1,10 @@
+using AlphaTab.Model;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The settings and the run of the Whammy bar dialog: a shape (dive, dip, rise, scoop, slack, continue) and its height, a curve drawn on the graph (Custom curve), or None to take the whammy bar off (<see cref="WhammyCommand"/>).
-/// The graph is the bend graph (<see cref="BendGraph"/>) on a grid from 3 tones down to 1 tone up, so a curve dips below zero; a curve that is one of the first five shapes at a listed height shows as that shape and height,
+/// The graph is the bend graph (<see cref="BendGraph"/>) on a grid from 3 tones down to 1 tone up (larger when the move of the song is), so a curve dips below zero; a curve that is one of the first five shapes at a listed height shows as that shape and height,
 /// any other as "Custom curve", which writes the curve as it is. The graph's presets are named as Guitar Pro 8's whammy presets (<see cref="Presets"/>).
 /// </summary>
 public static class WhammyTool
@@ -52,10 +54,17 @@ public static class WhammyTool
             return [];
         }
 
-        var graph = new BendGraph(WhammySettings.LowestQuarters, WhammySettings.HighestQuarters);
-        graph.Load((curved.WhammyBarPoints ?? []).Select(point => ((int)Math.Round(point.Offset), (int)Math.Round(point.Value))));
-        string curve = graph.ToText();
+        string curve = BendGraph.TextOf(ReadCurve(curved));
         return [(CurveKey, curve), .. SettingsFor(curve)];
+    }
+
+    /// <summary>The beat's whammy bar as the window shows it: all its heights, and its own first and last place, on the graph's steps.</summary>
+    internal static IReadOnlyList<(int Offset, int Value)> ReadCurve(Beat beat)
+    {
+        var points = (beat.WhammyBarPoints ?? []).Select(point => ((int)Math.Round(point.Offset), (int)Math.Round(point.Value))).ToList();
+        var graph = BendGraph.For(WhammySettings.LowestQuarters, WhammySettings.HighestQuarters, points);
+        graph.Load(points, keepsEndPlaces: true);
+        return graph.Points;
     }
 
     /// <summary>Gives the beats of the selected notes the whammy bar of the dialog, or takes it off, as one undo step. A success message names the beats that were skipped and left.</summary>

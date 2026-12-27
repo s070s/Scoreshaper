@@ -796,4 +796,33 @@ public class TrackCommandTests
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+    private static Score EmptyTwoStaffPiano()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Piano\" \\instrument 0 :4 r r r r |");
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        return score;
+    }
+
+    [Fact]
+    public void AnEmptyTwoStaffPiano_ChangedToAGuitar_HasOneStaffWithSixStrings_AndUndoGivesTwoStavesBack()
+    {
+        var score = EmptyTwoStaffPiano();
+        EditTestHelper.AssertUndoRestoresBytes(score, new SetInstrumentCommand(0, 25));
+
+        var result = new SetInstrumentCommand(0, 25).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var staff = Assert.Single(score.Tracks[0].Staves);
+        Assert.Equal((6, true), (staff.Tuning.Count, staff.ShowTablature));
+    }
+
+    [Fact]
+    public void AnEmptyTwoStaffPiano_ChangedToAnOrgan_KeepsBothStavesAndTheirClefs()
+    {
+        var score = EmptyTwoStaffPiano();
+
+        Assert.True(new SetInstrumentCommand(0, 19).Apply(score).Success);
+
+        Assert.Equal([Clef.G2, Clef.F4], score.Tracks[0].Staves.Select(staff => staff.Bars[0].Clef));
+    }
 }
