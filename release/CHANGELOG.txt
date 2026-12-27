@@ -795,6 +795,7 @@ Files
 - First and second endings of a MusicXML song count when any part names them.
 - A legato slide and the words of a tempo mark are written to MusicXML, and the way back of a bend is written as a negative number.
 - After a MusicXML export the notice also names slurs, fingerings, barre lines, pedal marks, slashes on a second staff and harmonics written as artificial.
+- Songs you move to other folders in Windows under the same name keep their parts, track colours, pitch ranges, recording, pin, view and picked key.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -934,6 +935,7 @@ Sound
 - A tremolo between two notes of a MusicXML song goes to and fro.
 - A fermata holds only its own note, also when another track rests or holds a long note.
 - The guide and the Loop tooltip say what Loop does with recording and with a selection.
+- Typed notes, short previews and MIDI keyboard keys use the volume and pan of the track.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
