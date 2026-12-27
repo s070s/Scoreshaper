@@ -50,16 +50,28 @@ public static class PitchSelect
 
         bool isSelectionScope = scope == PitchSelectScope.Selection && !selection.IsEmpty;
         var found = filter.Find(score, isSelectionScope ? selection : null);
-        return isSelectionScope ? found : found.Where(item => item.Position.Track == activeTrack).ToList();
+        var searched = found.Where(item => isSelectionScope || item.Position.Track == activeTrack).ToList();
+        return selection.Takeable(score, searched, isSelectionScope, activeTrack);
     }
 
     /// <summary>Selects the matching notes in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
     public static string Run(
         Score score, Selection selection, int activeTrack, PitchSelectKind kind, int first, int second, bool isInclusive, PitchSelectScope scope)
     {
+        var request = new Request(kind, first, second, isInclusive, scope, "");
+        string voiceProblem = VoiceProblem(score, selection, activeTrack, request);
+        if (voiceProblem.Length > 0)
+        {
+            return voiceProblem;
+        }
+
         var found = Find(score, selection, activeTrack, kind, first, second, isInclusive, scope);
         return selection.CombineByMode(score, found);
     }
+
+    private static string VoiceProblem(Score score, Selection selection, int activeTrack, Request request) =>
+        selection.OnlyOtherVoicesMatch(
+            range => Find(score, range, activeTrack, request.Kind, request.First, request.Second, request.IsInclusive, request.Scope).Count, "note");
 
     private const string KindKey = "kind";
     private const string FirstKey = "first";
@@ -98,6 +110,12 @@ public static class PitchSelect
         if (request.Problem.Length > 0)
         {
             return request.Problem;
+        }
+
+        string voiceProblem = VoiceProblem(screen.Score, screen.Selection, screen.ActiveTrack, request);
+        if (voiceProblem.Length > 0)
+        {
+            return voiceProblem;
         }
 
         int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, request.Kind, request.First, request.Second, request.IsInclusive, request.Scope).Count;

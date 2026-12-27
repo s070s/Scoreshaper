@@ -94,7 +94,7 @@ public sealed partial class PianoRollViewModel
             return;
         }
 
-        EnterChord(chord);
+        EnterChord(chord, RollKeySource.ComputerKeyboard);
     }
 
     /// <summary>The keyboard left the roll: keys held down are forgotten, so none stays down and no half chord is entered.</summary>
@@ -136,12 +136,13 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The Chord library writes a chord here: the pitches are entered as one chord at the play line, as a chord played on the computer keyboard is.</summary>
-    public void EnterChordAtPlayLine(IReadOnlyList<int> chord) => EnterChord(chord);
+    public void EnterChordAtPlayLine(IReadOnlyList<int> chord) => EnterChord(chord, RollKeySource.ChordLibrary);
 
-    private void EnterChord(IReadOnlyList<int> chord) => EnterKeys([.. chord.Select(pitch => new PlayedKey(pitch, computerKeyboard.Velocity))]);
+    private void EnterChord(IReadOnlyList<int> chord, RollKeySource source) =>
+        EnterKeys([.. chord.Select(pitch => new PlayedKey(pitch, computerKeyboard.Velocity))], source);
 
     /// <summary>Enters the keys as one chord at the step place, one undo step: the end of both the computer keyboard's chord and the MIDI keyboard's (FR-N03, N05).</summary>
-    private void EnterKeys(IReadOnlyList<PlayedKey> keys)
+    private void EnterKeys(IReadOnlyList<PlayedKey> keys, RollKeySource source)
     {
         if (Model is null || screen is null)
         {
@@ -150,7 +151,7 @@ public sealed partial class PianoRollViewModel
 
         var context = KeyContext();
         long tick = stepEntry.TickFor(CursorTick());
-        var edit = RollStepEntry.EnterChord(Model, context, tick, keys);
+        var edit = RollStepEntry.EnterChord(Model, context, tick, keys, source, screen.Score.Tracks[ModelTrack].Staves[StaffIndex]);
         if (edit.Command is not { } command)
         {
             host.ShowMessage(edit.Message);

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
@@ -1034,5 +1035,87 @@ public class PianoRollGuitarTests
 
         Assert.Null(edit.Command);
         Assert.Equal(DeadSentence, edit.Message);
+    }
+
+    // The sounding notes of a selection change and the muted one (x) keeps its string and fret.
+    private static string AllPlaces(Score score) => string.Join(
+        " ",
+        ScoreFacts.AllNotes(score).Select(note => $"{note.Beat.Voice.Bar.Index + 1}:{note.Beat.DisplayStart:0}:{note.String}/{note.Fret}{(note.IsDead ? "x" : "")}"));
+
+    private static void AssertOperationAndUndone(EditorScreen screen, RollOperationResult result, string places)
+    {
+        var saved = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(result.Command is not null, result.Refusal);
+
+        AssertDone(screen.Apply(result.Command!));
+
+        Assert.Equal(places, AllPlaces(screen.Score));
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void SetPitch_LeavesTheMutedNoteOfTheSelection()
+    {
+        var screen = Guitar("5.6 0.6{x} r r |");
+        var model = ModelOf(screen);
+
+        var result = RollOperations.SetPitch(screen.Score, model, [.. RollKeyEdits.SelectAll(model)], PitchOfB2);
+
+        AssertOperationAndUndone(screen, result, "1:0:2/2 1:960:1/0x");
+    }
+
+    [Fact]
+    public void Transpose_LeavesTheMutedNoteOfTheSelection()
+    {
+        var screen = Guitar("5.6 0.6{x} r r |");
+        var model = ModelOf(screen);
+
+        var result = RollOperations.Transpose(screen.Score, model, [.. RollKeyEdits.SelectAll(model)], 2);
+
+        AssertOperationAndUndone(screen, result, "1:0:1/7 1:960:1/0x");
+    }
+
+    [Fact]
+    public void FlipUpsideDown_LeavesTheMutedNoteOfTheSelection()
+    {
+        var screen = Guitar("5.6 7.6 0.6{x} r |");
+        var model = ModelOf(screen);
+
+        var result = RollOperations.FlipUpsideDown(screen.Score, model, [.. RollKeyEdits.SelectAll(model)]);
+
+        AssertOperationAndUndone(screen, result, "1:0:1/7 1:960:1/5 1:1920:1/0x");
+    }
+
+    [Fact]
+    public void StretchBox_MovesTheMutedNoteInTimeOnly()
+    {
+        var screen = Guitar("5.6 7.6 0.6{x} r | r.1 |");
+        var model = ModelOf(screen);
+        var selection = RollKeyEdits.SelectAll(model).ToList();
+        var box = RollNoteBox.Of([.. RollKeyEdits.EditedNotes(model)])!;
+        // Twice as long, and the highest pitch 7 semitones up.
+        var target = box with { EndTick = box.StartTick + (2 * (box.EndTick - box.StartTick)), HighPitch = box.HighPitch + 7 };
+
+        var result = RollOperations.StretchBox(screen.Score, model, selection, target);
+
+        AssertOperationAndUndone(screen, result, "1:0:1/10 1:1920:1/14 2:0:1/0x");
+    }
+
+    [Fact]
+    public void SnapToScale_LeavesTheMutedNoteOfTheSelection()
+    {
+        // A#2 is outside C major, and so would be the F#2 the muted string is written with.
+        var screen = Guitar("6.6 2.6{x} r r |");
+        var model = ModelOf(screen);
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var result = RollOperations.SnapToScale(screen.Score, model, [.. RollKeyEdits.SelectAll(model)], RollScaleView.Of(RollScale.MajorOn(0)));
+
+        Assert.True(result.Command is not null, result.Refusal);
+        AssertDone(screen.Apply(result.Command!));
+        Assert.Matches("^1:0:1/(5|7) 1:960:1/2x$", AllPlaces(screen.Score));
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
     }
 }

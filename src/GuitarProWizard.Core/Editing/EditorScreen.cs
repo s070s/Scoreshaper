@@ -64,6 +64,7 @@ public sealed class EditorScreen : IDisposable
         History.Changed += BringInLine;
         Cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 0);
         History.PlaceSource = () => Cursor.Place;
+        Selection.LockedVoice = () => EditOneVoice ? Cursor.ActiveVoice : null;
         Cursor.ActiveVoiceChanged += ShowEditedVoice;
         Entry = new NoteEntry(score, History, Cursor);
         LengthProblems = BarRules.FindLengthProblems(score);
@@ -376,6 +377,7 @@ public sealed class EditorScreen : IDisposable
     public void SetEditOneVoice(bool edit)
     {
         EditOneVoice = edit;
+        Selection.LetGoOfOtherVoices(score);
         Forget();
     }
 
@@ -420,6 +422,7 @@ public sealed class EditorScreen : IDisposable
             return;
         }
 
+        Selection.LetGoOfOtherVoices(score);
         Forget();
         IsRedrawDue = true;
     }

@@ -60,6 +60,9 @@ public sealed class Selection
 
     private Inversion? lastInversion;
 
+    /// <summary>The voice a selection may take while Edit one voice is on (0 = voice 1), null while it is off. Set by <see cref="EditorScreen"/>.</summary>
+    public Func<int?> LockedVoice { get; set; } = () => null;
+
     /// <summary>The place a Shift selection grows from or shrinks toward.</summary>
     public BeatPosition? Anchor { get; private set; }
 
@@ -276,7 +279,7 @@ public sealed class Selection
     private const string NoNotesToInvert = "The active track has no notes to select.";
 
     /// <summary>The notes of the beats from the first to the last of the selected items (in time and in tracks); the whole active track when nothing is selected.</summary>
-    private static List<SelectedItem> NotesOfRange(Score score, List<SelectedItem> selected, int activeTrack)
+    private List<SelectedItem> NotesOfRange(Score score, List<SelectedItem> selected, int activeTrack)
     {
         var beats = AllBeats(score);
         if (selected.Count == 0)
@@ -294,7 +297,82 @@ public sealed class Selection
             beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween(BarOf(beat), firstBar, lastBar) && range.Holds(TimeOf(beat)));
         }
 
-        return beats.SelectMany(beat => beat.Notes).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note))).ToList();
+        return Takeable(beats).SelectMany(beat => beat.Notes).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note))).ToList();
+    }
+
+    /// <summary>
+    /// The one rule which voice may be taken: the beats of the active voice. Only when the whole range has none of it they are those of voice 1, which is
+    /// the voice drawn in full there. Never decided bar by bar. With Edit one voice off every beat stays.
+    /// </summary>
+    internal List<Beat> Takeable(IEnumerable<Beat> range)
+    {
+        var beats = range.ToList();
+        if (LockedVoice() is null)
+        {
+            return beats;
+        }
+
+        int voice = TakenVoice(beats);
+        return beats.Where(beat => beat.Voice.Index == voice).ToList();
+    }
+
+    private int TakenVoice(IEnumerable<Beat> range)
+    {
+        int active = LockedVoice() ?? 0;
+        return range.Any(beat => beat.Voice.Index == active && IsSelectable(beat)) ? active : 0;
+    }
+
+    /// <summary>
+    /// The matches of a Select tool that may be taken: the range is what the tool searched, the selection or the whole active track.
+    /// </summary>
+    internal List<SelectedItem> Takeable(Score score, List<SelectedItem> found, bool isSelectionRange, int activeTrack)
+    {
+        if (LockedVoice() is null)
+        {
+            return found;
+        }
+
+        var range = isSelectionRange
+            ? items.Select(item => Find(score, item.Position)).OfType<Beat>()
+            : AllBeats(score).Where(beat => TrackOf(beat) == activeTrack);
+        int voice = TakenVoice(range);
+        return found.Where(item => item.Position.Voice == voice).ToList();
+    }
+
+    /// <summary>
+    /// The sentence of a Select tool when only notes (or rests) of voices it may not take match; "" otherwise. <paramref name="countMatches"/> runs the
+    /// tool's search with the given selection.
+    /// </summary>
+    internal string OnlyOtherVoicesMatch(Func<Selection, int> countMatches, string noun)
+    {
+        if (LockedVoice() is not { } voice || countMatches(this) > 0)
+        {
+            return "";
+        }
+
+        var everyVoice = new Selection();
+        everyVoice.Restore(Items, Anchor);
+        return countMatches(everyVoice) == 0 ? "" : $"No {noun} of voice {voice + 1} matches.";
+    }
+
+    /// <summary>Edit one voice was switched on, or the active voice changed while it is on: the items of the other voices leave the selection.</summary>
+    public void LetGoOfOtherVoices(Score score)
+    {
+        if (LockedVoice() is null || items.Count == 0)
+        {
+            return;
+        }
+
+        int voice = TakenVoice(items.Select(item => Find(score, item.Position)).OfType<Beat>());
+        lastInversion = null;
+        if (items.RemoveAll(item => item.Position.Voice != voice) == 0)
+        {
+            return;
+        }
+
+        handedOut = null;
+        secondEnd = null;
+        Anchor = items.Any(item => item.Position == Anchor) ? Anchor : items.Select(item => item.Position).FirstOrDefault();
     }
 
     /// <summary>Puts a selection saved earlier (<see cref="Items"/> and <see cref="Anchor"/>) back, so a drag can join its growing result to what was selected before it began.</summary>
@@ -312,7 +390,7 @@ public sealed class Selection
     {
         var beats = AllBeats(score).Where(beat =>
             IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween((int)beat.Voice.Bar.Index, firstBar, lastBar));
-        SelectWholeBeats(beats);
+        SelectWholeBeats(Takeable(beats));
         Anchor = items.Count == 0 ? null : items[0].Position;
     }
 
@@ -325,7 +403,7 @@ public sealed class Selection
             return;
         }
 
-        var bars = new Selection();
+        var bars = new Selection { LockedVoice = LockedVoice };
         bars.SelectBars(score, firstTrack, lastTrack, firstBar, lastBar);
         CombineByMode(score, bars.Items);
     }
@@ -350,20 +428,20 @@ public sealed class Selection
             && IsBetween(BarOf(beat), BarOf(anchor), BarOf(target)) && range.Holds(TimeOf(beat)));
 
         var keptAnchor = BeatPosition.Of(anchor);
-        SelectWholeBeats(beats);
+        SelectWholeBeats(Takeable(beats));
         Anchor = keptAnchor;
         secondEnd = BeatPosition.Of(target);
     }
 
     public void SelectTrack(Track track)
     {
-        SelectWholeBeats(AllBeats(track.Score).Where(beat => TrackOf(beat) == track.Index));
+        SelectWholeBeats(Takeable(AllBeats(track.Score).Where(beat => TrackOf(beat) == track.Index)));
         Anchor = items.Count == 0 ? null : items[0].Position;
     }
 
     public void SelectSong(Score score)
     {
-        SelectWholeBeats(AllBeats(score));
+        SelectWholeBeats(Takeable(AllBeats(score)));
         Anchor = items.Count == 0 ? null : items[0].Position;
     }
 

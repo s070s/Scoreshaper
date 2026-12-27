@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Midi;
+using GuitarProWizard.Core.Music;
 using Melanchall.DryWetMidi.Core;
 
 namespace GuitarProWizard.Tests.Editing.PianoRoll;
@@ -305,6 +306,61 @@ public class PianoRollInputTests
 
         Assert.Null(edit.Command);
         Assert.Contains("not drums", edit.Message, StringComparison.Ordinal);
+    }
+
+    private static RollKeyEdit EnterDrums(Rig rig, long tick, RollKeySource source, params (int Key, int Velocity)[] keys) =>
+        RollStepEntry.EnterChord(
+            rig.Model, rig.Context, tick, [.. keys.Select(key => new PlayedKey(key.Key, key.Velocity))], source, rig.Screen.Score.Tracks[0].Staves[0]);
+
+    private static string HitsAt(Rig rig, int bar) => string.Join(" ", rig.Screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[0].Notes
+        .Select(note => $"{MusicReader.SoundingPitch(note)}:{NotePerformances.Get(note)?.Velocity}").Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void EnterChord_FromAMidiKeyboardOnADrumTrack_AddsTheHitsOfOneStep_AsOneUndoStep()
+    {
+        var rig = new Rig(Drums, isDrumStaff: true);
+        var before = EditTestHelper.SavedContent(rig.Screen.Score);
+
+        rig.Apply(EnterDrums(rig, Bar, RollKeySource.MidiKeyboard, (36, 70), (42, 100)));
+
+        Assert.Equal("36:70 42:100", HitsAt(rig, 1));
+        Assert.Equal(1, rig.Screen.History.UndoSteps);
+        rig.Screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
+    }
+
+    [Fact]
+    public void EnterChord_FromAMidiKeyboardOnADrumTrack_LeavesOutAHitThatIsThere()
+    {
+        var rig = new Rig(Drums, isDrumStaff: true);
+
+        rig.Apply(EnterDrums(rig, 0, RollKeySource.MidiKeyboard, (36, 70), (42, 100)));
+
+        Assert.Equal(2, rig.Screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes.Count);
+    }
+
+    [Theory]
+    [InlineData("MIDI key 58 is not a drum of this track, so nothing was entered.", new[] { 36, 58 })]
+    [InlineData("MIDI keys 57, 58 are not drums of this track, so nothing was entered.", new[] { 57, 58 })]
+    public void EnterChord_FromAMidiKeyboard_WithAKeyTheKitDoesNotHave_IsRefusedByNumber(string sentence, int[] keys)
+    {
+        var rig = new Rig(Drums, isDrumStaff: true);
+
+        var edit = EnterDrums(rig, Bar, RollKeySource.MidiKeyboard, [.. keys.Select(key => (key, 90))]);
+
+        Assert.Null(edit.Command);
+        Assert.Equal(sentence, edit.Message);
+    }
+
+    [Fact]
+    public void EnterChord_FromTheChordLibraryOnADrumTrack_SaysWhereAChordGoes()
+    {
+        var rig = new Rig(Drums, isDrumStaff: true);
+
+        var edit = EnterDrums(rig, Bar, RollKeySource.ChordLibrary, (C4, 90));
+
+        Assert.Null(edit.Command);
+        Assert.Equal("A chord goes into a track that is not drums.", edit.Message);
     }
 
     [Fact]

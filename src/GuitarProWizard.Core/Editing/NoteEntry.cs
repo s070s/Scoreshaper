@@ -466,11 +466,25 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>
     /// Keys played on a MIDI keyboard at the cursor: the notes are entered as a typed letter enters its note (the beat is replaced and gets the length of the length box,
     /// the cursor moves on), in one history step. <paramref name="makeNotes"/> makes the one command that puts all the played keys on the beat.
+    /// On a drum track a pad adds its drum as the drum pane does (the beat keeps its hits and its length), and the cursor moves on.
     /// </summary>
     public EditResult EnterPlayed(Func<BeatPosition, IEditCommand> makeNotes)
     {
         pending = null;
-        return Enter(makeNotes);
+        if (!cursor.CurrentStaff.IsPercussion)
+        {
+            return Enter(makeNotes);
+        }
+
+        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
+        var result = Enter(makeNotes, staysOnBeat);
+        // An entry that does not stay on its beat has moved the cursor already.
+        if (result.Success && staysOnBeat)
+        {
+            MovePastEntry();
+        }
+
+        return result;
     }
 
     /// <summary>

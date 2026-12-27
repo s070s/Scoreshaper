@@ -120,23 +120,23 @@ public sealed class PracticeMarkingTests
     }
 
     [Theory]
-    [InlineData(70, 4.0, 1.0, 1.0 + (4.0 * 100 / 70))]
-    [InlineData(100, 4.0, 0.0, 4.0)]
-    public void TimeMap_MovesBetweenStripAndPracticeTime(int speed, double stripSeconds, double countInSeconds, double expectedPractice)
+    [InlineData(70, 4.0, 4.0 * 100 / 70)]
+    [InlineData(100, 4.0, 4.0)]
+    public void TimeMap_MovesBetweenStripAndPracticeTime(int speed, double stripSeconds, double expectedPractice)
     {
-        var map = new PracticeTimeMap(speed, TimeSpan.FromSeconds(countInSeconds));
+        var map = new PracticeTimeMap(speed);
 
         Assert.Equal(expectedPractice, map.ToPractice(stripSeconds).TotalSeconds, SecondsTolerance);
         Assert.Equal(stripSeconds, map.ToStripSeconds(map.ToPractice(stripSeconds)), SecondsTolerance);
     }
 
     [Fact]
-    public void TimeMap_TheCountInIsAtTheStartOfTheStrip()
+    public void TimeMap_NeverGoesBeforeTheStartOfTheStrip()
     {
-        var map = new PracticeTimeMap(85, TimeSpan.FromSeconds(2));
+        var map = new PracticeTimeMap(85);
 
         Assert.Equal(TimeSpan.Zero, map.ToPractice(0));
-        Assert.Equal(0, map.ToStripSeconds(TimeSpan.FromSeconds(1.5)));
+        Assert.Equal(0, map.ToStripSeconds(TimeSpan.Zero));
     }
 
     [Fact]
@@ -145,9 +145,9 @@ public sealed class PracticeMarkingTests
         byte[] midi = MidiWriter.ToBytes(TestSongs.FromAlphaTex($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts 4 4 {Bars(4, 4)} |"));
         var preview = NotePreview.From(MidiFileReader.Read(midi));
         Assert.True(PracticePlayback.TryMake(midi, new PracticeRequest(70, true, 2, 3), out var result, out string problem), problem);
-        var map = new PracticeTimeMap(70, result!.CountInLength);
+        var map = new PracticeTimeMap(70);
 
-        Assert.Equal(map.ToPractice(preview.BarStartSeconds(2)).TotalSeconds, result.Loop!.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(map.ToPractice(preview.BarStartSeconds(2)).TotalSeconds, result!.Loop!.Start.TotalSeconds, SecondsTolerance);
         Assert.Equal(map.ToPractice(preview.BarEndSeconds(3)).TotalSeconds, result.Loop.End.TotalSeconds, SecondsTolerance);
     }
 
@@ -165,16 +165,25 @@ public sealed class PracticeMarkingTests
         Assert.Equal(expectedDue, isDue);
     }
 
-    [Theory]
-    [InlineData(2000, 1, false)]
-    [InlineData(2000, 2, true)]
-    [InlineData(2000, 9, true)]
-    [InlineData(2000, null, false)]
-    [InlineData(0, 3, false)]
-    public void LoopCheck_ClicksThenJumpOnlyForACountInAndALaterLoop(int countInMilliseconds, int? firstBar, bool expected)
-    {
-        bool clicksFirst = PracticeLoopCheck.ClicksThenJumpToLoop(TimeSpan.FromMilliseconds(countInMilliseconds), firstBar);
 
-        Assert.Equal(expected, clicksFirst);
+    // The App cannot be referenced here, so the wiring of the results is read from its source.
+    [Fact]
+    public void Results_StopIsOnWhileAPartPlays_AndIsToldWhenThatChanges()
+    {
+        string play = Editing.AppSource.File("ViewModels", "MainViewModel.Play.cs");
+
+        Assert.Contains("private bool CanStop() => PlayingRow != null || SelectedResult != null;", play, StringComparison.Ordinal);
+        Assert.Contains("[NotifyCanExecuteChangedFor(nameof(PlayCommand), nameof(StopSoundCommand))]\n    private ResultRow? playingRow;", play, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Results_ClickBeforeEveryPlay_ButNotWhenASpeedChangeStartsThePartAgain()
+    {
+        string play = Editing.AppSource.File("ViewModels", "MainViewModel.Play.cs");
+        string practice = Editing.AppSource.File("ViewModels", "MainViewModel.Practice.cs");
+
+        Assert.Contains("PracticePlayback.CountInAt(", play, StringComparison.Ordinal);
+        Assert.Contains("OnPracticeSpeedPercentChanged(int value) => RestartPlaying(withCountIn: false);", practice, StringComparison.Ordinal);
+        Assert.DoesNotContain("countInJumpAt", practice, StringComparison.Ordinal);
     }
 }

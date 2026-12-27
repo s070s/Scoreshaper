@@ -1492,10 +1492,10 @@ public class NoteEntryTests
         Assert.True(result.Success, result.Message);
         var beats = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.NotEqual(GraceType.None, beats[1].GraceType);
-        Assert.Single(beats[1].Notes);
+        // The pad adds its drum: the flam keeps the snare and gets the kick.
+        Assert.Equal(2, beats[1].Notes.Count);
         var after = Written(start.Score).Split(' ');
         Assert.Equal(beatsBefore.Split(' ').Where((_, index) => index != 1), after.Where((_, index) => index != 1));
-        Assert.Equal(after[0].Replace("/4", "/8g"), after[1]);
         AssertOneUndoGivesTheSongBack(start, before);
     }
 

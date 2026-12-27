@@ -345,11 +345,13 @@ public sealed class SoundFixStopLoopPlaybackTests(ITestOutputHelper output)
         file.Chunks.OfType<Dry.TrackChunk>().First().Events.Insert(0, new Dry.ControlChangeEvent((SevenBitNumber)7, (SevenBitNumber)DrumVolume) { Channel = (FourBitNumber)9 });
         using var stream = new MemoryStream();
         file.Write(stream);
-        Assert.True(PracticePlayback.TryMake(stream.ToArray(), new PracticeRequest(CountIn: true), out var result, out string problem), problem);
+        var request = new PracticeRequest(CountIn: true);
+        Assert.True(PracticePlayback.TryMake(stream.ToArray(), request, out var result, out string problem), problem);
+        var countIn = PracticePlayback.CountInAt(result!, request, TimeSpan.Zero)!;
 
         var (probe, engine) = NewProbe();
-        engine.Play(SoundTimeline.From(result!.Midi), 0);
-        probe.Advance(PlaybackEngine.LeadMilliseconds + result.CountInLength.TotalMilliseconds, engine);
+        engine.Play(SoundTimeline.From(result!.Midi), 0, countIn: countIn);
+        probe.Advance(PlaybackEngine.LeadMilliseconds + countIn.LengthMilliseconds, engine);
 
         var clicks = probe.Notes().Where(note => note.Channel == ClickTrack.DrumChannel).ToList();
         // What the synth hears: the velocity at the drum channel volume that is in force when the click comes.
@@ -359,5 +361,28 @@ public sealed class SoundFixStopLoopPlaybackTests(ITestOutputHelper output)
         Assert.InRange(Loudness(clicks[0]), ClickTrack.FirstBeatVelocity - 1, ClickTrack.FirstBeatVelocity + 1);
         Assert.All(clicks.Skip(1), click => Assert.InRange(Loudness(click), ClickTrack.BeatVelocity - 1, ClickTrack.BeatVelocity + 1));
         output.WriteLine($"SOUND-FIX X18-010 Results count-in on a drum channel at volume {DrumVolume}/127: click velocities {string.Join(", ", clicks.Select(click => click.Velocity))} sound as {string.Join(", ", clicks.Select(click => Loudness(click).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)))} (wanted {ClickTrack.FirstBeatVelocity}, then {ClickTrack.BeatVelocity})");
+    }
+
+    [Fact]
+    public void R2_B10_007_TheFirstNoteOfALaterLoopComesOneBeatAfterTheLastClick()
+    {
+        var request = new PracticeRequest(CountIn: true, FirstBar: 2, LastBar: 3);
+        Assert.True(PracticePlayback.TryMake(QuarterSong(3), request, out var result, out string problem), problem);
+        double loopStart = result!.Loop!.Start.TotalMilliseconds;
+        var countIn = PracticePlayback.CountInAt(result, request, result.Loop.Start)!;
+
+        var (probe, engine) = NewProbe();
+        engine.Play(SoundTimeline.From(result.Midi), loopStart, countIn: countIn);
+        probe.Advance(PlaybackEngine.LeadMilliseconds + (countIn.LengthMilliseconds / 2), engine);
+
+        // The line stands at the loop's start while the clicks sound.
+        Assert.Equal(loopStart, engine.Position, 1.0);
+
+        probe.Advance((countIn.LengthMilliseconds / 2) + QuarterMilliseconds, engine);
+        var played = probe.Notes();
+        var lastClick = played.Last(note => note.Channel == ClickTrack.DrumChannel);
+        var firstNote = played.First(note => note.Channel != ClickTrack.DrumChannel);
+        Assert.Equal(4, played.Count(note => note.Channel == ClickTrack.DrumChannel));
+        Assert.InRange(firstNote.StartMilliseconds - lastClick.StartMilliseconds, QuarterMilliseconds - 1, QuarterMilliseconds + 1);
     }
 }

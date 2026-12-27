@@ -93,18 +93,18 @@ public static class StripBars
     }
 }
 
-/// <summary>Moves between the strip's seconds (the part at full speed) and the practice file's time (slower, and a count-in bar in front).</summary>
-public sealed record PracticeTimeMap(int SpeedPercent, TimeSpan CountInLength)
+/// <summary>Moves between the strip's seconds (the part at full speed) and the practice file's time (slower).</summary>
+public sealed record PracticeTimeMap(int SpeedPercent)
 {
     private const double FullSpeed = PracticeSpeeds.FullSpeed;
 
-    /// <summary>The place in the practice file of a place of the strip; the very start stays at 0 so a count-in is heard.</summary>
+    /// <summary>The place in the practice file of a place of the strip.</summary>
     public TimeSpan ToPractice(double stripSeconds) =>
-        stripSeconds <= 0 ? TimeSpan.Zero : CountInLength + TimeSpan.FromSeconds(stripSeconds * FullSpeed / SpeedPercent);
+        stripSeconds <= 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(stripSeconds * FullSpeed / SpeedPercent);
 
-    /// <summary>The place on the strip of a place of the practice file; the count-in is still at the start.</summary>
+    /// <summary>The place on the strip of a place of the practice file.</summary>
     public double ToStripSeconds(TimeSpan practicePosition) =>
-        practicePosition <= CountInLength ? 0 : (practicePosition - CountInLength).TotalSeconds * SpeedPercent / FullSpeed;
+        practicePosition <= TimeSpan.Zero ? 0 : practicePosition.TotalSeconds * SpeedPercent / FullSpeed;
 }
 
 /// <summary>Tells when a loop has to go back to its start.</summary>
@@ -115,11 +115,4 @@ public static class PracticeLoopCheck
     /// the file again at the start, so going back a little early keeps the beat of the loop steady.
     /// </summary>
     public static bool IsDue(TimeSpan position, TimeSpan loopEnd, TimeSpan lead) => position >= loopEnd - lead;
-
-    /// <summary>
-    /// True when the sound has to start at 0 for the count-in's clicks and then jump to the loop's start: a count-in is on
-    /// and the loop begins after bar 1 (a loop from bar 1 simply starts at 0, where the clicks already are).
-    /// </summary>
-    public static bool ClicksThenJumpToLoop(TimeSpan countInLength, int? loopFirstBar) =>
-        countInLength > TimeSpan.Zero && loopFirstBar > 1;
 }

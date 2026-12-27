@@ -512,4 +512,79 @@ public class ScoreMidiStepEntryTests
     [InlineData("PianoRollViewModel.MidiInput.cs", "midiEntry.IsDrumTrack = IsDrumTrack;")]
     public void BothEditors_TellTheEntryAboutADrumTrack_AndTheScoreHasTheTimer(string file, string wiring) =>
         Assert.Contains(wiring, AppSource.File("ViewModels", file), StringComparison.Ordinal);
+
+    // ----- A pad adds its drum to the beat (R17-W08-003) -----
+
+    private const string KickGroove = "\\title \"T\" . \\track \"D\" \\instrument percussion :4 36 42 r r | r r r r |";
+
+    [Fact]
+    public void ADrumPad_AddsItsDrumToTheBeat_AndTheOldHitKeepsItsLoudness()
+    {
+        var screen = Open(KickGroove);
+        var saved = EditTestHelper.SavedContent(screen.Score);
+        var before = BeatAt(screen, 0, 0).Dynamics;
+
+        var result = MidiKeyEntry.EnterChord(screen, [new PlayedKey(ClosedHiHat, 40)]);
+
+        Assert.True(result.Success, result.Message);
+        var beat = BeatAt(screen, 0, 0);
+        Assert.Equal([Kick, ClosedHiHat], DrumsOf(beat));
+        Assert.Equal(before, beat.Dynamics);
+        Assert.All(beat.Notes, note => Assert.Equal(before, note.Dynamics));
+        Assert.Equal(1, screen.Cursor.Beat);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ADrumPad_OfADrumThatIsThere_GivesItTheNewLoudness_AndTheCursorGoesOn()
+    {
+        var screen = Open(KickGroove);
+
+        var result = MidiKeyEntry.EnterChord(screen, [new PlayedKey(Kick, 40)]);
+
+        Assert.True(result.Success, result.Message);
+        var kick = Assert.Single(BeatAt(screen, 0, 0).Notes);
+        Assert.Equal(40, NotePerformances.Get(kick)!.Velocity);
+        Assert.Equal(1, screen.Cursor.Beat);
+    }
+
+    [Fact]
+    public void ADrumPad_OnARest_TakesTheLengthOfTheLengthButtons()
+    {
+        var screen = Open(Drums);
+        screen.Entry.SetLength(Duration.Eighth);
+
+        var result = MidiKeyEntry.EnterChord(screen, [new PlayedKey(Kick, Velocity)]);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Duration.Eighth, BeatAt(screen, 0, 0).Duration);
+        Assert.Equal([Kick], DrumsOf(BeatAt(screen, 0, 0)));
+        Assert.Equal(1, screen.Cursor.Beat);
+    }
+
+    [Fact]
+    public void ADrumPad_AddingASeventhHit_IsRefused()
+    {
+        var screen = Open(Drums);
+        int[] six = [35, 36, 38, 42, 46, 49];
+        Assert.True(MidiKeyEntry.EnterChord(screen, [.. six.Select(key => new PlayedKey(key, Velocity))]).Success);
+        screen.Cursor.MoveToBeat(BeatAt(screen, 0, 0));
+
+        var result = MidiKeyEntry.EnterChord(screen, [new PlayedKey(51, Velocity)]);
+
+        Assert.False(result.Success);
+        Assert.Equal("A drum beat holds up to 6 hits, one for each drum. Take one off first.", result.Message);
+        Assert.Equal(six, DrumsOf(BeatAt(screen, 0, 0)));
+    }
+
+    [Fact]
+    public void AKey_OnAGuitarTrack_StillReplacesTheNote()
+    {
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 0.6 r r r |");
+
+        Assert.True(MidiKeyEntry.EnterChord(screen, [new PlayedKey(C3, Velocity)]).Success);
+
+        Assert.Equal([C3], PitchesOf(BeatAt(screen, 0, 0)));
+    }
 }

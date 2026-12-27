@@ -1125,4 +1125,79 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.True(second.Success, second.Message);
         Assert.Equal(2, screen.History.UndoSteps);
     }
+
+    // ----- The held part of a tied note (R17-W20-001) -----
+
+    private const string PlainTie = Header + ":4 3.5 -.5 r r | r.1 |";
+
+    private static void AssertNoVibrato(EditorScreen screen) => Assert.All(Notes(screen), note =>
+    {
+        Assert.Equal(VibratoType.None, note.Vibrato);
+        Assert.Equal(VibratoType.None, note.Beat.Vibrato);
+    });
+
+    [Theory]
+    [InlineData("tied part", false)]
+    [InlineData("both parts", false)]
+    [InlineData("beat of the tied part", false)]
+    [InlineData("tied part", true)]
+    [InlineData("both parts", true)]
+    [InlineData("beat of the tied part", true)]
+    public void DeleteVibrato_AndAPlainNote_TakeTheMarkOfTheHeldPart(string place, bool makesPlain)
+    {
+        var screen = OpenSelected(PlainTie, 0, 1);
+        var notes = Notes(screen);
+        notes[0].Vibrato = place == "both parts" ? VibratoType.Slight : VibratoType.None;
+        notes[1].Vibrato = place == "beat of the tied part" ? VibratoType.None : VibratoType.Slight;
+        notes[1].Beat.Vibrato = place == "beat of the tied part" ? VibratoType.Slight : VibratoType.None;
+
+        RunAndUndo(screen, () => Run(screen, makesPlain ? EditorAction.BentToPlain : EditorAction.DeleteVibrato), () => AssertNoVibrato(screen));
+    }
+
+    [Fact]
+    public void DeleteVibrato_OnTheHeldPartOfABentNote_KeepsTheBend()
+    {
+        var screen = OpenSelected(Header + ":4 3.5{b (0 4)} -.5 r r | r.1 |", 0, 1);
+        Notes(screen)[1].Vibrato = VibratoType.Slight;
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.DeleteVibrato), () =>
+        {
+            AssertNoVibrato(screen);
+            Assert.True(BendSlideExclusion.HasGuitarProBend(Notes(screen)[0]));
+        });
+    }
+
+    [Fact]
+    public void RemoveBends_TakesAWhammyMoveOfTheHeldPartOnly()
+    {
+        var screen = OpenSelected(Header + ":4 3.5 -.5{tb (0 0 30 -4 60 0)} r r | r.1 |", 0, 1);
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.RemoveBends), () => Assert.Equal(WhammyType.None, Notes(screen)[1].Beat.WhammyBarType));
+    }
+
+    [Fact]
+    public void DeleteVibrato_OnAChainOfThreeTiedPieces_LeavesTheNoteBeforeAndBehind()
+    {
+        var screen = OpenSelected(Header + ":4 1.5 3.5 -.5 -.5 | 7.5 r r r |", 1);
+        foreach (var note in Notes(screen))
+        {
+            note.Vibrato = VibratoType.Slight;
+        }
+
+        RunAndUndo(screen, () => Run(screen, EditorAction.DeleteVibrato), () =>
+        {
+            VibratoType[] expected = [VibratoType.Slight, VibratoType.None, VibratoType.None, VibratoType.None, VibratoType.Slight];
+            Assert.Equal(expected, Notes(screen).Select(note => note.Vibrato));
+        });
+    }
+
+    [Fact]
+    public void ATieWithoutAnyMark_IsRefusedWithTheSameSentences()
+    {
+        var screen = OpenSelected(PlainTie, 0, 1);
+
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.RemoveBends), "The selected notes have no bend.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.BentToPlain), "The selected notes have no pitch curve.");
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.DeleteVibrato), "The selected notes have no vibrato.");
+    }
 }

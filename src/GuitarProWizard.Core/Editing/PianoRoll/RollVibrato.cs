@@ -156,7 +156,8 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
 
         snapshot = BeatSnapshot.Take(clearing.SelectMany(TieChain).Select(note => note.Beat).Distinct());
         // Looked at before the marks are gone.
-        bool reachesOtherNotes = clearing.Any(note => ClearsBeatMark(note) && note.Beat.Notes.Any(other => !notes.Contains(other)));
+        var selected = notes.SelectMany(TieChain).ToHashSet();
+        bool reachesOtherNotes = clearing.SelectMany(TieChain).Any(part => ClearsBeatMark(part) && part.Beat.Notes.Any(other => !selected.Contains(other)));
         foreach (var note in clearing)
         {
             Clear(note);
@@ -190,11 +191,13 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
 
     private bool HasWhatToClear(Note note) => what switch
     {
-        RollCurveClear.Bends => TieChain(note).Any(BendSlideExclusion.HasGuitarProBend) || RollCurves.Of(note) is { Kind: not RollCurveKind.Vibrato }
+        RollCurveClear.Bends => TieChain(note).Any(HasBendOrWhammy) || RollCurves.Of(note) is { Kind: not RollCurveKind.Vibrato }
             || HasBendUnderVibrato(note),
-        RollCurveClear.All => RollCurves.Of(note) is not null,
-        _ => HasVibratoMark(note) || RollCurves.Of(note) is { Kind: RollCurveKind.Vibrato },
+        RollCurveClear.All => TieChain(note).Any(part => RollCurves.Of(part) is not null),
+        _ => TieChain(note).Any(part => HasVibratoMark(part) || RollCurves.Of(part) is { Kind: RollCurveKind.Vibrato }),
     };
+
+    private static bool HasBendOrWhammy(Note note) => BendSlideExclusion.HasGuitarProBend(note) || note.Beat.WhammyBarType != WhammyType.None;
 
     private static bool HasBendUnderVibrato(Note note) =>
         ExactVibratoOf(note) is { } swing && RollCurves.BendUnderVibrato(swing).Count > 0;
@@ -216,18 +219,32 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
 
     private void Clear(Note note)
     {
+        // The whammy bar and the vibrato marks stand on every written part of a held note.
         if (what == RollCurveClear.Bends)
         {
             ClearBendKeepingVibrato(note);
+            ClearWhammyOfTie(note);
             return;
         }
 
         if (what == RollCurveClear.All)
         {
             ClearBend(note);
+            ClearWhammyOfTie(note);
         }
 
-        ClearVibrato(note);
+        foreach (var part in TieChain(note))
+        {
+            ClearVibrato(part);
+        }
+    }
+
+    private static void ClearWhammyOfTie(Note first)
+    {
+        foreach (var part in TieChain(first))
+        {
+            ClearWhammy(part.Beat);
+        }
     }
 
     /// <summary>Remove bends on a bent note that swings: the swing stays, without the bend under it.</summary>

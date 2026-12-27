@@ -1,4 +1,14 @@
+using AlphaTab.Model;
+
 namespace GuitarProWizard.Core.Editing.PianoRoll;
+
+/// <summary>Where a chord of step entry comes from. Only the keys of a MIDI keyboard are drum numbers on a drum staff.</summary>
+public enum RollKeySource
+{
+    ComputerKeyboard,
+    MidiKeyboard,
+    ChordLibrary,
+}
 
 /// <summary>
 /// Step entry from the computer keyboard (FR-N03): each finished chord of played keys becomes notes of the grid step at the cursor, and the next chord goes one
@@ -9,6 +19,7 @@ public sealed class RollStepEntry
 {
     private const int DefaultStepTicks = 240;
     private const string NotPitched = "The computer keyboard enters pitched notes. Choose a track that is not drums.";
+    private const string NoChordOnDrums = "A chord goes into a track that is not drums.";
     private const string AllThere = "These notes are already there.";
 
     private long? nextTick;
@@ -36,17 +47,20 @@ public sealed class RollStepEntry
     /// <summary>
     /// The edit that enters the chord <paramref name="pitches"/> at <paramref name="tick"/>, each note one step long at <paramref name="velocity"/> (FR-N29), as one
     /// undo step. A note that ends after the last bar adds the bars it needs, as drawing does (FR-A21). A pitch that already sounds there is left out; refused when
-    /// none is left, on a drum track, or with no pitch.
+    /// none is left, with no pitch, or on a drum track unless the keys come from a MIDI keyboard: there each key is a drum number of the kit of
+    /// <paramref name="staff"/>, and a key without a drum refuses the whole chord.
     /// </summary>
     public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<int> pitches, int velocity) =>
         EnterChord(model, context, tick, pitches.Select(pitch => new PlayedKey(pitch, velocity)).ToList());
 
     /// <summary>The same edit for keys that each have their own velocity, as played on a MIDI keyboard (FR-N05): every note keeps the velocity of its key.</summary>
-    public static RollKeyEdit EnterChord(RollModel model, RollKeyContext context, long tick, IReadOnlyList<PlayedKey> keys)
+    public static RollKeyEdit EnterChord(
+        RollModel model, RollKeyContext context, long tick, IReadOnlyList<PlayedKey> keys, RollKeySource source = RollKeySource.ComputerKeyboard, Staff? staff = null)
     {
-        if (context.IsDrumStaff)
+        string drumProblem = context.IsDrumStaff ? DrumProblem(keys, source, staff) : "";
+        if (drumProblem.Length > 0)
         {
-            return RollKeyEdit.Refused(NotPitched);
+            return RollKeyEdit.Refused(drumProblem);
         }
 
         var newKeys = keys.DistinctBy(key => key.Pitch).Where(key => key.Pitch is >= 0 and <= RollViewport.MaxPitch && !model.HasNoteWrittenAt(tick, key.Pitch)).ToList();
@@ -60,6 +74,22 @@ public sealed class RollStepEntry
         var command = new RollChangeCommand(
             context.TrackIndex, context.StaffIndex, context.VoiceIndex, [], added, ChordDescription(newKeys.Count), context.GridStepTicks, context.TripletGrid, addsBarsAtEnd: true);
         return new RollKeyEdit(command, "", new RollArea(tick, tick + ticks, newKeys.Min(key => key.Pitch), newKeys.Max(key => key.Pitch)));
+    }
+
+    private static string DrumProblem(IReadOnlyList<PlayedKey> keys, RollKeySource source, Staff? staff)
+    {
+        if (source == RollKeySource.ChordLibrary)
+        {
+            return NoChordOnDrums;
+        }
+
+        if (source != RollKeySource.MidiKeyboard || staff is null)
+        {
+            return NotPitched;
+        }
+
+        var notDrums = keys.Select(key => key.Pitch).Distinct().Where(pitch => DrumKit.IndexOf(staff, pitch) < 0).Order().ToList();
+        return notDrums.Count == 0 ? "" : EnterPlayedKeysCommand.NotDrumsSentence(notDrums);
     }
 
     /// <summary>The place one step on from <paramref name="tick"/>: where the next chord goes, and the place after a rest at it: one step on, with no note (BR-GH11).</summary>

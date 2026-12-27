@@ -8,8 +8,9 @@ namespace GuitarProWizard.Core.Editing;
 /// Puts the keys played together on a MIDI keyboard on one beat as one chord (a single key is a chord of one). On a track with strings every key lands on a free
 /// string at exactly its pitch, the strings chosen together by TabPlanner so the hand stays near where it was (the same choice as a typed letter and a recorded
 /// take); a key that no free string can play refuses the whole chord with a plain sentence and the song stays as it was. On a track without strings the keys are written
-/// pitches, and on a drum track a key is the General MIDI drum sound of a drum of the track (a key the kit does not have refuses the chord). Each note keeps the
-/// velocity of its key as its exact MIDI velocity, and the beat gets the dynamic nearest to the keys' loudness, as the piano roll does.
+/// pitches, and on a drum track a key is the General MIDI drum sound of a drum of the track (a key the kit does not have refuses the chord); a drum that is on
+/// the beat already takes the loudness of its key. Each note keeps the velocity of its key as its exact MIDI velocity, and the beat gets the dynamic nearest to
+/// the keys' loudness, as the piano roll does; a drum beat that has hits keeps its dynamic.
 /// </summary>
 public sealed class EnterPlayedKeysCommand(BeatPosition position, IReadOnlyList<PlayedKey> keys) : NoteCommand(position)
 {
@@ -49,19 +50,23 @@ public sealed class EnterPlayedKeysCommand(BeatPosition position, IReadOnlyList<
     {
         var staff = beat.Voice.Bar.Staff;
         var ids = IdSource.For(beat);
-        var added = new List<(Note Note, PlayedKey Key)>();
+        bool keepsDynamics = staff.IsPercussion && beat.Notes.Count > 0;
+        var entered = new List<(Note Note, PlayedKey Key)>();
         for (int index = 0; index < chord.Count; index++)
         {
-            added.Add((AddKey(beat, staff, ids, index), chord[index]));
+            var hit = staff.IsPercussion ? DrumHits.Find(beat, chord[index].Pitch) : null;
+            entered.Add((hit ?? AddKey(beat, staff, ids, index), chord[index]));
         }
 
         NumberNotes(beat);
-        foreach (var (note, key) in added)
+        foreach (var (note, key) in entered)
         {
-            NotePerformances.Set(note, new NotePerformance { Velocity = Math.Clamp(key.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity) });
+            int velocity = Math.Clamp(key.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
+            NotePerformances.Set(note, (NotePerformances.Get(note) ?? new NotePerformance()) with { Velocity = velocity });
         }
 
-        SetDynamics(beat, NotePerformanceRounding.NearestDynamics(chord.Max(key => key.Velocity)));
+        var dynamics = keepsDynamics ? beat.Dynamics : NotePerformanceRounding.NearestDynamics(chord.Max(key => key.Velocity));
+        SetDynamics(beat, dynamics);
     }
 
     private string CheckDrums(Beat beat, Staff staff)
@@ -69,19 +74,17 @@ public sealed class EnterPlayedKeysCommand(BeatPosition position, IReadOnlyList<
         var notDrums = chord.Where(key => DrumKit.IndexOf(staff, key.Pitch) < 0).Select(key => key.Pitch).ToList();
         if (notDrums.Count > 0)
         {
-            return notDrums.Count == 1
-                ? $"MIDI key {notDrums[0]} is not a drum of this track, so nothing was entered."
-                : $"MIDI keys {string.Join(", ", notDrums)} are not drums of this track, so nothing was entered.";
+            return NotDrumsSentence(notDrums);
         }
 
-        int? already = chord.Select(key => (int?)key.Pitch).FirstOrDefault(candidate => DrumHits.Find(beat, candidate!.Value) is not null);
-        if (already is { } hitSound)
-        {
-            return $"This beat has a {DrumKit.NameOf(staff, hitSound)} hit already.";
-        }
-
-        return beat.Notes.Count + chord.Count > DrumHits.MostHitsPerBeat ? DrumHits.TooManyHits : "";
+        int newHits = chord.Count(key => DrumHits.Find(beat, key.Pitch) is null);
+        return beat.Notes.Count + newHits > DrumHits.MostHitsPerBeat ? DrumHits.TooManyHits : "";
     }
+
+    /// <summary>The refusal of keys the drum kit does not have; the piano roll says the same.</summary>
+    internal static string NotDrumsSentence(List<int> notDrums) => notDrums.Count == 1
+        ? $"MIDI key {notDrums[0]} is not a drum of this track, so nothing was entered."
+        : $"MIDI keys {string.Join(", ", notDrums)} are not drums of this track, so nothing was entered.";
 
     private string CheckStrings(Beat beat, Staff staff)
     {

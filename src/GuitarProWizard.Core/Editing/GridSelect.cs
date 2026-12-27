@@ -65,14 +65,26 @@ public static class GridSelect
                 && (unit != GridUnit.Beat || TicksOf(unit, (int)score.MasterBars[item.Position.Bar].TimeSignatureDenominator) == gridTicks)));
         }
 
-        return found
+        var sorted = found
             .OrderBy(item => item.Position.Track).ThenBy(item => item.Position.Staff).ThenBy(item => item.Position.Bar)
             .ThenBy(item => item.Position.Voice).ThenBy(item => item.Position.Beat).ToList();
+        return selection.Takeable(score, sorted, isSelectionRange, activeTrack);
     }
 
     /// <summary>Selects the odd (or even) points in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
-    public static string Run(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target) =>
-        selection.CombineByMode(score, Find(score, selection, activeTrack, unit, parity, target));
+    public static string Run(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target)
+    {
+        string voiceProblem = VoiceProblem(score, selection, activeTrack, unit, parity, target);
+        return voiceProblem.Length > 0 ? voiceProblem : selection.CombineByMode(score, Find(score, selection, activeTrack, unit, parity, target));
+    }
+
+    private static string VoiceProblem(Score score, Selection selection, int activeTrack, GridUnit unit, GridParity parity, NoteFilterTarget target) =>
+        selection.OnlyOtherVoicesMatch(range => Find(score, range, activeTrack, unit, parity, target).Count, NounOf(target));
+
+    private static string EveryVoiceProblem(Score score, Selection selection, int activeTrack, GridUnit unit, NoteFilterTarget target, int every, int first, int offsetTicks) =>
+        selection.OnlyOtherVoicesMatch(range => FindEvery(score, range, activeTrack, unit, target, every, first, offsetTicks).Count, NounOf(target));
+
+    private static string NounOf(NoteFilterTarget target) => target == NoteFilterTarget.Rests ? "rest" : "note";
 
     /// <summary>
     /// Every Nth: every <paramref name="every"/>th grid point of the selection, the first one (the first point inside the selection) included. Unlike Odd/Even the
@@ -110,8 +122,14 @@ public static class GridSelect
             return "Every needs a number from 1 up.";
         }
 
-        return IsOffsetTooLong(score, selection, activeTrack, unit, target, offsetTicks)
-            ? OffsetTooLongSentence
+        if (IsOffsetTooLong(score, selection, activeTrack, unit, target, offsetTicks))
+        {
+            return OffsetTooLongSentence;
+        }
+
+        string voiceProblem = EveryVoiceProblem(score, selection, activeTrack, unit, target, every, first, offsetTicks);
+        return voiceProblem.Length > 0
+            ? voiceProblem
             : selection.CombineByMode(score, FindEvery(score, selection, activeTrack, unit, target, every, first, offsetTicks));
     }
 
@@ -258,6 +276,12 @@ public static class GridSelect
             return OffsetTooLongSentence;
         }
 
+        string voiceProblem = EveryVoiceProblem(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, every, first, offsetTicks);
+        if (voiceProblem.Length > 0)
+        {
+            return voiceProblem;
+        }
+
         return CountSentence(FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), target, every, first, offsetTicks).Count, target);
     }
 
@@ -312,6 +336,12 @@ public static class GridSelect
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         var target = TargetOf(values);
+        string voiceProblem = VoiceProblem(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), ParityOf(values), target);
+        if (voiceProblem.Length > 0)
+        {
+            return voiceProblem;
+        }
+
         int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, UnitOf(values), ParityOf(values), target).Count;
         return CountSentence(count, target);
     }

@@ -276,4 +276,201 @@ public class Stage3VoiceLockTests
 
         Assert.Empty(RollKeyEdits.EditedNotes(sync.Model!));
     }
+
+    // ----- The lock holds for every way of selecting (R17-W07-002) -----
+
+    private const string TwoVoices =
+        "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice :4 7.5 8.5 9.5 10.5 | r.1 | :1 9.5 |";
+
+    // Bar 2 has no voice 2 at all; voice 2 is chosen.
+    private static EditorScreen LockedOnVoiceTwo(bool locked = true)
+    {
+        var score = Song(TwoVoices);
+        var bar = score.Tracks[0].Staves[0].Bars[1];
+        bar.Voices[SecondVoice].Beats[0].IsEmpty = true;
+        BarRules.Finish([bar]);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        Assert.True(screen.Cursor.SetVoice(2).Success);
+        screen.SetEditOneVoice(locked);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static Beat BeatOf(EditorScreen screen, int bar, int voice, int beat = 0) => screen.Score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats[beat];
+
+    // "bar:voice" of every selected item, each once.
+    private static string SelectedPlaces(EditorScreen screen) => string.Join(
+        " ",
+        screen.Selection.Items.Select(item => (item.Position.Bar, item.Position.Voice)).Distinct().Order().Select(place => $"{place.Bar + 1}:{place.Voice + 1}"));
+
+    private static (double X, double Y) TabNoteAt(EditorScreen screen, int bar, int voice, int beat)
+    {
+        var note = BeatOf(screen, bar, voice, beat).Notes[0];
+        var (placed, spot) = screen.Placed.SelectMany(placed => placed.Line.Notes.Select(spot => (placed, spot)))
+            .First(item => item.spot.Kind == StaffKind.Tab && item.spot.Note == note);
+        return (placed.X + ((spot.Box.X + (spot.Box.Width / 2)) * screen.DrawScale), placed.Y + ((spot.Box.Y + (spot.Box.Height / 2)) * screen.DrawScale));
+    }
+
+    [Fact]
+    public void ADrag_TakesOnlyTheActiveVoice()
+    {
+        using var screen = LockedOnVoiceTwo();
+        var mouse = new EditorMouse(screen);
+        var from = TabNoteAt(screen, 0, SecondVoice, 0);
+        var to = TabNoteAt(screen, 0, SecondVoice, 3);
+        // The notes of voice 1 lie under these on the tab.
+
+        mouse.Press(from.X, from.Y, false, false);
+        mouse.Drag(to.X, to.Y);
+        mouse.Release();
+
+        Assert.Equal(4, screen.Selection.Items.Count);
+        Assert.Equal("1:2", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void AFrame_TakesOnlyTheActiveVoice()
+    {
+        using var screen = LockedOnVoiceTwo();
+        var mouse = new EditorMouse(screen);
+
+        // A box from the first note of voice 2 down to the right holds the notes of voice 1 under it too.
+        var from = TabNoteAt(screen, 0, SecondVoice, 0);
+        mouse.Press(from.X - 1, from.Y - 1, false, true);
+        mouse.Drag(1099, 699);
+        mouse.Release();
+
+        Assert.False(screen.Selection.IsEmpty);
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void SelectBarsSelectTrackSelectAllAndInvert_TakeOnlyTheActiveVoice_AlsoOverABarWithoutIt()
+    {
+        using var screen = LockedOnVoiceTwo();
+
+        screen.Selection.SelectBarsByMode(screen.Score, 0, 0, 0, 2);
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+
+        screen.Selection.Clear();
+        screen.Selection.SelectTrack(screen.Score.Tracks[0]);
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+
+        screen.Selection.SelectSong(screen.Score);
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+
+        screen.Selection.SelectNotes([BeatOf(screen, 0, SecondVoice).Notes[0], BeatOf(screen, 0, SecondVoice, 3).Notes[0]]);
+        Assert.Equal("", screen.Selection.Invert(screen.Score, 0));
+        Assert.Equal("1:2", SelectedPlaces(screen));
+        Assert.Equal(2, screen.Selection.Items.Count);
+
+        screen.Selection.Clear();
+        Assert.Equal("", screen.Selection.Invert(screen.Score, 0));
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void ShiftAndRight_TakeOnlyTheActiveVoice()
+    {
+        using var screen = LockedOnVoiceTwo();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        screen.Cursor.MoveToBeat(BeatOf(screen, 0, SecondVoice));
+        var right = EditorKeys.Find("Right", ctrl: false, shift: true)!;
+
+        Assert.True(keys.Do(right, "Right").Success);
+        Assert.True(keys.Do(right, "Right").Success);
+
+        Assert.Equal(3, screen.Selection.Items.Count);
+        Assert.Equal("1:2", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void ABarWithoutTheActiveVoice_SelectedAlone_GivesVoiceOne()
+    {
+        using var screen = LockedOnVoiceTwo();
+
+        screen.Selection.SelectBarsByMode(screen.Score, 0, 0, 1, 1);
+
+        Assert.Equal("2:1", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void Delete_LeavesTheOtherVoiceAsItWas()
+    {
+        using var screen = LockedOnVoiceTwo();
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+        screen.Selection.SelectSong(screen.Score);
+
+        Assert.True(keys.Do(EditorKeys.Find("Delete", ctrl: false, shift: false)!, "Delete").Success);
+
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        int[] frets = [5, 6, 7, 8];
+        Assert.All(bars, bar => Assert.Equal(frets, bar.Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => (int)note.Fret)));
+        Assert.All(bars, bar => Assert.Empty(bar.Voices[SecondVoice].Beats.SelectMany(beat => beat.Notes)));
+    }
+
+    [Fact]
+    public void WithTwoTracks_ATrackWithoutTheActiveVoiceAddsNothing()
+    {
+        var score = Song("\\title \"T\" . \\track \"A\" :1 5.6 | r.1 | \\voice :1 7.5 | 7.5 | \\track \"B\" :1 3.6 | r.1 |");
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.Cursor.SetVoice(2);
+        screen.SetEditOneVoice(true);
+
+        screen.Selection.SelectSong(screen.Score);
+
+        Assert.Equal([(0, SecondVoice)], screen.Selection.Items.Select(item => (item.Position.Track, item.Position.Voice)).Distinct());
+    }
+
+    [Fact]
+    public void SwitchingTheSettingOnOrChangingTheVoice_TakesTheOtherVoicesOutOfTheSelection_AndOffAllStay()
+    {
+        using var screen = LockedOnVoiceTwo(locked: false);
+        screen.Selection.SelectSong(screen.Score);
+        Assert.Equal("1:1 1:2 2:1 3:1 3:2", SelectedPlaces(screen));
+
+        screen.SetEditOneVoice(true);
+        Assert.Equal("1:2 3:2", SelectedPlaces(screen));
+
+        screen.Cursor.SetVoice(1);
+        Assert.Equal("", SelectedPlaces(screen));
+    }
+
+    [Fact]
+    public void TheSelectTools_LeaveOutTheOtherVoices_AndSayWhenOnlyTheyMatch()
+    {
+        using var screen = LockedOnVoiceTwo();
+        Assert.True(screen.Cursor.SetVoice(1).Success);
+        // Below F#3: the notes of voice 1 (A2 to C3) and the E3 and higher of voice 2.
+        var found = PitchSelect.Find(screen.Score, screen.Selection, 0, PitchSelectKind.Above, 52, 52, true, PitchSelectScope.ActiveTrack);
+        var message = PitchSelect.Run(screen.Score, screen.Selection, 0, PitchSelectKind.Above, 52, 52, true, PitchSelectScope.ActiveTrack);
+
+        Assert.Empty(found);
+        Assert.Equal("No note of voice 1 matches.", message);
+        Assert.True(screen.Selection.IsEmpty);
+
+        var odd = GridSelect.Find(screen.Score, screen.Selection, 0, GridUnit.Beat, GridParity.Odd, NoteFilterTarget.Notes);
+        Assert.Equal([0], odd.Select(item => item.Position.Voice).Distinct());
+        var third = GridSelect.FindEvery(screen.Score, screen.Selection, 0, GridUnit.Beat, NoteFilterTarget.Notes, every: 3);
+        Assert.Equal([0], third.Select(item => item.Position.Voice).Distinct());
+
+        screen.Cursor.SetVoice(2);
+        var oddOfTwo = GridSelect.Find(screen.Score, screen.Selection, 0, GridUnit.Beat, GridParity.Odd, NoteFilterTarget.Notes);
+        Assert.Equal([SecondVoice], oddOfTwo.Select(item => item.Position.Voice).Distinct());
+
+        screen.SetEditOneVoice(false);
+        Assert.NotEmpty(PitchSelect.Find(screen.Score, screen.Selection, 0, PitchSelectKind.Above, 52, 52, true, PitchSelectScope.ActiveTrack));
+    }
+
+    [Fact]
+    public void SelectByCriteria_LeavesOutTheOtherVoices_AndSaysSo()
+    {
+        using var screen = LockedOnVoiceTwo();
+        Assert.True(screen.Cursor.SetVoice(1).Success);
+        var criteria = new SelectByCriteria { LowestPitch = 52 };
+
+        Assert.Empty(SelectBy.Find(screen.Score, screen.Selection, 0, criteria, PitchSelectScope.ActiveTrack));
+        Assert.Equal("No note of voice 1 matches.", SelectBy.Run(screen.Score, screen.Selection, 0, criteria, PitchSelectScope.ActiveTrack));
+    }
 }

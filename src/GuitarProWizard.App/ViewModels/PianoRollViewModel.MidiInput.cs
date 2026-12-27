@@ -139,7 +139,7 @@ public sealed partial class PianoRollViewModel
         var finished = midiEntry.Accept(played);
         if (finished is not null)
         {
-            EnterKeys(finished);
+            EnterKeys(finished, RollKeySource.MidiKeyboard);
         }
 
         if (!midiEntry.HasOpenChord)
@@ -164,7 +164,7 @@ public sealed partial class PianoRollViewModel
         chordTimer.Stop();
         if (midiEntry.Flush() is { } chord)
         {
-            EnterKeys(chord);
+            EnterKeys(chord, RollKeySource.MidiKeyboard);
         }
     }
 

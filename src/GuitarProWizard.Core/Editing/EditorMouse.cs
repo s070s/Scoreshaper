@@ -132,7 +132,7 @@ public sealed class EditorMouse(EditorScreen screen)
             return;
         }
 
-        var range = new Selection();
+        var range = new Selection { LockedVoice = selection.LockedVoice };
         range.SelectRange(from, to, screen.ShownTracks);
         selection.Restore(selectedBefore, anchorBefore);
         selection.CombineByMode(screen.Score, range.Items);
@@ -167,12 +167,17 @@ public sealed class EditorMouse(EditorScreen screen)
     {
         double scale = screen.DrawScale;
         var notes = new List<Note>();
+        var beats = new List<Beat>();
         foreach (var spot in screen.Placed)
         {
             var local = new SpotBox(box.X - spot.X, box.Y - spot.Y, box.Width, box.Height);
-            notes.AddRange(HitTest.Inside(spot.Line, local, scale).Notes);
+            var area = HitTest.Inside(spot.Line, local, scale);
+            notes.AddRange(area.Notes);
+            beats.AddRange(area.Beats);
         }
 
-        return notes;
+        // The voice lock is decided for the whole box, not line by line.
+        var taken = screen.Selection.Takeable(beats.Concat(notes.Select(note => note.Beat))).ToHashSet();
+        return notes.Where(note => taken.Contains(note.Beat)).ToList();
     }
 }

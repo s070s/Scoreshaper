@@ -101,15 +101,25 @@ public static class SelectBy
 
         bool isSelectionScope = scope == PitchSelectScope.Selection && !selection.IsEmpty;
         var found = filter.Find(score, isSelectionScope ? selection : null);
-        return isSelectionScope ? found : found.Where(item => item.Position.Track == activeTrack).ToList();
+        var searched = found.Where(item => isSelectionScope || item.Position.Track == activeTrack).ToList();
+        return selection.Takeable(score, searched, isSelectionScope, activeTrack);
     }
 
     /// <summary>Selects the matches in the mode of the switch. "" when the selection changed, else the sentence that says why not.</summary>
     public static string Run(Score score, Selection selection, int activeTrack, SelectByCriteria criteria, PitchSelectScope scope)
     {
         string problem = ProblemOf(criteria);
+        if (problem.Length == 0)
+        {
+            problem = VoiceProblem(score, selection, activeTrack, criteria, scope);
+        }
+
         return problem.Length > 0 ? problem : selection.CombineByMode(score, Find(score, selection, activeTrack, criteria, scope));
     }
+
+    private static string VoiceProblem(Score score, Selection selection, int activeTrack, SelectByCriteria criteria, PitchSelectScope scope) =>
+        selection.OnlyOtherVoicesMatch(
+            range => Find(score, range, activeTrack, criteria, scope).Count, criteria.Target == NoteFilterTarget.Rests ? "rest" : "note");
 
     /// <summary>"" when the criteria can match something, else the sentence that names the rows that contradict each other (the run and the preview both say it).</summary>
     public static string ProblemOf(SelectByCriteria criteria)
@@ -269,6 +279,12 @@ public static class SelectBy
         if (problem.Length > 0)
         {
             return problem;
+        }
+
+        string voiceProblem = VoiceProblem(screen.Score, screen.Selection, screen.ActiveTrack, criteria, ScopeOf(values));
+        if (voiceProblem.Length > 0)
+        {
+            return voiceProblem;
         }
 
         int count = Find(screen.Score, screen.Selection, screen.ActiveTrack, criteria, ScopeOf(values)).Count;

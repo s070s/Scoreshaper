@@ -98,19 +98,21 @@ public sealed class PracticePlaybackTests : IDisposable
         byte[] original = MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts {beats} {denominator} {Bars(2, beats, denominator.ToString(CultureInfo.InvariantCulture))} |");
         var originalSong = MidiFileReader.Read(original);
 
-        var result = Make(original, new PracticeRequest(CountIn: true));
+        var request = new PracticeRequest(CountIn: true);
+        var result = Make(original, request);
 
+        // The practice file has no clicks and its notes stay where they are: the clicks are made for the place where playing starts.
         var practice = MidiFileReader.Read(result.Midi);
-        long barTicks = originalSong.TicksPerQuarter * 4 / denominator * beats;
-        Assert.Equal(barSeconds, result.CountInLength.TotalSeconds, SecondsTolerance);
-        Assert.Equal(StartTicksOfMelodicNotes(originalSong).Select(tick => tick + barTicks), StartTicksOfMelodicNotes(practice));
+        Assert.Equal(StartTicksOfMelodicNotes(originalSong), StartTicksOfMelodicNotes(practice));
         Assert.Equal(PitchesPerMelodicPart(originalSong), PitchesPerMelodicPart(practice));
-        var clicks = practice.Parts.Single(part => part.IsDrums).Notes;
+        Assert.DoesNotContain(practice.Parts, part => part.IsDrums);
+        var countIn = CountInAt(result, request, 0);
+        Assert.Equal(barSeconds * 1000, countIn.LengthMilliseconds, MillisecondsTolerance);
+        var clicks = Onsets(countIn);
         Assert.Equal(beats, clicks.Count);
         Assert.Equal(ClickTrack.FirstBeatKey, clicks[0].Pitch);
         Assert.All(clicks.Skip(1), click => Assert.Equal(ClickTrack.BeatKey, click.Pitch));
-        Assert.All(clicks, click => Assert.True(click.StartTick < barTicks && click.EndTick <= barTicks));
-        Assert.Equal(barTicks / beats, clicks[1].StartTick - clicks[0].StartTick);
+        Assert.Equal(barSeconds * 1000 / beats, clicks[1].Milliseconds - clicks[0].Milliseconds, MillisecondsTolerance);
     }
 
     [Theory]
@@ -122,10 +124,12 @@ public sealed class PracticePlaybackTests : IDisposable
     [InlineData("\\ac :4 0.6 | 0.6 1.6 2.6 3.6 |", 4, 2.0)]
     public void CountIn_AShortFirstBar_IsCountedAsAFullBarOfTheSecond(string bars, int clickCount, double seconds)
     {
-        var result = Make(MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" {bars}"), new PracticeRequest(CountIn: true));
+        var request = new PracticeRequest(CountIn: true);
+        var result = Make(MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" {bars}"), request);
 
-        Assert.Equal(clickCount, DrumClicks(result).Count);
-        Assert.Equal(seconds, result.CountInLength.TotalSeconds, SecondsTolerance);
+        var countIn = CountInAt(result, request, 0);
+        Assert.Equal(clickCount, Onsets(countIn).Count);
+        Assert.Equal(seconds * 1000, countIn.LengthMilliseconds, MillisecondsTolerance);
     }
 
     [Theory]
@@ -133,30 +137,27 @@ public sealed class PracticePlaybackTests : IDisposable
     [InlineData(50)]
     public void CountIn_ClicksAreTheMetronomesAtTheChosenVolume(int volumePercent)
     {
-        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: volumePercent));
+        var request = new PracticeRequest(CountIn: true, ClickVolumePercent: volumePercent);
 
-        var clicks = DrumClicks(result);
+        var clicks = Onsets(CountInAt(Make(FourFourSong(), request), request, 0));
+
         Assert.Equal(4, clicks.Count);
         // The player keeps the drum channel at full, so the clicks have the metronome's own loudness.
         int accent = ClickTrack.VelocityAt(ClickTrack.FirstBeatVelocity, volumePercent);
         int beat = ClickTrack.VelocityAt(ClickTrack.BeatVelocity, volumePercent);
-        Assert.Equal((ClickTrack.FirstBeatKey, accent), clicks[0]);
-        Assert.All(clicks.Skip(1), click => Assert.Equal((ClickTrack.BeatKey, beat), click));
+        Assert.Equal((ClickTrack.FirstBeatKey, accent), (clicks[0].Pitch, clicks[0].Velocity));
+        Assert.All(clicks.Skip(1), click => Assert.Equal((ClickTrack.BeatKey, beat), (click.Pitch, click.Velocity)));
     }
 
     [Fact]
-    public void CountIn_TwoBars_ClicksTwoBarsInTheChosenSound_AndShiftsTheMusicByBoth()
+    public void CountIn_TwoBars_ClicksTwoBarsInTheChosenSound()
     {
-        byte[] original = FourFourSong();
-        var originalSong = MidiFileReader.Read(original);
+        var request = new PracticeRequest(CountIn: true, Sound: ClickSound.WoodBlock, CountInBars: ClickSounds.TwoBars);
 
-        var result = Make(original, new PracticeRequest(CountIn: true, Sound: ClickSound.WoodBlock, CountInBars: ClickSounds.TwoBars));
+        var countIn = CountInAt(Make(FourFourSong(), request), request, 0);
 
-        var practice = MidiFileReader.Read(result.Midi);
-        long barTicks = originalSong.TicksPerQuarter * 4;
-        var clicks = DrumClicks(result);
-        Assert.Equal(4.0, result.CountInLength.TotalSeconds, SecondsTolerance);
-        Assert.Equal(StartTicksOfMelodicNotes(originalSong).Select(tick => tick + (2 * barTicks)), StartTicksOfMelodicNotes(practice));
+        var clicks = Onsets(countIn);
+        Assert.Equal(4000, countIn.LengthMilliseconds, MillisecondsTolerance);
         Assert.Equal(8, clicks.Count);
         Assert.All(clicks, click => Assert.Equal(ClickSounds.ClavesKey, click.Pitch));
         Assert.Equal(2, clicks.Count(click => click.Velocity == clicks[0].Velocity));
@@ -166,9 +167,9 @@ public sealed class PracticePlaybackTests : IDisposable
     [Fact]
     public void CountIn_TwoBars_InTheClickSound_HighClickOnTheFirstBeatOfEachBar()
     {
-        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, CountInBars: ClickSounds.TwoBars));
+        var request = new PracticeRequest(CountIn: true, CountInBars: ClickSounds.TwoBars);
 
-        var clicks = DrumClicks(result);
+        var clicks = Onsets(CountInAt(Make(FourFourSong(), request), request, 0));
         Assert.Equal(
             [ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey],
             clicks.Select(click => click.Pitch));
@@ -177,36 +178,87 @@ public sealed class PracticePlaybackTests : IDisposable
     [Fact]
     public void CountIn_BeforeALaterLoop_HasThatBarsSignatureAndTempo()
     {
-        var result = Make(ChangingSong(), new PracticeRequest(CountIn: true, FirstBar: 3, LastBar: 4));
+        var request = new PracticeRequest(CountIn: true, FirstBar: 3, LastBar: 4);
+        var result = Make(ChangingSong(), request);
 
-        // Three beats of one second (3/4 at 60), then the song from its start at its own tempo.
-        Assert.Equal(3.0, result.CountInLength.TotalSeconds, SecondsTolerance);
-        Assert.Equal([ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey], DrumClicks(result).Select(click => click.Pitch));
-        Assert.Equal(7.0, result.Loop!.Start.TotalSeconds, SecondsTolerance);
-        Assert.Equal(13.0, result.Loop.End.TotalSeconds, SecondsTolerance);
+        // Three beats of one second (3/4 at 60), then the loop.
+        var countIn = CountInAt(result, request, result.Loop!.Start.TotalMilliseconds);
+        Assert.Equal(3000, countIn.LengthMilliseconds, MillisecondsTolerance);
+        Assert.Equal([ClickTrack.FirstBeatKey, ClickTrack.BeatKey, ClickTrack.BeatKey], Onsets(countIn).Select(click => click.Pitch));
+        Assert.Equal(4.0, result.Loop.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(10.0, result.Loop.End.TotalSeconds, SecondsTolerance);
     }
 
     [Fact]
-    public void CountIn_AtVolumeZero_HasNoClicksButStillShiftsTheMusic()
+    public void CountIn_AtVolumeZero_HasNoClicksButStillLastsItsBar()
     {
-        var result = Make(FourFourSong(), new PracticeRequest(CountIn: true, ClickVolumePercent: 0));
+        var request = new PracticeRequest(CountIn: true, ClickVolumePercent: 0);
 
-        Assert.DoesNotContain(MidiFileReader.Read(result.Midi).Parts, part => part.IsDrums);
-        Assert.Equal(2.0, result.CountInLength.TotalSeconds, SecondsTolerance);
+        var countIn = CountInAt(Make(FourFourSong(), request), request, 0);
+
+        Assert.Empty(countIn.Clicks);
+        Assert.Equal(2000, countIn.LengthMilliseconds, MillisecondsTolerance);
     }
 
     [Fact]
-    public void CountIn_KeepsItsLoudnessWhenTheSongTurnsTheDrumChannelDown()
+    public void CountIn_BeforeALoopAtBarFive_StartsAtTheLoop_WithClicksThatEndWhereTheBarStarts()
+    {
+        byte[] midi = MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts 4 4 {Bars(8, 4, "4")} |");
+        var request = new PracticeRequest(CountIn: true, FirstBar: 5, LastBar: 8);
+        var result = Make(midi, request);
+
+        var countIn = CountInAt(result, request, result.Loop!.Start.TotalMilliseconds);
+
+        Assert.Equal(8.0, result.Loop.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(2000, countIn.LengthMilliseconds, MillisecondsTolerance);
+        Assert.Equal([0.0, 500, 1000, 1500], Onsets(countIn).Select(click => Math.Round(click.Milliseconds)));
+    }
+
+    [Fact]
+    public void CountIn_FromTheMiddleOfABar_ClicksOnTheBeats()
+    {
+        var request = new PracticeRequest(CountIn: true);
+
+        var countIn = CountInAt(Make(FourFourSong(), request), request, 2750);
+
+        // The clicks start at 750 ms of the song and stand on the beats from 1000 ms on.
+        Assert.Equal([250.0, 750, 1250, 1750], Onsets(countIn).Select(click => Math.Round(click.Milliseconds)));
+    }
+
+    [Fact]
+    public void CountIn_FromABarAtAnotherTempoAndSignature_HasItsThreeBeats()
+    {
+        byte[] midi = MidiOf($"\\title \"T\" \\tempo 120 \\track \"Guitar\" \\ts 4 4 {Bars(4, 4, "4")} | \\tempo 60 \\ts 3 4 {Bars(2, 3, "4")} |");
+        var request = new PracticeRequest(CountIn: true);
+
+        var countIn = CountInAt(Make(midi, request), request, 8000);
+
+        Assert.Equal(3000, countIn.LengthMilliseconds, MillisecondsTolerance);
+        Assert.Equal([0.0, 1000, 2000], Onsets(countIn).Select(click => Math.Round(click.Milliseconds)));
+    }
+
+    [Fact]
+    public void CountIn_Off_MakesNone()
+    {
+        var request = new PracticeRequest();
+
+        Assert.Null(PracticePlayback.CountInAt(Make(FourFourSong(), request), request, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void CountIn_LeavesTheSongsDrumVolume_AndTheClicksKeepTheirLoudness()
     {
         var file = Dry.MidiFile.Read(new MemoryStream(FourFourSong()));
         file.Chunks.OfType<Dry.TrackChunk>().First().Events.Insert(0, new Dry.ControlChangeEvent((SevenBitNumber)7, (SevenBitNumber)50) { Channel = (FourBitNumber)9 });
         using var stream = new MemoryStream();
         file.Write(stream);
 
-        var result = Make(stream.ToArray(), new PracticeRequest(CountIn: true));
+        var request = new PracticeRequest(CountIn: true);
+        var result = Make(stream.ToArray(), request);
 
         // What the player sends: the drum channel stays at full and the clicks keep their own loudness.
-        var sent = GuitarProWizard.App.Sound.AudioRender.MessagesOf(new GuitarProWizard.Core.Editing.PlayStart(SoundTimeline.From(result.Midi), 0, []))
+        var sent = GuitarProWizard.App.Sound.AudioRender.MessagesOf(
+                new GuitarProWizard.Core.Editing.PlayStart(SoundTimeline.From(result.Midi), 0, [], CountIn: CountInAt(result, request, 0)))
             .Select(message => (Kind: message.Packed & 0xFF, Data1: (message.Packed >> 8) & 0x7F, Data2: (message.Packed >> 16) & 0x7F)).ToList();
         var clicks = sent.Where(message => message.Kind == 0x99).ToList();
         Assert.Equal(ClickTrack.FirstBeatVelocity, clicks[0].Data2);
@@ -214,21 +266,28 @@ public sealed class PracticePlaybackTests : IDisposable
         Assert.All(sent.Where(message => message.Kind == 0xB9 && message.Data1 == 7), message => Assert.Equal(127, message.Data2));
     }
 
-    private static List<(int Pitch, int Velocity)> DrumClicks(PracticeResult result)
+    private const double MillisecondsTolerance = 1;
+
+    private static CountIn CountInAt(PracticeResult result, PracticeRequest request, double milliseconds)
     {
-        var file = Dry.MidiFile.Read(new MemoryStream(result.Midi));
-        return [.. file.Chunks.OfType<Dry.TrackChunk>().SelectMany(chunk => chunk.Events).OfType<Dry.NoteOnEvent>()
-            .Where(note => (int)note.Channel == 9).Select(note => ((int)note.NoteNumber, (int)note.Velocity))];
+        var countIn = PracticePlayback.CountInAt(result, request, TimeSpan.FromMilliseconds(milliseconds));
+        Assert.NotNull(countIn);
+        return countIn;
     }
+
+    private static List<(double Milliseconds, int Pitch, int Velocity)> Onsets(CountIn countIn) =>
+        [.. countIn.Clicks.Where(click => click.IsNoteOn).Select(click => (click.Milliseconds, (int)click.Data1, (int)click.Data2))];
 
     [Theory]
     [InlineData(70)]
     [InlineData(85)]
     public void CountIn_FollowsTheChosenSpeed(int percent)
     {
-        var result = Make(FourFourSong(), new PracticeRequest(percent, CountIn: true));
+        var request = new PracticeRequest(percent, CountIn: true);
 
-        Assert.Equal(2.0 * 100 / percent, result.CountInLength.TotalSeconds, SecondsTolerance);
+        var countIn = CountInAt(Make(FourFourSong(), request), request, 0);
+
+        Assert.Equal(2000.0 * 100 / percent, countIn.LengthMilliseconds, MillisecondsTolerance);
     }
 
     [Fact]
@@ -236,7 +295,6 @@ public sealed class PracticePlaybackTests : IDisposable
     {
         var result = Make(FourFourSong(), new PracticeRequest());
 
-        Assert.Equal(TimeSpan.Zero, result.CountInLength);
         Assert.DoesNotContain(MidiFileReader.Read(result.Midi).Parts, part => part.IsDrums);
     }
 
@@ -251,10 +309,9 @@ public sealed class PracticePlaybackTests : IDisposable
         // Bars 2 to 3: from 2 s (bar 2, 4/4 at 120) to 7 s (end of bar 3, 3/4 at 60).
         var result = Make(original, new PracticeRequest(percent, countIn, 2, 3));
 
-        double countInSeconds = countIn ? 2.0 : 0;
-        Assert.Equal((countInSeconds + 2.0) * 100 / percent, result.Loop!.Start.TotalSeconds, SecondsTolerance);
-        Assert.Equal((countInSeconds + 7.0) * 100 / percent, result.Loop.End.TotalSeconds, SecondsTolerance);
-        Assert.Equal(countIn ? 2.0 * 100 / percent : 0, result.CountInLength.TotalSeconds, SecondsTolerance);
+        // The count-in is not part of the file, so it moves nothing.
+        Assert.Equal(2.0 * 100 / percent, result.Loop!.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(7.0 * 100 / percent, result.Loop.End.TotalSeconds, SecondsTolerance);
     }
 
     [Fact]
@@ -265,16 +322,14 @@ public sealed class PracticePlaybackTests : IDisposable
         var practice = MidiFileReader.Read(Make(original, new PracticeRequest(85, true, 3, 4)).Midi);
         var practiceClock = new TempoClock(practice);
         var result = Make(original, new PracticeRequest(85, true, 3, 4));
-        long countInTicks = originalClock.FirstBeatTicks * 3; // the count-in has the three beats of bar 3, where the loop begins
-
-        long startTick = practiceClock.TickAt(result.Loop!.Start.TotalSeconds) - countInTicks;
-        long endTick = practiceClock.TickAt(result.Loop.End.TotalSeconds) - countInTicks;
+        long startTick = practiceClock.TickAt(result.Loop!.Start.TotalSeconds);
+        long endTick = practiceClock.TickAt(result.Loop.End.TotalSeconds);
 
         Assert.Equal(new BarBeat(3, 1), originalClock.BarBeatAtTick(startTick));
         Assert.Equal(originalClock.TickAtBar(5), endTick);
-        // The count-in is 3 s (three beats at 60); bar 3 lies 4 s into the music.
-        Assert.Equal((3.0 + 4.0) * 100 / 85, result.Loop.Start.TotalSeconds, SecondsTolerance);
-        Assert.Equal((3.0 + 10.0) * 100 / 85, result.Loop.End.TotalSeconds, SecondsTolerance);
+        // Bar 3 lies 4 s into the music.
+        Assert.Equal(4.0 * 100 / 85, result.Loop.Start.TotalSeconds, SecondsTolerance);
+        Assert.Equal(10.0 * 100 / 85, result.Loop.End.TotalSeconds, SecondsTolerance);
     }
 
     [Fact]

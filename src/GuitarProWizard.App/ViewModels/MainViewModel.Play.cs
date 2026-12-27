@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayButtonText), nameof(PlayToolTip), nameof(NowPlayingTitle), nameof(NowPlayingDetail), nameof(IsPlayingSound))]
-    [NotifyCanExecuteChangedFor(nameof(PlayCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PlayCommand), nameof(StopSoundCommand))]
     private ResultRow? playingRow;
 
     /// <summary>A plain problem sentence after a part could not be played.</summary>
@@ -196,10 +196,11 @@ public sealed partial class MainViewModel
         PreviewSeconds = 0;
     }
 
-    private bool CanStop() => SelectedResult != null;
+    // A part can sound while no row is selected: after a new run, or when the filter hides its row.
+    private bool CanStop() => PlayingRow != null || SelectedResult != null;
 
     /// <summary>Makes the practice file of the row (speed, count-in and loop as chosen now) and starts it; the previous sound must have been stopped.</summary>
-    private async Task StartPlayAsync(ResultRow row)
+    private async Task StartPlayAsync(ResultRow row, bool withCountIn = true)
     {
         int request = playRequest;
         PlayingRow = row;
@@ -226,11 +227,10 @@ public sealed partial class MainViewModel
 
         // The line may have been moved while nothing played: the sound starts from there.
         double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
-        activeTimeMap = new PracticeTimeMap(practice.SpeedPercent, result!.CountInLength);
-        activeLoop = result.Loop;
+        activeTimeMap = new PracticeTimeMap(practice.SpeedPercent);
+        activeLoop = result!.Loop;
         TimeSpan start = PracticeStart(result, startSeconds);
-        bool clicksFirst = result.Loop != null && start == TimeSpan.Zero && PracticeLoopCheck.ClicksThenJumpToLoop(result.CountInLength, practice.FirstBar);
-        countInJumpAt = clicksFirst ? result.CountInLength : null;
+        CountIn? countIn = withCountIn ? PracticePlayback.CountInAt(result, practice, start) : null;
         if (sound is null)
         {
             // The bytes could not be read: the player says so.
@@ -238,7 +238,7 @@ public sealed partial class MainViewModel
         }
         else
         {
-            player.Play(sound, start, result.Loop?.Start, result.Loop?.End);
+            player.Play(sound, start, [], result.Loop?.Start, result.Loop?.End, countIn: countIn);
         }
 
         MarkStarted(GetStartedStep.PlayPart);
@@ -249,8 +249,7 @@ public sealed partial class MainViewModel
         playRequest++;
         player.Stop();
         activeLoop = null;
-        countInJumpAt = null;
-        activeTimeMap = new PracticeTimeMap(PracticeSpeeds.FullSpeed, TimeSpan.Zero);
+        activeTimeMap = new PracticeTimeMap(PracticeSpeeds.FullSpeed);
         PlayingRow = null;
         PlayProblem = problem;
     }
