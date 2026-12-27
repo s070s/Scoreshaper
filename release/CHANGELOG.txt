@@ -615,6 +615,8 @@ Editing
 - The red number of a bar with empty space and the amber vibrato line are easier to see on dark and light sheets.
 - On a track with a written pitch, such as a clarinet, a screen reader says the note the staff shows and then what sounds, and Details names the written note under Pitch and Octave.
 - A tool window takes the old change off the music as soon as a setting cannot be shown.
+- A track colour or a part set after an unsaved track change no longer ends up on another track when the change is not saved.
+- The sentence that a part had no track left comes with the change that deleted it.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1204,6 +1206,7 @@ Files
 - Export and Export as MusicXML say when the files land in your songs folder, where Process would read them as songs.
 - A page exported as PNG holds its dots per inch, so other programs open it at its paper size.
 - The sheet of a part names its tracks as the full score does.
+- The Editor's songs list is read again when you come back to ScoreShaper and after a save, an export or a run.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1397,6 +1400,10 @@ Sound
 - Keep note no longer stops the music: it goes on from the next unsure note.
 - Turns and mordents play the notes next to the written one in the key of the bar, not always a half step below.
 - A crescendo or diminuendo that a run cuts into parts goes on in the next MIDI file where it stands in the song; Export selection MIDI does the same.
+- A sound file that another program is using says so and is no longer called damaged; a file whose sound this Windows cannot decode gets its own sentence.
+- The Tuner says when the microphone is in use by another program and no longer calls it missing.
+- The Sound page no longer says 'Loading sounds…' after the sounds are loaded.
+- While the next song is being read, the old one stops playing.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1680,6 +1687,7 @@ Windows
 - The Editor keys page and the Fretboard pane's Find say when nothing matches.
 - A screen reader also says the explanation of a setting in the tool windows.
 - In Kit map, Song check and Tempo changes the list takes the room that is left, so the buttons stay in sight.
+- The Follow button keeps its place in the Editor and is grey while there is nothing to follow.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
