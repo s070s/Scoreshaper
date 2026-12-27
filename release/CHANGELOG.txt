@@ -331,6 +331,9 @@ Editing
 - Adding, duplicating or deleting a track, and undoing it, keeps your hidden tracks hidden.
 - Tempo ramp takes out the tempo changes inside its bars and says how many, and Song check accepts a hammer-on to a left-hand tap on another string.
 - Tempo changes… lists every tempo mark with its beat, and the faint note stands where a click puts the cursor.
+- A moved chord goes to other strings when it would otherwise be too wide for one hand.
+- A new pitch or octave keeps held notes held, and says so when it has to untie one.
+- Half time uses the empty bars behind the selection, and its refusal names the right key.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -697,6 +700,7 @@ Files
 - A text tab says which tuning or capo line it did not use and where to set it; .tab, .btab and .crd files open too.
 - MIDI files ending in .rmi show up in the file lists.
 - Tab made from MIDI files and recordings stays near one hand position instead of climbing the thick strings, and a guitar that goes down to C gets six strings tuned lower instead of a seventh.
+- A piano, singer or string part written on six strings no longer stops Transpose or Move to key.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
