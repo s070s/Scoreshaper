@@ -342,6 +342,8 @@ Editing
 - Chord by pitch, Move to voice, Split into voices and Soloize remove a hammer-on or slide that lost its second note, and say how many.
 - A muted hit no longer stops Change instrument or a new sound.
 - After an edit the cursor stays at the same moment of its bar.
+- Delete bars and Duplicate section take off a slide or hammer-on that lost its next note, and say how many.
+- Repeat None takes off the whole repeat in one step, and asks you to remove endings first.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -847,6 +849,9 @@ Sound
 - Grace chords in old Guitar Pro songs now sound together.
 - A note held over other beats in an old Guitar Pro song is no longer struck again.
 - Late whammy bar dives in old Guitar Pro songs now start at the right moment.
+- Sound change finds, changes and takes off a sound change on any beat, voice or staff, and the marks that only repeat it.
+- Split voices into tracks and Remove voice keep the sound, volume and pan changes.
+- New track plays each copied note with the sound, volume and pan it has in the source.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
