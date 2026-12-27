@@ -15,7 +15,7 @@
     <StackPanel Margin="24">
       <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Song check result: {0}'}" />
       <DataGrid x:Name="ProblemGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
-                SelectionMode="Single" SelectionUnit="FullRow" Height="280" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Song check list"
+                SelectionMode="Single" SelectionUnit="FullRow" Height="280" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Song check list" KeyboardNavigation.TabNavigation="Once"
                 SelectionChanged="OnRowPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="130" />

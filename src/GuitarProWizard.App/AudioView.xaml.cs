@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.App.ViewModels;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Layout;
 
 namespace GuitarProWizard.App;
@@ -33,7 +34,8 @@ public partial class AudioView : UserControl
         DropHighlight.Show(SoundFileBox, isOver: false);
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && DataContext is MainViewModel model)
         {
-            model.Audio.DropFile(paths[0]);
+            var (first, sentence) = DroppedFiles.Take(paths);
+            model.Audio.DropFile(first, sentence);
         }
 
         eventArgs.Handled = true;

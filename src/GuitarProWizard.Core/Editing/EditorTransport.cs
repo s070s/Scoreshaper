@@ -288,8 +288,13 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()
     {
+        return [.. PlaybackMix.SilentChunks(SilentTrackNumbers())];
+    }
+
+    private List<int> SilentTrackNumbers()
+    {
         var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(IsHiddenAndMuted);
-        return [.. PlaybackMix.SilentChunks(hidden.Union(screen.Mixer.SilentTracks()).Order())];
+        return [.. hidden.Union(screen.Mixer.SilentTracks()).Order()];
     }
 
     /// <summary>
@@ -313,9 +318,9 @@ public sealed class EditorTransport : IDisposable
 
     /// <summary>
     /// Plays from the cursor's beat (the first time its bar is played; from the start of the last bar when the cursor is at the end of the song), or only the selected beats when
-    /// <paramref name="selectionOnly"/>. With <paramref name="fromFirstNote"/> a cursor before the track's first note starts at that note (FR-M21).
+    /// <paramref name="selectionOnly"/>. With <paramref name="fromFirstNote"/> a cursor before the first note that is heard starts at that note (FR-M21).
     /// Start is null, with a plain sentence, when there is nothing to play there. <paramref name="continues"/> is the same play started again after an edit:
-    /// Stop still goes back to where it began.
+    /// it goes on from the cursor, and Stop still goes back to where it began.
     /// </summary>
     public (PlayStart? Start, string Problem) Begin(bool selectionOnly = false, bool fromFirstNote = false, bool continues = false)
     {
@@ -331,7 +336,8 @@ public sealed class EditorTransport : IDisposable
         }
 
         var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position)) : null;
-        var starts = selectionOnly ? [] : playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote));
+        var (track, place) = StartPlace(fromFirstNote && !continues);
+        var starts = selectionOnly ? [] : playback.StartsInMilliseconds(track, place);
         if (range is null && starts.Count == 0)
         {
             return (null, selectionOnly ? NotPlayedInOneStretch : "This place cannot be played.");
@@ -402,22 +408,55 @@ public sealed class EditorTransport : IDisposable
         return bars.Count == 0 ? sound.LengthMilliseconds : Math.Max(sound.LengthMilliseconds, bars[^1].EndMilliseconds);
     }
 
-    /// <summary>The cursor's beat, or the track's first note when asked and the cursor is before it (FR-M21); a song without notes starts at the cursor. A cursor at the end of the song starts at the start of the last bar.</summary>
-    private PlayPosition StartPlace(bool fromFirstNote)
+    /// <summary>
+    /// The cursor's beat, or the first note that is heard (of any track) when asked and the cursor is before it (FR-M21), with the track the place
+    /// is in; without such a note it is the cursor. A cursor at the end of the song starts at the start of the last bar.
+    /// </summary>
+    private (int Track, PlayPosition Place) StartPlace(bool fromFirstNote)
     {
         var cursor = screen.Cursor;
         if (cursor.IsAtEnd)
         {
-            return new PlayPosition(Math.Max(0, cursor.Bar - 1), 0);
+            return (cursor.Track, new PlayPosition(Math.Max(0, cursor.Bar - 1), 0));
         }
 
         var place = CursorPlayPosition();
-        if (!fromFirstNote || playback.FirstNote(cursor.Track) is not { } first)
+        if (!fromFirstNote || FirstHeardNote() is not { } first)
         {
-            return place;
+            return (cursor.Track, place);
         }
 
-        return playback.StartsBefore(cursor.Track, place, first) ? first : place;
+        // Compared by time, as the two places can be in two tracks.
+        return TickOf(cursor.Track, place) < TickOf(first.Track, first.Place) ? first : (cursor.Track, place);
+    }
+
+    /// <summary>The earliest note of the tracks that are heard, or null when they have none.</summary>
+    private (int Track, PlayPosition Place)? FirstHeardNote()
+    {
+        var silent = SilentTrackNumbers();
+        (int Track, PlayPosition Place)? earliest = null;
+        foreach (int track in Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => !silent.Contains(track)))
+        {
+            if (playback.FirstNote(track) is { } place && (earliest is not { } found || TickOf(track, place) < TickOf(found.Track, found.Place)))
+            {
+                earliest = (track, place);
+            }
+        }
+
+        return earliest;
+    }
+
+    /// <summary>The written tick where the beat of the place starts; the start of its bar when the voice does not have that beat.</summary>
+    private double TickOf(int track, PlayPosition place)
+    {
+        var bar = screen.Score.Tracks[track].Staves[place.Staff].Bars[place.Bar];
+        double barStart = screen.Score.MasterBars[place.Bar].Start;
+        if (place.Voice >= bar.Voices.Count || place.Beat >= bar.Voices[place.Voice].Beats.Count)
+        {
+            return barStart;
+        }
+
+        return barStart + bar.Voices[place.Voice].Beats[place.Beat].PlaybackStart;
     }
 
     /// <summary>The cursor's beat, counted in the voice the cursor is in.</summary>
@@ -449,7 +488,8 @@ public sealed class EditorTransport : IDisposable
         bool isLooped = loops;
         if (!fromRangeStart)
         {
-            var starts = playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote: false));
+            var (track, place) = StartPlace(fromFirstNote: false);
+            var starts = playback.StartsInMilliseconds(track, place);
             if (starts.Count == 0)
             {
                 return (null, "This place cannot be played.");
@@ -499,7 +539,7 @@ public sealed class EditorTransport : IDisposable
         {
             long barStart = TimeMap.BarCount == 0 ? 0 : TimeMap.BarStart(Math.Clamp(cursor.Bar, 0, Math.Max(0, lastBar)));
             // Past the last beat Play starts at the last bar, so that is the time shown.
-            var lastBarStarts = lastBar >= 0 && cursor.IsAtEnd ? playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote: false)) : [];
+            var lastBarStarts = lastBar >= 0 && cursor.IsAtEnd ? playback.StartsInMilliseconds(cursor.Track, StartPlace(fromFirstNote: false).Place) : [];
             return CounterOf(TimeMap, screen.Score, barStart, lastBarStarts.Count == 0 ? 0 : lastBarStarts[0], speedPercent);
         }
 

@@ -14,11 +14,15 @@ public sealed class RollTimeMap
     private readonly long[] ends;
     private readonly int[] beatTicks;
 
-    private RollTimeMap(long[] starts, long[] ends, int[] beatTicks)
+    // The time a pickup bar lacks at its front; 0 for every other bar.
+    private readonly long[] missing;
+
+    private RollTimeMap(long[] starts, long[] ends, int[] beatTicks, long[] missing)
     {
         this.starts = starts;
         this.ends = ends;
         this.beatTicks = beatTicks;
+        this.missing = missing;
     }
 
     public int BarCount => starts.Length;
@@ -32,20 +36,28 @@ public sealed class RollTimeMap
         var starts = new long[masterBars.Count];
         var ends = new long[masterBars.Count];
         var beatTicks = new int[masterBars.Count];
+        var missing = new long[masterBars.Count];
         for (int bar = 0; bar < masterBars.Count; bar++)
         {
             var masterBar = masterBars[bar];
             starts[bar] = (long)Math.Round(masterBar.Start);
             ends[bar] = starts[bar] + (long)Math.Round(masterBar.CalculateDuration());
             beatTicks[bar] = MeterGrid.BeatTicks(masterBar);
+            missing[bar] = (long)Math.Round(TupletTime.MissingBeforeBar(masterBar));
         }
 
-        return new RollTimeMap(starts, ends, beatTicks);
+        return new RollTimeMap(starts, ends, beatTicks, missing);
     }
 
     public long BarStart(int bar) => starts[bar];
 
     public long BarEnd(int bar) => ends[bar];
+
+    /// <summary>
+    /// Where beats and grid steps of the bar are counted from: its start, and for a pickup bar the bar line it would have had as a full bar,
+    /// as a pickup is the end of a bar. No note can stand between this place and the start of the bar.
+    /// </summary>
+    public long GridOrigin(int bar) => starts[bar] - missing[bar];
 
     /// <summary>The ticks of one beat of the bar (a dotted quarter in 6/8, 9/8 and 12/8).</summary>
     public int BeatTicks(int bar) => beatTicks[bar];
@@ -62,14 +74,42 @@ public sealed class RollTimeMap
         return found >= 0 ? found : ~found - 1;
     }
 
-    /// <summary>The tick of every grid step of the bar, from its start (each rounded from its own count, so a step that is not whole ticks does not drift); the step must be more than 0.</summary>
+    /// <summary>
+    /// The tick of every grid step inside the bar, counted from <see cref="GridOrigin"/> (each rounded from its own count, so a step that is not
+    /// whole ticks does not drift); the step must be more than 0. A pickup bar can begin between two steps.
+    /// </summary>
     public IEnumerable<long> GridSteps(int bar, double stepTicks)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(stepTicks, 0);
-        long count = 0;
-        for (long tick = starts[bar]; tick < ends[bar]; tick = starts[bar] + (long)Math.Round(++count * stepTicks))
+        long origin = GridOrigin(bar);
+        long count = StepsBeforeBar(bar, stepTicks);
+        for (long tick = origin + (long)Math.Round(count * stepTicks); tick < ends[bar]; tick = origin + (long)Math.Round(++count * stepTicks))
         {
             yield return tick;
+        }
+    }
+
+    /// <summary>How many steps a full bar would have before the first one inside this bar: 0 for every bar but a pickup.</summary>
+    public int StepsBeforeBar(int bar, double stepTicks)
+    {
+        int count = 0;
+        while (GridOrigin(bar) + (long)Math.Round(count * stepTicks) < starts[bar])
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>The beats that begin inside the bar; a beat on the bar line itself is left out, as the bar line is drawn on its own.</summary>
+    public IEnumerable<long> BeatLines(int bar)
+    {
+        for (long tick = GridOrigin(bar) + beatTicks[bar]; tick < ends[bar]; tick += beatTicks[bar])
+        {
+            if (tick > starts[bar])
+            {
+                yield return tick;
+            }
         }
     }
 
@@ -82,11 +122,12 @@ public sealed class RollTimeMap
         }
 
         int bar = BarAt(tick);
-        long beat = Math.Max(0, tick - starts[bar]) / beatTicks[bar] + 1;
+        long beat = (Math.Max(tick, starts[bar]) - GridOrigin(bar)) / beatTicks[bar] + 1;
         return string.Create(CultureInfo.InvariantCulture, $"{bar + 1}.{beat}");
     }
 
     /// <summary>True when the other map has the same bars at the same places (so a bar-only change keeps every note's place).</summary>
     internal bool HasSameBars(RollTimeMap other) =>
-        starts.AsSpan().SequenceEqual(other.starts) && ends.AsSpan().SequenceEqual(other.ends) && beatTicks.AsSpan().SequenceEqual(other.beatTicks);
+        starts.AsSpan().SequenceEqual(other.starts) && ends.AsSpan().SequenceEqual(other.ends) && beatTicks.AsSpan().SequenceEqual(other.beatTicks)
+        && missing.AsSpan().SequenceEqual(other.missing);
 }

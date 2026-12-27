@@ -175,6 +175,76 @@ public class PianoRollPlaybackTests : IDisposable
         Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
     }
 
+    // ----- R11-U01-001: the whole band sounds, so only real silence is skipped -----
+
+    // Track A comes in with bar 3, track B plays in bar 1.
+    private const string LateFirstTrack =
+        "\\tempo 120 . \\track \"A\" :4 r r r r | r r r r | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 1.6 1.6 1.6 1.6 | r r r r | r r r r |";
+
+    [Fact]
+    public void Begin_FromTheFirstNote_WhenAnotherTrackPlaysAtTheCursor_StartsAtTheCursor()
+    {
+        var (_, transport) = Open(LateFirstTrack);
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_FromTheFirstNote_WithOnlyTheLaterTrackHeard_StartsAtItsFirstNote()
+    {
+        var (screen, transport) = Open(LateFirstTrack);
+        screen.Mixer.SetSoloed(0, true);
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds - 4000), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_FromTheFirstNote_WithEveryTrackMuted_StartsAtTheCursor()
+    {
+        var (screen, transport) = Open(LateFirstTrack);
+        screen.Mixer.SetMuted(0, true);
+        screen.Mixer.SetMuted(1, true);
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_FromTheFirstNote_TakesTheStartOfTheOtherTracksNote_NotItsBeatNumber()
+    {
+        var (screen, transport) = Open(
+            "\\tempo 120 . \\track \"A\" :4 r r r r | 1.6 1.6 1.6 1.6 | \\track \"B\" :8 r r r r 1.6 1.6 1.6 1.6 | r.1 |");
+        screen.Cursor.NextBeat();
+
+        var (start, _) = transport.Begin(fromFirstNote: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds - 1000), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void Begin_AgainAfterAnEdit_GoesOnFromTheCursor_NotFromTheFirstNote()
+    {
+        var (_, transport) = Open(LateFirstNote);
+
+        var (start, _) = transport.Begin(fromFirstNote: true, continues: true);
+
+        Assert.InRange(Math.Abs(start!.Milliseconds), 0, TheSameMillisecond);
+    }
+
+    [Fact]
+    public void TheEditor_DoesNotSkipToTheFirstNote_WhenPlayingStartsAgainOrARecordingPlaysAlong()
+    {
+        string viewModel = AppSource.File("ViewModels", "EditorViewModel.cs");
+
+        Assert.Contains("bool skipsSilence = ShowsRoll && !atCursor && !startsAgain && !HasBackingAudio;", viewModel);
+        Assert.Contains("atCursor: again.AtCursor, startsAgain: true);", viewModel);
+    }
+
     // ----- FR-M23: tap tempo -----
 
     [Fact]

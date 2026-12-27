@@ -391,7 +391,7 @@
                   <TextBlock Width="52" VerticalAlignment="Center" Margin="8,0,0,0" TextAlignment="Right" Text="{Binding Settings.SimilarityPercent, StringFormat={}{0} %}" />
                 </StackPanel>
               </app:SettingRow>
-              <app:SettingRow Title="Shortest repeat (bars)" Description="The fewest bars that count as a repeat. 2 = repeats of 2 bars or more count; use 1 for one-bar riffs."
+              <app:SettingRow Title="Shortest repeat (bars)" Description="The fewest bars that count as a repeat. 2 = repeats of 2 bars or more count. To give every one-bar riff its own number, set this and Longest repeat to 1."
                               Error="{Binding Errors[Match.MinimumPatternBars]}">
                 <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Match.MinimumPatternBars" Text="{Binding Settings.MinimumPatternBars, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
@@ -800,7 +800,7 @@
                 <TextBox Style="{StaticResource CardTextBox}" Text="{Binding Settings.FileNameTemplate, UpdateSourceTrigger=PropertyChanged}" />
               </app:SettingRow>
               <TextBlock Style="{StaticResource SettingsHint}"
-                         Text="You can use: {song} file name · {title} song title · {artist} · {album} · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main repeat · {key} key · {tuning} · {bpm} tempo · {level}. {part:00} adds leading zeros (01, 02…)." />
+                         Text="You can use: {song} file name · {title} song title (the file name when the song has none) · {artist} · {album} · {part} part number · {parts} number of parts · {section} section name · {start} {end} first and last original bar · {track} track or family · {pattern} main repeat (P1, P2 ...), empty for music that does not come back · {key} key · {tuning} · {bpm} tempo · {level}. {part:00} adds leading zeros (01, 02…)." />
               <app:SettingRow Title="If file exists" Description="What to do when a file with the same name is already there."
                               IsEnabled="{Binding Settings.WritesSongFiles}" Reason="{Binding Settings.Texts.SongFilesReason}">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.ExistingFileModes}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.IfFileExists}" />

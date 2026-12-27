@@ -169,6 +169,23 @@ public class ChordBoxWindowTests
     }
 
     [Fact]
+    public void ABarreLeftOutsideTheShownFrets_IsListed_SoThatItCanBeTakenOff()
+    {
+        var state = Blank();
+        state.Name = "Am";
+        state.SetBarre(3);
+        state.SetFirstFret(5);
+
+        Assert.Equal([3, 5, 6, 7, 8, 9], state.BarreChoices);
+        Assert.StartsWith("The barre on fret 3 ", state.Problem());
+
+        state.SetBarre(null);
+
+        Assert.Equal([5, 6, 7, 8, 9], state.BarreChoices);
+        Assert.Equal("", state.Problem());
+    }
+
+    [Fact]
     public void TheNameComesFirst_AnEmptyNameIsRefusedAtOK()
     {
         var state = Blank();

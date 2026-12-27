@@ -210,10 +210,15 @@ internal static class RollOperationSupport
         }
 
         int bar = time.BarAt(tick);
-        long barStart = time.BarStart(bar);
+        if (tick == time.BarStart(bar))
+        {
+            return tick;
+        }
+
+        long origin = time.GridOrigin(bar);
         // Half a tick of room: a line of an uneven step (7:4) is rounded to a whole tick and counts as that line.
-        double line = Math.Ceiling((tick - barStart - 0.5) / stepTicks);
-        long rounded = barStart + (long)Math.Round(line * stepTicks);
+        double line = Math.Ceiling((tick - origin - 0.5) / stepTicks);
+        long rounded = origin + (long)Math.Round(line * stepTicks);
         return Math.Max(tick, Math.Min(rounded, time.BarEnd(bar)));
     }
 

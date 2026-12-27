@@ -243,7 +243,7 @@ public sealed partial class PianoRollViewModel
     /// A .mid file was dropped on the roll at the point (x, y) (FR-N21): its notes go in with the first one at the tick under the point (on the grid when
     /// the roll snaps). Another kind of file is left to the Editor, which opens it as a song; False then.
     /// </summary>
-    public bool DropMidiFile(string path, double x, double y)
+    public bool DropMidiFile(string path, double x, double y, string moreSentence)
     {
         if (Model is null || screen is null || !RollMidiImport.HasMidiEnding(path))
         {
@@ -257,6 +257,8 @@ public sealed partial class PianoRollViewModel
         }
 
         var result = AddMidiFile(path, tick);
+        // Of several dropped files only the first is taken, and the same line says so.
+        result = result with { Message = $"{result.Message} {moreSentence}".Trim() };
         if (!result.Success)
         {
             host.ShowMessage(result.Message);

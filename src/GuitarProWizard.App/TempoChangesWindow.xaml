@@ -15,7 +15,7 @@
     <StackPanel Margin="24">
       <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" />
       <DataGrid x:Name="TempoGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
-                SelectionMode="Single" SelectionUnit="FullRow" Height="240" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Tempo changes list"
+                SelectionMode="Single" SelectionUnit="FullRow" Height="240" VerticalScrollBarVisibility="Visible" AutomationProperties.Name="Tempo changes list" KeyboardNavigation.TabNavigation="Once"
                 SelectionChanged="OnRowPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Bar" Binding="{Binding Bar, Mode=OneWay}" Width="80" />

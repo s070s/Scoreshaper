@@ -77,6 +77,22 @@ public sealed class TempoChangesWindowState
     /// <summary>Takes the tempo off the bar (counted from 1), so it plays the tempo of the bar before; the first bar cannot be taken off.</summary>
     public EditResult Remove(int bar, double ratioPosition = 0) => Run(TempoCommand.Remove(bar - 1, ratioPosition));
 
+    /// <summary>
+    /// The row to choose once the list is read again: the one of the same mark, else the next one after it (after a Remove), else the last one;
+    /// the first one when none was chosen. Null when there is no row.
+    /// </summary>
+    public TempoChangeRow? RowToPick(TempoChangeRow? wasPicked)
+    {
+        if (wasPicked is null)
+        {
+            return Rows.Count > 0 ? Rows[0] : null;
+        }
+
+        // The rows are in song order, so the first one at or behind the mark is the mark itself or the one that took its place.
+        var atOrBehind = Rows.FirstOrDefault(row => (row.Bar, row.RatioPosition).CompareTo((wasPicked.Bar, wasPicked.RatioPosition)) >= 0);
+        return atOrBehind ?? (Rows.Count > 0 ? Rows[^1] : null);
+    }
+
     private EditResult Run(TempoCommand command)
     {
         var result = screen.Apply(command);

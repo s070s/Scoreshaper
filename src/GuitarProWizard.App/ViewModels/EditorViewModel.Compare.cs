@@ -29,7 +29,8 @@ public sealed partial class EditorViewModel
         string firstName = Path.GetFileName(firstPath);
         string secondName = Path.GetFileName(secondPath);
         var extras = new PageExtras { Links = LinksOf(comparison, firstPath, secondPath, firstName, secondName) };
-        Dialogs.ShowTextBeside("Compare songs", SongCompare.Sentences(comparison, firstName, secondName), extras);
+        var lines = UnsavedCompare.WithNotice(SongCompare.Sentences(comparison, firstName, secondName), firstPath, secondPath, openSong?.FilePath ?? "", HasUnsavedChanges);
+        Dialogs.ShowTextBeside("Compare songs", lines, extras);
     }
 
     /// <summary>A link for each song that has the bar of a difference, opened in the piano roll there.</summary>

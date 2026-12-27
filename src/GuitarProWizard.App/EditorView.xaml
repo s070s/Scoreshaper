@@ -391,7 +391,7 @@
       </WrapPanel>
 
       <!-- Notices: the Demo editor's line with the Buy button, and what the last save said (SongSaver's plain sentences). -->
-      <StackPanel Grid.Row="3" Grid.Column="1">
+      <StackPanel x:Name="NoticeRows" Grid.Row="3" Grid.Column="1">
         <!-- The check bar of a song made from audio (screen 06): how many notes are unsure, Previous unsure note, Next unsure note and Accept all unsure notes. -->
         <local:InfoBar x:Name="CheckBar" Kind="Warning" Margin="0,0,0,8" StackBelowWidth="{x:Static layout:WindowLayout.CheckBarStacksBelowWidth}" Visibility="{Binding HasReview, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Check bar">
           <local:InfoBar.Action>
@@ -419,7 +419,7 @@
         </local:InfoBar>
         <!-- What the last edit or key said: a refusal is an Error, a confirmation an Info, in the notices row above the music (never over the piano roll's tool bar). -->
         <local:InfoBar Kind="{Binding MessageKind}" Margin="0,0,0,8" Visibility="{Binding HasMessage, Converter={StaticResource ShowWhenTrue}}">
-          <local:NoticeText Message="{Binding ShownMessage}" />
+          <local:NoticeText Message="{Binding ShownMessage}" Repeats="{Binding MessageRepeats}" />
         </local:InfoBar>
         <local:InfoBar Kind="{Binding SaveNoticeKind}" Margin="0,0,0,8" Visibility="{Binding HasSaveNotice, Converter={StaticResource ShowWhenTrue}}">
           <local:InfoBar.Action>
@@ -617,8 +617,8 @@
                     <!-- The stripe at the left of the name is the track's colour (track menu, Colour); it is clear when the track has none. -->
                     <Border BorderThickness="4,0,0,0" BorderBrush="{Binding Colour}">
                       <Button MaxWidth="160" Padding="6,2" Command="{Binding DataContext.ChooseTrackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                              CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding NameTip}">
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                              CommandParameter="{Binding}" AutomationProperties.Name="{Binding SpokenName}" ToolTip="{Binding NameTip}">
+                        <TextBlock x:Name="TrackName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       </Button>
                     </Border>
                     <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
@@ -634,6 +634,7 @@
                       <TextBlock Text="{Binding VolumeText}" MinWidth="26" Margin="2,0,0,0" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                       <Slider x:Name="PanSlider" Width="36" Minimum="-100" Maximum="100" SmallChange="5" LargeChange="25" VerticalAlignment="Center" Margin="6,0,0,0" Value="{Binding Pan}" Tag="Pan"
                               Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Pan of {0}'}"
+                              AutomationProperties.ItemStatus="{Binding PanWords}"
                               ToolTip="Pan: Left 100 on the left, Centre in the middle, Right 100 on the right. Reset is in the track's menu." />
                       <!-- Inside the panel, so the mouse in the pop-up also counts as over the panel. Its sliders take no focus: the keyboard works the narrow ones. -->
                       <Popup x:Name="MixerPopup" PlacementTarget="{Binding ElementName=MixerPanel}" Placement="Top" AllowsTransparency="True">
@@ -665,6 +666,8 @@
                   </Trigger>
                   <DataTrigger Binding="{Binding IsActive}" Value="True">
                     <Setter TargetName="TrackCard" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <!-- A second sign beside the colour of the frame. -->
+                    <Setter TargetName="TrackName" Property="FontWeight" Value="SemiBold" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>
@@ -694,7 +697,7 @@
         </ScrollViewer>
 
         <!-- Status line: bar and beat, track, string and fret, where typing goes and how many undo steps there are. -->
-        <Border Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+        <Border x:Name="StatusRow" Margin="0,8,0,0" Padding="12,6" CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                 AutomationProperties.Name="Status line">
           <!-- A DockPanel: the hint gets what is left and is cut short (its tooltip has all of it) instead of running under the Details panel. -->
           <DockPanel>

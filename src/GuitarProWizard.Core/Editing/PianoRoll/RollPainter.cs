@@ -174,12 +174,12 @@ public static class RollPainter
             bool showBeats = time.BeatTicks(bar) * view.PixelsPerTick >= MinBeatSpacing;
             if (showSteps)
             {
-                AddLines(stepLines, view, time.GridSteps(bar, input.GridStepTicks).Skip(1), scale);
+                AddLines(stepLines, view, time.GridSteps(bar, input.GridStepTicks).Where(tick => tick > time.BarStart(bar)), scale);
             }
 
             if (showBeats)
             {
-                AddLines(beatLines, view, BeatTicksOf(time, bar), scale);
+                AddLines(beatLines, view, time.BeatLines(bar), scale);
             }
 
             AddLines(barLines, view, [time.BarStart(bar)], scale);
@@ -188,15 +188,6 @@ public static class RollPainter
         DrawLines(canvas, stepLines, input.Colours.GridStep, scale);
         DrawLines(canvas, beatLines, input.Colours.GridBeat, scale);
         DrawLines(canvas, barLines, input.Colours.GridBar, scale);
-    }
-
-    /// <summary>The beat ticks of a bar after its first (the bar line is drawn on its own), from the time map's own beat length (FR-H15).</summary>
-    private static IEnumerable<long> BeatTicksOf(RollTimeMap time, int bar)
-    {
-        for (long tick = time.BarStart(bar) + time.BeatTicks(bar); tick < time.BarEnd(bar); tick += time.BeatTicks(bar))
-        {
-            yield return tick;
-        }
     }
 
     private static void AddLines(SKPathBuilder path, RollViewport view, IEnumerable<long> ticks, float scale)

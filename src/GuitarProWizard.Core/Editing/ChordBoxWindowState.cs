@@ -156,8 +156,18 @@ public sealed class ChordBoxWindowState
         ? SetFirstFret(fret)
         : EditResult.Refused($"Type the first fret as a whole number from {ChordBox.LowestFirstFret} to {ChordBox.MostFirstFret}.");
 
-    /// <summary>The frets the barre can be on: the frets the grid shows.</summary>
-    public IReadOnlyList<int> BarreChoices => [.. Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= ChordBox.MostFirstFret)];
+    /// <summary>
+    /// The lines of the barre list: the frets the grid shows, and the present barre when the first fret has left it outside, so the list says
+    /// what the box holds and the barre can be taken off.
+    /// </summary>
+    public IReadOnlyList<int> BarreChoices
+    {
+        get
+        {
+            var shown = Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= ChordBox.MostFirstFret);
+            return Barre is { } barre ? [.. shown.Append(barre).Distinct().Order()] : [.. shown];
+        }
+    }
 
     public void SetBarre(int? fret) => Barre = fret;
 
@@ -204,7 +214,8 @@ public sealed class ChordBoxWindowState
             }
         }
 
-        return Barre is { } barre && !BarreChoices.Contains(barre) ? $"The barre on fret {barre} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}." : "";
+        bool isBarreOutside = Barre < FirstFret || Barre >= FirstFret + ChordBox.ShownFrets;
+        return isBarreOutside ? $"The barre on fret {Barre} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}." : "";
     }
 
     /// <summary>The one line "Looks like: Am" for the dots now, or the words that say no chord fits (a chord needs at least three different notes).</summary>

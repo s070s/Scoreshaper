@@ -1037,6 +1037,12 @@
                         </DataGridTemplateColumn.CellTemplate>
                       </DataGridTemplateColumn>
                     </DataGrid.Columns>
+                    <!-- The cells are left out of the Tab order, so Tab goes from drop-down to drop-down. -->
+                    <DataGrid.CellStyle>
+                      <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                        <Setter Property="IsTabStop" Value="False" />
+                      </Style>
+                    </DataGrid.CellStyle>
                   </DataGrid>
                 </DockPanel>
               </Border>

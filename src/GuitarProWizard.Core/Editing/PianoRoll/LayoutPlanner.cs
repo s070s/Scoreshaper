@@ -769,8 +769,15 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         var keyed = new KeyedNotes(notes.Select(note => (Note: note, Key: StartKeyOf(note))).OrderBy(entry => entry.Key).ToList());
         foreach (var bar in bars)
         {
-            for (long start = bar.Start; start + cellLength <= bar.End; start += cellLength)
+            // The groups of a pickup bar are counted from where its full bar would start, and only those wholly inside it are taken.
+            long origin = bar.Start - (long)Math.Round(TupletTime.MissingBeforeBar(bar.Master));
+            for (long start = origin; start + cellLength <= bar.End; start += cellLength)
             {
+                if (start < bar.Start)
+                {
+                    continue;
+                }
+
                 var cell = new TupletCell(start, GridTuplet.Notes, GridTuplet.InTimeOf, placeTicks);
                 bool overlapsKept = kept.Any(other => other.Start < cell.End && other.End > cell.Start);
                 if (!overlapsKept && NotesFillExactly(cell, keyed))

@@ -186,11 +186,13 @@ public static class RollEditTools
 
         int barIndex = bar - 1;
         int beatTicks = time.BeatTicks(barIndex);
-        long barTicks = time.BarEnd(barIndex) - time.BarStart(barIndex);
-        long beatsInBar = (barTicks + beatTicks - 1) / beatTicks;
-        if (beat > beatsInBar)
+        long barStart = time.BarStart(barIndex);
+        long origin = time.GridOrigin(barIndex);
+        long firstBeat = ((barStart - origin) / beatTicks) + 1;
+        long lastBeat = (time.BarEnd(barIndex) - origin + beatTicks - 1) / beatTicks;
+        if (beat < firstBeat || beat > lastBeat)
         {
-            return $"Bar {bar} has {beatsInBar} {(beatsInBar == 1 ? "beat" : "beats")}, so there is no beat {beat}.";
+            return NoSuchBeat(bar, beat, firstBeat, lastBeat);
         }
 
         if (ticksIntoBeat >= beatTicks)
@@ -198,7 +200,26 @@ public static class RollEditTools
             return $"A beat here is {beatTicks} ticks long (960 = one beat): the tick goes from 0 to {beatTicks - 1}.";
         }
 
-        tick = time.BarStart(barIndex) + (long)(beat - 1) * beatTicks + ticksIntoBeat;
+        long place = origin + (long)(beat - 1) * beatTicks + ticksIntoBeat;
+        if (place < barStart)
+        {
+            long firstTick = barStart - (origin + (long)(beat - 1) * beatTicks);
+            return $"Bar {bar} is a pickup that begins inside beat {beat}: the tick there goes from {firstTick}.";
+        }
+
+        tick = place;
         return "";
+    }
+
+    /// <summary>The sentence for a beat the bar does not have; a pickup bar has the last beats of a bar.</summary>
+    private static string NoSuchBeat(int bar, int beat, long firstBeat, long lastBeat)
+    {
+        if (firstBeat == 1)
+        {
+            return $"Bar {bar} has {lastBeat} {(lastBeat == 1 ? "beat" : "beats")}, so there is no beat {beat}.";
+        }
+
+        string beats = firstBeat == lastBeat ? $"beat {firstBeat}" : $"beats {firstBeat} to {lastBeat}";
+        return $"Bar {bar} is a pickup with {beats}.";
     }
 }

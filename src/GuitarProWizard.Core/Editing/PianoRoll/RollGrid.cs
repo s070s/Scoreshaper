@@ -55,7 +55,8 @@ public sealed record RollGridStep(string Name, int Ticks, GridTuplet Tuplet, boo
 
 /// <summary>
 /// The grid of the piano roll in one place (FR-H02 to FR-H04, FR-H15): the list of grid steps, the step that follows the zoom, and snapping a tick,
-/// or a distance, to the grid. Steps are counted from the start of the bar the tick is in, so a song's own time signatures (3/4, 6/8, 7/8)
+/// or a distance, to the grid. Steps are counted from the start of the bar the tick is in (for a pickup bar, which is the end of a bar, from where
+/// its full bar would start), so a song's own time signatures (3/4, 6/8, 7/8)
 /// need no setting of their own (BR-GL5), and a step that does not divide the bar leaves a short last step that never passes the bar line.
 /// </summary>
 public static class RollGrid
@@ -120,28 +121,29 @@ public static class RollGrid
     /// The bar the grid counts in. At and behind the song end it is a bar that does not exist yet, as long as the last bar: the bars a new note there adds.
     /// A last bar without a length gives no such bars, so there the grid goes on from it.
     /// </summary>
-    private static (long Start, long End) BarAround(RollTimeMap time, long tick)
+    private static (long Start, long End, long Origin) BarAround(RollTimeMap time, long tick)
     {
         int bar = time.BarAt(tick);
         long start = time.BarStart(bar);
         long end = time.BarEnd(bar);
         if (tick < time.SongEnd)
         {
-            return (start, end);
+            return (start, end, time.GridOrigin(bar));
         }
 
         long length = end - start;
         if (length <= 0)
         {
-            return (start, long.MaxValue);
+            return (start, long.MaxValue, start);
         }
 
         long addedStart = time.SongEnd + ((tick - time.SongEnd) / length * length);
-        return (addedStart, addedStart + length);
+        return (addedStart, addedStart + length, addedStart);
     }
 
     /// <summary>
-    /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick behind the song gives the
+    /// The nearest step line of the tick's bar, never past the end of that bar and never before its start, which is a place too (a pickup bar can
+    /// begin between two lines). A tick behind the song gives the
     /// song end, unless <paramref name="allowsPastEnd"/> is set (a new note that adds bars): then it is counted in the bar that would be added there.
     /// </summary>
     public static long Snap(RollTimeMap time, long tick, double stepTicks, bool allowsPastEnd = false)
@@ -156,13 +158,29 @@ public static class RollGrid
             return time.SongEnd;
         }
 
-        var (barStart, barEnd) = BarAround(time, tick);
-        double steps = (tick - barStart) / stepTicks;
-        long snapped = barStart + (long)Math.Round(Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
+        var (barStart, barEnd, origin) = BarAround(time, tick);
+        double steps = (tick - origin) / stepTicks;
+        long snapped = origin + (long)Math.Round(Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
+        if (origin < barStart)
+        {
+            snapped = NearestInPickup(tick, barStart, origin, stepTicks, snapped);
+        }
+
         return Math.Max(0, Math.Min(snapped, barEnd));
     }
 
-    /// <summary>The step line at or before the tick (counted from the start of the tick's bar), never before tick 0. A step line is rounded to a whole tick, so a 7:4 step still adds up to its bar.</summary>
+    /// <summary>The place of a pickup bar nearest to the tick: the line inside the bar, or the start of the bar.</summary>
+    private static long NearestInPickup(long tick, long barStart, long origin, double stepTicks, long nearestLine)
+    {
+        if (nearestLine < barStart)
+        {
+            nearestLine = origin + (long)Math.Round(Math.Ceiling((barStart - origin) / stepTicks) * stepTicks);
+        }
+
+        return Math.Abs(tick - barStart) <= Math.Abs(tick - nearestLine) ? barStart : nearestLine;
+    }
+
+    /// <summary>The step line at or before the tick, never before the start of the tick's bar. A step line is rounded to a whole tick, so a 7:4 step still adds up to its bar.</summary>
     public static long SnapDown(RollTimeMap time, long tick, double stepTicks)
     {
         if (stepTicks <= 0 || time.BarCount == 0)
@@ -170,9 +188,10 @@ public static class RollGrid
             return Math.Max(0, tick);
         }
 
-        long barStart = BarAround(time, tick).Start;
-        double steps = (tick - barStart) / stepTicks;
-        return Math.Max(0, barStart + (long)Math.Round(Math.Floor(steps) * stepTicks));
+        var (barStart, _, origin) = BarAround(time, tick);
+        double steps = (tick - origin) / stepTicks;
+        long line = origin + (long)Math.Round(Math.Floor(steps) * stepTicks);
+        return Math.Max(0, origin < barStart ? Math.Max(barStart, line) : line);
     }
 
     /// <summary>
@@ -181,21 +200,35 @@ public static class RollGrid
     /// </summary>
     public static long StepFrom(RollTimeMap time, long tick, double stepTicks, int direction)
     {
-        var (barStart, barEnd) = BarAround(time, tick);
-        double position = (tick - barStart) / stepTicks;
+        var (barStart, barEnd, origin) = BarAround(time, tick);
+        double position = (tick - origin) / stepTicks;
         double line = Math.Round(position);
-        if (Math.Abs(position - line) * stepTicks > 1)
+        bool isOnLine = Math.Abs(position - line) * stepTicks <= 1;
+        // The start of a pickup bar is a place even when it is not on a line.
+        if (!isOnLine && tick != barStart)
         {
             return tick + (direction * (long)Math.Round(stepTicks));
         }
 
-        if (line == 0 && direction < 0 && barStart > 0)
+        bool isAtBarStart = tick == barStart || origin + (long)Math.Round(line * stepTicks) <= barStart;
+        if (isAtBarStart && direction < 0 && barStart > 0)
         {
             return SnapDown(time, barStart - 1, stepTicks);
         }
 
-        long next = barStart + (long)Math.Round((line + direction) * stepTicks);
-        return direction > 0 ? Math.Min(next, barEnd) : next;
+        if (!isOnLine && direction < 0)
+        {
+            return barStart;
+        }
+
+        double target = isOnLine ? line + direction : Math.Ceiling(position);
+        long next = origin + (long)Math.Round(target * stepTicks);
+        if (direction > 0)
+        {
+            return Math.Min(next, barEnd);
+        }
+
+        return origin < barStart ? Math.Max(next, barStart) : next;
     }
 
     /// <summary>A distance moved, rounded to a whole number of steps (a move keeps a note's place inside the grid).</summary>

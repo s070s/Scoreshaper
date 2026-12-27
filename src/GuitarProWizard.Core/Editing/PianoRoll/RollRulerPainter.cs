@@ -87,7 +87,7 @@ internal static class RollRulerPainter
             if (time.BeatTicks(bar) * view.PixelsPerTick >= MinBeatSpacing)
             {
                 paint.Color = input.Colours.GridBeat;
-                for (long tick = time.BarStart(bar) + time.BeatTicks(bar); tick < time.BarEnd(bar); tick += time.BeatTicks(bar))
+                foreach (long tick in time.BeatLines(bar))
                 {
                     float beatX = RollDrawing.Snap(view.XOf(tick), scale);
                     canvas.DrawLine(beatX, beatTickBottom - TickHeight, beatX, beatTickBottom, paint);
@@ -248,12 +248,10 @@ internal static class RollRulerPainter
         {
             float x = (float)input.View.XOf(isStart ? time.BarStart(bar) : time.BarEnd(bar));
             float direction = isStart ? 1 : -1;
-            paint.Style = SKPaintStyle.Fill;
             canvas.DrawRect(isStart ? x : x - RepeatLineWidth, SectionRowHeight, RepeatLineWidth, (float)RollViewport.BarRowHeight, paint);
             float dotX = x + (direction * (RepeatLineWidth + 3));
             canvas.DrawCircle(dotX, MarkMiddleY - 3, RepeatDotRadius, paint);
             canvas.DrawCircle(dotX, MarkMiddleY + 3, RepeatDotRadius, paint);
-            paint.Style = SKPaintStyle.Stroke;
         }
     }
 }

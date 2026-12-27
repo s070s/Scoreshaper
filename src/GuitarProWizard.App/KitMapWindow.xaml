@@ -15,7 +15,7 @@
     <StackPanel Margin="24">
       <TextBlock x:Name="TrackText" Margin="0,0,0,6" />
       <DataGrid x:Name="KitGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" CanUserReorderColumns="False"
-                SelectionMode="Single" SelectionUnit="FullRow" Height="260" AutomationProperties.Name="Kit map list"
+                SelectionMode="Single" SelectionUnit="FullRow" Height="260" AutomationProperties.Name="Kit map list" KeyboardNavigation.TabNavigation="Once"
                 ToolTip="Edit a cell to rename a drum or change its MIDI number, staff line (0 to 12) or head. Click a heading to sort by it."
                 CellEditEnding="OnCellEditEnding">
         <DataGrid.Columns>

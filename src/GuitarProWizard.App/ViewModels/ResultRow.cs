@@ -55,18 +55,18 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     [NotifyPropertyChangedFor(nameof(RowName))]
     private bool isExpanded;
 
-    /// <summary>True while this row's sound plays: its icon is Stop.</summary>
+    /// <summary>True while this row's sound plays: its icon is Pause.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PlayGlyph), nameof(PlayButtonName))]
     private bool isPlaying;
 
     private const string PlayIcon = "";
-    private const string StopIcon = "";
+    private const string PauseIcon = "";
 
-    public string PlayGlyph => IsPlaying ? StopIcon : PlayIcon;
+    public string PlayGlyph => IsPlaying ? PauseIcon : PlayIcon;
 
     /// <summary>The screen-reader name of the row's play icon.</summary>
-    public string PlayButtonName => $"{(IsPlaying ? "Stop" : "Play")} {PlayName}";
+    public string PlayButtonName => $"{(IsPlaying ? "Pause" : "Play")} {PlayName}";
 
     /// <summary>True for a part row that can be played (it has a play icon).</summary>
     public bool CanPlay => !IsSongRow && WhyNotPlayable.Length == 0;

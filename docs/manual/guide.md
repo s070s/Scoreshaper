@@ -353,7 +353,7 @@ Nothing changes in a song file until you save.
   **Files** (above the music) shows or hides the panel.
 - **Compare…** (right-click a song in the files panel) asks for a second song, then lists the bars that differ, for every track name both songs
   have: **pitch differs**, **length or place differs**, or both. A copy that was transposed counts as different. Bars with the same notes are matched first, so an inserted or deleted bar gives one line such as **Bar 3 is only in the second song.** and does not make the bars behind it differ. A link beside each line opens the
-  first or the second song in the piano roll at that bar; the list stays open beside the Editor. Neither song is changed. Tracks that only one song has are named, not compared.
+  first or the second song in the piano roll at that bar; the list stays open beside the Editor. Neither song is changed. The songs are read as their files are saved: when the open song has unsaved changes, the list says on top that they are not in it. Tracks that only one song has are named, not compared.
   Only the notes are compared: pitch, place and length. Strings, playing marks, the loudness of the notes, fingerings, texts, chord names, lyrics,
   sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared.
 - **Reopen last song** (**All settings** > **Songs and files**, under **Editor start**; off at first) opens the song you had open last when ScoreShaper starts,
@@ -801,7 +801,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 #### Clefs, pickup bar, barlines and bar numbers
 
 - **Track clef…** (**Bar** menu) sets the clef the track starts with (treble, with an octave shift as guitar music writes it, bass, alto or tenor); **Change clef at this bar…** starts another clef at the cursor's bar (**Same as before** takes the change away). The notes keep their sound; only the staff is drawn differently. On a piano track with two staves only one staff changes: that of the selected beat, else the cursor's. A drum track has no clef to change.
-- **Pickup bar…** (**Bar** menu) makes the first bar shorter than the time signature, in sixteenths (4 is one beat of 4/4; 0 makes it a full bar again). Rests in front of a lead-in are taken off first; notes of the first bar that come after the end of the pickup or reach over it are cut off after a question, and Undo brings them back. A tie to a cut note goes with it; a note held into bar 2 from the cut part refuses the change. A cut inside a triplet or another tuplet is refused, and the message names the next length that works. A pickup bar is the end of a bar, so **0**, and a longer pickup, put the new rests in front of the notes, which keep their place before bar 2. For the same reason **Apply swing**, **Groove and swing** and **Quantize** count its beats from its end. A Guitar Pro save puts no swing sign on a pickup bar whose first note would be the second of a swung pair. A new song always starts with a full first bar; make it a pickup bar here. Only this window changes the length of a pickup: a longer note goes on into bar 2 as in any other bar, and a paste that is too long is refused.
+- **Pickup bar…** (**Bar** menu) makes the first bar shorter than the time signature, in sixteenths (4 is one beat of 4/4; 0 makes it a full bar again). Rests in front of a lead-in are taken off first; notes of the first bar that come after the end of the pickup or reach over it are cut off after a question, and Undo brings them back. A tie to a cut note goes with it; a note held into bar 2 from the cut part refuses the change. A cut inside a triplet or another tuplet is refused, and the message names the next length that works. A pickup bar is the end of a bar, so **0**, and a longer pickup, put the new rests in front of the notes, which keep their place before bar 2. For the same reason **Apply swing**, **Groove and swing** and **Quantize** count its beats from its end. A Guitar Pro save puts no swing sign on a pickup bar whose first note would be the second of a swung pair. A pickup counts as the end of its bar, also for the beat and grid lines of the piano roll and for the beat numbers. A new song always starts with a full first bar; make it a pickup bar here. Only this window changes the length of a pickup: a longer note goes on into bar 2 as in any other bar, and a paste that is too long is refused.
 - **Barline…** (**Bar** menu) makes the line at the end of the cursor's bar **Normal** or **Double**.
 - **Bar numbers…** (**View** menu) shows the numbers **Every bar**, on the **First bar of each line**, or never, on the sheet and in print, also when only some bars are printed; a pickup bar counts as bar 1.
 - **Ending…** (**Bar** menu, **Ctrl+E**) ticks the times through the repeat that play the selected bars, and no tick takes the ending off. The window shows the ticks the bars have; on a bar right after a repeat end the next free number is ticked already. An ending that starts there belongs to that repeat. When a ticked number is higher than the repeat plays, its repeat ends are raised to it. For three endings, give the first and the second ending a repeat end each.
@@ -1576,7 +1576,7 @@ A key that could never work is refused too, with the reason: **A** to **G** (wit
 | `Ctrl+G` | Go to a bar, or to a section by its letter or name |
 | `Ctrl+Alt+Left` | Go to the previous section marker |
 | `Ctrl+Alt+Right` | Go to the next section marker |
-| `F6` | To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel |
+| `F6` | To the next part: files, toolbar, notices and check bar, music, piano roll, song overview, fretboard, percussion, track strip, status line, details panel |
 | `Shift+F6` | To the part before |
 
 **Track**
@@ -1852,7 +1852,7 @@ the other way round. Nothing changes in a song file until you save.
 - **F3** (or the **Piano roll** button in the toolbar) switches the music area between the score and the roll. **Split
   view** in the **View** menu shows the roll under the score; **F3** then goes to the roll alone, and a second **F3** brings the score back. The line between the two
   can be dragged to give one of them more room.
-- **F6** and **Shift+F6** move the keyboard from one part of the Editor to the next or the one before (files, toolbar, check bar, music, fretboard, track strip, side panel), and in the split view **Tab** in the roll goes back to the score and **Shift+Tab** goes to the lists above the notes; a list gives the keyboard back to the notes when it closes.
+- **F6** and **Shift+F6** move the keyboard from one part of the Editor to the next or the one before (files, toolbar, notices and check bar, music, piano roll, song overview, fretboard, percussion, track strip, status line, details panel), and in the split view **Tab** in the roll goes back to the score and **Shift+Tab** goes to the lists above the notes; a list gives the keyboard back to the notes when it closes.
 - **F1** opens this chapter while the roll has the keyboard, and the chapter of the Editor otherwise.
 - The roll opens on the active track (see **Tracks** under **The screen**). Choose another track there and the roll follows.
   The roll remembers its view, tool, grid step and sizes for the next start.
@@ -2322,7 +2322,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
 - **Piano roll view**: **Piano roll help**, **Open in piano roll**, **Hide empty rows**, **Likeliest keys**, **Fold to scale**, **Curve points**,
   **Show technique only**, **Written pitch rows**, **Colour notes by**, **Lane shows**, **Export selection MIDI**, **Hear stamp chord**,
   **Side buttons**, **Time selection starts here**, **Time selection ends here**, **Taller rows**, **Lower rows**, **Taller velocity lane** and **Lower velocity lane**. The **Piano roll view** and **Piano roll playback** tools change what the roll shows or plays, never the song, except that Tap tempo
-  sets a tempo. In the roll, **Play** starts at the first note when the cursor is before it,
+  sets a tempo. In the roll, **Play** starts at the first note you can hear when the cursor is before it,
   and **Loop** (**F9**) on a song without notes loops its first 4 bars.
   While the score shows, these tools say **Show the piano roll first (F3).**; only **Colour notes by**, **Lane shows**, **Written pitch rows** and **Side buttons** are kept and apply when the roll is shown.
 

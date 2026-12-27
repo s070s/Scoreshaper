@@ -17,6 +17,10 @@ public sealed class NoticeText : TextBlock
     public static readonly DependencyProperty MessageProperty = DependencyProperty.Register(
         nameof(Message), typeof(string), typeof(NoticeText), new PropertyMetadata("", OnMessageChanged));
 
+    /// <summary>A change says the same text came again: the screen stays, a screen reader is told once more.</summary>
+    public static readonly DependencyProperty RepeatsProperty = DependencyProperty.Register(
+        nameof(Repeats), typeof(int), typeof(NoticeText), new PropertyMetadata(0, OnRepeatsChanged));
+
     public NoticeText()
     {
         TextWrapping = TextWrapping.Wrap;
@@ -29,6 +33,14 @@ public sealed class NoticeText : TextBlock
         get => (string)GetValue(MessageProperty);
         set => SetValue(MessageProperty, value);
     }
+
+    public int Repeats
+    {
+        get => (int)GetValue(RepeatsProperty);
+        set => SetValue(RepeatsProperty, value);
+    }
+
+    private static void OnRepeatsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs) => ((NoticeText)sender).Announce();
 
     private static void OnMessageChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs)
     {

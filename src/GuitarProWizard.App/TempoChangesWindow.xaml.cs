@@ -26,8 +26,7 @@ public partial class TempoChangesWindow : Window
     {
         TempoGrid.ItemsSource = state.Rows;
         HeadingText.Text = state.Heading;
-        var picked = state.Rows.FirstOrDefault(row => row.Bar == wasPicked?.Bar && row.RatioPosition == wasPicked?.RatioPosition)
-            ?? (state.Rows.Count > 0 ? state.Rows[0] : null);
+        var picked = state.RowToPick(wasPicked);
         TempoGrid.SelectedItem = picked;
         if (picked is not null)
         {

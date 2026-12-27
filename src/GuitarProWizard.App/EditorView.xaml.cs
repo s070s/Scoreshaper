@@ -750,7 +750,8 @@ public partial class EditorView : UserControl
         DropHighlight.Show(EditorRoot, isOver: false);
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
         {
-            Model?.OpenDropped(paths[0]);
+            var (first, sentence) = DroppedFiles.Take(paths);
+            Model?.OpenDropped(first, sentence);
         }
 
         eventArgs.Handled = true;
@@ -1567,8 +1568,8 @@ public partial class EditorView : UserControl
     }
 
     /// <summary>
-    /// F6 and Shift+F6 move between the files panel, the toolbar, the check bar, the music, the fretboard and percussion panes, the track strip and the side panel, so the keyboard reaches every
-    /// part (Tab inside the music switches tab and staff). A panel that is hidden is left out.
+    /// F6 and Shift+F6 move between the files panel, the toolbar, the notices and the check bar, the music, the piano roll, the song overview, the fretboard and percussion panes, the track strip,
+    /// the status line and the details panel, so the keyboard reaches every part (Tab inside the music switches tab and staff). A panel that is hidden is left out, and so are notices without a button.
     /// </summary>
     private void OnEditorKeyDown(object sender, KeyEventArgs eventArgs)
     {
@@ -1599,20 +1600,37 @@ public partial class EditorView : UserControl
         [
             ([FilesPanel], SongSearchBox.Focus),
             ([ToolbarFile, ToolbarOptions, MenuBar], OpenSongButton.Focus),
-            ([CheckBar], () => FocusFirstControl(CheckBar)),
+            ([NoticeRows], () => FirstShownButton(NoticeRows)?.Focus() == true),
             ([ScorePane], MusicArea.Focus),
             ([RollView], () => RollView.Focus()),
             ([Overview], Overview.Focus),
             ([FretboardPanel], () => FocusFirstControl(FretboardPanel)),
             ([PercussionPanel], () => FocusFirstControl(PercussionPanel)),
-            ([TrackStrip], () => FocusFirstControl(TrackStrip)),
+            ([TrackStrip, AudioCard], () => FocusFirstControl(TrackStrip)),
+            ([StatusRow], () => FocusFirstControl(StatusRow)),
             ([SidePanel], () => FocusFirstControl(SidePanel)),
         ];
-        var areas = allAreas.Where(area => area.Inside[0].IsVisible).ToArray();
+        var areas = allAreas.Where(area => area.Inside[0].IsVisible && (area.Inside[0] != NoticeRows || FirstShownButton(NoticeRows) is not null)).ToArray();
         int current = Array.FindIndex(areas, area => area.Inside.Any(part => part.IsKeyboardFocusWithin));
         int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
         areas[(current + step + areas.Length) % areas.Length].Focus();
         eventArgs.Handled = true;
+    }
+
+    /// <summary>The first button that shows inside a part, or null: a notice without one is no place for the keyboard.</summary>
+    private static ButtonBase? FirstShownButton(DependencyObject part)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(part); index++)
+        {
+            var child = VisualTreeHelper.GetChild(part, index);
+            var found = child is ButtonBase { IsVisible: true, IsEnabled: true, Focusable: true } button ? button : FirstShownButton(child);
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Puts the keyboard on the first control inside a part (the part itself takes no focus).</summary>

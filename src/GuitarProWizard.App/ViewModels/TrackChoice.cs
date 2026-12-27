@@ -17,8 +17,20 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     public string Name
     {
         get => trackName;
-        private set => SetProperty(ref trackName, value);
+        private set
+        {
+            if (SetProperty(ref trackName, value))
+            {
+                OnPropertyChanged(nameof(SpokenName));
+            }
+        }
     }
+
+    /// <summary>What a screen reader reads for the name button: the active track says so.</summary>
+    public string SpokenName => TrackStripWords.SpokenName(Name, IsActive);
+
+    /// <summary>The pan in full words, as a screen reader is told it.</summary>
+    public string PanWords => TrackStripWords.Pan(Pan);
 
     /// <summary>The tooltip of the track's name in the track strip: what a click does, and the track's sound.</summary>
     public string NameTip => $"Make this the active track: the cursor goes into it and edits go to it.\nSound: {Sound}";
@@ -42,6 +54,7 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
     private bool isSoloed;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
     private bool isActive;
 
     /// <summary>The end of the volume slider: the percent that is Guitar Pro's loudest level for this track.</summary>
@@ -55,7 +68,7 @@ public sealed partial class TrackChoice(string name, Action<TrackChoice> shownCh
 
     /// <summary>The pan slider: -100 (Left 100) to 100 (Right 100), 0 is the centre.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PanText))]
+    [NotifyPropertyChangedFor(nameof(PanText), nameof(PanWords))]
     private int pan = TrackMixer.CentrePan;
 
     /// <summary>The number beside the volume slider.</summary>

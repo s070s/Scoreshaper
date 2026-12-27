@@ -116,8 +116,13 @@ public sealed partial class AudioViewModel
         }
     }
 
-    /// <summary>A sound file dropped on the screen.</summary>
-    public void DropFile(string path) => _ = SetFileAsync(path);
+    /// <summary>A sound file dropped on the screen; <paramref name="moreSentence"/> says that other files were left ("" for one file).</summary>
+    public void DropFile(string path, string moreSentence)
+    {
+        // The file is taken or refused before the first wait, so the sentence can join what was said about it.
+        _ = SetFileAsync(path);
+        ChoiceProblem = $"{ChoiceProblem} {moreSentence}".Trim();
+    }
 
     /// <summary>Takes the chosen file away; Start over on the result screen uses it (screen 08 has no button for it, Change replaces the file).</summary>
     private void ClearFile()

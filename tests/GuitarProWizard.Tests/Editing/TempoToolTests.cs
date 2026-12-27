@@ -372,6 +372,23 @@ public class TempoToolTests
     }
 
     [Fact]
+    public void ChangesWindow_AfterARemove_ChoosesTheNextRow_AndTheOneBeforeAfterTheLast()
+    {
+        var screen = Open();
+        Assert.True(screen.Apply(new TempoCommand(4, 80)).Success);
+        Assert.True(screen.Apply(new TempoCommand(9, 140)).Success);
+        var state = new TempoChangesWindowState(screen);
+        var middle = state.Rows[1];
+        var last = state.Rows[2];
+
+        Assert.True(state.Remove(5).Success);
+        Assert.Equal(10, state.RowToPick(middle)!.Bar);
+        Assert.True(state.Remove(10).Success);
+        Assert.Equal(1, state.RowToPick(last)!.Bar);
+        Assert.Equal(1, state.RowToPick(null)!.Bar);
+    }
+
+    [Fact]
     public void ChangesWindow_RefusesWhatTheTempoCommandRefuses_AndSaysWhyInPlainWords()
     {
         var screen = Open();

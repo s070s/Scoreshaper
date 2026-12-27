@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -11,7 +12,7 @@ public sealed partial class RollTrackItem(int index) : ObservableObject
     public int Index { get; } = index;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NameTip))]
+    [NotifyPropertyChangedFor(nameof(NameTip), nameof(SpokenName))]
     private string name = "";
 
     /// <summary>The tooltip of the name: the whole name (a long one is cut short in the list), then what a click does.</summary>
@@ -21,7 +22,11 @@ public sealed partial class RollTrackItem(int index) : ObservableObject
     private bool isShown;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SpokenName))]
     private bool isActive;
+
+    /// <summary>What a screen reader reads for the name button: the active track says so.</summary>
+    public string SpokenName => TrackStripWords.SpokenName(Name, IsActive);
 
     [ObservableProperty]
     private Brush swatch = Brushes.Transparent;

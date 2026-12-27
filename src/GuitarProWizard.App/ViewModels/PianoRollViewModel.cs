@@ -171,6 +171,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         needsCentering = true;
         needsPaint = true;
         var settings = editorSettings();
+        // The times of the song before would limit the saved width; the first read brings those of this song.
+        View.SetSong(RollTimeMap.From(new AlphaTab.Model.Score()));
         View.BeatWidth = settings.RollBeatWidth;
         View.RowHeight = settings.RollRowHeight;
         if (newScreen is null)

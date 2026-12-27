@@ -25,6 +25,9 @@ public partial class ChordBoxWindow : Window, IDisposable
     private readonly SongPlayer player = new() { LogsPlays = false };
     private bool isRefreshing;
 
+    // The frets of the barre list as it is on screen: line 1 is the first of them.
+    private List<int> listedBarres = [];
+
     public ChordBoxWindow(ChordBoxWindowState state)
     {
         this.state = state;
@@ -66,8 +69,9 @@ public partial class ChordBoxWindow : Window, IDisposable
     {
         isRefreshing = true;
         FirstFretBox.Text = state.FirstFret.ToString(CultureInfo.CurrentCulture);
-        BarreBox.ItemsSource = new[] { NoBarreText }.Concat(state.BarreChoices.Select(fret => $"Barre on fret {fret}")).ToList();
-        BarreBox.SelectedIndex = state.Barre is { } barre ? state.BarreChoices.ToList().IndexOf(barre) + 1 : 0;
+        listedBarres = [.. state.BarreChoices];
+        BarreBox.ItemsSource = new[] { NoBarreText }.Concat(listedBarres.Select(fret => $"Barre on fret {fret}")).ToList();
+        BarreBox.SelectedIndex = state.Barre is { } barre ? listedBarres.IndexOf(barre) + 1 : 0;
         LooksLikeText.Text = state.LooksLike();
         BoxGrid.InvalidateVisual();
         isRefreshing = false;
@@ -111,8 +115,9 @@ public partial class ChordBoxWindow : Window, IDisposable
             return;
         }
 
-        state.SetBarre(BarreBox.SelectedIndex == 0 ? null : state.BarreChoices[BarreBox.SelectedIndex - 1]);
-        BoxGrid.InvalidateVisual();
+        // Looked up in the list that is on screen; it is filled again, as the line of a barre outside the frets goes once another is chosen.
+        state.SetBarre(BarreBox.SelectedIndex == 0 ? null : listedBarres[BarreBox.SelectedIndex - 1]);
+        Refresh();
     }
 
     private void OnFromNotesClick(object sender, RoutedEventArgs eventArgs)

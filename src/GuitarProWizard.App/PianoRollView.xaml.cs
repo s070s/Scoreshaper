@@ -206,13 +206,14 @@ public partial class PianoRollView : UserControl
 
     private void OnSurfaceDrop(object sender, DragEventArgs eventArgs)
     {
-        if (DroppedMidiPath(eventArgs) is not { } path || Model is not { } model)
+        if (DroppedMidiPath(eventArgs) is null || Model is not { } model || eventArgs.Data.GetData(DataFormats.FileDrop) is not string[] paths)
         {
             return;
         }
 
+        var (first, sentence) = DroppedFiles.Take(paths);
         var point = eventArgs.GetPosition(Surface);
-        eventArgs.Handled = model.DropMidiFile(path, point.X, point.Y);
+        eventArgs.Handled = model.DropMidiFile(first, point.X, point.Y, sentence);
     }
 
     private static string? DroppedMidiPath(DragEventArgs eventArgs) =>

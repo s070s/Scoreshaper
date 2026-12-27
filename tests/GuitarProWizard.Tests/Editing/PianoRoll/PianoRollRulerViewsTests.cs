@@ -89,6 +89,16 @@ public class PianoRollRulerViewsTests
         Assert.Equal(0, DifferingPixels(withChords, without, RollViewport.RulerHeight, without.Height));
     }
 
+    [Fact]
+    public void Paint_ChordNamesLookTheSame_WhenTheSongHasARepeatSign()
+    {
+        using var plain = Render(Chords, marks => marks);
+        using var repeated = Render(Chords, marks => marks with { Repeats = [(2, false)] });
+
+        Assert.True(DifferingPixels(plain, repeated, RollViewport.SectionRowHeight, RollViewport.ChordRowTop) > 0);
+        Assert.Equal(0, DifferingPixels(plain, repeated, RollViewport.ChordRowTop, RollViewport.RulerHeight));
+    }
+
     // ----- Tempo line (FR-S15) -----
 
     [Fact]

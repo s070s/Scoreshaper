@@ -218,6 +218,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public bool HasMessage => Message.Length > 0;
 
+    /// <summary>Goes up when a refusal comes again, so the line is spoken once more (<see cref="RepeatedNotice"/>).</summary>
+    [ObservableProperty]
+    private int messageRepeats;
+
     /// <summary>The message as the notice shows it: a dot inside a track name does not end its bold first sentence.</summary>
     public string ShownMessage => NoticeNames.WithTrackNames(Message, screen?.Score.Tracks.Select(track => track.Name) ?? []);
 
@@ -249,6 +253,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void ShowResult(string text, bool success)
     {
+        MessageRepeats = RepeatedNotice.CountAfter(MessageRepeats, Message, text, isRefusal: !success);
         Message = text;
         MessageKind = success ? NoticeKind.Info : NoticeKind.Error;
     }
@@ -725,6 +730,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // A refusal speaks of the place the cursor leaves.
+        Message = "";
         ShowOverviewCursor();
     }
 
@@ -743,7 +750,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         UpdateOverlay();
     }
 
-    public void OverviewRelease() => songOverview?.Release();
+    public void OverviewRelease()
+    {
+        songOverview?.Release();
+        // A refusal goes away once the button is up: before that the strip and the music would slide under the pressed mouse.
+        Message = "";
+    }
 
     /// <summary>The tooltip of the strip cell under the pointer.</summary>
     public string OverviewTipAt(double x, double y, double width) => songOverview?.TipAt(x, y, width) ?? "";
@@ -818,6 +830,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         IsGoToOpen = false;
+        Message = "";
         ShowCursorMove();
         ScrollRollToCursor();
         PlayFromNewPlace();
@@ -1408,25 +1421,41 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         whenShown?.Invoke();
     }
 
-    /// <summary>A file dropped on the Editor: the first one opens when it is a song file.</summary>
-    public void OpenDropped(string path)
+    /// <summary>A file dropped on the Editor, opened when it is a song file; <paramref name="moreSentence"/> says that other files were left ("" for one file).</summary>
+    public void OpenDropped(string path, string moreSentence)
     {
         // A Capella file is opened too: the opening says why it cannot be read and what to do instead.
         string ending = Path.GetExtension(path);
         bool isSong = InputFileTypes.All.Contains(ending, StringComparer.OrdinalIgnoreCase) || ReadFailures.IsCapellaEnding(ending);
         if (isSong || TextTabReader.HasTextEnding(path))
         {
-            OpenPath(path);
+            // Said when the song is there: showing it clears the lines above the music.
+            OpenPath(path, () => ShowDropSentence(moreSentence));
             return;
         }
 
         if (BackingAudioFile.IsAudioFile(path))
         {
             AddBackingAudioFile(path);
+        }
+        else
+        {
+            Message = NotASong;
+        }
+
+        ShowDropSentence(moreSentence);
+    }
+
+    /// <summary>Puts the sentence in front of the notice that stays while the song is worked on.</summary>
+    private void ShowDropSentence(string sentence)
+    {
+        if (sentence.Length == 0)
+        {
             return;
         }
 
-        Message = NotASong;
+        var kind = SaveNoticeText.Length > 0 ? SaveNoticeKind : NoticeKind.Info;
+        ShowSaveNotice($"{sentence} {SaveNoticeText}".TrimEnd(), kind);
     }
 
     /// <summary>Add track (the Track menu, its key, the plus of the Tracks list): the new track comes at the end and gets the cursor.</summary>
@@ -1523,6 +1552,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        Message = "";
         int shownTracksBefore = screen.ShownTracks.Count;
         screen.ActiveTrack = track;
         if (screen.ShownTracks.Count != shownTracksBefore)
@@ -2609,6 +2639,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void MovePlay(PlayStep step)
     {
+        Message = "";
         transport?.Step(step);
         ShowCursorMove();
         PlayFromNewPlace();
@@ -2703,11 +2734,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// Starts the sound at the cursor, or plays only the selection (again when it already plays: a click or a step then restarts it there).
     /// With the piano roll shown and looping on, it loops the roll's loop and starts at its start when <paramref name="atLoopStart"/> (FR-M29);
     /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
-    /// first note of the track (Play from bar). <paramref name="continues"/> is the same play again after an edit, so Stop keeps its start.
+    /// first note that is heard (Play from bar). <paramref name="continues"/> is the same play again after an edit, so Stop keeps its start.
+    /// <paramref name="startsAgain"/> is the play that runs, started again after a change: it goes on from the cursor.
     /// </summary>
     private void Play(
         bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null,
-        bool fromCursorInStretch = false, bool continues = false)
+        bool fromCursorInStretch = false, bool continues = false, bool startsAgain = false)
     {
         if (transport is null)
         {
@@ -2729,8 +2761,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         player.Stop();
         backingPlayer.Stop();
-        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch, continues);
-        Message = problem;
+        var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch, continues, startsAgain);
+        ShowMessage(problem);
         if (start is null)
         {
             transport.Pause();
@@ -2754,7 +2786,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     private (PlayStart? Start, string Problem) BeginPlay(
-        EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor, bool fromCursorInStretch, bool continues)
+        EditorTransport started, bool selectionOnly, bool atLoopStart, RollTimeRange? timeSelection, bool atCursor, bool fromCursorInStretch, bool continues,
+        bool startsAgain)
     {
         if (timeSelection is not null)
         {
@@ -2768,7 +2801,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return started.BeginTicks(loop, loops: true, fromRangeStart: atLoopStart, playsFromCursor: atCursor, continues: continues);
         }
 
-        return started.Begin(selectionOnly, fromFirstNote: ShowsRoll && !atCursor, continues: continues);
+        // A recording added to the song may be heard before the first note, so nothing is skipped then.
+        bool skipsSilence = ShowsRoll && !atCursor && !startsAgain && !HasBackingAudio;
+        return started.Begin(selectionOnly, fromFirstNote: skipsSilence, continues: continues);
     }
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
@@ -2784,7 +2819,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (transport?.IsPlaying == true)
         {
             var again = transport.PlayAfter(hasMoved);
-            Play(again.SelectionOnly, timeSelection: again.TimeSelection, atCursor: again.AtCursor);
+            Play(again.SelectionOnly, timeSelection: again.TimeSelection, atCursor: again.AtCursor, startsAgain: true);
         }
     }
 
@@ -2795,6 +2830,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (backToStart)
         {
             transport?.Stop();
+            Message = "";
+        }
+        else if (trainer is not null)
+        {
+            // The trainer's percent speaks of a play that has stopped.
             Message = "";
         }
 

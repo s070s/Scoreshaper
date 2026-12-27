@@ -106,7 +106,7 @@ public static class AppKeys
     /// </summary>
     public static readonly IReadOnlyList<ShortcutRow> EditorPartRows =
     [
-        new("Move", "To the next part: files, toolbar, check bar, music, fretboard, track strip, side panel", "F6"),
+        new("Move", "To the next part: files, toolbar, notices and check bar, music, piano roll, song overview, fretboard, percussion, track strip, status line, details panel", "F6"),
         new("Move", "To the part before", "Shift+F6"),
     ];
 

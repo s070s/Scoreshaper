@@ -93,7 +93,10 @@ public static partial class RollOperations
         for (int bar = 0; bar < time.BarCount; bar++)
         {
             var steps = time.GridSteps(bar, stepTicks).ToList();
-            for (int index = 0; index < steps.Count; index += everySteps)
+            // A pickup gets the hits a full bar has at its end, so the steps are counted from where the full bar would start.
+            int stepsBefore = time.StepsBeforeBar(bar, stepTicks);
+            int first = (everySteps - (stepsBefore % everySteps)) % everySteps;
+            for (int index = first; index < steps.Count; index += everySteps)
             {
                 // The last step of a bar can be shorter than the grid step (a 7/8 bar on a quarter grid); a hit never crosses the bar line.
                 long nextLine = index + 1 < steps.Count ? steps[index + 1] : time.BarEnd(bar);

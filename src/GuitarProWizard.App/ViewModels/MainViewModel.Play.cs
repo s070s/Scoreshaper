@@ -69,7 +69,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The play icon of a row: starts that part, or stops it when it is the one playing; another part that plays is switched to this one.</summary>
+    /// <summary>The play icon of a row: starts that part, or pauses it when it is the one playing; another part that plays is switched to this one.</summary>
     [RelayCommand]
     private void PlayRow(ResultRow? row)
     {
