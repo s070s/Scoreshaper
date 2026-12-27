@@ -1,5 +1,7 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests.Batch;
 
@@ -53,6 +55,76 @@ public sealed class NoSongsNoticeTests : IDisposable
         Assert.StartsWith(Start, notice, StringComparison.Ordinal);
         Assert.Contains("(.gp, .gpx", notice, StringComparison.Ordinal);
         Assert.Contains("Other formats (.cap, .capx, .ptb, .tg, .mscz) cannot be read", notice, StringComparison.Ordinal);
+    }
+
+    private static InputSettings DefaultInput() => new();
+
+    private static SkippedFiles Skipped(params string[] extensions)
+    {
+        var skipped = new SkippedFiles();
+        foreach (string extension in extensions)
+        {
+            skipped.CountOtherType(extension);
+        }
+
+        return skipped;
+    }
+
+    [Fact]
+    public void AFolderWithOnlyXmlFiles_NamesTheTickBoxAndNotOtherFormats()
+    {
+        string notice = NoSongsNotice.ForStartPage(DefaultInput(), Skipped(".xml", ".xml"));
+
+        Assert.StartsWith(Start, notice, StringComparison.Ordinal);
+        Assert.EndsWith("Not read: 2 .xml files (tick MusicXML as .xml under File types to read them).", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("Other formats", notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFolderWithOnlyAHiddenFile_HasNeitherSentence()
+    {
+        var skipped = new SkippedFiles();
+        skipped.CountHidden();
+
+        string notice = NoSongsNotice.ForStartPage(DefaultInput(), skipped);
+
+        Assert.DoesNotContain("Not read", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("Other formats", notice, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFileOfAnotherType_StillNamesOtherFormats() =>
+        Assert.Contains("Other formats", NoSongsNotice.ForStartPage(DefaultInput(), Skipped(".ptb")), StringComparison.Ordinal);
+
+    [Fact]
+    public void NoFileTypeTicked_AsksForOne()
+    {
+        var input = new InputSettings { FileTypes = [] };
+
+        Assert.Equal("Choose at least one file type under File types.", NoSongsNotice.ForStartPage(input, Skipped(".gp")));
+    }
+
+    [Fact]
+    public async Task ARunOverXmlFiles_SaysWhatWasNotReadOnce()
+    {
+        File.WriteAllText(Path.Combine(input, "one.xml"), "<score-partwise />");
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = input;
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "out");
+
+        var result = await new BatchProcessor().RunAsync(settings, previewOnly: true, null, CancellationToken.None);
+
+        Assert.Single(result.Notices, notice => notice.Contains("Not read", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Notices, notice => notice.Contains("Other formats", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryNameOfATickBox_StandsOnTheSettingsPage()
+    {
+        string page = AppSource.File("SettingsPage.xaml");
+
+        Assert.All(SkippedFiles.BoxNames.Values, name => Assert.Contains($"<CheckBox Content=\"{name}", page, StringComparison.Ordinal));
+        Assert.Contains("NoSongsNotice.ForStartPage(input, notRead)", AppSource.File("ViewModels", "MainViewModel.FrontPage.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

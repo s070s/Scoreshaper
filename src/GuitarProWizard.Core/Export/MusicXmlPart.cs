@@ -73,6 +73,7 @@ internal sealed class MusicXmlPart
 
         WriteLeftBarLine(barIndex);
         WriteAttributes(barIndex);
+        WriteSwing(barIndex);
         WriteVoices(barIndex);
         WriteRightBarLine(barIndex);
         writer.WriteEndElement();
@@ -119,7 +120,9 @@ internal sealed class MusicXmlPart
         var masterBar = score.MasterBars[barIndex];
         int endings = EndingsAt(barIndex);
         bool endingStops = endings != 0 && EndingsAt(barIndex + 1) != endings;
-        if (!masterBar.IsRepeatEnd && !endingStops)
+        // The last bar closes the song with its own line, and a repeat or ending draws its own.
+        bool isDouble = SetBarlineCommand.IsShownDouble(score, barIndex) && !masterBar.IsRepeatEnd && !endingStops && barIndex < score.MasterBars.Count - 1;
+        if (!masterBar.IsRepeatEnd && !endingStops && !isDouble)
         {
             return;
         }
@@ -129,6 +132,11 @@ internal sealed class MusicXmlPart
         if (masterBar.IsRepeatEnd)
         {
             writer.WriteElementString("bar-style", "light-heavy");
+        }
+
+        if (isDouble)
+        {
+            writer.WriteElementString("bar-style", "light-light");
         }
 
         if (endingStops)
@@ -155,6 +163,49 @@ internal sealed class MusicXmlPart
         writer.WriteAttributeString("number", string.Join(",", numbers));
         writer.WriteAttributeString("type", type);
         writer.WriteEndElement();
+    }
+
+    // ----- Swing -----
+
+    /// <summary>A sign stands where the feel changes: MusicXML keeps it until the next one.</summary>
+    private void WriteSwing(int barIndex)
+    {
+        var feel = score.MasterBars[barIndex].TripletFeel;
+        var before = barIndex == 0 ? TripletFeel.NoTripletFeel : score.MasterBars[barIndex - 1].TripletFeel;
+        if (feel == before)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("sound");
+        writer.WriteStartElement("swing");
+        WriteSwingFeel(feel);
+        writer.WriteEndElement();
+        writer.WriteEndElement();
+    }
+
+    private void WriteSwingFeel(TripletFeel feel)
+    {
+        var (first, second, type) = feel switch
+        {
+            TripletFeel.Triplet8th => (2, 1, "eighth"),
+            TripletFeel.Dotted8th => (3, 1, "eighth"),
+            TripletFeel.Scottish8th => (1, 3, "eighth"),
+            TripletFeel.Triplet16th => (2, 1, "16th"),
+            TripletFeel.Dotted16th => (3, 1, "16th"),
+            TripletFeel.Scottish16th => (1, 3, "16th"),
+            _ => (0, 0, ""),
+        };
+        if (type.Length == 0)
+        {
+            writer.WriteStartElement("straight");
+            writer.WriteEndElement();
+            return;
+        }
+
+        writer.WriteElementString("first", first.ToString(CultureInfo.InvariantCulture));
+        writer.WriteElementString("second", second.ToString(CultureInfo.InvariantCulture));
+        writer.WriteElementString("swing-type", type);
     }
 
     // ----- Attributes: divisions, key, time, clef, tuning -----
@@ -201,7 +252,8 @@ internal sealed class MusicXmlPart
     private bool HasBar(int staffIndex, int barIndex) => barIndex < staves[staffIndex].Bars.Count;
 
     private static bool SameTime(MasterBar first, MasterBar second) =>
-        first.TimeSignatureNumerator == second.TimeSignatureNumerator && first.TimeSignatureDenominator == second.TimeSignatureDenominator;
+        first.TimeSignatureNumerator == second.TimeSignatureNumerator && first.TimeSignatureDenominator == second.TimeSignatureDenominator
+        && first.TimeSignatureCommon == second.TimeSignatureCommon;
 
     private static bool KeyChanges(Staff staff, int barIndex) =>
         FileKeyOf(staff.Bars[barIndex]) != FileKeyOf(staff.Bars[barIndex - 1]) || staff.Bars[barIndex].KeySignatureType != staff.Bars[barIndex - 1].KeySignatureType;
@@ -231,6 +283,12 @@ internal sealed class MusicXmlPart
     private void WriteTime(MasterBar masterBar)
     {
         writer.WriteStartElement("time");
+        if (masterBar.TimeSignatureCommon)
+        {
+            // The C sign stands for 4/4, the struck C for 2/2.
+            writer.WriteAttributeString("symbol", masterBar.TimeSignatureNumerator == 2 ? "cut" : "common");
+        }
+
         writer.WriteElementString("beats", ((int)masterBar.TimeSignatureNumerator).ToString(CultureInfo.InvariantCulture));
         writer.WriteElementString("beat-type", ((int)masterBar.TimeSignatureDenominator).ToString(CultureInfo.InvariantCulture));
         writer.WriteEndElement();

@@ -38,6 +38,10 @@ public static class MusicXmlWriter
     private const int LowestChannelNumber = 1;
     private const int HighestChannelNumber = 16;
     private const int HighestProgramNumber = 128;
+    // A level of the mixer (0 to 16) as MusicXML counts it.
+    private const double VolumePerLevel = 6.25;
+    private const double PanPerLevel = 11.25;
+    private const double FarthestPan = 90;
 
     private static readonly XmlWriterSettings WriterSettings = new()
     {
@@ -204,6 +208,11 @@ public static class MusicXmlWriter
             writer.WriteElementString("midi-program", program.ToString(CultureInfo.InvariantCulture));
         }
 
+        // The volume is a percentage and the pan an angle from left (-90) to right (90); both steps of a level are exact.
+        double volume = (int)track.PlaybackInfo.Volume * VolumePerLevel;
+        double pan = (int)track.PlaybackInfo.Balance * PanPerLevel - FarthestPan;
+        writer.WriteElementString("volume", volume.ToString(CultureInfo.InvariantCulture));
+        writer.WriteElementString("pan", pan.ToString(CultureInfo.InvariantCulture));
         writer.WriteEndElement();
     }
 

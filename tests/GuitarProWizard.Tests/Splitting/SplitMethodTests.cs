@@ -408,7 +408,7 @@ public class SplitMethodTests
     }
 
     [Fact]
-    public void EqualParts_SongTooShort_SaysHowManyPartsWereMade()
+    public void EqualParts_SongTooShort_SaysFewerPartsWereMade()
     {
         var settings = Settings(SplitMethod.EqualParts);
         settings.NumberOfParts = 4;
@@ -416,7 +416,7 @@ public class SplitMethodTests
 
         var result = Split(Analysis(6), settings);
 
-        Assert.Equal(["This song is too short for 4 parts of at least 4 bars: 2 parts made."], result.Warnings);
+        Assert.Equal(["This song is too short for 4 parts of at least 4 bars, so fewer parts were made."], result.Warnings);
         Assert.Equal(6, result.Parts.Sum(part => part.Bars.Count));
     }
 
@@ -526,7 +526,7 @@ public class SplitMethodTests
     }
 
     [Fact]
-    public void EveryNBars_KeepRepeatsWholeMovesACut_SaysWhichBarsAndHowLongThePartIs()
+    public void EveryNBars_KeepRepeatsWholeMovesACut_SaysWhichBarsMovedIt()
     {
         var analysis = Analysis(40);
         analysis.RepeatBlocks = [new RepeatBlock(0, 7, 2)];
@@ -537,11 +537,11 @@ public class SplitMethodTests
         var result = Split(analysis, settings);
 
         Assert.Equal(8, result.Parts[0].Bars.Count);
-        Assert.Equal(["Bars 1-8 kept together (between repeat signs), so this part has 8 bars."], result.Warnings);
+        Assert.Equal(["Bars 1-8 were kept together (between repeat signs), so the cut was moved."], result.Warnings);
     }
 
     [Fact]
-    public void EveryNBars_RepeatBlockAcrossThreeParts_GetsOneNoteWithTheFinalPartLength()
+    public void EveryNBars_RepeatBlockAcrossThreeParts_GetsOneNote()
     {
         var analysis = Analysis(40);
         analysis.RepeatBlocks = [new RepeatBlock(2, 9, 2)];
@@ -553,7 +553,7 @@ public class SplitMethodTests
         var result = Split(analysis, settings);
 
         Assert.Equal(12, result.Parts[0].Bars.Count);
-        Assert.Equal(["Bars 3-10 kept together (between repeat signs), so this part has 12 bars."], result.Warnings);
+        Assert.Equal(["Bars 3-10 were kept together (between repeat signs), so the cut was moved."], result.Warnings);
     }
 
     [Fact]

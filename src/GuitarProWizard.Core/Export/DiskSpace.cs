@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Loading;
+
 namespace GuitarProWizard.Core.Export;
 
 public enum DiskSpaceAnswer
@@ -66,19 +68,36 @@ public static class DiskSpace
         return true;
     }
 
+    /// <summary>
+    /// The drive to ask about a folder: the one the folder really leads to, links followed (a folder that is not there yet goes by its nearest
+    /// parent). Null for a network place, whose server is not asked.
+    /// </summary>
+    internal static string? DriveToAsk(string folder)
+    {
+        string written = Path.GetFullPath(folder);
+        if (IsNetworkPath(written))
+        {
+            return null;
+        }
+
+        string? root = Path.GetPathRoot(RealPaths.Of(written));
+        return root == null || IsNetworkPath(root) ? null : root;
+    }
+
+    private static bool IsNetworkPath(string path) => path.StartsWith(@"\\", StringComparison.Ordinal);
+
     /// <summary>Free bytes on the folder's drive, or null when it cannot be told (network paths, missing drives).</summary>
     private static long? FreeBytes(string folder)
     {
         try
         {
-            string? root = Path.GetPathRoot(Path.GetFullPath(folder));
-            bool isNetworkPath = root == null || root.StartsWith(@"\\", StringComparison.Ordinal);
-            if (isNetworkPath)
+            string? root = DriveToAsk(folder);
+            if (root == null)
             {
                 return null;
             }
 
-            var drive = new DriveInfo(root!);
+            var drive = new DriveInfo(root);
             return drive.IsReady ? drive.AvailableFreeSpace : null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)

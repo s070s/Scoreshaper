@@ -97,6 +97,13 @@ public sealed partial class BatchProcessor
         }
     }
 
+    /// <summary>The notice about PDF sheets that could not be made; it names the status word of such a row.</summary>
+    internal static string MissingSheetsNotice(int sheets)
+    {
+        string notMade = sheets == 1 ? "1 PDF sheet was" : $"{sheets} PDF sheets were";
+        return $"{notMade} not made. The other files of those parts were saved. {CommandLineNotices.MissingSheetAdvice.App}";
+    }
+
     /// <summary>State of one run; all counters change under one lock.</summary>
     private sealed partial class BatchRun
     {
@@ -170,7 +177,16 @@ public sealed partial class BatchProcessor
                 watchSession is null ? null : watchSession.NoteWritten);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
             Send("Scanning the input folder…", null);
-            var files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: CancellationToken.None);
+            List<string> files;
+            try
+            {
+                files = SourceScanner.Scan(settings.Input, settings.Output.OutputFolder, unreadableFolders, notRead, cancel: token);
+            }
+            catch (OperationCanceledException)
+            {
+                return StoppedWhileReading();
+            }
+
             unreadableFolders.ForEach(folder => log.Write($"Could not open folder {folder}; its songs were left out."));
             // A watch batch is compared with the whole songs folder for exact copies, so the full list is kept.
             var allFiles = files;
@@ -202,7 +218,7 @@ public sealed partial class BatchProcessor
                 var movedCopies = new List<MovedCopy>();
                 notProcessed = LibraryChecks.MarkExactCopies(
                     reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder,
-                    movedCopies, moveToRecycleBin);
+                    movedCopies, moveToRecycleBin, token);
                 CarryFromMovedCopies(movedCopies);
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
@@ -252,6 +268,14 @@ public sealed partial class BatchProcessor
             // The window adds its own one summary line to the log, so no second "Finished" line is sent here.
             var result = Summarize();
             Send(null, null);
+            return result;
+        }
+
+        /// <summary>The result of a Stop that came before the songs folder was read: no song is known, so there are no rows and no report.</summary>
+        private BatchResult StoppedWhileReading()
+        {
+            var result = new BatchResult { WasCancelled = true, Elapsed = clock() };
+            result.Notices.Add("Stopped by you while the songs folder was being read. Nothing was written.");
             return result;
         }
 
@@ -636,6 +660,7 @@ public sealed partial class BatchProcessor
             {
                 reports[index].Status = FileStatus.Cancelled;
                 reports[index].Reason = "Stopped before this song started.";
+                reports[index].NeverBegun = true;
                 return;
             }
 
@@ -939,7 +964,7 @@ public sealed partial class BatchProcessor
 
             if (result.Files.Count == 0)
             {
-                result.Notices.Add(NoSongsNotice.For(settings.Input, notReadText.Length > 0));
+                result.Notices.Add(NoSongsNotice.For(settings.Input, notRead));
             }
 
             int waiting = result.SongsNeedingKeyChoice.Count();
@@ -976,8 +1001,7 @@ public sealed partial class BatchProcessor
 
             if (result.SheetsMissing > 0)
             {
-                string sheets = result.SheetsMissing == 1 ? "1 PDF sheet was" : $"{result.SheetsMissing} PDF sheets were";
-                result.Notices.Add($"{sheets} not made. The other files of those parts were saved; the Notes column says why.");
+                result.Notices.Add(MissingSheetsNotice(result.SheetsMissing));
             }
         }
 

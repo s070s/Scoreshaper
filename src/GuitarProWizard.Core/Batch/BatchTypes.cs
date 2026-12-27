@@ -210,6 +210,9 @@ public sealed class FileReport
     /// <summary>True when the Demo's limit left the song out of this run.</summary>
     public bool LeftOutByLimit { get; set; }
 
+    /// <summary>True when the run was stopped before this song was begun.</summary>
+    public bool NeverBegun { get; set; }
+
     /// <summary>True when the file is named like a copy of another song in its folder (see <see cref="SongOrder"/>).</summary>
     public bool IsNamedCopy { get; set; }
 
@@ -236,8 +239,9 @@ public sealed class FileReport
 
     public string LevelText => Facts == null ? "" : Facts.Level.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>True when the run was stopped after some of this song's parts were written (the rest was not).</summary>
-    public bool IsPartlyWritten => Status == FileStatus.Cancelled && Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending);
+    /// <summary>True when the run was stopped with some of this song's parts written, now or by an earlier run (the rest was not).</summary>
+    public bool IsPartlyWritten => Status == FileStatus.Cancelled
+        && Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending || part.Reason == PartWriter.ExistsReason);
 
     /// <summary>PDF sheets asked for and not made, over all parts.</summary>
     public int SheetsMissing => Parts.Sum(part => part.SheetsMissing);

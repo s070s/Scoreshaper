@@ -630,7 +630,7 @@ public sealed partial class MainViewModel
 
         if (songs == 0)
         {
-            string none = NoSongsNotice.For(input, notRead.Describe().Length > 0);
+            string none = NoSongsNotice.ForStartPage(input, notRead);
             return (0, NoSongsNotice.WithUnopenedFolders(none, unopened.Count), "No songs found", []);
         }
 

@@ -1174,19 +1174,20 @@ public sealed partial class MainViewModel
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
         int finished = result.Files.Count(file => file.Status != FileStatus.Cancelled);
         int partsMade = SecondPass.PartsMade(result, countPlanned: !isSecondPass || DoneLabel == ReadyWord);
-        FilesText = result.Files.Count == 0 ? NoSongsFoundText : ResultWords.PartsFromSongs(partsMade, finished, result.Files.Count, result.Skipped);
+        // A run stopped while the folder was still read has found no songs yet, which says nothing about the folder.
+        FoundNoSongs = result.Files.Count == 0 && !result.WasCancelled;
+        FilesText = FoundNoSongs ? NoSongsFoundText : ResultWords.PartsFromSongs(partsMade, finished, result.Files.Count, result.Skipped);
         int songsPlanned = result.Files.Count(SecondPass.IsOnlyPlanned);
         if (isSecondPass && songsPlanned > 0)
         {
             FilesText = SecondPass.CardText(result.Successful, songsPlanned);
         }
 
-        FoundNoSongs = result.Files.Count == 0;
         ShowKeyChoices(result);
         SetRunNotices(NoticeItemsOf(result, isCatalogRun));
         PlanText = DoneLabel == ReadyWord && result.Files.Count > 0 ? RunSizeNotices.PlanNotice(result.WasCancelled) : "";
         // With no songs the notice says why, and the empty table repeats it.
-        EmptyResultsText = FoundNoSongs ? RunNoticeText : FirstRunText;
+        EmptyResultsText = result.Files.Count == 0 ? RunNoticeText : FirstRunText;
         ResultsAreStale = false;
         SuccessfulCount = result.Successful;
         FailedCount = result.Failed;

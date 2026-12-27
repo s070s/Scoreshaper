@@ -24,7 +24,11 @@ public static class CommandLineNotices
 
     public static readonly Advice RenamedAdvice = new("and press Process.", "and run it again.");
 
-    private static readonly Advice[] All = [ReplaceAdvice, OldFilesAdvice, RunAgainAdvice, RenamedAdvice];
+    public static readonly Advice MissingSheetAdvice = new(
+        "Select a part marked \"Done, sheet missing\": the details under the table say why.",
+        "The Warnings column of report.csv says why.");
+
+    private static readonly Advice[] All = [ReplaceAdvice, OldFilesAdvice, RunAgainAdvice, RenamedAdvice, MissingSheetAdvice];
 
     /// <summary>The notices of a run as the command line prints them. The unclear keys have lines of their own, with the option to type.</summary>
     public static List<string> Of(BatchResult result) =>

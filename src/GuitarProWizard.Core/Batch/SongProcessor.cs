@@ -737,10 +737,7 @@ public sealed partial class SongProcessor
             ForgetOverwrittenRiffs(report, song, job);
             foreach (var part in job.Parts)
             {
-                var partReport = token.IsCancellationRequested || isDiskGone
-                    ? CancelledPart(part)
-                    : WritePart(report, song, job, part, songBook);
-                report.Parts.Add(partReport);
+                report.Parts.Add(WritePart(report, song, job, part, songBook, token));
                 partsDone++;
                 reportProgress(LoadShare + AnalyzeShare + WriteShare * partsDone / totalParts);
             }
@@ -749,7 +746,8 @@ public sealed partial class SongProcessor
         LibraryChecks.NameKeptParts(report);
     }
 
-    private PartReport WritePart(FileReport report, LoadedSong song, SongJob job, PartPlan part, SongSheetBook? songBook)
+    private PartReport WritePart(
+        FileReport report, LoadedSong song, SongJob job, PartPlan part, SongSheetBook? songBook, CancellationToken token)
     {
         var watch = Stopwatch.StartNew();
         var partReport = DescribePart(song, job, part);
@@ -777,6 +775,12 @@ public sealed partial class SongProcessor
             return partReport;
         }
 
+        // Asked only here: a part that is left out anyway keeps its own reason after a Stop.
+        if (token.IsCancellationRequested || isDiskGone)
+        {
+            return CancelledPart(partReport);
+        }
+
         var variants = PlanOutputs(report, song, job, part, partReport);
         if (previewOnly)
         {
@@ -787,7 +791,7 @@ public sealed partial class SongProcessor
         // A very large run pauses here to ask; "No" stops it like Cancel (see RunSizeGuard).
         if (RunSizeGuard.Current is { } guard && !MayWrite(guard, variants))
         {
-            return CancelledPart(part);
+            return CancelledPart(DescribePart(song, job, part));
         }
 
         try
@@ -1264,12 +1268,13 @@ public sealed partial class SongProcessor
     private List<string> OutputExtensions(bool includeSheet = true) =>
         OutputFormats.ExtensionsFor(settings.Output.Format, settings.Sheets.MakeSheets && includeSheet);
 
-    private static PartReport CancelledPart(PartPlan part) => new()
+    /// <summary>A part the Stop left unwritten still says which bars and tracks it would have held.</summary>
+    private static PartReport CancelledPart(PartReport described)
     {
-        PartNumber = part.PartNumber,
-        Status = FileStatus.Cancelled,
-        Reason = "Stopped before this part was written.",
-    };
+        described.Status = FileStatus.Cancelled;
+        described.Reason = "Stopped before this part was written.";
+        return described;
+    }
 
     private FileStatus OverallStatus(FileReport report)
     {
@@ -1291,7 +1296,8 @@ public sealed partial class SongProcessor
             int writtenParts = report.Parts.Count(part => part.Status == FileStatus.Success || (previewOnly && part.Status == FileStatus.Pending));
             // Preview writes nothing: its parts are "ready", not "written".
             string state = previewOnly ? "ready" : "written";
-            report.Reason = $"{writtenParts} of {report.Parts.Count} parts {state} before you stopped the run.";
+            // Parts left out as repeats are no parts to write, so they are not counted.
+            report.Reason = $"{writtenParts} of {writtenParts + cancelledParts} parts {state} before you stopped the run.";
             return FileStatus.Cancelled;
         }
 
@@ -1299,11 +1305,26 @@ public sealed partial class SongProcessor
         {
             // No parts at all means every bar was empty in the chosen tracks (for example a drum track with no notes).
             report.Reason = report.Parts.Count == 0
-                ? "Nothing to save: the chosen tracks have no notes in this song."
+                ? NoPartsReason(report)
                 : report.Parts.Select(part => part.Reason).FirstOrDefault(reason => reason.Length > 0) ?? "";
         }
 
         return wroteSomething ? FileStatus.Success : FileStatus.Skipped;
+    }
+
+    /// <summary>Why a song has no part at all, without the group name a warning may start with.</summary>
+    private static string NoPartsReason(FileReport report)
+    {
+        foreach (string warning in report.Warnings)
+        {
+            int start = warning.IndexOf(SongPlanner.LeftOutAsRepeats, StringComparison.Ordinal);
+            if (start >= 0)
+            {
+                return warning[start..];
+            }
+        }
+
+        return "Nothing to save: the chosen tracks have no notes in this song.";
     }
 
     private static void Fail(FileReport report, string reason)

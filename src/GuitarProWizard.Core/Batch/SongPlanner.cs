@@ -38,6 +38,9 @@ public sealed class PlanException(string message) : Exception(message);
 /// <summary>Pipeline steps 4–7 (spec section 11): analyze, remove duplicates, split.</summary>
 public static class SongPlanner
 {
+    /// <summary>The start of the note about a track whose bars were all left out as repeats.</summary>
+    public const string LeftOutAsRepeats = "All bars with notes were left out as repeats";
+
     /// <param name="comparingMusic">Every N beats: the music to compare when it is not read from the cut song itself.</param>
     /// <param name="sharedSections">The sections all output files of the song have in common; null = found for this group.</param>
     public static SongJob Plan(
@@ -65,6 +68,8 @@ public static class SongPlanner
         {
             removedOnPurpose.UnionWith(LeaveOutSilentParts(job.Parts, analysis));
         }
+
+        SayWhenRepeatsLeftNothing(job, score, settings.Tracks);
 
         if (mode is DuplicateRemovalMode.AfterSplitting or DuplicateRemovalMode.Both or DuplicateRemovalMode.RepeatedParts)
         {
@@ -168,6 +173,21 @@ public static class SongPlanner
         analysis.Patterns = PatternFinder.Find(analysisMusic, settings.Match, matcher);
         analysis.Sections = sharedSections ?? SectionFinder.Find(analysis, settings.Split, settings.Match);
         return analysis;
+    }
+
+    /// <summary>A track with notes can lose them all as repeats of the searched tracks; that is not "no notes".</summary>
+    private static void SayWhenRepeatsLeftNothing(SongJob job, Score score, TrackSettings tracks)
+    {
+        bool lostItsNotes = job.Parts.Count == 0 && job.WholeSongRemoved.Count > 0 && job.Analysis.EmptyInOutputTracks.Contains(false);
+        if (!lostItsNotes)
+        {
+            return;
+        }
+
+        bool searchedItself = ChooseAnalysisTracks(score, job.Group, tracks).SequenceEqual(job.Group.TrackIndexes);
+        string why = searchedItself ? "." : ", because repeats are looked for in other tracks (Tracks > Look for repeats in).";
+        job.Warnings.Remove(Splitter.NoNotesNote);
+        job.Warnings.Add(LeftOutAsRepeats + why);
     }
 
     private static IReadOnlyList<int> ChooseAnalysisTracks(Score score, TrackGroup group, TrackSettings tracks)

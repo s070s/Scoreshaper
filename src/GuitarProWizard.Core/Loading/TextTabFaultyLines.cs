@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -8,9 +9,9 @@ namespace GuitarProWizard.Core.Loading;
 /// </summary>
 internal static class TextTabFaultyLines
 {
-    // Strings and rows of a usual instrument: so many faulty lines together are a tab too.
-    private const int FewestLines = 4;
-    private const int MostLines = 8;
+    // Strings and rows of a usual instrument: so many faulty lines together are a tab too. Other sizes count only when every line has a string letter.
+    private const int FewestLinesWithoutLetters = 4;
+    private const int MostLinesWithoutLetters = 8;
     private const int MostFrontCharacters = 10;
     private const string TabSigns = "-0123456789xhpbr/\\~()| ";
 
@@ -46,11 +47,15 @@ internal static class TextTabFaultyLines
     {
         var faulty = Enumerable.Range(first, count).Where(index => !TextTabReader.IsTabLine(lines[index])).ToList();
         bool hasGoodLines = faulty.Count < count;
-        if (faulty.Count > 0 && (hasGoodLines || count is >= FewestLines and <= MostLines))
+        if (faulty.Count > 0 && (hasGoodLines || IsAsLongAsATab(lines[first..(first + count)])))
         {
             throw TextTabReader.Problem(faulty[0] + 1, FaultOf(lines, faulty[0]));
         }
     }
+
+    private static bool IsAsLongAsATab(string[] group) =>
+        group.Length is >= FewestLinesWithoutLetters and <= MostLinesWithoutLetters
+        || (group.Length is >= Tunings.MinimumStrings and <= Tunings.MostStrings && group.All(line => StringLetter.IsMatch(line.Trim())));
 
     private static bool IsStringOfATab(string[] lines, int index) =>
         TextTabReader.IsTabLine(lines[index]) || IsMostlyDashes(lines[index]) || HasTextInFront(lines, index);

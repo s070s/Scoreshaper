@@ -97,8 +97,8 @@ public static class SplitRules
 
     /// <summary>
     /// "Every N bars" and "Equal parts" promise part lengths, so each cut that "Keep repeats whole" moved is said on
-    /// the song, once per block, with the length of the final part that holds it (the other methods cut at the
-    /// song's own structure anyway).
+    /// the song, once per block (the other methods cut at the song's own structure anyway). No length is named:
+    /// repeats are taken out of the parts after this note is written.
     /// </summary>
     public static void AddMovedCutNotes(List<RepeatBlock> movedBlocks, List<PartDraft> finalParts, SplitContext context, List<string> warnings)
     {
@@ -109,13 +109,12 @@ public static class SplitRules
 
         foreach (var block in movedBlocks)
         {
-            var part = finalParts.FirstOrDefault(candidate => candidate.Bars.Contains(block.StartBar));
-            if (part == null)
+            if (!finalParts.Any(candidate => candidate.Bars.Contains(block.StartBar)))
             {
                 continue;
             }
 
-            string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} kept together (between repeat signs), so this part has {part.Bars.Count} bars.";
+            string note = $"Bars {block.StartBar + 1}-{block.EndBar + 1} were kept together (between repeat signs), so the cut was moved.";
             if (!warnings.Contains(note))
             {
                 warnings.Add(note);

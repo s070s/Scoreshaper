@@ -865,8 +865,10 @@ public sealed class BatchProcessorTests : IDisposable
 
         var result = await new BatchProcessor().RunAsync(SettingsFor("Every 8 bars"), false, null, cancellation.Token);
 
+        // The stop comes while the folder is still read, so no song is listed or written.
         Assert.True(result.WasCancelled);
-        Assert.Equal(3, result.Cancelled);
+        Assert.Empty(result.Files);
+        Assert.False(Directory.Exists(output));
     }
 
     [Fact]

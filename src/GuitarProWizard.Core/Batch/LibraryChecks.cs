@@ -35,16 +35,37 @@ public static class LibraryChecks
     /// is a copy when any song of the folder has the same bytes, and only the songs of <paramref name="reports"/> are marked.
     /// </summary>
     public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log, IReadOnlyList<string>? allSongs = null, string inputFolder = "",
-        List<MovedCopy>? movedCopies = null, Func<string, string>? moveToRecycleBin = null)
+        List<MovedCopy>? movedCopies = null, Func<string, string>? moveToRecycleBin = null, CancellationToken cancel = default)
     {
         var skipped = new HashSet<int>();
         var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
-        var copies = ExactCopies.Find(allSongs ?? reports.Select(report => report.SourcePath).ToList())
-            .Where(copy => relativeByPath.ContainsKey(copy.Key))
+        Dictionary<string, string> found;
+        try
+        {
+            found = ExactCopies.Find(allSongs ?? reports.Select(report => report.SourcePath).ToList(), cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            // Nothing is asked or moved; the run marks every song as stopped.
+            return skipped;
+        }
+
+        var copies = found.Where(copy => relativeByPath.ContainsKey(copy.Key))
             .ToDictionary(copy => copy.Key, copy => copy.Value, StringComparer.OrdinalIgnoreCase);
+        if (cancel.IsCancellationRequested)
+        {
+            return skipped;
+        }
+
         bool mayMove = mode != CopyMode.RecycleBin || previewOnly || MayMoveCopies(copies);
         for (int index = 0; index < reports.Length; index++)
         {
+            // A Stop during the question or between two moves: nothing more is moved.
+            if (cancel.IsCancellationRequested)
+            {
+                break;
+            }
+
             var report = reports[index];
             if (!copies.TryGetValue(report.SourcePath, out string? original))
             {

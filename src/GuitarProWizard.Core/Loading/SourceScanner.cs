@@ -199,6 +199,32 @@ public sealed class SkippedFiles
     private int otherTypes;
     private int madeByScoreShaper;
 
+    /// <summary>The name of the tick box (All settings) that reads each ending, without the endings in brackets.</summary>
+    public static IReadOnlyDictionary<string, string> BoxNames { get; } = new Dictionary<string, string>
+    {
+        [InputFileTypes.GuitarPro7] = "Guitar Pro 7-8",
+        [InputFileTypes.GuitarPro6] = "Guitar Pro 6",
+        [InputFileTypes.GuitarPro5] = "Guitar Pro 5",
+        [InputFileTypes.GuitarPro4] = "Guitar Pro 4",
+        [InputFileTypes.GuitarPro3] = "Guitar Pro 3",
+        [InputFileTypes.Midi] = "MIDI",
+        [InputFileTypes.MidiLong] = "MIDI",
+        [InputFileTypes.MusicXml] = "MusicXML",
+        [InputFileTypes.MusicXmlCompressed] = "MusicXML",
+        [InputFileTypes.MusicXmlPlain] = "MusicXML as .xml",
+        [InputFileTypes.AlphaTex] = "alphaTex",
+        [InputFileTypes.AlphaTexLong] = "alphaTex",
+    };
+
+    /// <summary>True when files were met that no tick box reads.</summary>
+    public bool MetOtherTypes => otherTypes > 0;
+
+    /// <summary>"Not read: 2 .xml files (tick MusicXML as .xml under File types to read them).", or "" when no song file of an unticked type was met.</summary>
+    public string UntickedText => untickedTypes.Count == 0 ? "" : $"Not read: {string.Join(", ", UntickedParts())}.";
+
+    private IEnumerable<string> UntickedParts() => untickedTypes.Select(pair =>
+        $"{pair.Value} {pair.Key} {(pair.Value == 1 ? "file" : "files")} (tick {BoxNames[pair.Key]} under File types to read {(pair.Value == 1 ? "it" : "them")})");
+
     public void CountOtherType(string extension)
     {
         string lowerCase = extension.ToLowerInvariant();
@@ -224,14 +250,10 @@ public sealed class SkippedFiles
         ? ""
         : $"Left out: {madeByScoreShaper:N0} {(madeByScoreShaper == 1 ? "file" : "files")} made by ScoreShaper.";
 
-    /// <summary>"Not read: 2 .xml files (check .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
+    /// <summary>"Not read: 2 .xml files (tick MusicXML as .xml under File types to read them), 1 hidden file, 5 files of other types.", or "" when nothing was left out.</summary>
     public string Describe()
     {
-        var parts = new List<string>();
-        foreach (var (extension, count) in untickedTypes)
-        {
-            parts.Add($"{count} {extension} {(count == 1 ? "file" : "files")} (check {extension} under File types to read {(count == 1 ? "it" : "them")})");
-        }
+        var parts = UntickedParts().ToList();
 
         if (hidden > 0)
         {

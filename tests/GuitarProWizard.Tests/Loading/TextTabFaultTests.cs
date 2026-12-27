@@ -85,7 +85,10 @@ public sealed class TextTabFaultTests
     {
         string text = string.Join("\n", Row().Concat(Row())) + "\n";
 
-        AssertRefused(text, 1, "more than 8 tab lines stand together, so put an empty line between two rows");
+        var result = Read(text);
+
+        Assert.Null(result.Score);
+        Assert.Equal("The tab in line 1 has 12 lines without an empty line; ScoreShaper reads 3 to 10 lines in a row and needs an empty line between two rows.", result.Message);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public sealed class RiffMidiListTests
 
         skipped.CountOtherType(".RMI");
 
-        Assert.Contains("1 .mid file (check .mid under File types to read it)", skipped.Describe());
+        Assert.Contains("1 .mid file (tick MIDI under File types to read it)", skipped.Describe());
         Assert.DoesNotContain("rmi", skipped.Describe());
     }
 

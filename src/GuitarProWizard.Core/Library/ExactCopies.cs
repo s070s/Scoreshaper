@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 
 namespace GuitarProWizard.Core.Library;
@@ -11,28 +12,38 @@ namespace GuitarProWizard.Core.Library;
 public static class ExactCopies
 {
     /// <summary>Copy path → the original it copies. Files that cannot be read are left out.</summary>
-    public static Dictionary<string, string> Find(IReadOnlyList<string> sortedFiles)
+    public static Dictionary<string, string> Find(IReadOnlyList<string> sortedFiles, CancellationToken cancel = default)
     {
         var copies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var sameSize = sortedFiles.GroupBy(SizeOrMinusOne).Where(group => group.Key >= 0 && group.Count() > 1);
+        // Files without content are left out: a failed download is told that it is empty, not that it is a copy.
+        var sameSize = sortedFiles.GroupBy(file =>
+        {
+            cancel.ThrowIfCancellationRequested();
+            return SizeOrMinusOne(file);
+        }).Where(group => group.Key > 0 && group.Count() > 1);
         foreach (var sizeGroup in sameSize)
         {
-            var sameHash = sizeGroup.GroupBy(FileSum.OfFile).Where(group => group.Key.Length > 0 && group.Count() > 1);
+            var sameHash = sizeGroup.GroupBy(file =>
+            {
+                cancel.ThrowIfCancellationRequested();
+                return FileSum.OfFile(file);
+            }).Where(group => group.Key.Length > 0 && group.Count() > 1);
             foreach (var hashGroup in sameHash)
             {
-                AddConfirmedCopies(hashGroup.ToList(), copies);
+                AddConfirmedCopies(hashGroup.ToList(), copies, cancel);
             }
         }
 
         return copies;
     }
 
-    private static void AddConfirmedCopies(List<string> files, Dictionary<string, string> copies)
+    private static void AddConfirmedCopies(List<string> files, Dictionary<string, string> copies, CancellationToken cancel)
     {
         // Each group holds files with exactly the same bytes (confirmed by comparing them with the group's first file).
         var groups = new List<List<string>>();
         foreach (string file in files)
         {
+            cancel.ThrowIfCancellationRequested();
             var group = groups.FirstOrDefault(candidate => SameBytes(candidate[0], file));
             if (group == null)
             {
@@ -182,15 +193,11 @@ public static class RecycleBin
     /// <summary>Only fixed drives (inside the PC) have a Recycle Bin; network paths (\\server\share) never do.</summary>
     public static bool HasRecycleBin(string path)
     {
-        string fullPath = Path.GetFullPath(path);
-        if (fullPath.StartsWith(@"\\", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
         try
         {
-            return new DriveInfo(Path.GetPathRoot(fullPath)!).DriveType == DriveType.Fixed;
+            // The drive the path really leads to: a linked folder may lie on a stick or a network drive.
+            string? drive = DiskSpace.DriveToAsk(path);
+            return drive != null && new DriveInfo(drive).DriveType == DriveType.Fixed;
         }
         catch (Exception error) when (error is ArgumentException or IOException)
         {

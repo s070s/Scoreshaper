@@ -31,17 +31,24 @@ public static partial class RunSizeNotices
         ? $"Preview stopped by you: {string.Join(", ", StoppedSongs(result, "looked at"))}. Nothing was written."
         : $"Stopped by you: {string.Join(", ", StoppedSongs(result, "written"))}. Finished files are kept.";
 
-    /// <summary>How many songs were stopped in the middle and how many were not started.</summary>
+    /// <summary>How many songs were stopped in the middle, begun without a file, and not started.</summary>
     /// <param name="done">What happens to a song in this run: "written", or "looked at" in a Preview.</param>
     public static List<string> StoppedSongs(BatchResult result, string done)
     {
         int partly = result.PartlyWritten;
-        int notStarted = result.Cancelled - partly;
+        int notStarted = result.Files.Count(file => file.Status == FileStatus.Cancelled && file.NeverBegun);
+        int begunOnly = result.Cancelled - partly - notStarted;
         var sentences = new List<string>();
         if (partly > 0)
         {
             string songs = partly == 1 ? "1 song is" : $"{partly} songs are";
             sentences.Add($"{songs} only partly {done}");
+        }
+
+        if (begunOnly > 0)
+        {
+            string songs = begunOnly == 1 ? "1 song was" : $"{begunOnly} songs were";
+            sentences.Add($"{songs} begun, but nothing was {done}");
         }
 
         if (notStarted > 0)

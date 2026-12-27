@@ -17,6 +17,9 @@ public static class Splitter
     /// <summary>The start of the note for a song whose empty bars cut nothing, because they open or close it.</summary>
     public const string EmptyBarsOnlyAtEdges = "Empty bars were found only at the start or end";
 
+    /// <summary>The note of a track for which the split finds no bar; the planner replaces it when repeats took the bars.</summary>
+    public const string NoNotesNote = "This track has no notes in this song.";
+
     public static SplitResult Split(SongAnalysis analysis, IReadOnlyList<int> bars, SplitSettings settings)
     {
         CheckBarsAreInSong(analysis, bars);
@@ -33,7 +36,7 @@ public static class Splitter
         var parts = CreateMethod(settings.Method).FindParts(context);
         if (parts.Count == 0)
         {
-            result.Warnings.Add("No bars left to split.");
+            result.Warnings.Add(NoNotesNote);
             return result;
         }
 
@@ -161,8 +164,8 @@ public static class Splitter
         }
 
         string barWord = shortest == 1 ? "bar" : "bars";
-        string partWord = finalPartCount == 1 ? "part" : "parts";
-        warnings.Add($"This song is too short for {requestedParts} parts of at least {shortest} {barWord}: {finalPartCount} {partWord} made.");
+        // No count is named: repeats and silent parts are taken out after this note is written.
+        warnings.Add($"This song is too short for {requestedParts} parts of at least {shortest} {barWord}, so fewer parts were made.");
     }
 
     private static PartPlan CreatePlan(PartDraft part, int index, SplitContext context)

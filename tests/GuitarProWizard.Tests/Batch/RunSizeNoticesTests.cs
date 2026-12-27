@@ -42,7 +42,7 @@ public sealed class RunSizeNoticesTests
     public void StoppedNotice_OfAPreview_NamesNoFiles(bool previewOnly, string expected)
     {
         var partly = new FileReport { Status = FileStatus.Cancelled, Parts = [PlannedPart(1)] };
-        var notStarted = new FileReport { Status = FileStatus.Cancelled };
+        var notStarted = new FileReport { Status = FileStatus.Cancelled, NeverBegun = true };
         var result = new BatchResult { Files = [partly, notStarted, notStarted], Cancelled = 3, WasCancelled = true };
 
         Assert.Equal(expected, RunSizeNotices.StoppedNotice(result, previewOnly));

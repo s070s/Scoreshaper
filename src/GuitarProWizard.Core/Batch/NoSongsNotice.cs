@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
@@ -32,12 +33,26 @@ public static class NoSongsNotice
         return $"{countText.TrimEnd('.')}; {folders} could not be opened";
     }
 
-    /// <param name="filesOfOtherTypesWereLeftOut">The scan met files of other types; only then is the note about other formats useful.</param>
-    public static string For(InputSettings input, bool filesOfOtherTypesWereLeftOut)
+    private const string NoTypeText = "Choose at least one file type under File types.";
+
+    /// <summary>The notice of a run, which names the files it did not read in a line of their own.</summary>
+    /// <param name="skipped">What the scan left out; the note about other formats is useful only when it met files of other types.</param>
+    public static string For(InputSettings input, SkippedFiles skipped) => Build(input, skipped, "");
+
+    /// <summary>The notice of the Start page, which also names the tick boxes that would read the songs met.</summary>
+    public static string ForStartPage(InputSettings input, SkippedFiles skipped) => Build(input, skipped, skipped.UntickedText);
+
+    private static string Build(InputSettings input, SkippedFiles skipped, string untickedText)
     {
         var (kindNames, endings) = ChosenKinds(input);
+        if (kindNames.Count == 0)
+        {
+            return NoTypeText;
+        }
+
         string sentence = $"No songs found in this folder. ScoreShaper reads {Counts.Listed(kindNames)} files ({string.Join(", ", endings)}).";
-        return filesOfOtherTypesWereLeftOut ? $"{sentence} {OtherFormatsText}" : sentence;
+        string otherFormats = skipped.MetOtherTypes ? OtherFormatsText : "";
+        return string.Join(" ", new[] { sentence, untickedText, otherFormats }.Where(text => text.Length > 0));
     }
 
     /// <summary>The kinds of file the File types setting reads, for example "Guitar Pro, MIDI and MusicXML"; "" when none is chosen.</summary>

@@ -18,7 +18,7 @@ public sealed record TextTabResult(
     Score? Score, string Message, int IgnoredLines, int RowsWithoutNumbers = 0, int TracksOfThoseRows = 0, string UnusedSettingLine = "");
 
 /// <summary>
-/// Reads a text tab (a .txt file) as a song, strictly. A tab is four to eight lines in a row that each start with an optional string letter and a bar line | and hold only dashes,
+/// Reads a text tab (a .txt file) as a song, strictly. A tab is three to ten lines in a row (as many as a track can have strings; three, nine or ten only when every line has a string letter) that each start with an optional string letter and a bar line | and hold only dashes,
 /// spaces, bar lines, fret numbers, x (a dead note), (5) (a ghost note) and the marks h p b r ~ / and \ (see <see cref="TextTabWriter"/>); the bar lines stand in the same
 /// columns on every line. Notes that stand under each other are one chord. A b may name the fret the bend goes to (7b9, 7b9r7). The text has no rhythm: three columns are an eighth, so a note lasts until the next note, rounded to the nearest
 /// eighth (a gap of five eighths is a half note and an eighth rest; a bar with more notes than eighths is read in sixteenths), and the song has the bar length most bars have (the shorter one when two are equally common: a crowded bar is wider than its length).
@@ -31,8 +31,10 @@ public static class TextTabReader
 {
     public const string NoTab = "There is no tab in this file.";
 
-    private const int FewestLines = 4;
-    private const int MostLines = 8;
+    private const int FewestLines = Tunings.MinimumStrings;
+    private const int MostLines = Tunings.MostStrings;
+    // More lines than this are a tab only with string letters: without them they are too easily two rows.
+    private const int MostLinesWithoutLetters = 8;
     private const int MostFretDigits = 2;
     private const int NoNumber = -1;
     private const int NoNote = -1;
@@ -57,14 +59,17 @@ public static class TextTabReader
     // Tunings stop here (C0): letters that are no real tuning must not push a string below what a song can hold.
     private const int LowestStringPitch = 12;
 
-    // The standard tuning of each number of lines, the highest string first: guitar, with a low B (7) and a low F# (8); bass, with a low B (5).
+    // The standard tuning of each number of lines, the highest string first: guitar, with a low B (7) and a low F# (8) and so on down; bass, with a low B (5).
     private static readonly int[][] StandardTunings =
     [
+        [64, 59, 55],
         [43, 38, 33, 28],
         [43, 38, 33, 28, 23],
         [64, 59, 55, 50, 45, 40],
         [64, 59, 55, 50, 45, 40, 35],
         [64, 59, 55, 50, 45, 40, 35, 30],
+        [64, 59, 55, 50, 45, 40, 35, 30, 25],
+        [64, 59, 55, 50, 45, 40, 35, 30, 25, 20],
     ];
 
     private static readonly int[] SixStringGuitar = StandardTunings[SixStrings - FewestLines];
@@ -124,10 +129,10 @@ public static class TextTabReader
         string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
         try
         {
-            var blocks = FindBlocks(lines, out var otherLines);
+            var blocks = FindBlocks(lines, out var otherLines, out string noTabSentence);
             if (blocks.Count == 0)
             {
-                return new TextTabResult(null, NoTab, otherLines.Count);
+                return new TextTabResult(null, noTabSentence, otherLines.Count);
             }
 
             var tracks = JoinRows(blocks, out int rowsWithoutNumbers, out int tracksOfThoseRows);
@@ -151,46 +156,116 @@ public static class TextTabReader
         return TextTabSettingLine.Find(otherLines, strings, hasOwnTuning);
     }
 
-    private static List<TabBlock> FindBlocks(string[] lines, out List<string> otherLines)
+    /// <summary>The tabs of the text; <paramref name="noTabSentence"/> says why there is none when the list is empty.</summary>
+    private static List<TabBlock> FindBlocks(string[] lines, out List<string> otherLines, out string noTabSentence)
     {
         TextTabFaultyLines.Check(lines);
+        var groups = LineGroupsOf(lines);
+        var longerRows = groups.Where(group => group.Labels.Length > FewestLines).Select(group => group.Labels).ToList();
         var blocks = new List<TabBlock>();
         var understood = new HashSet<int>();
-        int next = 0;
-        while (next < lines.Length)
+        noTabSentence = NoTab;
+        foreach (var (first, labels) in groups)
         {
-            if (!IsTabLine(lines[next]))
+            int count = labels.Length;
+            if (count > MostLines)
             {
-                next++;
+                throw new InvalidDataException($"The tab in line {first + 1} has {count} lines without an empty line; ScoreShaper reads {FewestLines} to {MostLines} lines in a row and needs an empty line between two rows.");
+            }
+
+            if (count < FewestLines)
+            {
+                if (noTabSentence == NoTab && IsTooShortTab(lines, first, labels))
+                {
+                    noTabSentence = $"The tab in line {first + 1} has {count} lines; ScoreShaper reads {FewestLines} to {MostLines}.";
+                }
+
                 continue;
             }
 
+            // Three lines without letters are ruled lines of a text; three that stand in a longer row are a part of its strings.
+            if (count == FewestLines && (!HaveLetters(labels) || IsPartOfARow(labels, longerRows)))
+            {
+                continue;
+            }
+
+            RefuseTwoRows(first, labels);
+            var block = ParseBlock(lines, first, count);
+            blocks.Add(block);
+            // The line of bar numbers above a tab is read too.
+            int firstRead = block.FirstNumber is null ? first : first - 1;
+            understood.UnionWith(Enumerable.Range(firstRead, first + count - firstRead));
+        }
+
+        otherLines = [.. lines.Where((line, index) => line.Trim().Length > 0 && !understood.Contains(index))];
+        return blocks;
+    }
+
+    /// <summary>The tab lines that stand together: the first line of each group and the string letter of each of its lines.</summary>
+    private static List<(int First, string?[] Labels)> LineGroupsOf(string[] lines)
+    {
+        var groups = new List<(int, string?[])>();
+        int next = 0;
+        while (next < lines.Length)
+        {
             int first = next;
             while (next < lines.Length && IsTabLine(lines[next]))
             {
                 next++;
             }
 
-            int count = next - first;
-            if (count < FewestLines)
+            if (next == first)
             {
+                next++;
                 continue;
             }
 
-            if (count > MostLines)
-            {
-                throw Problem(first + 1, $"more than {MostLines} tab lines stand together, so put an empty line between two rows");
-            }
-
-            var block = ParseBlock(lines, first, count);
-            blocks.Add(block);
-            // The line of bar numbers above a tab is read too.
-            int firstRead = block.FirstNumber is null ? first : first - 1;
-            understood.UnionWith(Enumerable.Range(firstRead, next - firstRead));
+            groups.Add((first, [.. lines[first..next].Select(LabelOf)]));
         }
 
-        otherLines = [.. lines.Where((line, index) => line.Trim().Length > 0 && !understood.Contains(index))];
-        return blocks;
+        return groups;
+    }
+
+    private static string? LabelOf(string line)
+    {
+        var label = TabLine.Match(line.Trim()).Groups["label"];
+        return label.Success ? label.Value : null;
+    }
+
+    private static bool HaveLetters(string?[] labels) => labels.All(label => label is not null);
+
+    /// <summary>Two lines with letters that are built alike are meant as a tab, though no track has so few strings.</summary>
+    private static bool IsTooShortTab(string[] lines, int first, string?[] labels) =>
+        labels.Length == 2 && HaveLetters(labels) && ShapeOfLine(lines[first]) == ShapeOfLine(lines[first + 1]);
+
+    /// <summary>True when the letters stand next to each other and in the same order at exactly one place of a longer row.</summary>
+    private static bool IsPartOfARow(string?[] labels, List<string?[]> rows)
+    {
+        var letters = NoteClassesOf(labels).ToList();
+        return rows.Any(row =>
+        {
+            var rowLetters = NoteClassesOf(row).ToList();
+            var starts = Enumerable.Range(0, rowLetters.Count - letters.Count + 1);
+            return starts.Count(start => rowLetters.Skip(start).Take(letters.Count).SequenceEqual(letters)) == 1;
+        });
+    }
+
+    private static void RefuseTwoRows(int first, string?[] labels)
+    {
+        if (labels.Length > MostLinesWithoutLetters && !HaveLetters(labels))
+        {
+            throw Problem(first + 1, $"{labels.Length} tab lines without string letters stand together, so put an empty line between two rows");
+        }
+
+        // Two rows of four or five strings: no usual tuning of 8 or 10 strings repeats itself half way down.
+        if (HaveLetters(labels) && labels.Length is 8 or 10)
+        {
+            var letters = NoteClassesOf(labels).ToList();
+            if (letters.Take(letters.Count / 2).SequenceEqual(letters.Skip(letters.Count / 2)))
+            {
+                throw Problem(first + 1, "these are two rows, so put an empty line between two rows");
+            }
+        }
     }
 
     internal static bool IsTabLine(string line)

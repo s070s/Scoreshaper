@@ -169,6 +169,7 @@ public sealed class RunWordsTests : IDisposable
         CommandLineNotices.Advice[] advices =
         [
             CommandLineNotices.ReplaceAdvice, CommandLineNotices.OldFilesAdvice, CommandLineNotices.RunAgainAdvice, CommandLineNotices.RenamedAdvice,
+            CommandLineNotices.MissingSheetAdvice,
         ];
 
         foreach (var advice in advices)

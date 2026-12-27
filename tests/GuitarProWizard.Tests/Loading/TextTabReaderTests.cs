@@ -246,7 +246,7 @@ public sealed class TextTabReaderTests : IDisposable
     [Fact]
     public void Read_NoTab_SaysSo_AndOpensNothing()
     {
-        foreach (string text in new[] { "", "Just some words.\nNothing else here.", "e|-0-|\nB|-0-|\nG|-0-|\n" })
+        foreach (string text in new[] { "", "Just some words.\nNothing else here.", "|-0-|\n|-0-|\n|-0-|\n" })
         {
             var result = Read(text);
 
