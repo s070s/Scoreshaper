@@ -1077,6 +1077,10 @@ Files
 - All parts of a song go into the same family folder.
 - Files of a run keep the bars per line and the title lines of the song.
 - MusicXML songs keep the composer, the arranger (in Notice), a title that is only a text on page 1, and the hyphens of split words.
+- Text tabs with the string name H, with long dashes or no-break spaces, with empty lines between the string lines and with rows of only one or two strings open with all their lines.
+- A short first bar of a text tab stays short, so the upbeat stands before bar 1.
+- A MIDI file made for dragging is not used again after a clock change or a restored older file.
+- A MusicXML file hides tempo marks that only repeat the tempo.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1246,6 +1250,7 @@ Sound
 - A very slow practice speed no longer gives a MIDI file that is far too fast; the report says when a tempo is held at the lowest one.
 - Whammy bar dips of MusicXML songs go down.
 - Quantize with Snap note ends too no longer turns short notes into clicks at a strength below 100.
+- The count-in before a short first bar that is not a pickup lasts a full bar of the second bar's time signature.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1343,6 +1348,9 @@ Results
 - A failed track change names the bar of the song.
 - The Notation page says when sheets are written at concert pitch.
 - Compare says "pitch" when only a note of a chord is missing, and "length" when only the rhythm differs.
+- Section marks without a name no longer name the parts of a song.
+- A song of which only some files failed is told apart from a song that was not made at all, and a missing song PDF is named.
+- In the Demo, the log points to the Skipped view for the songs over the limit.
 
 Windows
 - Windows contrast themes keep their colours in the app.
