@@ -613,6 +613,8 @@ Editing
 - A screen reader hears the note or rest you entered before the new place of the cursor.
 - The undo step and the messages of Set pitch name the note as the key spells it.
 - The red number of a bar with empty space and the amber vibrato line are easier to see on dark and light sheets.
+- On a track with a written pitch, such as a clarinet, a screen reader says the note the staff shows and then what sounds, and Details names the written note under Pitch and Octave.
+- A tool window takes the old change off the music as soon as a setting cannot be shown.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1198,6 +1200,10 @@ Files
 - A subfolder whose name ends in a dot, or that vanishes during the search, no longer hides the other subfolders.
 - A keyboard track with two staves that is written higher or lower than it sounds keeps this on both staves after a save.
 - A seventh string without a tuning, which no note uses, gets one, so a guitar solo no longer stands in the bass clef.
+- Bars per line also changes the line settings of each track in a Guitar Pro file, so a page with one instrument follows it.
+- Export and Export as MusicXML say when the files land in your songs folder, where Process would read them as songs.
+- A page exported as PNG holds its dots per inch, so other programs open it at its paper size.
+- The sheet of a part names its tracks as the full score does.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1669,6 +1675,11 @@ Windows
 - The search of the keyboard shortcuts finds keys with a dot, a comma or a minus.
 - All settings and the guide say tick for ticking a box.
 - Saving an own scale, tuning, bend preset, kit, keyswitch map or drum change list again with other capital letters keeps the new spelling, and a scale renamed that way stays chosen.
+- In Print and Export, walking past the bar boxes with Tab no longer changes the chosen bars.
+- Compare songs names the folder of each song when both files have the same name.
+- The Editor keys page and the Fretboard pane's Find say when nothing matches.
+- A screen reader also says the explanation of a setting in the tool windows.
+- In Kit map, Song check and Tempo changes the list takes the room that is left, so the buttons stay in sight.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
