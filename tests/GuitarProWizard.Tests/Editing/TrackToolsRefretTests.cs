@@ -90,7 +90,7 @@ public class TrackToolsRefretTests
         var result = Run(screen, ("highestString", "4"), ("lowestString", "6"), ("highestFret", "12"));
 
         Assert.True(result.Success, result.Message);
-        Assert.Contains("2 notes could not move and stayed", result.Message, StringComparison.Ordinal);
+        Assert.Contains("2 notes found no place and stayed", result.Message, StringComparison.Ordinal);
         Assert.Equal(pitches, Pitches(screen));
         Assert.Equal(chordBefore, Beats(screen)[2].Notes.Select(note => ((int)note.String, (int)note.Fret)).ToList());
         Assert.Equal([(4, 5), (4, 7)], Places(screen).Take(2).ToList());
@@ -134,7 +134,7 @@ public class TrackToolsRefretTests
         var result = Run(screen, ("lowestFret", "5"), ("highestFret", "8"));
 
         Assert.Equal([(4, 14), (5, 12)], Chord(screen));
-        Assert.Contains(isSeveralBeats ? "could not move and stayed" : "No note could move", result.Message, StringComparison.Ordinal);
+        Assert.Contains(isSeveralBeats ? "1 tied note or harmonic stayed, 1 note found no place and stayed." : "No note could move", result.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -195,7 +195,7 @@ public class TrackToolsRefretTests
         var result = Run(screen, ("highestString", "4"), ("lowestString", "6"));
 
         Assert.True(result.Success, result.Message);
-        Assert.Contains("could not move and stayed", result.Message, StringComparison.Ordinal);
+        Assert.Contains("tied notes or harmonics stayed.", result.Message, StringComparison.Ordinal);
         Assert.Equal(pitches, Pitches(screen));
         Assert.Equal(5, Notes(screen)[1].Fret);
         Assert.Equal(HarmonicType.Natural, Notes(screen)[1].HarmonicType);
@@ -276,4 +276,70 @@ public class TrackToolsRefretTests
         Assert.Equal(before, Content(screen));
     }
 
+    [Theory]
+    [InlineData(":4 0.3 -.3 r r |", 6, "Refret leaves tied notes and harmonics where they are, so nothing was changed.")]
+    [InlineData(":4 0.3 -.3 0.6 r |", 6,
+        "The other selected notes are already as the string range and fret area ask, and Refret leaves tied notes and harmonics where they are, so nothing was changed.")]
+    [InlineData(":4 0.3 -.3 0.6 r |", 3, "No note could move inside that string range and fret area, so nothing was changed.")]
+    public void Refret_SaysWhyNothingMoved(string bar, int lowestString, string sentence)
+    {
+        var screen = Open(Header + "\\track \"A\" " + bar);
+        SelectAll(screen);
+
+        var result = Run(screen, ("lowestString", lowestString.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+    }
+
+    [Fact]
+    public void Refret_CountsTiedNotesAndNotesWithoutAPlaceApart()
+    {
+        var screen = Open(Header + "\\track \"A\" :8 0.3 -.3 5.4 0.6 0.5 0.4 r r |");
+        SelectAll(screen);
+
+        var result = Run(screen, ("highestString", "1"), ("lowestString", "3"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 note moved to another string or fret and keeps its pitch. 2 tied notes or harmonics stayed, 3 notes found no place and stayed.", result.Message);
+    }
+
+    /// <summary>For each note with Let ring, how long it sounds: up to the next note on its string, else to the end of the bar.</summary>
+    private static List<int> RingLengths(EditorScreen screen) => [.. Notes(screen).Where(note => note.IsLetRing).Select(note =>
+    {
+        var next = Beats(screen).Skip((int)note.Beat.Index + 1).FirstOrDefault(beat => beat.Notes.Any(other => other.String == note.String));
+        int end = next is null ? (int)note.Beat.Voice.Bar.MasterBar.CalculateDuration() : (int)next.PlaybackStart;
+        return end - (int)note.Beat.PlaybackStart;
+    })];
+
+    [Fact]
+    public void Refret_KeepsEveryRingingNoteAsLong()
+    {
+        var screen = Open(Header + "\\track \"A\" \\ts 5 4 :8 9.6{lr} 7.5{lr} 11.4{lr} 8.3{lr} 0.2{lr} 0.1{lr} 0.2{lr} 8.3{lr} 11.4{lr} 7.5{lr} |");
+        var lengths = RingLengths(screen);
+        var pitches = Pitches(screen);
+        SelectAll(screen);
+
+        var result = Run(screen);
+
+        Assert.DoesNotContain("earlier", result.Message, StringComparison.Ordinal);
+        Assert.Equal(pitches, Pitches(screen));
+        Assert.All(RingLengths(screen).Zip(lengths), pair => Assert.True(pair.First >= pair.Second));
+    }
+
+    [Fact]
+    public void Refret_WithMoreRingingNotesThanStrings_MovesThemAll_AndSaysHowManyStopEarlier_AsOneUndoStep()
+    {
+        var screen = Open(Header + "\\track \"A\" :4 0.1{lr} 0.2{lr} 0.3{lr} 0.4{lr} |");
+        var before = Content(screen);
+        SelectAll(screen);
+
+        var result = Run(screen, ("highestString", "4"), ("lowestString", "6"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(Places(screen), place => Assert.InRange(place.String, 4, 6));
+        Assert.EndsWith("1 ringing note now stops earlier, because its string is needed.", result.Message, StringComparison.Ordinal);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
 }

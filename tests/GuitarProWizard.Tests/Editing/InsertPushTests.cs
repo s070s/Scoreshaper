@@ -120,7 +120,7 @@ public class InsertPushTests
         var result = history.Do(new InsertBeatCommand(Beat(0, 0), Duration.Quarter));
 
         Assert.False(result.Success);
-        Assert.Equal("A tied note cannot be pushed here without a tie over the bar line: switch insert mode off.", result.Message);
+        Assert.Equal("Bar 2 of track 1: a tied note cannot be pushed here without a tie over the bar line: switch insert mode off.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.Equal(0, history.UndoSteps);
     }
@@ -241,5 +241,13 @@ public class InsertPushTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("0 2 3 g7 5 | 5", Frets(score));
         Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0].IsTieDestination);
+    }
+
+    [Theory]
+    [InlineData("\\ts 4 4 :1 3.6 | \\ts 3 4 :4 1.6 2.6 3.6 |", "Bar 2 of G: a note is longer than this bar, so it cannot be pushed here: switch insert mode off.")]
+    [InlineData("\\ts 4 4 :2 3.6{tu 3} 5.6{tu 3} 7.6{tu 3} | \\ts 3 4 :4 1.6 2.6 3.6 |", "Bar 2 of G: a tuplet is longer than its bar, so it cannot be pushed here.")]
+    public void Insert_SaysWhetherANoteOrATupletIsTooLongForTheNextBar(string bars, string sentence)
+    {
+        AssertRefused("\\title \"T\" . \\track \"G\" " + bars, new InsertBeatCommand(Beat(0, 0), Duration.Quarter), sentence);
     }
 }

@@ -82,7 +82,7 @@ public class TuningCommandTests
     {
         const string lowSong = Header + ":4 0.6 0.6 2.5 5.5 |";
         var command = new SetCapoCommand(0, 5, TuningKeep.Sound);
-        AssertRefused(lowSong, command, "2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). Keep the frets instead?");
+        AssertRefused(lowSong, command, Question("2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2)."));
         Assert.True(command.IsQuestion);
 
         var score = TestSongs.FromAlphaTex(lowSong);
@@ -379,7 +379,7 @@ public class TuningCommandTests
     {
         var command = new SetTuningCommand(0, [38, 43, 48, 53, 57, 62], 0, TuningKeep.Sound);
 
-        AssertRefused(Header + ":4 27.1 r r r |", command, "1 note cannot keep its sound (bar 1, beat 1). Keep the frets instead?");
+        AssertRefused(Header + ":4 27.1 r r r |", command, Question("1 note cannot keep its sound (bar 1, beat 1)."));
         Assert.True(command.IsQuestion);
     }
 
@@ -396,5 +396,166 @@ public class TuningCommandTests
     public void KeepFrets_ACapoThatPutsATrillAboveTheLimit_IsRefused()
     {
         AssertRefused(Header + ":4 5.3{tr 23 16} r r r |", new SetCapoCommand(0, 3, TuningKeep.Frets), "The second note of a trill would be above fret 21 (bar 1, beat 1).");
+    }
+
+    private static string Question(string notes) =>
+        "Keep the frets instead?\n\n" + notes + " With Keep the frets every note of this track stays on its fret, also the ones that would fit, so the track sounds different. Undo takes it back.";
+
+    [Fact]
+    public void KeepSound_AChordThatNeedsOneStringTwice_AsksWithItsBar_AndSaysTheStringIsHeld()
+    {
+        const string openG = Header + ":4 (3.6 2.5 0.4 0.3 0.2 3.1) r r r |";
+        var command = new SetCapoCommand(0, 2, TuningKeep.Sound);
+
+        AssertRefused(openG, command, Question("1 note cannot keep its sound, as another note holds its string (bar 1, beat 1)."));
+        Assert.True(command.IsQuestion);
+    }
+
+    private const string Named = Header + "\\track \"G\" :2 (0.5 2.4 2.3 1.2 0.1) (2.6 0.4 2.3 3.2 2.1) |";
+
+    private static readonly int[] DStandard = [38, 43, 48, 53, 57, 62];
+
+    /// <summary>The song with these chord names (and no boxes) above the beats of its first bar.</summary>
+    private static Score WithNames(string song, params string[] names)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        for (int index = 0; index < names.Length; index++)
+        {
+            var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[index];
+            beat.ChordId = ChordNaming.IdFor(beat, names[index], []);
+        }
+
+        return score;
+    }
+
+    private static List<string> Names(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => beat.Chord is not null).Select(beat => beat.Chord!.Name)];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeepFrets_EveryStringDownAlike_TheChordNamesMoveWithTheNotes(bool hasBox)
+    {
+        var score = WithNames(Named, "Am", "D/F#");
+        if (hasBox)
+        {
+            var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+            beat.ChordId = ChordNaming.AddBoxChord(score.Tracks[0].Staves[0], ChordBox.FromNotes(beat, "Am").ToChord(), []);
+        }
+
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = history.Do(new SetTuningCommand(0, DStandard, 0, TuningKeep.Frets));
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith("The chord names moved with the notes. The key signature is still ", result.Message, StringComparison.Ordinal);
+        Assert.Equal(["Gm", "C/E"], Names(score));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(["Am", "D/F#"], Names(score));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("Am", "Am")]
+    [InlineData("Abm", "Am")]
+    public void KeepFrets_FromEFlatStandard_ANameMovesOnlyWhenItNamedWhatSounded(string name, string expected)
+    {
+        var score = WithNames(Header + "\\track \"G\" \\tuning Eb4 Bb3 Gb3 Db3 Ab2 Eb2 :1 (0.5 2.4 2.3 1.2 0.1) |", name);
+
+        Assert.True(new SetTuningCommand(0, [40, 45, 50, 55, 59, 64], 0, TuningKeep.Frets).Apply(score).Success);
+
+        Assert.Equal([expected], Names(score));
+    }
+
+    [Theory]
+    [InlineData(-2, 0, 0, TuningKeep.Frets)]
+    [InlineData(-2, -2, 2, TuningKeep.Frets)]
+    [InlineData(-12, -12, 0, TuningKeep.Frets)]
+    [InlineData(-2, -2, 0, TuningKeep.Sound)]
+    public void TuningChange_ThatIsNotOneIntervalWithTheFretsKept_LeavesTheNames(int lowestShift, int otherShift, int capo, TuningKeep keep)
+    {
+        var score = WithNames(Named, "Am", "D/F#");
+        int[] tuning = [40 + lowestShift, 45 + otherShift, 50 + otherShift, 55 + otherShift, 59 + otherShift, 64 + otherShift];
+
+        new SetTuningCommand(0, tuning, capo, keep).Apply(score);
+
+        Assert.Equal(["Am", "D/F#"], Names(score));
+    }
+
+    private const string TwoTabStaves = Header + "\\track \"P\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r | \\staff{tabs} \\tuning G2 D2 A1 E1 :4 3.4 r r r |";
+
+    private static int[] Strings(Score score, int staff) => Tunings.LowToHigh(score.Tracks[0].Staves[staff]);
+
+    [Fact]
+    public void ANewTuningAndACapoOnTheLowerStaff_ChangeThatStaffOnly_AsOneUndoStep()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTabStaves);
+        var before = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new SetTuningCommand(0, [26, 33, 38, 43], 0, TuningKeep.Sound, staffIndex: 1)).Success);
+        Assert.Equal([26, 33, 38, 43], Strings(score, 1));
+        Assert.Equal([40, 45, 50, 55, 59, 64], Strings(score, 0));
+        Assert.Equal(1, history.UndoSteps);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+
+        Assert.True(history.Do(new SetCapoCommand(0, 2, TuningKeep.Frets, 1)).Success);
+        Assert.Equal((0, 2), ((int)score.Tracks[0].Staves[0].Capo, (int)score.Tracks[0].Staves[1].Capo));
+        Assert.Equal("P, lower staff", new TuningWindowState(score, 0, 1).TrackName);
+    }
+
+    [Fact]
+    public void ChangeInstrument_ChangesBothTabStaves_AndUndoPutsBothBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTabStaves.Replace("G2 D2 A1 E1", "G2 D2 A1 D1", StringComparison.Ordinal));
+        var before = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        var result = history.Do(new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, resetCapo: false));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([28, 33, 38, 43], Strings(score, 0));
+        Assert.Equal([28, 33, 38, 43], Strings(score, 1));
+        Assert.All(score.Tracks[0].Staves, staff => Assert.Equal(-12, (int)staff.DisplayTranspositionPitch));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ChangeInstrument_WithAChordOfTheLowerStaffThatDoesNotFit_ChangesNeitherStaff()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTabStaves.Replace("G2 D2 A1 E1 :4 3.4", "G2 D2 A1 E1 B0 :4 (0.1 0.2 0.3 0.4 5.5)", StringComparison.Ordinal));
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, resetCapo: false).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.EndsWith("Nothing was changed.", result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ATabStaffWithANormalStaff_AndADrumTrack_BehaveAsBefore()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"P\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r | \\staff{score} \\tuning piano :4 c3 r r r |");
+        var before = EditTestHelper.SavedContent(score);
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, resetCapo: false)).Success);
+
+        Assert.Equal([28, 33, 38, 43], Strings(score, 0));
+        Assert.False(score.Tracks[0].Staves[1].IsStringed);
+        Assert.Equal("P", new TuningWindowState(score, 0).TrackName);
+        Assert.False(new SetTuningCommand(0, DropD, 0, TuningKeep.Sound, staffIndex: 1).Apply(score).Success);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+
+        var drums = TestSongs.FromAlphaTex(Header + "\\track \"K\" \\instrument percussion :4 38 38 38 38 |");
+        var beat = drums.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.ChordId = ChordNaming.IdFor(beat, "Am", []);
+        Assert.False(new SetTuningCommand(0, DStandard, 0, TuningKeep.Frets).Apply(drums).Success);
+        Assert.Equal("Am", beat.Chord!.Name);
     }
 }

@@ -561,48 +561,13 @@ public sealed class TransposeDiatonicallyCommand(IReadOnlyList<SelectedItem> ite
 /// </summary>
 public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int semitones) : RemapNotesCommand(items), ICarriesMarks
 {
-    private readonly List<(Beat Beat, string? ChordId)> namesBefore = [];
-    private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private readonly ShiftedChordNames names = new();
 
     public override string Description => TransposeSelectionCommand.MoveWords(semitones);
 
-    private protected override void WrittenBeats(IReadOnlyList<Beat> beats)
-    {
-        namesBefore.Clear();
-        addedChords.Clear();
-        if (semitones % MusicLimits.SemitonesPerOctave == 0)
-        {
-            return;
-        }
+    private protected override void WrittenBeats(IReadOnlyList<Beat> beats) => names.Move(beats, semitones);
 
-        foreach (var beat in beats.Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)))
-        {
-            // In a key with sharps or flats the name is spelled like the key; in C major like the old name.
-            int signature = (int)beat.Voice.Bar.KeySignature;
-            string moved = ChordNames.Transpose(beat.Chord!.Name, semitones, signature == 0 ? null : signature < 0);
-            if (moved != beat.Chord.Name)
-            {
-                namesBefore.Add((beat, beat.ChordId));
-                beat.ChordId = ChordNaming.IdFor(beat, moved, addedChords);
-            }
-        }
-    }
-
-    private protected override void UndoWrittenBeats()
-    {
-        foreach (var (beat, chordId) in namesBefore)
-        {
-            beat.ChordId = chordId;
-        }
-
-        foreach (var (staff, id) in addedChords)
-        {
-            staff.Chords!.Delete(id);
-        }
-
-        namesBefore.Clear();
-        addedChords.Clear();
-    }
+    private protected override void UndoWrittenBeats() => names.Undo();
 
     protected override string NothingChangesSentence => "No selected note changes with this amount.";
 

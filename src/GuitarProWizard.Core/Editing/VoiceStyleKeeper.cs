@@ -104,7 +104,8 @@ internal sealed class VoiceStyleKeeper(bool isDarkSheet)
         foreach (var note in beat.Notes)
         {
             notes.Add((note, note.Style));
-            var noteStyle = new NoteStyle();
+            // A file can give a note its own head (a cross, a diamond, none): the colour style must not lose it.
+            var noteStyle = new NoteStyle { NoteHead = note.Style?.NoteHead, NoteHeadCenterOnStem = note.Style?.NoteHeadCenterOnStem };
             NoteParts.ToList().ForEach(part => noteStyle.Colors.Set(part, colour));
             note.Style = noteStyle;
         }

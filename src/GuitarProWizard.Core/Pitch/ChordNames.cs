@@ -27,6 +27,13 @@ public static partial class ChordNames
     /// <summary>The name with the printed flat and sharp signs as the typed b and #, which the chord patterns know.</summary>
     internal static string WithTypedSigns(string name) => name.Replace(PrintedFlat, 'b').Replace(PrintedSharp, '#');
 
+    /// <summary>The pitch class (C = 0) of the chord's root, or null for text that is no chord name.</summary>
+    public static int? RootClass(string? name)
+    {
+        var match = ChordPattern().Match(WithTypedSigns(name ?? "").Trim());
+        return match.Success ? PitchClassOf(match.Groups[1].Value, match.Groups[2].Value) : null;
+    }
+
     /// <param name="useFlats">Spell new notes with flats (true), sharps (false), or like the old name (null).</param>
     public static string Transpose(string? name, int semitones, bool? useFlats)
     {
@@ -63,7 +70,9 @@ public static partial class ChordNames
 
     private static string MovedNote(string letter, string accidental, int semitones, bool useFlats)
     {
-        int pitchClass = LetterPitchClasses[letter[0]] + (accidental == "#" ? 1 : accidental == "b" ? -1 : 0);
-        return KeyNames.PitchClassName(pitchClass + semitones, useFlats);
+        return KeyNames.PitchClassName(PitchClassOf(letter, accidental) + semitones, useFlats);
     }
+
+    private static int PitchClassOf(string letter, string accidental) =>
+        LetterPitchClasses[letter[0]] + (accidental == "#" ? 1 : accidental == "b" ? -1 : 0);
 }

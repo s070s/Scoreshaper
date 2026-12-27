@@ -290,9 +290,14 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             var spans = group.Select(VoiceSlots.Span).ToList();
             bool movingOverlap = spans.Where((span, index) => spans.Where((other, otherIndex) => otherIndex != index).Any(other => VoiceSlots.Overlap(span, other))).Any();
             var bar = group.Key;
+            if (movingOverlap)
+            {
+                return $"The selected notes in bar {bar.Index + 1} sound at the same time in two voices, so one voice cannot hold them: select the notes of one voice.";
+            }
+
             bool targetHasNotes = VoiceSlots.Exists(bar, voiceNumber - 1)
                 && bar.Voices[voiceNumber - 1].Beats.Where(beat => beat.Notes.Count > 0).Any(beat => spans.Any(span => VoiceSlots.Overlap(span, VoiceSlots.Span(beat))));
-            if (movingOverlap || targetHasNotes)
+            if (targetHasNotes)
             {
                 return $"Voice {voiceNumber} has notes at the same time in bar {bar.Index + 1}, so nothing was moved.";
             }

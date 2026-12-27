@@ -101,7 +101,7 @@ public static class TuningTool
         }
 
         var values = Loaded(dialogValues, out string loadProblem);
-        var state = new TuningWindowState(screen.Score, screen.ActiveTrack);
+        var state = new TuningWindowState(screen.Score, screen.ActiveTrack, CursorStaff(screen));
         var planned = loadProblem.Length > 0 ? EditResult.Refused(loadProblem) : Plan(state, values);
         if (!planned.Success || action == UseSettings || action == LoadTuning)
         {
@@ -116,6 +116,9 @@ public static class TuningTool
         string saveProblem = Store.Save(name, state.Pitches);
         return saveProblem.Length > 0 ? EditResult.Refused(saveProblem) : EditResult.Done([]);
     }
+
+    /// <summary>The staff of the cursor; the upper one when the cursor is in another track.</summary>
+    private static int CursorStaff(EditorScreen screen) => screen.Cursor.Track == screen.ActiveTrack ? screen.Cursor.StaffIndex : 0;
 
     private static string SaveTyped(string name, ToolValues values)
     {
@@ -158,7 +161,7 @@ public static class TuningTool
         }
 
         var values = Loaded(dialogValues, out string loadProblem);
-        var state = new TuningWindowState(screen.Score, screen.ActiveTrack);
+        var state = new TuningWindowState(screen.Score, screen.ActiveTrack, CursorStaff(screen));
         var planned = loadProblem.Length > 0 ? EditResult.Refused(loadProblem) : Plan(state, values);
         if (!planned.Success)
         {

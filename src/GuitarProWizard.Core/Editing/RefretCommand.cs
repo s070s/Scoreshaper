@@ -17,6 +17,10 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int highestString, int lowestString, int lowestFret, int highestFret) : IEditCommand, ICarriesMarks
 {
+    // An open pitch no note reaches: a string that is taken keeps its place in the list, but nothing can go on it.
+    private const int ClosedString = 1000;
+    private const string TiedStay = "Refret leaves tied notes and harmonics where they are";
+
     private BeatSnapshot? snapshot;
 
     public string Description => "Refret notes";
@@ -41,15 +45,63 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         }
 
         var plan = new List<(Beat Beat, List<NoteMove> Moves)>();
-        int stayed = PlanBeats(notesByBeat, plan);
+        var stayed = PlanBeats(notesByBeat, plan);
         int moved = plan.Sum(entry => entry.Moves.Count);
         if (moved == 0)
         {
             return EditResult.Refused(NothingMoved(stayed, notesByBeat));
         }
 
+        // How long each ringing note sounds, read before the notes move to other strings.
+        var ringEnds = plan.Select(entry => entry.Beat.Voice.Bar.Staff).Distinct()
+            .SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Where(note => note.IsLetRing)
+            .ToDictionary(note => note, RingEnd);
         var result = MovePlanner.Write(plan, out snapshot);
-        return result.Success ? result with { Message = $"{Sentence(moved, stayed)} {result.Message}".TrimEnd() } : result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        int shortened = ringEnds.Count(entry => RingEnd(entry.Key) < entry.Value);
+        string message = string.Join(" ", new[] { Sentence(moved, stayed), ShortenedSentence(shortened), result.Message }.Where(sentence => sentence.Length > 0));
+        return result with { Message = message };
+    }
+
+    /// <summary>
+    /// Where a note with Let ring stops sounding (in playback ticks of the song): at the next note on its string in its voice, else after the length of its
+    /// bar. A note without Let ring ends where it starts, so it holds no string for a later beat.
+    /// </summary>
+    private static int RingEnd(Note note)
+    {
+        int start = (int)note.Beat.AbsolutePlaybackStart;
+        if (!note.IsLetRing)
+        {
+            return start;
+        }
+
+        int latest = start + (int)note.Beat.Voice.Bar.MasterBar.CalculateDuration();
+        for (var beat = note.Beat.NextBeat; beat is not null && beat.AbsolutePlaybackStart < latest; beat = beat.NextBeat)
+        {
+            if (beat.Notes.Any(other => other.String == note.String))
+            {
+                return (int)beat.AbsolutePlaybackStart;
+            }
+        }
+
+        return latest;
+    }
+
+    private static string ShortenedSentence(int count)
+    {
+        if (count == 0)
+        {
+            return "";
+        }
+
+        return count == 1
+            ? "1 ringing note now stops earlier, because its string is needed."
+            : $"{count} ringing notes now stop earlier, because their string is needed.";
     }
 
     public void Undo(Score score)
@@ -59,8 +111,11 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         NoteCommand.RefreshBars(snapshot.Bars);
     }
 
-    /// <summary>Plans the beats that can move whole; the number of selected notes that stay is returned.</summary>
-    private int PlanBeats(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
+    /// <summary>The selected notes that stay: tied notes and harmonics, which Refret never moves, and notes that found no place.</summary>
+    private sealed record Stayed(int TiedOrHarmonic, int WithoutPlace);
+
+    /// <summary>Plans the beats that can move whole; the selected notes that stay are returned.</summary>
+    private Stayed PlanBeats(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
     {
         var movableByBeat = notesByBeat.ToDictionary(entry => entry.Key, entry => entry.Value.Where(note => !MovePlanner.IsDeadNote(note) && MovePlanner.CheckMovable(note).Length == 0).ToList());
         var deadByBeat = notesByBeat.ToDictionary(entry => entry.Key, entry => entry.Value.Where(IsFreeDeadNote).ToList());
@@ -79,7 +134,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
             {
                 var beats = voice.OrderBy(beat => beat.AbsolutePlaybackStart).ToList();
                 // One beat alone is placed near the hand, as before.
-                var voicePlan = movableByBeat.Count > 1 ? PlanVoice(beats, movableByBeat, oneString, placed) : new Dictionary<Note, int>();
+                var voicePlan = movableByBeat.Count > 1 || HasRingingBefore(beats[0]) ? PlanVoice(beats, movableByBeat, oneString, placed) : new Dictionary<Note, int>();
                 failed.AddRange(beats.Where(beat => !TryPlan(beat, movableByBeat[beat], deadByBeat[beat], oneString, voicePlan, placed, plan)));
             }
 
@@ -94,7 +149,25 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         }
 
         int unmovable = notesByBeat.Values.Sum(notes => notes.Count(note => !MovePlanner.IsDeadNote(note))) - pitches.Count;
-        return unmovable + movableByBeat.Where(entry => stuck.Contains(entry.Key)).Sum(entry => entry.Value.Count);
+        return new Stayed(unmovable, movableByBeat.Where(entry => stuck.Contains(entry.Key)).Sum(entry => entry.Value.Count));
+    }
+
+    private static bool HasRingingBefore(Beat beat)
+    {
+        int start = (int)beat.AbsolutePlaybackStart;
+        return VoiceNotesBefore(beat).Any(note => RingEnd(note) > start);
+    }
+
+    /// <summary>The notes of the beat's voice that start before it, in its bar and the bar before (no note rings longer than one bar).</summary>
+    private static IEnumerable<Note> VoiceNotesBefore(Beat beat)
+    {
+        for (var earlier = beat.PreviousBeat; earlier is not null && earlier.Voice.Bar.Index >= beat.Voice.Bar.Index - 1; earlier = earlier.PreviousBeat)
+        {
+            foreach (var note in earlier.Notes)
+            {
+                yield return note;
+            }
+        }
     }
 
     private static bool IsFreeDeadNote(Note note) => note.IsDead && note.Beat.Voice.Bar.Staff.IsStringed && ChordWriting.IsRemovable(note);
@@ -108,8 +181,12 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
     {
         var staff = beats[0].Voice.Bar.Staff;
         int highest = Math.Min(highestFret, BarRules.HighestFret(staff));
-        var moments = new List<VoiceMoment>();
-        var notesOfMoments = new List<(List<Note> Notes, List<int> Strings)>();
+        // Every moment names all strings in the same order, so a string one moment rings on is the same one in the next.
+        var strings = Enumerable.Range(1, staff.Tuning.Count)
+            .OrderByDescending(number => StaffPitch.OpenPitch(staff, number))
+            .ThenByDescending(number => number)
+            .ToList();
+        var chosenBeats = new List<(Beat Beat, List<Note> Notes, List<int> Pitches, MidiTuning Tuning)>();
         foreach (var beat in beats)
         {
             var movable = movableByBeat[beat];
@@ -120,11 +197,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
             }
 
             var taken = TakenStrings(beat, movable, [], oneString, MovePlanner.StringsOfOtherVoices(beat, movable, placed));
-            var strings = Enumerable.Range(1, staff.Tuning.Count).Where(number => !taken.Contains(number))
-                .OrderByDescending(number => StaffPitch.OpenPitch(staff, number))
-                .ThenByDescending(number => number)
-                .ToList();
-            var tuning = new MidiTuning([.. strings.Select(number => StaffPitch.OpenPitch(staff, number))]);
+            var tuning = new MidiTuning([.. strings.Select(number => taken.Contains(number) ? ClosedString : StaffPitch.OpenPitch(staff, number))]);
             var pitches = free.Select(note => (int)note.RealValue + (int)staff.TranspositionPitch).ToList();
             // A beat that cannot move whole stays, so it must not pull the hand to where one of its notes would fit.
             if (TabPlanner.PlaceChord(pitches, tuning, 0, lowestFret, highest).Contains(null))
@@ -132,10 +205,18 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
                 continue;
             }
 
-            // Nothing rings on into the next moment here: every end is the start.
-            moments.Add(new VoiceMoment(moments.Count, pitches, pitches.Select(_ => moments.Count).ToList(), tuning, []));
-            notesOfMoments.Add((free, strings));
+            chosenBeats.Add((beat, free, pitches, tuning));
         }
+
+        // A note that rings on keeps its new string busy up to the first of these beats that starts when it has stopped.
+        var starts = chosenBeats.Select(chosen => (int)chosen.Beat.AbsolutePlaybackStart).ToList();
+        var placedHere = chosenBeats.SelectMany(chosen => chosen.Notes).ToHashSet();
+        var moments = chosenBeats.Select((chosen, index) => new VoiceMoment(
+            index,
+            chosen.Pitches,
+            chosen.Notes.Select(note => starts.Count(start => start < RingEnd(note))).ToList(),
+            chosen.Tuning,
+            HeldStringsAt(chosen.Beat, placedHere, oneString, strings))).ToList();
 
         int before = StaffPitch.HandPositionBefore(beats[0]);
         int? startHand = AreaMiddle is null && before > 0 ? before : null;
@@ -144,7 +225,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         var chosen = new Dictionary<Note, int>();
         for (int moment = 0; moment < places.Count; moment++)
         {
-            var (notes, strings) = notesOfMoments[moment];
+            var notes = chosenBeats[moment].Notes;
             for (int index = 0; index < notes.Count; index++)
             {
                 if (places[moment][index] is { } place)
@@ -155,6 +236,18 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
         }
 
         return chosen;
+    }
+
+    /// <summary>
+    /// The strings (numbers in <paramref name="strings"/> from 1) that ringing notes which are not chosen here still hold at the beat: notes that are not
+    /// selected, that stay, or that are joined to their string.
+    /// </summary>
+    private static List<int> HeldStringsAt(Beat beat, HashSet<Note> placedHere, Dictionary<Note, int> oneString, List<int> strings)
+    {
+        int start = (int)beat.AbsolutePlaybackStart;
+        return [.. VoiceNotesBefore(beat)
+            .Where(note => !placedHere.Contains(note) && RingEnd(note) > start)
+            .Select(note => strings.IndexOf(oneString.GetValueOrDefault(note, (int)note.String)) + 1)];
     }
 
     /// <summary>Adds the beat's changes to the plan; false when one of its notes has no place.</summary>
@@ -315,24 +408,35 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
     private int HandPosition(Beat beat) =>
         AreaMiddle ?? StaffPitch.HandPositionBefore(beat);
 
-    private static string Sentence(int moved, int stayed)
+    private static string Sentence(int moved, Stayed stayed)
     {
         string movedWords = $"{Counts.Of(moved, "note")} moved to another string or fret and {(moved == 1 ? "keeps its" : "keep their")} pitch.";
-        return stayed == 0 ? movedWords : $"{movedWords} {stayed} {(stayed == 1 ? "note" : "notes")} could not move and stayed where they were.";
+        string tied = stayed.TiedOrHarmonic == 0 ? ""
+            : $"{stayed.TiedOrHarmonic} {(stayed.TiedOrHarmonic == 1 ? "tied note or harmonic" : "tied notes or harmonics")} stayed";
+        string noPlace = stayed.WithoutPlace == 0 ? "" : $"{Counts.Of(stayed.WithoutPlace, "note")} found no place and stayed";
+        string kept = string.Join(", ", new[] { tied, noPlace }.Where(words => words.Length > 0));
+        return kept.Length == 0 ? movedWords : $"{movedWords} {kept}.";
     }
 
-    private static string NothingMoved(int stayed, Dictionary<Beat, List<Note>> notesByBeat)
+    private static string NothingMoved(Stayed stayed, Dictionary<Beat, List<Note>> notesByBeat)
     {
         if (RefretTool.IsWithoutStrings(notesByBeat.Keys))
         {
             return RefretTool.WithoutStrings;
         }
 
-        if (stayed == 0)
+        if (stayed.WithoutPlace > 0)
+        {
+            return "No note could move inside that string range and fret area, so nothing was changed.";
+        }
+
+        if (stayed.TiedOrHarmonic == 0)
         {
             return "The selected notes are already as the string range and fret area ask, so nothing was changed.";
         }
 
-        return "No note could move inside that string range and fret area, so nothing was changed.";
+        return stayed.TiedOrHarmonic == notesByBeat.Values.Sum(notes => notes.Count)
+            ? $"{TiedStay}, so nothing was changed."
+            : $"The other selected notes are already as the string range and fret area ask, and {TiedStay}, so nothing was changed.";
     }
 }

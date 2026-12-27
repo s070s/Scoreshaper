@@ -245,4 +245,23 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
 
         Assert.True(fourWith <= fourWithout * (1 + AllowedExtraShare), $"colour costs {fourWith - fourWithout:0.0} ms on {fourWithout:0.0} ms");
     }
+
+    [Fact]
+    public void ColouredAndFadedNotes_KeepTheirOwnHead_AndGetTheirStyleBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :1 5.3 | r.1 | \\voice :1 7.5 | r.1 |");
+        var voice = score.Tracks[0].Staves[0].Bars[0].Voices[1];
+        var note = voice.Beats[0].Notes[0];
+        var own = new NoteStyle { NoteHead = MusicFontSymbol.NoteheadXBlack, NoteHeadCenterOnStem = true };
+        note.Style = own;
+        var keeper = new VoiceStyleKeeper(isDarkSheet: false);
+
+        keeper.Colour([voice]);
+        Assert.Equal((MusicFontSymbol.NoteheadXBlack, true), (note.Style!.NoteHead, note.Style.NoteHeadCenterOnStem));
+        keeper.Fade([voice], SKColors.Black, 80, colourVoices: true);
+        Assert.Equal((MusicFontSymbol.NoteheadXBlack, true), (note.Style!.NoteHead, note.Style.NoteHeadCenterOnStem));
+        keeper.Restore();
+
+        Assert.Same(own, note.Style);
+    }
 }

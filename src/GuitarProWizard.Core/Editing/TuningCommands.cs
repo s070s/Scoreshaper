@@ -22,16 +22,22 @@ public static class TuningPitches
 /// command again with Keep.Frets. Keep.Frets leaves every note on its string and fret, so the notes sound different; a note
 /// on a string that is taken off, or beyond the highest fret, refuses the change. Strings count from the lowest, so strings
 /// added or taken off at the low end (<paramref name="lowEndStrings"/>: plus added, minus taken off) move every string number
-/// by that many, with either choice; null = work it out from the open pitches of the old and the new tuning.
+/// by that many, with either choice; null = work it out from the open pitches of the old and the new tuning. Only the staff
+/// <paramref name="staffIndex"/> changes, as each staff of a track has a tuning of its own.
 /// </summary>
-public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep, int? lowEndStrings = null) : IEditCommand, ICarriesMarks
+public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHigh, int capo, TuningKeep keep, int? lowEndStrings = null, int staffIndex = 0)
+    : IEditCommand, ICarriesMarks
 {
     private const int HighestCapo = 12;
     private const int MostPlacesListed = 8;
     private const int MostRetuned = 4; // semitones a string may be retuned and still count as the same string
     private const string KeepFretsQuestion = "Keep the frets instead?";
 
+    private const string NamesMoved = "The chord names moved with the notes.";
+    private const string KeepFretsMeans = "With Keep the frets every note of this track stays on its fret, also the ones that would fit, so the track sounds different. Undo takes it back.";
+
     private readonly ChordBoxTuning boxes = new();
+    private readonly ShiftedChordNames names = new();
     private BeatSnapshot? snapshot;
     private Tuning? oldTuning;
     private double oldCapo;
@@ -48,10 +54,10 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     {
         IsQuestion = false;
         string problem = Check(score);
-        int shift = problem.Length == 0 ? lowEndStrings ?? MatchedShift(Tunings.LowToHigh(score.Tracks[trackIndex].Staves[0]), lowToHigh) : 0;
+        int shift = problem.Length == 0 ? lowEndStrings ?? MatchedShift(Tunings.LowToHigh(StaffOf(score)), lowToHigh) : 0;
         if (problem.Length == 0)
         {
-            problem = keep == TuningKeep.Frets ? CheckStrings(score.Tracks[trackIndex].Staves[0], shift) : "";
+            problem = keep == TuningKeep.Frets ? CheckStrings(StaffOf(score), shift) : "";
         }
 
         if (problem.Length > 0)
@@ -60,7 +66,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         var track = score.Tracks[trackIndex];
-        var staff = track.Staves[0];
+        var staff = StaffOf(score);
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
         // Read before the staff changes. Frets the song already uses above 24 stay usable, as in a batch run; a capo that is added takes them down.
         int highestFret = Repitcher.FretLimit(staff) - (capo - (int)staff.Capo);
@@ -68,11 +74,14 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         if (keep == TuningKeep.Sound && placements is null)
         {
             IsQuestion = true;
-            return EditResult.Refused(QuestionFor(staff, highestFret));
+            return EditResult.Refused(QuestionFor(staff, track.Name, shift, highestFret));
         }
 
         // A dead note has no pitch, so it cannot sound wrong.
         var soundBefore = beats.SelectMany(beat => beat.Notes).Where(note => !note.IsDead).ToDictionary(note => note, note => (int)note.RealValue);
+        // Read before the staff changes. The names go first, as a box drawn from the notes takes the name its beat has then.
+        int namesInterval = NamesInterval(staff);
+        names.Move(ScoreBeats(staff), namesInterval);
         boxes.Plan(staff);
         snapshot = BeatSnapshot.Take(beats);
         (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);
@@ -105,14 +114,64 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         NoteCommand.RefreshBars(snapshot.Bars);
         boxes.Write(staff, shift);
         string lost = losses.Sentence();
-        return lost.Length > 0 ? result with { Message = lost } : result;
+        string message = string.Join(" ", new[] { lost, NamesSentence(score) }.Where(sentence => sentence.Length > 0));
+        return message.Length > 0 ? result with { Message = message } : result;
     }
 
     public void Undo(Score score)
     {
         boxes.Undo();
-        Revert(score.Tracks[trackIndex].Staves[0]);
+        Revert(StaffOf(score));
         NoteCommand.RefreshBars(snapshot!.Bars);
+    }
+
+    private Staff StaffOf(Score score) => score.Tracks[trackIndex].Staves[staffIndex];
+
+    private static IEnumerable<Beat> ScoreBeats(Staff staff) => staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
+
+    /// <summary>
+    /// The semitones the chord names go along with the notes, or 0 when they stay: only with the frets kept, the same capo and every string moved alike.
+    /// Then they move when more names have their root among the notes of their beat before the change than after it.
+    /// </summary>
+    private int NamesInterval(Staff staff)
+    {
+        var oldPitches = Tunings.LowToHigh(staff);
+        if (keep != TuningKeep.Frets || capo != (int)staff.Capo || oldPitches.Length != lowToHigh.Count)
+        {
+            return 0;
+        }
+
+        var differences = lowToHigh.Zip(oldPitches, (newPitch, oldPitch) => newPitch - oldPitch).Distinct().ToList();
+        if (differences.Count != 1)
+        {
+            return 0;
+        }
+
+        var named = ScoreBeats(staff).Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)).ToList();
+        return FittingNames(named, 0) > FittingNames(named, differences[0]) ? differences[0] : 0;
+    }
+
+    private static int FittingNames(List<Beat> named, int semitones) => named.Count(beat =>
+        ChordNames.RootClass(beat.Chord!.Name) is { } root
+        && beat.Notes.Any(note => !note.IsDead && ((int)note.RealValue + semitones - root) % MusicLimits.SemitonesPerOctave == 0));
+
+    /// <summary>What moved names are told with; the key signature belongs to all tracks, so it is named only when no other track has pitched notes.</summary>
+    private string NamesSentence(Score score)
+    {
+        if (names.Count == 0)
+        {
+            return "";
+        }
+
+        bool isAlone = score.Tracks.Where(track => track.Index != trackIndex)
+            .All(track => track.Staves[0].IsPercussion || !SetInstrumentCommand.HasNotes(track));
+        if (!isAlone)
+        {
+            return NamesMoved;
+        }
+
+        int firstBar = (int)ScoreBeats(StaffOf(score)).First(beat => beat.Notes.Count > 0).Voice.Bar.Index;
+        return $"{NamesMoved} The key signature is still {SongKey.OfBar(score, firstBar).Key.Text}; Bar key signature changes it.";
     }
 
     private string Check(Score score)
@@ -123,11 +182,12 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return problem;
         }
 
-        var staff = score.Tracks[trackIndex].Staves[0];
-        if (!staff.IsStringed)
+        if (staffIndex < 0 || staffIndex >= score.Tracks[trackIndex].Staves.Count || !StaffOf(score).IsStringed)
         {
             return "This track has no strings, so it has no tuning.";
         }
+
+        var staff = StaffOf(score);
 
         if (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings)
         {
@@ -212,25 +272,29 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
     }
 
-    /// <summary>The question for the window: lists the notes that fit no string of the new tuning (at least one: a clash of chords counts as one).</summary>
-    private string QuestionFor(Staff staff, int highestFret)
+    /// <summary>
+    /// The question for the window: the title, then the number and the bars of the notes the placing rule could not place (a note whose string another
+    /// note holds is named as such), then what Keep the frets does.
+    /// </summary>
+    private string QuestionFor(Staff staff, string trackName, int shift, int highestFret)
     {
-        var openPitches = Hear();
-        int transposition = (int)staff.TranspositionPitch;
-        bool Fits(Note note)
+        var stuck = new StringPlacer(staff, trackName ?? "", 0, Hear(), highestFret, shift).FindStuckNotes();
+        var notes = stuck.SelectMany(group => group.Notes).ToList();
+        int held = stuck.Where(group => group.IsStringHeld).Sum(group => group.Notes.Count);
+        string cannot = notes.Count == 1 ? "1 note cannot keep its sound" : $"{notes.Count} notes cannot keep their sound";
+        string why = "";
+        if (held == notes.Count)
         {
-            int written = (int)MusicReader.TieStart(note).RealValue + transposition;
-            return openPitches.Any(open => written - open >= 0 && written - open <= highestFret);
+            why = notes.Count == 1 ? ", as another note holds its string" : ", as other notes hold their strings";
         }
 
-        var unfit = AllNotes(staff).Where(note => !note.IsDead && !Fits(note)).ToList();
-        string cannot = unfit.Count <= 1 ? "1 note cannot keep its sound" : $"{unfit.Count} notes cannot keep their sound";
-        string places = unfit.Count == 0 ? "" : $" ({PlacesOf(unfit)})";
-        return $"{cannot}{places}. {KeepFretsQuestion}";
+        string some = held > 0 && held < notes.Count ? $" {held} of them only because another note holds the string." : "";
+        return $"{KeepFretsQuestion}\n\n{cannot}{why} ({PlacesOf(notes)}).{some} {KeepFretsMeans}";
     }
 
-    /// <summary>The question's sentence without its closing question, for a caller that cannot ask.</summary>
-    internal static string WithoutQuestion(string question) => question.EndsWith(KeepFretsQuestion, StringComparison.Ordinal) ? question[..^KeepFretsQuestion.Length].TrimEnd() : question;
+    /// <summary>The question's sentence about the notes alone, for a caller that cannot ask.</summary>
+    internal static string WithoutQuestion(string question) =>
+        question.Replace($"{KeepFretsQuestion}\n\n", "", StringComparison.Ordinal).Replace($" {KeepFretsMeans}", "", StringComparison.Ordinal);
 
     private int HighestFret => MusicLimits.HighestFret - capo;
 
@@ -261,6 +325,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     private void Revert(Staff staff)
     {
         snapshot!.Restore();
+        names.Undo();
         SetStaff(staff, oldTuning!, oldCapo);
         staff.DisplayTranspositionPitch = oldShift;
         BarRules.Finish(snapshot.Bars);
@@ -399,7 +464,7 @@ internal sealed class ChordBoxTuning
 }
 
 /// <summary>Puts the capo on a fret (1 to 12) or takes it off (0), keeping the frets or the sound as <see cref="SetTuningCommand"/> does.</summary>
-public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : IEditCommand, ICarriesMarks
+public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep, int staffIndex = 0) : IEditCommand, ICarriesMarks
 {
     private SetTuningCommand? inner;
 
@@ -418,8 +483,8 @@ public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : 
             return EditResult.Refused(problem);
         }
 
-        var staff = score.Tracks[trackIndex].Staves[0];
-        inner = new SetTuningCommand(trackIndex, staff.IsStringed ? Tunings.LowToHigh(staff) : [], capo, keep);
+        var staff = score.Tracks[trackIndex].Staves[staffIndex];
+        inner = new SetTuningCommand(trackIndex, staff.IsStringed ? Tunings.LowToHigh(staff) : [], capo, keep, staffIndex: staffIndex);
         return inner.Apply(score);
     }
 

@@ -624,4 +624,17 @@ public class Stage3VoiceMoveTests
 
         Assert.DoesNotContain(explanations, text => text.Contains("first voice", StringComparison.OrdinalIgnoreCase) || text.Contains("second voice", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void Move_OfTwoVoicesThatSoundTogetherIntoAnEmptyVoice_SaysSo_AndChangesNothing()
+    {
+        var score = Song("\\title \"T\" . \\track \"G\" :1 5.6 | r.1 | \\voice :1 7.5 | r.1 |");
+        var before = EditTestHelper.SavedContent(score);
+
+        var refused = new MoveToVoiceCommand([Item(0, 0, 0), Item(0, 1, 0)], 3).Apply(score);
+
+        Assert.False(refused.Success);
+        Assert.Equal("The selected notes in bar 1 sound at the same time in two voices, so one voice cannot hold them: select the notes of one voice.", refused.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

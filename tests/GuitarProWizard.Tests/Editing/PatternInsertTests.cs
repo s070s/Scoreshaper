@@ -297,4 +297,20 @@ public class PatternInsertTests
             Assert.All(pattern.Settings, setting => Assert.True(fields.Single(field => field.Key == setting.Key) is not { Kind: ToolFieldKind.Choice } choice || choice.Choices!.Contains(setting.Value), $"{pattern.Name}: {setting.Value}"));
         }
     }
+
+    [Fact]
+    public void ABarWithAPercentSignAlone_IsSavedWithTheNotesItPlays()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 3.6 5.6 7.6 8.6 | r.1 |");
+        var bar = score.Tracks[0].Staves[0].Bars[1];
+        bar.Voices[0].Beats[0].IsEmpty = true;
+        bar.SimileMark = SimileMark.Simple;
+        BarRules.Finish([bar]);
+
+        var notes = PatternCapture.FromSelection(score, [new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null)], out string problem);
+
+        Assert.Equal("", problem);
+        Assert.Equal([43, 45, 47, 48], notes!.Steps.SelectMany(step => step.Pitches));
+        Assert.Equal(3840, notes.LengthTicks);
+    }
 }

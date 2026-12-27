@@ -713,4 +713,11 @@ public class RhythmCommandTests
             Assert.Equal(3840.0, plain.Where(beat => beat.GraceType == GraceType.None).Sum(beat => beat.DisplayDuration));
         }
     }
+
+    [Fact]
+    public void Dot_ThatWouldPushATiedTupletOutOfTheBar_SaysToUntieAndNamesTheBar_NotInsertMode()
+    {
+        AssertRefused("\\title \"T\" . \\track \"G\" :2 3.6 :4 -.6{tu 3} 5.6{tu 3} 7.6{tu 3} |", new DotCommand(At(0), 1),
+            "Bar 1 of G: the note is tied into a tuplet that no longer fits the bar. Untie it first (L).");
+    }
 }

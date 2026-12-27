@@ -305,4 +305,52 @@ public class NewTrackCommandTests
         command.Undo(score);
         Assert.Single(score.Tracks);
     }
+
+    /// <summary>A riff in bar 1, then bars with a percent sign, which hold no notes of their own.</summary>
+    private static Score Repeated(params SimileMark[] marks)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"G\" :4 3.6 5.6 7.6 8.6" + string.Concat(marks.Select(_ => " | r.1")) + " |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        for (int index = 0; index < marks.Length; index++)
+        {
+            var bar = bars[index + 1];
+            bar.Voices[0].Beats[0].IsEmpty = true;
+            bar.SimileMark = marks[index];
+            BarRules.Finish([bar]);
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void BarsWithAPercentSign_AreCopiedAsTheNotesTheyPlay()
+    {
+        var score = Repeated(SimileMark.Simple, SimileMark.Simple);
+        List<SelectedItem> selected = [.. Beats(0, 0, 1, 2, 3), .. Beats(1, 0), .. Beats(2, 0)];
+
+        Assert.True(new NewTrackCommand(selected).Apply(score).Success);
+
+        var copy = score.Tracks[1];
+        Assert.Equal(Voice(score.Tracks[0], 0), Voice(copy, 1));
+        Assert.Equal(Voice(score.Tracks[0], 0), Voice(copy, 2));
+        Assert.All(copy.Staves[0].Bars, bar => Assert.Equal(SimileMark.None, bar.SimileMark));
+        EditTestHelper.AssertUndoRestoresBytes(Repeated(SimileMark.Simple, SimileMark.Simple), new NewTrackCommand(selected));
+    }
+
+    [Fact]
+    public void ASelectionThatBeginsOnABarOfATwoBarSign_HasItsNotes()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"G\" :4 3.6 5.6 7.6 8.6 | 1.6 2.6 3.6 4.6 | r.1 | r.1 |");
+        foreach (var (index, mark) in new[] { (2, SimileMark.FirstOfDouble), (3, SimileMark.SecondOfDouble) })
+        {
+            var bar = score.Tracks[0].Staves[0].Bars[index];
+            bar.Voices[0].Beats[0].IsEmpty = true;
+            bar.SimileMark = mark;
+            BarRules.Finish([bar]);
+        }
+
+        Assert.True(new NewTrackCommand(Beats(3, 0)).Apply(score).Success);
+
+        Assert.Equal(Voice(score.Tracks[0], 1), Voice(score.Tracks[1], 3));
+    }
 }

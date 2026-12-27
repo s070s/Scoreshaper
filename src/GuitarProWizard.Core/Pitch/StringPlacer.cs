@@ -21,6 +21,9 @@ public sealed record Placement(int String, int Fret, HarmonicType HarmonicType, 
 /// </summary>
 internal sealed class StringPlacer
 {
+    /// <summary>The notes of one chain that found no place; <paramref name="IsStringHeld"/>: a string would fit them, but other notes hold it.</summary>
+    public sealed record StuckNotes(IReadOnlyList<Note> Notes, bool IsStringHeld);
+
     private readonly Staff staff;
     private readonly string trackName;
     private readonly int semitones;
@@ -78,15 +81,10 @@ internal sealed class StringPlacer
     /// <summary>The new place of every note of the staff.</summary>
     public Dictionary<Note, Placement> PlaceAll()
     {
-        BuildChains();
-        var waiting = chains.Where(chain => !TryAssign(chain, chain.OriginalString)).ToList();
-        foreach (var chain in waiting)
+        foreach (var chain in PlaceChains())
         {
-            // Placing one waiting chain together with its neighbours may have placed this one already.
-            if (chain.AssignedString == NoString)
-            {
-                PlaceMovedChain(chain);
-            }
+            var stuck = FirstStuckSpot(chain);
+            throw new PitchException(Problem(chain, stuck, StringsByPreference(chain).Count > 0), stuck.BarNumber, stuck.Target);
         }
 
         KeepChordsInTheHand();
@@ -100,6 +98,25 @@ internal sealed class StringPlacer
         }
 
         return result;
+    }
+
+    /// <summary>Every chain that finds no place, where <see cref="PlaceAll"/> stops at the first one. Use one or the other on a placer.</summary>
+    public List<StuckNotes> FindStuckNotes() =>
+        [.. PlaceChains().Select(chain => new StuckNotes([.. chain.Spots.Select(spot => spot.Note)], StringsByPreference(chain).Count > 0))];
+
+    /// <summary>Gives every chain a string; returns the chains that found none, in the order they were tried.</summary>
+    private IEnumerable<Chain> PlaceChains()
+    {
+        BuildChains();
+        var waiting = chains.Where(chain => !TryAssign(chain, chain.OriginalString)).ToList();
+        foreach (var chain in waiting)
+        {
+            // Placing one waiting chain together with its neighbours may have placed this one already.
+            if (chain.AssignedString == NoString && !TryPlaceMovedChain(chain))
+            {
+                yield return chain;
+            }
+        }
     }
 
     // ----- Chains -----
@@ -236,14 +253,14 @@ internal sealed class StringPlacer
         return true;
     }
 
-    private void PlaceMovedChain(Chain chain)
+    private bool TryPlaceMovedChain(Chain chain)
     {
         var fittingStrings = StringsByPreference(chain);
         foreach (int stringNumber in fittingStrings)
         {
             if (TryAssign(chain, stringNumber))
             {
-                return;
+                return true;
             }
         }
 
@@ -252,17 +269,11 @@ internal sealed class StringPlacer
         {
             if (TryMakeRoom(chain, stringNumber) && TryAssign(chain, stringNumber))
             {
-                return;
+                return true;
             }
         }
 
-        if (fittingStrings.Count > 0 && TryPlaceWithNeighbours(chain))
-        {
-            return;
-        }
-
-        var stuck = FirstStuckSpot(chain);
-        throw new PitchException(Problem(chain, stuck, fittingStrings.Count > 0), stuck.BarNumber, stuck.Target);
+        return fittingStrings.Count > 0 && TryPlaceWithNeighbours(chain);
     }
 
     /// <summary>Strings where every note of the chain fits, the lowest highest-fret first, then the nearest to the old string.</summary>

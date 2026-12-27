@@ -2197,4 +2197,23 @@ public class BarCommandTests
         Assert.StartsWith("The repeat that starts at bar 5 begins inside the ending at bar 2", result.Message, StringComparison.Ordinal);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    [Fact]
+    public void DeleteFirstBars_TheCarriedSoundKeepsTheWrittenOctaveThatWasChosen_AsChangeSoundDoes()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :1 r | r | r |");
+        var staff = score.Tracks[0].Staves[0];
+        // Written as it sounds: not the usual octave of a guitar.
+        staff.DisplayTranspositionPitch = 0;
+        staff.Bars[1].Voices[0].Beats[0].Automations.Add(Automation.BuildInstrumentAutomation(false, 0, 0));
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new DeleteBarsCommand(0, 1)).Success);
+
+        Assert.Equal(0, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(0, (int)score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(25, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.Equal(0, (int)score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+    }
 }

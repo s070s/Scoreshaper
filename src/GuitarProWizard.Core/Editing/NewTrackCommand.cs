@@ -222,7 +222,10 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
     /// <summary>The first voice of the new track's bar gets the source voice's beats, as copies or as rests.</summary>
     private static void CopyBar(Bar source, Bar target, List<SelectedItem> barItems, HashSet<Note> chosen, List<Beat> copies, IdSource ids)
     {
-        var sourceVoice = source.Voices[0];
+        // A bar with a percent sign has no notes of its own: the bar it plays is copied, whole when any part of it is selected.
+        var played = SimileWriter.PlayedBar(source);
+        bool isRepeat = played != source;
+        var sourceVoice = played.Voices[0];
         if (sourceVoice.IsEmpty)
         {
             return;
@@ -233,7 +236,16 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         foreach (var beat in sourceVoice.Beats)
         {
             var place = barItems.Where(item => item.Position.Beat == beat.Index).ToList();
-            var copy = place.Count == 0 ? RestFor(beat) : SelectedCopy(beat, place, chosen);
+            Beat copy;
+            if (isRepeat)
+            {
+                copy = barItems.Count == 0 ? RestFor(beat) : PlayedCopy(beat);
+            }
+            else
+            {
+                copy = place.Count == 0 ? RestFor(beat) : SelectedCopy(beat, place, chosen);
+            }
+
             copy.Voice = voice;
             copy.Id = ids.TakeBeatId();
             voice.Beats.Add(copy);
@@ -244,6 +256,14 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
         // A grace note whose main note alone was selected has no note left.
         EmptyGraceBeats.Drop(voice.Beats);
+    }
+
+    /// <summary>A copy of a beat of a repeated bar with all its notes. A tie that came into that bar is not copied: the note starts a new sound.</summary>
+    private static Beat PlayedCopy(Beat beat)
+    {
+        List<SelectedItem> whole = [new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)];
+        var notesOfBar = beat.Voice.Beats.SelectMany(other => other.Notes).ToHashSet();
+        return SelectedCopy(beat, whole, notesOfBar);
     }
 
     private static List<Note> ChosenNotes(Beat beat, List<SelectedItem> place) =>

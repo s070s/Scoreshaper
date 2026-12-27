@@ -102,8 +102,8 @@ internal sealed class CarriedSounds
         }
 
         double oldShift = track.Staves[0].DisplayTranspositionPitch;
-        // Guitar and bass are written an octave above they sound, so the staff moves by that octave (as ChangeSoundCommand does).
-        SetInstrumentCommand.Set(track, program, oldShift + TrackLayout.DisplayShift(program) - TrackLayout.DisplayShift(oldProgram));
+        // The staff's written octave follows the sound only while it is the usual one of the old sound (as ChangeSoundCommand does).
+        SetInstrumentCommand.Set(track, program, TrackLayout.ShiftUnder(track.Staves[0], oldProgram, program));
         undoSteps.Add(_ => SetInstrumentCommand.Set(track, oldProgram, oldShift));
     }
 }

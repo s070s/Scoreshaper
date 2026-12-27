@@ -15,7 +15,6 @@ namespace GuitarProWizard.Core.Editing;
 internal sealed class VoiceFlow
 {
     internal const string NotPushable = "Insert mode cannot push an empty beat here: switch it off.";
-    private const string TieDoesNotFit = "A tied note cannot be pushed here without a tie over the bar line: switch insert mode off.";
     private const string MissingVoice = "This voice cannot be pushed into a bar that does not have it.";
     private const int TooLongForBar = -1;
     private const int TieDoesNotFitBar = -2;
@@ -121,7 +120,7 @@ internal sealed class VoiceFlow
             int used = Place(queue, placed, capacity, cutsNotes);
             if (used < 0)
             {
-                return used == TieDoesNotFitBar ? TieDoesNotFit : $"{BarName(from[Math.Min(number, from.Count - 1)])}: a tuplet is longer than its bar, so it cannot be pushed here.";
+                return DoesNotFitSentence(used, queue[0], from[Math.Min(number, from.Count - 1)]);
             }
 
             if (number >= from.Count && used < capacity)
@@ -154,6 +153,21 @@ internal sealed class VoiceFlow
         }
 
         return "";
+    }
+
+    /// <summary>Why the slot at the front of the queue cannot go into the bar; a length change (<see cref="cutsNotes"/>) has nothing to do with insert mode.</summary>
+    private string DoesNotFitSentence(int problem, Slot first, Bar bar)
+    {
+        if (problem == TieDoesNotFitBar)
+        {
+            return cutsNotes
+                ? $"{BarName(bar)}: the note is tied into a tuplet that no longer fits the bar. Untie it first (L)."
+                : $"{BarName(bar)}: a tied note cannot be pushed here without a tie over the bar line: switch insert mode off.";
+        }
+
+        return first.Group is null
+            ? $"{BarName(bar)}: a note is longer than this bar, so it cannot be pushed here: switch insert mode off."
+            : $"{BarName(bar)}: a tuplet is longer than its bar, so it cannot be pushed here.";
     }
 
     /// <summary>Writes the planned layout into the song (adding bars at the end when it needs them) and checks the bars.</summary>

@@ -146,7 +146,7 @@ public sealed class TuningToolTests : IDisposable
         var no = TuningTool.RunAsking(screen, Values(tuning: "A2 D3 G3 C4 E4 A4"), question => { asked = question; return false; });
 
         Assert.False(no.Success);
-        Assert.EndsWith("Keep the frets instead?", asked);
+        Assert.StartsWith("Keep the frets instead?", asked);
         Assert.Equal(0, screen.History.UndoSteps);
 
         var yes = TuningTool.RunAsking(screen, Values(tuning: "A2 D3 G3 C4 E4 A4"), _ => true);

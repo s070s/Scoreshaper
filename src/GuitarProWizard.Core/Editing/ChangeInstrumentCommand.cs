@@ -41,9 +41,9 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     private const string GuitarName = "Guitar";
     private const string BassName = "Bass";
 
-    private SetTuningCommand? tuning;
+    private readonly List<SetTuningCommand> tunings = [];
     private double oldProgram;
-    private double oldShift;
+    private List<(Staff Staff, double Shift)> oldShifts = [];
     private List<(Automation Automation, double Value)> oldOwnSounds = [];
     private List<(Staff Staff, Tuning Tuning)> renamed = [];
     private List<(Bar Bar, Clef Clef, Ottavia Ottava)> oldClefs = [];
@@ -52,7 +52,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
 
     public EditResult Apply(Score score)
     {
-        tuning = null;
+        tunings.Clear();
         oldClefs = [];
         string problem = ProblemOf(score);
         if (problem.Length > 0)
@@ -62,53 +62,62 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
 
         var track = score.Tracks[trackIndex];
         var staff = track.Staves[0];
-        int capo = resetCapo ? 0 : (int)staff.Capo;
-        bool sameStrings = setup.LowToHigh.SequenceEqual(Tunings.LowToHigh(staff)) && capo == (int)staff.Capo;
-        if (sameStrings && (int)track.PlaybackInfo.Program == setup.Program)
+        var stringed = track.Staves.Where(other => other.IsStringed).ToList();
+        var changing = stringed.Where(IsRestrung).ToList();
+        if (changing.Count == 0 && (int)track.PlaybackInfo.Program == setup.Program)
         {
             return EditResult.Refused($"This track is already a {setup.Name.ToLowerInvariant()}.");
         }
 
-        (oldProgram, oldShift) = (track.PlaybackInfo.Program, staff.DisplayTranspositionPitch);
-        bool writtenAtCapo = TrackLayout.ShowsShapes(staff);
+        oldProgram = track.PlaybackInfo.Program;
+        oldShifts = [.. track.Staves.Select(other => (other, other.DisplayTranspositionPitch))];
+        var writtenAtCapo = stringed.Where(TrackLayout.ShowsShapes).ToHashSet();
         int startingSound = SetInstrumentCommand.StartingSound(track); // before the track's number changes
         bool wasBass = Tunings.IsBass(track);
         track.PlaybackInfo.Program = setup.Program; // before the strings move, so the tuning is named for the new instrument
 
         var changedBars = new List<int>();
-        if (!sameStrings)
+        foreach (var other in changing)
         {
-            var command = new SetTuningCommand(trackIndex, setup.LowToHigh, capo, TuningKeep.Sound);
+            var command = new SetTuningCommand(trackIndex, setup.LowToHigh, CapoOf(other), TuningKeep.Sound, staffIndex: (int)other.Index);
             var result = command.Apply(score);
             if (!result.Success)
             {
+                tunings.AsEnumerable().Reverse().ToList().ForEach(done => done.Undo(score));
                 track.PlaybackInfo.Program = oldProgram;
                 return EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed.");
             }
 
-            tuning = command;
+            tunings.Add(command);
             changedBars.AddRange(result.ChangedBars);
         }
 
         // A staff written as played at the capo keeps showing the hand's shapes at the new instrument's written pitch.
-        double shift = setup.WrittenShift + (writtenAtCapo ? capo : 0);
-        SetInstrumentCommand.Set(track, setup.Program, shift);
+        SetInstrumentCommand.Set(track, setup.Program, ShiftOf(staff, writtenAtCapo));
+        stringed.ForEach(other => other.DisplayTranspositionPitch = ShiftOf(other, writtenAtCapo));
         // Strings that moved were named by the tuning change above; strings that stay are named here.
-        renamed = sameStrings ? TrackLayout.RenameTunings(track, wasBass) : [];
+        renamed = TrackLayout.RenameTunings(track, wasBass);
         // The marks of the track's own sound follow. This comes after the strings moved: the tuning can write bars out.
         oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, startingSound).Select(sound => (sound, sound.Value)).ToList();
         oldOwnSounds.ForEach(old => old.Automation.Value = setup.Program);
-        ChangeClefs(staff, UsualClef(wasBass), UsualClef(setup.Name == BassName));
+        ChangeClefs(stringed, UsualClef(wasBass), UsualClef(setup.Name == BassName));
         changedBars.AddRange(oldClefs.Select(old => (int)old.Bar.Index));
         return EditResult.Done([.. changedBars.Distinct()]);
     }
 
+    private int CapoOf(Staff staff) => resetCapo ? 0 : (int)staff.Capo;
+
+    private bool IsRestrung(Staff staff) => !setup.LowToHigh.SequenceEqual(Tunings.LowToHigh(staff)) || CapoOf(staff) != (int)staff.Capo;
+
+    private double ShiftOf(Staff staff, HashSet<Staff> writtenAtCapo) => setup.WrittenShift + (writtenAtCapo.Contains(staff) ? CapoOf(staff) : 0);
+
     private static Clef UsualClef(bool isBass) => isBass ? Clef.F4 : Clef.G2;
 
     /// <summary>Bars with the old usual clef take the new one, without an octave sign; a bar with any other clef was set on purpose and keeps it.</summary>
-    private void ChangeClefs(Staff staff, Clef oldClef, Clef newClef)
+    private void ChangeClefs(List<Staff> staves, Clef oldClef, Clef newClef)
     {
-        oldClefs = oldClef == newClef ? [] : [.. staff.Bars.Where(bar => bar.Clef == oldClef).Select(bar => (bar, bar.Clef, bar.ClefOttava))];
+        var bars = staves.SelectMany(staff => staff.Bars);
+        oldClefs = oldClef == newClef ? [] : [.. bars.Where(bar => bar.Clef == oldClef).Select(bar => (bar, bar.Clef, bar.ClefOttava))];
         oldClefs.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (newClef, Ottavia.Regular));
     }
 
@@ -116,9 +125,10 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     {
         oldClefs.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (old.Clef, old.Ottava));
         oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
-        tuning?.Undo(score);
+        tunings.AsEnumerable().Reverse().ToList().ForEach(done => done.Undo(score));
         renamed.ForEach(old => old.Staff.StringTuning = old.Tuning);
-        SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
+        score.Tracks[trackIndex].PlaybackInfo.Program = oldProgram;
+        oldShifts.ForEach(old => old.Staff.DisplayTranspositionPitch = old.Shift);
     }
 
     /// <summary>Why the track cannot become the instrument, or "" when it can be tried.</summary>

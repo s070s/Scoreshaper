@@ -220,7 +220,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused("This track has no strings, so it has no tuning.");
         }
 
-        var state = new TuningWindowState(screen.Score, screen.Cursor.Track);
+        var state = new TuningWindowState(screen.Score, screen.Cursor.Track, screen.Cursor.StaffIndex);
         return showWindow(state) ? state.Apply(screen, askKeepFrets) : EditResult.Done([]);
     }
 
@@ -484,7 +484,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             keep = answer;
         }
 
-        var command = new SetCapoCommand(track, capo, keep);
+        var command = new SetCapoCommand(track, capo, keep, screen.Cursor.StaffIndex);
         var result = screen.Apply(command);
         if (!command.IsQuestion)
         {
@@ -496,7 +496,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused("The capo was not changed.");
         }
 
-        return screen.Apply(new SetCapoCommand(track, capo, TuningKeep.Frets));
+        return screen.Apply(new SetCapoCommand(track, capo, TuningKeep.Frets, screen.Cursor.StaffIndex));
     }
 
     /// <summary>True for a capo the command can set that is not the present one, on a track whose notes it concerns.</summary>

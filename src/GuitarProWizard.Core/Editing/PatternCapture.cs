@@ -46,10 +46,16 @@ public static class PatternCapture
             }
 
             // A grace note takes no time, so it is no step of a pattern.
-            if (beat.GraceType == GraceType.None)
+            if (beat.GraceType == GraceType.None && !IsRepeated(beat))
             {
-                beats.Add(Choose(beat, KeptNotes(beat, place)));
+                beats.Add(Choose(beat, KeptNotes(beat, place), beat.Voice.Bar.MasterBar));
             }
+        }
+
+        // A bar with a percent sign gives the beats of the bar it plays, once however many of its places are selected.
+        foreach (var beat in RepeatedBeats(score, items))
+        {
+            beats.AddRange(PlayedBeats(beat).Select(played => Choose(played, [.. played.Notes], beat.Voice.Bar.MasterBar)));
         }
 
         if (beats.Count == 0)
@@ -88,7 +94,7 @@ public static class PatternCapture
         }
 
         bool isDrum = beats[0].Beat.Voice.Bar.Staff.IsPercussion;
-        var key = DiatonicStep.SongScaleOf(score, [.. beats.Select(beat => (int)beat.Beat.Voice.Bar.Index)]);
+        var key = DiatonicStep.SongScaleOf(score, [.. places.Select(place => place.Key.Bar)]);
         return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, key.Scale.Name, steps);
     }
 
@@ -96,7 +102,8 @@ public static class PatternCapture
     public static string LeftOutSentence(Score score, IReadOnlyList<SelectedItem> items)
     {
         var notes = items.GroupBy(item => item.Position)
-            .SelectMany(place => Selection.Find(score, place.Key) is { GraceType: GraceType.None } beat ? KeptNotes(beat, place) : [])
+            .SelectMany(place => Selection.Find(score, place.Key) is { GraceType: GraceType.None } beat && !IsRepeated(beat) ? KeptNotes(beat, place) : [])
+            .Concat(RepeatedBeats(score, items).SelectMany(PlayedBeats).SelectMany(played => played.Notes))
             .ToList();
         var counted = UnheldMarks
             .Select(mark => (Count: notes.Count(mark.IsOn), mark.One, mark.Many))
@@ -118,10 +125,24 @@ public static class PatternCapture
         return [.. beat.Notes.Where(note => isWhole || place.Any(item => item.NoteKey == Selection.NoteKey(note)))];
     }
 
-    /// <summary>The beat with its written place in the song. The stand-in beat of an empty bar counts as the whole bar.</summary>
-    private static Chosen Choose(Beat beat, List<Note> kept)
+    /// <summary>The beat stands in a bar with a percent sign that plays another bar.</summary>
+    private static bool IsRepeated(Beat beat) => SimileWriter.PlayedBar(beat.Voice.Bar) != beat.Voice.Bar;
+
+    /// <summary>One selected beat of each voice of a bar with a percent sign.</summary>
+    private static IEnumerable<Beat> RepeatedBeats(Score score, IReadOnlyList<SelectedItem> items) =>
+        items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().Where(IsRepeated).DistinctBy(beat => beat.Voice);
+
+    /// <summary>The beats that are heard where this beat of a repeated bar stands: those of the same voice in the bar it plays, without grace notes.</summary>
+    private static IEnumerable<Beat> PlayedBeats(Beat beat)
     {
-        var masterBar = beat.Voice.Bar.MasterBar;
+        var played = SimileWriter.PlayedBar(beat.Voice.Bar);
+        int voiceIndex = (int)beat.Voice.Index;
+        return voiceIndex < played.Voices.Count ? played.Voices[voiceIndex].Beats.Where(other => other.GraceType == GraceType.None) : [];
+    }
+
+    /// <summary>The beat with its written place in the bar it is chosen in. The stand-in beat of an empty bar counts as the whole bar.</summary>
+    private static Chosen Choose(Beat beat, List<Note> kept, MasterBar masterBar)
+    {
         int barStart = (int)masterBar.Start;
         if (beat.IsEmpty)
         {

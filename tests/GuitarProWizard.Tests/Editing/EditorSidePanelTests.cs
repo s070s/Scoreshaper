@@ -262,7 +262,7 @@ public class EditorSidePanelTests
         }, askCapo: _ => TuningKeep.Sound);
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). Keep the frets instead?", asked);
+        Assert.Equal("Keep the frets instead?\n\n2 notes cannot keep their sound (bar 1, beat 1; bar 1, beat 2). With Keep the frets every note of this track stays on its fret, also the ones that would fit, so the track sounds different. Undo takes it back.", asked);
         Assert.Equal("5", panel.Value(PanelField.Capo));
         Assert.Equal(1, screen.History.UndoSteps);
     }
