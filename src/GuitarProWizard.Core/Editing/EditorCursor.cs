@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -21,6 +22,8 @@ public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, i
 public sealed class EditorCursor
 {
     private const int MiddleC = 60;
+    // Room for the start of a note in a triplet, which is not a whole number of ticks.
+    private const double HalfTick = 0.5;
 
     private readonly Score score;
     private bool isAtEnd;
@@ -29,6 +32,9 @@ public sealed class EditorCursor
     private StaffKind chosenKind;
     private int chosenString;
     private int staffIndex;
+    // Where the last change of track or voice put the cursor, the moment it looked for and the beat it left: the next change looks for the same
+    // moment, so going there and back ends on the same beat.
+    private (int Bar, int Beat, double Start, Beat Left)? keptMoment;
 
     /// <summary>Starts at the chosen spot (clamped into the song). The staff kind stays until <see cref="SwitchStaff"/>.</summary>
     public EditorCursor(Score score, int track, StaffKind kind, int bar, int beat, int stringNumber = 1, int pitch = MiddleC)
@@ -127,6 +133,7 @@ public sealed class EditorCursor
             return;
         }
 
+        keptMoment = null;
         if (Beat + 1 < BeatCount(Bar))
         {
             Beat++;
@@ -150,6 +157,7 @@ public sealed class EditorCursor
         }
         else if (Beat > 0)
         {
+            keptMoment = null;
             Beat--;
         }
         else if (Bar > 0)
@@ -332,14 +340,14 @@ public sealed class EditorCursor
             return EditResult.Refused("A staff has voices 1 to 4.");
         }
 
-        bool isChange = ActiveVoice != voiceNumber - 1;
-        ActiveVoice = voiceNumber - 1;
-        Refresh();
-        if (isChange)
+        if (ActiveVoice == voiceNumber - 1)
         {
-            ActiveVoiceChanged?.Invoke();
+            Refresh();
+            return EditResult.Done([]);
         }
 
+        KeepMoment(() => ActiveVoice = voiceNumber - 1);
+        ActiveVoiceChanged?.Invoke();
         return EditResult.Done([]);
     }
 
@@ -418,6 +426,12 @@ public sealed class EditorCursor
     /// <summary>Moves the cursor to the nearest spot that still exists after a change or an undo. A cursor at the end stays at the (new) end.</summary>
     public void Refresh()
     {
+        keptMoment = null;
+        StayInTheSong();
+    }
+
+    private void StayInTheSong()
+    {
         Track = Math.Clamp(Track, 0, score.Tracks.Count - 1);
         staffIndex = StaffIndex;
         if (isAtEnd || BarCount() == 0)
@@ -446,18 +460,16 @@ public sealed class EditorCursor
         GoTo(lastBar, BeatCount(lastBar) - 1);
     }
 
-    /// <summary>Moves to the track (clamped), keeping the bar and the beat; the first beat of the bar when the other track has no such beat.</summary>
+    /// <summary>Moves to the track (clamped), to the beat of the same bar that sounds at the same moment.</summary>
     public void GoToTrack(int track)
     {
-        ChangeTrack(track);
-        KeepBeat();
+        if (Math.Clamp(track, 0, score.Tracks.Count - 1) != Track)
+        {
+            KeepMoment(() => ChangeTrack(track));
+        }
     }
 
-    private void GoToStaff(int staff)
-    {
-        staffIndex = staff;
-        KeepBeat();
-    }
+    private void GoToStaff(int staff) => KeepMoment(() => staffIndex = staff);
 
     /// <summary>Another track starts at its upper staff; the same track keeps the staff.</summary>
     private void ChangeTrack(int track)
@@ -467,11 +479,53 @@ public sealed class EditorCursor
         Track = inSong;
     }
 
-    private void KeepBeat()
+    /// <summary>Changes the track, the staff or the voice and stays at the moment of the bar.</summary>
+    private void KeepMoment(Action change)
     {
-        bool hasBeat = !isAtEnd && Bar < BarCount() && Beat < BeatCount(Bar);
-        Beat = hasBeat ? Beat : 0;
-        Refresh();
+        var moment = MomentOfCursor();
+        change();
+        StayInTheSong();
+        if (moment is null || isAtEnd)
+        {
+            keptMoment = null;
+            return;
+        }
+
+        Beat = BeatAt(moment.Value.Start, moment.Value.Left);
+        keptMoment = (Bar, Beat, moment.Value.Start, moment.Value.Left);
+    }
+
+    /// <summary>When the beat under the cursor starts in its bar, or the moment the last change looked for while the cursor did not move; null at the end.</summary>
+    private (double Start, Beat Left)? MomentOfCursor()
+    {
+        if (keptMoment is { } kept && kept.Bar == Bar && kept.Beat == Beat)
+        {
+            return (kept.Start, kept.Left);
+        }
+
+        if (isAtEnd || Bar >= BarCount() || Beat >= BeatCount(Bar))
+        {
+            return null;
+        }
+
+        var beats = CurrentStaff.Bars[Bar].Voices[VoiceIndexIn(Bar)].Beats;
+        // A grace note has no time of its own: it stands for the beat it leads into.
+        var sounding = beats.Skip(Beat).FirstOrDefault(beat => beat.GraceType == GraceType.None) ?? beats[Beat];
+        return (TupletTime.StartInBar(sounding), beats[Beat]);
+    }
+
+    /// <summary>The beat of the cursor's bar that sounds at this start: the beat left before, else the last that starts there or earlier, else the first.</summary>
+    private int BeatAt(double start, Beat left)
+    {
+        var beats = CurrentStaff.Bars[Bar].Voices[VoiceIndexIn(Bar)].Beats;
+        if (beats.Contains(left))
+        {
+            return beats.IndexOf(left);
+        }
+
+        var withTime = beats.Where(beat => beat.GraceType == GraceType.None).ToList();
+        var sounding = withTime.LastOrDefault(beat => TupletTime.StartInBar(beat) <= start + HalfTick) ?? withTime.FirstOrDefault();
+        return sounding is null ? 0 : beats.IndexOf(sounding);
     }
 
     // A track can leave the song before Refresh runs; reading the cursor then must not fail.

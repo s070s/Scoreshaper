@@ -45,7 +45,7 @@ public class CursorTracksTests
     }
 
     [Fact]
-    public void ActiveTrack_WhenTheOtherTrackHasNoSuchBeat_GoesToTheFirstBeatOfTheBar()
+    public void ActiveTrack_WhenTheOtherTrackHasNoSuchBeat_GoesToTheBeatThatSoundsThen()
     {
         var (screen, _) = Open();
         screen.ActiveTrack = 1;
@@ -54,7 +54,8 @@ public class CursorTracksTests
 
         screen.ActiveTrack = 0;
 
-        Assert.Equal((0, 0, 0), Spot(screen.Cursor));
+        // The guitar's first bar ends after three quarter notes: the third is the last that started by then.
+        Assert.Equal((0, 0, 2), Spot(screen.Cursor));
     }
 
     [Fact]

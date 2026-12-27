@@ -17,9 +17,7 @@ public sealed partial class EditorViewModel
     private const string ChordNameStart = "Chord ";
     private const string MidiEntryOn = "Played keys now enter notes of the chosen length at the cursor. Keys held together enter one chord. R enters a rest.";
     private const string MidiEntryOff = "Played keys no longer enter notes.";
-    private const string NoKeyboardTip = " No MIDI keyboard is on yet: plug one in and switch it on in Settings, MIDI input.";
     private const string NoSongToRecord = "Open or make a song first, to record.";
-    private const string NoKeyboardToRecord = "No MIDI keyboard is on. Plug one in and switch it on in Settings, MIDI input.";
     private const string RecordingStatus = "Recording: play on your MIDI keyboard. Press Stop to end the take; the notes appear then.";
     private const string TakeRestartedSentence = "Playing started again, so recording stopped.";
     private const string TakeOtherSongSentence = "Another song is open now, so the take was not written.";
@@ -46,8 +44,7 @@ public sealed partial class EditorViewModel
             saveSettings();
             midiKeys.Reset();
             OnPropertyChanged();
-            bool hasKeyboard = MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0);
-            ShowNotice(value ? MidiEntryOn + (hasKeyboard ? "" : NoKeyboardTip) : MidiEntryOff);
+            ShowNotice(value ? $"{MidiEntryOn} {MidiInputHub.WhyNoKeyboard()}".TrimEnd() : MidiEntryOff);
         }
     }
 
@@ -228,9 +225,10 @@ public sealed partial class EditorViewModel
 
     private void StartScoreTake()
     {
-        if (!MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0))
+        string noKeyboard = MidiInputHub.WhyNoKeyboard();
+        if (noKeyboard.Length > 0)
         {
-            ShowMessage(NoKeyboardToRecord);
+            ShowMessage(noKeyboard);
             return;
         }
 

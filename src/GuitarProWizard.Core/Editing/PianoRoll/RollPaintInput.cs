@@ -1,10 +1,11 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Sheets;
 using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
-/// <summary>The marks of the ruler: tempo changes at their ticks; time-signature changes, repeat signs and the song's section names (FR-A33) at their bars (counted from 0).</summary>
+/// <summary>The marks of the ruler: tempo changes at their ticks; time-signature changes, repeat signs, endings and the song's section names (FR-A33) at their bars (counted from 0).</summary>
 public sealed record RollRulerMarks(
     IReadOnlyList<(long Tick, string Text)> Tempos,
     IReadOnlyList<(int Bar, string Text)> TimeSignatures,
@@ -12,6 +13,9 @@ public sealed record RollRulerMarks(
     IReadOnlyList<(int Bar, string Text)> Sections)
 {
     public static RollRulerMarks None { get; } = new([], [], [], []);
+
+    /// <summary>The endings of the repeats (BR-GL9): each run of bars with the same ending numbers, with its text such as "1. 2.".</summary>
+    public IReadOnlyList<(int FirstBar, int LastBar, string Text)> Endings { get; init; } = [];
 
     /// <summary>The song's chord names (FR-S14), each at the tick of its beat, in time order; a tick that two tracks name takes the first track's name.</summary>
     public IReadOnlyList<(long Tick, string Text)> Chords { get; init; } = [];
@@ -67,7 +71,29 @@ public sealed record RollRulerMarks(
             }
         }
 
-        return new RollRulerMarks(tempos, signatures, repeats, sections) { Chords = ChordsOf(score), TempoLine = tempoLine };
+        return new RollRulerMarks(tempos, signatures, repeats, sections) { Chords = ChordsOf(score), TempoLine = tempoLine, Endings = EndingsOf(score) };
+    }
+
+    private static List<(int FirstBar, int LastBar, string Text)> EndingsOf(Score score)
+    {
+        var endings = new List<(int FirstBar, int LastBar, string Text)>();
+        int before = 0;
+        for (int bar = 0; bar < score.MasterBars.Count; bar++)
+        {
+            int numbers = (int)score.MasterBars[bar].AlternateEndings;
+            if (numbers != 0 && numbers == before)
+            {
+                endings[^1] = endings[^1] with { LastBar = bar };
+            }
+            else if (numbers != 0)
+            {
+                endings.Add((bar, bar, LineMarks.EndingText(numbers)));
+            }
+
+            before = numbers;
+        }
+
+        return endings;
     }
 
     /// <summary>The room left of a text of the ruler and between two of them.</summary>
@@ -102,6 +128,21 @@ public sealed record RollRulerMarks(
         }
 
         return placed;
+    }
+
+    /// <summary>
+    /// Where each ending stands on the upper row: its line from the start of its first bar to the end of its last, and its text behind the bar number. The text
+    /// is "" when it would run past the first bar, where the next bar number stands or the ending is over.
+    /// </summary>
+    public IReadOnlyList<(double Left, double Right, double TextX, string Text)> PlaceEndings(RollViewport view, RollTimeMap time, Func<string, double> widthOf)
+    {
+        return Endings.Where(ending => ending.FirstBar >= 0 && ending.LastBar < time.BarCount).Select(ending =>
+        {
+            double left = view.XOf(time.BarStart(ending.FirstBar));
+            double textX = left + TextGap + widthOf((ending.FirstBar + 1).ToString(CultureInfo.InvariantCulture)) + (2 * TextGap);
+            bool fits = textX + widthOf(ending.Text) <= view.XOf(time.BarEnd(ending.FirstBar));
+            return (left, view.XOf(time.BarEnd(ending.LastBar)), textX, fits ? ending.Text : "");
+        }).ToList();
     }
 
     /// <summary>The chord names written above the beats of every track, at their ticks; the first track that names a tick gives its name.</summary>

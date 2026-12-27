@@ -74,13 +74,16 @@ public static class LineMarks
         int endings = (int)masterBar.AlternateEndings;
         if (endings != 0 && endings != (int)(masterBar.PreviousMasterBar?.AlternateEndings ?? 0))
         {
-            var numbers = Enumerable.Range(0, 8).Where(round => (endings & (1 << round)) != 0).Select(round => $"{round + 1}.");
-            marks.Add(new Mark(bar, string.Join(" ", numbers)));
+            marks.Add(new Mark(bar, EndingText(endings)));
         }
 
         var signs = JumpCheck.Targets.Concat(JumpCheck.Instructions).Where(sign => masterBar.Directions?.Has(sign) == true);
         marks.AddRange(signs.Select(sign => new Mark(bar, JumpCheck.Words(sign))));
     }
+
+    /// <summary>The words of an ending bracket, such as "1. 2.", from the bar's ending numbers (bit 0 is ending 1).</summary>
+    internal static string EndingText(int endings) =>
+        string.Join(" ", Enumerable.Range(0, 8).Where(round => (endings & (1 << round)) != 0).Select(round => $"{round + 1}."));
 
     private static string TempoText(Automation tempo)
     {

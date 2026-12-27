@@ -92,11 +92,25 @@ public sealed class SongCheckTests
         Assert.Empty(SongCheck.BarLengths(screen.Score));
         Assert.Empty(BarRules.FindLengthProblems(screen.Score));
         Assert.Equal(notes, NoteCount(screen.Score));
-        Assert.Equal("Song check: no problems found.", state.Heading);
+        Assert.Equal("Song check, bar lengths only: no problems found. Check song… looks for other faults.", state.Heading);
 
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(2, SongCheck.BarLengths(screen.Score).Count);
+    }
+
+    [Fact]
+    public void AFretTooHigh_InFullBars_IsListedByTheFullCheckOnly_AndTheBarCheckSaysWhatItLookedAt()
+    {
+        var screen = Open(Clean);
+        screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[2].Notes[0].Fret = 30;
+
+        var barsOnly = new SongCheckWindowState(screen, onlyBarLengths: true);
+        var everything = new SongCheckWindowState(screen);
+
+        Assert.Equal("Song check, bar lengths only: no problems found. Check song… looks for other faults.", barsOnly.Heading);
+        Assert.Equal("Song check: 1 problem.", everything.Heading);
+        Assert.Equal(SongCheckKind.HighFret, Assert.Single(everything.Rows).Problem.Kind);
     }
 
     [Fact]
@@ -254,13 +268,35 @@ public sealed class SongCheckTests
     [Fact]
     public void SamePitchSoundingTwice_IsListedOnce()
     {
-        // String 6 fret 5 and string 5 fret 0 are both A2.
-        var score = TestSongs.FromAlphaTex(Header + ":4 (5.6 0.5) 5.6 7.6 8.6 |");
+        // String 6 fret 5 and string 5 fret 0 are both A2; the second voice strikes it while the first still holds it.
+        var score = TestSongs.FromAlphaTex(Header + "\\voice :2 5.6 7.6 | \\voice :4 r 0.5 r r |");
 
         var problem = Assert.Single(SongCheck.Run(score));
 
         Assert.Equal(SongCheckKind.OverlappingNotes, problem.Kind);
         Assert.Contains("A2", problem.Detail);
+    }
+
+    [Theory]
+    // Struck in the second bar while the tied part of the first bar's note still sounds.
+    [InlineData("\\voice :4 r r :2 0.5 | :1 -.5 | \\voice :1 r | :4 r 0.5 r r |", 1)]
+    // Nothing against the tied note.
+    [InlineData(":4 r r :2 0.5 | :1 -.5 |", 0)]
+    // Two strings struck together.
+    [InlineData(":4 (5.6 0.5) 5.6 7.6 8.6 |", 0)]
+    // Two strings struck together, one of them held on: the later end counts for the next note.
+    [InlineData("\\voice :4 (5.6 0.5) -.5 r r | \\voice :4 r 0.5 r r |", 1)]
+    // After a 9:8 group the next note starts where the other voice's note ends.
+    [InlineData("\\voice :16 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} 1.6{tu 9} :4 5.6 r | \\voice :2 5.6 r |", 0)]
+    // A grace note of the same pitch leads into its note.
+    [InlineData(":4 5.6 {gr ob} 5.6 7.6 8.6 3.6 |", 0)]
+    public void OverlappingNotes_CountTheWholeSoundOfANote(string bars, int lines)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bars);
+
+        var overlaps = SongCheck.Run(score).Where(problem => problem.Kind == SongCheckKind.OverlappingNotes).ToList();
+
+        Assert.Equal(lines, overlaps.Count);
     }
 
     [Fact]

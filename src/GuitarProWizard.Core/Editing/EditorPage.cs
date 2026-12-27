@@ -778,7 +778,9 @@ internal static class FieldRegions
                 continue;
             }
 
-            AddSignatures(fields, bar, top, firstBeat.Box.X, isFirstInLine: bar == bars[0]);
+            // Tab never shows a key, and drums have none: its field stands on the first staff that draws it.
+            var keyStaff = own.Where(staff => staff.Kind == StaffKind.Standard && !staff.Bar.Staff.IsPercussion).MinBy(staff => staff.Box.Y);
+            AddSignatures(fields, bar, top, keyStaff, firstBeat.Box.X, isFirstInLine: bar == bars[0]);
             if (top.Box.Y <= lineTop + 0.5)
             {
                 AddTempoAndCapo(fields, bar, top, firstBeat.Box.X);
@@ -813,27 +815,31 @@ internal static class FieldRegions
     }
 
     /// <summary>The time and key signature are drawn on the first bar of the song and where they change; the key also at the start of every line.</summary>
-    private static void AddSignatures(List<FieldSpot> fields, BarSpot bar, StaffSpot top, double firstBeatX, bool isFirstInLine)
+    private static void AddSignatures(List<FieldSpot> fields, BarSpot bar, StaffSpot top, StaffSpot? keyStaff, double firstBeatX, bool isFirstInLine)
     {
         var master = top.Bar.MasterBar;
         var before = master.PreviousMasterBar;
         bool showsTime = before is null
             || before.TimeSignatureNumerator != master.TimeSignatureNumerator
             || before.TimeSignatureDenominator != master.TimeSignatureDenominator;
-        int key = (int)WrittenKeySignature.Shown(top.Bar, top.ConcertPitch);
-        int keyBefore = top.Bar.PreviousBar is null ? 0 : (int)WrittenKeySignature.Shown(top.Bar.PreviousBar, top.ConcertPitch);
-        bool showsKey = key != keyBefore || (isFirstInLine && key != 0);
         if (showsTime)
         {
             fields.Add(new FieldSpot(FieldKind.TimeSignature, bar.Bar, new SpotBox(firstBeatX - TimeLeftOfBeat, top.Box.Y, TimeWidth, top.Box.Height)));
         }
 
-        if (showsKey)
+        if (keyStaff is null)
+        {
+            return;
+        }
+
+        int key = (int)WrittenKeySignature.Shown(keyStaff.Bar, keyStaff.ConcertPitch);
+        int keyBefore = keyStaff.Bar.PreviousBar is null ? 0 : (int)WrittenKeySignature.Shown(keyStaff.Bar.PreviousBar, keyStaff.ConcertPitch);
+        if (key != keyBefore || (isFirstInLine && key != 0))
         {
             // A change to C major is drawn as naturals, one for each sharp or flat taken away.
             double width = AccidentalWidth * Math.Abs(key == 0 ? keyBefore : key);
             double right = firstBeatX - (showsTime ? KeyRightOfBeatWithTime : KeyRightOfBeatAlone);
-            fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, top.Box.Y, width, top.Box.Height)));
+            fields.Add(new FieldSpot(FieldKind.KeySignature, bar.Bar, new SpotBox(right - width, keyStaff.Box.Y, width, keyStaff.Box.Height)));
         }
     }
 

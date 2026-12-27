@@ -89,6 +89,8 @@ public sealed class BackingAudioStoreTests : IDisposable
     [InlineData(" -2 ", -2)]
     [InlineData("600", 600)]
     [InlineData("-600", -600)]
+    [InlineData("-1500", -1500)]
+    [InlineData("-10800", -10800)]
     public void AnOffsetIsANumberOfSeconds_WithACommaOrAPointForTheDecimals(string text, double expected)
     {
         Assert.True(BackingAudioStore.TryParseOffset(text, out double seconds));
@@ -100,14 +102,14 @@ public sealed class BackingAudioStoreTests : IDisposable
     [InlineData("")]
     [InlineData("abc")]
     [InlineData("601")]
-    [InlineData("-601")]
+    [InlineData("-10801")]
     [InlineData("NaN")]
     [InlineData("Infinity")]
     [InlineData("1.2.3")]
     public void AnythingElse_IsRefusedWithOneSentenceThatSaysWhatToType(string text)
     {
         Assert.False(BackingAudioStore.TryParseOffset(text, out _));
-        Assert.Equal("Type a number of seconds from -600 to 600, for example 0 or 1.5.", BackingAudioStore.CheckOffset(text));
+        Assert.Equal("Type a number of seconds from -10800 to 600, for example 0 or 1.5.", BackingAudioStore.CheckOffset(text));
     }
 
     [Fact]

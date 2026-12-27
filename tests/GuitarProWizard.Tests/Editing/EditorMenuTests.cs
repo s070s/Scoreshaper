@@ -622,4 +622,21 @@ public class EditorMenuTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.DoesNotContain("Tools", Labels(plain.Items(MenuTarget.Note)));
     }
+
+    [Theory]
+    [InlineData(SelectionMode.New, "2")]
+    [InlineData(SelectionMode.Add, "1,2")]
+    [InlineData(SelectionMode.Subtract, "1")]
+    public void SelectBar_JoinsTheSelectionAsTheSwitchSays(SelectionMode mode, string expected)
+    {
+        var (screen, menu) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, mode == SelectionMode.Subtract ? 1 : 0);
+        screen.Selection.Mode = mode;
+        screen.Cursor.GoToBar(1);
+
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Select bar").Run!().Success);
+
+        var bars = screen.Selection.Items.Select(item => item.Position.Bar + 1).Distinct().Order();
+        Assert.Equal(expected, string.Join(",", bars));
+    }
 }

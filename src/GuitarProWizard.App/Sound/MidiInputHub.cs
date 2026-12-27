@@ -130,6 +130,20 @@ internal static class MidiInputHub
         Rescan(input.ListDevices());
     }
 
+    /// <summary>
+    /// Why no keyboard can be used, "" when one can (<see cref="MidiInputDeviceList.WhyNoKeyboard"/>). It looks again first: a keyboard another program
+    /// held is opened only by that, so that "then try again" is true.
+    /// </summary>
+    public static string WhyNoKeyboard()
+    {
+        if (MidiInputDeviceList.WhyNoKeyboard(Devices).Length > 0)
+        {
+            Rescan();
+        }
+
+        return MidiInputDeviceList.WhyNoKeyboard(Devices);
+    }
+
     private static void Rescan(IReadOnlyList<string> names)
     {
         if (list is null || input is null)
@@ -147,7 +161,7 @@ internal static class MidiInputHub
         foreach (string name in newNames)
         {
             bool isOn = list.Devices.Any(device => device.IsOn && device.Name == name);
-            Notice?.Invoke(isOn ? $"MIDI keyboard found: {name}." : $"MIDI keyboard found: {name}. Turn it on in Settings, MIDI input.");
+            Notice?.Invoke(isOn ? $"MIDI keyboard found: {name}." : $"MIDI keyboard found: {name}. Turn it on in All settings, MIDI input.");
         }
 
         bool hasProblemChanged = Reconcile();

@@ -118,6 +118,80 @@ public class EditorCursorTests
         Assert.Equal(StaffKind.Standard, cursor.Kind);
     }
 
+    // The bass under a guitar of quarter notes: eighths, a triplet of quarter notes and two quarters, a whole note, one rest, a grace note before beat 2.
+    private const string Moments =
+        "\\track \"G\" :4 1.6 2.6 3.6 4.6 | :4 1.6 2.6 3.6 4.6 | :4 1.6 2.6 3.6 4.6 | :4 1.6 2.6 3.6 4.6 | :4 1.6 2.6 3.6 4.6 | "
+        + "\\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :8 1.4 2.4 3.4 4.4 5.4 6.4 7.4 8.4 | :4 1.4{tu 3} 2.4{tu 3} 3.4{tu 3} 4.4 5.4 | "
+        + ":1 1.4 | :1 r | :4 1.4 2.4{gr} 3.4 4.4 5.4 |";
+
+    private static EditorCursor OnGuitar(int bar, int beat) => new(TestSongs.FromAlphaTex(Moments), 0, StaffKind.Tab, bar, beat);
+
+    [Theory]
+    // Quarters to eighths, to a triplet (the note that sounds), to a whole note, to a bar with one rest, past a grace note.
+    [InlineData(0, 2, 4)]
+    [InlineData(0, 3, 6)]
+    [InlineData(1, 1, 1)]
+    [InlineData(1, 2, 3)]
+    [InlineData(2, 2, 0)]
+    [InlineData(3, 3, 0)]
+    [InlineData(4, 1, 2)]
+    public void TrackMoves_GoToTheBeatThatSoundsAtTheSameMoment_AndBackToTheSameBeat(int bar, int beat, int expected)
+    {
+        var cursor = OnGuitar(bar, beat);
+
+        cursor.NextTrack();
+        Assert.Equal((bar, expected), Spot(cursor));
+        cursor.PreviousTrack();
+        Assert.Equal((bar, beat), Spot(cursor));
+    }
+
+    [Fact]
+    public void TrackMoves_FromAGraceNote_GoToTheMomentOfItsBeat_AndBackToTheGraceNote()
+    {
+        var cursor = new EditorCursor(TestSongs.FromAlphaTex(Moments), 1, StaffKind.Tab, 4, 1);
+
+        cursor.PreviousTrack();
+        Assert.Equal((4, 1), Spot(cursor));
+        cursor.NextTrack();
+        Assert.Equal((4, 1), Spot(cursor));
+    }
+
+    [Fact]
+    public void TrackMoves_AfterAnotherMove_UseTheNewPlace()
+    {
+        var cursor = OnGuitar(2, 2);
+        cursor.NextTrack();
+        cursor.NextBeat();
+        cursor.PreviousBeat();
+
+        cursor.PreviousTrack();
+
+        Assert.Equal((2, 0), Spot(cursor));
+    }
+
+    [Fact]
+    public void TrackMoves_AtTheEndOfTheSong_StayThere()
+    {
+        var cursor = OnGuitar(5, 0);
+
+        cursor.NextTrack();
+
+        Assert.True(cursor.IsAtEnd);
+    }
+
+    [Fact]
+    public void VoiceMoves_GoToTheBeatThatSoundsAtTheSameMoment_AndBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\voice :8 3.6 4.6 5.6 6.6 7.6 8.6 9.6 10.6 | \\voice :4 3.5 4.5 5.5 6.5 |");
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 0, 5);
+
+        cursor.SetVoice(2);
+        Assert.Equal((0, 2), Spot(cursor));
+        cursor.SetVoice(1);
+
+        Assert.Equal((0, 5), Spot(cursor));
+    }
+
     [Fact]
     public void StringMoves_StayOnTheStrings()
     {

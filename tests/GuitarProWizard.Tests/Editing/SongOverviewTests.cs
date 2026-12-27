@@ -278,4 +278,39 @@ public class SongOverviewTests(ITestOutputHelper output)
         Assert.True(rebuildMilliseconds < 2000, $"Rebuild took {rebuildMilliseconds} ms");
         Assert.Equal(Bars, screen.Score.MasterBars.Count);
     }
+
+    [Theory]
+    [InlineData(SelectionMode.New, "4,5")]
+    [InlineData(SelectionMode.Add, "1,2,4,5")]
+    [InlineData(SelectionMode.Subtract, "1,2")]
+    public void ADragOnTheStrip_JoinsTheSelectionAsTheSwitchSays(SelectionMode mode, string expected)
+    {
+        var (screen, overview) = Open(TwoTracks);
+        var (startX, startY) = Centre(overview, 0, mode == SelectionMode.Subtract ? 2 : 3);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, mode == SelectionMode.Subtract ? 3 : 1);
+        screen.Selection.Mode = mode;
+
+        overview.Press(startX, startY, StripWidth);
+        overview.Drag(Centre(overview, 0, 4).X, startY, StripWidth);
+
+        var bars = screen.Selection.Items.Select(item => item.Position.Bar + 1).Distinct().Order();
+        Assert.Equal(expected, string.Join(",", bars));
+    }
+
+    [Theory]
+    [InlineData(SelectionMode.Add)]
+    [InlineData(SelectionMode.Subtract)]
+    public void APlainClickOnTheStrip_KeepsTheSelection_WithAddOrSubtract(SelectionMode mode)
+    {
+        var (screen, overview) = Open(TwoTracks);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        screen.Selection.Mode = mode;
+        var (x, y) = Centre(overview, 1, 2);
+
+        overview.Press(x, y, StripWidth);
+        overview.Release();
+
+        Assert.Equal(4, screen.Selection.Items.Count);
+        Assert.Equal((1, 2), (screen.Cursor.Track, screen.Cursor.Bar));
+    }
 }

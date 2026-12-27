@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Sheets;
 
@@ -204,26 +205,63 @@ public static class SongCheck
                 .Where(note => !note.IsPercussion && !note.IsTieDestination).GroupBy(note => (int)note.RealValue);
             foreach (var pitchGroup in byPitch)
             {
-                problems.AddRange(OverlapsOfPitch(pitchGroup.Key, pitchGroup.OrderBy(note => note.Beat.AbsolutePlaybackStart).ToList()));
+                // At the same start the grace note comes first: it sounds before the beat it leads into.
+                var inTimeOrder = pitchGroup.OrderBy(StartOf).ThenBy(note => note.Beat.GraceType == GraceType.None).ToList();
+                problems.AddRange(OverlapsOfPitch(pitchGroup.Key, staff.IsStringed, inTimeOrder));
             }
         }
 
         return problems;
     }
 
-    private static IEnumerable<SongCheckProblem> OverlapsOfPitch(int pitch, List<Note> inTimeOrder)
+    private static IEnumerable<SongCheckProblem> OverlapsOfPitch(int pitch, bool hasStrings, List<Note> inTimeOrder)
     {
         double endOfSounding = double.MinValue;
+        double lastStart = double.MinValue;
+        var struckStrings = new HashSet<int>();
         foreach (var note in inTimeOrder)
         {
-            double start = note.Beat.AbsolutePlaybackStart;
-            if (start < endOfSounding - TickTolerance)
+            double start = StartOf(note);
+            if (start > lastStart + TickTolerance)
+            {
+                struckStrings.Clear();
+            }
+
+            // A unison: two strings struck together can sound the same pitch.
+            bool isUnison = hasStrings && struckStrings.Count > 0 && !struckStrings.Contains((int)note.String);
+            if (!isUnison && start < endOfSounding - TickTolerance)
             {
                 yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} starts while the same note is still sounding");
             }
 
-            endOfSounding = Math.Max(endOfSounding, start + note.Beat.PlaybackDuration);
+            lastStart = start;
+            struckStrings.Add((int)note.String);
+            endOfSounding = Math.Max(endOfSounding, EndOf(note));
         }
+    }
+
+    // The written places, not alphaTab's playing ones: those start the note after a 9:8 group a few ticks early.
+    private static double StartOf(Note note)
+    {
+        // A grace note takes no time of its own: it stands at the start of the beat it leads into.
+        var beat = note.Beat;
+        while (beat.GraceType != GraceType.None && beat.NextBeat is { } next)
+        {
+            beat = next;
+        }
+
+        return beat.Voice.Bar.MasterBar.Start + TupletTime.StartInBar(beat);
+    }
+
+    /// <summary>Where the note stops sounding: at the end of the last note tied to it.</summary>
+    private static double EndOf(Note note)
+    {
+        while (note.TieDestination is { } tied)
+        {
+            note = tied;
+        }
+
+        return StartOf(note) + TupletTime.ExactDuration(note.Beat);
     }
 
     // ----- Notes outside the track's range: the red notes -----

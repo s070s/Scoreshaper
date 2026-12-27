@@ -892,8 +892,15 @@ public sealed class EditorScreen : IDisposable
         return EditResult.Done([]);
     }
 
+    /// <summary>True while an audio file plays along with the song; the window says how to find out.</summary>
+    public Func<bool> HasAddedAudio { get; set; } = () => false;
+
     /// <summary>Applies the edit; the lines it changed are drawn again at once (the next <see cref="Draw"/> shows them).</summary>
-    public EditResult Apply(IEditCommand command) => RunSynced(() => ApplyKeepingPlaces(StretchChoice.Ready(History, command)));
+    public EditResult Apply(IEditCommand command)
+    {
+        var result = RunSynced(() => ApplyKeepingPlaces(StretchChoice.Ready(History, command)));
+        return result.Success ? result with { Message = BackingAudioText.AfterEdit(result.Message, command, HasAddedAudio()) } : result;
+    }
 
     /// <summary>Runs a change through the roll's keeper; a change inside a change (a tool that applies several edits) is part of the outer one.</summary>
     private EditResult RunSynced(Func<EditResult> change)

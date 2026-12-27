@@ -1594,6 +1594,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SaveNoticeText = "";
         screen = opened;
         screen.TrackColoursChanged += OnTrackColoursChanged;
+        screen.HasAddedAudio = () => backingEntry is not null;
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
         screen.LoopChanged += OnLoopChanged;

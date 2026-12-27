@@ -33,6 +33,8 @@ public enum RollMark
     Vibrato = 1 << 20,
     SemiHarmonic = 1 << 21,
     FeedbackHarmonic = 1 << 22,
+    PickScrapeUp = 1 << 23,
+    PickScrapeDown = 1 << 24,
 
     AnyHarmonic = NaturalHarmonic | ArtificialHarmonic | PinchHarmonic | TappedHarmonic | SemiHarmonic | FeedbackHarmonic,
     AnyAccent = Accent | HeavyAccent,
@@ -40,7 +42,7 @@ public enum RollMark
     AnySlapPop = Slap | Pop,
 
     /// <summary>Every technique the roll knows, for "any technique".</summary>
-    Any = (1 << 23) - 1,
+    Any = (1 << 25) - 1,
 }
 
 /// <summary>Reads the marks of a note (FR-Q15 to Q25), their small letters in the painter and the words of the "show only" choice (FR-Q31), and the stretch of a chord (FR-Q34).</summary>
@@ -76,6 +78,8 @@ public static class RollMarks
         (RollMark.PickUp, "Up"),
         (RollMark.Slap, "Slap"),
         (RollMark.Pop, "Pop"),
+        (RollMark.PickScrapeUp, "PS\u2191"),
+        (RollMark.PickScrapeDown, "PS\u2193"),
     ];
 
     private static readonly (string Words, RollMark Mark)[] NamedMarks =
@@ -150,12 +154,18 @@ public static class RollMarks
         marks |= note.IsHammerPullOrigin ? RollMark.HammerOnPullOff : RollMark.None;
         marks |= note.IsDead ? RollMark.Dead : RollMark.None;
         marks |= note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? RollMark.Slide : RollMark.None;
+        marks |= note.SlideOutType switch
+        {
+            SlideOutType.PickSlideUp => RollMark.PickScrapeUp,
+            SlideOutType.PickSlideDown => RollMark.PickScrapeDown,
+            _ => RollMark.None,
+        };
         marks |= note.HasBend ? RollMark.Bend : RollMark.None;
         marks |= note.Vibrato != VibratoType.None ? RollMark.Vibrato : RollMark.None;
         return marks;
     }
 
-    /// <summary>The small letters the painter writes above a note for its harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap and pop marks.</summary>
+    /// <summary>The small letters the painter writes above a note for its harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap, pop and pick scrape marks.</summary>
     public static IEnumerable<string> LettersOf(RollMark marks) =>
         LetterTable.Where(entry => (marks & entry.Mark) != RollMark.None).Select(entry => entry.Letters);
 

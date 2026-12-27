@@ -24,6 +24,21 @@ public static class BackingAudioText
 
     public const string RemoveTip = "Remove the audio file from this song. The file itself is not deleted.";
 
+    public const string BarsDoNotMoveIt = "The recording does not move with the bars: change Audio start when it no longer fits.";
+
+    /// <summary>The message of an edit, with that sentence behind it when bars were inserted or deleted while an audio file is added.</summary>
+    public static string AfterEdit(string message, IEditCommand edit, bool hasAddedAudio)
+    {
+        // Trimming the empty end moves no bar that has music.
+        bool movesBars = edit is InsertBarsCommand or DeleteBarsCommand and not TrimEmptyEndCommand;
+        if (!movesBars || !hasAddedAudio)
+        {
+            return message;
+        }
+
+        return $"{message} {BarsDoNotMoveIt}".TrimStart();
+    }
+
     public static string NotFound(string fileName) =>
         $"The audio file {fileName} was not found, so the song plays without it. Choose Play, {EditorMenuBar.AddAudioLine} to pick it again.";
 

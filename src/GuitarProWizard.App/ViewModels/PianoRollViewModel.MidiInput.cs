@@ -17,7 +17,7 @@ public sealed partial class PianoRollViewModel
 {
     private const int LightMilliseconds = 250;
     private const int DrumChannel = 9;
-    private const string NoKeyboardTip = "MIDI input: no keyboard is on. Plug one in and switch it on in Settings, MIDI input.";
+    private const string NoKeyboardTip = $"MIDI input: {MidiInputDeviceList.NoKeyboardSentence}";
 
     private readonly DispatcherTimer lightTimer = new() { Interval = TimeSpan.FromMilliseconds(LightMilliseconds) };
 
@@ -102,7 +102,7 @@ public sealed partial class PianoRollViewModel
         }
 
         string[] names = [.. MidiInputHub.Devices.Where(device => device.IsOn && device.Problem.Length == 0).Select(device => device.Name)];
-        MidiLightToolTip = names.Length == 0 ? NoKeyboardTip : $"MIDI input ready: {string.Join(", ", names)}";
+        MidiLightToolTip = names.Length == 0 ? $"MIDI input: {MidiInputDeviceList.WhyNoKeyboard(MidiInputHub.Devices)}" : $"MIDI input ready: {string.Join(", ", names)}";
     }
 
     // ----- Step entry and the held chord (FR-N05, FR-N28) -----

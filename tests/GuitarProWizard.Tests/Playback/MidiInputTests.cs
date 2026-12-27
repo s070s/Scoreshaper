@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Editing;
 
 namespace GuitarProWizard.Tests.Playback;
 
@@ -329,5 +330,50 @@ public sealed class MidiInputTests
     {
         // Plugging in a second keyboard must not cut a take played on the first.
         Assert.False(MidiInputDeviceList.MustReopen(0, ["A", "B"], "A"));
+    }
+
+    // ----- Why no keyboard can be used -----
+
+    [Fact]
+    public void WhyNoKeyboard_SaysNoneIsOn_WithoutADeviceOrWithOneSwitchedOff()
+    {
+        var list = new MidiInputDeviceList(() => new MidiInputSettings());
+        Assert.Equal(MidiInputDeviceList.NoKeyboardSentence, MidiInputDeviceList.WhyNoKeyboard(list.Devices));
+
+        list.Refresh(["Keys"]);
+        list.SetOn("Keys", false);
+
+        Assert.Equal("No MIDI keyboard is on. Plug one in and switch it on in All settings, MIDI input.", MidiInputDeviceList.WhyNoKeyboard(list.Devices));
+    }
+
+    [Theory]
+    [InlineData(MidiInputDeviceList.InUseSentence, "The MIDI keyboard Keys is in use by another program. Close that program, then try again.")]
+    [InlineData(MidiInputDeviceList.NotOpenedSentence, "Windows could not open the MIDI keyboard Keys. Unplug it, plug it in again, then try again.")]
+    public void WhyNoKeyboard_NamesTheKeyboardThatCannotBeUsed_UntilItsProblemIsCleared(string problem, string sentence)
+    {
+        var list = new MidiInputDeviceList(() => new MidiInputSettings());
+        list.Refresh(["Keys"]);
+        list.SetProblem("Keys", problem);
+        Assert.Equal(sentence, MidiInputDeviceList.WhyNoKeyboard(list.Devices));
+
+        list.SetProblem("Keys", "");
+
+        Assert.Equal("", MidiInputDeviceList.WhyNoKeyboard(list.Devices));
+    }
+
+    [Theory]
+    [InlineData("PianoRollViewModel.Recording.cs", "private EditResult StartRecording(")]
+    [InlineData("EditorViewModel.MidiKeyboard.cs", "private void StartScoreTake(")]
+    [InlineData("EditorViewModel.MidiKeyboard.cs", "public bool MidiKeyboardEntry")]
+    public void RecordAndTheEntrySwitch_LookAgainAndSayWhy(string file, string method)
+    {
+        Assert.Contains("MidiInputHub.WhyNoKeyboard()", AppSource.Method(AppSource.File("ViewModels", file), method));
+        Assert.Contains("Rescan();", AppSource.Method(AppSource.File("Sound", "MidiInputHub.cs"), "public static string WhyNoKeyboard("));
+    }
+
+    [Fact]
+    public void KeyboardPiano_DoesNotSayThatNothingSounds()
+    {
+        Assert.DoesNotContain("nothing sounds", AppSource.File("ViewModels", "PianoRollViewModel.Input.cs"));
     }
 }

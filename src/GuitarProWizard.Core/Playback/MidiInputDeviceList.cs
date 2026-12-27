@@ -26,6 +26,26 @@ public sealed class MidiInputDeviceList(Func<MidiInputSettings> settingsOf)
     public const string InUseSentence = "In use by another program";
     public const string NotOpenedSentence = "Windows could not open this device";
 
+    /// <summary>The status line sentence when no keyboard is switched on.</summary>
+    public const string NoKeyboardSentence = "No MIDI keyboard is on. Plug one in and switch it on in All settings, MIDI input.";
+
+    /// <summary>Why no keyboard can be used, as a sentence that says what to do; "" when one can.</summary>
+    public static string WhyNoKeyboard(IEnumerable<MidiInputDevice> devices)
+    {
+        var on = devices.Where(device => device.IsOn).ToList();
+        if (on.Any(device => device.Problem.Length == 0))
+        {
+            return "";
+        }
+
+        if (on.FirstOrDefault(device => device.Problem == InUseSentence) is { } held)
+        {
+            return $"The MIDI keyboard {held.Name} is in use by another program. Close that program, then try again.";
+        }
+
+        return on.Count == 0 ? NoKeyboardSentence : $"Windows could not open the MIDI keyboard {on[0].Name}. Unplug it, plug it in again, then try again.";
+    }
+
     /// <summary>The status line sentence when a keyboard that was on is gone (unplugged or switched off by Windows): its held notes have been let go.</summary>
     public static string LostSentence(string name) => $"MIDI keyboard {name} was unplugged or switched off, so MIDI input from it stopped.";
 

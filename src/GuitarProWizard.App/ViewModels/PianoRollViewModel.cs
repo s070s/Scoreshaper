@@ -445,6 +445,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         string chord = isRuler ? "" : RollChordNames.NameAt(model, hit.Tick, KeySignatureAt(hit.Tick));
         string text = isRuler ? $"Bar.beat {place}" : $"{PitchName(hit.Pitch)}   bar.beat {place}";
         text = chord.Length == 0 ? text : $"{text}   {ChordNameStart}{chord}";
+        bool isDoubled = !isRuler && View.DrumRows is null && RollOverlaps.IsAt(model, hit.Tick, hit.Pitch);
+        text = isDoubled ? $"{text}   {RollOverlaps.Sentence}" : text;
         StatusText = model.NoteCount == 0 ? $"{text}   {EmptyTrackHint}" : text;
     }
 

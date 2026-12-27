@@ -60,6 +60,9 @@ public sealed class SongOverview(EditorScreen screen)
     private OverviewMarks[] marks = [];
     private List<(int Bar, string Text)> labels = [];
     private OverviewCell? anchor;
+    // With Add or Subtract on the Select switch: the selection from before the press, which each step of a drag joins anew.
+    private IReadOnlyList<SelectedItem> selectedAtPress = [];
+    private BeatPosition? anchorAtPress;
     private bool wasPressedInBand;
     private int builtRevision = -1;
 
@@ -200,7 +203,9 @@ public sealed class SongOverview(EditorScreen screen)
     /// </summary>
     public EditorAction? DoubleClick(double x, double y, double width) => Press(x, y, width) ? EditorAction.Section : null;
 
-    /// <summary>A click: the cursor goes to the start of the bar in that track and the selection ends. The drag that may follow starts here.</summary>
+    /// <summary>
+    /// A click: the cursor goes to the start of the bar in that track, and with New on the Select switch the selection ends. The drag that may follow starts here.
+    /// </summary>
     public bool Press(double x, double y, double width)
     {
         if (ClickCellAt(x, y, width) is not { } cell)
@@ -210,7 +215,13 @@ public sealed class SongOverview(EditorScreen screen)
 
         anchor = cell;
         wasPressedInBand = y < TopHeight;
-        screen.Selection.Clear();
+        if (screen.Selection.Mode == SelectionMode.New)
+        {
+            screen.Selection.Clear();
+        }
+
+        selectedAtPress = [.. screen.Selection.Items];
+        anchorAtPress = screen.Selection.Anchor;
         screen.Cursor.GoToBar(cell.Bar, cell.Track);
         RefreshSelection();
         return true;
@@ -258,13 +269,10 @@ public sealed class SongOverview(EditorScreen screen)
             cell = cell with { Track = start.Track };
         }
 
-        if (cell == start)
+        screen.Selection.Restore(selectedAtPress, anchorAtPress);
+        if (cell != start)
         {
-            screen.Selection.Clear();
-        }
-        else
-        {
-            screen.Selection.SelectBars(screen.Score, start.Track, cell.Track, start.Bar, cell.Bar);
+            screen.Selection.SelectBarsByMode(screen.Score, start.Track, cell.Track, start.Bar, cell.Bar);
         }
 
         RefreshSelection();

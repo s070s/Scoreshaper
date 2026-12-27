@@ -42,14 +42,22 @@ public sealed class SongCheckWindowState
     /// <summary>True when some listed bar length can be fixed (the Fix all button works).</summary>
     public bool CanFix { get; private set; }
 
-    /// <summary>The sentence above the list.</summary>
-    public string Heading => Total switch
+    /// <summary>The sentence above the list; it says when only the bar lengths were looked at.</summary>
+    public string Heading
     {
-        0 => "Song check: no problems found.",
-        > SongCheck.MostLines => $"Song check: {Total} problems. Showing the first {SongCheck.MostLines}.",
-        1 => "Song check: 1 problem.",
-        _ => $"Song check: {Total} problems.",
-    };
+        get
+        {
+            string name = onlyBarLengths ? "Song check, bar lengths only" : "Song check";
+            string otherFaults = onlyBarLengths ? $" {EditorMenuBar.CheckSongLine} looks for other faults." : "";
+            return Total switch
+            {
+                0 => $"{name}: no problems found.{otherFaults}",
+                > SongCheck.MostLines => $"{name}: {Total} problems. Showing the first {SongCheck.MostLines}.",
+                1 => $"{name}: 1 problem.",
+                _ => $"{name}: {Total} problems.",
+            };
+        }
+    }
 
     /// <summary>Puts the cursor at the start of the row's bar, in its track and staff.</summary>
     public void GoTo(SongCheckRow row)

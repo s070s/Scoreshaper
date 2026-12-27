@@ -21,8 +21,9 @@ public sealed record SongInformation(string Title, string Subtitle, string Artis
 }
 
 /// <summary>
-/// Sets the song information (<see cref="SongInformation"/>) as one undo step. A field longer than <see cref="SongInformation.MostCharacters"/> refuses the
-/// whole change with a plain sentence; nothing is written then. Undo puts every field back exactly as it was.
+/// Sets the song information (<see cref="SongInformation"/>) as one undo step. A field made longer than <see cref="SongInformation.MostCharacters"/> refuses the
+/// whole change with a plain sentence; nothing is written then. A longer text that came with the song may stay or get shorter. Undo puts every field back
+/// exactly as it was.
 /// </summary>
 public sealed class SongInformationCommand(SongInformation information) : IEditCommand
 {
@@ -32,18 +33,19 @@ public sealed class SongInformationCommand(SongInformation information) : IEditC
 
     public EditResult Apply(Score score)
     {
-        string problem = SongInformationTool.TooLong(information);
+        var now = SongInformation.Of(score);
+        string problem = SongInformationTool.TooLong(now, information);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
-        if (information == SongInformation.Of(score))
+        if (information == now)
         {
             return EditResult.Refused("The song information is already like this.");
         }
 
-        before = SongInformation.Of(score);
+        before = now;
         Write(score, information);
         return EditResult.Done([]);
     }
@@ -82,10 +84,10 @@ public static class SongInformationTool
     internal const string NoticeKey = "notice";
     internal const string InstructionsKey = "instructions";
 
-    private static ToolField TextField(string key, string label) => ToolField.Text(key, label, "", text => TooLong(label, text));
+    private static ToolField TextField(string key, string label) => ToolField.Text(key, label, "", text => TooLong(label, text)).MayKeepSongText();
 
     private static ToolField LongTextField(string key, string label) =>
-        ToolField.MultilineText(key, label, "", text => TooLong(label, text, SongInformation.MostLongCharacters));
+        ToolField.MultilineText(key, label, "", text => TooLong(label, text, SongInformation.MostLongCharacters)).MayKeepSongText();
 
     /// <summary>The settings of the window: one single-line box per field, then the two boxes that take line breaks (Enter).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
@@ -126,17 +128,18 @@ public static class SongInformationTool
     internal static string TooLong(string label, string text, int most = SongInformation.MostCharacters) =>
         text.Length > most ? $"{label} can have at most {most} characters; this one has {text.Length}." : "";
 
-    /// <summary>"" when every field fits, else the sentence for the first one that does not.</summary>
-    internal static string TooLong(SongInformation information)
+    /// <summary>"" when every changed field fits, else the sentence for the first one that does not (<see cref="BeatText.ProblemOfChange"/>).</summary>
+    internal static string TooLong(SongInformation before, SongInformation after)
     {
         var fields = new[]
         {
-            ("Title", information.Title), ("Subtitle", information.Subtitle), ("Artist", information.Artist), ("Album", information.Album),
-            ("Words", information.Words), ("Music", information.Music), ("Copyright", information.Copyright), ("Transcriber", information.Transcriber),
+            ("Title", before.Title, after.Title), ("Subtitle", before.Subtitle, after.Subtitle), ("Artist", before.Artist, after.Artist),
+            ("Album", before.Album, after.Album), ("Words", before.Words, after.Words), ("Music", before.Music, after.Music),
+            ("Copyright", before.Copyright, after.Copyright), ("Transcriber", before.Transcriber, after.Transcriber),
         };
-        var longFields = new[] { ("Notice", information.Notice), ("Instructions", information.Instructions) };
-        return fields.Select(field => TooLong(field.Item1, field.Item2))
-            .Concat(longFields.Select(field => TooLong(field.Item1, field.Item2, SongInformation.MostLongCharacters)))
+        var longFields = new[] { ("Notice", before.Notice, after.Notice), ("Instructions", before.Instructions, after.Instructions) };
+        return fields.Select(field => BeatText.ProblemOfChange(field.Item2, field.Item3, text => TooLong(field.Item1, text)))
+            .Concat(longFields.Select(field => BeatText.ProblemOfChange(field.Item2, field.Item3, text => TooLong(field.Item1, text, SongInformation.MostLongCharacters))))
             .FirstOrDefault(sentence => sentence.Length > 0) ?? "";
     }
 }

@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
 /// Paints the ruler on top of the roll: section names in a strip above (FR-A33), bar numbers, beat ticks (FR-A08), tempo and time-signature marks (FR-A32),
-/// the tempo line (FR-S15) and repeat signs (FR-S20) under it, and the chord names (FR-S14) in a strip at the bottom.
+/// the tempo line (FR-S15), repeat signs (FR-S20) and endings under it, and the chord names (FR-S14) in a strip at the bottom.
 /// Its top-left corner above the key column has the ruler colour too.
 /// </summary>
 internal static class RollRulerPainter
@@ -43,6 +43,7 @@ internal static class RollRulerPainter
         PaintBars(canvas, input, font, paint, scale);
         PaintMarks(canvas, input, font, paint);
         PaintRepeats(canvas, input, paint);
+        PaintEndings(canvas, input, font, paint, scale);
         PaintChords(canvas, input, font, paint, scale);
         RollSelectionPainter.PaintTimeHandles(canvas, input, paint);
         canvas.Restore();
@@ -197,6 +198,28 @@ internal static class RollRulerPainter
             if (isVisible)
             {
                 RollDrawing.DrawText(canvas, text, (float)x, MarkMiddleY, font, paint);
+            }
+        }
+    }
+
+    /// <summary>An ending as a thin line over its bars on the row of the bar numbers, with its numbers behind the first bar number.</summary>
+    private static void PaintEndings(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
+    {
+        float lineY = RollDrawing.Snap(SectionRowHeight + 1, scale);
+        foreach (var (left, right, textX, text) in input.Marks.PlaceEndings(input.View, input.Model.Time, words => font.MeasureText(words)))
+        {
+            if (right < RollViewport.KeyColumnWidth || left > input.View.Width)
+            {
+                continue;
+            }
+
+            float startX = RollDrawing.Snap((float)left, scale);
+            paint.Color = input.Colours.Marker;
+            canvas.DrawLine(startX, lineY, (float)right, lineY, paint);
+            canvas.DrawLine(startX, lineY, startX, lineY + TickHeight, paint);
+            if (text.Length > 0)
+            {
+                RollDrawing.DrawText(canvas, text, (float)textX, NumberMiddleY, font, paint);
             }
         }
     }

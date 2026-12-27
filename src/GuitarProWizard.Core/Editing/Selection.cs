@@ -316,6 +316,20 @@ public sealed class Selection
         Anchor = items.Count == 0 ? null : items[0].Position;
     }
 
+    /// <summary>Whole bars as the Select switch says: they replace the selection (New), join it (Add) or leave it (Subtract).</summary>
+    public void SelectBarsByMode(Score score, int firstTrack, int lastTrack, int firstBar, int lastBar)
+    {
+        if (Mode == SelectionMode.New)
+        {
+            SelectBars(score, firstTrack, lastTrack, firstBar, lastBar);
+            return;
+        }
+
+        var bars = new Selection();
+        bars.SelectBars(score, firstTrack, lastTrack, firstBar, lastBar);
+        CombineByMode(score, bars.Items);
+    }
+
     /// <summary>A range of beats from one beat to another (either order), across the tracks between them that are shown (null: all).</summary>
     public void SelectRange(Beat anchor, Beat target, IReadOnlyList<int>? shownTracks = null)
     {

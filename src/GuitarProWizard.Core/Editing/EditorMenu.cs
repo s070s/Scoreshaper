@@ -404,7 +404,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
 
     private EditResult SelectBar(int track, int bar)
     {
-        screen.Selection.SelectBars(screen.Score, track, track, bar, bar);
+        screen.Selection.SelectBarsByMode(screen.Score, track, track, bar, bar);
         return EditResult.Done([]);
     }
 

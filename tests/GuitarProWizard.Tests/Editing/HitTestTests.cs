@@ -289,6 +289,34 @@ public class HitTestTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void ATabOnlyTrack_HasNoKeyField_AndKeepsItsTimeField()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 3.6 5.6 7.5 5.5 | \\ks E :4 3.6 5.6 7.5 5.5 |");
+        score.Tracks[0].Staves[0].ShowStandardNotation = false;
+        using var page = new EditorPage(score, [0], EditorLayout.Page, PageWidth);
+
+        var fields = page.DrawWindow(0).SelectMany(line => line.Fields).ToList();
+
+        Assert.DoesNotContain(fields, field => field.Kind == FieldKind.KeySignature);
+        Assert.Contains(fields, field => field.Kind == FieldKind.TimeSignature);
+    }
+
+    [Fact]
+    public void ATabOnlyTrackOverANoteStaff_HasTheKeyFieldOnTheNoteStaff()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\track \"A\" :4 3.6 5.6 7.5 5.5 | \\ks E :4 3.6 5.6 7.5 5.5 | \\track \"B\" :4 3.6 5.6 7.5 5.5 | \\ks E :4 3.6 5.6 7.5 5.5 |");
+        score.Tracks[0].Staves[0].ShowStandardNotation = false;
+        using var page = new EditorPage(score, [0, 1], EditorLayout.Page, PageWidth);
+
+        var fields = page.DrawWindow(0).SelectMany(line => line.Fields).ToList();
+
+        var time = fields.First(field => field.Kind == FieldKind.TimeSignature);
+        var key = fields.First(field => field.Kind == FieldKind.KeySignature);
+        Assert.True(key.Box.Y > time.Box.Y + time.Box.Height, "The key field stands on the lower staff.");
+    }
+
+    [Fact]
     public void FindField_SignaturesAreFoundWhereTheyAreDrawnOnWrappedLines()
     {
         var found = CheckFields(WrappedSong, 500);

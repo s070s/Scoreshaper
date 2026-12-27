@@ -19,6 +19,9 @@ public sealed class BackingAudioStore
     /// <summary>The start the Audio start window offers: of the audio that is added now, else of the remembered one whose file was not found, else 0.</summary>
     public static double OfferedStart(BackingAudioEntry? added, BackingAudioEntry? missing) => added?.OffsetSeconds ?? missing?.OffsetSeconds ?? 0;
 
+    /// <summary>A long recording of a whole session can be cut far into it (three hours); it starts at most ten minutes after the song.</summary>
+    public const double LowestOffsetSeconds = -10800;
+
     public const double MostOffsetSeconds = 600;
 
     private const string FileName = "backing-audio.json";
@@ -37,16 +40,16 @@ public sealed class BackingAudioStore
         set => store = value;
     }
 
-    /// <summary>"" when the text is an offset in seconds (a number from -600 to 600, a comma or a point for the decimals), else the sentence that says what to type.</summary>
+    /// <summary>"" when the text is an offset in seconds (a number from -10800 to 600, a comma or a point for the decimals), else the sentence that says what to type.</summary>
     public static string CheckOffset(string text) =>
-        TryParseOffset(text, out _) ? "" : $"Type a number of seconds from -{MostOffsetSeconds:0} to {MostOffsetSeconds:0}, for example 0 or 1.5.";
+        TryParseOffset(text, out _) ? "" : $"Type a number of seconds from {LowestOffsetSeconds:0} to {MostOffsetSeconds:0}, for example 0 or 1.5.";
 
     /// <summary>The offset the text says, in seconds; false for anything that is not a number in range.</summary>
     public static bool TryParseOffset(string text, out double seconds)
     {
         string plain = text.Trim().Replace(',', '.');
         bool isNumber = double.TryParse(plain, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds) && double.IsFinite(seconds);
-        return isNumber && Math.Abs(seconds) <= MostOffsetSeconds;
+        return isNumber && seconds >= LowestOffsetSeconds && seconds <= MostOffsetSeconds;
     }
 
     /// <summary>The offset as the dialog shows it: "0", "1.5", "-2.25".</summary>
@@ -97,7 +100,7 @@ public sealed class BackingAudioStore
             return null;
         }
 
-        return new BackingAudioEntry(entry.Path, Math.Clamp(entry.Offset, -MostOffsetSeconds, MostOffsetSeconds));
+        return new BackingAudioEntry(entry.Path, Math.Clamp(entry.Offset, LowestOffsetSeconds, MostOffsetSeconds));
     }
 
     private static Dictionary<string, Entry>? Parse(string json) =>

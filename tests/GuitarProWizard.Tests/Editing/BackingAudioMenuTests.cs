@@ -91,4 +91,28 @@ public sealed class BackingAudioMenuTests
         Assert.Contains("missingEntry = entry;", ViewModel, StringComparison.Ordinal);
         Assert.Contains("BackingAudioStore.OfferedStart(backingEntry, missingEntry)", ViewModel, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InsertingAndDeletingBars_SayThatTheRecordingDoesNotMove_OnlyWithAnAddedFile(bool hasAudio)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(":1 1.6 | 2.6 |"), "", SongPlace.New, [], []));
+        screen.HasAddedAudio = () => hasAudio;
+
+        var inserted = screen.Apply(new InsertBarsCommand(1, 2));
+        var deleted = screen.Apply(new DeleteBarsCommand(1, 2));
+        var other = screen.Apply(new SetSectionCommand(0, new SectionMarker("A", "")));
+
+        Assert.True(inserted.Success && deleted.Success && other.Success);
+        Assert.Equal(hasAudio, inserted.Message.EndsWith(BackingAudioText.BarsDoNotMoveIt, StringComparison.Ordinal));
+        Assert.Equal(hasAudio, deleted.Message.EndsWith(BackingAudioText.BarsDoNotMoveIt, StringComparison.Ordinal));
+        Assert.DoesNotContain(BackingAudioText.BarsDoNotMoveIt, other.Message);
+    }
+
+    [Fact]
+    public void TheWindow_SaysWhetherAnAudioFileIsAdded()
+    {
+        Assert.Contains("screen.HasAddedAudio = () => backingEntry is not null;", AppSource.File("ViewModels", "EditorViewModel.cs"));
+    }
 }

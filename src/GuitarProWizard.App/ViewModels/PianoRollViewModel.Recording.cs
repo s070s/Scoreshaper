@@ -17,7 +17,6 @@ namespace GuitarProWizard.App.ViewModels;
 public sealed partial class PianoRollViewModel
 {
     private const string NoSongToRecord = "Open or make a song first, and show the piano roll, to record.";
-    private const string NoKeyboardToRecord = "No MIDI keyboard is on. Plug one in and switch it on in Settings, MIDI input.";
     private const string RecordingStatus = "Recording: play on your MIDI keyboard. Press Stop to end the take.";
     private const string RestartedSentence = "Playing started again, so recording stopped.";
     private const string RecordToolTip = "Play the song from the cursor and record what you play on your MIDI keyboard into the active track.";
@@ -79,9 +78,10 @@ public sealed partial class PianoRollViewModel
             return EditResult.Refused(NoSongToRecord);
         }
 
-        if (!MidiInputHub.Devices.Any(device => device.IsOn && device.Problem.Length == 0))
+        string noKeyboard = MidiInputHub.WhyNoKeyboard();
+        if (noKeyboard.Length > 0)
         {
-            return EditResult.Refused(NoKeyboardToRecord);
+            return EditResult.Refused(noKeyboard);
         }
 
         if (host.WaitsForSounds(ToggleRecording))

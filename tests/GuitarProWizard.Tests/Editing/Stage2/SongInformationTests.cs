@@ -105,6 +105,35 @@ public class SongInformationTests
     }
 
     [Fact]
+    public void ALongNoticeThatCameWithTheSong_Stays_WhileTheTitleIsChanged()
+    {
+        var score = Song();
+        score.Notices = new string('n', 3000);
+
+        var result = new SongInformationCommand(SongInformation.Of(score) with { Title = "A new title" }).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("A new title", score.Title);
+        Assert.Equal(3000, score.Notices.Length);
+    }
+
+    [Fact]
+    public void ALongNotice_IsNotMadeLonger_AndTheWindowAcceptsTheTextItOpenedWith()
+    {
+        var score = Song();
+        string opened = new('n', 3000);
+        score.Notices = opened;
+        var fields = EditorTools.Registry.ForAction(EditorAction.SongInformation)!.Fields;
+        var notice = fields.Single(field => field.Key == "notice");
+
+        var longer = new SongInformationCommand(SongInformation.Of(score) with { Notice = opened + "n" }).Apply(score);
+
+        Assert.False(longer.Success);
+        Assert.Equal("", notice.ProblemOnOk(opened, ToolValues.Defaults(fields).With("notice", opened)));
+        Assert.NotEqual("", notice.ProblemOnOk(opened, ToolValues.Defaults(fields).With("notice", opened + "n")));
+    }
+
+    [Fact]
     public void TheFileMenu_HasTheLine_WithNoKey()
     {
         var file = EditorMenuBar.Menus.First(menu => menu.Title == "File");

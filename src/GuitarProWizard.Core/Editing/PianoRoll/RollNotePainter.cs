@@ -37,6 +37,7 @@ internal static class RollNotePainter
     private const float RollStrokeGap = 3;
     private const float RollStrokeSize = 3;
     private const float RollStrokeAbove = 2;
+    private const float HatchGap = 4;
 
     public static void Paint(SKCanvas canvas, RollPaintInput input, float scale)
     {
@@ -58,9 +59,34 @@ internal static class RollNotePainter
         }
 
         // With folded rows a note outside the scale has no row and is not drawn (FR-I10).
-        foreach (var note in input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch).Where(note => view.ValueOf(note.Pitch) >= 0))
+        var shown = input.Model.NotesIn(fromTick, toTick, lowPitch, highPitch).Where(note => view.ValueOf(note.Pitch) >= 0).ToList();
+        foreach (var note in shown)
         {
             PaintNote(canvas, input, note, paints);
+        }
+
+        PaintOverlaps(canvas, input, shown, paints);
+    }
+
+    /// <summary>Thin slanting lines over the time two notes of one pitch share (BR-GL14, BR-GL60): the bar painted last hides the other one.</summary>
+    private static void PaintOverlaps(SKCanvas canvas, RollPaintInput input, List<RollNote> shown, NotePaints paints)
+    {
+        var view = input.View;
+        paints.Line.Color = input.Colours.NoteBorder;
+        foreach (var overlap in RollOverlaps.Among(shown))
+        {
+            float left = Math.Max(0, (float)view.XOf(overlap.FromTick));
+            float right = Math.Min((float)view.Width, (float)view.XOf(overlap.ToTick));
+            float top = (float)view.YOf(overlap.First.Pitch);
+            float height = (float)view.RowHeight;
+            canvas.Save();
+            canvas.ClipRect(new SKRect(left, top, right, top + height));
+            for (float x = left - height; x < right; x += HatchGap)
+            {
+                canvas.DrawLine(x, top + height, x + height, top, paints.Line);
+            }
+
+            canvas.Restore();
         }
     }
 
@@ -315,7 +341,8 @@ internal static class RollNotePainter
             canvas.DrawLine(box.Left - SlideLength, startY, box.Left, middleY, paints.Line);
         }
 
-        if (note.SlideOut == SlideOutType.None)
+        // A pick scrape has its letters above the note instead of a stroke.
+        if (note.SlideOut is SlideOutType.None or SlideOutType.PickSlideUp or SlideOutType.PickSlideDown)
         {
             return;
         }
