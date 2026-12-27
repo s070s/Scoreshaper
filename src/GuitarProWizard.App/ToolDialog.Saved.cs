@@ -63,8 +63,7 @@ public partial class ToolDialog
             return false;
         }
 
-        DoneText.Text = "";
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         return true;
     }
 

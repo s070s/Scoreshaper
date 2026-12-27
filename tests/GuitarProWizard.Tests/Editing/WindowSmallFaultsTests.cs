@@ -166,7 +166,7 @@ public partial class WindowSmallFaultsTests
         Assert.Contains("DoneText.Text = \"\";", AppSource.Method(code, "private void ShowProblem(string text)"));
         Assert.Equal(1, Regex.Count(code, @"ProblemText\.Text = text;"));
         Assert.DoesNotMatch(@"ProblemText\.Text = (?!text;|"""";)", code);
-        Assert.Equal(4, Regex.Count(code, @"ShowProblem\((?!string)"));
+        Assert.Equal(5, Regex.Count(code, @"ShowProblem\((?!string)"));
     }
 
     [Fact]
