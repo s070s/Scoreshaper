@@ -609,6 +609,10 @@ Editing
 - The Chord library has a Hear button for the chosen fingering, so it works from the keyboard.
 - The tool New part is now called Selection to new song, so it is not mixed up with the parts of a band.
 - A template name typed with .gp is kept without it.
+- The rests that stay after a short note are grouped by the beats: an eighth in an empty 4/4 bar leaves an eighth, a quarter and a half rest.
+- A screen reader hears the note or rest you entered before the new place of the cursor.
+- The undo step and the messages of Set pitch name the note as the key spells it.
+- The red number of a bar with empty space and the amber vibrato line are easier to see on dark and light sheets.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -832,6 +836,12 @@ Piano roll
 - A recording says how many notes it wrote, without the keys it left out.
 - A double click on a key or the ruler says when the notes are in another voice.
 - The bars marked as too short or too long are the same as in the score.
+- A new note takes the loudness of the last note you clicked, drew, moved or changed in the velocity lane; before that, the loudness of a note at the same place or of the note before it.
+- Chord and section names without room on the ruler end in an ellipsis, and pointing at the ruler names the section and the chord there.
+- A click on a faint note, or on a track in the list, keeps the time and the zoom; the view no longer jumps to the cursor.
+- A track without notes opens at the cursor's bar, not at the start of the song.
+- A tuplet typed for the grid is taken at Enter or when you leave the box, and the status line says why a ratio cannot be used.
+- Note names follow the key: Bb in F major, not A#.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1658,6 +1668,7 @@ Windows
 - The tip about the Editor shows on the Start page only, and the tip Drag parts out no longer makes the table jump.
 - The search of the keyboard shortcuts finds keys with a dot, a comma or a minus.
 - All settings and the guide say tick for ticking a box.
+- Saving an own scale, tuning, bend preset, kit, keyswitch map or drum change list again with other capital letters keeps the new spelling, and a scale renamed that way stays chosen.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
