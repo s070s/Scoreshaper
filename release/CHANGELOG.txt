@@ -403,6 +403,13 @@ Editing
 - New track keeps held notes whole and tied, also when they are chosen in the piano roll.
 - Release on several parts of a held note after a bend no longer ends in the unexpected-problem box.
 - Pickup bar takes off ties to notes it cuts, Move to voice takes grace notes along, and Copy voice no longer doubles texts, chord names and lyrics.
+- Typing a fret on a dead note makes it sound again.
+- With a capo, a high note now goes to another string that can play it.
+- Ties and grace notes no longer change the fret of a held note.
+- Reverse and Rotate pitches keep loudness and marks when chords change size.
+- Longer notes, gap closing and bar fixes no longer remove dead slaps.
+- Chord progression says when it writes another voicing, and Transpose says when the key signature stays.
+- Chord names leave out drum hits, Grace notes names the notes it left out, and a keyswitch can change its lead time alone.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -553,6 +560,7 @@ Piano roll
 - Up, Down, Left and Right pass over places that are taken.
 - A touchpad no longer races through the chords of the Stamp.
 - Exact timing nudge moves a whole track by a few milliseconds, at the tempo of each note; the page stays as it is up to half a sixteenth.
+- Retrograde moves accent and loudness with a held note.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
