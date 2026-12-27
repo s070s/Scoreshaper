@@ -102,9 +102,9 @@ public sealed partial class EditorViewModel : IPianoRollHost
         if (RollSongViews.ViewOf(editorSettings(), path) is { } remembered)
         {
             MusicView = remembered;
-            return;
         }
 
+        // Also for a song with a memory: opening it makes it the newest one, so it is not the first to drop off.
         RememberViewOfOpenSong();
         saveSettings();
     }

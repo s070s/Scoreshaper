@@ -240,14 +240,14 @@ public sealed partial class PianoRollViewModel
     // ----- MIDI files -----
 
     /// <summary>
-    /// A .mid file was dropped on the roll at the point (x, y) (FR-N21): its notes go in with the first one at the tick under the point (on the grid when
-    /// the roll snaps). Another kind of file is left to the Editor, which opens it as a song; False then.
+    /// A .mid file was dropped on the roll at the point (x, y) (FR-N21): the tick its first note goes to, the one under the point (on the grid when
+    /// the roll snaps). Null for another kind of file, which is left to the Editor and opens as a song.
     /// </summary>
-    public bool DropMidiFile(string path, double x, double y, string moreSentence)
+    public long? MidiDropTick(string path, double x, double y)
     {
         if (Model is null || screen is null || !RollMidiImport.HasMidiEnding(path))
         {
-            return false;
+            return null;
         }
 
         long tick = Math.Max(0, RollHitTest.At(Model, View, x, y).Tick);
@@ -256,6 +256,12 @@ public sealed partial class PianoRollViewModel
             tick = RollGrid.Snap(Model.Time, tick, GridStep.ExactTicks, allowsPastEnd: true);
         }
 
+        return tick;
+    }
+
+    /// <summary>Adds the notes of the dropped file at the tick <see cref="MidiDropTick"/> gave.</summary>
+    public void AddDroppedMidi(string path, long tick, string moreSentence)
+    {
         var result = AddMidiFile(path, tick);
         // Of several dropped files only the first is taken, and the same line says so.
         result = result with { Message = $"{result.Message} {moreSentence}".Trim() };
@@ -267,8 +273,6 @@ public sealed partial class PianoRollViewModel
         {
             host.ShowNotice(result.Message);
         }
-
-        return true;
     }
 
     /// <summary>Reads the file and adds its notes: at the drop tick, or at their own time when it is a merge (null).</summary>

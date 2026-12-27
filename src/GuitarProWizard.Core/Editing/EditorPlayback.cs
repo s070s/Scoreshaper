@@ -371,8 +371,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     /// <summary>
     /// From the start of the first beat to the end of the last one, played once (milliseconds): where the song plays their bars one after the other
     /// (<see cref="PlayedStretch"/>), else the first time each bar is played. Null when none of the beats is played.
+    /// As a loop, one round lasts as long as the written notes, also with grace notes at its ends (<see cref="HeardSpanOf"/>).
     /// </summary>
-    public (double Start, double End)? RangeOf(IEnumerable<BeatPosition> positions)
+    public (double Start, double End)? RangeOf(IEnumerable<BeatPosition> positions, bool isLoop = false)
     {
         var beats = positions.Select(position => Selection.Find(score, position)).OfType<Beat>().ToList();
         if (beats.Count == 0 || clock is null)
@@ -380,12 +381,12 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return null;
         }
 
-        var (start, end) = StretchTicks(beats) ?? FirstPassTicks(beats);
+        var (start, end) = StretchTicks(beats, isLoop) ?? FirstPassTicks(beats, isLoop);
         return end > start ? (MillisecondsAt(start), MillisecondsAt(end)) : null;
     }
 
     /// <summary>The ticks of the beats in the stretch that plays their bars one after the other; null when there is none.</summary>
-    private (double Start, double End)? StretchTicks(List<Beat> beats)
+    private (double Start, double End)? StretchTicks(List<Beat> beats, bool isLoop)
     {
         int firstBar = beats.Min(beat => (int)beat.Voice.Bar.Index);
         int lastBar = beats.Max(beat => (int)beat.Voice.Bar.Index);
@@ -396,20 +397,52 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
         var first = playedBars[stretch.First];
         var last = playedBars[stretch.Last];
-        double start = beats.Where(beat => beat.Voice.Bar.Index == firstBar).Min(beat => SoundStartTickOf(first, beat));
-        double end = beats.Where(beat => beat.Voice.Bar.Index == lastBar).Max(beat => EndTickOf(last, beat));
-        return (start, end);
+        var firstSpans = beats.Where(beat => beat.Voice.Bar.Index == firstBar).Select(beat => HeardSpanOf(first, beat, isLoop));
+        var lastSpans = beats.Where(beat => beat.Voice.Bar.Index == lastBar).Select(beat => HeardSpanOf(last, beat, isLoop));
+        return Joined(firstSpans, lastSpans);
     }
 
     /// <summary>The ticks of the beats the first time each one's bar is played; an empty range when none is played.</summary>
-    private (double Start, double End) FirstPassTicks(List<Beat> beats)
+    private (double Start, double End) FirstPassTicks(List<Beat> beats, bool isLoop)
     {
         var spans = beats
             .Select(beat => (Beat: beat, Played: playedBars.FirstOrDefault(played => played.Bar.Index == beat.Voice.Bar.Index)))
             .Where(found => found.Played is not null)
-            .Select(found => (Start: SoundStartTickOf(found.Played!, found.Beat), End: EndTickOf(found.Played!, found.Beat)))
+            .Select(found => HeardSpanOf(found.Played!, found.Beat, isLoop))
             .ToList();
-        return spans.Count == 0 ? (0, 0) : (spans.Min(span => span.Start), spans.Max(span => span.End));
+        return spans.Count == 0 ? (0, 0) : Joined(spans, spans);
+    }
+
+    /// <summary>One selected beat in the sound, and by how many ticks a loop that starts with it starts before its written place.</summary>
+    private sealed record HeardSpan(double Start, double End, double Early);
+
+    /// <summary>From the start of the first to the end of the last; a loop that starts early ends as early.</summary>
+    private static (double Start, double End) Joined(IEnumerable<HeardSpan> firstBeats, IEnumerable<HeardSpan> lastBeats)
+    {
+        var first = firstBeats.OrderBy(span => span.Start).ThenByDescending(span => span.Early).First();
+        return (first.Start, lastBeats.Max(span => span.End) - first.Early);
+    }
+
+    // A grace note moves where a note is heard, not where it is written: a loop keeps the written length, so its rounds stay in time.
+    private static HeardSpan HeardSpanOf(PlayedMasterBar played, Beat beat, bool isLoop)
+    {
+        double start = SoundStartTickOf(played, beat);
+        if (!isLoop)
+        {
+            return new HeardSpan(start, EndTickOf(played, beat), 0);
+        }
+
+        // The next note's grace note before the beat takes its time from this one, which the loop needs back.
+        bool isCutShort = !FillsItsBar(beat) && beat.NextBeat is { GraceType: GraceType.BeforeBeat };
+        double end = isCutShort ? played.StartTick + beat.DisplayStart + beat.DisplayDuration : EndTickOf(played, beat);
+        if (beat.GraceGroup is null)
+        {
+            return new HeardSpan(start, end, 0);
+        }
+
+        double written = played.StartTick + beat.DisplayStart;
+        double loopStart = Math.Min(start, written);
+        return new HeardSpan(loopStart, end, written - loopStart);
     }
 
     /// <summary>

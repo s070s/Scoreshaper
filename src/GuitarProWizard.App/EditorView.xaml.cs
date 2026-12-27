@@ -819,7 +819,7 @@ public partial class EditorView : UserControl
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
         {
             var (first, sentence) = DroppedFiles.Take(paths);
-            Model?.OpenDropped(first, sentence);
+            AfterDrop.Run(this, FocusMusicView, () => Model?.OpenDropped(first, sentence));
         }
 
         eventArgs.Handled = true;

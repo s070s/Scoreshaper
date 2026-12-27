@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -24,7 +23,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private const double WheelRowsPerNotch = 3;
     private const double WheelDelta = 120;
     private const double MiddleZoomFactor = 1.25;
-    private const int SaveAfterMilliseconds = 500;
     private const int LowestPitch = 0;
     private const string IdleHint = "Wheel: up and down. Shift+wheel: sideways. Ctrl+wheel: zoom time. Alt+wheel: zoom the rows. Middle button drag: move.";
     private const string NoTrackHint = "Add a track first";
@@ -36,7 +34,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private readonly Func<EditorSettings> editorSettings;
     private readonly Action saveSettings;
     private readonly Action saveQuickly;
-    private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(SaveAfterMilliseconds) };
     private EditorScreen? screen;
     private RollSync? sync;
     private int shownTrack = -1;
@@ -59,7 +56,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         this.host = host;
         this.editorSettings = editorSettings;
         this.saveSettings = saveSettings;
-        saveTimer.Tick += (_, _) => SaveZoom();
         autoScrollTimer.Tick += (_, _) => OnAutoScrollTick();
         StartMidiInput();
         ShareBendLimitsWithTools();
@@ -122,7 +118,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         autoScrollTimer.Stop();
         StopMidiInput();
         DropPendingTaps();
-        FlushZoom();
         DropSync();
     }
 
@@ -141,7 +136,6 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     {
         DropRecording();
         DropPendingTaps();
-        FlushZoom();
         CancelGesture();
         gestures = null;
         laneGestures = null;
@@ -757,27 +751,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         return View.DrumRows is null ? NoteNames.ToName(pitch + PitchLabelShift()) : View.DrumRows.RowOf(pitch)?.Name ?? RollDrumRows.NameOf(pitch);
     }
 
-    /// <summary>The roll's own zoom is saved a moment after the last change, so a wheel burst writes the settings file once.</summary>
+    /// <summary>The roll's own zoom is kept at once; the quick save writes the settings file once for a wheel burst.</summary>
     private void RememberZoom()
     {
-        saveTimer.Stop();
-        saveTimer.Start();
-    }
-
-    private void SaveZoom()
-    {
-        saveTimer.Stop();
         var settings = editorSettings();
         settings.RollBeatWidth = View.BeatWidth;
         settings.RollRowHeight = View.RowHeight;
         saveQuickly();
-    }
-
-    private void FlushZoom()
-    {
-        if (saveTimer.IsEnabled)
-        {
-            SaveZoom();
-        }
     }
 }

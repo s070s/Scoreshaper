@@ -38,6 +38,8 @@ public sealed class BendGraphControl : FrameworkElement
         Focusable = true;
         SetResourceReference(FocusVisualStyleProperty, "ListFocus");
         ToolTip = "Drag a point to move it. Click the line to add a point. Right-click a point to delete it.\n" + KeyHelp;
+        // Above the graph: a sentence at the mouse would cover the curve while a point is aimed at.
+        System.Windows.Controls.ToolTipService.SetPlacement(this, System.Windows.Controls.Primitives.PlacementMode.Top);
         System.Windows.Automation.AutomationProperties.SetName(this, "Bend graph");
         System.Windows.Automation.AutomationProperties.SetHelpText(this, KeyHelp);
     }

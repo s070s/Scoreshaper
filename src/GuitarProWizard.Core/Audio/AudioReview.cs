@@ -49,6 +49,15 @@ public sealed class AudioReview
     /// <summary>What a save writes: the notes left, and checked once none is left.</summary>
     public AudioCheck Check => new(unsure.Count == 0, unsure);
 
+    /// <summary>True when the last saved file holds no note to check.</summary>
+    public bool IsDone { get; private set; }
+
+    /// <summary>The check bar shows while notes are left, and after that until a save wrote the finished list.</summary>
+    public bool IsBarShown => Left > 0 || !IsDone;
+
+    /// <summary>The song was saved (not as a copy): the file now holds the list as it is.</summary>
+    public void Saved() => IsDone = Left == 0;
+
     /// <summary>Makes the unsure note under the cursor the current one, or none when the cursor is not on an unsure note. Call it on every cursor move.</summary>
     public void FollowCursor(EditorCursor cursor)
     {

@@ -38,7 +38,7 @@ public partial class AudioView : UserControl
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && DataContext is MainViewModel model)
         {
             var (first, sentence) = DroppedFiles.Take(paths);
-            model.Audio.DropFile(first, sentence);
+            AfterDrop.Run(this, () => SoundFileBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), () => model.Audio.DropFile(first, sentence));
         }
 
         eventArgs.Handled = true;

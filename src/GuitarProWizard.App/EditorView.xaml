@@ -223,7 +223,7 @@
           <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
                         IsHitTestVisible="{Binding IsOpen, ElementName=GoToPopup, Converter={StaticResource Reversed}}"
                         ToolTip="{local:KeyText Text='Go to a bar', Editor=GoToBar}" />
-          <!-- Go to box: always a bar number. A number that does not fit gets a sentence under the box. -->
+          <!-- Go to box: what it takes and says is in EditorGoTo. -->
           <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                  Opened="OnGoToOpened" Closed="OnGoToClosed">
             <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
@@ -561,14 +561,14 @@
             <ScrollViewer x:Name="FretboardScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel x:Name="FretboardBody" SizeChanged="OnSplitRoomChanged">
             <local:FretboardControl x:Name="FretboardView" Board="{Binding Board}" Notes="{Binding Notes}" Highlight="{Binding Highlight}" Frets="{Binding Frets}" SpotClicked="OnFretSpotClicked"
-                                    AutomationProperties.Name="Fretboard strings and frets"
+                                    AutomationProperties.Name="Fretboard strings and frets" ToolTipService.Placement="Top"
                                     ToolTip="Click a fret to put a note at the cursor. Click the same fret again to take it away." />
             <TextBlock Text="This track has no strings, so there is no fretboard." Style="{StaticResource Hint}"
                        Visibility="{Binding HasNoBoard, Converter={StaticResource ShowWhenTrue}}" />
             <TextBlock Text="{Binding LowerNotesLine}" Style="{StaticResource Hint}" TextWrapping="Wrap"
                        Visibility="{Binding HasLowerNotes, Converter={StaticResource ShowWhenTrue}}" />
             <local:PianoControl x:Name="PianoView" Margin="0,8,0,0" Layout="{Binding Piano}" Pitches="{Binding Pitches}" Highlight="{Binding Highlight}" KeyClicked="OnPianoKeyClicked"
-                                AutomationProperties.Name="Keyboard keys" ToolTip="Click a key to put that note at the cursor. Click the same key again to take it away." />
+                                AutomationProperties.Name="Keyboard keys" ToolTipService.Placement="Top" ToolTip="Click a key to put that note at the cursor. Click the same key again to take it away." />
             </StackPanel>
             </ScrollViewer>
           </StackPanel>

@@ -244,7 +244,14 @@ public partial class PianoRollView : UserControl
 
         var (first, sentence) = DroppedFiles.Take(paths);
         var point = eventArgs.GetPosition(Surface);
-        eventArgs.Handled = model.DropMidiFile(first, point.X, point.Y, sentence);
+        // The place is taken now, while the mouse is still there; a file the roll does not take is left to the Editor.
+        if (model.MidiDropTick(first, point.X, point.Y) is not { } tick)
+        {
+            return;
+        }
+
+        eventArgs.Handled = true;
+        AfterDrop.Run(this, () => Focus(), () => model.AddDroppedMidi(first, tick, sentence));
     }
 
     private static string? DroppedMidiPath(DragEventArgs eventArgs) =>

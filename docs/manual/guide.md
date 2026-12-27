@@ -2376,6 +2376,7 @@ What the roll cannot do:
   So is a change that would write a bar again that holds notes shorter than a 64th (128ths) which you did not change.
 - A note cannot go outside the MIDI range 0 to 127, or onto a string and fret the track cannot play.
 - A guitar technique that cannot stay with a moved note is dropped, and the status line says which.
+- A swing sign is heard but not drawn: the notes stand at their written place.
 - A **.gp** save rounds the exact values as described above.
 - The roll plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first), a quick preview.
 - Repeats are shown once, as in the score; a **.mid** file writes them out.
@@ -2502,7 +2503,7 @@ Notes that are not sure are shown in a second colour with a dotted outline.
 - The copies the Editor keeps while you work (see **Save, rename and delete**) keep the list of notes to check, so a crash
   does not lose your place.
 - When the last note is checked, the bar says "All notes are checked. Save the song and runs can use it." Press **Ctrl+S**
-  to save.
+  to save. The bar then goes away; **Undo** of the last check brings it back.
 
 ### The run rule
 

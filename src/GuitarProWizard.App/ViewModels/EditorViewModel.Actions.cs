@@ -182,7 +182,8 @@ public sealed partial class EditorViewModel
         CanChangeOpenFile,
         CanUndo,
         CanRedo,
-        HasReview,
+        // The menu lines stay after the check bar has gone: Undo can bring notes to check back.
+        screen?.Review is not null,
         HasCurrentUnsure,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed,
         screen is not null && !screen.Selection.IsEmpty,

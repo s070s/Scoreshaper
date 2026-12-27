@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -18,14 +16,11 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     private static readonly TimeSpan SearchPause = TimeSpan.FromMilliseconds(150);
 
     private EditorFileLists lists = EditorFileLists.Empty;
-    private Dictionary<string, FileFacts> facts = [];
+    private readonly KnownSongFiles known = new();
     private int searchKeyCount;
 
     // A slow folder can be read for longer than the one chosen after it: only the newest reading is shown.
     private readonly LatestOpen latestRefresh = new();
-
-    /// <summary>What reading a song file told: whether it is there and how many notes of it are still to check. Read once per refresh, not per key typed.</summary>
-    private sealed record FileFacts(bool Exists, int ToCheck);
 
     /// <param name="openSong">Opens the song in the Editor.</param>
     /// <param name="saveSettings">Saves the settings (the recent list lives in them).</param>
@@ -60,10 +55,10 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         var (scanned, read) = await Task.Run(() =>
         {
             var scan = EditorFiles.Scan(FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
-            var read = new Dictionary<string, FileFacts>();
+            var read = new Dictionary<string, SongFileFacts>();
             foreach (string path in recentPaths.Concat(scan.FromAudio))
             {
-                read[path] = ReadFacts(path);
+                read[path] = SongFileFacts.Read(path);
             }
 
             return (scan, read);
@@ -74,26 +69,24 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         }
 
         lists = scanned;
-        facts = read;
+        known.Replace(read);
         Rebuild();
-    }
-
-    private static FileFacts ReadFacts(string path) => File.Exists(path) ? new FileFacts(true, AudioCheckFile.CountToCheck(path)) : new FileFacts(false, 0);
-
-    /// <summary>The facts of a song read at the last refresh; a song that came after it (just opened or saved) is read now.</summary>
-    private FileFacts FactsOf(string path)
-    {
-        if (!facts.TryGetValue(path, out var known))
-        {
-            known = ReadFacts(path);
-            facts[path] = known;
-        }
-
-        return known;
     }
 
     /// <summary>Shows the Recent group again after a song was opened.</summary>
     public void ShowRecent() => Rebuild();
+
+    /// <summary>A song was opened: its file is looked at again, and when it was not there before, so are the others (its drive may be back).</summary>
+    public void ShowOpened(string path)
+    {
+        bool wasMissing = known.WasMissing(path);
+        known.Forget(path);
+        Rebuild();
+        if (wasMissing)
+        {
+            _ = RefreshAsync();
+        }
+    }
 
     public void Open(SongEntry song) => openSong(song.Path);
 
@@ -133,9 +126,9 @@ public sealed partial class EditorFilesViewModel : ObservableObject
     {
         var editor = editorSettings();
         var recent = new FileGroup("Recent");
-        foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(path => FactsOf(path).Exists), SearchText))
+        foreach (string path in EditorFiles.Filter(RecentSongs.Ordered(editor).Where(path => known.Know(path).Exists), SearchText))
         {
-            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), FactsOf(path).ToCheck));
+            recent.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), known.Know(path).ToCheck));
         }
 
         var yourSongs = Group("Your songs", lists.YourSongs);
@@ -201,7 +194,7 @@ public sealed partial class EditorFilesViewModel : ObservableObject
         var group = new FileGroup(name);
         foreach (string path in EditorFiles.Filter(paths, SearchText))
         {
-            int toCheck = countsNotesToCheck ? FactsOf(path).ToCheck : 0;
+            int toCheck = countsNotesToCheck ? known.Know(path).ToCheck : 0;
             group.Items.Add(new SongEntry(path, RecentSongs.IsPinned(editor, path), toCheck));
         }
 

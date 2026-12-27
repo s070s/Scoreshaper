@@ -11,7 +11,7 @@ public sealed partial class EditorViewModel
     private const string NotFromAudio = "This song was not made from audio.";
 
     /// <summary>The song has a list of notes to check: the check bar shows (also when the last note was just checked, until the song is saved).</summary>
-    public bool HasReview => screen?.Review is not null;
+    public bool HasReview => screen?.Review is { IsBarShown: true };
 
     /// <summary>What the check bar says: the count (in bold) and what it means, for example "12 notes to check. Made from audio: ...".</summary>
     public string ReviewLine => AudioReviewText.BarLine(screen?.Review?.Left ?? 0, ProductInfo.IsDemo);

@@ -497,7 +497,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        double zoomBefore = screen.Zoom;
+        bool fittedBefore = screen.FitsWidth;
         screen.StepZoom(steps);
+        // At the end of the zoom a step changes nothing, so there is nothing to save or draw.
+        if (screen.Zoom == zoomBefore && screen.FitsWidth == fittedBefore)
+        {
+            return;
+        }
+
         RememberView();
         Redraw();
     }
@@ -1692,7 +1700,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             RecentSongs.Add(editorSettings(), result.Song.FilePath);
             saveSettings();
-            Files.ShowRecent();
+            Files.ShowOpened(result.Song.FilePath);
         }
 
         // Built first: when it cannot be, the song that was open stays whole, with its own file.
@@ -2434,7 +2442,10 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             FileLocation = PlaceName(openSong.Place);
             RefreshFileCommands();
             screen.History.MarkSaved();
+            screen.Review?.Saved();
             RecentSongs.Add(editorSettings(), path);
+            // The view goes with the new file name (a new song had none, Save as gives another one).
+            RememberViewOfOpenSong();
             saveSettings();
             Files.ShowRecent();
             _ = Files.RefreshAsync();

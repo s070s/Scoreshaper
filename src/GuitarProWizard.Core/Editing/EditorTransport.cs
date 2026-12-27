@@ -338,7 +338,7 @@ public sealed class EditorTransport : IDisposable
             return (null, problem);
         }
 
-        var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position)) : null;
+        var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position), isLoop: Loops) : null;
         var (track, place) = StartPlace(fromFirstNote && !continues);
         var starts = selectionOnly ? [] : playback.StartsInMilliseconds(track, place);
         if (range is null && starts.Count == 0)

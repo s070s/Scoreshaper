@@ -182,8 +182,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Saves the current settings so they come back at the next start.</summary>
     public void SaveLastSettings() => SaveLastSettings(flushToDisk: true);
 
-    /// <summary>For a change that comes many times in a row (zoom, a slider, the wheel): saved without waiting for the disk.</summary>
-    private void SaveLastSettingsQuickly() => SaveLastSettings(flushToDisk: false);
+    /// <summary>For a change that comes many times in a row (zoom, a slider, the wheel): saved once after the burst, without waiting for the disk.</summary>
+    private void SaveLastSettingsQuickly() => (quickSave ??= SaveTimer.For(() => SaveLastSettings(flushToDisk: false))).Ask();
+
+    private GuitarProWizard.Core.Editing.DelayedSave? quickSave;
 
     private void SaveLastSettings(bool flushToDisk)
     {

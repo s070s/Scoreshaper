@@ -648,7 +648,7 @@ public partial class MainWindow : Window
         var (folder, note) = DroppedSongsFolder.Take(paths, Directory.Exists);
         if (folder.Length > 0)
         {
-            viewModel.UseDroppedFolder(folder, note);
+            AfterDrop.Run(this, () => SongsFolderBox.Focus(), () => viewModel.UseDroppedFolder(folder, note));
         }
     }
 

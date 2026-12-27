@@ -29,6 +29,8 @@ public sealed partial class AudioViewModel
     /// <summary>True while a Half / Double change builds the song again; the tempo buttons are disabled then.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TempoIdle))]
+    [NotifyCanExecuteChangedFor(nameof(CheckNotesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LaterCommand))]
     private bool tempoBusy;
 
     public bool TempoIdle => !TempoBusy;
@@ -212,7 +214,7 @@ public sealed partial class AudioViewModel
     }
 
     /// <summary>Writes the song and opens it in the Editor to check the unsure notes.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(TempoIdle))]
     private void CheckNotes()
     {
         string? path = Leave();
@@ -223,7 +225,7 @@ public sealed partial class AudioViewModel
     }
 
     /// <summary>Writes the song and stays on screen 08; the song waits in the songs folder, out of runs while it has unchecked notes.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(TempoIdle))]
     private void Later() => Leave();
 
     /// <summary>Back to screen 08 with no file chosen; nothing is written.</summary>

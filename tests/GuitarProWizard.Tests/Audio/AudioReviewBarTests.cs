@@ -291,4 +291,30 @@ public sealed class AudioReviewBarTests : IDisposable
         Assert.True(result.Success, result.Message);
         Assert.Equal([1, 2], screen.Review!.UnsureNotes.Select(mark => mark.Bar));
     }
+
+    [Fact]
+    public void CheckBar_GoesAfterASaveOfTheFinishedList_AndComesBackWithTheNotes()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        var screen = DrawnScreen(score, TwoMarks(score));
+        var review = screen.Review!;
+
+        screen.Finish(review.AcceptAll());
+        Assert.True(review.IsBarShown);
+        review.Saved();
+        Assert.False(review.IsBarShown);
+
+        screen.Undo();
+        Assert.True(review.IsBarShown);
+        Assert.Equal(MarkCount, review.Left);
+        review.Saved();
+        Assert.True(review.IsBarShown);
+
+        // The file holds unsure notes now, so the finished list is not saved yet.
+        screen.Redo();
+        Assert.True(review.IsBarShown);
+        review.Saved();
+        Assert.False(review.IsBarShown);
+    }
+
 }

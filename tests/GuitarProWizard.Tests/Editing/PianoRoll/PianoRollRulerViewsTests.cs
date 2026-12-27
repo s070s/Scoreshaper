@@ -499,4 +499,22 @@ public class PianoRollRulerViewsTests
             return EditResult.Done([]);
         }
     }
+
+    [Fact]
+    public void SongViews_ASongRememberedAgain_IsTheNewestOne()
+    {
+        var settings = new EditorSettings();
+        RollSongViews.Remember(settings, SongPath("daily.gp"), MusicViewKind.Roll);
+        RollSongViews.Remember(settings, SongPath("other.gp"), MusicViewKind.Score);
+
+        RollSongViews.Remember(settings, SongPath("daily.gp"), MusicViewKind.Split);
+        for (int song = 1; song < RollSongViews.MostSongs; song++)
+        {
+            RollSongViews.Remember(settings, SongPath($"{song}.gp"), MusicViewKind.Score);
+        }
+
+        Assert.Equal(MusicViewKind.Split, RollSongViews.ViewOf(settings, SongPath("daily.gp")));
+        Assert.Null(RollSongViews.ViewOf(settings, SongPath("other.gp")));
+    }
+
 }
