@@ -150,6 +150,8 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         isScaleViewStale = true;
         rulerDrag.Cancel();
         TimeSelection = null;
+        // "Show technique only" was chosen for the song before.
+        View.HighlightMarks = RollMark.None;
         playTick = null;
         DropSync();
         ResetKeyboardInput();

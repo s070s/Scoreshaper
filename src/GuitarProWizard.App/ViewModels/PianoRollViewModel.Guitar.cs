@@ -15,8 +15,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     private const double LaneHeightStep = 24;
     private const string NoLoop = "There is no loop to clear.";
     private const string NotADrumTrack = "The track in the roll is not a drum track.";
-    private const string NoRollShown = RollViewTools.ShowRollFirst;
-    private const string AppliesInRoll = " It applies when the piano roll is shown (F3).";
+    private static string NoRollShown => RollViewTools.ShowRollFirst;
     private const string GuitarMenuTitle = "Guitar";
 
     private static readonly EditorAction[] TieActions = [EditorAction.TieToNext, EditorAction.Untie];

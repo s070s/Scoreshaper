@@ -254,7 +254,8 @@ public sealed class EditorTransport : IDisposable
     /// <summary>Keys that move the cursor while playing: the sound starts again from the new place.</summary>
     public static bool RestartsPlay(EditorAction action) => action is EditorAction.PreviousBeat or EditorAction.NextBeat
         or EditorAction.PreviousBar or EditorAction.NextBar or EditorAction.BarStart or EditorAction.BarEnd
-        or EditorAction.SongStart or EditorAction.SongEnd or EditorAction.PreviousTrack or EditorAction.NextTrack;
+        or EditorAction.SongStart or EditorAction.SongEnd or EditorAction.PreviousTrack or EditorAction.NextTrack
+        or EditorAction.PreviousSection or EditorAction.NextSection;
 
     public void Dispose()
     {

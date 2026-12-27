@@ -324,7 +324,7 @@ public sealed partial class PianoRollViewModel
         int bar = Model!.Time.BarAt(CursorTick());
         if (tapTempo.Tap(Environment.TickCount64, bar, Model.Time.BeatTicks(bar)) is not { } tempo)
         {
-            host.ShowNotice("Tap tempo: keep tapping T or the Tap button to the beat.");
+            host.ShowNotice(KeySentences.TapTempoHint);
             return EditResult.Done([]);
         }
 

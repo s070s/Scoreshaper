@@ -45,7 +45,7 @@ public sealed partial class PianoRollViewModel
         if (Model is null || !isShown || screen is null)
         {
             // A saved view setting: it is kept for the roll, not refused.
-            return EditResult.Done([]) with { Message = sentence + AppliesInRoll };
+            return EditResult.Done([]) with { Message = sentence + KeySentences.AppliesInRoll };
         }
 
         needsPaint = true;
@@ -68,7 +68,7 @@ public sealed partial class PianoRollViewModel
         if (Model is null || !isShown || screen is null)
         {
             // A saved view setting: it is kept for the roll, not refused.
-            return EditResult.Done([]) with { Message = sentence + AppliesInRoll };
+            return EditResult.Done([]) with { Message = sentence + KeySentences.AppliesInRoll };
         }
 
         ReadDynamicsBeats();

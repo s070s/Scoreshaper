@@ -647,7 +647,7 @@ score takes it again when the roll is hidden.
 - Each chord is one undo step.
 - If the keyboard is unplugged while keys are held, every held note is let go and the message line says the keyboard stopped.
 
-**Record.** Choose **Play**, **Record** (no key). The song plays from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
+**Record.** Choose **Play**, **Record** (no key). Recording needs **Loop** off. The song plays on from the cursor with the count-in and the metronome when they are on, and the line shows a check mark. Play on the keyboard after the count-in and press **Stop**, or
 choose **Record** again. The recording goes on past the last bar until you stop it, and the take adds the bars it needs. When **Record** is the first sound since ScoreShaper started, the message line says "Loading sounds…" and the song and the take start when the sounds are there. The notes appear after you stop; the score is not redrawn while the song plays. The take is rounded to the step of the length buttons, counted from the start of each bar (a 1/8 note rounds to eighths; when you hit the same key twice within one step, these hits are written finer, down to 1/64), replaces the notes of the active track
 in the time you recorded (other tracks are not touched), and is one undo step. **Tidy takes** and **Timing offset** (**Settings**, **MIDI input**, **Recording**) work as in the piano roll, and the exact timing and loudness are kept for playback
 and for a **MIDI** save. While a take runs, step entry is paused. Opening a tool window that shows its change in the music (for example **Transpose**), or the **Kit map** window, ends the take first, as its own undo step. A take that cannot be written (a note no string can play) is not written at all, as in the roll, but it is kept until the next take starts, and you can write it again, for example to another track: choose **Note**, **Write last take**. With the piano roll on screen, **Record** is the roll's own **Record**, which rounds to the roll's grid.
@@ -2093,7 +2093,7 @@ While you hold keys, the status line names the chord they make. This works with 
 #### Record while playing
 
 1. Open a song and show the roll (**F3**). Choose the track to record into; it is the active track.
-2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). The song plays from the cursor with the Editor's count-in and metronome when they are on, and the button reads **Stop**.
+2. Press **Record** in the tool bar of the roll (or choose **Record while playing**). Recording needs **Loop** off. The song plays on from the cursor with the Editor's count-in and metronome when they are on, and the button reads **Stop**.
 3. After the count-in, play. The notes grow in the roll while you play. You can play on past the last bar: the take adds the bars it needs.
 4. Press **Stop**. The take is in the track.
 
@@ -2274,7 +2274,7 @@ notes, and each is one undo step. With no notes selected they say **Select notes
   before), **Duplicate into time** (repeats them until the time chosen on the ruler is full; a phrase that starts on a bar line and fills its bars is
   repeated on the bar lines),
   **Reverse order** (reverses their order in time), **Stretch to tempo** (re-times them from a source tempo
-  you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds, ticks, grid steps or to an exact
+  you type to the song's tempo), **Exact timing nudge** (**Shift+A**: moves them by milliseconds (a time shorter than half a sixteenth changes only the sound, not the page), ticks, grid steps or to an exact
   bar.beat.tick; 960 ticks = one beat; a Guitar Pro save rounds it and warns), **Fixed length percent** (the sound lasts a percentage of
   the written length, from staccato to legato; above 100 a note rings on into the next ones, but no further than the next note of the same pitch or on the same string, and the tool says so when no selected note has room), **Split at grid** (cuts a note into pieces
   of the grid step), **Legato** (stretches each note to the start of the next, but never past the end of the bar of the last selected note), **Shorten overlaps** (cuts a note that runs

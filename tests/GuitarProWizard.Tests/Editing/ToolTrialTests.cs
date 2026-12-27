@@ -212,4 +212,87 @@ public class ToolTrialTests
 
         Assert.Equal(0, screen.History.RedoSteps);
     }
+
+    private const string FourBars = "\\title \"Trial\" . \\track \"Lead\" :4 2.6 3.6 3.6 3.6 | 0.6 2.5 2.4 3.5 | 2.6 3.6 3.6 3.6 | 0.6 2.5 2.4 3.5 |";
+
+    private static readonly EditorTool Section = EditorTools.Registry.ForId("section")!;
+
+    private static EditorScreen OpenFourBars()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(FourBars), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        return screen;
+    }
+
+    private static ToolValues SectionOn(int bar) => ToolValues.Defaults(Section.Fields)
+        .With("bar", bar.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .With("letter", "C")
+        .With("name", "Bridge");
+
+    [Fact]
+    public void Cancel_LeavesTheCursorWhereTheWindowWasOpened_WhenTheShownChangeWasInAnotherBar()
+    {
+        var screen = OpenFourBars();
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+        var trial = new ToolTrial(screen, Section);
+        Assert.True(trial.Try(SectionOn(3)).Success);
+
+        trial.Cancel();
+
+        Assert.Equal((0, 2), (screen.Cursor.Bar, screen.Cursor.Beat));
+    }
+
+    [Fact]
+    public void TheNextTry_StartsFromTheCursorOfTheOpening_SoTheMarkerOfTheBarTriedBeforeStays()
+    {
+        var screen = OpenFourBars();
+        Assert.True(screen.Apply(new SetSectionCommand(1, new SectionMarker("B", "Chorus"))).Success);
+        screen.Cursor.GoToBar(0);
+        var trial = new ToolTrial(screen, Section);
+        Assert.True(trial.Try(SectionOn(2)).Success);
+
+        Assert.True(trial.Try(SectionOn(3)).Success);
+        Assert.True(trial.Keep(SectionOn(3)));
+
+        Assert.Equal("Chorus", SectionMarker.Of(screen.Score.MasterBars[1]).Name);
+        Assert.Equal("Bridge", SectionMarker.Of(screen.Score.MasterBars[2]).Name);
+    }
+
+    [Fact]
+    public void Keep_LeavesTheCursorWhereTheToolPutIt()
+    {
+        var screen = OpenFourBars();
+        var moving = Sample with
+        {
+            Run = (song, _) =>
+            {
+                var result = song.Apply(new InsertBarsCommand(0, 1));
+                song.Cursor.GoToBar(3);
+                return result;
+            },
+        };
+        var trial = new ToolTrial(screen, moving);
+        trial.Try(Bar(1));
+
+        Assert.True(trial.Keep(Bar(1)));
+
+        Assert.Equal(3, screen.Cursor.Bar);
+    }
+
+    [Fact]
+    public void ARefusedTry_MovesNothing_AndNeitherDoesCancelAfterIt()
+    {
+        var screen = OpenFourBars();
+        screen.Cursor.GoToBar(1);
+        var trial = new ToolTrial(screen, Section);
+
+        Assert.False(trial.Try(SectionOn(9)).Success);
+        Assert.Equal(1, screen.Cursor.Bar);
+        trial.Cancel();
+
+        Assert.Equal(1, screen.Cursor.Bar);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

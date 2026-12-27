@@ -15,7 +15,6 @@ public sealed partial class EditorViewModel
 {
     private const int DrumChannel = 9;
     private const string ChordNameStart = "Chord ";
-    private const string MidiEntryOn = "Played keys now enter notes of the chosen length at the cursor. Keys held together enter one chord. R enters a rest.";
     private const string MidiEntryOff = "Played keys no longer enter notes.";
     private const string NoSongToRecord = "Open or make a song first, to record.";
     private const string RecordingStatus = "Recording: play on your MIDI keyboard. Press Stop to end the take; the notes appear then.";
@@ -44,7 +43,7 @@ public sealed partial class EditorViewModel
             saveSettings();
             midiKeys.Reset();
             OnPropertyChanged();
-            ShowNotice(value ? $"{MidiEntryOn} {MidiInputHub.WhyNoKeyboard()}".TrimEnd() : MidiEntryOff);
+            ShowNotice(value ? $"{KeySentences.MidiEntryOn} {MidiInputHub.WhyNoKeyboard()}".TrimEnd() : MidiEntryOff);
         }
     }
 

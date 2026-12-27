@@ -427,4 +427,19 @@ public class KitMapWindowTests
         Assert.Equal("China is the built-in name of this drum, so it gets no button. Add a word, such as China cymbal.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void Cancel_LeavesTheCursorInABarWithoutHits()
+    {
+        var screen = OpenNewDrums(Snare);
+        screen.Cursor.GoToTrack(DrumTrack);
+        screen.Cursor.GoToBar(2);
+        var state = new KitMapWindowState(screen, DrumTrack);
+        state.Rows.First(row => row.Sound == Snare && row.Used > 0).Name = "Rim";
+        Assert.Equal("", state.Show());
+
+        state.Cancel();
+
+        Assert.Equal((DrumTrack, 2), (screen.Cursor.Track, screen.Cursor.Bar));
+    }
 }

@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Shows what a tool would do while its dialog is open: <see cref="Try"/> runs it on the song as one undo step, taking back the change shown
 /// before; <see cref="Keep"/> (OK with the same settings) leaves the change as the tool's undo step; <see cref="Cancel"/> takes it back and
-/// puts the selection and the redo list back as they were. A run that would write saved items or files (Save, Rename, Delete, Move, New
+/// puts the cursor, the selection and the redo list back as they were. A run that would write saved items or files (Save, Rename, Delete, Move, New
 /// Part) is never tried: it runs only on OK.
 /// </summary>
 public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
@@ -16,6 +16,8 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
 
     private readonly List<SelectedItem> selection = [.. screen.Selection.Items];
     private readonly BeatPosition? anchor = screen.Selection.Anchor;
+    // Taking a shown change back counts as an undo, which would bring the cursor to the changed bar.
+    private readonly CursorPlace cursorPlace = screen.Cursor.Place;
     // A shown change that adds or takes out bars or tracks moves or drops these; taking it back puts them back.
     private readonly RollTimeRange? loop = screen.Loop;
     private readonly RollTimeRange? timeSelection = screen.RollView?.TimeSelection;
@@ -85,7 +87,7 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         return true;
     }
 
-    /// <summary>Cancel: the song, the selection and the redo list are as they were before the dialog opened.</summary>
+    /// <summary>Cancel: the song, the cursor, the selection and the redo list are as they were before the dialog opened.</summary>
     public void Cancel()
     {
         TakeBack();
@@ -127,6 +129,8 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         {
             screen.SetTracks(indexes);
         }
+
+        screen.Cursor.Restore(cursorPlace);
     }
 
     private bool SameValues(ToolValues first, ToolValues second) => tool.Fields.All(field => first.Text(field.Key) == second.Text(field.Key));

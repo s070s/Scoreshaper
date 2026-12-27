@@ -81,7 +81,7 @@ public sealed record RollCurveLimit(int UpSemitones, int DownSemitones)
     /// <summary>True when the wheel value is inside the limit.</summary>
     public bool Allows(int wheel) => wheel >= LowestWheel && wheel <= HighestWheel;
 
-    public string Sentence => $"A pitch curve goes at most {RollCurves.Semitones(UpSemitones)} up and {RollCurves.Semitones(DownSemitones)} down. Change it with Bend up and down next to the Point tool (P).";
+    public string Sentence => $"A pitch curve goes at most {RollCurves.Semitones(UpSemitones)} up and {RollCurves.Semitones(DownSemitones)} down. Change it with Bend up and down next to the Point tool ({EditorKeys.ShortcutOf(EditorAction.RollPoint)}).";
 }
 
 /// <summary>

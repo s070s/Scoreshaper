@@ -9,6 +9,14 @@ public sealed class EditorGuideTests
     private const string KeysStart = "<!-- keys:start -->";
     private const string KeysEnd = "<!-- keys:end -->";
 
+    [Fact]
+    public void BothPartsAboutRecording_SayThatItNeedsLoopOff()
+    {
+        string guide = File.ReadAllText(FindRepositoryFile(Path.Combine("docs", "manual", "guide.md")));
+
+        Assert.Equal(2, guide.Split("Recording needs **Loop** off.").Length - 1);
+    }
+
     private static string FindRepositoryFile(string relativePath)
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);

@@ -17,7 +17,7 @@ public sealed partial class EditorViewModel
         {
             screen.ShowsBarLengthMarks = false;
             RebuildOverlay();
-            ShowNotice("The bar length marks are off. Press F4 to show them again.");
+            ShowNotice(KeySentences.BarLengthMarksOff);
             return;
         }
 
@@ -34,8 +34,15 @@ public sealed partial class EditorViewModel
         }
 
         var state = new SongCheckWindowState(screen, onlyBarLengths);
-        Dialogs.ShowSongCheck(state, ShowCursorMove, DrawAfterSongCheckFix);
+        Dialogs.ShowSongCheck(state, ShowSongCheckPlace, DrawAfterSongCheckFix);
         RebuildOverlay();
+    }
+
+    /// <summary>A click on a line of the Song check moved the cursor: it is shown, and a playing song goes on from there.</summary>
+    private void ShowSongCheckPlace()
+    {
+        ShowCursorMove();
+        PlayFromNewPlace();
     }
 
     /// <summary>Fix all changed bars the window does not name: every line is drawn again and the result is said in the status line.</summary>

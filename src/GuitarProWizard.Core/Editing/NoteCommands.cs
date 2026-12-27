@@ -37,7 +37,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var staff = beat.Voice.Bar.Staff;
         if (NeedsStrings && !staff.IsStringed)
         {
-            return EditResult.Refused("This track has no strings: type a letter A to G, or press Tab to type on the staff.");
+            return EditResult.Refused($"This track has no strings: type a letter A to G, or press {EditorKeys.ShortcutOf(EditorAction.SwitchStaff)} to type on the staff.");
         }
 
         if (WritesNewNotes)

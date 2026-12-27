@@ -20,7 +20,7 @@ public static class RollMarkTools
     private const string TechniqueKey = "technique";
     private const int DefaultTrillFret = 7;
     public const string DrumRefusal = "A drum hit takes no guitar techniques, accents or trills.";
-    private const string NoRoll = RollViewTools.ShowRollFirst;
+    private static string NoRoll => RollViewTools.ShowRollFirst;
     private const string NoTrillWords = "No trill";
 
     // These belong to the whole beat, so they go on the beat of the selected note itself, not on the first of its tie.

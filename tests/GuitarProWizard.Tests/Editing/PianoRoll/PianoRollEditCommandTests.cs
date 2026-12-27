@@ -1177,4 +1177,132 @@ public class PianoRollEditCommandTests
         Assert.Equal(note, Assert.Single(RollOperationSupport.EditedNotes(model)));
         Assert.Equal([note.Item], RollSelectionExtras.NotesOfPitch(model, note.Pitch));
     }
+
+    // ----- Exact timing nudge by a time, and at the end of the song -----
+
+    private const string WholePart = "Whole note";
+
+    private static void AssertNudgedByTool(EditorScreen screen, string amount, string part, string expected)
+    {
+        var before = EditTestHelper.SavedContent(screen.Score);
+        int steps = screen.History.UndoSteps;
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = RunTool(screen, "exact-nudge", ("unit", "Milliseconds"), ("amount", amount), ("part", part));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Places(screen.Score));
+        Assert.Equal(steps + 1, screen.History.UndoSteps);
+        screen.History.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        screen.History.Redo();
+    }
+
+    [Theory]
+    [InlineData("20", "-20", "960/1018 1920/1978 2880/2938")]
+    [InlineData("-20", "20", "960/902 1920/1862 2880/2822")]
+    public void NudgeByMilliseconds_UnderHalfASixteenth_LeavesThePage_AndTheWayBackLeavesNoExactValues(string there, string back, string expected)
+    {
+        var screen = Open(":4 r 0.6 0.6 0.6 |", tempo: 180);
+
+        AssertNudgedByTool(screen, there, WholePart, expected);
+        AssertNudgedByTool(screen, back, WholePart, "960/960 1920/1920 2880/2880");
+
+        Assert.Equal("", NotePerformances.RoundingWarning(screen.Score));
+    }
+
+    [Theory]
+    [InlineData("62", "960/1079")]
+    [InlineData("63", "1200/1081")]
+    public void NudgeByMilliseconds_MovesThePageByWholeSixteenths_HalfOfOneStays(string amount, string expected)
+    {
+        var screen = Open(":4 r 0.6 r r |");
+
+        AssertNudgedByTool(screen, amount, WholePart, expected);
+    }
+
+    [Fact]
+    public void NudgeByMilliseconds_UsesTheTempoOfEachNote()
+    {
+        var screen = Open(":4 r 0.6 r r | \\tempo 50 r 0.6 r r |", tempo: 150);
+
+        AssertNudgedByTool(screen, "-10", WholePart, "960/936 4800/4792");
+    }
+
+    [Fact]
+    public void NudgeByMilliseconds_OfAStrummedChord_KeepsItsDistances()
+    {
+        var screen = OpenWithOffsets(":4 r (0.6 0.5 0.4) r r |", 0, 10, 20);
+
+        AssertNudgedByTool(screen, "20", WholePart, "960/998 960/1008 960/1018");
+    }
+
+    [Fact]
+    public void NudgeByMilliseconds_OfANoteTiedOverATempoChange_MovesItWhole()
+    {
+        var screen = Open(":4 r r r 0.6 | \\tempo 60 -.6 r r r |");
+
+        AssertNudgedByTool(screen, "-10", WholePart, "2880/2861");
+
+        Assert.Equal($"2861+{2 * Quarter}:40", Text(screen.Score));
+        Assert.All(ScoreFacts.AllNotes(screen.Score), note => Assert.Null(NotePerformances.Get(note)?.LengthTicks));
+    }
+
+    [Theory]
+    [InlineData("250", "Start only", "960/1440", 960, 480)]
+    [InlineData("-250", "End only", "960/960", 960, 480)]
+    public void NudgeByMilliseconds_OfOneEnd_LeavesTheWrittenNote(string amount, string part, string expected, int written, int sound)
+    {
+        var screen = Open(":4 r 0.6 r r |");
+
+        AssertNudgedByTool(screen, amount, part, expected);
+
+        var note = Assert.Single(Sorted(ModelOf(screen.Score)));
+        Assert.Equal((written, sound), (note.WrittenTicks, note.SoundTicks));
+    }
+
+    [Fact]
+    public void NudgeByMilliseconds_TooShortForEveryNote_SaysSo()
+    {
+        var screen = Open(":4 0.6 r r r |", tempo: 30);
+        screen.Selection.SelectSong(screen.Score);
+
+        var result = RunTool(screen, "exact-nudge", ("unit", "Milliseconds"), ("amount", "1"));
+
+        Assert.Equal("1 ms is too short to count at 30 BPM. Type a bigger number.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData(17)]
+    [InlineData(20)]
+    public void NudgeBy_AFewTicks_OfAWholeNoteInTheLastBar_IsDone_AndTheMidiFileHoldsIt(int ticks)
+    {
+        var screen = Open(":1 r | 0.6 |");
+
+        AssertNudged(screen, Nudge(screen, ticks), $"{BarTicks}/{BarTicks + ticks}");
+
+        var strict = new Melanchall.DryWetMidi.Core.ReadingSettings
+        {
+            MissedEndOfTrackPolicy = Melanchall.DryWetMidi.Core.MissedEndOfTrackPolicy.Abort,
+            EndOfTrackStoringPolicy = Melanchall.DryWetMidi.Core.EndOfTrackStoringPolicy.Store,
+        };
+        using var stream = new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(screen.Score));
+        var file = MidiFile.Read(stream, strict);
+        var note = Assert.Single(file.GetNotes());
+        Assert.Equal(BarTicks + ticks, note.Time);
+        Assert.True(note.EndTime > 2 * BarTicks, $"The note ends at {note.EndTime}.");
+        Assert.All(file.Chunks.OfType<Melanchall.DryWetMidi.Core.TrackChunk>(), chunk => Assert.IsType<Melanchall.DryWetMidi.Core.EndOfTrackEvent>(chunk.Events.Last()));
+    }
+
+    [Fact]
+    public void NudgeByMilliseconds_InARepeatedSong_LeavesTheRepeatsAsTheyWere()
+    {
+        var screen = Open("\\ro :4 0.6 r r r | \\rc 2 r 0.6 r r |");
+
+        AssertNudgedByTool(screen, "20", WholePart, "0/38 4800/4838");
+
+        Assert.True(screen.Score.MasterBars[0].IsRepeatStart);
+        Assert.Equal(2, screen.Score.MasterBars[1].RepeatCount);
+    }
 }

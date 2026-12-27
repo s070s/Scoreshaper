@@ -85,8 +85,9 @@ public static class RollEditTools
                 return problem.Length > 0 ? RollOperationResult.Refused(problem) : RollOperations.NudgeTo(screen.Score, model, selection, tick, part);
             }
 
-            string unitProblem = AmountTicks(screen, model, selection, values, out long ticks);
-            return unitProblem.Length > 0 ? RollOperationResult.Refused(unitProblem) : RollOperations.NudgeBy(screen.Score, model, selection, ticks, part);
+            return values.Text(UnitKey) == MillisecondsUnit
+                ? RollOperations.NudgeByMilliseconds(screen.Score, model, selection, values.Int(AmountKey), part)
+                : RollOperations.NudgeBy(screen.Score, model, selection, AmountTicks(screen, values), part);
         });
     }
 
@@ -144,26 +145,11 @@ public static class RollEditTools
         _ => RollNudgePart.WholeNote,
     };
 
-    /// <summary>"" and the ticks of the amount in the chosen unit (milliseconds at the tempo of the first selected note), else the sentence that says why not.</summary>
-    private static string AmountTicks(EditorScreen screen, RollModel model, IReadOnlyCollection<SelectedItem> selection, ToolValues values, out long ticks)
+    /// <summary>The ticks of the amount in ticks or grid steps.</summary>
+    private static long AmountTicks(EditorScreen screen, ToolValues values)
     {
         int amount = values.Int(AmountKey);
-        string unit = values.Text(UnitKey);
-        ticks = amount;
-        if (unit == GridStepsUnit)
-        {
-            ticks = (long)amount * screen.RollGridChoice.Ticks;
-        }
-
-        if (unit != MillisecondsUnit)
-        {
-            return "";
-        }
-
-        var notes = RollOperationSupport.SelectedNotes(screen.Score, model, selection);
-        double tempo = RollPlayLine.TempoAtTick(screen.Score, notes.Count == 0 ? 0 : notes.Min(note => note.WrittenStart));
-        ticks = RollOperations.MillisecondsToTicks(amount, tempo);
-        return ticks == 0 && amount != 0 ? $"{amount} ms is too short to count at {Math.Round(tempo)} BPM. Type a bigger number." : "";
+        return values.Text(UnitKey) == GridStepsUnit ? (long)amount * screen.RollGridChoice.Ticks : amount;
     }
 
     /// <summary>"" when the text reads as bar.beat.tick (the tick may be left out), else the sentence that says what to type.</summary>

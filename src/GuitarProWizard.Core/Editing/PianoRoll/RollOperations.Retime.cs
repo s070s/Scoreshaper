@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -15,6 +16,7 @@ public static partial class RollOperations
     private const double TicksPerQuarter = 960;
     private const double MillisecondsPerMinute = 60000;
     private const double SameTempoLimit = 0.005;
+    private const long SixteenthTicks = 240;
 
     /// <summary>Reverse order (FR-E19): the order of the selected notes in time is reversed; each note keeps its length and a note that ended the selection starts it.</summary>
     public static RollOperationResult FlipBackToFront(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
@@ -80,28 +82,57 @@ public static partial class RollOperations
     /// is not rounded to the grid: the note's own timing offset keeps it (MIDI only; a Guitar Pro save rounds it and warns).
     /// </summary>
     public static RollOperationResult NudgeBy(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long ticks, RollNudgePart part) =>
-        Nudge(score, model, selection, ticks, part, writtenMove: null);
+        Nudge(score, model, selection, _ => ticks, part, writtenMoveOf: null);
 
-    /// <summary>The nudge; <paramref name="writtenMove"/> is how far the written starts move when the caller knows it (an exact place), else null.</summary>
-    private static RollOperationResult Nudge(
-        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, long ticks, RollNudgePart part, long? writtenMove)
+    /// <summary>
+    /// The nudge by a time: each note moves by the ticks the time is at its own tempo (at its written start, for an End only nudge at its written end).
+    /// The page follows only by whole sixteenths, and only when the whole note moves; the exact timing carries the rest.
+    /// </summary>
+    public static RollOperationResult NudgeByMilliseconds(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, int milliseconds, RollNudgePart part)
     {
-        if (ticks == 0)
+        var tempos = new TempoCurve(score);
+        double TempoFor(RollNote note) => tempos.At(part == RollNudgePart.EndOnly ? note.WrittenStart + note.WrittenTicks : note.WrittenStart);
+        long TicksOf(RollNote note) => MillisecondsToTicks(milliseconds, TempoFor(note));
+        var notes = RollOperationSupport.SelectedNotes(score, model, selection);
+        if (milliseconds != 0 && notes.Count > 0 && notes.All(note => TicksOf(note) == 0))
         {
-            return RollOperationResult.Refused("Choose how far to move the notes.");
+            double tempo = TempoFor(notes.MinBy(note => note.WrittenStart)!);
+            return RollOperationResult.Refused($"{milliseconds} ms is too short to count at {Math.Round(tempo)} BPM. Type a bigger number.");
         }
 
+        return Nudge(score, model, selection, TicksOf, part, ticks => part == RollNudgePart.WholeNote ? WholeSixteenths(ticks) : 0);
+    }
+
+    /// <summary>The ticks rounded to whole sixteenths; half a sixteenth stays where it is.</summary>
+    private static long WholeSixteenths(long ticks) =>
+        Math.Sign(ticks) * ((Math.Abs(ticks) + (SixteenthTicks / 2) - 1) / SixteenthTicks) * SixteenthTicks;
+
+    /// <summary>
+    /// The nudge; <paramref name="ticksOf"/> says how far each note's sound moves. <paramref name="writtenMoveOf"/> says how far the page moves for so
+    /// many ticks when the caller has its own rule (an exact place, a time), else null.
+    /// </summary>
+    private static RollOperationResult Nudge(
+        Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection, Func<RollNote, long> ticksOf, RollNudgePart part,
+        Func<long, long>? writtenMoveOf)
+    {
         var chosen = RollOperationSupport.Choose(score, selection, model);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
-        var writtenStarts = NudgedWrittenStarts(chosen.Notes, ticks, part, writtenMove);
-        var writtenEnds = part == RollNudgePart.EndOnly ? NudgedWrittenEnds(chosen.Notes, ticks, writtenMove) : new Dictionary<(long, int), long>();
+        if (chosen.Notes.All(note => ticksOf(note) == 0))
+        {
+            return RollOperationResult.Refused("Choose how far to move the notes.");
+        }
+
+        var writtenStarts = NudgedWrittenStarts(chosen.Notes, ticksOf, part, writtenMoveOf);
+        var writtenEnds = part == RollNudgePart.EndOnly ? NudgedWrittenEnds(chosen.Notes, ticksOf, writtenMoveOf) : new Dictionary<(long, int), long>();
         var changes = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
+            long ticks = ticksOf(note);
             var moved = part == RollNudgePart.EndOnly
                 ? ResizedEnd(note, ticks, writtenEnds[(note.WrittenStart, note.WrittenTicks)])
                 : NudgedNote(note, ticks, part, writtenStarts[note.WrittenStart]);
@@ -113,12 +144,13 @@ public static partial class RollOperations
             changes.Add(moved);
         }
 
-        if (changes.Min(change => change.Start) < model.Time.BarStart(0))
+        if (changes.Min(change => Math.Min(change.Start, change.WrittenStart!.Value)) < model.Time.BarStart(0))
         {
             return RollOperationResult.Refused("A note would move before the beginning of the song, so nothing was changed.");
         }
 
-        long end = LastReach(changes);
+        // Only the written note has to fit: its sound may ring over the end of the song by its own small offset.
+        long end = changes.Max(change => change.WrittenStart!.Value + change.WrittenTicks);
         if (end > model.Time.SongEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, end));
@@ -153,7 +185,7 @@ public static partial class RollOperations
         var earliest = part == RollNudgePart.EndOnly ? selected.MinBy(note => note.Start + note.SoundTicks)! : selected.MinBy(note => note.Start)!;
         long writtenPlace = part == RollNudgePart.EndOnly ? earliest.WrittenStart + earliest.WrittenTicks : earliest.WrittenStart;
         long? writtenMove = On64th(tick) == tick ? tick - writtenPlace : null;
-        return Nudge(score, model, selection, tick - reference, part, writtenMove);
+        return Nudge(score, model, selection, _ => tick - reference, part, writtenMove is { } move ? _ => move : null);
     }
 
     /// <summary>How many ticks a number of milliseconds is at a tempo (beats per minute, a quarter note a beat); rounded to a whole tick.</summary>
@@ -196,21 +228,19 @@ public static partial class RollOperations
 
     // ----- Helpers -----
 
-    /// <summary>Where the last of the changed notes stops needing room: the song must not end before it.</summary>
-    private static long LastReach(List<RollNoteChange> changes) =>
-        changes.Max(change => change.Start + RollOperationSupport.ReachTicks(change.WrittenTicks, change.SoundTicks));
-
     /// <summary>
-    /// Where the written ends of an End only nudge go, by old written start and length: to the move of an exact place when the caller knows it,
+    /// Where the written ends of an End only nudge go, by old written start and length: by the caller's own rule when it has one,
     /// else by the same rule as the written starts (<see cref="RollOperationSupport.MovedWrittenEnd"/>).
     /// </summary>
-    private static Dictionary<(long, int), long> NudgedWrittenEnds(IReadOnlyList<RollNote> notes, long ticks, long? writtenMove)
+    private static Dictionary<(long, int), long> NudgedWrittenEnds(
+        IReadOnlyList<RollNote> notes, Func<RollNote, long> ticksOf, Func<long, long>? writtenMoveOf)
     {
         var ends = new Dictionary<(long, int), long>();
         foreach (var beat in notes.GroupBy(note => (note.WrittenStart, note.WrittenTicks)))
         {
             long oldEnd = beat.Key.WrittenStart + beat.Key.WrittenTicks;
-            ends[beat.Key] = writtenMove is { } move ? oldEnd + move : RollOperationSupport.MovedWrittenEnd(beat, ticks);
+            long ticks = ticksOf(beat.First());
+            ends[beat.Key] = writtenMoveOf is null ? RollOperationSupport.MovedWrittenEnd(beat, ticks) : oldEnd + writtenMoveOf(ticks);
         }
 
         return ends;
@@ -289,15 +319,26 @@ public static partial class RollOperations
     }
 
     /// <summary>Where the nudged notes are written, by their old written start.</summary>
-    private static Dictionary<long, long> NudgedWrittenStarts(IReadOnlyList<RollNote> notes, long ticks, RollNudgePart part, long? writtenMove)
+    private static Dictionary<long, long> NudgedWrittenStarts(
+        IReadOnlyList<RollNote> notes, Func<RollNote, long> ticksOf, RollNudgePart part, Func<long, long>? writtenMoveOf)
     {
-        if (part != RollNudgePart.EndOnly && writtenMove is null)
+        if (part == RollNudgePart.EndOnly)
         {
-            return RollOperationSupport.MovedWrittenStarts(notes, ticks);
+            return notes.Select(note => note.WrittenStart).Distinct().ToDictionary(start => start, start => start);
         }
 
-        long move = part == RollNudgePart.EndOnly ? 0 : writtenMove!.Value;
-        return notes.Select(note => note.WrittenStart).Distinct().ToDictionary(start => start, start => start + move);
+        var places = new Dictionary<long, long>();
+        foreach (var beat in notes.GroupBy(note => note.WrittenStart))
+        {
+            // The notes of one beat are written at one place, so they have one tempo and move by the same ticks.
+            var members = beat.ToList();
+            long ticks = ticksOf(members[0]);
+            places[beat.Key] = writtenMoveOf is null
+                ? RollOperationSupport.MovedWrittenStarts(members, ticks)[beat.Key]
+                : beat.Key + writtenMoveOf(ticks);
+        }
+
+        return places;
     }
 
     /// <summary>The note nudged by ticks and written at the given start, or null when its length would drop under one tick.</summary>

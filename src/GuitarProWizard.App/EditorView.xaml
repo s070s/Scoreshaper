@@ -186,7 +186,7 @@
 
       <!-- Find a tool (Ctrl+Q): typing narrows the list, Up and Down choose, Enter runs, Esc closes. -->
       <Popup x:Name="ToolFinderPopup" IsOpen="{Binding IsToolFinderOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MenuBar}" Placement="Bottom"
-             StaysOpen="False" Opened="OnToolFinderOpened" Closed="OnToolFinderClosed">
+             StaysOpen="False" AllowsTransparency="True" Opened="OnToolFinderOpened" Closed="OnToolFinderClosed">
         <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                 Background="{DynamicResource FlyoutBackground}">
           <StackPanel Width="380">
@@ -221,9 +221,10 @@
       <DockPanel x:Name="ToolbarFile" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding HasSong, Converter={StaticResource ShowWhenTrue}}">
           <ToggleButton x:Name="GoToButton" Content="Go to" Margin="0,0,8,0" IsChecked="{Binding IsGoToOpen}" AutomationProperties.Name="Go to"
+                        IsHitTestVisible="{Binding IsOpen, ElementName=GoToPopup, Converter={StaticResource Reversed}}"
                         ToolTip="{local:KeyText Text='Go to a bar', Editor=GoToBar}" />
           <!-- Go to box: always a bar number. A number that does not fit gets a sentence under the box. -->
-          <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False"
+          <Popup x:Name="GoToPopup" IsOpen="{Binding IsGoToOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=GoToButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
                  Opened="OnGoToOpened" Closed="OnGoToClosed">
             <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                     Background="{DynamicResource FlyoutBackground}">
@@ -317,7 +318,7 @@
           <Button Style="{StaticResource IconButton}" Content="&#xE893;" Command="{Binding MovePlayCommand}" CommandParameter="{x:Static edit:PlayStep.NextBar}" Margin="0,0,4,0" AutomationProperties.Name="Transport next bar" ToolTip="{local:KeyText Text='Go to the bar after', Editor=NextBar}" />
           <Button Content="Follow" Command="{Binding FollowPlayCommand}" Visibility="{Binding ShowsFollowButton, Converter={StaticResource ShowWhenTrue}}" AutomationProperties.Name="Follow the play line"
                   ToolTip="{local:KeyText Text='Scroll with the play line again', Editor=Follow}" />
-          <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{local:KeyText Text='Loop: play the selection, or the whole song, again and again', Editor=ToggleLoop}" />
+          <ToggleButton Style="{StaticResource ToolbarToggle}" Content="&#xE8EE;" IsChecked="{Binding PlayLoops}" Margin="4,0,4,0" AutomationProperties.Name="Loop" ToolTip="{local:KeyText Text='Loop: play the loop you set, or the whole song, again and again. Play selection loops the selection', Editor=ToggleLoop}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Metronome" IsChecked="{Binding HasMetronome}" Margin="0,0,4,0" AutomationProperties.Name="Metronome" ToolTip="{local:KeyText Text='Metronome: a click on every beat while playing', Editor=ToggleMetronome}" />
           <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding HasCountIn}" Margin="0,0,4,0" AutomationProperties.Name="Count-in" ToolTip="{local:KeyText Text='Count-in: one or two bars of clicks before the music', Editor=ToggleCountIn}" />
           <!-- The beat dot changes colour at once, never fades, so it also suits Windows' reduce animation setting. -->
@@ -359,8 +360,8 @@
           <ListBoxItem Content="Add" Focusable="False" AutomationProperties.Name="Add to selection" />
           <ListBoxItem Content="Subtract" Focusable="False" AutomationProperties.Name="Subtract from selection" />
         </ListBox>
-        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" Margin="0,0,10,0" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
-        <Popup x:Name="TracksPopup" IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False">
+        <ToggleButton x:Name="TracksButton" Content="{Binding TracksText}" IsHitTestVisible="{Binding IsOpen, ElementName=TracksPopup, Converter={StaticResource Reversed}}" Margin="0,0,10,0" ToolTip="Hide empty staves or add a track. Show, mute, solo and choose the active track in the track strip under the music." />
+        <Popup x:Name="TracksPopup" IsOpen="{Binding IsChecked, ElementName=TracksButton, Mode=TwoWay}" PlacementTarget="{Binding ElementName=TracksButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
           <Border Padding="12" BorderThickness="1" CornerRadius="{StaticResource CardRadius}" BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
                   Background="{DynamicResource FlyoutBackground}">
             <StackPanel>
@@ -635,7 +636,7 @@
                               Thumb.DragStarted="OnLevelDragStarted" Thumb.DragCompleted="OnLevelDragCompleted" AutomationProperties.Name="{Binding Name, StringFormat='Pan of {0}'}"
                               ToolTip="Pan: Left 100 on the left, Centre in the middle, Right 100 on the right. Reset is in the track's menu." />
                       <!-- Inside the panel, so the mouse in the pop-up also counts as over the panel. Its sliders take no focus: the keyboard works the narrow ones. -->
-                      <Popup x:Name="MixerPopup" PlacementTarget="{Binding ElementName=MixerPanel}" Placement="Top">
+                      <Popup x:Name="MixerPopup" PlacementTarget="{Binding ElementName=MixerPanel}" Placement="Top" AllowsTransparency="True">
                         <Border x:Name="MixerPopupBody" Padding="8,6" CornerRadius="{StaticResource ControlRadius}" BorderThickness="1"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
                           <StackPanel Orientation="Horizontal">

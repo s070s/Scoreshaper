@@ -1203,6 +1203,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         HoverHint = "";
         TrackChoices.Clear();
         SongTitle = "";
+        // The toolbar is not refreshed without a song, so its dot and Undo and Redo are reset here.
+        HasUnsavedChanges = false;
+        CanUndo = false;
+        CanRedo = false;
+        UndoTip = EditorKeys.WithKey("Nothing to undo", EditorAction.Undo);
+        RedoTip = EditorKeys.WithKey("Nothing to redo", EditorAction.Redo);
         TracksText = "";
         Message = "";
         SaveNoticeText = "";
@@ -2057,6 +2063,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         var history = screen.History;
         ShowStatus();
+        // The shown name is a copy: a new title or a new file name changes it.
+        SongTitle = TitleOf(openSong!);
         HasUnsavedChanges = toolbar.HasUnsavedChanges;
         CanUndo = history.UndoSteps > 0;
         CanRedo = history.RedoSteps > 0;
@@ -2371,7 +2379,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public const string PlayRepeatsToolTip = "Play repeats: play the repeats and jumps as written. Off, the song plays straight through, each bar once.";
 
-    /// <summary>Playing goes round: the loop set with Loop these bars, else the selection, else the whole song.</summary>
+    /// <summary>Playing goes round: the loop set with Loop these bars, else the whole song; Play selection loops the selection.</summary>
     public bool PlayLoops
     {
         get => editorSettings().PlayLoops;
@@ -2492,7 +2500,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public const string LineDelayToolTip = "Play line later: when the line runs ahead of the sound you hear, draw it later.";
 
-    public static string LoopToolTip => EditorKeys.WithKey("Loop: play the selection, or the whole song, again and again", EditorAction.ToggleLoop);
+    public static string LoopToolTip => EditorKeys.WithKey("Loop: play the loop you set, or the whole song, again and again. Play selection loops the selection", EditorAction.ToggleLoop);
 
     public static string MetronomeToolTip => EditorKeys.WithKey("Metronome: a click on every beat while playing", EditorAction.ToggleMetronome);
 

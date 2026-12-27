@@ -55,6 +55,7 @@ public sealed class KitMapWindowState
     private readonly EditorScreen screen;
     private readonly int trackIndex;
     private readonly IReadOnlyList<KitPiece> openedWith;
+    private readonly CursorPlace cursorPlace;
     private IReadOnlyList<IEditCommand>? heldRedo;
     private int shownSteps;
     private IEditCommand? lastBeforeShown;
@@ -64,6 +65,7 @@ public sealed class KitMapWindowState
     {
         this.screen = screen;
         this.trackIndex = trackIndex;
+        cursorPlace = screen.Cursor.Place;
         openedWith = KitMap.Read(Track);
         Rows = [.. openedWith.Select(piece => new KitRow(piece, KitMap.UsedCount(Track, piece.Source)))];
     }
@@ -276,6 +278,8 @@ public sealed class KitMapWindowState
         if (shownSteps > 0 && ReferenceEquals(screen.History.LastCommand, shownCommand))
         {
             screen.Withdraw(shownSteps);
+            // Taking the change back counts as an undo, which would bring the cursor to a bar with drum hits.
+            screen.Cursor.Restore(cursorPlace);
         }
 
         shownSteps = 0;

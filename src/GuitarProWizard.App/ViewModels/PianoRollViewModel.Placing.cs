@@ -116,7 +116,7 @@ public sealed partial class PianoRollViewModel
         editorSettings().RollSideBarButtons = [.. ids];
         saveSettings();
         OnPropertyChanged(nameof(SideButtons));
-        return isShown ? EditResult.Done([]) : EditResult.Done([]) with { Message = "The side buttons are kept." + AppliesInRoll };
+        return isShown ? EditResult.Done([]) : EditResult.Done([]) with { Message = "The side buttons are kept." + KeySentences.AppliesInRoll };
     }
 
     /// <summary>A button of the side tool bar: the tool runs on the selected notes with its last settings, like its menu line.</summary>

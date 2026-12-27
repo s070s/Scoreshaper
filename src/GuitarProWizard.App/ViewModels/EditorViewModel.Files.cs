@@ -72,6 +72,7 @@ public sealed partial class EditorViewModel
         var (songsFolder, saveFolder) = folders();
         openSong = SongSaver.MovedTo(openSong!, newPath, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
         FileLocation = PlaceName(openSong.Place);
+        SongTitle = TitleOf(openSong);
         changedSinceBackup = screen?.History.IsModified ?? false;
         // A copy still being made under the old name is thrown away; the next one takes the new name.
         backupRound++;

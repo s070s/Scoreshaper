@@ -125,9 +125,9 @@ public static class RollViewTools
     public const string LaneShowsKey = "lane-shows";
 
     /// <summary>The one sentence every roll tool gives while the roll is hidden (the score shows).</summary>
-    public const string ShowRollFirst = "Show the piano roll first (F3).";
+    public static string ShowRollFirst => EditorKeys.WithKey("Show the piano roll first", EditorAction.SwitchPianoRoll) + ".";
 
-    private const string NoRoll = ShowRollFirst;
+    private static string NoRoll => ShowRollFirst;
     private const int MostBarNumber = 99999;
 
     /// <summary>The setting of Play from bar: the bar to start at, counted from 1 as the roll's ruler does.</summary>

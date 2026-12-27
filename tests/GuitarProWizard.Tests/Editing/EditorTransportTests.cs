@@ -1216,4 +1216,102 @@ public class EditorTransportTests : IDisposable
         Assert.Contains("PlayFromNewPlace();", AppSource.Method(roll, "public void MovePlayPosition("));
         Assert.Contains("PlayFromNewPlace();", review);
     }
+
+    private const string FourBarsOfTwoTracks =
+        "\\track \"One\" :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | " +
+        "\\track \"Two\" :4 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 |";
+
+    private (EditorScreen Screen, EditorTransport Transport, EditorKeyActions Keys) OpenWithSections()
+    {
+        var (screen, transport) = Open(FourBarsOfTwoTracks);
+        Assert.True(screen.Apply(new SetSectionCommand(1, new SectionMarker("A", "Verse"))).Success);
+        Assert.True(screen.Apply(new SetSectionCommand(3, new SectionMarker("B", "Chorus"))).Success);
+        return (screen, transport, new EditorKeyActions(screen, new EditorToolbar(screen)));
+    }
+
+    [Fact]
+    public void RestartsPlay_ForEveryMoveKeyThatPutsTheCursorIntoAnotherBar()
+    {
+        var (screen, _, keys) = OpenWithSections();
+        var moveKeys = EditorKeys.All.Where(key => key.Scope == EditorKeyScope.Editor && key.Group is "Move" or "Track").ToList();
+        var leftTheBar = new List<EditorAction>();
+        foreach (var key in moveKeys)
+        {
+            // From the first and from the last beat of bar 3, so a step of one beat can leave the bar too.
+            for (int beat = 0; beat < 4; beat += 3)
+            {
+                screen.Cursor.GoToBar(2);
+                for (int step = 0; step < beat; step++)
+                {
+                    screen.Cursor.NextBeat();
+                }
+
+                keys.Do(key.Action);
+                if (screen.Cursor.Bar != 2)
+                {
+                    Assert.True(EditorTransport.RestartsPlay(key.Action), key.Action.ToString());
+                    leftTheBar.Add(key.Action);
+                }
+            }
+        }
+
+        Assert.Contains(EditorAction.PreviousSection, leftTheBar);
+        Assert.Contains(EditorAction.NextSection, leftTheBar);
+    }
+
+    [Theory]
+    [InlineData(EditorAction.NextSection, 0, 1)]
+    [InlineData(EditorAction.NextSection, 1, 3)]
+    [InlineData(EditorAction.PreviousSection, 3, 1)]
+    public void ASectionKeyWhileALoopPlays_GoesOnFromTheSection(EditorAction action, int from, int to)
+    {
+        var (screen, transport, keys) = OpenWithSections();
+        transport.Loops = true;
+        screen.Cursor.GoToBar(from);
+        transport.Begin();
+
+        Assert.True(keys.Do(action).Success);
+        var (start, problem) = transport.Begin(continues: true);
+
+        Assert.True(EditorTransport.RestartsPlay(action));
+        Assert.Equal("", problem);
+        Assert.Equal(to, screen.Cursor.Bar);
+        // A bar of four quarter notes at 120 beats a minute lasts two seconds.
+        Assert.InRange(Math.Abs(start!.Milliseconds - (to * 2000)), 0, TheSameMillisecond);
+        Assert.NotNull(start.Loop);
+    }
+
+    [Fact]
+    public void ASectionKeyWithNoSectionThatWay_IsRefused_AndTheCursorStays()
+    {
+        var (screen, _, keys) = OpenWithSections();
+        screen.Cursor.GoToBar(1);
+        Assert.False(keys.Do(EditorAction.PreviousSection).Success);
+        screen.Cursor.GoToBar(3);
+        Assert.False(keys.Do(EditorAction.NextSection).Success);
+        Assert.Equal(3, screen.Cursor.Bar);
+
+        var (plain, _) = Open(FourBarsOfTwoTracks);
+        var plainKeys = new EditorKeyActions(plain, new EditorToolbar(plain));
+        Assert.False(plainKeys.Do(EditorAction.NextSection).Success);
+        Assert.Equal(0, plain.Cursor.Bar);
+    }
+
+    [Fact]
+    public void AClickOnALineOfTheSongCheck_PlaysFromThatPlace()
+    {
+        string check = AppSource.File("ViewModels", "EditorViewModel.SongCheck.cs");
+
+        Assert.DoesNotContain("ShowSongCheck(state, ShowCursorMove,", check);
+        Assert.Contains("PlayFromNewPlace();", AppSource.Method(check, "private void ShowSongCheckPlace("));
+    }
+
+    [Fact]
+    public void TheLoopTip_SaysThatTheSelectionLoopsOnlyWithPlaySelection()
+    {
+        const string words = "Loop: play the loop you set, or the whole song, again and again. Play selection loops the selection";
+
+        Assert.Contains(words, AppSource.File("ViewModels", "EditorViewModel.cs"));
+        Assert.Contains(words, AppSource.File("EditorView.xaml"));
+    }
 }

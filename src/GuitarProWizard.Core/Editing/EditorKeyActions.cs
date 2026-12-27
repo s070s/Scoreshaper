@@ -11,7 +11,7 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
 {
     private const string NothingHere = "Place the cursor on a note or rest first.";
-    private const string EnterOnTheTab = "Press Tab to type on the staff, or type a fret.";
+    private static string EnterOnTheTab => $"Press {EditorKeys.ShortcutOf(EditorAction.SwitchStaff)} to type on the staff, or type a fret.";
     private const string NothingCopied = "Copy or cut some music first.";
     private const string OpenedByTheWindow = "Ctrl+O opens a song from the window.";
     private const string SavedByTheWindow = "Ctrl+S saves from the window.";
