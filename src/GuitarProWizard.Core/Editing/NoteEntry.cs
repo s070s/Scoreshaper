@@ -523,13 +523,12 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
 }
 
 /// <summary>
-/// The typing side of the editor: turns a typed fret, a typed letter, a string number, a length or a rest into commands
+/// The typing side of the editor: turns a typed fret, a typed letter, a length or a rest into commands
 /// at the cursor. Tab and staff are equals, so every action works wherever the cursor is. A typed fret sets or adds the
 /// note on the cursor's string, keeps the beat's other notes and length, and leaves the cursor on the beat; a typed letter
 /// replaces what the beat held (overwrite), takes the current length (the rest of the beat's time becomes rests, so a length
 /// longer than the beat needs room after it), and moves the cursor on; at the end of the song the next entry adds a bar in all tracks.
-/// Every entry is one step of the history. Insert mode pushes the music of the track later instead of replacing the beat;
-/// in rhythm mode each length adds a rest that pitch mode later turns into notes, one beat at a time, keeping its length.
+/// Every entry is one step of the history. Insert mode pushes the music of the track later instead of replacing the beat.
 /// </summary>
 public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cursor, TimeProvider? clock = null)
 {
@@ -541,8 +540,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
     private readonly TimeProvider clock = clock ?? TimeProvider.System;
     private PendingFret? pending;
-    private int typedString = StaffPitch.ChooseString;
-    private int rhythmBeats;
 
     /// <summary>The length the next entered note gets (length first); starts as a quarter note.</summary>
     public Duration Length { get; private set; } = Duration.Quarter;
@@ -555,9 +552,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
     /// <summary>Insert mode (an entry pushes later music on) or overwrite mode (an entry replaces the beat; a length longer than the beat needs room after it).</summary>
     public bool IsInsertMode { get; set; }
-
-    /// <summary>Rhythm mode: lengths add rests; switch to pitch mode with <see cref="SetRhythmMode"/> to fill them with notes.</summary>
-    public bool IsRhythmMode { get; private set; }
 
     /// <summary>What the last typed fret did, so a quick second digit can make it a two-digit fret. <see cref="Before"/> is where the cursor stood before the digit.</summary>
     private sealed record PendingFret(int Fret, int StringNumber, int UndoSteps, CursorPlace Before, CursorSpot Spot, long At);
@@ -574,7 +568,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// <summary>
     /// A digit sets or adds the note on the cursor's string and keeps the beat's other notes and its length (a new beat at the
     /// end of the song gets the chosen length); the cursor stays on the beat, so a second digit within the window makes one
-    /// two-digit fret on the same note when the string has it. Insert mode and filling a rhythm's rests still move on.
+    /// two-digit fret on the same note when the string has it. Insert mode still moves on.
     /// With <paramref name="choosesString"/> (a digit on the staff) the note goes on the string where this fret sounds nearest the cursor's line or space.
     /// </summary>
     public EditResult TypeFret(int digit, bool choosesString = false)
@@ -600,8 +594,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         var before = cursor.Place;
-        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
-        var result = Enter(position => new SetFretCommand(position, stringNumber, fret), staysOnBeat);
+        var result = Enter(position => new SetFretCommand(position, stringNumber, fret), staysOnBeat: !IsInsertMode);
         pending = result.Success && !isTwoDigit
             ? new PendingFret(fret, stringNumber, history.UndoSteps, before, SpotOfCursor(choosesString), clock.GetTimestamp())
             : null;
@@ -615,8 +608,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     public EditResult EnterNote(Func<BeatPosition, IEditCommand> makeNote)
     {
         pending = null;
-        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
-        return Enter(makeNote, staysOnBeat);
+        return Enter(makeNote, staysOnBeat: !IsInsertMode);
     }
 
     /// <summary>
@@ -632,7 +624,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             return Enter(makeNotes);
         }
 
-        bool staysOnBeat = !IsInsertMode && !IsRhythmRestUnderCursor;
+        bool staysOnBeat = !IsInsertMode;
         var result = Enter(makeNotes, staysOnBeat);
         // An entry that does not stay on its beat has moved the cursor already.
         if (result.Success && staysOnBeat)
@@ -644,8 +636,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     }
 
     /// <summary>
-    /// A letter A-G enters that note, in the key of the bar, nearest to the note before; a typed string chooses its string, otherwise
-    /// ScoreShaper does. The letter means the written note, so a track with a written pitch is read the way its staff shows it.
+    /// A letter A-G enters that note, in the key of the bar, nearest to the note before; ScoreShaper chooses its string. The letter means the written note, so a track with a written pitch is read the way its staff shows it.
     /// </summary>
     public EditResult TypeLetter(char letter)
     {
@@ -662,22 +653,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     private EditResult EnterPitch(int pitch)
     {
         pending = null;
-        int stringNumber = typedString;
-        typedString = StaffPitch.ChooseString;
-        return Enter(position => new SetPitchCommand(position, pitch, stringNumber));
-    }
-
-    /// <summary>The string for the next typed letter, as Guitar Pro numbers it (1 = highest); 0 lets ScoreShaper choose.</summary>
-    public EditResult TypeString(int stringLabel)
-    {
-        int stringCount = cursor.CurrentStaff.Tuning.Count;
-        if (stringLabel < 0 || stringLabel > stringCount)
-        {
-            return EditResult.Refused("This track has no such string.");
-        }
-
-        typedString = stringLabel == 0 ? StaffPitch.ChooseString : stringCount - stringLabel + 1;
-        return EditResult.Done([]);
+        return Enter(position => new SetPitchCommand(position, pitch, StaffPitch.ChooseString));
     }
 
     /// <summary>
@@ -689,11 +665,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         pending = null;
         Length = length;
         Dots = 0;
-        if (IsRhythmMode)
-        {
-            return Enter(null);
-        }
-
         bool hasBeat = cursor.EditBeat is { IsEmpty: false };
         if (!hasBeat)
         {
@@ -702,7 +673,14 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         var result = history.Do(new SetLengthCommand([cursor.Position!], length) { RefusesWhenUnchanged = true });
         // The length is kept for the next note either way, so nothing needs saying.
-        return result.Message == SetLengthCommand.SameLength ? EditResult.Done([]) : result;
+        if (result.Message == SetLengthCommand.SameLength)
+        {
+            return EditResult.Done([]);
+        }
+
+        // A plain rest that has no room for the length stays as it is; the length is chosen all the same, as its dots are (SetDots).
+        bool isRestWithoutRoom = !result.Success && cursor.EditBeat is { Notes.Count: 0 } rest && !VoiceFlow.IsTuplet(rest);
+        return isRestWithoutRoom ? EditResult.DoneSaying($"{NextNoteSentence()} The rest keeps its length.") : result;
     }
 
     /// <summary>
@@ -755,8 +733,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         return IsNoteTheRestKeySilences ? SilenceBeat() : Enter(null);
     }
 
-    /// <summary>Overwrite mode outside rhythm mode: a note that a rest of the chosen length could not simply take the place of.</summary>
-    private bool IsNoteTheRestKeySilences => !IsInsertMode && !IsRhythmMode && !cursor.IsAtEnd && cursor.HasActiveVoiceIn(cursor.Bar)
+    /// <summary>Overwrite mode: a note that a rest of the chosen length could not simply take the place of.</summary>
+    private bool IsNoteTheRestKeySilences => !IsInsertMode && !cursor.IsAtEnd && cursor.HasActiveVoiceIn(cursor.Bar)
         && cursor.CurrentBeat is { } beat && (beat.DeadSlapped || beat.Notes.Count > 0
             && (beat.GraceType != GraceType.None || VoiceFlow.IsTuplet(beat) || RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) < RhythmCommand.Ticks(Length, 0)));
 
@@ -794,42 +772,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
     }
 
-    /// <summary>Switches between rhythm and pitch mode. Back in pitch mode the cursor returns to the first rest of the rhythm; each typed note turns one rest into a note and keeps its length.</summary>
-    public EditResult SetRhythmMode(bool isRhythm)
-    {
-        pending = null;
-        if (isRhythm == IsRhythmMode)
-        {
-            return EditResult.Done([]);
-        }
-
-        IsRhythmMode = isRhythm;
-        if (isRhythm)
-        {
-            rhythmBeats = 0;
-            return EditResult.Done([]);
-        }
-
-        for (int back = 0; back < rhythmBeats; back++)
-        {
-            cursor.PreviousBeat();
-        }
-
-        return EditResult.Done([]);
-    }
-
-    /// <summary>Fills the cursor's bar with rests of the current length up to the bar end (a short bar of an opened song).</summary>
-    public EditResult FillBar()
-    {
-        pending = null;
-        if (cursor.IsAtEnd)
-        {
-            return EditResult.Refused("Place the cursor in a bar first.");
-        }
-
-        return cursor.EditPosition is { } place ? history.Do(new FillBarCommand(place, Length)) : EditResult.Refused(cursor.MissingVoiceSentence);
-    }
-
     /// <summary>The string where the fret sounds nearest the cursor's pitch (the lowest string on a tie).</summary>
     private int StringNearestCursorPitch(int fret)
     {
@@ -855,9 +797,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         cursor.Restore(earlier.Before);
     }
 
-    /// <summary>A beat of the rhythm made first that still holds a rest: the next note fills it and the cursor goes on.</summary>
-    private bool IsRhythmRestUnderCursor => rhythmBeats > 0 && !cursor.IsAtEnd && cursor.CurrentBeat?.Notes.Count == 0;
-
     /// <summary>
     /// One history step: a bar at the end of the song, the rest of the current length (it clears the beat), then the note unless it is a rest.
     /// A note in a new bar or voice goes onto its first rest and gets the current length there, so a long one is held into the next bar. In a voice
@@ -866,11 +805,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
     /// </summary>
     private EditResult Enter(Func<BeatPosition, IEditCommand>? makeNote, bool staysOnBeat = false)
     {
-        if (makeNote is not null && IsRhythmMode)
-        {
-            return EditResult.Refused("In rhythm mode only lengths are typed: switch to pitch mode for the notes.");
-        }
-
         bool isRepeated = !cursor.IsAtEnd && SimileWriter.RepeatsAnotherBar(cursor.CurrentStaff.Bars[cursor.Bar]);
         return isRepeated ? EnterIntoRepeatedBar(makeNote, staysOnBeat) : EnterAtCursor(makeNote, staysOnBeat);
     }
@@ -929,8 +863,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             }
         }
 
-        bool turnsRest = makeNote is not null && !makesVoice && IsRhythmRestUnderCursor;
-        bool isOnExistingBeat = makeNote is not null && !addsBar && !makesVoice && !IsInsertMode && !turnsRest;
+        bool isOnExistingBeat = makeNote is not null && !addsBar && !makesVoice && !IsInsertMode;
         bool isOnRest = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: false, Notes.Count: 0 };
         bool isOnNote = isOnExistingBeat && cursor.CurrentBeat is { Notes.Count: > 0 };
         bool isOnEmptySpace = isOnExistingBeat && cursor.CurrentBeat is { IsEmpty: true };
@@ -942,7 +875,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         bool isTooLongForNewPlace = goesIntoNewPlace && RhythmCommand.Ticks(Length, 0) > BarRules.LengthOfBarAt(score, bar) - splitAt;
         // In the middle of a new voice the rests made with it stay as they are then.
         bool isRestMadeAlready = isTooLongForNewPlace && splitAt > 0;
-        bool isPushed = IsInsertMode && !addsBar && !makesVoice && !turnsRest && !keepsBeat;
+        bool isPushed = IsInsertMode && !addsBar && !makesVoice && !keepsBeat;
         if (isPushed)
         {
             // The rest, the note and the cursor all use the place in front of the grace notes.
@@ -954,7 +887,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         int dots = note is null ? 0 : Dots;
         bool insertsNote = false;
         TypedOverJoins? joins = null;
-        if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready && !silencesGrace)
+        if (!keepsBeat && !isNoteInNewPlace && !isRestMadeAlready && !silencesGrace)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
             var replaced = isOnNote ? cursor.CurrentBeat : null;
@@ -987,7 +920,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         // Also the new rest of an unused bar in insert mode gets the chosen dots here; a note typed over a note keeps that note's dots.
-        bool isDottedNewRest = dots > 0 && IsInsertMode && !insertsNote && !keepsBeat && !turnsRest && !isNoteInNewPlace;
+        bool isDottedNewRest = dots > 0 && IsInsertMode && !insertsNote && !keepsBeat && !isNoteInNewPlace;
         if (isNoteInNewPlace || isDottedNewRest)
         {
             steps.Add(new SetLengthCommand([position], Length, dots));
@@ -1019,7 +952,6 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         var result = history.Do(new EntryCommand(steps, note, held is null ? null : held.Steps) { Joins = joins });
         if (result.Success)
         {
-            rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);
             cursor.Refresh();
             while (isPushed && cursor.Beat > position.Beat)
             {

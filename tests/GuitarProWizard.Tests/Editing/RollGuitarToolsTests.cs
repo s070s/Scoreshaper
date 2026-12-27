@@ -112,7 +112,24 @@ public sealed class RollGuitarToolsTests
         }
 
         Assert.False(result.Success);
-        Assert.Contains("no other string", result.Message);
+        Assert.Contains("no lower string", result.Message);
+    }
+
+    [Theory]
+    [InlineData("5.1", "change-string-up", "The note A4 has no higher string that can play it. Change string down moves it to string 2.")]
+    [InlineData("5.6", "change-string-down", "The note A2 has no lower string that can play it. Change string up moves it to string 5.")]
+    [InlineData("0.6", "change-string-down", "The note E2 has no other string that can play it.")]
+    [InlineData("0.6", "change-string-up", "The note E2 has no other string that can play it.")]
+    public void ChangeString_WithNoStringOnThatSide_NamesTheOtherWayWhenThereIsOne(string note, string toolId, string expected)
+    {
+        var screen = Open($":4 {note} r r r | r.1 |");
+        SelectFirstNote(screen);
+
+        var result = Run(screen, toolId);
+
+        Assert.False(result.Success);
+        Assert.Equal(expected, result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
     }
 
     [Fact]

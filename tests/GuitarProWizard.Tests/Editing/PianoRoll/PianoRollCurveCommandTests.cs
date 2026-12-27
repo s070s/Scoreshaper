@@ -1299,4 +1299,21 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.Equal(result.Message, preview);
         Assert.Equal(sentence.Length > 0 ? sentence : result.Message, preview);
     }
+
+    [Fact]
+    public void BendPresetPreview_SaysWhyTheRunWouldRefuse_AndThenTheSavedPresets()
+    {
+        var screen = OpenSelected(OneNote);
+        var tool = Tool(EditorAction.ApplyBendPreset);
+        string Preview(string name) => tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("presetName", name));
+
+        string nothingChosen = Run(screen, EditorAction.ApplyBendPreset, ("presetName", "")).Message;
+        Assert.Equal($"{nothingChosen} No bend preset is saved yet.", Preview(""));
+
+        Assert.Equal("", BendTool.Store.Save("Slow", new BendSettings(BendDirection.Up, 2, 100, BendShape.Triangle, 480)));
+        string unknown = Run(screen, EditorAction.ApplyBendPreset, ("presetName", "Fast")).Message;
+        Assert.Equal($"{unknown} Saved presets: Slow.", Preview("Fast"));
+        Assert.Equal("1 note gets the preset. Saved presets: Slow.", Preview("Slow"));
+        Assert.True(Run(screen, EditorAction.ApplyBendPreset, ("presetName", "Slow")).Success);
+    }
 }

@@ -181,4 +181,73 @@ public class PianoRollHitTestTests
         Assert.Equal(RollHitKind.Outside, RollHitTest.At(model, view, 100, 424).Kind);
         Assert.Equal(RollHitKind.Outside, RollHitTest.At(model, view, 100, -2).Kind);
     }
+
+    // ----- Repeated click (FR-C16, R18-X12-001) -----
+
+    /// <summary>Three quarter notes of one pitch in a row, each sounding for the given ticks.</summary>
+    private static (RollModel Model, SelectedItem[] Notes) RepeatedNotes(int soundTicks)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 0.6 0.6 r |");
+        foreach (var beat in score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Take(3))
+        {
+            NotePerformances.Set(beat.Notes[0], new NotePerformance(LengthTicks: soundTicks));
+        }
+
+        var model = RollModel.Build(score, 0, 0);
+        return (model, [.. model.NotesIn(0, 4 * Quarter, LowE, LowE).OrderBy(note => note.Start).Select(note => note.Item)]);
+    }
+
+    /// <summary>What three repeated clicks at the tick select, starting with the note on top; as letters a, b, c.</summary>
+    private static string ClicksOnTheTopNote(int soundTicks, long tick)
+    {
+        var (model, notes) = RepeatedNotes(soundTicks);
+        var view = ViewportFor(model);
+        var selected = notes[2];
+        string heard = "c";
+        for (int click = 0; click < 3; click++)
+        {
+            selected = RollHitTest.NoteBelowUnderClick(model, view, view.XOf(tick), notes[2], selected)!;
+            heard += "abc"[Array.IndexOf(notes, selected)];
+        }
+
+        return heard;
+    }
+
+    [Fact]
+    public void RepeatedClick_InARowOfOverlappingNotes_GoesOnlyThroughThoseUnderTheClick() =>
+        Assert.Equal("cbcb", ClicksOnTheTopNote(soundTicks: 1440, tick: 2100));
+
+    [Fact]
+    public void RepeatedClick_OnThreeNotesThatAllOverlap_GivesAllThreeAndThenTheTop() =>
+        Assert.Equal("cbac", ClicksOnTheTopNote(soundTicks: 2880, tick: 2100));
+
+    [Fact]
+    public void RepeatedClick_OnANoteAlone_HasNothingUnderIt()
+    {
+        var (model, notes) = RepeatedNotes(Quarter);
+        var view = ViewportFor(model);
+
+        Assert.Null(RollHitTest.NoteBelowUnderClick(model, view, view.XOf(100), notes[0], notes[0]));
+    }
+
+    [Fact]
+    public void RepeatedClick_OnShortNotesThatOnlyTouchOnTheScreen_HasNothingUnderIt()
+    {
+        var model = BuildModel(Tiny);
+        var view = ViewportFor(model, beatWidth: 24);
+        var notes = model.NotesIn(0, Quarter, LowE, LowE).OrderBy(note => note.Start).ToList();
+        double onBoth = view.XOf(notes[1].Start) + 0.5;
+
+        Assert.Null(RollHitTest.NoteBelowUnderClick(model, view, onBoth, notes[1].Item, notes[1].Item));
+    }
+
+    [Fact]
+    public void RepeatedClickOfTheRoll_AsksForTheNoteUnderTheMouse()
+    {
+        string source = AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs");
+
+        Assert.Contains(
+            "RollHitTest.NoteBelowUnderClick(Model, View, lastPoint.X, clicked, current!.Item)",
+            AppSource.Method(source, "private SelectedItem? NoteUnderneathOfRepeatedClick("));
+    }
 }

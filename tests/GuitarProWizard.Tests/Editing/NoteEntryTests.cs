@@ -11,7 +11,7 @@ public class NoteEntryTests
     private const string TwoTracks = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | \\track \"B\" :4 5.6 5.6 5.6 5.6 |";
     private static readonly TimeSpan TwoDigitPause = NoteEntry.TwoDigitWindow * 2;
     private const int LowA = 45;
-    private const int LowestStringLabel = 6;
+    private const int LowB = 47;
 
     /// <summary>A clock the tests move by hand, so the two-digit window needs no waiting.</summary>
     private sealed class HandClock : TimeProvider
@@ -45,6 +45,9 @@ public class NoteEntryTests
         var clock = new HandClock();
         return new Setup(score, history, cursor, new NoteEntry(score, history, cursor, clock), clock);
     }
+
+    /// <summary>Types the low A onto the lowest string, as a letter does it: the beat is replaced and the cursor moves on.</summary>
+    private static EditResult TypeLowA(Setup start) => start.Entry.EnterPlayed(position => new SetPitchCommand(position, LowA, LowestString));
 
     /// <summary>Saves, reopens and compares with the expected song; the no-op command only gives the helper something to apply.</summary>
     private static void AssertSaved(Score score, string expected) =>
@@ -202,9 +205,8 @@ public class NoteEntryTests
         var start = Start(Song("0.6 r.2 0.6.4 |"), StaffKind.Standard, beat: 1);
         var before = EditTestHelper.SavedContent(start.Score);
         ChooseLengthAtTheEnd(start, Duration.Eighth);
-        start.Entry.TypeString(LowestStringLabel);
 
-        Assert.True(start.Entry.TypeLetter('A').Success);
+        Assert.True(TypeLowA(start).Success);
 
         AssertSaved(start.Score, Song("0.6.4 5.6.8 r.4{d} 0.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
@@ -233,9 +235,8 @@ public class NoteEntryTests
         var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), StaffKind.Standard, beat: 3);
         var before = EditTestHelper.SavedContent(start.Score);
         ChooseLengthAtTheEnd(start, Duration.Whole);
-        start.Entry.TypeString(LowestStringLabel);
 
-        Assert.True(start.Entry.TypeLetter('A').Success);
+        Assert.True(TypeLowA(start).Success);
 
         AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
@@ -249,7 +250,6 @@ public class NoteEntryTests
         var start = Start(Song("0.6.2 2.6.4 3.6.4 |"), StaffKind.Standard);
         var before = EditTestHelper.SavedContent(start.Score);
         ChooseLengthAtTheEnd(start, Duration.Eighth);
-        start.Entry.TypeString(LowestStringLabel);
 
         Assert.True(start.Entry.TypeLetter('B').Success);
 
@@ -264,9 +264,8 @@ public class NoteEntryTests
     {
         var start = Start(Song("0.6.4{d} 2.6.8 3.6.4 |"), StaffKind.Standard);
         ChooseLengthAtTheEnd(start, Duration.Sixteenth);
-        start.Entry.TypeString(LowestStringLabel);
 
-        Assert.True(start.Entry.TypeLetter('A').Success);
+        Assert.True(TypeLowA(start).Success);
 
         AssertSaved(start.Score, Song("5.6.4{d} 2.6.8 3.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
@@ -278,11 +277,10 @@ public class NoteEntryTests
         var start = Start(Song("0.6 r.2 0.6.4 |"), StaffKind.Standard, beat: 1);
         var before = EditTestHelper.SavedContent(start.Score);
         ChooseLengthAtTheEnd(start, Duration.Eighth);
-        start.Entry.TypeString(LowestStringLabel);
 
         Assert.True(start.Entry.EnterCursorPitch().Success);
 
-        AssertSaved(start.Score, Song("0.6.4 5.6.8 r.4{d} 0.6.4 |"));
+        AssertSaved(start.Score, Song("0.6.4 0.5.8 r.4{d} 0.6.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
         Assert.Equal(2, start.Cursor.Beat);
         start.History.Undo();
@@ -294,11 +292,10 @@ public class NoteEntryTests
     {
         var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), StaffKind.Standard, beat: 3);
         ChooseLengthAtTheEnd(start, Duration.Whole);
-        start.Entry.TypeString(LowestStringLabel);
 
         Assert.True(start.Entry.EnterCursorPitch().Success);
 
-        AssertSaved(start.Score, Song("0.6 2.6 3.6 5.6 | -.6.2{d} r.4 |"));
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 0.5 | -.5.2{d} r.4 |"));
         Assert.Equal(1, start.History.UndoSteps);
     }
 
@@ -492,8 +489,7 @@ public class NoteEntryTests
         tab.Entry.TypeFret(5);
 
         var staff = Start(Song(Quarters), StaffKind.Standard);
-        staff.Entry.TypeString(LowestStringLabel);
-        staff.Entry.TypeLetter('A');
+        TypeLowA(staff);
 
         Assert.Equal(EditTestHelper.NoteFacts(tab.Score), EditTestHelper.NoteFacts(staff.Score));
         AssertSaved(staff.Score, Song("5.6 r r r |"));
@@ -526,7 +522,6 @@ public class NoteEntryTests
         var notes = start.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Select(note => note.RealValue).ToList();
         Assert.Equal([43d, 48d], notes);
         Assert.False(start.Entry.TypeLetter('H').Success);
-        Assert.False(start.Entry.TypeString(7).Success);
     }
 
     [Fact]
@@ -572,16 +567,30 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void Length_OnARestWithANoteInTheWayIsRefusedAndChangesNothing()
+    public void Length_OnARestWithANoteInTheWayKeepsTheRest_ChoosesTheLength_AndSaysSo()
     {
         var start = Start(Song("r.8 r.8 0.6.4 r.2 |"));
         var before = EditTestHelper.SavedContent(start.Score);
 
         var result = start.Entry.SetLength(Duration.Half);
 
-        Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("The next note is a 1/2 note. The rest keeps its length.", result.Message);
+        Assert.Equal(Duration.Half, start.Entry.Length);
         Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
         Assert.Equal(0, start.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Length_ChosenOnTheLastRestOfABar_GivesANoteHeldOverTheBarLine()
+    {
+        var start = Start(Song("0.6 2.6 3.6 r | r r r r |"), beat: 3);
+        Assert.True(start.Entry.SetLength(Duration.Half).Success);
+
+        Assert.True(start.Entry.TypeFret(4).Success);
+
+        AssertSaved(start.Score, Song("0.6 2.6 3.6 4.6 | -.6 r r r |"));
+        Assert.Equal(1, start.History.UndoSteps);
     }
 
     [Fact]
@@ -727,35 +736,12 @@ public class NoteEntryTests
     }
 
     [Fact]
-    public void RhythmFirst_LengthsAddRestsAndPitchModeTurnsThemIntoNotesOfTheirOwnLength()
-    {
-        var start = Start(TwoEmptyBars);
-        start.Entry.SetRhythmMode(true);
-        start.Entry.SetLength(Duration.Eighth);
-        start.Entry.SetLength(Duration.Quarter);
-        start.Entry.SetLength(Duration.Eighth);
-        Assert.False(start.Entry.TypeFret(5).Success);
-        Assert.Equal(3, start.History.UndoSteps);
-
-        start.Entry.SetRhythmMode(false);
-        Assert.Equal((0, 0), (start.Cursor.Bar, start.Cursor.Beat));
-        foreach (int fret in new[] { 1, 2, 3 })
-        {
-            start.Entry.TypeFret(fret);
-            start.Clock.Pass(TwoDigitPause);
-        }
-
-        AssertSaved(start.Score, Song("1.6.8 2.6.4 3.6.8 r.4{d} r.8 | r.1 |"));
-        Assert.Equal((0, 3), (start.Cursor.Bar, start.Cursor.Beat));
-    }
-
-    [Fact]
     public void FillBar_FillsAShortBarWithRestsOfTheLengthAndUndoRestoresTheBytes()
     {
         var start = Start(Song("0.6 2.6 | 5.6 5.6 5.6 5.6 |"));
         var before = EditTestHelper.SavedContent(start.Score);
 
-        Assert.True(start.Entry.FillBar().Success);
+        Assert.True(start.History.Do(new FillBarCommand(new BeatPosition(0, 0, 0, 0, 0), Duration.Quarter)).Success);
 
         AssertSaved(start.Score, Song("0.6 2.6 r r | 5.6 5.6 5.6 5.6 |"));
         start.History.Undo();
@@ -766,12 +752,12 @@ public class NoteEntryTests
     public void FillBar_UsesShorterRestsForTheRemainderAndRefusesAFullBar()
     {
         var start = Start(Song("0.6 2.6 r.8 | 5.6.4 5.6 5.6 5.6 |"), beat: 2);
-        ChooseLengthAtTheEnd(start, Duration.Half);
+        var fill = new FillBarCommand(new BeatPosition(0, 0, 0, 0, 2), Duration.Half);
 
-        Assert.True(start.Entry.FillBar().Success);
+        Assert.True(start.History.Do(fill).Success);
 
         AssertSaved(start.Score, Song("0.6 2.6 r.8 r.4{d} | 5.6.4 5.6 5.6 5.6 |"));
-        Assert.Equal("This bar is already full.", start.Entry.FillBar().Message);
+        Assert.Equal("This bar is already full.", start.History.Do(fill).Message);
     }
 
     /// <summary>Delete on a rest in a bar of the song: the beat becomes empty space, as the editor leaves it.</summary>
@@ -818,7 +804,6 @@ public class NoteEntryTests
         var emptyBefore = Beats(start.Score, 0);
         int undoStepsBefore = start.History.UndoSteps;
         ChooseLengthAtTheEnd(start, Duration.Eighth);
-        start.Entry.TypeString(LowestStringLabel);
 
         Assert.True(start.Entry.TypeLetter('A').Success);
 
@@ -1566,19 +1551,6 @@ public class NoteEntryTests
         Assert.Equal(["r4", "0/4", "0/4", "0/4"], FirstBar(start.Score));
     }
 
-    [Fact]
-    public void EnterRest_InRhythmMode_OnAShorterNote_IsRefusedAsBefore()
-    {
-        var start = Start("\\title \"T\" . :8 0.6 2.6 3.6 0.6 0.6 2.6 3.6 0.6 |");
-        start.Entry.SetRhythmMode(true);
-        var before = FirstBar(start.Score);
-
-        var result = start.Entry.EnterRest();
-
-        Assert.False(result.Success);
-        Assert.Equal(before, FirstBar(start.Score));
-    }
-
     private const string LostJoin = "Dropped 1 slide or hammer-on that lost its next note.";
 
     private static (bool Hammer, AlphaTab.Model.SlideOutType Slide) MarkOfFirst(Score score)
@@ -1598,14 +1570,9 @@ public class NoteEntryTests
         var start = Start(Timed(bar), beat: 1);
         var mark = MarkOfFirst(start.Score);
         var before = EditTestHelper.SavedContent(start.Score);
-        if (!isPlayedChord)
-        {
-            start.Entry.TypeString(5);
-        }
-
         var result = isPlayedChord
             ? start.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(47, 90)]))
-            : start.Entry.TypeLetter('B');
+            : start.Entry.EnterPlayed(position => new SetPitchCommand(position, LowB, SecondLowestString));
 
         Assert.True(result.Success, result.Message);
         Assert.Equal("", result.Message);
@@ -1619,9 +1586,8 @@ public class NoteEntryTests
     {
         var start = Start(Timed("0.5{h} 3.5 r 5.5 |"), beat: 1);
         var before = EditTestHelper.SavedContent(start.Score);
-        start.Entry.TypeString(6);
 
-        var result = start.Entry.TypeLetter('A');
+        var result = TypeLowA(start);
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(LostJoin, result.Message);

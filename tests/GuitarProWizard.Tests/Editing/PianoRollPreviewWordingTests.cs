@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -41,12 +42,46 @@ public sealed class PianoRollPreviewWordingTests
         Assert.Equal(expected, PreviewOf("fixed-length-percent", OpenWithNotesSelected(count), ("percent", percent)));
 
     [Theory]
-    [InlineData("1", "1 note moves by 1 grid step (whole note).")]
-    [InlineData("2", "1 note moves by 2 grid steps (whole note).")]
+    [InlineData("1", "1 note moves by 1 grid step.")]
+    [InlineData("2", "1 note moves by 2 grid steps.")]
     public void NudgePreview_SaysOneGridStepInTheSingular(string amount, string expected)
     {
         string preview = PreviewOf("exact-nudge", OpenWithNotesSelected(1), ("unit", "Grid steps"), ("amount", amount));
         Assert.StartsWith(expected, preview, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, "Whole note", "1 note moves to 3.1.0. 960 ticks = one beat.")]
+    [InlineData(1, "End only", "1 note moves to 3.1.0 (end only). 960 ticks = one beat.")]
+    [InlineData(4, "Whole note", "The first of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = one beat.")]
+    [InlineData(4, "End only", "The first end of 4 notes moves to 3.1.0, the others keep their distance. 960 ticks = one beat.")]
+    public void NudgePreview_OfAnExactPlace_SaysThatOnlyTheFirstNoteGoesThere(int count, string part, string expected)
+    {
+        var screen = OpenFourNotes(count);
+
+        Assert.Equal(expected, PreviewOf("exact-nudge", screen, ("unit", "Exact position"), ("position", "3.1.0"), ("part", part)));
+    }
+
+    [Fact]
+    public void Nudge_OfFourNotesToAnExactPlace_PutsTheFirstOneThere_AsItsPreviewSays()
+    {
+        const long barTicks = 3840;
+        var screen = OpenFourNotes(4);
+        var tool = EditorTools.Registry.All.Single(candidate => candidate.Id == "exact-nudge");
+        var values = ToolValues.Defaults(tool.Fields).With("unit", "Exact position").With("position", "3.1.0");
+
+        var result = tool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        var starts = RollModel.Build(screen.Score, 0, 0).NotesIn(0, 4 * barTicks, 0, 127).Select(note => note.WrittenStart).Order();
+        Assert.Equal([2 * barTicks, (2 * barTicks) + 960, (2 * barTicks) + 1920, (2 * barTicks) + 2880], starts);
+    }
+
+    private static EditorScreen OpenFourNotes(int selected)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Roll\" . :4 3.6 5.6 7.6 8.6 | r.1 | r.1 | r.1 |"), "", SongPlace.New, [], []));
+        screen.Selection.SelectNotes([.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes).Take(selected)]);
+        return screen;
     }
 
     [Theory]

@@ -263,6 +263,6 @@ public sealed partial class PianoRollViewModel
         var top = Model.Find(clicked);
         bool isSameStack = current is not null && top is not null && current.Pitch == top.Pitch
             && current.Start < top.Start + top.SoundTicks && top.Start < current.Start + current.SoundTicks;
-        return isSameStack ? RollOperations.NoteUnderneath(Model, current!.Item) : null;
+        return isSameStack ? RollHitTest.NoteBelowUnderClick(Model, View, lastPoint.X, clicked, current!.Item) : null;
     }
 }

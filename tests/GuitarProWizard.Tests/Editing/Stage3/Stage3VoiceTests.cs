@@ -176,7 +176,6 @@ public class Stage3VoiceTests
             "split" => toolbar.Split(),
             "join" => toolbar.Join(),
             "clear" => toolbar.ClearBar(),
-            "fill" => screen.Entry.FillBar(),
             _ => throw new ArgumentOutOfRangeException(nameof(key)),
         };
     }
@@ -191,7 +190,6 @@ public class Stage3VoiceTests
     [InlineData("split")]
     [InlineData("join")]
     [InlineData("clear")]
-    [InlineData("fill")]
     public void WithAVoiceTheBarDoesNotHave_AKeyLeavesTheSongAsItIs(string key)
     {
         var screen = Open(OneVoice);
@@ -201,7 +199,19 @@ public class Stage3VoiceTests
 
         Assert.Equal("1: v1 full 5,6,7,8 / 2: v1 full 5,6,7,8", Read(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
-        Assert.Equal(key is "shorter" or "longer" ? "" : NoVoice2, result.Success ? "" : result.Message);
+        Assert.Equal(key is "shorter" or "longer" or "dot" ? "" : NoVoice2, result.Success ? "" : result.Message);
+    }
+
+    [Fact]
+    public void DotAndThenAFret_GivesTheNewVoiceADottedNote()
+    {
+        var screen = Open(OneVoice);
+        screen.Cursor.SetVoice(2);
+
+        Assert.True(Press(screen, "dot").Success);
+        Assert.True(screen.Entry.TypeFret(9).Success);
+
+        Assert.Equal(1, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0].Dots);
     }
 
     [Fact]

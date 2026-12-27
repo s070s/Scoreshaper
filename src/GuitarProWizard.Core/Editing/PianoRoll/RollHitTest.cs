@@ -145,6 +145,33 @@ public static class RollHitTest
             .OrderBy(note => note.Start)
             .LastOrDefault();
 
+    /// <summary>
+    /// The note a repeated click selects (FR-C16). The stack is the notes of the clicked note's pitch whose drawn bar lies under the click and that sound
+    /// together with the clicked one, in the order of their starts: the answer is the one before the selected note, after the first the last again.
+    /// Null for a stack of fewer than two, and when the selected note is not in it.
+    /// </summary>
+    public static SelectedItem? NoteBelowUnderClick(RollModel model, RollViewport view, double x, SelectedItem clicked, SelectedItem selected)
+    {
+        if (model.Find(clicked) is not { } top)
+        {
+            return null;
+        }
+
+        var (fromTick, toTick) = SearchWindow(view, x);
+        var stack = model.NotesIn(fromTick, toTick, top.Pitch, top.Pitch)
+            .Where(note => !note.IsFaint && !note.IsGrace && IsInsideDrawnNote(view, note, x))
+            .Where(note => note.Start < top.Start + top.SoundTicks && top.Start < note.Start + note.SoundTicks)
+            .OrderBy(note => note.Start)
+            .ToList();
+        int position = stack.FindIndex(note => note.Item == selected);
+        if (stack.Count < 2 || position < 0)
+        {
+            return null;
+        }
+
+        return stack[(position - 1 + stack.Count) % stack.Count].Item;
+    }
+
     private static bool IsInsideDrawnNote(RollViewport view, RollNote note, double x)
     {
         double left = DrawnLeft(view, note);

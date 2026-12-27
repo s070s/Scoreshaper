@@ -310,8 +310,17 @@ public sealed partial class ClipboardContent
         var fermata = beat.Fermata is { } mark ? new Fermata { Type = mark.Type, Length = mark.Length } : null;
         copy.Fermata = null;
         var drums = beat.Voice.Bar.Staff.IsPercussion ? kept.Select(DrumOf).ToArray() : null;
-        var chord = beat.Chord is { } held ? ChordNaming.Renamed(held, held.Name) : null;
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", chord)
+        // Some notes of a chord go alone: the chord's name and box, its text and its syllable stay with the chord.
+        bool isPartOfChord = kept.Count < beat.Notes.Count;
+        if (isPartOfChord)
+        {
+            copy.Text = null;
+            copy.Lyrics = null;
+        }
+
+        var held = isPartOfChord ? null : beat.Chord;
+        var chord = held is null ? null : ChordNaming.Renamed(held, held.Name);
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, held?.Name ?? "", chord)
         {
             SwingUnit = KeptSwing.SwungUnitOf(beat),
             IsAllHeld = kept.Count > 0 && kept.All(note => IsHeldFromCopiedNote(note, copiedNotes)),

@@ -923,7 +923,7 @@ public static class EditorTools
             Fields = RollRhythmTools.ChopFields,
             Preview = RollRhythmTools.PreviewChop,
         })
-        // Groove and swing: swing (0 to 66 percent), an accent on the beat and a laid-back or pushing feel over the selected notes, or the whole track when none is selected; MIDI timing and velocity only (a Guitar Pro save rounds them and warns once).
+        // Groove and swing: swing (SwingMarks.Straight to SwingMarks.Hardest), an accent on the beat and a laid-back or pushing feel over the selected notes, or the whole track when none is selected; MIDI timing and velocity only (a Guitar Pro save rounds them and warns once).
         .RegisterRoll(new EditorTool("groove-and-swing", "Groove and swing", RollNoteTools.TimingGroup,
             RollNoKey(EditorAction.GrooveAndSwing, "Give the part a swing, an accent on the beat and a feel; the score's twin is Apply swing"),
             RollRhythmTools.GrooveAndSwing)
@@ -1425,7 +1425,7 @@ public static class EditorTools
             Fields = FingeringTool.Fields,
             Preview = FingeringTool.Preview,
         })
-        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (bend, bend and release, pre-bend, pre-bend and release, release, hold) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. The graph at the top of the window draws the curve on Guitar Pro's grid (up to 3 tones, quarter-tone steps): presets, drag a point, click the line to add one, right-click a point to delete it; the type and height follow it. One undo step; key B in the score. The "Bend and vibrato" tool (curves) stays beside it.
+        // Bend dialog (Technique menu, first line): the selected notes get a Guitar Pro bend (a kind of GuitarBendKind.All) of 1/4 to 3 tones, up to the track's Bend up limit; the fret stays. The graph at the top of the window draws the curve on Guitar Pro's grid (up to 3 tones, quarter-tone steps): presets, drag a point, click the line to add one, right-click a point to delete it; the type and height follow it. One undo step; key B in the score. The "Bend and vibrato" tool (curves) stays beside it.
         .Register(new EditorTool("guitar-bend", "Bend", "Techniques",
             Key(EditorAction.GuitarBend, "B", false, false, "Give the selected notes a Guitar Pro bend: its kind and its height in tones, or a curve drawn on the bend graph (Guitar Pro's key; in the piano roll B stays the Brush tool)"),
             GuitarBendTool.Run)

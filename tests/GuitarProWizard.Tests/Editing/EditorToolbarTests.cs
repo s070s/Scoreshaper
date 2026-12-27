@@ -902,4 +902,46 @@ public class EditorToolbarTests
         Assert.True(result.Success, result.Message);
         Assert.StartsWith("n4 n4. r4", Written(screen, 0), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void LongerNoteKey_OnTheLastRestOfABar_ChoosesTheLengthAndKeepsTheRest()
+    {
+        var screen = OpenAt("3.6 3.6 3.6 r | r.1 |", 3);
+        var toolbar = new EditorToolbar(screen);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = new EditorKeyActions(screen, toolbar).Do(EditorAction.LongerNote);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("The next note is a 1/2 note. The rest keeps its length.", result.Message);
+        Assert.Equal(Duration.Half, toolbar.Length);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void ALongerLength_OnASelectedRestWithoutRoom_IsStillRefused()
+    {
+        var screen = OpenAt("3.6 3.6 3.6 r | r.1 |", 3);
+        screen.Selection.Combine(screen.Score, [new SelectedItem(new BeatPosition(0, 0, 0, 0, 3), null)], SelectionCombine.Add);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = new EditorToolbar(screen).SetLength(Duration.Half);
+
+        Assert.False(result.Success);
+        Assert.Equal("Bar 1 is full: shorten a note first.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ALongerLength_OnARestInTheMiddleOfABar_TakesTheRestAfterIt()
+    {
+        var screen = OpenAt("3.6 r r 3.6 |", 1);
+
+        var result = new EditorToolbar(screen).SetLength(Duration.Half);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Count);
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
 }

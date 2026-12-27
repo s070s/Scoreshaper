@@ -38,7 +38,7 @@ public static partial class RollOperations
         return MakeCopies(model, chosen, copies, "Duplicate after", stepTicks, tripletGrid);
     }
 
-    /// <summary>Join notes (FR-E24): notes of the same pitch that touch or overlap become one note, from the first start to the last end.</summary>
+    /// <summary>Join notes (FR-E24): notes of the same pitch that touch or overlap, in the sound or where they are written, become one note, from the first start to the last end.</summary>
     public static RollOperationResult Join(Score score, RollModel model, IReadOnlyCollection<SelectedItem> selection)
     {
         var chosen = RollOperationSupport.Choose(score, selection, model);
@@ -360,21 +360,27 @@ public static partial class RollOperations
         return staff.IsStringed && !GeneratorSpan.IsPlayable(staff, pitch) ? SkipReason.NoPlayablePlace : null;
     }
 
-    /// <summary>The notes (sorted by start) in runs where each note starts at or before the end of the run so far.</summary>
+    /// <summary>
+    /// The notes (sorted by start) in runs where each note starts at or before the end of the run so far, in the sound or on the page: notes written side by
+    /// side belong together also when the first stops a hair early.
+    /// </summary>
     private static List<List<RollNote>> TouchingGroups(List<RollNote> sortedNotes)
     {
         var groups = new List<List<RollNote>>();
-        long groupEnd = long.MinValue;
+        long soundEnd = long.MinValue;
+        long writtenEnd = long.MinValue;
         foreach (var note in sortedNotes)
         {
-            if (groups.Count == 0 || note.Start > groupEnd)
+            if (groups.Count == 0 || (note.Start > soundEnd && note.WrittenStart > writtenEnd))
             {
                 groups.Add([]);
-                groupEnd = long.MinValue;
+                soundEnd = long.MinValue;
+                writtenEnd = long.MinValue;
             }
 
             groups[^1].Add(note);
-            groupEnd = Math.Max(groupEnd, note.Start + note.SoundTicks);
+            soundEnd = Math.Max(soundEnd, note.Start + note.SoundTicks);
+            writtenEnd = Math.Max(writtenEnd, note.WrittenStart + note.WrittenTicks);
         }
 
         return groups;

@@ -102,7 +102,7 @@ public static class RollStrings
             return RollKeyEdit.Refused(NoStrings);
         }
 
-        return MoveToStrings(model, strings, selection, context, note => NextString(strings, note, direction), "Move to another string");
+        return MoveToStrings(model, strings, selection, context, note => NextString(strings, note, direction), "Move to another string", direction);
     }
 
     /// <summary>Moves each selected note to the given string (alphaTab's number), keeping its pitch; the same refusals as <see cref="ChangeString"/>.</summary>
@@ -113,7 +113,7 @@ public static class RollStrings
             return RollKeyEdit.Refused(NoStrings);
         }
 
-        return MoveToStrings(model, strings, selection, context, _ => stringNumber, "Move to string");
+        return MoveToStrings(model, strings, selection, context, _ => stringNumber, "Move to string", direction: 0);
     }
 
     private static int? NextString(RollStringView strings, RollNote note, int direction)
@@ -130,8 +130,9 @@ public static class RollStrings
         return null;
     }
 
+    /// <summary>The move itself; <paramref name="direction"/> is the side Change string looks to (1 or -1), 0 for a string that was named.</summary>
     private static RollKeyEdit MoveToStrings(
-        RollModel model, RollStringView strings, IEnumerable<SelectedItem> selection, RollKeyContext context, Func<RollNote, int?> targetOf, string description)
+        RollModel model, RollStringView strings, IEnumerable<SelectedItem> selection, RollKeyContext context, Func<RollNote, int?> targetOf, string description, int direction)
     {
         var notes = SelectedNotes(model, selection);
         if (notes.Count == 0)
@@ -142,7 +143,7 @@ public static class RollStrings
         var targets = new Dictionary<RollNote, int>();
         foreach (var note in notes)
         {
-            string problem = WhyNotMovable(note, strings, targetOf(note));
+            string problem = WhyNotMovable(note, strings, targetOf(note), direction);
             if (problem.Length > 0)
             {
                 return RollKeyEdit.Refused(problem);
@@ -170,7 +171,7 @@ public static class RollStrings
         return new RollKeyEdit(command, "", area, moved[0].Pitch);
     }
 
-    private static string WhyNotMovable(RollNote note, RollStringView strings, int? target)
+    private static string WhyNotMovable(RollNote note, RollStringView strings, int? target, int direction)
     {
         string name = NoteNames.ToName(note.Pitch);
         if (note.IsHarmonic)
@@ -180,7 +181,7 @@ public static class RollStrings
 
         if (target is not { } stringNumber || stringNumber < 1 || stringNumber > strings.StringCount)
         {
-            return $"The note {name} has no other string that can play it.";
+            return NoStringSentence(note, strings, direction);
         }
 
         if (!strings.CanPlay(stringNumber, note.Pitch))
@@ -189,6 +190,20 @@ public static class RollStrings
         }
 
         return "";
+    }
+
+    /// <summary>Why the note has no string to go to; when a string on the other side can play it, that way is named.</summary>
+    private static string NoStringSentence(RollNote note, RollStringView strings, int direction)
+    {
+        string name = NoteNames.ToName(note.Pitch);
+        if (direction == 0 || NextString(strings, note, -direction) is not { } other)
+        {
+            return $"The note {name} has no other string that can play it.";
+        }
+
+        string side = direction > 0 ? "higher" : "lower";
+        string otherWay = direction > 0 ? "down" : "up";
+        return $"The note {name} has no {side} string that can play it. Change string {otherWay} moves it to string {strings.DisplayNumber(other)}.";
     }
 
     /// <summary>Two notes starting together never share a string (BR-GC3): the sentence for the first clash among the moved notes and the notes that stay, else "".</summary>

@@ -1528,4 +1528,38 @@ public class PianoRollTracksTests
         Assert.Equal(0, screen.History.UndoSteps);
     }
 
+
+    [Fact]
+    public void SustainPedal_OverNotesThatSoundEarlyAndLate_GoesByTheirWrittenPlaces()
+    {
+        var screen = Open(Keys);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        NotePerformances.Set(beats[0].Notes[0], new NotePerformance(OffsetTicks: -20));
+        NotePerformances.Set(beats[3].Notes[0], new NotePerformance(OffsetTicks: 12));
+        SelectBeatNotes(screen, 0, 1, 2, 3);
+
+        var result = Run(screen, "set-sustain-pedal");
+
+        Assert.True(result.Success, result.Message);
+        var span = Assert.Single(Spans(screen));
+        Assert.Equal((0, BarTicks), (span.Start, span.End!.Value));
+    }
+
+    [Fact]
+    public void SustainPedal_RemovedOnTheNextBarWithAnEarlyFirstNote_LeavesThePedalOfTheBarBefore()
+    {
+        var screen = Open(Keys);
+        screen.RollView = new FakeRoll(new RollTimeRange(0, BarTicks));
+        Assert.True(Run(screen, "set-sustain-pedal").Success);
+        screen.RollView = null;
+        var secondBar = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        NotePerformances.Set(secondBar[0].Notes[0], new NotePerformance(OffsetTicks: -20));
+        screen.Selection.SelectNotes([.. secondBar.Select(beat => beat.Notes[0])]);
+
+        var result = Run(screen, "remove-sustain-pedal");
+
+        Assert.False(result.Success);
+        var span = Assert.Single(Spans(screen));
+        Assert.Equal((0, BarTicks), (span.Start, span.End!.Value));
+    }
 }

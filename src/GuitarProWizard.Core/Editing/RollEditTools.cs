@@ -115,9 +115,20 @@ public static class RollEditTools
             return RollOperationSupport.NoneSelected;
         }
 
-        string how = values.Text(UnitKey) == ExactPositionUnit ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {UnitWords(values)}";
+        bool isExactPosition = values.Text(UnitKey) == ExactPositionUnit;
+        string how = isExactPosition ? $"to {values.Text(PositionKey)}" : $"by {values.Text(AmountKey)} {UnitWords(values)}";
         string tickScale = values.Text(UnitKey) is TicksUnit or ExactPositionUnit ? TickScaleSentence : "";
-        return $"{RollOperationSupport.Plural(count, "note", "moves", "move")} {how} ({values.Text(PartKey).ToLowerInvariant()}).{tickScale}";
+        string part = values.Text(PartKey);
+        if (isExactPosition && count > 1)
+        {
+            // Only the first note goes to the place; the others move as far as it does.
+            string first = part == EndOnlyPart ? "first end" : "first";
+            return $"The {first} of {count} notes moves {how}, the others keep their distance.{tickScale}";
+        }
+
+        // "Whole note" in brackets reads as a note length, so only the choice of one end is named.
+        string end = part == WholeNotePart ? "" : $" ({part.ToLowerInvariant()})";
+        return $"{RollOperationSupport.Plural(count, "note", "moves", "move")} {how}{end}.{tickScale}";
     }
 
     /// <summary>The unit in lower case, in the singular for an amount of 1 or -1: "1 grid step", "2 grid steps".</summary>

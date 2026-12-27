@@ -221,7 +221,7 @@ public static class RollTrackTools
         return result;
     }
 
-    /// <summary>Sustain pedal: the pedal goes down for the time selection (else from the first selected note to the end of the last one), joined with any pedal that touches it.</summary>
+    /// <summary>Sustain pedal: the pedal goes down for the time selection (else from where the first selected note is written to where the last one ends), joined with any pedal that touches it.</summary>
     public static EditResult SetSustainPedal(EditorScreen screen, ToolValues values) => RunPedal(screen, isOn: true);
 
     /// <summary>Remove sustain pedal: every pedal stretch that overlaps the time selection (else the selected notes) is taken away.</summary>
@@ -238,7 +238,7 @@ public static class RollTrackTools
         return screen.Apply(new SustainPedalCommand(screen.ActiveTrack, staffIndex: 0, range.Start, range.End, isOn));
     }
 
-    /// <summary>The stretch the pedal tools work on: the roll's time selection, else the selected notes from the first start to the last end; null when neither is there.</summary>
+    /// <summary>The stretch the pedal tools work on: the roll's time selection, else the written places of the selected notes, from the first start to the last end; null when neither is there.</summary>
     private static RollTimeRange? PedalRange(EditorScreen screen)
     {
         if (screen.RollView?.TimeSelection is { IsEmpty: false } selection)
@@ -253,6 +253,7 @@ public static class RollTrackTools
             return null;
         }
 
-        return new RollTimeRange(notes.Min(note => note.Start), notes.Max(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks)));
+        // The pedal is a mark on the page: a note that sounds a little early or late must not move it into another bar.
+        return new RollTimeRange(notes.Min(note => note.WrittenStart), notes.Max(note => note.WrittenStart + note.WrittenTicks));
     }
 }

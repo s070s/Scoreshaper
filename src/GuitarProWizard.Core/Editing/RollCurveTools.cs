@@ -96,11 +96,14 @@ public static class RollCurveTools
         string name = values.Text(PresetKey);
         if (BendTool.Store.Find(name) is not { } preset)
         {
-            return EditResult.Refused(name.Trim().Length == 0 ? "Choose a saved bend preset." : $"There is no saved preset called {name.Trim()}.");
+            return EditResult.Refused(NoPresetSentence(name));
         }
 
         return Apply(screen, items => new RollBendPresetCommand(items, preset, RollBendLimits.OfActiveTrack(screen)));
     }
+
+    /// <summary>Why Bend preset refuses a name that no preset is saved under; the line under its setting says the same.</summary>
+    private static string NoPresetSentence(string name) => name.Trim().Length == 0 ? "Choose a saved bend preset." : $"There is no saved preset called {name.Trim()}.";
 
     /// <summary>Vibrato settings and the vibrato quick key: the selected notes get the vibrato of the settings.</summary>
     public static EditResult Vibrato(EditorScreen screen, ToolValues values) =>
@@ -165,8 +168,12 @@ public static class RollCurveTools
     {
         string presets = BendTool.Store.Names.Count == 0 ? "No bend preset is saved yet." : $"Saved presets: {string.Join(", ", BendTool.Store.Names)}.";
         int count = SelectedCount(screen);
-        var chosen = BendTool.Store.Find(values.Text(PresetKey));
-        string problem = chosen is null ? "" : RollBendPresetCommand.LimitProblem(chosen, RollBendLimits.OfActiveTrack(screen));
+        if (BendTool.Store.Find(values.Text(PresetKey)) is not { } chosen)
+        {
+            return $"{NoPresetSentence(values.Text(PresetKey))} {presets}";
+        }
+
+        string problem = RollBendPresetCommand.LimitProblem(chosen, RollBendLimits.OfActiveTrack(screen));
         if (count > 0 && problem.Length > 0)
         {
             return problem;

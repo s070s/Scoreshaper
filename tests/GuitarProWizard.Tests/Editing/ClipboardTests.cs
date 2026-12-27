@@ -258,6 +258,48 @@ public class ClipboardTests
             Song("0.6 0.6 1.6 2.6 | 3.6 5.6 0.6 0.6 | \\ts 3 4 " + pasted));
     }
 
+    /// <summary>A named chord with a text and a syllable in bar 1; <paramref name="chosen"/> of its notes are cut and pasted into bar 2.</summary>
+    private static (Beat Old, Beat Pasted) CutAndPasteOfAChord(int chosen, bool isWholeBeat)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\chord (\"C\" 0 1 0 2 3 x) :4 (3.5 2.4){ch \"C\" txt \"riff\"} r r r | r r r r |");
+        var old = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        old.Lyrics = ["la"];
+        var position = new BeatPosition(0, 0, 0, 0, 0);
+        List<SelectedItem> items = isWholeBeat
+            ? [new SelectedItem(position, null)]
+            : [.. old.Notes.Take(chosen).Select(note => new SelectedItem(position, Selection.NoteKey(note)))];
+        var cut = new CutCommand(items);
+        Assert.True(cut.Apply(score).Success);
+        Assert.True(new PasteCommand(cut.Clipboard!, new BeatPosition(0, 0, 1, 0, 0)).Apply(score).Success);
+        var bars = score.Tracks[0].Staves[0].Bars;
+        return (bars[0].Voices[0].Beats[0], bars[1].Voices[0].Beats[0]);
+    }
+
+    [Fact]
+    public void CutOfOneNoteOfAChord_LeavesNameTextAndSyllableWithTheChord()
+    {
+        var (old, pasted) = CutAndPasteOfAChord(chosen: 1, isWholeBeat: false);
+
+        Assert.Single(pasted.Notes);
+        Assert.Null(pasted.Chord);
+        Assert.Null(pasted.Text);
+        Assert.Null(pasted.Lyrics);
+        Assert.Equal(("C", "riff"), (old.Chord?.Name, old.Text));
+        Assert.Equal("la", Assert.Single(old.Lyrics!));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CutOfAWholeChord_ByItsBeatOrByAllItsNotes_TakesNameTextAndSyllableAlong(bool isWholeBeat)
+    {
+        var (_, pasted) = CutAndPasteOfAChord(chosen: 2, isWholeBeat);
+
+        Assert.Equal(2, pasted.Notes.Count);
+        Assert.Equal(("C", "riff"), (pasted.Chord?.Name, pasted.Text));
+        Assert.Equal("la", Assert.Single(pasted.Lyrics!));
+    }
+
     [Fact]
     public void Paste_AHalfNoteOverTheBarLine_IsTied_AndItsMarksStandOnce()
     {

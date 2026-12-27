@@ -926,4 +926,43 @@ public class PianoRollOperationsTests
         Assert.Equal("Nothing to split. No selected note crosses a grid line.", result.Refusal);
     }
 
+
+    [Fact]
+    public void Join_TwoQuartersWrittenSideBySide_ThatStopEarly_BecomeAHalfNote()
+    {
+        var screen = Open(":4 0.6 0.6 r r |");
+        SetSoundTicks(screen.Score, 0, LowestString, 900);
+        SetSoundTicks(screen.Score, 1, LowestString, 900);
+
+        AssertDone(screen, RollOperations.Join(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{Quarter + 900}:40", Text(screen.Score));
+        Assert.Equal(AlphaTab.Model.Duration.Half, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Duration);
+    }
+
+    [Fact]
+    public void Join_FourQuartersPlayedALittleEarlyAndLate_BecomeOneNote()
+    {
+        var screen = Open(":4 0.6 0.6 0.6 0.6 |");
+        (int Offset, int Length)[] played = [(0, 940), (20, 945), (-15, 950), (10, 930)];
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        for (int index = 0; index < played.Length; index++)
+        {
+            NotePerformances.Set(beats[index].Notes[0], new NotePerformance(OffsetTicks: played[index].Offset, LengthTicks: played[index].Length));
+        }
+
+        AssertDone(screen, RollOperations.Join(screen.Score, ModelOf(screen.Score), PickAll(screen.Score)));
+
+        Assert.Equal($"0+{(3 * Quarter) + 940}:40", Text(screen.Score));
+    }
+
+    [Fact]
+    public void Join_AStaccatoNoteAndTheNoteAfterARest_AreRefused()
+    {
+        var score = Open(":4 0.6{st} r 0.6 r |").Score;
+
+        var result = RollOperations.Join(score, ModelOf(score), PickAll(score));
+
+        Assert.StartsWith("Nothing to join", result.Refusal);
+    }
 }
