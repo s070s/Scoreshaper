@@ -98,10 +98,13 @@ public static partial class RollOperations
         }
 
         var writtenStarts = NudgedWrittenStarts(chosen.Notes, ticks, part, writtenMove);
+        var writtenEnds = part == RollNudgePart.EndOnly ? NudgedWrittenEnds(chosen.Notes, ticks, writtenMove) : new Dictionary<(long, int), long>();
         var changes = new List<RollNoteChange>();
         foreach (var note in chosen.Notes)
         {
-            var moved = NudgedNote(note, ticks, part, writtenStarts[note.WrittenStart]);
+            var moved = part == RollNudgePart.EndOnly
+                ? ResizedEnd(note, ticks, writtenEnds[(note.WrittenStart, note.WrittenTicks)])
+                : NudgedNote(note, ticks, part, writtenStarts[note.WrittenStart]);
             if (moved is null)
             {
                 return RollOperationResult.Refused("A note would become too short to write, so nothing was changed. Move less, or move the whole note.");
@@ -115,7 +118,7 @@ public static partial class RollOperations
             return RollOperationResult.Refused("A note would move before the beginning of the song, so nothing was changed.");
         }
 
-        long end = changes.Max(change => change.Start + RollOperationSupport.ReachTicks(change.WrittenTicks, change.SoundTicks));
+        long end = LastReach(changes);
         if (end > model.Time.SongEnd)
         {
             return RollOperationResult.Refused(RollOperationSupport.PastSongEnd(model, end));
@@ -139,16 +142,17 @@ public static partial class RollOperations
 
         var selected = chosen.Notes;
         long reference = part == RollNudgePart.EndOnly
-            ? selected.Min(note => note.Start + RollOperationSupport.ReachTicks(note.WrittenTicks, note.SoundTicks))
+            ? selected.Min(note => note.Start + note.SoundTicks)
             : selected.Min(note => note.Start);
         if (reference == tick)
         {
             return RollOperationResult.Refused("The notes are at that place already.");
         }
 
-        // A place on the 64th grid can be written as it is: the earliest note goes there, and the others keep their written distance to it.
-        bool isWritablePlace = part != RollNudgePart.EndOnly && On64th(tick) == tick;
-        long? writtenMove = isWritablePlace ? tick - selected.MinBy(note => note.Start)!.WrittenStart : null;
+        // A place on the 64th grid can be written as it is: the earliest note goes there (or ends there), and the others keep their written distance to it.
+        var earliest = part == RollNudgePart.EndOnly ? selected.MinBy(note => note.Start + note.SoundTicks)! : selected.MinBy(note => note.Start)!;
+        long writtenPlace = part == RollNudgePart.EndOnly ? earliest.WrittenStart + earliest.WrittenTicks : earliest.WrittenStart;
+        long? writtenMove = On64th(tick) == tick ? tick - writtenPlace : null;
         return Nudge(score, model, selection, tick - reference, part, writtenMove);
     }
 
@@ -191,6 +195,33 @@ public static partial class RollOperations
     }
 
     // ----- Helpers -----
+
+    /// <summary>Where the last of the changed notes stops needing room: the song must not end before it.</summary>
+    private static long LastReach(List<RollNoteChange> changes) =>
+        changes.Max(change => change.Start + RollOperationSupport.ReachTicks(change.WrittenTicks, change.SoundTicks));
+
+    /// <summary>
+    /// Where the written ends of an End only nudge go, by old written start and length: to the move of an exact place when the caller knows it,
+    /// else by the same rule as the written starts (<see cref="RollOperationSupport.MovedWrittenEnd"/>).
+    /// </summary>
+    private static Dictionary<(long, int), long> NudgedWrittenEnds(IReadOnlyList<RollNote> notes, long ticks, long? writtenMove)
+    {
+        var ends = new Dictionary<(long, int), long>();
+        foreach (var beat in notes.GroupBy(note => (note.WrittenStart, note.WrittenTicks)))
+        {
+            long oldEnd = beat.Key.WrittenStart + beat.Key.WrittenTicks;
+            ends[beat.Key] = writtenMove is { } move ? oldEnd + move : RollOperationSupport.MovedWrittenEnd(beat, ticks);
+        }
+
+        return ends;
+    }
+
+    /// <summary>The note with its sound ending so many ticks later and written to the given end; null when it would sound under one tick.</summary>
+    private static RollNoteChange? ResizedEnd(RollNote note, long ticks, long writtenEnd)
+    {
+        long soundEnd = note.Start + note.SoundTicks + ticks;
+        return soundEnd - note.Start < 1 ? null : RollOperationSupport.Resized(note, note.Start, soundEnd, note.WrittenStart, writtenEnd);
+    }
 
     /// <summary>The sound length of the percentage; past the written length only as far as the note has room to ring on.</summary>
     private static int GateTicks(RollNote note, int percent, Dictionary<SelectedItem, long> room)
@@ -272,13 +303,7 @@ public static partial class RollOperations
     /// <summary>The note nudged by ticks and written at the given start, or null when its length would drop under one tick.</summary>
     private static RollNoteChange? NudgedNote(RollNote note, long ticks, RollNudgePart part, long writtenStart)
     {
-        long startMove = part == RollNudgePart.EndOnly ? 0 : ticks;
-        long soundChange = part switch
-        {
-            RollNudgePart.StartOnly => -ticks,
-            RollNudgePart.EndOnly => ticks,
-            _ => 0,
-        };
+        long soundChange = part == RollNudgePart.StartOnly ? -ticks : 0;
         // When only the start moves, the written end stays where it was.
         long writtenChange = part == RollNudgePart.StartOnly ? note.WrittenStart - writtenStart : soundChange;
         long writtenTicks = note.WrittenTicks + writtenChange;
@@ -288,6 +313,6 @@ public static partial class RollOperations
             return null;
         }
 
-        return new RollNoteChange(note.Start + startMove, (int)writtenTicks, (int)soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
+        return new RollNoteChange(note.Start + ticks, (int)writtenTicks, (int)soundTicks, note.Pitch, note.Item, note.StringNumber, WrittenStart: writtenStart);
     }
 }

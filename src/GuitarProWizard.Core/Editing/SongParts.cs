@@ -242,8 +242,16 @@ public static class SongParts
     public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null, byte[]? songBytes = null)
     {
         var songBars = bars is { } span ? Enumerable.Range(span.First, span.Last - span.First + 1).ToList() : null;
-        // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song.
-        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part), BarsPerLineChoice.Apply(score, sheet), songBars: songBars,
+        // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song. What each staff shows
+        // is read here too, so the paper shows what the screen shows.
+        var sheetOfPart = BarsPerLineChoice.Apply(score, sheet).WithStaffViews(StaffViewsOf(score, part));
+        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part), sheetOfPart, songBars: songBars,
             barNumbers: BarNumberChoice.PrintDisplay(score));
     }
+
+    /// <summary>What each staff of the part's tracks shows, in song order.</summary>
+    private static List<StaffView> StaffViewsOf(Score score, SongPart? part) =>
+        IndexesOf(score, part).SelectMany(index => score.Tracks[index].Staves)
+            .Select(staff => new StaffView(staff.ShowStandardNotation, staff.ShowTablature, staff.ShowSlash, staff.ShowNumbered))
+            .ToList();
 }

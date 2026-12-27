@@ -1322,4 +1322,104 @@ public class PianoRollTracksTests
         screen.Undo();
         Assert.Equal(saved, Content(screen));
     }
+
+    // ----- The notes of the beat that were not chosen (R16-T05-001) -----
+
+    private const string SnareWithKick = Header + "\\track \"Drums\" \\instrument percussion :4 (38 36) r r r |";
+    private const string TheKickRolls = "The roll is for the whole beat: the kick in bar 1 rolls too.";
+
+    private static Note HitOf(EditorScreen screen, int sound, int beat = 0, int bar = 0) =>
+        Beats(screen, 0, bar)[beat].Notes.Single(note => EditorCursor.SoundOf(note) == sound);
+
+    private static string PreviewOfDrumRoll(EditorScreen screen) =>
+        RollDrumTools.PreviewDrumRoll(screen, ToolValues.Defaults(RollDrumTools.RollFields));
+
+    [Fact]
+    public void DrumRoll_OnOneHitOfABeat_SaysInThePreviewAndAfterwardsWhichDrumRollsToo()
+    {
+        var screen = Open(SnareWithKick);
+        var before = Content(screen);
+        screen.Selection.SelectNote(HitOf(screen, Snare));
+
+        Assert.Equal($"1 hit gets a roll of 1/16. {TheKickRolls}", PreviewOfDrumRoll(screen));
+        var result = Run(screen, "drum-roll");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(TheKickRolls, result.Message);
+        Assert.Equal(2, (int)DrumBeat(screen.Score, 0).TremoloPicking!.Marks);
+        var reopened = TestSongs.RoundTrip(screen.Score);
+        Assert.NotNull(reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].TremoloPicking);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    [Fact]
+    public void DrumRoll_InTheScore_SaysWhichDrumRollsToo()
+    {
+        var screen = Open(SnareWithKick);
+        screen.Selection.SelectNote(HitOf(screen, Snare));
+        var command = new DrumRollCommand(screen.Selection.Items, Duration.Sixteenth, isOn: true);
+
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(TheKickRolls, result.Message);
+    }
+
+    [Fact]
+    public void DrumRoll_OnAWholeBeat_OrTakenAway_SaysNothingAboutOtherDrums()
+    {
+        var screen = Open(SnareWithKick);
+        screen.Selection.SelectBeat(Beats(screen)[0]);
+
+        var on = Run(screen, "drum-roll");
+        screen.Selection.SelectNote(HitOf(screen, Snare));
+        string preview = PreviewOfDrumRoll(screen);
+        var off = Run(screen, "drum-roll");
+
+        Assert.Equal("", on.Message);
+        Assert.Equal("1 hit loses its roll.", preview);
+        Assert.True(off.Success, off.Message);
+        Assert.Equal("", off.Message);
+    }
+
+    [Fact]
+    public void DrumRoll_OnManyBeats_NamesThreePlacesAndCountsTheOtherHits()
+    {
+        var screen = Open(Header + "\\track \"Drums\" \\instrument percussion :4 (38 36) (38 36 49) (38 36) r | (38 36) r r r | (38 36 49) r r r |");
+        screen.Selection.SelectNotes([HitOf(screen, Snare), HitOf(screen, Snare, 1), HitOf(screen, Snare, 2), HitOf(screen, Snare, 0, 1), HitOf(screen, Snare, 0, 2)]);
+
+        var result = Run(screen, "drum-roll");
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("The roll is for the whole beat: the kick in bar 1, the crash in bar 1, the kick in bar 2 and 2 more hits roll too.", result.Message);
+    }
+
+    [Fact]
+    public void Tremolo_OnOneNoteOfAChord_SaysHowManyMoreRepeat_AndNothingForTheWholeChordOrTakingItOff()
+    {
+        var screen = Open(Header + "\\track \"Guitar\" :4 (0.6 2.5 2.4) r r r |");
+        screen.Selection.SelectNote(Beats(screen)[0].Notes[0]);
+
+        var one = Run(screen, "tremolo");
+        screen.Selection.SelectNote(Beats(screen)[0].Notes[0]);
+        var picking = Run(screen, "roll-tremolo-picking", ("speed", "1/32"));
+        screen.Selection.SelectNote(Beats(screen)[0].Notes[0]);
+        Run(screen, "tremolo", ("speed", "1/16"));
+        screen.Selection.SelectNote(Beats(screen)[0].Notes[0]);
+        var last = Run(screen, "tremolo-picking-last", ("speed", "1/32")); // the App hands it the speed its dialog had last
+        screen.Selection.SelectNote(Beats(screen)[0].Notes[0]);
+        var off = Run(screen, "roll-tremolo-picking", ("speed", "None"));
+        screen.Selection.SelectBeat(Beats(screen)[0]);
+        var whole = Run(screen, "tremolo", ("speed", "1/32"));
+
+        const string sentence = "The tremolo is for the whole chord: 2 more notes in bar 1 repeat too.";
+        Assert.Equal(sentence, one.Message);
+        Assert.True(off.Success, off.Message);
+        Assert.Equal("", off.Message);
+        Assert.Equal(sentence, picking.Message);
+        Assert.Equal(sentence, last.Message);
+        Assert.True(whole.Success, whole.Message);
+        Assert.Equal("", whole.Message);
+    }
 }

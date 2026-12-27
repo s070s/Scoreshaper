@@ -5,24 +5,34 @@ using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>One line of the Tempo changes window: the bar (counted from 1), a tempo of that bar and the beat it stands on (1 is the start of the bar).</summary>
-public sealed record TempoChangeRow(int Bar, double BeatsPerMinute, double Beat = 1)
+/// <summary>
+/// One line of the Tempo changes window: the bar (counted from 1), a tempo of that bar, the beat it stands on (1 is the start of the bar) and the
+/// place of its mark in the bar as the song keeps it (0 to 1), by which the mark is found again.
+/// </summary>
+public sealed record TempoChangeRow(int Bar, double BeatsPerMinute, double Beat = 1, double RatioPosition = 0)
 {
+    /// <summary>A mark this close to a beat stands on it.</summary>
+    private const double OnTheBeat = 0.01;
+
     public string TempoText => BeatsPerMinute.ToString(EditorSidePanel.TempoFormat, CultureInfo.InvariantCulture);
 
-    public string BeatText => Beat.ToString("0.##", CultureInfo.InvariantCulture);
-
-    /// <summary>Change and Remove work on the tempo at the start of a bar only: the Tempo command does not reach inside a bar.</summary>
-    public bool CanChange => Beat <= 1;
+    /// <summary>"3" on a beat, "after 3" between two beats.</summary>
+    public string BeatText => IsOnBeat ? BeatNumber : $"after {BeatNumber}";
 
     /// <summary>What a screen reader reads for the row.</summary>
-    public override string ToString() => CanChange ? $"Bar {Bar}, tempo {TempoText}" : $"Bar {Bar}, beat {BeatText}, tempo {TempoText}";
+    public override string ToString() => RatioPosition <= 0 ? $"Bar {Bar}, tempo {TempoText}" : $"Bar {Bar}, {BeatWords}, tempo {TempoText}";
+
+    private string BeatWords => IsOnBeat ? $"beat {BeatNumber}" : $"after beat {BeatNumber}";
+
+    private bool IsOnBeat => Math.Abs(Beat - Math.Round(Beat)) < OnTheBeat;
+
+    private string BeatNumber => (IsOnBeat ? Math.Round(Beat) : Math.Floor(Beat)).ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>
 /// The logic of the Tempo changes window (Tools menu): the first bar and every tempo mark, as rows of bar, beat and tempo, at most
 /// <see cref="MostRows"/> of them. Changing or removing a row runs <see cref="TempoCommand"/> on the song, one undo step each, and reads the rows again.
-/// A tempo in the middle of a bar is listed with its beat but cannot be changed: the Tempo command does not touch it.
+/// A tempo in the middle of a bar is listed with its beat and is changed or removed the same way.
 /// </summary>
 public sealed class TempoChangesWindowState
 {
@@ -50,19 +60,22 @@ public sealed class TempoChangesWindowState
         ? $"The song has {Total} tempo marks; showing the first {MostRows}."
         : $"The song has {Total} tempo {(Total == 1 ? "mark" : "marks")}.";
 
-    /// <summary>Gives the bar (counted from 1) the typed tempo (a comma or a point for decimals); refused with the command's sentence.</summary>
-    public EditResult Edit(int bar, string text)
+    /// <summary>
+    /// Gives the bar (counted from 1), or the mark at <paramref name="ratioPosition"/> inside it, the typed tempo (a comma or a point for decimals);
+    /// refused with the command's sentence.
+    /// </summary>
+    public EditResult Edit(int bar, string text, double ratioPosition = 0)
     {
         if (!EditorSidePanel.TryReadTempo(text, out double tempo))
         {
             return EditResult.Refused(EditorSidePanel.NoTempo);
         }
 
-        return Run(new TempoCommand(bar - 1, tempo));
+        return Run(new TempoCommand(bar - 1, tempo, ratioPosition));
     }
 
     /// <summary>Takes the tempo off the bar (counted from 1), so it plays the tempo of the bar before; the first bar cannot be taken off.</summary>
-    public EditResult Remove(int bar) => Run(TempoCommand.Remove(bar - 1));
+    public EditResult Remove(int bar, double ratioPosition = 0) => Run(TempoCommand.Remove(bar - 1, ratioPosition));
 
     private EditResult Run(TempoCommand command)
     {
@@ -106,6 +119,6 @@ public sealed class TempoChangesWindowState
         return masterBar.TempoAutomations
             .Where(mark => mark.RatioPosition > 0 && mark.Value > 0)
             .OrderBy(mark => mark.RatioPosition)
-            .Select(mark => new TempoChangeRow((int)masterBar.Index + 1, mark.Value, 1 + (mark.RatioPosition * barBeats)));
+            .Select(mark => new TempoChangeRow((int)masterBar.Index + 1, mark.Value, 1 + (mark.RatioPosition * barBeats), mark.RatioPosition));
     }
 }

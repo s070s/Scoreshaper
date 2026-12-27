@@ -364,7 +364,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         screen.Cursor.MoveTo(bar.Voices[position.Voice].Beats[position.Beat], null, null, null);
         // A click on the roll's own ruler: the roll must not jump under the mouse.
         ShowCursorMoveInScore();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     public void RollScrolledByHand(int firstVisibleBar)

@@ -370,6 +370,39 @@ public sealed class SheetSettings
         return copy;
     }
 
+    /// <summary>What each staff shows, in the order of the staves of the part that is printed; null when the instrument and <see cref="Staves"/> decide.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<StaffView>? StaffViews { get; private set; }
+
+    /// <summary>A copy of these settings that prints each staff as it is shown on the screen.</summary>
+    public SheetSettings WithStaffViews(IReadOnlyList<StaffView> staffViews)
+    {
+        var copy = (SheetSettings)MemberwiseClone();
+        copy.StaffViews = staffViews;
+        return copy;
+    }
+
+    /// <summary>
+    /// The sheet of the Editor's Print and Export: paper and note size as chosen for printed sheets, joined empty bars, hidden empty staves and concert
+    /// pitch as the Editor's View shows the song.
+    /// </summary>
+    public SheetSettings ForEditor(EditorSettings editor) => new SheetSettings
+    {
+        Paper = Paper,
+        NoteSize = NoteSize,
+        MultiBarRests = editor.MultiBarRests,
+        HideEmptyStaves = editor.HideEmptyStaves,
+    }.WithConcertPitch(editor.ConcertPitch);
+
+    /// <summary>A copy of these settings that neither joins empty bars nor hides staves (for a part that cannot be drawn with them).</summary>
+    public SheetSettings WithoutSpaceSavers()
+    {
+        var copy = (SheetSettings)MemberwiseClone();
+        copy.MultiBarRests = false;
+        copy.HideEmptyStaves = false;
+        return copy;
+    }
+
     /// <summary>A copy of these settings with this many bars per line (the song's own choice in the Editor).</summary>
     public SheetSettings WithBarsPerLine(int barsPerLine)
     {
@@ -378,6 +411,9 @@ public sealed class SheetSettings
         return copy;
     }
 }
+
+/// <summary>The four things a staff can show (the Editor's Track > Show): normal notes, tab, slash notation and numbered notation.</summary>
+public sealed record StaffView(bool Notes, bool Tab, bool Slash, bool Numbers);
 
 public static class SheetRules
 {

@@ -38,6 +38,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private readonly Func<(string SongsFolder, string SaveFolder)> folders;
     private readonly Func<EditorSettings> editorSettings;
+    private readonly Func<SheetSettings> sheetSettings;
     private readonly Action saveSettings;
     private readonly Action saveQuickly;
     private readonly Func<int> backupMinutes;
@@ -75,13 +76,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <param name="saveSettings">Saves the settings, so the recent list is there at the next start.</param>
     /// <param name="backupMinutes">The minutes between backup copies of unsaved changes (a function, because the setting can change while a song is open).</param>
     /// <param name="saveQuickly">The save for zoom steps and the Stamp's wheel, which come many times in a row.</param>
+    /// <param name="sheetSettings">The Printed sheets settings, for the paper and the note size of Print and Export (a function, as for the preset).</param>
     public EditorViewModel(Func<(string SongsFolder, string SaveFolder)> folders, Func<EditorSettings> editorSettings, Action saveSettings,
-        Func<int> backupMinutes, Action saveQuickly)
+        Func<int> backupMinutes, Action saveQuickly, Func<SheetSettings> sheetSettings)
     {
         this.saveQuickly = saveQuickly;
         EditorKeys.KeysChanged += ShowChangedKeys;
         this.folders = folders;
         this.editorSettings = editorSettings;
+        this.sheetSettings = sheetSettings;
         this.saveSettings = saveSettings;
         this.backupMinutes = backupMinutes;
         backupTimer.Tick += (_, _) => OnBackupTick();
@@ -653,7 +656,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         mouse?.Press(x, y, add, box, extend, isRepeat);
         UpdateOverlay();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     /// <summary>A click on a line of the title frame: the Song information window opens with that line's box active.</summary>
@@ -729,7 +732,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         pointer = null;
         ShowCursorMove();
         ScrollRollToCursor();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     /// <summary>The overview strip with the button down: the bars from the press to here are selected.</summary>
@@ -816,7 +819,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         IsGoToOpen = false;
         ShowCursorMove();
         ScrollRollToCursor();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     /// <summary>The song strip and Go to bar scroll the roll to the cursor's bar too, in the roll alone and under the score (FR-T13, FR-T14).</summary>
@@ -964,7 +967,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             HearEntry(key.Action, before);
             if (EditorTransport.RestartsPlay(key.Action))
             {
-                RestartIfPlaying();
+                PlayFromNewPlace();
             }
 
             if (key.Action is EditorAction.Undo or EditorAction.Redo)
@@ -1502,7 +1505,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RevealCursorInRoll();
         }
 
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     partial void OnScrollValueChanged(int value)
@@ -2546,7 +2549,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         transport?.Step(step);
         ShowCursorMove();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     [RelayCommand]
@@ -2707,12 +2710,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private static TimeSpan? MillisecondsOrNull(double? milliseconds) => milliseconds is { } value ? TimeSpan.FromMilliseconds(value) : null;
 
-    private void RestartIfPlaying()
+    /// <summary>A setting changed (or the loop, or the added audio): the same kind of play starts again.</summary>
+    private void RestartIfPlaying() => PlayAgain(hasMoved: false);
+
+    /// <summary>The cursor was moved: playing that goes on starts from the new place.</summary>
+    private void PlayFromNewPlace() => PlayAgain(hasMoved: true);
+
+    private void PlayAgain(bool hasMoved)
     {
         if (transport?.IsPlaying == true)
         {
-            // The same kind of play again: what played (the selection, or the roll's time selection) stays what plays.
-            Play(transport.PlaysSelection, timeSelection: transport.PlayedTimeSelection);
+            var again = transport.PlayAfter(hasMoved);
+            Play(again.SelectionOnly, timeSelection: again.TimeSelection, atCursor: again.AtCursor);
         }
     }
 

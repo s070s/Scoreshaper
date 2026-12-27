@@ -1101,7 +1101,7 @@ public sealed class EditorScreen : IDisposable
             Cursor.ReturnTo(moment);
             if (rollStep is not null)
             {
-                SelectAfterRollStep(SameItems(selectedBefore, rollStep.Before), rollStep.Written!, null, byTime);
+                SelectAfterRollStep(SameItems(selectedBefore, Selection.WithinEditedVoice(rollStep.Before)), rollStep.Written!, null, byTime);
                 return result;
             }
 
@@ -1136,7 +1136,7 @@ public sealed class EditorScreen : IDisposable
         if (rollStep is not null)
         {
             // The song is exactly as before the step, so each item from then names its own note again.
-            SelectAfterRollStep(SameItems(selectedAtUndo, rollStep.Written!), rollStep.Before, rollStep.Anchor, byTime);
+            SelectAfterRollStep(SameItems(selectedAtUndo, Selection.WithinEditedVoice(rollStep.Written!)), rollStep.Before, rollStep.Anchor, byTime);
             return result;
         }
 
@@ -1160,6 +1160,7 @@ public sealed class EditorScreen : IDisposable
     {
         Selection.Restore(isItsSelection ? itsNotes : TimedSelection.Find(score, byTime), anchor);
         Selection.Refresh(score);
+        Selection.LetGoOfOtherVoices(score);
         if (!isItsSelection)
         {
             LetGoOfOneBeatOffTheChange();

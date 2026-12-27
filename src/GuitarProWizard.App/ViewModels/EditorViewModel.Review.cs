@@ -91,7 +91,7 @@ public sealed partial class EditorViewModel
         _ = next ? review.Next() : review.Previous();
         MoveToCurrentUnsure();
         ShowCursorMove();
-        RestartIfPlaying();
+        PlayFromNewPlace();
     }
 
     /// <summary>The unsure note in the side panel is right: it is sure now and the next one is shown.</summary>

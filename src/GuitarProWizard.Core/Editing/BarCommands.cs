@@ -1307,9 +1307,10 @@ public sealed class KeySignatureCommand : IStretchCommand
 /// <summary>
 /// Sets the tempo a bar starts with, in beats per minute (a quarter note), replacing the tempo that bar started with; <see cref="Remove"/> takes it off, so the bar plays
 /// the tempo of the bar before ("Same as the bar before"). The first bar always has a tempo, so it can be changed but not removed. The score, the piano roll, the Tempo
-/// window, the ramp and the list of tempo changes all set tempos through this one command; a tempo in the middle of a bar is never touched.
+/// window, the ramp and the list of tempo changes all set tempos through this one command. With a <paramref name="ratioPosition"/> above 0 (the list of
+/// tempo changes) it changes or takes off the tempo that stands at that place inside the bar; it never puts a new one there.
 /// </summary>
-public sealed class TempoCommand(int barIndex, double? beatsPerMinute) : IEditCommand
+public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ratioPosition = 0) : IEditCommand
 {
     public const double LowestTempo = 20;
     public const double HighestTempo = 400;
@@ -1317,8 +1318,10 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute) : IEditCo
 
     private List<Automation> oldMarks = [];
 
-    /// <summary>Takes the tempo off the start of the bar ("Same as the bar before"); refused for the first bar and for a bar that has none.</summary>
-    public static TempoCommand Remove(int barIndex) => new(barIndex, null);
+    private const double SamePlace = 1e-9;
+
+    /// <summary>Takes the tempo off the start of the bar ("Same as the bar before") or off a place inside it; the first bar keeps the one it starts with.</summary>
+    public static TempoCommand Remove(int barIndex, double ratioPosition = 0) => new(barIndex, null, ratioPosition);
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => beatsPerMinute is { } tempo ? $"Set tempo {tempo}" : "Remove tempo";
@@ -1331,19 +1334,27 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute) : IEditCo
         }
 
         var masterBar = score.MasterBars[barIndex];
-        var startMarks = masterBar.TempoAutomations.Where(mark => mark.RatioPosition <= 0).ToList();
-        string problem = beatsPerMinute is { } tempo ? CheckTempo(tempo) : CheckRemove(barIndex, startMarks.Count);
+        var marks = masterBar.TempoAutomations.Where(IsAtThePlace).ToList();
+        string problem = beatsPerMinute is { } tempo ? CheckTempo(tempo) : CheckRemove(masterBar, marks.Count);
+        if (problem.Length == 0 && ratioPosition > 0 && marks.Count == 0)
+        {
+            problem = NoChangeThere;
+        }
+
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
         oldMarks = masterBar.TempoAutomations.ToList();
-        startMarks.ForEach(mark => masterBar.TempoAutomations.Remove(mark));
+        // The new mark takes the old one's turn in the list; a start mark that is new comes first.
+        int turn = ratioPosition > 0 ? (int)masterBar.TempoAutomations.IndexOf(marks[0]) : 0;
+        marks.ForEach(mark => masterBar.TempoAutomations.Remove(mark));
         if (beatsPerMinute is { } newTempo)
         {
             // Visible: alphaTab draws only the tempo marks that are, and a Guitar Pro file keeps the flag.
-            masterBar.TempoAutomations.Insert(0, new Automation { Type = AutomationType.Tempo, Value = newTempo, RatioPosition = 0, IsLinear = false, IsVisible = true });
+            var mark = new Automation { Type = AutomationType.Tempo, Value = newTempo, RatioPosition = Math.Max(0, ratioPosition), IsLinear = false, IsVisible = true };
+            masterBar.TempoAutomations.Insert(turn, mark);
         }
 
         return EditResult.Done([barIndex]);
@@ -1359,15 +1370,35 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute) : IEditCo
         return Math.Round(tempo, Decimals) != tempo ? $"A tempo has at most {Decimals} decimals." : "";
     }
 
-    private static string CheckRemove(int barIndex, int startMarkCount)
+    private bool IsAtThePlace(Automation mark) =>
+        ratioPosition > 0 ? Math.Abs(mark.RatioPosition - ratioPosition) < SamePlace : mark.RatioPosition <= 0;
+
+    private string NoChangeThere => $"Bar {barIndex + 1} has no tempo change at that place.";
+
+    private string CheckRemove(MasterBar masterBar, int markCount)
     {
+        if (ratioPosition > 0)
+        {
+            return "";
+        }
+
         if (barIndex == 0)
         {
             return "The first bar needs a tempo: type another tempo to change it.";
         }
 
-        return startMarkCount == 0 ? $"Bar {barIndex + 1} has no tempo change: it plays the tempo of the bar before already." : "";
+        if (markCount > 0)
+        {
+            return "";
+        }
+
+        return HasChangeInside(masterBar)
+            ? $"Bar {barIndex + 1} changes its tempo inside the bar. Use Tools > Tempo changes… to change or remove it."
+            : $"Bar {barIndex + 1} has no tempo change: it plays the tempo of the bar before already.";
     }
+
+    /// <summary>True when a tempo stands in the middle of the bar.</summary>
+    internal static bool HasChangeInside(MasterBar masterBar) => masterBar.TempoAutomations.Any(mark => mark.RatioPosition > 0 && mark.Value > 0);
 
     public void Undo(Score score)
     {

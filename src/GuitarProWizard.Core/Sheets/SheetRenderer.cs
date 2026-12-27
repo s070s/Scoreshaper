@@ -55,6 +55,8 @@ public static class SheetRenderer
     /// <summary>The narrowest a long beat text is broken to.</summary>
     private const double NarrowestTextMillimetres = 25;
     private const double PointsPerMillimetre = 72.0 / 25.4;
+    /// <summary>The General MIDI sound of a banjo: a banjo player reads tab as a guitar player does.</summary>
+    private const int BanjoSound = 105;
     /// <summary>"Let alphaTab choose" for bars per line.</summary>
     private const int AutomaticBarsPerRow = -1;
 
@@ -302,17 +304,7 @@ public static class SheetRenderer
     /// <summary>Staves per track (stringed tracks follow the setting) and the score's display rules for print.</summary>
     private static List<(Bar Bar, KeySignature Key)> PrepareForPrint(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families, SongNumbers numbers)
     {
-        foreach (var staff in score.Tracks.SelectMany(track => track.Staves))
-        {
-            // Guitar Pro stores strings for every track (even vocals), so the instrument decides who gets tab.
-            var family = families[(int)staff.Track.Index];
-            bool playsTab = family is Music.InstrumentFamily.Guitars or Music.InstrumentFamily.Bass;
-            bool showsTab = playsTab && staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
-            staff.ShowTablature = showsTab;
-            staff.ShowStandardNotation = !showsTab || sheet.Staves == SheetStaves.NotesAndTab;
-            staff.ShowSlash = false;
-            staff.ShowNumbered = false;
-        }
+        ChooseStaves(score, sheet, families);
 
         var style = score.Stylesheet;
         // The song's own numbers are drawn by the sheet (SheetPiece.SongBar, on the first bar of each line), so alphaTab's count of the part's bars is off; a whole song
@@ -355,6 +347,44 @@ public static class SheetRenderer
         style.FirstSystemTrackNameOrientation = TrackNameOrientation.Horizontal;
         style.OtherSystemsTrackNameOrientation = TrackNameOrientation.Horizontal;
         return writtenKeys;
+    }
+
+    /// <summary>What each staff prints: as the Editor shows it when that is given, else by the instrument and the sheet setting.</summary>
+    private static void ChooseStaves(Score score, SheetSettings sheet, IReadOnlyList<Music.InstrumentFamily> families)
+    {
+        var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
+        if (sheet.StaffViews is { } views && views.Count == staves.Count)
+        {
+            for (int index = 0; index < staves.Count; index++)
+            {
+                ShowAsChosen(staves[index], views[index]);
+            }
+
+            return;
+        }
+
+        staves.ForEach(staff => ShowByInstrument(staff, sheet, families[(int)staff.Track.Index]));
+    }
+
+    private static void ShowAsChosen(Staff staff, StaffView view)
+    {
+        bool showsTab = view.Tab && staff.IsStringed && !staff.IsPercussion;
+        staff.ShowTablature = showsTab;
+        staff.ShowSlash = view.Slash;
+        staff.ShowNumbered = view.Numbers;
+        // A staff that would show nothing prints normal notes.
+        staff.ShowStandardNotation = view.Notes || !(showsTab || view.Slash || view.Numbers);
+    }
+
+    private static void ShowByInstrument(Staff staff, SheetSettings sheet, Music.InstrumentFamily family)
+    {
+        // Guitar Pro stores strings for every track (even vocals), so the instrument decides who gets tab.
+        bool playsTab = family is Music.InstrumentFamily.Guitars or Music.InstrumentFamily.Bass || staff.Track.PlaybackInfo.Program == BanjoSound;
+        bool showsTab = playsTab && staff.IsStringed && !staff.IsPercussion && sheet.Staves != SheetStaves.NotesOnly;
+        staff.ShowTablature = showsTab;
+        staff.ShowStandardNotation = !showsTab || sheet.Staves == SheetStaves.NotesAndTab;
+        staff.ShowSlash = false;
+        staff.ShowNumbered = false;
     }
 
     /// <summary>

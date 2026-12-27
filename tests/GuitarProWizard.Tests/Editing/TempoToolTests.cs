@@ -464,29 +464,123 @@ public class TempoToolTests
         Assert.DoesNotContain("tempo change", result.Message);
     }
 
-    [Fact]
-    public void ChangesWindow_ListsAChangeInsideABarWithItsBeat_AndItCannotBeChanged()
+    // Bar 4 goes to 120 in its middle and to 90 on its beat 4.
+    private static EditorScreen WithTwoMarksInBarFour()
     {
         var screen = Open();
         screen.Score.MasterBars[3].TempoAutomations.Add(Mark(120, 0.5));
-        Assert.True(screen.Apply(new TempoCommand(4, 80)).Success);
+        screen.Score.MasterBars[3].TempoAutomations.Add(Mark(90, 0.75));
+        screen.Cursor.GoToBar(3);
+        return screen;
+    }
+
+    private static List<double> SavedMidiTempos(Score score) =>
+        [.. MidiFileReader.Read(MidiWriter.ToBytes(score)).Tempos.Select(tempo => Math.Round(tempo.BeatsPerMinute))];
+
+    [Fact]
+    public void ChangesWindow_ListsAChangeInsideABarWithItsBeat_AlsoBetweenTwoBeats()
+    {
+        var screen = WithTwoMarksInBarFour();
+        screen.Score.MasterBars[4].TempoAutomations.Add(Mark(80, 0.625));
 
         var state = new TempoChangesWindowState(screen);
 
-        Assert.Equal(["Bar 1, tempo 100", "Bar 4, beat 3, tempo 120", "Bar 5, tempo 80"], state.Rows.Select(row => row.ToString()));
-        Assert.Equal([true, false, true], state.Rows.Select(row => row.CanChange));
-        Assert.Equal("The song has 3 tempo marks.", state.Heading);
+        Assert.Equal(
+            ["Bar 1, tempo 100", "Bar 4, beat 3, tempo 120", "Bar 4, beat 4, tempo 90", "Bar 5, after beat 3, tempo 80"],
+            state.Rows.Select(row => row.ToString()));
+        Assert.Equal(["1", "3", "4", "after 3"], state.Rows.Select(row => row.BeatText));
+        Assert.Equal("The song has 4 tempo marks.", state.Heading);
     }
 
     [Fact]
-    public void ChangesWindow_ShowsTheBeat_AndGreysChangeAndRemoveOnAChangeInsideABar()
+    public void ChangesWindow_ChangeAndRemove_WorkOnTheMarkAtThePlaceOfTheRow_AndUndoBringsItBack()
+    {
+        var screen = WithTwoMarksInBarFour();
+        var before = AllMarks(screen.Score);
+        var state = new TempoChangesWindowState(screen);
+        var middle = state.Rows[1];
+        var last = state.Rows[2];
+
+        // The same number as the other mark of the bar: the two are told apart by their places.
+        Assert.True(state.Edit(middle.Bar, "90", middle.RatioPosition).Success);
+        Assert.Equal([(1, 100.0, 0.0), (4, 90.0, 0.5), (4, 90.0, 0.75)], AllMarks(screen.Score));
+        Assert.True(state.Remove(last.Bar, last.RatioPosition).Success);
+        Assert.Equal([(1, 100.0, 0.0), (4, 90.0, 0.5)], AllMarks(screen.Score));
+        Assert.True(state.Edit(middle.Bar, "110", middle.RatioPosition).Success);
+        Assert.True(state.Remove(middle.Bar, middle.RatioPosition).Success);
+        Assert.Equal([(1, 100.0, 0.0)], AllMarks(screen.Score));
+        Assert.Equal([100.0], SavedMidiTempos(screen.Score));
+        Assert.Equal([(1, 100.0, 0.0)], AllMarks(Reopened(screen.Score)));
+
+        for (int step = 0; step < 4; step++)
+        {
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.Equal(before, AllMarks(screen.Score));
+    }
+
+    [Fact]
+    public void ChangesWindow_TheFirstBar_KeepsItsStartTempo_ButLosesOneInsideIt()
+    {
+        var screen = Open();
+        screen.Score.MasterBars[0].TempoAutomations.Add(Mark(120, 0.5));
+        var state = new TempoChangesWindowState(screen);
+
+        Assert.Equal("The first bar needs a tempo: type another tempo to change it.", state.Remove(1).Message);
+        Assert.True(state.Remove(1, state.Rows[1].RatioPosition).Success);
+
+        Assert.Equal([(1, 100.0, 0.0)], AllMarks(screen.Score));
+    }
+
+    [Fact]
+    public void ChangesWindow_AMarkThatABeatCarriesToo_IsGoneFromTheSavedSongs()
+    {
+        var screen = Open("\\title \"T\" \\tempo 100 . :4 0.6 0.6 0.6{tempo 80} 0.6 | 0.6 0.6 0.6 0.6 |");
+        var state = new TempoChangesWindowState(screen);
+
+        var inside = state.Rows.Single(row => row.RatioPosition > 0);
+        Assert.True(state.Remove(inside.Bar, inside.RatioPosition).Success);
+
+        Assert.Equal([100.0], SavedMidiTempos(screen.Score));
+        Assert.Equal([(1, 100.0, 0.0)], AllMarks(Reopened(screen.Score)));
+    }
+
+    [Fact]
+    public void ChangesWindow_APlaceWithoutAMark_GetsNone()
+    {
+        var screen = Open();
+        var state = new TempoChangesWindowState(screen);
+
+        Assert.Equal("Bar 4 has no tempo change at that place.", state.Edit(4, "90", 0.5).Message);
+        Assert.Equal("Bar 4 has no tempo change at that place.", state.Remove(4, 0.5).Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TempoWindow_OnABarWithChangesInsideOnly_SaysWhereToTakeThemOff_AndThatTheTempoStillChanges()
+    {
+        var screen = WithTwoMarksInBarFour();
+
+        var same = Tool("tempo").Run(screen, Values("tempo", ("same", "true")));
+        var typed = Tool("tempo").Run(screen, Values("tempo", ("tempo", "70")));
+        var sameAgain = Tool("tempo").Run(screen, Values("tempo", ("same", "true")));
+
+        Assert.Equal("Bar 4 changes its tempo inside the bar. Use Tools > Tempo changes\u2026 to change or remove it.", same.Message);
+        Assert.True(typed.Success, typed.Message);
+        Assert.Equal("The tempo still changes inside bar 4.", typed.Message);
+        Assert.True(sameAgain.Success, sameAgain.Message);
+        Assert.Equal([(1, 100.0, 0.0), (4, 120.0, 0.5), (4, 90.0, 0.75)], AllMarks(screen.Score));
+    }
+
+    [Fact]
+    public void ChangesWindow_ShowsTheBeat_AndRunsChangeAndRemoveOnThePlaceOfTheRow()
     {
         string window = AppSource.File("TempoChangesWindow.xaml");
         string code = AppSource.File("TempoChangesWindow.xaml.cs");
 
         Assert.Contains("Binding=\"{Binding BeatText, Mode=OneWay}\"", window);
-        Assert.Contains("ChangeButton.IsEnabled = row.CanChange;", code);
-        Assert.Contains("RemoveButton.IsEnabled = row.CanChange;", code);
-        Assert.Contains("if (!row.CanChange)", code);
+        Assert.Contains("state.Edit(row.Bar, TempoBox.Text, row.RatioPosition)", code);
+        Assert.Contains("state.Remove(row.Bar, row.RatioPosition)", code);
     }
 }

@@ -11,7 +11,15 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration speed) : NoteEffectCommand(items)
 {
+    private readonly List<Note> unchosen = [];
+
     public override string Description => "Convert to tremolo";
+
+    public override EditResult Apply(Score score)
+    {
+        unchosen.Clear();
+        return UnchosenNotes.WithSentence(base.Apply(score), UnchosenNotes.TremoloSentence(unchosen));
+    }
 
     protected override string NothingChangesSentence => "The selected beats have this tremolo picking already.";
 
@@ -34,8 +42,11 @@ public sealed class TremoloCommand(IReadOnlyList<SelectedItem> items, Duration s
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
         beat.GraceType != GraceType.None ? SkipReason.Grace : SkipReason.LengthDoesNotFit;
 
-    protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
         beat.TremoloPicking = new TremoloPickingEffect { Marks = MarksFor(beat, speed)!.Value };
+        unchosen.AddRange(UnchosenNotes.Of(beat, notes));
+    }
 
     /// <summary>A grace note is left without a word when its main note is selected too (a selected bar holds both), else it is named.</summary>
     internal static EffectPlan PlanForGrace(Beat grace, IReadOnlyCollection<Beat> selected)

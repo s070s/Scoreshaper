@@ -375,6 +375,18 @@ public sealed class Selection
         Anchor = items.Any(item => item.Position == Anchor) ? Anchor : items.Select(item => item.Position).FirstOrDefault();
     }
 
+    /// <summary>The items of a saved selection that the selection could hold now: with Edit one voice on, those of one voice only.</summary>
+    public IReadOnlyList<SelectedItem> WithinEditedVoice(IReadOnlyList<SelectedItem> saved)
+    {
+        if (LockedVoice() is not { } active)
+        {
+            return saved;
+        }
+
+        int voice = saved.Any(item => item.Position.Voice == active) ? active : 0;
+        return saved.Where(item => item.Position.Voice == voice).ToList();
+    }
+
     /// <summary>Puts a selection saved earlier (<see cref="Items"/> and <see cref="Anchor"/>) back, so a drag can join its growing result to what was selected before it began.</summary>
     public void Restore(IEnumerable<SelectedItem> saved, BeatPosition? anchor)
     {

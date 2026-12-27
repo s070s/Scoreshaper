@@ -36,7 +36,7 @@ public sealed partial class EditorViewModel
         }
 
         string songName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : SongTitle;
-        var sheet = new SheetSettings().WithConcertPitch(editorSettings().ConcertPitch);
+        var sheet = sheetSettings().ForEditor(editorSettings());
         var saver = new SongSaver();
         var items = current.Selection.Items.ToList();
         var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, (request, show, cancel) =>

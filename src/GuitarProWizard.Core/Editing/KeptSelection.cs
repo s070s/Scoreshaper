@@ -226,6 +226,8 @@ internal sealed class StepSelections
 
         selection.Restore(step.Before, step.Anchor);
         selection.Refresh(score);
+        // Edit one voice may have been switched on since the step: the other voices stay out.
+        selection.LetGoOfOtherVoices(score);
         return true;
     }
 

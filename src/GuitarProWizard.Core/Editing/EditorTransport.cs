@@ -31,6 +31,9 @@ public enum PlayStep
 public sealed record PlayStart(
     SoundTimeline Sound, double Milliseconds, IReadOnlyList<int> SilentChunks, double? Until = null, (double Start, double End)? Loop = null, CountIn? CountIn = null, double EndOfMusic = 0);
 
+/// <summary>What a play that starts again while the music runs plays: see <see cref="EditorTransport.PlayAfter"/>.</summary>
+public sealed record PlayChoice(bool SelectionOnly, RollTimeRange? TimeSelection, bool AtCursor);
+
 /// <summary>The counter text right of the play row ("Bar 12 beat 3  1:42") and the tempo text next to it ("120 BPM").</summary>
 public sealed record PlayCounter(string Text, string Tempo);
 
@@ -117,6 +120,15 @@ public sealed class EditorTransport : IDisposable
         bool isInside = tick >= written.Start && tick < written.End;
         return new PlayReplay(stretch, FromRangeStart: !isInside);
     }
+
+    /// <summary>
+    /// What to play when the running play starts again. After a move of the cursor (<paramref name="hasMoved"/>) it is a plain play from the new place,
+    /// so the selection or the stretch is left; a changed setting keeps what was playing.
+    /// </summary>
+    public PlayChoice PlayAfter(bool hasMoved) =>
+        hasMoved
+            ? new PlayChoice(SelectionOnly: false, TimeSelection: null, AtCursor: true)
+            : new PlayChoice(PlaysSelection, PlayedTimeSelection, AtCursor: false);
 
     /// <summary>Bars were put in or taken out: the stretches that play again stay on the same music, as the loop does.</summary>
     private void KeepPlayedStretches(RollBarChange change)

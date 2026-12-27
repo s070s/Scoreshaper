@@ -45,7 +45,14 @@ public static class TempoTool
         }
 
         bool isLeftAsShown = IsShownInGradualChange(screen.Score, bar, tempo) || IsOddTempoLeftAlone(screen.Score, bar, tempo);
-        return isLeftAsShown ? EditResult.Done([]) : screen.Apply(new TempoCommand(bar, tempo));
+        if (isLeftAsShown)
+        {
+            return EditResult.Done([]);
+        }
+
+        var result = screen.Apply(new TempoCommand(bar, tempo));
+        bool stillChanges = result.Success && TempoCommand.HasChangeInside(screen.Score.MasterBars[bar]);
+        return stillChanges ? result with { Message = $"The tempo still changes inside bar {bar + 1}." } : result;
     }
 
     /// <summary>A song can play a tempo that cannot be typed (7 or 600). Taken over unchanged it stays as it is; the command refuses any other such number.</summary>

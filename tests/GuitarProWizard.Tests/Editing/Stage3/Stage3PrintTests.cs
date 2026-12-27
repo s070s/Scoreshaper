@@ -185,4 +185,79 @@ public sealed class Stage3PrintTests : IDisposable
         Assert.Equal((paperWidth > 0 ? paperWidth : A4Width) / 2, x + (width / 2), 2);
         Assert.Equal((paperHeight > 0 ? paperHeight : A4Height) / 2, y + (height / 2), 2);
     }
+
+    // ----- Paper, note size and what each staff shows (R1-U03-001, R1-U03-005) -----
+
+    private const string Melody = "\\title \"T\" . \\track \"Guitar\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static float HeightOfPrint(bool notes, bool tab, bool slash = false)
+    {
+        var score = TestSongs.FromAlphaTex(Melody);
+        var staff = score.Tracks[0].Staves[0];
+        (staff.ShowStandardNotation, staff.ShowTablature, staff.ShowSlash, staff.ShowNumbered) = (notes, tab, slash, false);
+        var printed = SongParts.PrintedSheet(score, null, new SheetSettings { Staves = SheetStaves.TabOnly });
+        return (float)printed.Drawing!.Pieces.Sum(piece => piece.Height);
+    }
+
+    [Fact]
+    public void PrintedSheet_FromTheEditor_ShowsWhatEachStaffShows()
+    {
+        float both = HeightOfPrint(notes: true, tab: true);
+        float notesOnly = HeightOfPrint(notes: true, tab: false);
+        float tabOnly = HeightOfPrint(notes: false, tab: true);
+        float slashOnly = HeightOfPrint(notes: false, tab: false, slash: true);
+
+        // Show: Tab only of the printed sheets is for Process; the Editor prints each track as it is shown.
+        Assert.True(notesOnly < both, $"Notes {notesOnly}, both {both}.");
+        Assert.True(tabOnly < both, $"Tab {tabOnly}, both {both}.");
+        Assert.True(slashOnly < both, $"Slash {slashOnly}, both {both}.");
+        Assert.Equal(notesOnly, HeightOfPrint(notes: false, tab: false));
+    }
+
+    [Fact]
+    public void Make_WithTheEditorsSheet_UsesThePaperAndNoteSizeOfPrintedSheets()
+    {
+        var printed = new SheetSettings { Paper = PaperSize.Letter, NoteSize = SheetNoteSize.Large, Staves = SheetStaves.TabOnly };
+
+        var sheet = printed.ForEditor(new EditorSettings());
+        var job = EditorPrint.Make(TestSongs.FromAlphaTex(Melody), [], new PrintRequest([null]), sheet, isDemo: false);
+
+        Assert.Equal("", job.Problem);
+        Assert.Equal((612f, 792f), (job.PageWidth, job.PageHeight));
+        Assert.Equal((PaperSize.Letter, SheetNoteSize.Large, SheetStaves.NotesAndTab), (sheet.Paper, sheet.NoteSize, sheet.Staves));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ForEditor_TakesEmptyBarsStavesAndConcertPitchFromTheView(bool isOn)
+    {
+        var view = new EditorSettings { MultiBarRests = isOn, HideEmptyStaves = isOn, ConcertPitch = isOn };
+
+        var sheet = new SheetSettings().ForEditor(view);
+
+        Assert.Equal((isOn, isOn, isOn), (sheet.MultiBarRests, sheet.HideEmptyStaves, sheet.ConcertPitch));
+    }
+
+    [Fact]
+    public void ARun_GivesABanjoTrackTab()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Lesson 3\" \\instrument 105 \\tuning D4 B3 G3 D3 G4 :4 0.1 0.2 0.3 0.4 |");
+
+        SheetRenderer.Draw(score, new SheetSettings(), 800);
+
+        Assert.True(score.Tracks[0].Staves[0].ShowTablature);
+        Assert.False(score.Tracks[0].Staves[0].ShowSlash);
+    }
+
+    [Fact]
+    public void PrintAndExport_AskTheCoreForTheEditorsSheet_AndTheRowsStayOpenWithPdfSheetsOff()
+    {
+        const string call = "sheetSettings().ForEditor(editorSettings())";
+        Assert.Contains(call, AppSource.File("ViewModels", "EditorViewModel.Print.cs"));
+        Assert.Contains(call, AppSource.File("ViewModels", "EditorViewModel.Export.cs"));
+        string settings = AppSource.File("SettingsPage.xaml");
+        Assert.Contains("Description=\"Paper size of the sheets, also for Print and Export in the Editor.\">", settings);
+        Assert.Contains("Also for Print and Export in the Editor.\">", settings);
+    }
 }

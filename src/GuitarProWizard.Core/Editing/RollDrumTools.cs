@@ -106,12 +106,21 @@ public static class RollDrumTools
         }
 
         int getting = drumBeats.Count(beat => CanRoll(beat, speed));
-        return getting switch
+        string count = getting switch
         {
             0 => $"No selected hit is long enough for a roll of 1/{(int)speed}.",
             1 => $"1 hit gets a roll of 1/{(int)speed}.",
             _ => $"{getting} hits get a roll of 1/{(int)speed}.",
         };
+        string others = UnchosenNotes.RollSentence(RollingToo(drumBeats, notes, speed));
+        return others.Length == 0 ? count : $"{count} {others}";
+    }
+
+    /// <summary>The hits that were not chosen on the beats that get a new roll or a new speed.</summary>
+    private static List<Note> RollingToo(List<Beat> drumBeats, List<Note> chosen, Duration speed)
+    {
+        var changing = drumBeats.Where(beat => CanRoll(beat, speed) && beat.TremoloPicking?.Marks != TremoloCommand.MarksFor(beat, speed));
+        return changing.SelectMany(beat => UnchosenNotes.Of(beat, chosen)).ToList();
     }
 
     /// <summary>Off only when some selected hit can take this speed and all that can have it already; else the roll goes on (or changes its speed).</summary>

@@ -10,7 +10,15 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class DrumRollCommand(IReadOnlyList<SelectedItem> items, Duration speed, bool isOn) : NoteEffectCommand(items)
 {
+    private readonly List<Note> unchosen = [];
+
     public override string Description => isOn ? "Set drum roll" : "Remove drum roll";
+
+    public override EditResult Apply(Score score)
+    {
+        unchosen.Clear();
+        return UnchosenNotes.WithSentence(base.Apply(score), UnchosenNotes.RollSentence(unchosen));
+    }
 
     protected override string NothingChangesSentence => isOn ? "The selected hits have this roll already." : "The selected hits have no roll.";
 
@@ -50,6 +58,12 @@ public sealed class DrumRollCommand(IReadOnlyList<SelectedItem> items, Duration 
         return beat.GraceType != GraceType.None ? SkipReason.Grace : SkipReason.LengthDoesNotFit;
     }
 
-    protected override void Write(Beat beat, IReadOnlyList<Note> notes) =>
+    protected override void Write(Beat beat, IReadOnlyList<Note> notes)
+    {
         beat.TremoloPicking = isOn ? new TremoloPickingEffect { Marks = TremoloCommand.MarksFor(beat, speed)!.Value } : null;
+        if (isOn)
+        {
+            unchosen.AddRange(UnchosenNotes.Of(beat, notes));
+        }
+    }
 }

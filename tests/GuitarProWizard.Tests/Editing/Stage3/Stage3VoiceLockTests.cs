@@ -473,4 +473,27 @@ public class Stage3VoiceLockTests
         Assert.Empty(SelectBy.Find(screen.Score, screen.Selection, 0, criteria, PitchSelectScope.ActiveTrack));
         Assert.Equal("No note of voice 1 matches.", SelectBy.Run(screen.Score, screen.Selection, 0, criteria, PitchSelectScope.ActiveTrack));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UndoAndRedo_AfterEditOneVoiceWasSwitchedOn_GiveBackNotesOfThatVoiceOnly(bool isRollStep)
+    {
+        using var screen = DrawnScreen();
+        var voices = screen.Score.Tracks[0].Staves[0].Bars[0].Voices;
+        screen.Selection.SelectNotes([voices[0].Beats[0].Notes[0], voices[1].Beats[0].Notes[0]]);
+        var items = screen.Selection.Items;
+        IEditCommand edit = isRollStep
+            ? RollOperations.Transpose(screen.Score, RollModel.Build(screen.Score, 0, 0), items, 1).Command!
+            : new DeleteSelectionCommand(items);
+        Assert.True(screen.Apply(edit).Success);
+        screen.SetEditOneVoice(true);
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([0], screen.Selection.Items.Select(item => item.Position.Voice).Distinct());
+
+        Assert.True(screen.Redo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([0], screen.Selection.Items.Select(item => item.Position.Voice).Distinct());
+    }
 }

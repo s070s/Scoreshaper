@@ -109,19 +109,7 @@ public static class SheetWriter
         }
         catch (InvalidDataException) when (sheet.MultiBarRests || sheet.HideEmptyStaves)
         {
-            var plainer = new SheetSettings
-            {
-                Paper = sheet.Paper,
-                Staves = sheet.Staves,
-                BarsPerLine = sheet.BarsPerLine,
-                FitTwoBarsPerLine = sheet.FitTwoBarsPerLine,
-                NoteSize = sheet.NoteSize,
-                TidyRests = sheet.TidyRests,
-                HideEmptyVoices = sheet.HideEmptyVoices,
-                CloseGaps = sheet.CloseGaps,
-                MultiBarRests = false,
-                HideEmptyStaves = false,
-            };
+            var plainer = sheet.WithoutSpaceSavers();
             var fresh = ScoreReader.Load(source.GuitarProBytes);
             SheetCleaner.Clean(fresh, plainer);
             return DrawBroken(source, fresh, plainer, width, lineBreaks, stretchForce);

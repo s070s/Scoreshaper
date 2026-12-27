@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Editing;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The Tempo changes window (Tools menu): the first bar and every tempo mark, and Change and Remove for a picked mark at the start of a bar. TempoChangesWindowState
+/// The Tempo changes window (Tools menu): the first bar and every tempo mark, and Change and Remove for a picked mark. TempoChangesWindowState
 /// does the work through the Tempo command; each change is one undo step, shows in the music at once (<paramref name="changed"/> draws it again) and there is nothing to cancel.
 /// </summary>
 public partial class TempoChangesWindow : Window
@@ -22,11 +22,12 @@ public partial class TempoChangesWindow : Window
         Loaded += (sender, eventArgs) => TempoBox.Focus();
     }
 
-    private void ShowRows(int? pickedBar)
+    private void ShowRows(TempoChangeRow? wasPicked)
     {
         TempoGrid.ItemsSource = state.Rows;
         HeadingText.Text = state.Heading;
-        var picked = state.Rows.FirstOrDefault(row => row.Bar == pickedBar) ?? (state.Rows.Count > 0 ? state.Rows[0] : null);
+        var picked = state.Rows.FirstOrDefault(row => row.Bar == wasPicked?.Bar && row.RatioPosition == wasPicked?.RatioPosition)
+            ?? (state.Rows.Count > 0 ? state.Rows[0] : null);
         TempoGrid.SelectedItem = picked;
         if (picked is not null)
         {
@@ -40,8 +41,6 @@ public partial class TempoChangesWindow : Window
         {
             TempoBox.Text = row.TempoText;
             TempoBox.SelectAll();
-            ChangeButton.IsEnabled = row.CanChange;
-            RemoveButton.IsEnabled = row.CanChange;
         }
     }
 
@@ -54,9 +53,9 @@ public partial class TempoChangesWindow : Window
         }
     }
 
-    private void OnChangeClick(object sender, RoutedEventArgs eventArgs) => Run(row => state.Edit(row.Bar, TempoBox.Text));
+    private void OnChangeClick(object sender, RoutedEventArgs eventArgs) => Run(row => state.Edit(row.Bar, TempoBox.Text, row.RatioPosition));
 
-    private void OnRemoveClick(object sender, RoutedEventArgs eventArgs) => Run(row => state.Remove(row.Bar));
+    private void OnRemoveClick(object sender, RoutedEventArgs eventArgs) => Run(row => state.Remove(row.Bar, row.RatioPosition));
 
     /// <summary>Runs the change on the picked row and, when it worked, shows the new rows and draws the music again; else says why not.</summary>
     private void Run(Func<TempoChangeRow, EditResult> change)
@@ -67,18 +66,11 @@ public partial class TempoChangesWindow : Window
             return;
         }
 
-        // Enter in the tempo box comes here too, past the grey button.
-        if (!row.CanChange)
-        {
-            ProblemText.Text = "A tempo inside a bar cannot be changed or removed here.";
-            return;
-        }
-
         var result = change(row);
         ProblemText.Text = result.Success ? "" : result.Message;
         if (result.Success)
         {
-            ShowRows(row.Bar);
+            ShowRows(row);
             changed();
         }
     }

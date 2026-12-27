@@ -1163,4 +1163,57 @@ public class EditorTransportTests : IDisposable
 
         Assert.Equal((StaffKind.Tab, 6), (screen.Cursor.Kind, screen.Cursor.StringNumber));
     }
+
+    // ----- A move while playing (R5-F12-002) -----
+
+    [Fact]
+    public void AMoveAfterPlayingTheSelection_PlaysFromTheNewPlaceToTheEndOfTheSong()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 2));
+        transport.Begin(selectionOnly: true);
+        transport.Step(PlayStep.NextBar);
+
+        var again = transport.PlayAfter(hasMoved: true);
+        var (start, problem) = transport.Begin(again.SelectionOnly, fromFirstNote: !again.AtCursor);
+
+        Assert.Equal(new PlayChoice(SelectionOnly: false, TimeSelection: null, AtCursor: true), again);
+        Assert.Equal("", problem);
+        Assert.InRange(Math.Abs(start!.Milliseconds - 2000), 0, TheSameMillisecond);
+        Assert.Null(start.Until);
+    }
+
+    [Fact]
+    public void AMoveAfterPlayingAStretch_LeavesTheStretch_AndAChangedSettingKeepsIt()
+    {
+        var (_, transport) = Open();
+        var stretch = new RollTimeRange(0, 1920);
+        transport.BeginTicks(stretch, loops: false, fromRangeStart: true, isTimeSelection: true);
+
+        Assert.Equal(new PlayChoice(false, stretch, AtCursor: false), transport.PlayAfter(hasMoved: false));
+        Assert.Equal(new PlayChoice(false, null, AtCursor: true), transport.PlayAfter(hasMoved: true));
+    }
+
+    [Fact]
+    public void AChangedSetting_KeepsTheSelectionPlaying()
+    {
+        var (screen, transport) = Open();
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 2));
+        transport.Begin(selectionOnly: true);
+
+        Assert.Equal(new PlayChoice(true, null, AtCursor: false), transport.PlayAfter(hasMoved: false));
+    }
+
+    [Fact]
+    public void EveryMoveOfTheCursor_PlaysFromTheNewPlace()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+        string roll = AppSource.File("ViewModels", "EditorViewModel.PianoRoll.cs");
+        string review = AppSource.File("ViewModels", "EditorViewModel.Review.cs");
+
+        // A click, the overview strip, Go to bar, a cursor key, another track and a step button.
+        Assert.Equal(6, editor.Split("PlayFromNewPlace();").Length - 1);
+        Assert.Contains("PlayFromNewPlace();", AppSource.Method(roll, "public void MovePlayPosition("));
+        Assert.Contains("PlayFromNewPlace();", review);
+    }
 }

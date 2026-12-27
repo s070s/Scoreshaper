@@ -558,6 +558,61 @@ public class PianoRollEditCommandTests
         return [.. MidiFile.Read(stream).GetNotes().OrderBy(note => note.Time).Select(note => note.Length)];
     }
 
+    // An eighth note on the first beat (written 480) that sounds the given ticks.
+    private static EditorScreen OpenSounding(int sound, string alphaTex = ":8 0.6 r r r r r r r |")
+    {
+        var screen = Open(alphaTex);
+        NotePerformances.Set(FirstNote(screen.Score), new NotePerformance(LengthTicks: sound));
+        return screen;
+    }
+
+    private static string WrittenLengths(Score score) => string.Join(" ", Sorted(ModelOf(score)).Select(note => note.WrittenTicks));
+
+    [Theory]
+    [InlineData(400, 480, 480, 480)]
+    [InlineData(400, 720, 720, 720)]
+    [InlineData(600, 720, 720, 720)]
+    public void NudgeTo_EndOnly_PutsTheSoundingAndTheWrittenEndThere(int sound, int place, int expectedSound, int expectedWritten)
+    {
+        var screen = OpenSounding(sound);
+
+        AssertDone(screen, RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), place, RollNudgePart.EndOnly));
+
+        Assert.Equal($"0+{expectedSound}:40", Text(screen.Score));
+        Assert.Equal($"{expectedWritten}", WrittenLengths(screen.Score));
+        Assert.Null(NotePerformances.Get(FirstNote(screen.Score))?.LengthTicks);
+    }
+
+    [Fact]
+    public void NudgeTo_EndOnly_OfANoteThatEndsThereAlready_IsRefused()
+    {
+        var screen = OpenSounding(400);
+
+        AssertRefused(RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 400, RollNudgePart.EndOnly), "at that place already");
+    }
+
+    [Fact]
+    public void NudgeBy_EndOnly_ByAFewTicks_KeepsTheWrittenLengthThatIsNearer()
+    {
+        var screen = OpenSounding(400);
+
+        AssertDone(screen, RollOperations.NudgeBy(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 80, RollNudgePart.EndOnly));
+
+        Assert.Equal("0+480:40", Text(screen.Score));
+        Assert.Equal("480", WrittenLengths(screen.Score));
+    }
+
+    [Fact]
+    public void NudgeTo_EndOnly_OfTwoNotes_KeepsTheDistanceOfTheirEnds()
+    {
+        var screen = OpenSounding(400, ":8 0.6 r 2.6 r r r r r |");
+
+        AssertDone(screen, RollOperations.NudgeTo(screen.Score, ModelOf(screen.Score), PickAll(screen.Score), 600, RollNudgePart.EndOnly));
+
+        Assert.Equal("0+600:40 960+680:42", Text(screen.Score));
+        Assert.Equal("600 600", WrittenLengths(screen.Score));
+    }
+
     private static List<Note> NotesOf(Score score) =>
         [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes)];
 

@@ -188,6 +188,19 @@ internal static class RollOperationSupport
         return isWrittenPlaceNearer ? note.WrittenStart : moved;
     }
 
+    /// <summary>
+    /// The mirror of <see cref="MovedWrittenStart"/> for notes of one written beat whose ends move: the written end stays when it is at least as near to
+    /// the new sound's end as the moved one (rounded to a 64th). The note whose new end is nearest the written one decides for the beat.
+    /// </summary>
+    public static long MovedWrittenEnd(IEnumerable<RollNote> beat, long move)
+    {
+        var note = beat.MinBy(each => Math.Abs(each.Start + each.SoundTicks + move - (each.WrittenStart + each.WrittenTicks)))!;
+        long oldEnd = note.WrittenStart + note.WrittenTicks;
+        long sound = note.Start + note.SoundTicks + move;
+        long moved = RollOperations.On64th(oldEnd + move);
+        return Math.Abs(sound - oldEnd) <= Math.Abs(sound - moved) ? oldEnd : moved;
+    }
+
     /// <summary>The first tick at or after the tick that lies on a grid line of its bar, never past the bar's end.</summary>
     public static long RoundUpToGrid(RollTimeMap time, long tick, double stepTicks)
     {

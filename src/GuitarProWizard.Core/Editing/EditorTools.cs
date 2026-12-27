@@ -346,7 +346,7 @@ public static class EditorTools
         })
         // Convert to tremolo: the selected beats get Guitar Pro's tremolo picking mark at an eighth, sixteenth or thirty-second speed; the MIDI file repeats the notes at that speed through the beat; a beat as short as the speed (or needing more than 3 strokes) is skipped and listed. One undo step.
         .Register(new EditorTool("tremolo", "Convert to tremolo", ArpeggioTool.Group,
-            Key(EditorAction.Tremolo, "F5", true, true, "Turn the selected notes into tremolo picking; the piano roll's twin is Tremolo picking"),
+            Key(EditorAction.Tremolo, "F5", true, true, "Turn the selected notes into tremolo picking, for the whole chord; the piano roll's twin is Tremolo picking"),
             TremoloTool.Run)
         {
             Fields = TremoloTool.Fields,
@@ -1200,7 +1200,7 @@ public static class EditorTools
         })
         // Tremolo picking: the beats of the selected notes repeat at the chosen speed, or lose it; the Editor's own Convert to tremolo does the work.
         .RegisterRoll(new EditorTool("roll-tremolo-picking", "Tremolo picking", RollNoteTools.TechniqueGroup,
-            RollNoKey(EditorAction.RollTremoloPicking, "Set tremolo picking on the selected notes, or take it off; the score's twin is Convert to tremolo"),
+            RollNoKey(EditorAction.RollTremoloPicking, "Set tremolo picking on the selected notes (the whole chord), or take it off; the score's twin is Convert to tremolo"),
             RollMarkTools.TremoloPicking)
         {
             Needs = ToolNeeds.Song,
@@ -1272,7 +1272,7 @@ public static class EditorTools
         })
         // Drum roll: the selected hits get a roll (tremolo) at the chosen speed, or lose it when every one that can has that speed.
         .Register(new EditorTool("drum-roll", "Drum roll", TrackTools.Group,
-            RollNoKey(EditorAction.DrumRoll, "Add or remove a roll on the selected drum hits"),
+            RollNoKey(EditorAction.DrumRoll, "Add or remove a roll on the selected drum hits, for the whole beat"),
             RollDrumTools.DrumRoll)
         {
             Needs = ToolNeeds.Song,
@@ -1357,7 +1357,7 @@ public static class EditorTools
             SlideTool.RunKind(SlideKind.None)))
         // Tremolo picking line of the Technique menu: the selected beats get tremolo picking at once, at the speed the Tremolo picking dialog last had (1/8, 1/16 or 1/32; the dialog is the Tools menu's); one undo step.
         .Register(new EditorTool("tremolo-picking-last", "Tremolo picking, last speed", "Techniques",
-            Key(EditorAction.TremoloPickingLast, EditorKeys.NoKey + EditorAction.TremoloPickingLast, false, false, "Set tremolo picking on the selected notes with the last Tremolo picking speed"),
+            Key(EditorAction.TremoloPickingLast, EditorKeys.NoKey + EditorAction.TremoloPickingLast, false, false, "Set tremolo picking on the selected notes (the whole chord) with the last Tremolo picking speed"),
             RollMarkTools.TremoloPicking)
         {
             Needs = ToolNeeds.Song,
