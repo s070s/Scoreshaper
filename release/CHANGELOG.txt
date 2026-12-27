@@ -595,6 +595,11 @@ Editing
 - Two drums with the same name can be told apart in Details and when pasting a rhythm.
 - A name typed into a list of saved names is no longer completed to another saved name.
 - Chord to arpeggio has Gate (%) and Octaves, and starts with 1/8 notes. Saved arpeggio patterns sound as before.
+- After a correction while the song plays, the view stays where you scrolled it.
+- Follow shows the cursor again while nothing plays.
+- Switching MIDI keyboard entry on says that keys played along are written into the song, and a played chord that stops the music says so.
+- Messages about the recording beside the song stay readable when the music starts again.
+- Unticking the only track that is shown says why it stays on screen.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1145,6 +1150,9 @@ Files
 - A bar that ends a repeat and is also marked as a double bar is drawn with the repeat sign.
 - An empty entry in the small files for colours, ranges, parts or play-along audio no longer keeps a song from opening.
 - A damaged song in the templates folder can no longer close ScoreShaper.
+- A warning about marks a file cannot keep stays on screen after the first change to the song.
+- Save a copy onto the song's own file counts as saving the song.
+- Drawing and page turns no longer make the backup copy hold the window for a moment.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1326,6 +1334,10 @@ Sound
 - The dot next to Count-in no longer blinks in later rounds of a loop.
 - With Play line later, the line stays on the last note of a loop as long as you hear it.
 - A chord you hold on a MIDI keyboard or the keyboard piano sounds on when the song ends, pauses or starts again.
+- Scrolling or zooming before Play no longer makes the Editor prepare the sound a second time.
+- Choosing another track while the song plays no longer stops and restarts the music.
+- Choosing another speed, bar or Loop while recording keeps what you played, and the music goes on.
+- When the sound output is lost during a recording, the message says so along with the number of notes.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
