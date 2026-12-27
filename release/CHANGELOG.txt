@@ -373,6 +373,11 @@ Editing
 - A new tempo number keeps the word beside it, such as Allegro.
 - Join bars says clearly how long a joined bar can be.
 - Move to voice works for triplets in 5/4 bars.
+- The held end of a bent note or of a whammy move keeps its height when its tie is taken off or cut.
+- Clear techniques leaves dead notes (x) as they are and says so.
+- Notes that a tool cuts or lengthens are beamed as usual again; the beams of a MusicXML file no longer stick to them.
+- Soloize names the tied notes that stay as they are, and Random pattern names the right bar.
+- Shape in piano roll works on a selected beat and opens on the first note in the music; Continue and Hold of bends and whammy moves work over several selected notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
