@@ -630,6 +630,7 @@ Files
 - Riffs saved by a run that was cut off are remembered by later runs.
 - The command line now refuses a --key it cannot use and says which typed keys a clear song did not need.
 - Save as template accepts songs with keyboard, strings or voice tracks, and keeps the capo and second staves.
+- Opening a MIDI file writes very fast runs (32nd triplets, 64th notes) one note after the other instead of as chords.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
