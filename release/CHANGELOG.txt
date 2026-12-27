@@ -433,6 +433,10 @@ Editing
 - Fill with rests completes open tuplets; Rhythmic displacement, Ostinato and Pitch remap handle ties and grace notes right.
 - Tool previews and messages read right for one item.
 - Harmonize holds held notes in any click order, and patterns say which grace notes or drums were left out.
+- The menu line of a mark says Remove, or Join beam here, when that is what it will do.
+- The keys that move the cursor by an octave change nothing on a drum track or in the tab, and say why.
+- Lines that cannot work on a track are grey and give the reason, also in Find a tool.
+- A triplet at the end of the song is one undo step, and a refused one keeps Redo.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -587,6 +591,9 @@ Piano roll
 - A note that is dragged, copied or pasted into a chord now goes to another string when its own is taken.
 - Arrow keys and Delete leave the faint notes of other voices alone.
 - Whammy bar and bend curves whose points are out of order in the file play and can be edited.
+- The Play menu of the piano roll says Follow, like the menu bar.
+- Keys no longer run commands while a drag is held, and a change to the song ends the drag.
+- The Cut tool says why a note cannot be cut.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1099,6 +1106,8 @@ Windows
 - Track names has Keep as it is, so hiding the tunings no longer changes the names.
 - The Jump window shows what the typed bar holds, so OK no longer takes away a sign that was never shown.
 - The message for a song that cannot be opened in the Editor says what to do there.
+- The piano roll button looks pressed only when the piano roll is shown alone.
+- The keys page uses the names of the menus, lines that open a window first end in "…", and numbers of one read right.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
