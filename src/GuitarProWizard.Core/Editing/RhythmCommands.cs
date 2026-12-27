@@ -26,6 +26,13 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
     private HeldFermatas? heldFermatas;
     private HeldRestMarks? restMarks;
     private SkipReport leftOut = new();
+    private readonly WrittenRepeats repeats = new();
+
+    /// <summary>
+    /// True for a command that writes beats into the stand-in of an empty bar; the others refuse or leave a bar with a percent sign, which shows
+    /// nothing else.
+    /// </summary>
+    protected virtual bool WritesIntoRepeatedBar => false;
 
     /// <summary>The written length of a beat and whether its notes go (it becomes a rest).</summary>
     protected readonly record struct NewLength(Duration Duration, int Dots, bool BecomesRest);
@@ -142,10 +149,16 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return EditResult.Refused(GraceHasNoLength);
         }
 
-        var chosen = LeaveOutRefused(beats.OfType<Beat>().ToList());
-        if (chosen.Count == 0)
+        if (WritesIntoRepeatedBar)
         {
-            return EditResult.Refused(leftOut.Sentence());
+            beats = WriteOutTargets(score);
+        }
+
+        var chosen = LeaveOutRefused(beats.OfType<Beat>().ToList());
+        if (chosen.Count == 0 || beats.Contains(null))
+        {
+            repeats.Undo();
+            return EditResult.Refused(chosen.Count == 0 ? leftOut.Sentence() : "There is no such beat in this song.");
         }
 
         foreach (var beat in chosen)
@@ -154,6 +167,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             if (problem.Length > 0)
             {
                 bool namesPlace = NamesRefusedPlace && beats.Count > 1;
+                repeats.Undo();
                 return EditResult.Refused(namesPlace ? $"Bar {beat.Voice.Bar.Index + 1} beat {beat.Index + 1}: {problem}" : problem);
             }
         }
@@ -198,15 +212,22 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             string refusal = BarRefusal(refusedBar, barProblem);
             Undo(score);
             // The undo put copies of the beats back, so they are looked up again. Rests alone never push music.
-            var again = LeaveOutRefused(TargetBeats(score).OfType<Beat>().ToList());
-            return PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(refusal);
+            var targets = WritesIntoRepeatedBar ? WriteOutTargets(score) : TargetBeats(score);
+            var again = LeaveOutRefused(targets.OfType<Beat>().ToList());
+            var pushed = PushesMusic && again.Any(beat => beat.Notes.Count > 0) ? Push(score, again) : EditResult.Refused(refusal);
+            if (!pushed.Success)
+            {
+                repeats.Undo();
+            }
+
+            return repeats.AddTo(pushed);
         }
 
         lengths.ForgetWhereChanged();
         string message = MessageWithRestMarks();
         NoteCommand.RefreshBars(bars);
         RememberChanged(chosen);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = message };
+        return repeats.AddTo(EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()) with { Message = message });
     }
 
     /// <summary>The refusal for a bar that is not right after the change: by default what the bar check says.</summary>
@@ -251,6 +272,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         if (tiesBefore is not null)
         {
             UndoFlows(score);
+            repeats.Undo();
             return;
         }
 
@@ -272,6 +294,7 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         heldFermatas = null;
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
+        repeats.Undo();
     }
 
     /// <summary>
@@ -309,9 +332,16 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         }
 
         written.ForgetWhereChanged();
-        string message = MessageWithRestMarks();
+        string message = string.Join(" ", flows.Select(flow => flow.WrittenOutMessage).Append(MessageWithRestMarks()).Where(sentence => sentence.Length > 0));
         RememberChanged(beats);
         return EditResult.Done(changed.Distinct().Order().ToList()) with { Message = message };
+    }
+
+    /// <summary>Writes out the marked bars of the named beats and looks the beats up again.</summary>
+    private List<Beat?> WriteOutTargets(Score score)
+    {
+        repeats.Write(TargetBeats(score).OfType<Beat>().Select(beat => beat.Voice.Bar));
+        return TargetBeats(score);
     }
 
     /// <summary>The voice of the changed beats in every bar a push can reach: from the first changed bar to the end of the staff.</summary>
@@ -793,6 +823,8 @@ public sealed class RestCommand : RhythmCommand
 
     public override string Description => insert ? $"Insert rest {Name(duration)}" : $"Make rest {Name(duration)}";
 
+    protected override bool WritesIntoRepeatedBar => true;
+
     /// <summary>The beats lose their notes and get this length; the rest of their time becomes rests.</summary>
     public static RestCommand ToRest(IReadOnlyList<BeatPosition> positions, Duration duration) => new(positions, duration, false);
 
@@ -839,6 +871,8 @@ public sealed class RestCommand : RhythmCommand
 public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length) : RhythmCommand([position])
 {
     public override string Description => $"Use empty space {Name(length)}";
+
+    protected override bool WritesIntoRepeatedBar => true;
 
     /// <summary>The time of the empty beat and of the empty beats right after it, in ticks; the whole bar for the stand-in of an unused voice.</summary>
     public static int SpaceTicks(Beat beat) =>
@@ -916,6 +950,8 @@ public sealed class UseEmptySpaceCommand(BeatPosition position, Duration length)
 public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : RhythmCommand(positions)
 {
     public override string Description => "Clear bars";
+
+    protected override bool WritesIntoRepeatedBar => true;
 
     /// <summary>Clearing a bar takes its marks too.</summary>
     protected override bool HandsOverRestMarks => false;
@@ -1276,20 +1312,24 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
     private readonly List<Note> made = [];
     private readonly List<FullBarRest> rewritten = [];
     private IdSource ids = null!;
+    private readonly WrittenRepeats repeats = new();
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Tie notes";
 
     public EditResult Apply(Score score)
     {
-        var beats = positions.Distinct().OrderBy(position => (position.Track, position.Staff, position.Voice, position.Bar, position.Beat))
+        List<Beat?> NamedBeats() => positions.Distinct().OrderBy(position => (position.Track, position.Staff, position.Voice, position.Bar, position.Beat))
             .Select(position => Selection.Find(score, position)).ToList();
+        var beats = NamedBeats();
         if (beats.Count == 0 || beats.Contains(null))
         {
             return EditResult.Refused(beats.Count == 0 ? "Select a note or rest first." : "There is no such beat in this song.");
         }
 
-        var tied = beats.OfType<Beat>().ToList();
+        // A rest in a bar with a percent sign gets held notes, so the bar is written out first.
+        repeats.Write(beats.OfType<Beat>().Select(beat => beat.Voice.Bar));
+        var tied = NamedBeats().OfType<Beat>().ToList();
         // The beats before are saved too: tying changes the tie link on their notes, and the exact length on the first note of the tie.
         var touched = tied.Concat(tied.Select(BarRules.BeatBefore).OfType<Beat>()).Distinct().ToList();
         snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
@@ -1315,7 +1355,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 
         made.ForEach(ForgetExactLengthsOfTie);
         NoteCommand.RefreshBars(snapshot.Bars);
-        return result;
+        return repeats.AddTo(result);
     }
 
     // The held note sounds from the first note of the tie on, for as long as the tie is written.
@@ -1332,6 +1372,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+        repeats.Undo();
     }
 
     /// <summary>"" when the beat is tied now, else the refusal sentence.</summary>

@@ -151,6 +151,8 @@ public class UndoTests(ITestOutputHelper output)
         // The second track takes the edit made before the command: a fret on the whole-bar rest itself needs the command first.
         On(Header + "\\track \"A\" \\ts 3 4 r.1 | \\track \"B\" :4 0.6 2.6 3.6 |", () => new WriteFullBarRestCommand(Beat(0, 0))),
         new Case(EmptyEnd, score => TrimEmptyEndCommand.For(score)),
+        On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 | r r r r |"), () => new WriteOutRepeatsCommand(new BeatPosition(0, 0, 1, 0, 0)),
+            score => score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple),
         OnThreeTracks(() => new TimeSignatureCommand(1, 5, 4)),
         OnThreeTracks(() => new KeySignatureCommand(1, new MusicalKey(7, 1))),
         OnThreeTracks(() => new TempoCommand(1, 90)),

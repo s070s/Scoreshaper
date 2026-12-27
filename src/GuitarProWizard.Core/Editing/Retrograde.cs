@@ -37,6 +37,9 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
     private readonly FilledRestVoices restVoices = new();
+    private readonly WrittenRepeats repeats = new();
+    // The selected items with every beat of a bar that was written out.
+    private List<SelectedItem> wholeItems = [];
 
     public string Description => "Retrograde";
 
@@ -46,10 +49,14 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         {
             if (score.Tracks.ElementAtOrDefault(voice.Key.Track)?.Staves.ElementAtOrDefault(voice.Key.Staff) is { } staff)
             {
-                restVoices.Fill(staff, voice.Key.Voice, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
+                int first = voice.Min(position => position.Bar);
+                int last = voice.Max(position => position.Bar);
+                repeats.Write(staff.Bars.Skip(first).Take(last - first + 1));
+                restVoices.Fill(staff, voice.Key.Voice, first, last);
             }
         }
 
+        wholeItems = repeats.WholeBars(score, items);
         var result = Turn(score);
         if (result.Success)
         {
@@ -58,9 +65,10 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         else
         {
             restVoices.Undo();
+            repeats.Undo();
         }
 
-        return result;
+        return repeats.AddTo(result);
     }
 
     private EditResult Turn(Score score)
@@ -139,6 +147,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         BarRules.Finish(bars);
         NoteCommand.RefreshBars(bars);
         restVoices.Undo();
+        repeats.Undo();
     }
 
     /// <summary>One range per voice: the beats from its first to its last selected beat, over the bars between.</summary>
@@ -149,7 +158,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             return "Select notes or rests first.";
         }
 
-        var voices = items.Select(item => item.Position).Distinct().GroupBy(position => (position.Track, position.Staff, position.Voice));
+        var voices = wholeItems.Select(item => item.Position).Distinct().GroupBy(position => (position.Track, position.Staff, position.Voice));
         foreach (var voice in voices)
         {
             var ordered = voice.OrderBy(position => position.Bar).ThenBy(position => position.Beat).ToList();
@@ -454,14 +463,18 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 /// </summary>
 public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : IEditCommand
 {
-    private readonly InvertIntervalsCommand invert = new(items, axis, scale, outside);
     private readonly RetrogradeCommand retrograde = new(items);
+    private readonly WrittenRepeats repeats = new();
+    private InvertIntervalsCommand? invert;
     private bool hasInverted;
 
     public string Description => "Retrograde inversion";
 
     public EditResult Apply(Score score)
     {
+        // Written out before the inversion, so the notes of a bar with a percent sign are turned over too.
+        repeats.Write(items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().Select(beat => beat.Voice.Bar));
+        invert = new InvertIntervalsCommand(repeats.WholeBars(score, items), axis, scale, outside);
         var inverted = invert.Apply(score);
         hasInverted = inverted.Success;
         var played = retrograde.Apply(score);
@@ -473,11 +486,12 @@ public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items
                 invert.Undo(score);
             }
 
+            repeats.Undo();
             return played;
         }
 
         string message = string.Join(" ", new[] { inverted.Success ? inverted.Message : "", played.Message }.Where(text => text.Length > 0));
-        return played with { Message = message, ChangedBars = played.ChangedBars.Union(inverted.ChangedBars).Order().ToList() };
+        return repeats.AddTo(played with { Message = message, ChangedBars = played.ChangedBars.Union(inverted.ChangedBars).Order().ToList() });
     }
 
     public void Undo(Score score)
@@ -485,7 +499,9 @@ public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items
         retrograde.Undo(score);
         if (hasInverted)
         {
-            invert.Undo(score);
+            invert!.Undo(score);
         }
+
+        repeats.Undo();
     }
 }

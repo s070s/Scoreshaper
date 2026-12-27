@@ -49,6 +49,8 @@ public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : Not
 
     protected override bool NeedsStrings => false;
 
+    protected override bool WritesNewNotes => false;
+
     protected override string Check(Beat beat)
     {
         if (!beat.Voice.Bar.Staff.IsPercussion)

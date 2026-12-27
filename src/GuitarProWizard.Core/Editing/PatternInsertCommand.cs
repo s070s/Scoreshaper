@@ -59,7 +59,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
         }
 
         string message = builder.Message(first.Bar);
-        return message.Length == 0 ? result : result with { Message = message };
+        return message.Length == 0 ? result : result with { Message = $"{paste.WrittenOutMessage} {message}".Trim() };
     }
 
     public void Undo(Score score) => paste?.Undo(score);

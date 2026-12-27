@@ -31,6 +31,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     private HeldFermatas? heldFermatas;
     private HeldRestMarks? restMarks;
     private readonly FilledRestVoices restVoices = new();
+    private readonly WrittenRepeats repeats = new();
+    // The selected items with every beat of a bar that was written out; null until then.
+    private List<SelectedItem>? wholeItems;
 
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
@@ -50,7 +53,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     public virtual string Description => "Rhythmic displacement";
 
     /// <summary>The selected items, for a command that builds on this one.</summary>
-    protected IReadOnlyList<SelectedItem> Items => items;
+    protected IReadOnlyList<SelectedItem> Items => wholeItems ?? items;
 
     /// <summary>What a command that builds on this one says after it succeeded (added to the sentence about dropped links).</summary>
     protected string Note { get; set; } = "";
@@ -87,9 +90,10 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         else
         {
             restVoices.Undo();
+            repeats.Undo();
         }
 
-        return result;
+        return repeats.AddTo(result);
     }
 
     /// <summary>Gives every selected voice rests in the bars of its range that do not use it. A command that counts the music before it moves it calls this first.</summary>
@@ -104,12 +108,20 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             }
 
             var (first, last) = BarsToFill(score, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
+            // A bar with a percent sign among them would get the moved music and not play it.
+            repeats.Write(staff.Bars.Skip(first).Take(last - first + 1));
             restVoices.Fill(staff, voice.Key.Voice, first, last);
         }
+
+        wholeItems = repeats.WholeBars(score, items);
     }
 
     /// <summary>Takes the rests of <see cref="FillSilentBars"/> away again, for a command that stops before the music moves.</summary>
-    protected void TakeBackSilentBars() => restVoices.Undo();
+    protected void TakeBackSilentBars()
+    {
+        restVoices.Undo();
+        repeats.Undo();
+    }
 
     /// <summary>The bars the range of a voice takes in: the selected ones here; a command that reaches further says so.</summary>
     protected virtual (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (firstSelectedBar, lastSelectedBar);
@@ -243,6 +255,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         NoteCommand.RefreshBars(bars);
 
         restVoices.Undo();
+        repeats.Undo();
     }
 
     /// <summary>One range per voice: the beats from its first to its last selected beat, over the bars between.</summary>
@@ -253,7 +266,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return "Select notes or rests first.";
         }
 
-        var voices = items.Select(item => item.Position).Distinct().GroupBy(position => (position.Track, position.Staff, position.Voice));
+        var voices = Items.Select(item => item.Position).Distinct().GroupBy(position => (position.Track, position.Staff, position.Voice));
         foreach (var voice in voices)
         {
             var ordered = voice.OrderBy(position => position.Bar).ThenBy(position => position.Beat).ToList();

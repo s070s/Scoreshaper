@@ -32,6 +32,10 @@ internal sealed class VoiceFlow
     private BeatSnapshot? changedBeats;
     private HeldChanges? heldChanges;
     private HeldFermatas? heldFermatas;
+    private readonly WrittenRepeats repeats = new();
+
+    /// <summary>What to tell the musician about the bars with a percent sign the music was pushed into; "" for none.</summary>
+    public string WrittenOutMessage => repeats.Message;
 
     /// <summary>
     /// A beat of the new layout: a beat that stays in the song (<see cref="Old"/>, maybe with a new length), a copy of a beat
@@ -88,8 +92,22 @@ internal sealed class VoiceFlow
         return problem.Length == 0 ? flow : null;
     }
 
-    /// <summary>Lays the beats out over the bars: "" when they fit, else the refusal sentence. Changes nothing in the song.</summary>
+    /// <summary>
+    /// Lays the beats out over the bars: "" when they fit, else the refusal sentence. The only change in the song: a bar with a percent sign
+    /// that the music goes into is written out (given back by <see cref="Undo"/>, and at once when this refuses).
+    /// </summary>
     public string Plan()
+    {
+        string problem = PlanBars();
+        if (problem.Length > 0)
+        {
+            repeats.Undo();
+        }
+
+        return problem;
+    }
+
+    private string PlanBars()
     {
         layout = [];
         var queue = Start.ToList();
@@ -121,6 +139,12 @@ internal sealed class VoiceFlow
                 break;
             }
 
+            if (next is not null)
+            {
+                // Pushed music would not be heard under a percent sign; what the bar plays is pushed along with it.
+                repeats.Write([next]);
+            }
+
             string problem = next is null ? "" : AddBar(queue, next, isFirst: false);
             if (problem.Length > 0)
             {
@@ -142,6 +166,7 @@ internal sealed class VoiceFlow
         var added = addedBars?.Apply(score);
         if (added is { Success: false })
         {
+            repeats.Undo();
             return added;
         }
 
@@ -164,7 +189,7 @@ internal sealed class VoiceFlow
         }
 
         NoteCommand.RefreshBars(bars);
-        return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+        return repeats.AddTo(EditResult.Done(bars.Select(bar => (int)bar.Index).ToList()));
     }
 
     public void Undo(Score score)
@@ -188,6 +213,7 @@ internal sealed class VoiceFlow
         }
 
         NoteCommand.RefreshBars(oldBars);
+        repeats.Undo();
     }
 
     /// <summary>

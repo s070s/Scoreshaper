@@ -69,6 +69,7 @@ public sealed class RollChangeCommand(
     private InsertBarsCommand? addedBars;
     private List<(Bar Bar, Voice Voice)> addedVoicePlaces = [];
     private BeatSnapshot? snapshot;
+    private readonly WrittenRepeats repeats = new();
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
     private List<Bar> bars = [];
     private List<SelectedItem> placed = [];
@@ -119,23 +120,21 @@ public sealed class RollChangeCommand(
         if (!result.Success)
         {
             RemoveVoicePlaces();
+            repeats.Undo();
             RemoveAddedBars(score);
             return result;
         }
 
-        if (addedBars is null)
-        {
-            return result;
-        }
-
+        Notice = string.Join(" ", new[] { repeats.Message, Notice }.Where(text => text.Length > 0));
         var newBars = Enumerable.Range(barsBefore, score.MasterBars.Count - barsBefore);
-        return EditResult.Done([.. result.ChangedBars.Union(newBars).Order()]);
+        return EditResult.Done([.. result.ChangedBars.Union(newBars).Union(repeats.Bars).Order()]);
     }
 
     public void Undo(Score score)
     {
         UndoNotes(score);
         RemoveVoicePlaces();
+        repeats.Undo();
         RemoveAddedBars(score);
     }
 
@@ -233,6 +232,8 @@ public sealed class RollChangeCommand(
             return EditResult.Refused("There is no note to change.");
         }
 
+        // Before anything reads the bars: a bar with a percent sign gets the notes it plays, and the change goes among them.
+        repeats.Write(TouchedBars(staff, RollTimeMap.From(score)).Select(index => staff.Bars[index]));
         AddVoicePlaces(staff);
         var (firstBar, lastBar) = BarRange(staff, RollTimeMap.From(score));
         var layout = VoiceLayout.Read(score, trackIndex, staffIndex, voiceIndex, firstBar, lastBar);
@@ -311,6 +312,13 @@ public sealed class RollChangeCommand(
     /// <summary>The bars of every removal and every addition (start to end), one more on each side so chains and notes crossing an edge are inside.</summary>
     private (int First, int Last) BarRange(Staff staff, RollTimeMap time)
     {
+        var inSong = TouchedBars(staff, time);
+        return (Math.Max(inSong.Min() - 1, 0), Math.Min(inSong.Max() + 1, staff.Bars.Count - 1));
+    }
+
+    /// <summary>The bars of the staff that notes are taken from or written into.</summary>
+    private List<int> TouchedBars(Staff staff, RollTimeMap time)
+    {
         var touched = removals.Select(item => item.Position.Bar).ToList();
         foreach (var change in additions)
         {
@@ -323,9 +331,7 @@ public sealed class RollChangeCommand(
             }
         }
 
-        int lastIndex = staff.Bars.Count - 1;
-        var inSong = touched.Select(bar => Math.Clamp(bar, 0, lastIndex)).ToList();
-        return (Math.Max(inSong.Min() - 1, 0), Math.Min(inSong.Max() + 1, lastIndex));
+        return touched.Select(bar => Math.Clamp(bar, 0, staff.Bars.Count - 1)).Distinct().ToList();
     }
 
     /// <summary>

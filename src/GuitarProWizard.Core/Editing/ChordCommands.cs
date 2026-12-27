@@ -145,6 +145,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private BeatSnapshot? snapshot;
     private BarRebuild standIns = new();
     private List<FullBarRest> rewritten = [];
+    private readonly WrittenRepeats repeats = new();
 
     /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
     internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
@@ -197,6 +198,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             return EditResult.Refused(RemapNotesCommand.SkippedSentence(skipped));
         }
 
+        // A bar with a percent sign is written out first, and the chord goes onto the beat that stands at the place then.
+        repeats.Write(plan.Select(change => change.Beat.Voice.Bar));
+        plan = [.. plan.Select(WrittenOut)];
         addedChords.Clear();
         standIns = new BarRebuild();
         var ids = sharedIds ?? new IdSource(score);
@@ -210,11 +214,27 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
             rewritten.ForEach(rest => rest.Undo());
             standIns.Undo();
             BarRules.Finish(before.Bars);
+            repeats.Undo();
             return result;
         }
 
         string message = string.Join(" ", new[] { skipped.Count > 0 ? RemapNotesCommand.SkippedSentence(skipped) : result.Message, voicingNote }.Where(part => part.Length > 0));
-        return message.Length > 0 ? result with { Message = message } : result;
+        return repeats.AddTo(message.Length > 0 ? result with { Message = message } : result);
+    }
+
+    /// <summary>The change on the beat that stands at the place now that the bar is written out; any other change as it is.</summary>
+    private BeatChange WrittenOut(BeatChange change)
+    {
+        var standIn = change.Beat;
+        var bar = standIn.Voice.Bar;
+        if (!repeats.HasWritten(bar))
+        {
+            return change;
+        }
+
+        var voice = bar.Voices.ElementAtOrDefault((int)standIn.Voice.Index) ?? bar.Voices[0];
+        var beat = voice.Beats.ElementAtOrDefault((int)standIn.Index) ?? voice.Beats[0];
+        return change with { Beat = beat, Remove = beat.Notes.ToList(), SoundFrom = beat.Notes.FirstOrDefault() };
     }
 
     public void Undo(Score score)
@@ -226,6 +246,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         RemoveAddedChords();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+        repeats.Undo();
     }
 
     /// <summary>

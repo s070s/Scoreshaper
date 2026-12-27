@@ -391,6 +391,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>The voices the paste added.</summary>
     private readonly List<AddVoiceCommand> addedVoices = [];
 
+    /// <summary>The bars with a percent sign that were written out before the paste wrote into them.</summary>
+    private readonly WrittenRepeats repeats = new();
+
+    /// <summary>What to tell the musician about those bars, for a command that writes its own message; "" for none.</summary>
+    internal string WrittenOutMessage => repeats.Message;
+
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Paste";
 
@@ -444,6 +450,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         // At the end of the song the cursor stood on no beat: the paste starts at the first beat of the first added bar.
         cursorBeat ??= score.Tracks[cursor.Track].Staves[cursor.Staff].Bars[cursor.Bar].Voices[0].Beats[0];
+        cursorBeat = WriteOutRepeats(score, cursorBeat);
 
         var ids = new IdSource(score);
         problem = MakeVoices(score, ids);
@@ -503,9 +510,45 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
-        string repeats = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
-        string message = string.Join(" ", new[] { boxes, harmonics, DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeats }.Where(part => part.Length > 0));
-        return new EditResult(true, message, barsChanged);
+        string repeatSigns = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
+        string message = string.Join(" ", new[] { boxes, harmonics, DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
+        return repeats.AddTo(new EditResult(true, message, barsChanged));
+    }
+
+    /// <summary>Writes out the marked bars the paste writes into, and gives the cursor's beat as it is then.</summary>
+    private Beat WriteOutRepeats(Score score, Beat cursorBeat)
+    {
+        double start = TupletTime.StartInBar(cursorBeat);
+        var targets = new List<Bar>();
+        foreach (var group in Music.Groups)
+        {
+            var staff = score.Tracks[cursor.Track + group.TrackOffset].Staves.ElementAtOrDefault(Music.TargetStaff(group, cursor));
+            if (staff is not null)
+            {
+                targets.Add(staff.Bars[cursor.Bar + group.BarOffset]);
+            }
+        }
+
+        repeats.Write(targets, bar => IsReplaced(score, bar, start));
+        var cursorBar = cursorBeat.Voice.Bar;
+        return repeats.HasWritten(cursorBar) ? Selection.Find(score, cursor) ?? cursorBar.Voices[0].Beats[0] : cursorBeat;
+    }
+
+    /// <summary>True when the paste writes the whole bar anew, in every voice that has notes in the bar it plays.</summary>
+    private bool IsReplaced(Score score, Bar bar, double cursorStart)
+    {
+        var covered = new HashSet<int>();
+        foreach (var group in Music.Groups.Where(group => !group.IsSilent && cursor.Bar + group.BarOffset == bar.Index))
+        {
+            double start = group.BarOffset == 0 ? cursorStart + group.LeadTicks : 0;
+            if (StaffFor(score, group) == bar.Staff && start < TickTolerance && group.Ticks >= BarRules.LengthOf(bar.MasterBar) - TickTolerance)
+            {
+                covered.Add(TargetVoice(group));
+            }
+        }
+
+        var sounding = SimileWriter.PlayedBar(bar).Voices.Where(voice => voice.Beats.Any(beat => beat.Notes.Count > 0));
+        return covered.Count > 0 && sounding.All(voice => covered.Contains((int)voice.Index));
     }
 
     /// <summary>Lays the copy out anew where it goes by time; "" or why it cannot go there.</summary>
@@ -710,6 +753,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         var changed = bars.Union(standInBars).Where(IsStillInSong).ToList();
         BarRules.Finish(changed);
         NoteCommand.RefreshBars(changed);
+        repeats.Undo();
     }
 
     private static bool IsStillInSong(Bar bar) => ReferenceEquals(bar.Staff.Bars.ElementAtOrDefault((int)bar.Index), bar);

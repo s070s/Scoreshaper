@@ -379,6 +379,8 @@ public sealed class SpellingCommand(BeatPosition position, int noteKey, NoteAcci
     /// <summary>A note is named by its <see cref="Selection.NoteKey"/>: the string, or the pitch on a track without strings.</summary>
     protected override bool NeedsStrings => false;
 
+    protected override bool WritesNewNotes => false;
+
     protected override string Check(Beat beat)
     {
         var staff = beat.Voice.Bar.Staff;
@@ -412,6 +414,8 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
     private int newFret;
 
     public override string Description => $"Move note to the {(toHigherString ? "higher" : "lower")} string";
+
+    protected override bool WritesNewNotes => false;
 
     protected override string Check(Beat beat)
     {

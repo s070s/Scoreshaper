@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -94,6 +95,14 @@ public static class SpokenCursor
     private static List<string> WhatWords(EditorCursor cursor, Beat beat)
     {
         var words = new List<string> { PlaceWords(cursor, beat) };
+        // A bar with a percent sign shows nothing of its own, yet it sounds: "empty bar" would be wrong.
+        var bar = beat.Voice.Bar;
+        if (beat.Notes.Count == 0 && SimileWriter.RepeatsAnotherBar(bar))
+        {
+            words.Add(bar.SimileMark == SimileMark.Simple ? "repeats the bar before" : "repeats the two bars before");
+            return words;
+        }
+
         if (BarRebuild.IsUnused(beat.Voice))
         {
             words.Add("empty bar");

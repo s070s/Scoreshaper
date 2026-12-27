@@ -13,6 +13,7 @@ namespace GuitarProWizard.Core.Editing;
 public abstract class NoteCommand(BeatPosition position) : IEditCommand
 {
     private BeatSnapshot? snapshot;
+    private readonly WrittenRepeats repeats = new();
     private int stringCount;
     private readonly List<Note> untiedNotes = [];
 
@@ -39,12 +40,19 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
             return EditResult.Refused("This track has no strings: type a letter A to G, or press Tab to type on the staff.");
         }
 
+        if (WritesNewNotes)
+        {
+            repeats.Write([beat.Voice.Bar]);
+            beat = Selection.Find(score, position);
+        }
+
         stringCount = staff.Tuning.Count;
         untiedNotes.Clear();
         Notice = "";
-        string problem = Check(beat);
-        if (problem.Length > 0)
+        string problem = beat is null ? "There is no such beat in this song." : Check(beat);
+        if (beat is null || problem.Length > 0)
         {
+            repeats.Undo();
             return EditResult.Refused(problem);
         }
 
@@ -59,8 +67,12 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         {
             RefreshBars(snapshot.Bars);
         }
+        else
+        {
+            repeats.Undo();
+        }
 
-        return result.Success && Notice.Length > 0 ? result with { Message = Notice } : result;
+        return repeats.AddTo(result.Success && Notice.Length > 0 ? result with { Message = Notice } : result);
     }
 
     public virtual void Undo(Score score)
@@ -68,7 +80,14 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         snapshot!.Restore();
         BarRules.Finish(snapshot.Bars);
         RefreshBars(snapshot.Bars);
+        repeats.Undo();
     }
+
+    /// <summary>
+    /// True when the command can put a new note into a bar; a command that only changes or removes a note that is there finds none in a bar with
+    /// a percent sign, and leaves the sign.
+    /// </summary>
+    protected virtual bool WritesNewNotes => true;
 
     /// <summary>
     /// A natural harmonic keeps its fret twice: it is drawn and played from HarmonicValue, so that follows a new fret. On a fret where
@@ -383,6 +402,8 @@ public sealed class MoveNoteCommand : NoteCommand
 
     public override string Description => $"{what} on string {StringLabel(fromString)}";
 
+    protected override bool WritesNewNotes => false;
+
     /// <summary>The note keeps its string and gets this fret.</summary>
     public static MoveNoteCommand ToFret(BeatPosition position, int stringNumber, int fret) =>
         new(position, stringNumber, stringNumber, _ => fret, $"Move note to fret {fret}");
@@ -472,6 +493,8 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
     }
 
     protected override bool NeedsStrings => false;
+
+    protected override bool WritesNewNotes => false;
 
     protected override string Check(Beat beat)
     {

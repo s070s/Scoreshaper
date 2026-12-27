@@ -148,6 +148,104 @@ public static class SimileWriter
         return newOrder[at] == (int)PlayedBar(bar).Index;
     }
 
+    /// <summary>
+    /// The marked bars that lose their sign when something is written into <paramref name="editedBars"/>: those bars, the other bar of a two-bar sign, and
+    /// every marked bar whose repeat leads through one of them, as it would play another bar afterwards.
+    /// </summary>
+    internal static List<Bar> BarsLosingTheirSign(IEnumerable<Bar> editedBars)
+    {
+        var losing = editedBars.Where(RepeatsAnotherBar).ToHashSet();
+        foreach (var staff in losing.Select(bar => bar.Staff).Distinct().ToList())
+        {
+            AddBarsThatFollow(staff, losing);
+        }
+
+        return [.. losing.OrderBy(bar => bar.Staff.Track.Index).ThenBy(bar => bar.Staff.Index).ThenBy(bar => bar.Index)];
+    }
+
+    internal static bool RepeatsAnotherBar(Bar bar) => PlayedBar(bar) != bar;
+
+    /// <summary>The other bar of a two-bar sign; null for any other bar.</summary>
+    internal static Bar? PartnerOf(Bar bar) => bar.SimileMark switch
+    {
+        SimileMark.FirstOfDouble => bar.NextBar,
+        SimileMark.SecondOfDouble => bar.PreviousBar,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Before an edit writes into marked bars: <paramref name="losing"/> (from <see cref="BarsLosingTheirSign"/>, in bar order) get their own copies of the
+    /// voices they play. A bar <paramref name="onlyLosesItsSign"/> names keeps the voices it has.
+    /// </summary>
+    internal static List<WrittenOutBar> WriteOutForEdit(IReadOnlyList<Bar> losing, Func<Bar, bool> onlyLosesItsSign)
+    {
+        var marked = losing.Select(bar => (Bar: bar, Played: onlyLosesItsSign(bar) ? bar : PlayedBar(bar))).ToList();
+        var written = WriteOutMarked(marked);
+        foreach (var (bar, played) in marked.Where(entry => entry.Bar != entry.Played))
+        {
+            HoldTiesFromBefore(bar, played);
+        }
+
+        AddVoiceCommand.Finish(losing);
+        return written;
+    }
+
+    private static void AddBarsThatFollow(Staff staff, HashSet<Bar> losing)
+    {
+        bool hasGrown = true;
+        while (hasGrown)
+        {
+            var followers = staff.Bars
+                .Where(bar => !losing.Contains(bar) && RepeatsAnotherBar(bar) && (LeadsThrough(bar, losing) || IsPartnerIn(bar, losing)))
+                .ToList();
+            losing.UnionWith(followers);
+            hasGrown = followers.Count > 0;
+        }
+    }
+
+    private static bool IsPartnerIn(Bar bar, HashSet<Bar> bars) => PartnerOf(bar) is { } partner && bars.Contains(partner);
+
+    private static bool LeadsThrough(Bar bar, HashSet<Bar> bars)
+    {
+        var step = bar;
+        while (BarsBack(step.SimileMark) is > 0 and var back)
+        {
+            var repeated = back == 1 ? step.PreviousBar : step.PreviousBar?.PreviousBar;
+            if (repeated is null)
+            {
+                return false;
+            }
+
+            if (bars.Contains(repeated))
+            {
+                return true;
+            }
+
+            step = repeated;
+        }
+
+        return false;
+    }
+
+    /// <summary>A tie that opens the repeated bar stays where the bar before the written one holds the same note, so it goes on sounding there.</summary>
+    private static void HoldTiesFromBefore(Bar bar, Bar played)
+    {
+        foreach (var (voice, source) in bar.Voices.Zip(played.Voices))
+        {
+            if (voice.Beats.Count == 0 || BarRules.BeatBefore(voice.Beats[0]) is not { } before)
+            {
+                continue;
+            }
+
+            var held = voice.Beats[0].Notes.Zip(source.Beats[0].Notes)
+                .Where(pair => pair.Second.IsTieDestination && before.Notes.Any(note => note.String == pair.First.String && note.RealValue == pair.First.RealValue));
+            foreach (var (note, _) in held)
+            {
+                note.IsTieDestination = true;
+            }
+        }
+    }
+
     private static List<WrittenOutBar> WriteOutMarked(List<(Bar Bar, Bar Played)> marked)
     {
         if (marked.Count == 0)

@@ -29,7 +29,9 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
         done.Clear();
         var changedBars = new List<int>();
         var refusal = Run(score, steps, changedBars) ?? (moreSteps is null ? null : Run(score, moreSteps(score), changedBars));
-        return refusal ?? EditResult.Done(changedBars.Distinct().Order().ToList());
+        // Music pushed into a bar with a percent sign is the one thing a step says that the musician must hear.
+        string message = string.Join(" ", done.OfType<InsertBeatCommand>().Select(step => step.WrittenOutMessage).Where(sentence => sentence.Length > 0));
+        return refusal ?? EditResult.Done(changedBars.Distinct().Order().ToList()) with { Message = message };
     }
 
     public void Undo(Score score)
@@ -140,8 +142,12 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
 
     private VoiceFlow? flow;
     private RestCommand? ontoUnusedBar;
+    private readonly WrittenRepeats repeats = new();
 
     public string Description => $"Insert beat 1/{(int)length}";
+
+    /// <summary>What the push said about bars with a percent sign it wrote out; "" for none.</summary>
+    internal string WrittenOutMessage => flow?.WrittenOutMessage ?? "";
 
     /// <summary>The note typed onto the new beat; where a bar line cuts the beat, the note is held over all its pieces.</summary>
     public IEditCommand? Note { get; init; }
@@ -171,6 +177,25 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
             return EditResult.Refused("A length goes from a 1/1 note to a 1/64 note.");
         }
 
+        repeats.Write([beat.Voice.Bar]);
+        beat = Selection.Find(score, position);
+        if (beat is null)
+        {
+            repeats.Undo();
+            return EditResult.Refused("There is no such beat in this song.");
+        }
+
+        var result = InsertAt(score, beat);
+        if (!result.Success)
+        {
+            repeats.Undo();
+        }
+
+        return repeats.AddTo(result);
+    }
+
+    private EditResult InsertAt(Score score, Beat beat)
+    {
         // A bar the track does not play has nothing to push: the rest takes the stand-in's place.
         ontoUnusedBar = BarRebuild.IsUnused(beat.Voice) ? RestCommand.ToRest([position], length) : null;
         if (ontoUnusedBar is not null)
@@ -209,6 +234,7 @@ public sealed class InsertBeatCommand(BeatPosition position, Duration length) : 
     {
         Note?.Undo(score);
         UndoInsert(score);
+        repeats.Undo();
     }
 
     private void UndoInsert(Score score)
@@ -624,6 +650,40 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
             return EditResult.Refused("In rhythm mode only lengths are typed: switch to pitch mode for the notes.");
         }
 
+        bool isRepeated = !cursor.IsAtEnd && SimileWriter.RepeatsAnotherBar(cursor.CurrentStaff.Bars[cursor.Bar]);
+        return isRepeated ? EnterIntoRepeatedBar(makeNote, staysOnBeat) : EnterAtCursor(makeNote, staysOnBeat);
+    }
+
+    /// <summary>
+    /// The bar with a percent sign is written out first, so the entry sees the notes it goes among; both are one history step. An entry that is
+    /// refused leaves the sign, and the redo list as it was.
+    /// </summary>
+    private EditResult EnterIntoRepeatedBar(Func<BeatPosition, IEditCommand>? makeNote, bool staysOnBeat)
+    {
+        var redo = history.HoldRedo();
+        var written = history.Do(new WriteOutRepeatsCommand(new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.Bar, 0, 0)));
+        if (!written.Success)
+        {
+            return written;
+        }
+
+        cursor.Refresh();
+        var result = EnterAtCursor(makeNote, staysOnBeat);
+        if (!result.Success)
+        {
+            history.Withdraw(1);
+            history.RestoreRedo(redo);
+            cursor.Refresh();
+            return result;
+        }
+
+        history.JoinLast(2);
+        string message = string.Join(" ", new[] { written.Message, result.Message }.Where(sentence => sentence.Length > 0));
+        return result with { Message = message, ChangedBars = [.. result.ChangedBars.Union(written.ChangedBars).Order()] };
+    }
+
+    private EditResult EnterAtCursor(Func<BeatPosition, IEditCommand>? makeNote, bool staysOnBeat)
+    {
         bool addsBar = cursor.IsAtEnd;
         int bar = addsBar ? score.MasterBars.Count : cursor.Bar;
         bool makesVoice = addsBar ? cursor.ActiveVoice > 0 : !cursor.HasActiveVoiceIn(bar);
