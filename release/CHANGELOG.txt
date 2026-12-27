@@ -339,6 +339,8 @@ Editing
 - Drums copied together with other tracks are no longer pasted as rests on a piano or guitar track; the refusal says what to do.
 - Chord to arpeggio says when a chord is too short to play all its notes, and long lists of chords and bars in tool windows are shortened.
 - A track that its file shows in no view, mostly drums, now shows its notes.
+- Chord by pitch, Move to voice, Split into voices and Soloize remove a hammer-on or slide that lost its second note, and say how many.
+- A muted hit no longer stops Change instrument or a new sound.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -835,6 +837,7 @@ Sound
 - A MIDI song keeps its brush, jazz or other drum kit for Play and for MIDI files.
 - A crescendo or diminuendo on a single note can be taken off, and a chord sends each key switch once.
 - A drum song with the standard kit no longer asks other programs for the TR-808 kit in saved MIDI files.
+- A new sound for a track reaches every later mark that only repeated the old one, and Grace note, Move to voice and Copy or Swap voices keep later sound changes heard.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
