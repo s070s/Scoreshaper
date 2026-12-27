@@ -390,6 +390,10 @@ Editing
 - Split bar works behind groups of 7, 9, 11 and 13 notes, and puts no rests into a silent voice.
 - Undo of Join bars and Split bar puts the pedal marks back as they were.
 - While the song plays, the keys for the previous and next section and a click in the Song check take the music along.
+- Copying, moving or turning round part of a slur no longer leaves a slur to a wrong note or a rest.
+- When a bass part cannot become a guitar part, or the reverse, the message says how to do it.
+- Soloize keeps only one of several muted hits that sound together, and a muted hit only where no note sounds.
+- The pre-bend message points to Custom curve, and pasting two staves into a track with one staff says so.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -782,6 +786,7 @@ Files
 - A MIDI file of one bar with overlapping notes stays one bar.
 - A Guitar Pro save prints no stray loudness mark at held notes and rests, and names the bars where it replaced a mark of the song.
 - A song opened while other work is running keeps its falls, fingerings and instrument changes on the right notes.
+- Compare songs says that only pitch, place and length are compared.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
