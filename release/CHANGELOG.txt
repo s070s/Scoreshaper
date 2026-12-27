@@ -314,6 +314,8 @@ Editing
 - Join keeps the slide or hammer-on of the last note.
 - Drum hits played together on a MIDI keyboard or pads make one beat in the score, as in the piano roll.
 - On a track with only a staff or only a tab, switching between them says why it cannot, and your choice for other tracks stays.
+- Repeat selected and Half/double time work when there are triplets or grace notes later in the song: they move along as one piece.
+- Rhythmic displacement and Close gaps move triplets and grace notes too; a bar line exactly in the middle of a triplet writes it as two.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
