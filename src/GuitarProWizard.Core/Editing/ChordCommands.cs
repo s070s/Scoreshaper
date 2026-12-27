@@ -441,26 +441,27 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
     {
         var beats = new List<Beat>();
         string problem = ChordWriting.CollectBeats(score, items, beats);
-        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
-        problem = problem.Length > 0 ? problem : CheckBeats(beats, withNotes);
+        // A written rest keeps its box in a Guitar Pro save; empty space does not.
+        var written = beats.Where(beat => !beat.IsEmpty).ToList();
+        problem = problem.Length > 0 ? problem : CheckBeats(written);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
         }
 
-        var written = box with { Name = ChordName.Normalised(box.Name) };
-        name = $"{(withNotes.Any(beat => ChordWriting.HasDiagram(beat.Chord)) ? "Change" : "Add")} chord box {written.Name}";
+        var named = box with { Name = ChordName.Normalised(box.Name) };
+        name = $"{(written.Any(beat => ChordWriting.HasDiagram(beat.Chord)) ? "Change" : "Add")} chord box {named.Name}";
         before.Clear();
         addedChords.Clear();
-        foreach (var beat in withNotes)
+        foreach (var beat in written)
         {
             before.Add((beat, beat.ChordId));
-            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, written.ToChord(), addedChords);
+            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, named.ToChord(), addedChords);
         }
 
-        int skipped = beats.Count - withNotes.Count;
-        string message = skipped > 0 ? $"{skipped} {(skipped == 1 ? "beat has" : "beats have")} no notes and got no chord box." : "";
-        return new EditResult(true, message, withNotes.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
+        int skipped = beats.Count - written.Count;
+        string message = skipped > 0 ? $"{Counts.Of(skipped, "beat", "is", "are")} empty space and got no chord box." : "";
+        return new EditResult(true, message, written.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
     }
 
     public void Undo(Score score)
@@ -476,18 +477,18 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
         }
     }
 
-    private string CheckBeats(List<Beat> beats, List<Beat> withNotes)
+    private string CheckBeats(List<Beat> written)
     {
-        if (withNotes.Count == 0)
+        if (written.Count == 0)
         {
-            return "A chord box goes on a beat with notes. Select a beat with notes.";
+            return "A chord box goes on a note or a rest.";
         }
 
-        if (withNotes.Any(beat => !beat.Voice.Bar.Staff.IsStringed))
+        if (written.Any(beat => !beat.Voice.Bar.Staff.IsStringed))
         {
             return "A chord box needs a track with strings.";
         }
 
-        return withNotes.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
+        return written.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
     }
 }

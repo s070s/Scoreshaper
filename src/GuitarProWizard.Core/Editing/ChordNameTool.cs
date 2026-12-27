@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -69,13 +70,14 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         }
 
         string chordName = ChordName.Normalised(typedName);
-        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
-        if (withNotes.Count == 0)
+        // A written rest keeps its name in a Guitar Pro save; empty space does not.
+        var written = beats.Where(beat => !beat.IsEmpty).ToList();
+        if (written.Count == 0)
         {
-            return EditResult.Refused("A chord name goes on a beat with notes. Select a beat with notes.");
+            return EditResult.Refused("A chord name goes on a note or a rest.");
         }
 
-        var changing = withNotes.Where(beat => WouldChange(beat, chordName)).ToList();
+        var changing = written.Where(beat => WouldChange(beat, chordName)).ToList();
         if (changing.Count == 0)
         {
             return EditResult.Refused(chordName.Length == 0 ? "These beats have no chord name to delete." : "These beats have this chord name already.");
@@ -90,7 +92,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             beat.ChordId = chordName.Length == 0 ? null : ChordIdFor(beat, chordName); // the chord box goes with the name
         }
 
-        return new EditResult(true, MessageFor(chordName, beats.Count - withNotes.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
+        return new EditResult(true, MessageFor(chordName, beats.Count - written.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
     }
 
     public void Undo(Score score)
@@ -106,7 +108,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         }
     }
 
-    /// <summary>True when the selected beats with notes all have this name already (for an empty name: have none), so there is nothing to write.</summary>
+    /// <summary>True when the selected notes and rests all have this name already (for an empty name: have none), so there is nothing to write.</summary>
     public static bool HasNothingToChange(Score score, IReadOnlyList<SelectedItem> items, string typedName)
     {
         var beats = new List<Beat>();
@@ -116,8 +118,8 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         }
 
         string chordName = ChordName.Normalised(typedName);
-        var withNotes = beats.Where(beat => beat.Notes.Count > 0).ToList();
-        return withNotes.Count > 0 && !withNotes.Any(beat => WouldChange(beat, chordName));
+        var written = beats.Where(beat => !beat.IsEmpty).ToList();
+        return written.Count > 0 && !written.Any(beat => WouldChange(beat, chordName));
     }
 
     // An empty name also takes off a diagram that has no name.
@@ -137,7 +139,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         return $"{(hadName ? "Change" : "Add")} chord name {chordName}";
     }
 
-    private static string MessageFor(string chordName, int skippedWithoutNotes)
+    private static string MessageFor(string chordName, int skippedEmpty)
     {
         var parts = new List<string>();
         if (chordName.Length > 0 && !ChordName.IsReadByTools(chordName))
@@ -145,9 +147,9 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             parts.Add($"The chord tools do not read \"{chordName}\" as a chord, so they will ignore it; it is kept as typed.");
         }
 
-        if (skippedWithoutNotes > 0)
+        if (skippedEmpty > 0)
         {
-            parts.Add($"{skippedWithoutNotes} {(skippedWithoutNotes == 1 ? "beat has" : "beats have")} no notes and got no name.");
+            parts.Add($"{Counts.Of(skippedEmpty, "beat", "is", "are")} empty space and got no name.");
         }
 
         return string.Join(" ", parts);
@@ -248,7 +250,7 @@ internal static class ChordNaming
 }
 
 /// <summary>
-/// The settings and the run of the Chord name window (Note menu): a typed name (or one already used in the song) for the selected beats with notes, or the beat
+/// The settings and the run of the Chord name window (Note menu): a typed name (or one already used in the song) for the selected notes and rests, or the beat
 /// under the cursor. "Next" goes on to the next beat that has notes and opens the window again, so the names of a song can be typed one after another.
 /// </summary>
 public static class ChordNameTool
@@ -295,7 +297,7 @@ public static class ChordNameTool
         }
 
         string name = ChordName.Normalised(chosen);
-        int beats = Positions(screen).Select(position => Selection.Find(screen.Score, position)).Count(beat => beat?.Notes.Count > 0);
+        int beats = Positions(screen).Select(position => Selection.Find(screen.Score, position)).Count(beat => beat is { IsEmpty: false });
         string where = beats == 1 ? "1 beat" : $"{beats} beats";
         if (name.Length == 0)
         {
@@ -303,7 +305,7 @@ public static class ChordNameTool
         }
 
         string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : "not a chord the tools read: they will ignore it";
-        return $"Writes {name} ({reading}) above {where} with notes.";
+        return $"Writes {name} ({reading}) above {where}.";
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values)

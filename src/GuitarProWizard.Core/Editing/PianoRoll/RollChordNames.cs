@@ -20,20 +20,8 @@ public static class RollChordNames
             return "";
         }
 
-        int bass = KeyNames.Modulo(list.Min(), MusicLimits.SemitonesPerOctave);
-        int notesMask = classes.Aggregate(0, (mask, pitchClass) => mask | (1 << pitchClass));
-        var roots = new[] { bass }.Concat(classes.Where(pitchClass => pitchClass != bass));
-        foreach (int root in roots)
-        {
-            var type = RollChordStamp.NameableTypes.FirstOrDefault(candidate => MaskOf(candidate, root) == notesMask);
-            if (type is not null)
-            {
-                var spec = new ChordSpec(root, type) { Bass = bass == root ? null : bass };
-                return ChordLabel.Name(spec, keySignature < 0);
-            }
-        }
-
-        return "";
+        var spec = ChordFit.SpecOf(list, RollChordStamp.NameableTypes);
+        return spec is null ? "" : ChordLabel.Name(spec, keySignature < 0);
     }
 
     /// <summary>The name of the chord sounding at the tick, from the edited voice's notes (FR-I12: the play line or the mouse position).</summary>
@@ -44,7 +32,4 @@ public static class RollChordNames
     public static string NameOfSelection(RollModel model, IEnumerable<SelectedItem> selection, int keySignature) =>
         NameOf(selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Select(note => note.Pitch), keySignature);
 
-    /// <summary>The pitch classes of the chord type on the root, as a bit set.</summary>
-    private static int MaskOf(ChordQuality type, int root) =>
-        type.Offsets.Aggregate(0, (mask, offset) => mask | (1 << KeyNames.Modulo(root + offset, MusicLimits.SemitonesPerOctave)));
 }

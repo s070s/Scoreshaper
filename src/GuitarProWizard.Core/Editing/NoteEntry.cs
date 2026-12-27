@@ -322,26 +322,38 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
         }
 
         voice = beat.Voice;
-        int gap = (int)Math.Round(shortBar.ExpectedTicks - shortBar.ActualTicks);
+        double gap = shortBar.ExpectedTicks - shortBar.ActualTicks;
+        var (tripletRests, tripletTicks) = RestsToCompleteTuplet(voice, gap);
+        // Rounded once, from the exact lengths: a note of a 7:4 group ends between two ticks.
+        int left = Math.Max(0, (int)Math.Round(gap - tripletTicks));
+        int start = (int)Math.Round(shortBar.ActualTicks + tripletTicks);
         int lengthTicks = BeatChunker.TicksPerWhole / (int)length;
         var pieces = isGrouped
-            ? RestGrouping.Pieces(voice.Bar.MasterBar, (int)Math.Round(shortBar.ActualTicks), gap)
-            : Enumerable.Repeat((Duration: length, Dots: 0), gap / lengthTicks)
-                .Concat(BeatChunker.RestPieces(gap % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
-        if (pieces.Count == 0)
+            ? RestGrouping.Pieces(voice.Bar.MasterBar, start, left)
+            : Enumerable.Repeat((Duration: length, Dots: 0), left / lengthTicks)
+                .Concat(BeatChunker.RestPieces(left % lengthTicks).Select(piece => (piece.Duration, piece.Dots))).ToList();
+        string problem = ProblemOf(voice, tripletRests.Count, pieces, left);
+        if (problem.Length > 0)
         {
-            return EditResult.Refused($"Bar {voice.Bar.Index + 1} cannot be filled: no rest is as short as what is missing.");
+            return EditResult.Refused(problem);
         }
 
         var ids = new IdSource(score);
         marks = NoteMarks.Take([voice.Bar], keepsLinks: true);
         var held = HeldNotes.At(voice.Bar.NextBar is { } next ? [next] : []);
+        foreach (var rest in tripletRests)
+        {
+            RhythmCommand.InsertRest(voice, voice.Beats.Count, rest.Duration, (int)rest.Dots, ids);
+            voice.Beats[^1].TupletNumerator = rest.TupletNumerator;
+            voice.Beats[^1].TupletDenominator = rest.TupletDenominator;
+        }
+
         foreach (var piece in pieces)
         {
             RhythmCommand.InsertRest(voice, voice.Beats.Count, piece.Duration, piece.Dots, ids);
         }
 
-        added = pieces.Count;
+        added = tripletRests.Count + pieces.Count;
         BarRules.Finish([voice.Bar]);
         // Only this voice is checked: a fault of another voice was there before and is no reason to leave this one short.
         if (BarRules.WrittenLength(voice) - BarRules.LengthOf(voice.Bar.MasterBar) > BarRules.TickTolerance)
@@ -353,6 +365,46 @@ public sealed class FillBarCommand(BeatPosition position, Duration length, bool 
         NoteCommand.RefreshBars([voice.Bar]);
         StruckNotes = held.Count(note => !note.IsTieDestination);
         return EditResult.Done([(int)voice.Bar.Index]) with { Message = HeldNotes.StruckSentence(StruckNotes) };
+    }
+
+    /// <summary>
+    /// The rests that complete a tuplet left open at the end of the voice (each shaped like the shortest note of its group) and the ticks they take; none
+    /// when the last group is whole, or the gap is too short for them.
+    /// </summary>
+    private static (List<Beat> Rests, double Ticks) RestsToCompleteTuplet(Voice voice, double gap)
+    {
+        var group = TupletGroups.Of(voice.Beats).LastOrDefault();
+        if (group is null || group[^1] != voice.Beats[^1] || TupletGroups.IsComplete(group))
+        {
+            return ([], 0);
+        }
+
+        var shortest = group.Where(beat => beat.GraceType == GraceType.None).MinBy(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots))!;
+        int shortestTicks = RhythmCommand.Ticks(shortest.Duration, (int)shortest.Dots);
+        int written = group.Where(beat => beat.GraceType == GraceType.None).Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots));
+        int missing = (int)shortest.TupletNumerator * shortestTicks - written;
+        double ticks = missing * shortest.TupletDenominator / shortest.TupletNumerator;
+        if (missing <= 0 || missing % shortestTicks != 0 || ticks > gap + BarRules.TickTolerance)
+        {
+            return ([], 0);
+        }
+
+        var rest = new Beat { Duration = shortest.Duration, Dots = shortest.Dots, TupletNumerator = shortest.TupletNumerator, TupletDenominator = shortest.TupletDenominator };
+        return ([.. Enumerable.Repeat(rest, missing / shortestTicks)], ticks);
+    }
+
+    /// <summary>"" when the rests fill the gap, else the refusal: a bar is never filled only partly.</summary>
+    private static string ProblemOf(Voice voice, int tripletRests, List<(Duration Duration, int Dots)> pieces, int left)
+    {
+        string bar = $"Bar {voice.Bar.Index + 1} cannot be filled";
+        var broken = TupletGroups.Of(voice.Beats).FirstOrDefault(group => !TupletGroups.IsComplete(group));
+        bool fills = Math.Abs(pieces.Sum(piece => RhythmCommand.Ticks(piece.Duration, piece.Dots)) - left) <= BarRules.TickTolerance;
+        if (broken is not null && !fills)
+        {
+            return $"{bar}: its {broken[0].TupletNumerator}:{broken[0].TupletDenominator} tuplet is incomplete. Complete it or make its notes plain first.";
+        }
+
+        return tripletRests + pieces.Count == 0 ? $"{bar}: no rest is as short as what is missing." : "";
     }
 
     public void Undo(Score score)

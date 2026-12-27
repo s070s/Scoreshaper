@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -90,7 +91,7 @@ public static class RandomPatternTool
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
         var (onChords, note) = ChordSentences(screen, values, plan.Value.Chords);
-        string sentence = $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")}{onChords} go into {where}.";
+        string sentence = $"{Counts.Of(count, "random note")} over {Counts.Of(bars, "bar")}{onChords} {(count == 1 ? "goes" : "go")} into {where}.";
         return string.Join(" ", new[] { sentence, plan.Value.BareBars, note }.Where(part => part.Length > 0));
     }
 

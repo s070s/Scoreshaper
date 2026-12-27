@@ -244,10 +244,10 @@ public static class ChordBoxTool
             return null;
         }
 
-        var beat = positions.Select(position => Selection.Find(screen.Score, position)).FirstOrDefault(found => found is { Notes.Count: > 0 });
+        var beat = positions.Select(position => Selection.Find(screen.Score, position)).FirstOrDefault(found => found is { IsEmpty: false });
         if (beat is null)
         {
-            problem = "A chord box goes on a beat with notes. Select a beat with notes.";
+            problem = "A chord box goes on a note or a rest.";
             return null;
         }
 

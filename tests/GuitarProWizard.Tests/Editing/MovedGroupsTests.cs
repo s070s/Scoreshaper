@@ -94,7 +94,7 @@ public class MovedGroupsTests
     public void Repeat_RefusesWhenATripletWouldLieOverABarLine()
     {
         AssertRefused(Header + ":4 1.6 2.6 3.6 4.6 | 5.6.4 6.6.4 7.6.4{tu 3} 8.6.4{tu 3} 9.6.4{tu 3} |", new RepeatSelectedCommand(Beats(0, 0, 0), 1),
-            "A tuplet in bar 2 of A would be cut by a new bar line, so nothing was changed: move or delete it first.");
+            "The music after the selection has to move, and a tuplet in bar 2 of A is in the way of a new bar line, so nothing was changed: make its notes plain first.");
     }
 
     [Fact]

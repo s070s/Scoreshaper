@@ -31,21 +31,30 @@ public sealed class FillRestsCommand(IReadOnlyList<SelectedItem> items) : IEditC
         }
 
         var changedBars = new SortedSet<int>();
+        var leftOut = new List<string>();
         foreach (var problem in shortBars)
         {
             var command = new FillBarCommand(new BeatPosition(problem.TrackIndex, problem.StaffIndex, problem.BarIndex, problem.VoiceIndex, 0), Duration.Quarter, true);
             var result = command.Apply(score);
+            // A bar that cannot be filled stays as it is; the other bars are still filled.
             if (!result.Success)
             {
-                Undo(score);
-                return result;
+                leftOut.Add(result.Message);
+                continue;
             }
 
             applied.Add(command);
             changedBars.UnionWith(result.ChangedBars);
         }
 
-        return EditResult.Done([.. changedBars]) with { Message = HeldNotes.StruckSentence(applied.Sum(command => command.StruckNotes)) };
+        if (applied.Count == 0)
+        {
+            return EditResult.Refused(string.Join(" ", leftOut.Distinct()));
+        }
+
+        string struck = HeldNotes.StruckSentence(applied.Sum(command => command.StruckNotes));
+        string message = string.Join(" ", leftOut.Distinct().Prepend(struck).Where(sentence => sentence.Length > 0));
+        return EditResult.Done([.. changedBars]) with { Message = message };
     }
 
     public void Undo(Score score)

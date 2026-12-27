@@ -677,9 +677,22 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             ? IsOutside(note.TieOrigin) && note.Beat != range.Beats[0]
             : IsOutside(note.TieOrigin) || IsOutside(note.TieDestination);
         var reaching = range.Beats.SelectMany(beat => beat.Notes).FirstOrDefault(Refuses);
-        return reaching is null
-            ? ""
-            : $"A tied note in bar {reaching.Beat.Voice.Bar.Index + 1} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).";
+        if (reaching is null)
+        {
+            return "";
+        }
+
+        string place = $"in bar {reaching.Beat.Voice.Bar.Index + 1}";
+        string untie = $"untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)})";
+        return IsSelected(reaching.Beat)
+            ? $"A tied note {place} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or {untie}."
+            : $"The music after the selection has to move, and a tied note {place} is in the way, so nothing was changed: {untie}.";
+    }
+
+    private bool IsSelected(Beat beat)
+    {
+        var position = BeatPosition.Of(beat);
+        return Items.Any(item => item.Position == position);
     }
 
     /// <summary>The beats of the range that are selected, in their order.</summary>
@@ -726,10 +739,17 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     private static string PlaceOf(Beat beat) => $"in bar {beat.Voice.Bar.Index + 1} of {ArrangeIntoBarsCommand.NameOf(beat.Voice.Bar.Staff.Track)}";
 
-    private static string CutByBarLine(Beat beat)
+    private string CutByBarLine(Beat beat)
     {
-        string what = VoiceFlow.IsTuplet(beat) ? "A tuplet" : "A grace note";
-        return $"{what} {PlaceOf(beat)} would be cut by a new bar line, so nothing was changed: move or delete it first.";
+        bool isTuplet = VoiceFlow.IsTuplet(beat);
+        string what = isTuplet ? "tuplet" : "grace note";
+        if (IsSelected(beat))
+        {
+            return $"A {what} {PlaceOf(beat)} would be cut by a new bar line, so nothing was changed: move or delete it first.";
+        }
+
+        string advice = isTuplet ? "make its notes plain first" : "delete it first";
+        return $"The music after the selection has to move, and a {what} {PlaceOf(beat)} is in the way of a new bar line, so nothing was changed: {advice}.";
     }
 
     /// <summary>"" or the refusal of the first tuplet or grace note of the range.</summary>
@@ -1079,7 +1099,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         {
             var (piece, beat) = placed[index];
             var previous = index > 0 ? placed[index - 1].Piece.Source : null;
-            var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : null;
+            var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : afterRange;
             SetLinks(piece, beat, ties, previous, index == 0 ? heldIntoFirst : []);
             StrikeParted(piece, beat, sounds);
             DropLostLinks(piece, beat, next, followers);

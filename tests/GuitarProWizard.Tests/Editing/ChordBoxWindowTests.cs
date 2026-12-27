@@ -234,7 +234,7 @@ public class ChordBoxWindowTests
     }
 
     [Fact]
-    public void Cancel_WritesNothing_AndARestIsRefusedWithASentence()
+    public void Cancel_WritesNothing_AndEmptySpaceIsRefusedWithASentence()
     {
         using var screen = Open();
         var runner = new ToolRunner(new ToolSettingsStore(Path.Combine(Path.GetTempPath(), "chordbox-" + Guid.NewGuid().ToString("N"))), _ => null) { ShowChordBox = _ => false };
@@ -243,8 +243,10 @@ public class ChordBoxWindowTests
         Assert.True(runner.Run(tool, screen).Success);
         Assert.Equal(0, screen.History.UndoSteps);
 
-        screen.Selection.SelectBeat(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1]);
-        Assert.Equal("A chord box goes on a beat with notes. Select a beat with notes.", runner.Run(tool, screen).Message);
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1];
+        beat.IsEmpty = true;
+        screen.Selection.SelectBeat(beat);
+        Assert.Equal("A chord box goes on a note or a rest.", runner.Run(tool, screen).Message);
     }
 
     [Theory]

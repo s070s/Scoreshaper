@@ -1,6 +1,7 @@
-using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
+using System.Globalization;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -69,7 +70,7 @@ public static class TechniqueRangeTool
 
         if (firstBar > lastBar)
         {
-            return EditResult.Refused(firstBar >= screen.Score.MasterBars.Count ? $"The song has only {screen.Score.MasterBars.Count} bars." : "The first bar must not be after the last bar.");
+            return EditResult.Refused(firstBar >= screen.Score.MasterBars.Count ? $"The song has only {Counts.Of(screen.Score.MasterBars.Count, "bar")}." : "The first bar must not be after the last bar.");
         }
 
         if (StringsOf(screen).Count == 0)
@@ -98,7 +99,7 @@ public static class TechniqueRangeTool
 
         int count = ItemsIn(screen, values.Int(FirstBarKey) - 1, lastBar, values.Int(HighestStringKey), values.Int(LowestStringKey)).Count;
         string state = values.Text(StateKey) == OnChoice ? "on" : "off";
-        return $"{count} {(count == 1 ? "note" : "notes")} get {values.Text(TechniqueKey).ToLowerInvariant()} {state}.";
+        return $"{Counts.Of(count, "note", "gets", "get")} {values.Text(TechniqueKey).ToLowerInvariant()} {state}.";
     }
 
     /// <summary>The stringed staves of the cursor's track.</summary>

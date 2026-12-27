@@ -616,7 +616,7 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
 
     protected override string NothingChangesSentence => "No selected note changes with this table.";
 
-    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) => PitchesOf(table, beat, notes);
+    protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) => PitchesOf(table, notes);
 
     private protected override int NewSecondPitch(Beat beat, Note note, int second, int newPitch)
     {
@@ -627,14 +627,20 @@ public sealed class RemapPitchesCommand(IReadOnlyList<SelectedItem> items, Pitch
         return table.MapBeat(original, lowestBefore)[beat.Notes.IndexOf(note)];
     }
 
-    /// <summary>The new pitch of each of these notes of the beat (same order), from the original pitches. The interval is measured on the whole beat, so a chord moves as one.</summary>
-    internal static IReadOnlyList<int> PitchesOf(PitchRemap table, Beat beat, IReadOnlyList<Note> notes)
+    /// <summary>
+    /// The new pitch of each of these notes (same order), from the original pitches. The interval is measured on the whole beat, so a chord moves as one.
+    /// A held note takes the pitch of the note that starts its tie, worked out in that note's own beat.
+    /// </summary>
+    internal static IReadOnlyList<int> PitchesOf(PitchRemap table, IReadOnlyList<Note> notes) =>
+        [.. notes.Select(note => PitchOf(table, SkipRules.FirstOfTie(note)))];
+
+    private static int PitchOf(PitchRemap table, Note note)
     {
-        var original = beat.Notes.Select(note => (int)note.RealValue).ToList();
+        var beat = note.Beat;
+        var original = beat.Notes.Select(other => (int)other.RealValue).ToList();
         var before = BarRules.BeatBefore(beat);
         int? lowestBefore = before is { Notes.Count: > 0 } ? before.Notes.Min(note => (int)note.RealValue) : null;
-        var mapped = table.MapBeat(original, lowestBefore);
-        return notes.Select(note => mapped[beat.Notes.IndexOf(note)]).ToList();
+        return table.MapBeat(original, lowestBefore)[beat.Notes.IndexOf(note)];
     }
 }
 
@@ -666,7 +672,9 @@ internal sealed class SecondVoiceWrite
         var bar = beat.Voice.Bar;
         var staff = bar.Staff;
         var voice = bar.Voices.ElementAtOrDefault(1);
-        bool isFree = beat.Voice.Index == 0 && (voice is null || voice.IsEmpty) && bar.Voices[0].Beats.All(other => other.TupletNumerator <= 1 && other.TupletDenominator <= 1);
+        // Voice 2 is filled with rests of the written lengths, which a tuplet or a grace beat does not have in the bar.
+        bool isFree = beat.Voice.Index == 0 && (voice is null || voice.IsEmpty)
+            && bar.Voices[0].Beats.All(other => other.TupletNumerator <= 1 && other.TupletDenominator <= 1 && other.GraceType == GraceType.None);
         if (!isFree)
         {
             return false;

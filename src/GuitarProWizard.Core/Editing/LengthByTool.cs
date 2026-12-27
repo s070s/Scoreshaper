@@ -75,7 +75,8 @@ public static class LengthByTool
     /// <summary>The sentence under the settings: how many beats get how much shorter or longer.</summary>
     private static string Preview(EditorScreen screen, ToolValues values, bool longer)
     {
-        int count = screen.Selection.Items.Select(item => item.Position).Distinct().Count();
+        var positions = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
+        int count = positions.Count;
         if (count == 0)
         {
             return "Select notes first.";
@@ -88,7 +89,14 @@ public static class LengthByTool
             _ => values.Text(NoteValueKey),
         };
         string direction = longer ? "longer" : "shorter";
-        return $"{count} {(count == 1 ? "beat is" : "beats are")} made {amount} {direction}, written as the closest note value.";
+        int changed = new LengthByCommand(positions, longer, UnitOf(values), AmountOf(values)).CountChanged(screen.Score);
+        if (changed == 0)
+        {
+            return $"No beat changes: {amount} is too little for another note value.";
+        }
+
+        string beats = changed < count ? $"{changed} of {count} beats {(changed == 1 ? "is" : "are")}" : $"{count} {(count == 1 ? "beat is" : "beats are")}";
+        return $"{beats} made {amount} {direction}, written as the closest note value.";
     }
 
     private static LengthByUnit UnitOf(ToolValues values) => values.Text(UnitKey) switch

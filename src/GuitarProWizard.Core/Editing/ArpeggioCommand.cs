@@ -53,6 +53,8 @@ public sealed record ArpeggioVelocity(ArpeggioVelocityMode Mode, int Value)
 /// note's MIDI timing offset, so the notation stays as it is. Eighths and sixteenths are paired by their place in the bar and remember the delay as swing,
 /// as after Apply swing (a Guitar Pro save gives the bar its triplet-feel mark). Triplets and 1/32 notes have no swing sign: they are paired from the
 /// start of the chord and the delay is a plain timing shift.
+/// A delay all notes of the chord share (Humanize, a recording) stays on every note; the spread of a strum is taken off. Without a swing chosen, the
+/// swing the chord had goes on the notes of the arpeggio that are off-beats of its unit.
 /// </summary>
 public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed, ArpeggioVelocity? velocity = null, int swingAmount = SwingMarks.Straight) : IEditCommand
 {
@@ -218,16 +220,45 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
             return null;
         }
 
+        var timing = TimingOf(beat);
         // The chord's notes by pitch, each as its index in the beat's own list.
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
         int roundLength = RoundLength(pattern, lowestFirst.Count, custom.Count);
         int swingDelay = SwingMarks.DelayTicks(noteTicks, swingAmount);
         bool isSwingUnit = subdivision is ArpeggioSubdivision.Eighth or ArpeggioSubdivision.Sixteenth;
-        bool isKeptAsSwing = isSwingUnit && swingDelay > 0;
-        double chordStart = isKeptAsSwing ? TupletTime.StartInMeasure(beat) : 0;
-        bool IsLate(int slot) => isKeptAsSwing ? SwingMarks.IsOffBeatPlace(chordStart + (slot * noteTicks), noteTicks) : slot % 2 == 1;
+        double chordStart = TupletTime.StartInMeasure(beat);
+        // The chord's own swing is counted in eighths from a second eighth, in sixteenths from a second sixteenth.
+        int ownUnit = SwingMarks.IsOffBeatPlace(chordStart, SwingMarks.EighthTicks) ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
+        bool fitsOwnUnit = length.TupletNumerator <= 1 && noteTicks >= ownUnit;
+
+        // The delay one note of the arpeggio gets, and how much of it is swing.
+        (int Delay, int Swing) LateOf(int slot)
+        {
+            double place = chordStart + (slot * noteTicks);
+            if (swingDelay > 0 && isSwingUnit)
+            {
+                int swung = SwingMarks.IsOffBeatPlace(place, noteTicks) ? swingDelay : 0;
+                return (swung, swung);
+            }
+
+            if (swingDelay > 0)
+            {
+                return (slot % 2 == 1 ? swingDelay : 0, 0);
+            }
+
+            int kept = fitsOwnUnit && SwingMarks.IsOffBeatPlace(place, ownUnit) ? timing.Swing : 0;
+            return (kept, kept);
+        }
+
         return [.. order.Select((note, slot) => new BeatSlice([length], [lowestFirst[note]], Style: null,
-            EveryPiece: piece => PlainNote(piece, slot % roundLength == 0, IsLate(slot) ? swingDelay : 0, isKeptAsSwing)))];
+            EveryPiece: piece => PlainNote(piece, slot % roundLength == 0, timing.Delay, LateOf(slot))))];
+    }
+
+    /// <summary>The delay all notes of the chord share, counted without swing (the smallest one: a strum only adds to it), and the chord's swing.</summary>
+    private static (int Delay, int Swing) TimingOf(Beat beat)
+    {
+        var values = beat.Notes.Select(note => NotePerformances.Get(note) ?? new NotePerformance()).ToList();
+        return (values.Min(value => value.OffsetTicks - value.SwingTicks), values.Max(value => value.SwingTicks));
     }
 
     /// <summary>The velocity of an arpeggio note, or null to keep the chord's own.</summary>
@@ -238,16 +269,16 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         _ => null,
     };
 
-    /// <summary>An arpeggio note carries no brush of the chord, the velocity the setting gives, and the swing delay of an off-beat note.</summary>
-    private void PlainNote(Beat piece, bool startsPass, int delayTicks, bool isKeptAsSwing)
+    /// <summary>An arpeggio note carries no brush of the chord, the velocity the setting gives, the delay the whole chord had and that of an off-beat note.</summary>
+    private void PlainNote(Beat piece, bool startsPass, int sharedDelay, (int Delay, int Swing) late)
     {
         piece.BrushType = BrushType.None;
+        piece.BrushDuration = 0;
         int? wanted = VelocityOf(startsPass);
         foreach (var note in piece.Notes)
         {
             var now = NotePerformances.Get(note) ?? new NotePerformance();
-            // As swing, the delay replaces the swing the chord had; else it is added to the timing offset.
-            var changed = isKeptAsSwing ? SwingMarks.WithSwing(now, delayTicks) : now with { OffsetTicks = now.OffsetTicks + delayTicks };
+            var changed = now with { OffsetTicks = sharedDelay + late.Delay, SwingTicks = late.Swing };
             changed = wanted is { } value ? changed with { Velocity = VelocityNotes.Clamp(value) } : changed;
             if (changed != now)
             {

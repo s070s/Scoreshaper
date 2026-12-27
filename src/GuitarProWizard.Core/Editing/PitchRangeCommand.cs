@@ -20,7 +20,8 @@ public sealed class SetPitchRangeCommand(int trackIndex, PitchRange? range) : IE
         }
 
         var track = score.Tracks[trackIndex];
-        string problem = track.IsPercussion ? "A drum track has no pitch range." : range?.Problem() ?? "";
+        string problem = DrumProblem(track);
+        problem = problem.Length > 0 ? problem : range?.Problem() ?? "";
         if (problem.Length == 0 && Equals(TrackRanges.Custom(track), range))
         {
             problem = range is null ? "The track already has its default range." : $"The range is already {range.Words}.";
@@ -37,4 +38,7 @@ public sealed class SetPitchRangeCommand(int trackIndex, PitchRange? range) : IE
     }
 
     public void Undo(Score score) => TrackRanges.Set(score.Tracks[trackIndex], oldRange);
+
+    /// <summary>"" for a track that can have a pitch range; a drum track has none.</summary>
+    internal static string DrumProblem(Track track) => track.IsPercussion ? "A drum track has no pitch range." : "";
 }

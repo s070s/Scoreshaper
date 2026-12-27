@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -86,7 +87,7 @@ public static class ProgressionTool
 
         int bars = plan.Value.Span.BarTicks.Count;
         string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, plan.Value.UseFlats)));
-        string sentence = $"{plan.Value.Slots.Count} {(plan.Value.Slots.Count == 1 ? "chord" : "chords")} over {bars} {(bars == 1 ? "bar" : "bars")}, from {names}, go into the selected bars.";
+        string sentence = $"{Counts.Of(plan.Value.Slots.Count, "chord")} over {Counts.Of(bars, "bar")}, from {names}, {(plan.Value.Slots.Count == 1 ? "goes" : "go")} into the selected bars.";
         return $"{sentence} {plan.Value.Fallback}".Trim();
     }
 

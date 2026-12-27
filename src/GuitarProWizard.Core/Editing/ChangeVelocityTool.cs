@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -39,8 +41,10 @@ public static class ChangeVelocityTool
         }
 
         int amount = AmountOf(values);
-        string what = IsPercent(values) ? $"are scaled to {amount}%" : amount < 0 ? $"get {-amount} points softer" : $"get {amount} points louder";
-        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what}.";
+        bool isOne = notes.Count == 1;
+        string get = isOne ? "gets" : "get";
+        string what = IsPercent(values) ? $"{(isOne ? "is" : "are")} scaled to {amount}%" : amount < 0 ? $"{get} {-amount} points softer" : $"{get} {amount} points louder";
+        return $"{Counts.Of(notes.Count, "note")} {what}.";
     }
 
     private static int AmountOf(ToolValues values) => values.Int(IsPercent(values) ? PercentKey : PointsKey);

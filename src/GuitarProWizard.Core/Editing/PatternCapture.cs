@@ -54,7 +54,9 @@ public static class PatternCapture
 
         if (beats.Count == 0)
         {
-            problem = "Select the notes of the pattern first.";
+            problem = GraceNoteCount(score, items) > 0
+                ? "The selection has only grace notes, which take no time, so there is nothing to save."
+                : "Select the notes of the pattern first.";
             return null;
         }
 
@@ -90,7 +92,7 @@ public static class PatternCapture
         return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, key.Scale.Name, steps);
     }
 
-    /// <summary>"Left out: 3 bends, 2 slides." for the marks of the selected notes that a pattern cannot hold, or "" when it holds them all.</summary>
+    /// <summary>"Left out: 3 bends, 2 slides. 2 grace notes were left out." for what of the selection a pattern cannot hold, or "" when it holds all.</summary>
     public static string LeftOutSentence(Score score, IReadOnlyList<SelectedItem> items)
     {
         var notes = items.GroupBy(item => item.Position)
@@ -101,8 +103,14 @@ public static class PatternCapture
             .Where(mark => mark.Count > 0)
             .Select(mark => $"{mark.Count} {(mark.Count == 1 ? mark.One : mark.Many)}")
             .ToList();
-        return counted.Count == 0 ? "" : $"Left out: {string.Join(", ", counted)}.";
+        string marks = counted.Count == 0 ? "" : $"Left out: {string.Join(", ", counted)}.";
+        int graces = GraceNoteCount(score, items);
+        string graceSentence = graces == 0 ? "" : $"{Counts.Of(graces, "grace note", "was", "were")} left out.";
+        return $"{marks} {graceSentence}".Trim();
     }
+
+    private static int GraceNoteCount(Score score, IReadOnlyList<SelectedItem> items) => items.GroupBy(item => item.Position)
+        .Sum(place => Selection.Find(score, place.Key) is { } beat && beat.GraceType != GraceType.None ? KeptNotes(beat, place).Count : 0);
 
     private static List<Note> KeptNotes(Beat beat, IEnumerable<SelectedItem> place)
     {

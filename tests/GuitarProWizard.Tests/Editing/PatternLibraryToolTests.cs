@@ -290,6 +290,9 @@ public class PatternLibraryToolTests
             Assert.Equal("Saved the pattern Mine in the folder Riffs.", Tool().Run(screen, Values("Save the selection as the pattern").With("name", "Mine").With("folder", "Riffs")).Message);
             Assert.Equal("Renamed the pattern Mine to Yours.", Tool().Run(screen, Values("Rename the pattern").With("name", "Mine").With("newName", "Yours")).Message);
             Assert.Equal("Moved the pattern Yours to the folder Other.", Tool().Run(screen, Values("Move the pattern to the folder").With("name", "Yours").With("folder", "Other")).Message);
+            var outOfFolder = Values("Move the pattern to the folder").With("name", "Yours").With("folder", "");
+            Assert.StartsWith("Takes Yours out of its folder.", Tool().Preview!(screen, outOfFolder), StringComparison.Ordinal);
+            Assert.Equal("Moved the pattern Yours out of its folder.", Tool().Run(screen, outOfFolder).Message);
             Assert.Equal("Deleted the pattern Yours.", Tool().Run(screen, Values("Delete the pattern").With("name", "Yours")).Message);
         });
     }

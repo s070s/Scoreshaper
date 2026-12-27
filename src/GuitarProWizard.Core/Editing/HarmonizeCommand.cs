@@ -23,6 +23,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     private const string OnlyMutedHits = "The selected notes are muted hits (x): they have no pitch to harmonize.";
 
     private BeatSnapshot? snapshot;
+    private List<(Note Note, Note? TieDestination)> tieOrigins = [];
     private readonly HashSet<Beat> otherBendBeats = [];
     private readonly SortedSet<int> wideBars = [];
 
@@ -53,8 +54,16 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         var sources = plan.ToDictionary(change => change.Beat, change => change.SoundFrom!);
+        // A new note can be tied to a note of a beat that is not written, which the snapshot does not hold.
+        tieOrigins = [.. plan.Select(change => change.SoundFrom!.TieOrigin).OfType<Note>().SelectMany(origin => origin.Beat.Notes)
+            .Select(note => (note, (Note?)note.TieDestination))];
         var result = ChordWriting.Write(plan, out var before, beat => CopyBends(beat, sources[beat]));
         snapshot = before;
+        if (!result.Success)
+        {
+            RestoreTieOrigins();
+        }
+
         string message = string.Join(" ", new[] { sentence, ShapeSentences(plan) }.Where(part => part.Length > 0));
         return result.Success && message.Length > 0 ? result with { Message = message } : result;
     }
@@ -62,9 +71,12 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     public void Undo(Score score)
     {
         snapshot!.Restore();
+        RestoreTieOrigins();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
     }
+
+    private void RestoreTieOrigins() => tieOrigins.ForEach(entry => entry.Note.TieDestination = entry.TieDestination);
 
     /// <summary>What a run would do, without changing the song: the beats that get the harmony, the chords left and the sentence about skipped beats.</summary>
     internal (string Problem, int Beats, int Left, string Skipped) Preview(Score score)
@@ -88,7 +100,10 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         otherBendBeats.Clear();
         wideBars.Clear();
         int left = 0;
-        foreach (var (beat, notes) in notesByBeat)
+        // In the order of the music, not of the clicks: a held harmony note needs the plan of the beat before it.
+        var inOrder = notesByBeat.OrderBy(entry => entry.Key.Voice.Bar.Staff.Track.Index).ThenBy(entry => entry.Key.Voice.Bar.Staff.Index)
+            .ThenBy(entry => entry.Key.Voice.Bar.Index).ThenBy(entry => entry.Key.Voice.Index).ThenBy(entry => entry.Key.Index);
+        foreach (var (beat, notes) in inOrder)
         {
             if (notes.All(note => note.IsDead))
             {
@@ -101,7 +116,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
                 continue;
             }
 
-            var change = Plan(beat, notes, planned);
+            var change = Plan(beat, notes, planned, plan);
             if (change is null)
             {
                 skipped.Add(beat);
@@ -149,7 +164,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
     private static bool AreAllMuted(Dictionary<Beat, List<Note>> notesByBeat) => notesByBeat.Values.All(notes => notes.All(note => note.IsDead));
 
     /// <summary>What the beat gets, or null when it cannot take it (a drum hit, a tied note to take out, a new note with no place).</summary>
-    private BeatChange? Plan(Beat beat, List<Note> selected, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
+    private BeatChange? Plan(Beat beat, List<Note> selected, Dictionary<Note, IReadOnlyList<ChordPlace>> planned, List<BeatChange> plan)
     {
         var staff = beat.Voice.Bar.Staff;
         var source = selected.Where(note => !note.IsDead).OrderByDescending(note => note.RealValue).First();
@@ -168,7 +183,7 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         }
 
         // A harmony note the beat before already has on a string is held by a tie when the source note is held, not struck again.
-        var tiedStrings = TiedStrings(source, pitches, planned);
+        var tiedStrings = TiedStrings(source, pitches, planned, plan);
         if (!staff.IsStringed)
         {
             return new BeatChange(beat, remove, [.. pitches.Select(pitch => new ChordPlace(pitch, 0, 0, tiedStrings.ContainsKey(pitch)))], source);
@@ -298,16 +313,27 @@ public sealed class HarmonizeCommand(IReadOnlyList<SelectedItem> items, ScaleCho
         return string.Join(" ", sentences);
     }
 
-    /// <summary>For a source note that is tied to the note before it: the string of each of these pitches that note got in the beat before (none when that beat was not harmonized).</summary>
-    private static Dictionary<int, int> TiedStrings(Note source, List<int> pitches, Dictionary<Note, IReadOnlyList<ChordPlace>> planned)
+    /// <summary>
+    /// For a source note that is tied to the note before it: the string of each of these pitches that stands in the beat before, as a note that is there
+    /// already and stays, or as one this run adds.
+    /// </summary>
+    private static Dictionary<int, int> TiedStrings(Note source, List<int> pitches, Dictionary<Note, IReadOnlyList<ChordPlace>> planned, List<BeatChange> plan)
     {
         var tied = new Dictionary<int, int>();
-        if (!source.IsTieDestination || source.TieOrigin is null || !planned.TryGetValue(source.TieOrigin, out var before))
+        if (!source.IsTieDestination || source.TieOrigin is not { } origin)
         {
             return tied;
         }
 
-        foreach (var place in before.Where(place => pitches.Contains(place.Pitch) && place.String != source.String))
+        var takenOut = plan.Where(change => change.Beat == origin.Beat).SelectMany(change => change.Remove).ToHashSet();
+        var staying = origin.Beat.Notes.Where(note => note != origin && !takenOut.Contains(note) && note.String != source.String);
+        foreach (var note in staying.Where(note => pitches.Contains((int)note.RealValue)))
+        {
+            tied[(int)note.RealValue] = (int)note.String;
+        }
+
+        var added = planned.GetValueOrDefault(origin) ?? [];
+        foreach (var place in added.Where(place => pitches.Contains(place.Pitch) && place.String != source.String))
         {
             tied[place.Pitch] = place.String;
         }

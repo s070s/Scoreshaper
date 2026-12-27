@@ -268,7 +268,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         var report = new SkipReport();
         foreach (var beat in skipped)
         {
-            report.Add(beat, SkipRules.CutReasonFor(beat) is SkipReason.Tuplet or SkipReason.Grace ? SkipRules.CutReasonFor(beat)!.Value : SkipReason.NoWrittenLength);
+            report.Add(beat, SkipRules.TupletOrGraceReasonFor(beat) ?? SkipReason.NoWrittenLength);
         }
 
         return report.Sentence();

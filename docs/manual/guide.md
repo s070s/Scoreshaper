@@ -849,7 +849,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Text…** (**Note** menu) writes a line of free text on the beat under the cursor, or on the first selected beat (up to 100 characters, one line). An empty text deletes it. The status line
   shows the first 30 characters. The text is a Guitar Pro beat text.
-- **Chord name…** (**Note** menu) writes the name of a chord above each selected beat that has notes, for example **Am7**, **F#m7b5** or **C/G**. **-** or **N.C.** means no chord. A first letter
+- **Chord name…** (**Note** menu) writes the name of a chord above each selected note or rest, for example **Am7**, **F#m7b5** or **C/G**. **-** or **N.C.** means no chord. A first letter
   from a to g becomes a capital. **Names in this song** lists the names written already. **Then go to the next beat with notes** opens the window again on the next beat, so you can
   name a whole song in turn; a beat you leave with the name it has (or with none) is passed over. A name the chord tools do not read as a chord is still kept as typed, and they ignore it. An empty name takes it off. **Name from notes** (**Note** menu) writes the name that fits
   the notes of the selected beats, spelled with the key's sharps or flats; muted (**x**) notes do not count, and a beat with fewer than three different notes, or notes that fit no chord, is left as it is. **Transpose** leaves the key signature as it is; **Bar key signature** (or **Key signature…** in the **Bar** menu) changes it. Chord names move with **Transpose**, and
@@ -1184,7 +1184,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   the bars are laid out again on the same bar lines. **Half time** first uses the empty bars behind the selection as room, so the music behind them keeps its place when they are enough. Pushed music may only leave the end of the song as rests, otherwise the change is refused: add empty bars at the end of the song. A second voice that rests in the selected bars moves along. With every track selected, tempo changes, section names, repeat signs and time signatures behind the selection stay on their bars, and the message says so. Selected tuplets are
   refused. After the selection a tuplet, and a grace note with its note, move as one piece; a bar line inside one and a tuplet that is not complete are refused.
 - **Map to subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
-  becomes rests, so later music stays put. Example: a 1/4 note with 1/16 becomes a 1/16 note and three 1/16 rests. A beat the grid does not fit is left and named.
+  becomes rests, so later music stays put. Example: a 1/4 note with 1/16 becomes a 1/16 note and three 1/16 rests. A tied note is untied first. A beat the grid does not fit is left and named.
 
 #### Note length
 
@@ -1218,7 +1218,7 @@ These tools change how long a note sounds or is written.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
   the others are taken out; a beat that loses all notes becomes a rest, and a muted hit (x) stays only where nothing else sounds. A tied note is never taken out.
 - **Split notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
-  again** or **Tied**). A tied note, a tuplet, a grace note and a drum note are skipped and named.
+  again** or **Tied**). At every beat, a beat is a dotted quarter in 6/8, 9/8 and 12/8; for eighths choose At every subdivision. A tied note, a tuplet, a grace note and a drum note are skipped and named.
 
 #### Bars and repeats
 
@@ -1242,7 +1242,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   signatures say. A note across a new bar line is cut and tied; the order, lengths and rests stay; bars are added after the last
   selected one when the music is longer. Use it after you change the time signature of a bar by hand, or after a tool left a bar too long. A tuplet, and a grace note with its note, move as one piece; a bar line inside one and a tuplet that is not complete are refused. A note held over an edge of the selected bars stays held, or is struck again and the status line says so. Over several tracks or voices a short bar gets rests at its end first, so they stay together.
 - **Fill with rests** fills the empty end of every selected bar that is shorter than its time signature with rests grouped by the time
-  signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**).
+  signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**). A tuplet left open at the end is completed with tuplet rests; a bar that cannot be filled is left as it is and named.
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
   and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a selection with only part of one and a tuplet that is not complete are refused. A note held into the selection stays held in the first copy only, and a second voice that rests in the selected bars moves along. With **Repeat selected**, **Half time**, **Double time** and **Close gaps** it stays, and the status line names it, when a tuplet of it lies across the end of the selection or when it has notes in the empty bar that Half time uses.

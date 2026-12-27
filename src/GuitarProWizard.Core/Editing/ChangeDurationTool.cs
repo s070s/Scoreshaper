@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -46,9 +47,12 @@ public static class ChangeDurationTool
             return problem;
         }
 
-        string what = IsPercent(values) ? $"sound {values.Int(PercentKey)}% as long" : $"sound {values.Text(LengthKey)} long";
-        string end = values.Flag(OverlapKey) ? "and may overlap the next note" : "and stop at the next note";
-        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what}, {end}.";
+        bool isOne = notes.Count == 1;
+        string sound = isOne ? "sounds" : "sound";
+        string what = IsPercent(values) ? $"{sound} {values.Int(PercentKey)}% as long" : $"{sound} {values.Text(LengthKey)} long";
+        string stop = isOne ? "and stops at the next note" : "and stop at the next note";
+        string end = values.Flag(OverlapKey) ? "and may overlap the next note" : stop;
+        return $"{Counts.Of(notes.Count, "note")} {what}, {end}.";
     }
 
     private static bool IsPercent(ToolValues values) => values.Text(ModeKey) == PercentChoice;

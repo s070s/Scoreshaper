@@ -317,7 +317,7 @@ public sealed class RefretCommand(IReadOnlyList<SelectedItem> selected, int high
 
     private static string Sentence(int moved, int stayed)
     {
-        string movedWords = $"{moved} {(moved == 1 ? "note" : "notes")} moved to another string or fret and keep their pitch.";
+        string movedWords = $"{Counts.Of(moved, "note")} moved to another string or fret and {(moved == 1 ? "keeps its" : "keep their")} pitch.";
         return stayed == 0 ? movedWords : $"{movedWords} {stayed} {(stayed == 1 ? "note" : "notes")} could not move and stayed where they were.";
     }
 

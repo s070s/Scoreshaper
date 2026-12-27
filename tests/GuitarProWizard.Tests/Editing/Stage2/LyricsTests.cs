@@ -80,7 +80,7 @@ public class LyricsTests
         var result = new SetLyricsCommand(0, 0, 2, "a b c d").Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("2 syllables have no note left to go on, so it was left out: \"c\", \"d\".", result.Message);
+        Assert.Equal("2 syllables have no note left to go on, so they were left out: \"c\", \"d\".", result.Message);
         Assert.Equal("3.1=a;3.2=b", Lyrics(score));
     }
 

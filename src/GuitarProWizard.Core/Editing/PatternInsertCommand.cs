@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -10,7 +11,8 @@ namespace GuitarProWizard.Core.Editing;
 /// is too short). The pattern is cut at each bar line, so it follows the bars' own lengths; a note that would pass a bar line, or whose length
 /// has no single written value, is shortened (a step with a <see cref="StepTuplet"/> is written as that tuplet note instead, and must end inside its bar). A melodic pattern moves into <paramref name="target"/> (null = as saved) degree by degree from the scale it was
 /// saved in (<see cref="ScaleRemap"/>); a drum pattern never moves, and needs a drum track that has the sounds. A pattern note that has no playable string
-/// and fret (or no such drum sound) is never written: its time stays a rest and the message names it. Undo is the paste's undo.
+/// and fret is never written: its time stays a rest and the message names it. A drum the kit lacks is left out and named, the other drums of the beat are
+/// written; a pattern of which no hit can be written is refused. Undo is the paste's undo.
 /// </summary>
 public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<SelectedItem> items, ScaleChoice? target) : IEditCommand
 {
@@ -68,6 +70,9 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
     private sealed class PatternBeats(Score score, Beat cursor, PatternNotes notes, ScaleChoice? target)
     {
         private readonly List<int> skippedBars = [];
+        private readonly List<string> missingDrums = [];
+        private int missingHits;
+        private int writtenHits;
         private int shortened;
 
         public string Build(out List<ClipGroup> groups)
@@ -91,12 +96,20 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
                 from = to;
             }
 
-            return "";
+            // Nothing is written over the bars when the kit can play none of the hits.
+            return missingHits > 0 && writtenHits == 0 ? $"The kit has no {MissingNames()}, so nothing was inserted." : "";
         }
+
+        private string MissingNames() => string.Join(", ", missingDrums.Distinct());
 
         public string Message(int firstBar)
         {
             var sentences = new List<string>();
+            if (missingHits > 0)
+            {
+                sentences.Add($"The kit has no {MissingNames()}: {Counts.Of(missingHits, "hit", "was", "were")} left out.");
+            }
+
             if (skippedBars.Count > 0)
             {
                 string bars = string.Join(", ", skippedBars.Distinct().Take(MostBarsNamed).Select(offset => $"bar {firstBar + offset + 1}"));
@@ -121,7 +134,7 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             {
                 var step = notes.Steps[index];
                 int length = index + 1 < notes.Steps.Count ? Math.Min(step.Length, notes.Steps[index + 1].Start - step.Start) : step.Length;
-                var (written, pitches) = staff.IsPercussion ? (step, DrumArticulations(staff, step)) : Melodic(staff, step);
+                var (written, pitches) = staff.IsPercussion ? Drums(staff, step) : Melodic(staff, step);
                 result.Add((written, length, pitches));
             }
 
@@ -190,22 +203,36 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
                 .FirstOrDefault();
         }
 
-        /// <summary>The drum track's list index of each drum sound of the step, or null when the track has no such sound. An empty list means the sound number itself is the index.</summary>
-        private static List<int>? DrumArticulations(Staff staff, PatternStep step)
+        /// <summary>
+        /// The step with the drums the track has, and their places in the track's drum list (an empty list means the sound number itself is the place); null
+        /// when the track has none of them. The drums it lacks are counted for the message.
+        /// </summary>
+        private (PatternStep Step, List<int>? Pitches) Drums(Staff staff, PatternStep step)
         {
-            var indexes = new List<int>();
+            var kept = new List<int>();
+            var places = new List<int>();
             foreach (int sound in step.Pitches)
             {
-                int index = DrumIndexOf(staff, sound, step.EntryFor(sound)?.Drum);
-                if (index < 0)
+                int place = DrumIndexOf(staff, sound, step.EntryFor(sound)?.Drum);
+                if (place < 0)
                 {
-                    return null;
+                    missingDrums.Add(DrumKit.NameOf(sound).ToLowerInvariant());
+                    missingHits++;
+                    continue;
                 }
 
-                indexes.Add(index);
+                kept.Add(sound);
+                places.Add(place);
             }
 
-            return indexes;
+            writtenHits += kept.Count;
+            if (kept.Count == step.Pitches.Count)
+            {
+                return (step, places);
+            }
+
+            var fewer = step with { Pitches = kept, Entries = step.Entries?.Where(entry => kept.Contains(entry.Pitch)).ToList() };
+            return (fewer, kept.Count == 0 ? null : places);
         }
 
         /// <summary>The drum with the saved id and number first (a rim shot), else the plain drum of the number.</summary>
@@ -230,7 +257,8 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
                 }
 
                 bool isPlayable = pitches is not null;
-                skippedBars.AddRange(isPlayable ? [] : [group]);
+                // A drum hit that is left out is counted by its drum, not by its bar.
+                skippedBars.AddRange(isPlayable || notes.IsDrum ? [] : [group]);
                 shortened += isPlayable && step.Tuplet is null && pieces[0].Ticks < step.Length ? 1 : 0;
                 var beat = isPlayable ? NoteBeat(step, pitches!, pieces[0]) : RestBeat(pieces[0]);
                 if (step.Tuplet is { } tuplet)

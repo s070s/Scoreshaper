@@ -163,7 +163,7 @@ public static class LyricsText
         string listed = string.Join(", ", leftOver.Take(MostLeftOverListed).Select(syllable => $"\"{syllable}\""));
         string more = leftOver.Count > MostLeftOverListed ? $" and {leftOver.Count - MostLeftOverListed} more" : "";
         string count = leftOver.Count == 1 ? "1 syllable has" : $"{leftOver.Count.ToString(CultureInfo.InvariantCulture)} syllables have";
-        return $"{count} no note left to go on, so it was left out: {listed}{more}.";
+        return $"{count} no note left to go on, so {(leftOver.Count == 1 ? "it was" : "they were")} left out: {listed}{more}.";
     }
 
     internal static bool TakesASyllable(Beat beat) => beat.Notes.Count > 0 && !beat.Notes.All(note => note.IsTieDestination);

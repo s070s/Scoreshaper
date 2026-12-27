@@ -221,16 +221,27 @@ public class ChordBoxTests
     }
 
     [Fact]
-    public void ABeatWithNoNotes_IsRefused_AndOtherBeatsOfTheSelectionGetTheBox()
+    public void EmptySpace_IsRefused_AndOtherBeatsOfTheSelectionGetTheBox()
     {
         var score = Song();
+        BeatOf(score, 0, 2).IsEmpty = true;
 
-        Assert.Equal("A chord box goes on a beat with notes. Select a beat with notes.", new SetChordBoxCommand([Item(score, 0, 2)], Barre()).Apply(score).Message);
+        Assert.Equal("A chord box goes on a note or a rest.", new SetChordBoxCommand([Item(score, 0, 2)], Barre()).Apply(score).Message);
         var result = new SetChordBoxCommand([Item(score, 0, 0), Item(score, 0, 2)], Barre()).Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("1 beat has no notes and got no chord box.", result.Message);
+        Assert.Equal("1 beat is empty space and got no chord box.", result.Message);
         Assert.Equal("1=F 5,7,7,6,5,5 first 5 barre 5", Boxes(score));
+    }
+
+    [Fact]
+    public void ABoxOnARest_IsKeptByASave_AndUndoneByUndo()
+    {
+        var score = Song();
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new SetChordBoxCommand([Item(score, 0, 2)], Barre()), Boxes);
+
+        Assert.Equal("3=F 5,7,7,6,5,5 first 5 barre 5", applied);
     }
 
     [Fact]

@@ -97,23 +97,32 @@ public class ChordNameTests
     public void TheSameName_GoesOnEachSelectedBeatWithNotes_AndBeatsWithoutNotesAreSkippedAndNamed()
     {
         var score = Song();
+        BeatOf(score, 1, 1).IsEmpty = true;
 
         var result = new SetChordNameCommand(Items(score, (0, 0), (0, 1), (1, 1), (1, 2)), "G").Apply(score);
 
         Assert.True(result.Success);
         Assert.Equal("1.1=G;1.2=G;2.3=G", Names(score));
-        Assert.Equal("1 beat has no notes and got no name.", result.Message);
+        Assert.Equal("1 beat is empty space and got no name.", result.Message);
         Assert.Equal("1.1=G;1.2=G;2.3=G", Names(TestSongs.RoundTrip(score)));
     }
 
     [Fact]
-    public void ABeatWithOnlyARest_IsRefused()
+    public void AWrittenRest_TakesChangesAndLosesAName_AndEmptySpaceIsRefused()
     {
         var score = Song();
 
-        var result = new SetChordNameCommand(Items(score, (1, 1)), "G").Apply(score);
+        Assert.True(new SetChordNameCommand(Items(score, (1, 1)), "G").Apply(score).Success);
+        Assert.Equal("2.2=G", Names(TestSongs.RoundTrip(score)));
+        Assert.True(new SetChordNameCommand(Items(score, (1, 1)), "Am").Apply(score).Success);
+        Assert.Equal("2.2=Am", Names(score));
+        Assert.True(new SetChordNameCommand(Items(score, (1, 1)), "").Apply(score).Success);
+        Assert.Equal("", Names(score));
 
-        Assert.Equal("A chord name goes on a beat with notes. Select a beat with notes.", result.Message);
+        BeatOf(score, 1, 3).IsEmpty = true;
+        var refused = new SetChordNameCommand(Items(score, (1, 3)), "G").Apply(score);
+
+        Assert.Equal("A chord name goes on a note or a rest.", refused.Message);
     }
 
     [Fact]
@@ -163,9 +172,9 @@ public class ChordNameTests
 
         Assert.Equal("Am7", values.Text("name"));
         Assert.Equal(["", "Am7"], tool.SongChoices!(screen)["used"]);
-        Assert.Equal("Writes G (a chord the tools read) above 1 beat with notes.", tool.Preview!(screen, values.With("name", "g")));
-        Assert.Equal("Writes N.C. (no chord) above 1 beat with notes.", tool.Preview!(screen, values.With("name", "-")));
-        Assert.Equal("Writes Xyz (not a chord the tools read: they will ignore it) above 1 beat with notes.", tool.Preview!(screen, values.With("name", "Xyz")));
+        Assert.Equal("Writes G (a chord the tools read) above 1 beat.", tool.Preview!(screen, values.With("name", "g")));
+        Assert.Equal("Writes N.C. (no chord) above 1 beat.", tool.Preview!(screen, values.With("name", "-")));
+        Assert.Equal("Writes Xyz (not a chord the tools read: they will ignore it) above 1 beat.", tool.Preview!(screen, values.With("name", "Xyz")));
         Assert.Equal("Takes the chord name off 1 beat.", tool.Preview!(screen, values.With("name", "")));
     }
 

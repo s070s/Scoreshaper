@@ -190,7 +190,7 @@ public static class RollEditTools
         long beatsInBar = (barTicks + beatTicks - 1) / beatTicks;
         if (beat > beatsInBar)
         {
-            return $"Bar {bar} has {beatsInBar} beats, so there is no beat {beat}.";
+            return $"Bar {bar} has {beatsInBar} {(beatsInBar == 1 ? "beat" : "beats")}, so there is no beat {beat}.";
         }
 
         if (ticksIntoBeat >= beatTicks)

@@ -33,12 +33,14 @@ public static class PitchRangeTool
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         var track = screen.Score.Tracks[screen.ActiveTrack];
-        var range = values.Text(ActionKey) == UseDefault ? TrackRanges.DefaultOf(track) : RangeOf(values);
-        if (range is null)
+        string drumProblem = SetPitchRangeCommand.DrumProblem(track);
+        if (drumProblem.Length > 0)
         {
-            return "A drum track has no pitch range.";
+            return drumProblem;
         }
 
+        // Only a drum track has no default range.
+        var range = values.Text(ActionKey) == UseDefault ? TrackRanges.DefaultOf(track)! : RangeOf(values)!;
         string problem = range.Problem();
         if (problem.Length > 0)
         {

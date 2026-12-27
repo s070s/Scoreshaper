@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -37,9 +39,11 @@ public static class CompressVelocityTool
         }
 
         int ratio = values.Int(RatioKey);
-        string what = ratio == 100 ? "stay the same" : ratio < 100 ? $"are compressed to {ratio}%" : $"are expanded to {ratio}%";
+        bool isOne = notes.Count == 1;
+        string be = isOne ? "is" : "are";
+        string what = ratio == 100 ? (isOne ? "stays the same" : "stay the same") : ratio < 100 ? $"{be} compressed to {ratio}%" : $"{be} expanded to {ratio}%";
         string around = ChosenCentre(values) is { } centre ? $"velocity {centre}" : "their average";
-        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")} {what} around {around}.";
+        return $"{Counts.Of(notes.Count, "note")} {what} around {around}.";
     }
 
     private static int? ChosenCentre(ToolValues values) => values.Text(CentreKey) == ChosenChoice ? values.Int(CentreVelocityKey) : null;

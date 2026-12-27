@@ -149,7 +149,7 @@ public static class SongCheck
     private static string TupletDetail(List<Beat> group)
     {
         string tuplet = $"a {group[0].TupletNumerator}:{group[0].TupletDenominator} tuplet";
-        return group.Count == 1 ? $"1 beat of {tuplet} does not fill it" : $"{group.Count} beats of {tuplet} do not fill it";
+        return $"{Counts.Of(group.Count, "beat")} of {tuplet} {(group.Count == 1 ? "does" : "do")} not fill it";
     }
 
     // ----- Hammer-ons -----

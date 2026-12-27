@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Sheets;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
@@ -10,7 +11,7 @@ public enum SplitPlace
     /// <summary>At the start of the beat the cursor is on.</summary>
     Cursor,
 
-    /// <summary>At every beat of the bar (the time signature's beat: a quarter in 4/4, an eighth in 6/8), counted from the bar start.</summary>
+    /// <summary>At every beat of the bar (the time signature's beat: a quarter in 4/4, a dotted quarter in 6/8), counted from the bar start.</summary>
     Beats,
 
     /// <summary>At every point of a grid (1/4 to 1/64), counted from the bar start.</summary>
@@ -85,7 +86,7 @@ public sealed class SplitNotesCommand(IReadOnlyList<SelectedItem> items, SplitPl
             return cursor > start && cursor < end ? [cursor] : [];
         }
 
-        int step = place == SplitPlace.Beats ? BeatChunker.TicksPerWhole / (int)masterBar.TimeSignatureDenominator : stepTicks;
+        int step = place == SplitPlace.Beats ? MeterGrid.BeatTicks(masterBar) : stepTicks;
         var points = new List<int>();
         for (int point = (start / step + 1) * step; point < end; point += step)
         {

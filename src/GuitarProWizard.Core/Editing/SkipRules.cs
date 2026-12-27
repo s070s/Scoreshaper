@@ -174,17 +174,18 @@ public static class SkipRules
             return SkipReason.Drum;
         }
 
+        return TupletOrGraceReasonFor(beat) ?? (beat.Notes.All(ChordWriting.IsRemovable) ? null : SkipReason.Tied);
+    }
+
+    /// <summary>A tuplet or a grace note, for a tool that also changes drum hits and tied notes; null for any other beat.</summary>
+    public static SkipReason? TupletOrGraceReasonFor(Beat beat)
+    {
         if (beat.TupletNumerator > 1 || beat.TupletDenominator > 1)
         {
             return SkipReason.Tuplet;
         }
 
-        if (beat.GraceType != GraceType.None)
-        {
-            return SkipReason.Grace;
-        }
-
-        return beat.Notes.All(ChordWriting.IsRemovable) ? null : SkipReason.Tied;
+        return beat.GraceType != GraceType.None ? SkipReason.Grace : null;
     }
 
     /// <summary>The note that starts the tie the note belongs to (the note itself when it is not tied).</summary>

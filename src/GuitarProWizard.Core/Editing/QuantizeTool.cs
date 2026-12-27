@@ -38,13 +38,16 @@ public static class QuantizeTool
         }
 
         int strength = values.Int(StrengthKey);
-        if (strength == 0)
+        // The written notes move onto the grid whatever the strength of the sound.
+        bool movesWritten = values.Flag(WrittenKey);
+        if (strength == 0 && !movesWritten)
         {
             return "Nothing changes: give the strength more than 0.";
         }
 
         string what = values.Flag(EndsKey) ? "starts and ends" : "starts";
-        return $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")}: {what} move {strength}% toward the {values.Text(GridKey)} grid.";
+        string sentence = $"{notes.Count} {(notes.Count == 1 ? "note" : "notes")}: {what} move {strength}% toward the {values.Text(GridKey)} grid.";
+        return movesWritten ? $"{sentence} Written notes off the grid move onto it." : sentence;
     }
 
     private static QuantizeSettings Read(ToolValues values) =>

@@ -79,10 +79,18 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
         return base.Apply(score);
     }
 
+    /// <summary>How many of the beats get another written length, so the window can say it before OK.</summary>
+    internal int CountChanged(Score score)
+    {
+        tempos = unit == LengthByUnit.Milliseconds ? new TempoCurve(score) : null;
+        return TargetBeats(score).OfType<Beat>().Count(beat => !IsGraceBeat(beat) && IsChanged(beat));
+    }
+
     protected override NewLength LengthFor(Beat beat)
     {
         int target = TicksAfter(Ticks(beat.Duration, (int)beat.Dots), longer, unit, amount, TempoFor(beat));
-        var closest = ValidLengths.MinBy(candidate => (Math.Abs(candidate.Ticks - target), candidate.Dots));
+        // Halfway between two lengths, the one in the asked direction wins, so the amount is not lost.
+        var closest = ValidLengths.MinBy(candidate => (Math.Abs(candidate.Ticks - target), longer ? -candidate.Ticks : candidate.Ticks));
         return new NewLength(closest.Duration, closest.Dots, false);
     }
 

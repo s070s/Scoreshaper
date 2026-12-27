@@ -22,6 +22,12 @@ public static class OstinatoPattern
     /// <summary>The pattern over the bars (their lengths in ticks), one chord (or null) for each bar.</summary>
     public static PatternNotes Build(PatternNotes motif, IReadOnlyList<int> barTicks, IReadOnlyList<ChordSpec?> chords, ScaleChoice key)
     {
+        // A motif without length would repeat for ever.
+        if (motif.LengthTicks <= 0)
+        {
+            throw new ArgumentException("The motif has no length.", nameof(motif));
+        }
+
         var steps = new List<PatternStep>();
         int barStart = 0;
         for (int bar = 0; bar < barTicks.Count; bar++)
@@ -48,5 +54,6 @@ public static class OstinatoPattern
     }
 
     private static PatternStep Move(PatternStep step, ScaleChoice key, int scaleSteps) =>
-        step.Moved(pitch => DiatonicStep.Step(pitch, key, scaleSteps, OutsideDirection.Up));
+        // No step keeps a note outside the scale as it was written.
+        scaleSteps == 0 ? step : step.Moved(pitch => DiatonicStep.Step(pitch, key, scaleSteps, OutsideDirection.Up));
 }

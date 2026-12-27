@@ -121,7 +121,7 @@ public static class PatternLibraryTool
         {
             SaveAction => folder.Length == 0 ? $"Saved the pattern {name}." : $"Saved the pattern {name} in the folder {folder}.",
             RenameAction => $"Renamed the pattern {name} to {values.Text(NewNameKey).Trim()}.",
-            MoveAction => $"Moved the pattern {name} to the folder {folder}.",
+            MoveAction => folder.Length == 0 ? $"Moved the pattern {name} out of its folder." : $"Moved the pattern {name} to the folder {folder}.",
             _ => $"Deleted the pattern {name}.",
         };
     }
@@ -136,7 +136,7 @@ public static class PatternLibraryTool
             InsertAction => $"Inserts {(name.Length == 0 ? "the pattern" : name)} at the selection, {(Target(screen, values, saved) is null ? "as saved" : "moved into the key")}.",
             SaveAction => $"Saves the selected notes as {(name.Length == 0 ? "a pattern" : name)}.",
             RenameAction => $"Renames {name} to {values.Text(NewNameKey).Trim()}.",
-            MoveAction => $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
+            MoveAction => values.Text(FolderKey).Trim().Length == 0 ? $"Takes {name} out of its folder." : $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
             _ => $"Deletes {name} from the library.",
         };
         var found = Store.Search(values.Text(SearchKey), PatternKinds.Notes);

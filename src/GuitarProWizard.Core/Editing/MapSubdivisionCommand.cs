@@ -7,8 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// Maps each selected note onto a subdivision: the beat (a single note or a whole chord) keeps its pitches and its start and becomes one beat of the
 /// grid length; the rest of its old length becomes rests, so every bar keeps its length and the later music does not move (four quarter notes mapped
 /// to sixteenths give each pitch on its first sixteenth, then three sixteenth rests). Rests are left as they are. A beat that cannot be mapped (the grid
-/// length is as long as the beat or longer, it does not divide the beat, or the beat is tied, a tuplet or a grace note) stays and is named after the
-/// run; nothing is written when no beat can be mapped. Undo puts every beat back.
+/// length is as long as the beat or longer, it does not divide the beat, or the beat is a tuplet or a grace note) stays and is named after the
+/// run; nothing is written when no beat can be mapped. A tied beat is untied and mapped. Undo puts every beat back.
 /// </summary>
 public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions, string grid) : RhythmCommand(positions)
 {
@@ -98,7 +98,7 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
 
     /// <summary>
     /// The grid length is shorter than the beat and goes into it a whole number of times (a triplet grid in whole groups of three); the beat is not a
-    /// tuplet, a grace note or tied.
+    /// tuplet or a grace note (a tie does not block: it is taken off).
     /// </summary>
     private bool CanMap(Beat beat)
     {
@@ -116,7 +116,8 @@ public sealed class MapSubdivisionCommand(IReadOnlyList<BeatPosition> positions,
     private string SkippedSentence()
     {
         var report = new SkipReport();
-        skipped.ForEach(beat => report.Add(beat, SkipRules.CutReasonFor(beat) ?? SkipReason.NoEvenSplit));
+        // Drum hits and tied notes are mapped here, so they are no reason.
+        skipped.ForEach(beat => report.Add(beat, SkipRules.TupletOrGraceReasonFor(beat) ?? SkipReason.NoEvenSplit));
         return report.Sentence();
     }
 }
