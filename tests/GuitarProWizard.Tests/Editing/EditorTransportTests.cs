@@ -1555,4 +1555,18 @@ public class EditorTransportTests : IDisposable
     {
         Assert.Contains("ShowNothingHeard();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), method));
     }
+    [Fact]
+    public void Counter_AtRestInABarThatIsTooLong_NamesTheCursorsBarAndItsTempo()
+    {
+        var (screen, transport) = Open("\\tempo 120 . \\ts 2 4 :4 1.6 1.6 1.6 | \\ts 4 4 \\tempo 60 2.6 2.6 2.6 2.6 |");
+        screen.Cursor.GoToBar(0);
+        screen.Cursor.NextBeat();
+        screen.Cursor.NextBeat();
+
+        var counter = transport.CounterAtCursor(100);
+
+        Assert.StartsWith("Bar 1 beat 3  ", counter.Text);
+        Assert.Equal("120 BPM", counter.Tempo);
+    }
+
 }

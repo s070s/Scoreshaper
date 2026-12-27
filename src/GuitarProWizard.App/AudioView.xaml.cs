@@ -23,8 +23,14 @@ public partial class AudioView : UserControl
         eventArgs.Handled = true;
     }
 
+    private void OnSoundDragEnter(object sender, DragEventArgs eventArgs) =>
+        DropHighlight.Show(SoundFileBox, eventArgs.Data.GetDataPresent(DataFormats.FileDrop));
+
+    private void OnSoundDragLeave(object sender, DragEventArgs eventArgs) => DropHighlight.Show(SoundFileBox, isOver: false);
+
     private void OnSoundDrop(object sender, DragEventArgs eventArgs)
     {
+        DropHighlight.Show(SoundFileBox, isOver: false);
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths && DataContext is MainViewModel model)
         {
             model.Audio.DropFile(paths[0]);

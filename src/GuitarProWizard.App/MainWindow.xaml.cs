@@ -632,18 +632,7 @@ public partial class MainWindow : Window
     private void OnSongsFolderDragLeave(object sender, DragEventArgs eventArgs) => ShowSongsFolderDrop(false);
 
     /// <summary>While a folder is dragged over the first card it gets the accent border and the hover tint, so it shows it takes the drop.</summary>
-    private void ShowSongsFolderDrop(bool isOver)
-    {
-        if (isOver)
-        {
-            SongsCard.BorderBrush = (System.Windows.Media.Brush)FindResource("AccentTextFillColorPrimaryBrush");
-            SongsCard.Background = (System.Windows.Media.Brush)FindResource("ControlFillColorSecondaryBrush");
-            return;
-        }
-
-        SongsCard.ClearValue(Border.BorderBrushProperty);
-        SongsCard.ClearValue(Border.BackgroundProperty);
-    }
+    private void ShowSongsFolderDrop(bool isOver) => DropHighlight.Show(SongsCard, isOver);
 
     /// <summary>Ctrl+F in the results area (the search box, the chips, the table) moves the keyboard to "Find a song or part".</summary>
     private void OnResultsAreaKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)

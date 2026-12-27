@@ -5,8 +5,8 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.App.Sound;
 
 /// <summary>
-/// Plays one song at a time through the app's playback engine: the notes go straight to Windows' MIDI output, so the
-/// sound starts at once and the last notes ring out. When another player of the app starts, this one stops and says it
+/// Plays one song at a time through the app's playback engine: the notes go through the app's sound (SoundDevice). The
+/// song starts at once, or as soon as the sampled sound has loaded, and the last notes ring out. When another player of the app starts, this one stops and says it
 /// finished. Must be used on the window's thread; <see cref="Finished"/> is raised there too.
 /// </summary>
 public sealed class SongPlayer : IDisposable

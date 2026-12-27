@@ -1196,6 +1196,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         ForgetBackingAudio();
         transport?.Dispose();
         transport = null;
+        keptLaneValues = screen.LaneClipboard;
         screen.Dispose();
         screen = null;
         PianoRoll.SetSong(null);
@@ -1625,6 +1626,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 question => Dialogs.Ask(question, "Replace", removesFiles: true)),
             VelocityStep = () => editorSettings().VelocityStep,
             SongPath = () => openSong?.FilePath ?? "",
+            LaneClipboard = screen?.LaneClipboard ?? keptLaneValues,
         };
         ForgetBackups();
         newSongId = Guid.NewGuid().ToString("N");

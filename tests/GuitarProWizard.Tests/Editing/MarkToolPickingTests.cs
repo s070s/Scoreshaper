@@ -167,4 +167,58 @@ public sealed class MarkToolPickingTests
     private static string VoiceFacts(EditorScreen screen, int voice) =>
         string.Join(" ", screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[voice].Beats).Select(beat =>
             $"{beat.Duration}:{string.Join(",", beat.Notes.Select(note => $"{note.Fret}.{note.String}"))}"));
+    // A chord of one held note (string 6 as alphaTex counts) and one struck note after a single note that is tied into it.
+    private const string HeldAndStruck = Title + "\\track \"A\" :4 5.5 (-.5 7.4) r r |";
+
+    [Theory]
+    [InlineData("roll-tapping", "", "", "")]
+    [InlineData("slap-and-pop", "type", "Slap", "No slap or pop")]
+    [InlineData("slap-and-pop", "type", "Pop", "No slap or pop")]
+    [InlineData("pick-stroke", "type", "Down stroke", "No pick stroke")]
+    [InlineData("roll-tremolo-picking", "speed", "1/16", "No tremolo picking")]
+    public void AMarkOfTheBeat_OnAHeldNote_GoesOnItsOwnBeat_AndComesOffAgain(string toolId, string key, string on, string off)
+    {
+        AssertBeatMarkOnTheSecondBeat(toolId, key, on, off, selectsTheWholeBeat: false);
+        AssertBeatMarkOnTheSecondBeat(toolId, key, on, off, selectsTheWholeBeat: true);
+    }
+
+    private static void AssertBeatMarkOnTheSecondBeat(string toolId, string key, string on, string off, bool selectsTheWholeBeat)
+    {
+        var screen = Open(HeldAndStruck);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var held = beats[1].Notes.Single(note => note.IsTieDestination);
+        if (selectsTheWholeBeat)
+        {
+            screen.Selection.SelectBeat(beats[1]);
+        }
+        else
+        {
+            screen.Selection.SelectNote(held);
+        }
+
+        var saved = EditTestHelper.SavedContent(screen.Score);
+        var tool = EditorTools.Registry.ForId(toolId)!;
+        ToolValues Chosen(string words) => new(new Dictionary<string, string> { [key] = words });
+
+        var set = tool.Run(screen, Chosen(on));
+
+        Assert.True(set.Success, set.Message);
+        Assert.True(HasBeatMark(beats[1], toolId, on));
+        Assert.False(HasBeatMark(beats[0], toolId, on));
+        var removed = tool.Run(screen, Chosen(off));
+        Assert.True(removed.Success, removed.Message);
+        Assert.False(HasBeatMark(beats[1], toolId, on));
+        screen.Undo();
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    private static bool HasBeatMark(Beat beat, string toolId, string words) => toolId switch
+    {
+        "roll-tapping" => beat.Tap,
+        "slap-and-pop" => words == "Pop" ? beat.Pop : beat.Slap,
+        "pick-stroke" => beat.PickStroke == PickStroke.Down,
+        _ => beat.TremoloPicking is not null,
+    };
+
 }

@@ -32,7 +32,7 @@ public sealed partial class RollGestures
     {
         var hit = RollHitTest.At(Model, View, lastX, lastY);
         bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
-        if (!isInGrid || IsDrumStaff)
+        if (!isInGrid || IsDrumStaff || hit.Pitch < 0)
         {
             return [];
         }
@@ -45,7 +45,7 @@ public sealed partial class RollGestures
     {
         var hit = RollHitTest.At(Model, View, lastX, lastY);
         bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
-        return isInGrid && !IsDrumStaff ? Locked(hit.Pitch) : null;
+        return isInGrid && !IsDrumStaff && hit.Pitch >= 0 ? Locked(hit.Pitch) : null;
     }
 
     /// <summary>Esc while a chord is being placed (FR-B32): the chord preview goes away until the pointer moves again.</summary>
@@ -68,7 +68,7 @@ public sealed partial class RollGestures
     public RollEdit? PlaceStamp(long tick, int pitch)
     {
         Finished = null;
-        if (IsDrumStaff)
+        if (IsDrumStaff || pitch < 0)
         {
             return null;
         }
@@ -130,7 +130,7 @@ public sealed partial class RollGestures
     {
         var idle = RollFeedback.Idle(HoverPointer(hit));
         bool isInGrid = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge or RollHitKind.Empty;
-        if (!isInGrid || stampCancelled || IsDrumStaff || modifiers.HasFlag(RollModifiers.Ctrl))
+        if (!isInGrid || stampCancelled || IsDrumStaff || hit.Pitch < 0 || modifiers.HasFlag(RollModifiers.Ctrl))
         {
             return idle;
         }

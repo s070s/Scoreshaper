@@ -896,4 +896,19 @@ public class PianoRollKeyEditTests
         var moved = Assert.Single(RollKeyEdits.EditedNotes(rig.Model));
         Assert.Equal((0L, (long)offset), (moved.WrittenStart, moved.Start));
     }
+    [Fact]
+    public void Insert_OfAHalfNoteOnTheLastQuarter_AddsOneBarAndTiesIntoIt_AsOneUndoStep()
+    {
+        var rig = new Rig(Empty);
+        var before = EditTestHelper.SavedContent(rig.Screen.Score);
+        const int LastQuarter = (4 * 4 * Quarter) - Quarter;
+
+        rig.Apply(RollKeyEdits.Insert(rig.Model, rig.Context, LastQuarter, FretThreeOnA, 2 * Quarter));
+
+        Assert.Equal(5, rig.Screen.Score.MasterBars.Count);
+        Assert.True(rig.Screen.Score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats[0].Notes[0].IsTieDestination);
+        rig.Screen.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
+    }
+
 }

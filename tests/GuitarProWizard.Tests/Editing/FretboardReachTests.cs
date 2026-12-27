@@ -175,4 +175,12 @@ public class FretboardReachTests
             Assert.Equal(usual, PaneShape.Of(screen.Score.Tracks[0].Staves[0]));
         }
     }
+    [Fact]
+    public void Hear_OnAUkulele_StartsAtTheOpenCString()
+    {
+        var pitches = PaneSound.ScalePitches(Fretboard.Of(StaffOf(Ukulele)), new ScaleChoice(ScaleTable.All[0], 0), out _);
+
+        Assert.Equal(60, pitches![0]);
+    }
+
 }

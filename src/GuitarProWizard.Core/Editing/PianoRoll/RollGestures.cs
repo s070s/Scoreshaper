@@ -194,6 +194,11 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
     private bool DrawsAt(RollHit hit, int clickCount)
     {
+        if (hit.Pitch < 0)
+        {
+            return false;
+        }
+
         bool isOnNote = hit.Kind is RollHitKind.NoteBody or RollHitKind.NoteStartEdge or RollHitKind.NoteEndEdge;
         bool isEmpty = hit.Kind == RollHitKind.Empty;
         return Tool switch
@@ -339,7 +344,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
 
         if (pressedTool == RollTool.Stamp)
         {
-            dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Stamp;
+            dragKind = pressedOnDrums || pressHit.Pitch < 0 ? DragKind.Forbidden : DragKind.Stamp;
             clickKind = ClickKind.Stamp;
             return;
         }
@@ -714,6 +719,8 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
             RollTool.Erase => RollPointer.Erase,
             RollTool.Cut when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Cut => RollPointer.Cut,
+            // Below the lowest row there is no note to draw.
+            RollTool.Pencil or RollTool.Brush or RollTool.Stamp when hit.Pitch < 0 => RollPointer.Forbidden,
             RollTool.Brush when IsDrumStaff => RollPointer.Forbidden,
             RollTool.Brush => RollPointer.Brush,
             RollTool.Stamp when IsDrumStaff => RollPointer.Forbidden,

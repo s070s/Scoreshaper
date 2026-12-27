@@ -831,4 +831,15 @@ public class PianoRollDrumTests
         Assert.True(result.Success, result.Message);
         Assert.DoesNotContain(BeatsOfBar(rig, 1), beat => beat.Notes.Count > 0);
     }
+    [Fact]
+    public void Pencil_OnTheLastRow_StillAddsItsHit()
+    {
+        var rig = new Rig();
+        int lowest = rig.Rows.SoundAtSlot(0)!.Value;
+
+        var action = rig.Click(5 * Quarter, lowest);
+
+        Assert.IsType<RollEdit>(action);
+    }
+
 }

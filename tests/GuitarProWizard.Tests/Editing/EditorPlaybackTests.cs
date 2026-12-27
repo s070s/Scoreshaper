@@ -702,7 +702,7 @@ public class EditorPlaybackTests
     }
 
     [Fact]
-    public void ALoop_StaysAfterAnEditThatKeepsTheBars_AndGoesWhenBarsAreInsertedWithoutARoll()
+    public void ALoop_StaysAfterAnEditThatKeepsTheBars_AndFollowsItsMusicWhenBarsAreInsertedWithoutARoll()
     {
         var screen = OpenScreen(Repeats);
         screen.Cursor.GoToBar(1);
@@ -713,7 +713,7 @@ public class EditorPlaybackTests
 
         screen.Cursor.GoToBar(0);
         Assert.True(screen.Apply(new InsertBarsCommand(0, 1)).Success);
-        Assert.Null(screen.Loop);
+        Assert.Equal(RollLoopRules.Bars(RollTimeMap.From(screen.Score), 2, 2), screen.Loop);
     }
 
     [Fact]

@@ -108,7 +108,7 @@ public sealed class RollSync : IDisposable
 
     public int VoiceIndex => FollowsActiveVoice ? screen.Cursor.ActiveVoice : voiceIndex;
 
-    /// <summary>The bar change of the last <see cref="Run"/> (null when that run did not insert or delete bars): the App maps the time selection with <see cref="KeepTimeRange"/>.</summary>
+    /// <summary>The bar change of the last <see cref="Run"/> (null when that run left the bars where they were): the App maps the time selection with <see cref="KeepTimeRange"/>.</summary>
     public RollBarChange? LastBarChange { get; private set; }
 
     public void Dispose() => screen.History.Changed -= CountChange;
@@ -266,11 +266,13 @@ public sealed class RollSync : IDisposable
         isWholeNeeded = false;
     }
 
-    private static RollBarChange? BarChangeOf(List<MasterBar> before, Score score, RollTimeMap timeBefore)
+    /// <summary>How the bars changed since <paramref name="before"/>: bars came or went, or bars got another length; null when every bar is where it was.</summary>
+    internal static RollBarChange? BarChangeOf(List<MasterBar> before, Score score, RollTimeMap timeBefore)
     {
         var after = score.MasterBars;
+        var timeAfter = RollTimeMap.From(score);
         int delta = after.Count - before.Count;
-        if (delta == 0)
+        if (delta == 0 && timeAfter.HasSameBars(timeBefore))
         {
             return null;
         }
@@ -282,7 +284,7 @@ public sealed class RollSync : IDisposable
             first++;
         }
 
-        return new RollBarChange(first, delta, timeBefore, RollTimeMap.From(score));
+        return new RollBarChange(first, delta, timeBefore, timeAfter);
     }
 
     // ----- Places -----
@@ -528,9 +530,9 @@ public sealed class RollSync : IDisposable
     // ----- The time selection -----
 
     /// <summary>
-    /// The roll's time selection after bars were inserted or deleted (SS-PR-S1-22): it stays on the same music. Bars put in before it push it later; bars put in
-    /// inside it make it longer; bars put in after it leave it; deleted bars before it pull it earlier; a deleted stretch inside it shortens it; when all of it
-    /// is deleted (or it is empty) there is no time selection left (null).
+    /// The roll's time selection after bars were inserted, deleted or got another length (SS-PR-S1-22): it stays on the same music. Bars put in before it push it
+    /// later; bars put in inside it make it longer; bars put in after it leave it; deleted bars before it pull it earlier; a deleted stretch inside it shortens it;
+    /// when all of it is deleted (or it is empty) there is no time selection left (null). Bars put together or cut apart leave it where it is.
     /// </summary>
     public static RollTimeRange? KeepTimeRange(RollTimeRange? range, RollBarChange change)
     {
@@ -545,10 +547,68 @@ public sealed class RollSync : IDisposable
             return null;
         }
 
+        if (IsMusicStillInPlace(change))
+        {
+            return normal;
+        }
+
         // The end is not part of the range, so the bar it belongs to is the one of the last tick inside.
+        if (change.Delta == 0)
+        {
+            int lastChanged = LastBarOfAnotherLength(change);
+            long movedStart = AfterNewLengths(normal.Start, normal.Start, lastChanged, change);
+            long movedEnd = AfterNewLengths(normal.End, normal.End - 1, lastChanged, change);
+            return movedEnd > movedStart ? new RollTimeRange(movedStart, movedEnd) : null;
+        }
+
         long start = change.Delta > 0 ? StartAfterInsert(normal.Start, change) : StartAfterDelete(normal.Start, change);
         long end = change.Delta > 0 ? EndAfterInsert(normal.End, change) : EndAfterDelete(normal.End, change);
         return end > start ? new RollTimeRange(start, end) : null;
+    }
+
+    /// <summary>
+    /// True after bars were put together or cut apart (Join, Split): their number changed, and the song ends where it ended and the first bar behind the
+    /// changed place starts where it started.
+    /// </summary>
+    private static bool IsMusicStillInPlace(RollBarChange change)
+    {
+        if (change.Delta == 0 || change.Before.SongEnd != change.After.SongEnd)
+        {
+            return false;
+        }
+
+        int behindBefore = change.FirstBar + Math.Max(-change.Delta, 0);
+        int behindAfter = change.FirstBar + Math.Max(change.Delta, 0);
+        if (behindBefore >= change.Before.BarCount)
+        {
+            return true;
+        }
+
+        return behindAfter < change.After.BarCount && change.Before.BarStart(behindBefore) == change.After.BarStart(behindAfter);
+    }
+
+    /// <summary>The last bar whose length changed, when the number of bars is the same; -1 when none did.</summary>
+    private static int LastBarOfAnotherLength(RollBarChange change)
+    {
+        for (int bar = change.Before.BarCount - 1; bar >= 0; bar--)
+        {
+            if (change.Before.BarEnd(bar) - change.Before.BarStart(bar) != change.After.BarEnd(bar) - change.After.BarStart(bar))
+            {
+                return bar;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// A place in a bar behind the changed ones keeps its distance from the start of its bar. Up to the last changed bar it keeps its time: the music
+    /// there was laid out again. <paramref name="inside"/> is the tick that says which bar the place belongs to.
+    /// </summary>
+    private static long AfterNewLengths(long tick, long inside, int lastChanged, RollBarChange change)
+    {
+        int bar = change.Before.BarAt(inside);
+        return bar <= lastChanged ? tick : change.After.BarStart(bar) + (tick - change.Before.BarStart(bar));
     }
 
     private static long StartAfterInsert(long tick, RollBarChange change)

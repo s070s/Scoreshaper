@@ -125,7 +125,7 @@ public static class RollChordStamp
         }
 
         var additions = notes.Select(note => new RollNoteChange(start, ticks, ticks, note.Pitch, null, note.StringNumber)).ToList();
-        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [], additions, "Stamp chord", gridStepTicks, tripletGrid);
+        var command = new RollChangeCommand(model.TrackIndex, model.StaffIndex, model.EditedVoice, [], additions, "Stamp chord", gridStepTicks, tripletGrid, addsBarsAtEnd: true);
         return new RollEdit(command);
     }
 
@@ -163,14 +163,34 @@ public static class RollChordStamp
         foreach (var note in chosen.Notes)
         {
             removals.Add(note.Item);
+            var sound = SoundOf(score, note.Item);
             foreach (var chordNote in ChordOn(note.Pitch)!)
             {
                 var from = chordNote.Pitch == note.Pitch ? note.Item : null;
-                additions.Add(new RollNoteChange(note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber, WrittenStart: note.WrittenStart));
+                var template = from is null ? sound : null;
+                additions.Add(new RollNoteChange(
+                    note.Start, note.WrittenTicks, note.SoundTicks, chordNote.Pitch, from, chordNote.StringNumber, Template: template, WrittenStart: note.WrittenStart));
             }
         }
 
         return RollOperationSupport.Make(model, chosen, removals, additions, "Build chord", stepTicks, tripletGrid);
+    }
+
+    /// <summary>
+    /// What an added chord note takes from the selected note: its loudness and techniques, without the pitch-wheel curve and the keyswitch, which belong
+    /// to that one note.
+    /// </summary>
+    private static Note SoundOf(Score score, SelectedItem item)
+    {
+        var from = Selection.NoteByKey(Selection.Find(score, item.Position)!, item.NoteKey!.Value)!;
+        var sound = new Note();
+        NoteCommand.CopySound(from, sound);
+        if (NotePerformances.Get(sound) is { } values)
+        {
+            NotePerformances.Set(sound, values with { PitchWheel = null, Keyswitch = null });
+        }
+
+        return sound;
     }
 
     private static SkipReason? ReasonNotToBuild(Staff staff, RollNote note, Func<int, IReadOnlyList<RollStampNote>?> chordOn)

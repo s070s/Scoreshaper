@@ -506,4 +506,100 @@ public class PianoRollScaleAndChordTests
         Assert.Equal(40, lowest.Pitch);
         Assert.True(lowest.IsPalmMute);
     }
+    // ----- Added chord notes sound like the selected note (SS-QB11-C11-C02) -----
+
+    private const string TwoPianoNotes = Header + "\\track \"Keys\" \\instrument piano :4 C4 D4 r r |";
+
+    private static Note ScoreNote(EditorScreen screen, int beat) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes[0];
+
+    private static List<Note> ScoreNotes(EditorScreen screen, int beat) => [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes];
+
+    private static void BuildMajorOn(EditorScreen screen, int inversion, params long[] starts)
+    {
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var selection = model.NotesInBar(0).Where(note => starts.Contains(note.Start)).Select(note => note.Item).ToList();
+        var result = RollChordStamp.BuildChordOn(screen.Score, model, selection, TypeNamed("Major"), inversion);
+        var applied = screen.Apply(result.Command!);
+        Assert.True(applied.Success, applied.Message);
+    }
+
+    private static string Velocities(EditorScreen screen, int beat) => string.Join(" ", ScoreNotes(screen, beat).Select(note => NotePerformances.Get(note)?.Velocity));
+
+    private static EditorScreen LoudThenSoft()
+    {
+        var screen = Screen(TwoPianoNotes);
+        NotePerformances.Set(ScoreNote(screen, 0), new NotePerformance(Velocity: 110));
+        NotePerformances.Set(ScoreNote(screen, 1), new NotePerformance(Velocity: 45));
+        return screen;
+    }
+
+    [Fact]
+    public void BuildChordOn_AddedNotes_TakeTheLoudnessOfTheSelectedNote()
+    {
+        var screen = LoudThenSoft();
+
+        BuildMajorOn(screen, 0, Quarter);
+
+        Assert.Equal("45 45 45", Velocities(screen, 1));
+        Assert.Equal("110", Velocities(screen, 0));
+    }
+
+    [Fact]
+    public void BuildChordOn_BothNotes_EachChordKeepsTheLoudnessOfItsOwnNote()
+    {
+        var screen = LoudThenSoft();
+
+        BuildMajorOn(screen, 0, 0, Quarter);
+
+        Assert.Equal("110 110 110", Velocities(screen, 0));
+        Assert.Equal("45 45 45", Velocities(screen, 1));
+    }
+
+    [Fact]
+    public void BuildChordOn_WhenTheChordDoesNotHoldTheNotesPitch_EveryNoteStillSoundsLikeIt()
+    {
+        var screen = LoudThenSoft();
+
+        BuildMajorOn(screen, 1, Quarter);
+
+        Assert.DoesNotContain(ScoreNotes(screen, 1), note => (int)note.RealValue == (int)MiddleC + 2);
+        Assert.All(ScoreNotes(screen, 1), note => Assert.Equal(45, NotePerformances.Get(note)?.Velocity));
+    }
+
+    [Fact]
+    public void BuildChordOn_APalmMutedNote_GivesAPalmMutedChord()
+    {
+        var screen = Screen(Header + ":4 3.5{pm} r r r |");
+
+        BuildMajorOn(screen, 0, 0);
+
+        Assert.True(ScoreNotes(screen, 0).Count > 1);
+        Assert.All(ScoreNotes(screen, 0), note => Assert.True(note.IsPalmMute));
+    }
+
+    [Fact]
+    public void BuildChordOn_ANoteWithOnlyADynamic_GivesNotesWithoutAnExactVelocity()
+    {
+        var screen = Screen(TwoPianoNotes);
+        // A loudness mark stands on the beat and on its notes.
+        ScoreNote(screen, 1).Beat.Dynamics = DynamicValue.FFF;
+        ScoreNote(screen, 1).Dynamics = DynamicValue.FFF;
+
+        BuildMajorOn(screen, 0, Quarter);
+
+        Assert.All(ScoreNotes(screen, 1), note => Assert.Equal(DynamicValue.FFF, note.Dynamics));
+        Assert.All(ScoreNotes(screen, 1), note => Assert.Null(NotePerformances.Get(note)?.Velocity));
+    }
+
+    [Fact]
+    public void BuildChordOn_TheAddedNotes_DoNotCopyTheKeyswitch()
+    {
+        var screen = Screen(TwoPianoNotes);
+        NotePerformances.Set(ScoreNote(screen, 1), new NotePerformance(Velocity: 45, Keyswitch: 24));
+
+        BuildMajorOn(screen, 0, Quarter);
+
+        Assert.Equal(1, ScoreNotes(screen, 1).Count(note => NotePerformances.Get(note)?.Keyswitch is not null));
+    }
+
 }

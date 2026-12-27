@@ -15,7 +15,7 @@ public enum RollHitKind
 
 /// <summary>
 /// What is under a point of the roll. Tick and Pitch are always those of the point itself; on a drum staff (<see cref="RollViewport.DrumRows"/>)
-/// Pitch is the drum sound of the row, or -1 below the last row.
+/// Pitch is the drum sound of the row. On every staff it is -1 below the last row.
 /// </summary>
 public sealed record RollHit(RollHitKind Kind, long Tick, int Pitch, RollNote? Note);
 
@@ -29,7 +29,7 @@ public static class RollHitTest
     public static RollHit At(RollModel model, RollViewport view, double x, double y)
     {
         long tick = view.TickAt(x);
-        int pitch = view.DrumRows is null ? Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch) : view.PitchAt(y);
+        int pitch = PitchUnder(view, y);
         var areaHit = HitOfArea(view, x, y);
         if (areaHit is not null)
         {
@@ -37,6 +37,18 @@ public static class RollHitTest
         }
 
         return HitOfGrid(model, view, x, tick, pitch);
+    }
+
+    /// <summary>The pitch of the row under y, or -1 below the last row.</summary>
+    private static int PitchUnder(RollViewport view, double y)
+    {
+        if (view.DrumRows is not null)
+        {
+            return view.PitchAt(y);
+        }
+
+        // PitchAt brings a point below the lowest row up to it, which is right only for a drag that leaves the rows.
+        return view.ValueAt(y) < 0 ? -1 : Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch);
     }
 
     /// <summary>Whether a wheel step at the point zooms in time: with Ctrl anywhere, and over the ruler without a key (BR-GE15).</summary>
@@ -104,7 +116,7 @@ public static class RollHitTest
             return null;
         }
 
-        int pitch = view.DrumRows is null ? Math.Clamp(view.PitchAt(y), 0, RollViewport.MaxPitch) : view.PitchAt(y);
+        int pitch = PitchUnder(view, y);
         if (pitch < 0 || NoteUnder(model, view, x, pitch) is not null)
         {
             return null;

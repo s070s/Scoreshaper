@@ -9,7 +9,7 @@ namespace GuitarProWizard.Core.Playback;
 public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums, HiHatEdgeKeys EdgeKeys = default, int Volume = 127, int Pan = 64);
 
 /// <summary>
-/// Turns what is played on a MIDI keyboard into the messages that sound it on the Windows synth with the active track's instrument (FR-N17, BR-GH7, BR-GH8):
+/// Turns what is played on a MIDI keyboard into the messages that sound it through the app's sound (SoundDevice) with the active track's instrument (FR-N17, BR-GH7, BR-GH8):
 /// the same note-on and note-off messages the computer-keyboard piano's preview makes, but sent live, so a key held sounds until it is let go.
 /// Velocity is as played, but on a drum track the track's volume is in it (the drum channel is at full). While a song plays the channel already has its
 /// instrument, volume and pan, so none is sent then. Safe to call from several driver threads.

@@ -203,7 +203,7 @@ public sealed partial class RollGestures
     private void StartBrush()
     {
         clickKind = ClickKind.Brush;
-        dragKind = pressedOnDrums ? DragKind.Forbidden : DragKind.Brush;
+        dragKind = pressedOnDrums || pressHit.Pitch < 0 ? DragKind.Forbidden : DragKind.Brush;
         brushCells.Clear();
         brushSeen.Clear();
         brushLastPitch = -1;

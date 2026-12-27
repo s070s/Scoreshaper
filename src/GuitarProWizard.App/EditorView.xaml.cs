@@ -739,8 +739,15 @@ public partial class EditorView : UserControl
         eventArgs.Handled = true;
     }
 
+    // Only the border: the hover tint would change the colour of the music.
+    private void OnSongDragEnter(object sender, DragEventArgs eventArgs) =>
+        DropHighlight.Show(EditorRoot, eventArgs.Data.GetDataPresent(DataFormats.FileDrop), tints: false);
+
+    private void OnSongDragLeave(object sender, DragEventArgs eventArgs) => DropHighlight.Show(EditorRoot, isOver: false);
+
     private void OnSongDrop(object sender, DragEventArgs eventArgs)
     {
+        DropHighlight.Show(EditorRoot, isOver: false);
         if (eventArgs.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } paths)
         {
             Model?.OpenDropped(paths[0]);

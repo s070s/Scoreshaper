@@ -333,6 +333,9 @@ public sealed partial class EditorViewModel : IPianoRollHost
     // The copied music lives as long as the Editor: with the open song's keys, and here while no song is open.
     private ClipboardContent? keptClipboard;
 
+    // The copied lane values live as long: with the open song's screen, and here while no song is open.
+    private IReadOnlyList<int> keptLaneValues = [];
+
     public ClipboardContent? EditorClipboard
     {
         get => keys?.Clipboard ?? keptClipboard;

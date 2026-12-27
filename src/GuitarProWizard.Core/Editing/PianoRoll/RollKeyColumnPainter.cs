@@ -20,6 +20,7 @@ internal static class RollKeyColumnPainter
     private const float OpenMarkX = 8;
     private const float CapoTextX = 3;
     private const float CapoTextGap = 8;
+    private const float CapoBoxPadding = 2;
     private const float DegreeX = 22;
 
     /// <summary>The colour of the rows no string can play: the grid's bar-line colour thinly mixed into the sheet, so it reads on a light and on a dark sheet (FR-Q06).</summary>
@@ -121,16 +122,18 @@ internal static class RollKeyColumnPainter
 
         var (low, high) = input.View.VisiblePitches;
         paint.Style = SKPaintStyle.Fill;
-        paint.Color = input.Colours.Marker;
         for (int stringNumber = 1; stringNumber <= strings.StringCount; stringNumber++)
         {
-            int row = input.View.ValueOf(strings.OpenPitches[stringNumber - 1]);
+            int pitch = strings.OpenPitches[stringNumber - 1];
+            int row = input.View.ValueOf(pitch);
             if (row < low || row > high)
             {
                 continue;
             }
 
             float middleY = (float)(input.View.YOfValue(row) + (input.View.RowHeight / 2));
+            // On the dark part of a black key the mark is drawn in the light key colour, as the scale numbers are.
+            paint.Color = PianoKeyboard.IsBlackPitch(pitch) ? input.Colours.KeyWhite : input.Colours.Marker;
             canvas.DrawCircle(OpenMarkX, middleY, OpenMarkRadius, paint);
             if (input.View.RowHeight >= MinNameRowHeight)
             {
@@ -148,9 +151,16 @@ internal static class RollKeyColumnPainter
         }
 
         paint.Style = SKPaintStyle.Fill;
-        paint.Color = input.Colours.Marker;
         float middleY = (float)RollViewport.RulerHeight + CapoTextGap;
-        RollDrawing.DrawText(canvas, $"Capo {strings.Capo}", CapoTextX, middleY, font, paint);
+        string text = $"Capo {strings.Capo}";
+
+        // A light box, so the text reads when a black key lies behind it.
+        paint.Color = input.Colours.KeyWhite;
+        float top = middleY - (font.Size / 2) - CapoBoxPadding;
+        canvas.DrawRect(CapoTextX - CapoBoxPadding, top, font.MeasureText(text) + (2 * CapoBoxPadding), font.Size + (2 * CapoBoxPadding), paint);
+
+        paint.Color = input.Colours.Marker;
+        RollDrawing.DrawText(canvas, text, CapoTextX, middleY, font, paint);
     }
 
     /// <summary>Paints the name of the row: on a drum staff the drum's short column name (FR-R01, <see cref="RollDrumRow.ColumnName"/>), cut to fit the column if need be; else the C names. <paramref name="value"/> is the row's pitch, or its slot on a drum staff.</summary>

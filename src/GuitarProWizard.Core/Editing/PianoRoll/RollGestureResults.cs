@@ -142,6 +142,11 @@ public sealed partial class RollGestures
             return DrumHitResult(start);
         }
 
+        if (anchorPitch < 0)
+        {
+            return null;
+        }
+
         int length = Math.Max(MinimumTicks, ticks);
         int pitch = Locked(anchorPitch);
         if (Model.HasNoteWrittenAt(start, pitch))

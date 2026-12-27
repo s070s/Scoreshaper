@@ -805,4 +805,100 @@ public class PianoRollSyncTests
         Assert.Equal((1, 2), (rig.Screen.Cursor.Bar, rig.Screen.Cursor.Beat));
         Assert.Equal(3, rig.Screen.Selection.Items.Count);
     }
+    // ----- The loop and the time selection when bars change their length (SS-QB11-C11-C01) -----
+
+    // A bar of 2/4 between bars of 4/4: the bars start at 0, 3840, 5760, 9600 and 13440.
+    private const string ShortSecondBar =
+        "\\track \"A\" :4 1.6 r r r | \\ts 2 4 r r | \\ts 4 4 r r r r | r r r r | r r r r |";
+
+    private const string FiveEmptyBars = "\\track \"A\" :4 r r r r | r r r r | r r r r | r r r r | r r r r |";
+
+    private static Rig LoopRig(string song, bool hasRoll, RollTimeRange loop)
+    {
+        var rig = new Rig(song);
+        if (hasRoll)
+        {
+            rig.Screen.RollSync = rig.Sync;
+        }
+
+        rig.Screen.SetLoop(loop);
+        return rig;
+    }
+
+    private static void AssertLoopAfter(Rig rig, IEditCommand command, RollTimeRange expected)
+    {
+        var before = rig.Screen.Loop;
+
+        var result = rig.Screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, rig.Screen.Loop);
+        Assert.True(rig.Screen.Undo().Success);
+        Assert.Equal(before, rig.Screen.Loop);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABarThatGetsLonger_PushesTheLoopBehindIt_AndUndoBringsItBack(bool hasRoll)
+    {
+        using var rig = LoopRig(ShortSecondBar, hasRoll, new RollTimeRange(5760, 13440));
+
+        AssertLoopAfter(rig, new TimeSignatureCommand(1, 4, 4), new RollTimeRange(7680, 15360));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABarBehindTheLoopThatGetsLonger_DoesNotMoveIt(bool hasRoll)
+    {
+        using var rig = LoopRig(ShortSecondBar, hasRoll, new RollTimeRange(0, 3840));
+
+        AssertLoopAfter(rig, new TimeSignatureCommand(1, 4, 4), new RollTimeRange(0, 3840));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APickupSetAndRemoved_KeepsTheLoopOnItsBars(bool hasRoll)
+    {
+        using var rig = LoopRig(ShortSecondBar, hasRoll, new RollTimeRange(5760, 13440));
+
+        AssertLoopAfter(rig, new PickupBarCommand(4), new RollTimeRange(2880, 10560));
+        Assert.True(rig.Screen.Apply(new PickupBarCommand(4)).Success);
+        AssertLoopAfter(rig, new PickupBarCommand(0), new RollTimeRange(5760, 13440));
+    }
+
+    [Theory]
+    [InlineData(false, 7680, 11520)]
+    [InlineData(true, 7680, 11520)]
+    [InlineData(false, 7680, 15360)]
+    [InlineData(true, 7680, 15360)]
+    [InlineData(false, 15360, 19200)]
+    [InlineData(true, 15360, 19200)]
+    public void JoinedBars_LeaveTheLoopWhereItIs(bool hasRoll, int start, int end)
+    {
+        using var rig = LoopRig(FiveEmptyBars, hasRoll, new RollTimeRange(start, end));
+
+        AssertLoopAfter(rig, new JoinBarsCommand(1, 2), new RollTimeRange(start, end));
+    }
+
+    [Fact]
+    public void BarsInsertedWithoutARoll_PushTheLoopLater()
+    {
+        using var rig = LoopRig(FiveEmptyBars, hasRoll: false, new RollTimeRange(7680, 11520));
+
+        AssertLoopAfter(rig, new InsertBarsCommand(0, 1), new RollTimeRange(11520, 15360));
+    }
+
+    [Fact]
+    public void TheTimeSelection_FollowsABarThatGetsLonger()
+    {
+        using var rig = new Rig(ShortSecondBar);
+
+        var kept = After(rig, new TimeSignatureCommand(1, 4, 4), new RollTimeRange(5760 + Quarter, 9600));
+
+        Assert.Equal(new RollTimeRange(7680 + Quarter, 11520), kept);
+    }
+
 }

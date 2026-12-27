@@ -930,4 +930,83 @@ public class PianoRollGestureTests
         Assert.Equal([rig.ItemAt(0, FretThreeOnA)], Assert.IsType<RollSelect>(action).Items);
     }
 
+    // ----- Below the lowest row there is no note (SS-QB9-C11-C01) -----
+
+    /// <summary>A roll so high that every row fits, with room left under the lowest one.</summary>
+    private static (Rig Rig, double Below) RigWithRoomBelow(bool isFolded, RollTool tool, string song = Empty)
+    {
+        var rig = new Rig(song, tool);
+        rig.View.Height = 900;
+        rig.View.RowHeight = RollViewport.MinRowHeight;
+        if (isFolded)
+        {
+            rig.View.FoldTo(RollFold.Of(RollScale.MajorOn(0)));
+        }
+
+        double below = rig.View.YOfValue(-1) + 3;
+        Assert.InRange(below, RollViewport.RulerHeight, rig.View.Height - 1);
+        return (rig, below);
+    }
+
+    [Theory]
+    [InlineData(false, RollTool.Pencil, 1)]
+    [InlineData(true, RollTool.Pencil, 1)]
+    [InlineData(false, RollTool.Brush, 1)]
+    [InlineData(true, RollTool.Brush, 1)]
+    [InlineData(false, RollTool.Stamp, 1)]
+    [InlineData(true, RollTool.Stamp, 1)]
+    [InlineData(false, RollTool.Select, 2)]
+    [InlineData(true, RollTool.Select, 2)]
+    public void AClickBelowTheLastRow_HasNoNoteUnderIt_AndAddsNothing(bool isFolded, RollTool tool, int clickCount)
+    {
+        var (rig, below) = RigWithRoomBelow(isFolded, tool);
+        double x = rig.X(2 * Quarter);
+
+        rig.Gestures.Move(x, below, RollModifiers.None);
+        var pointer = rig.Gestures.Feedback.Pointer;
+        rig.Gestures.Press(x, below, RollButton.Left, RollModifiers.None, clickCount);
+        rig.Gestures.Release(x, below);
+        var hit = RollHitTest.At(rig.Model, rig.View, x, below);
+
+        Assert.Equal(-1, hit.Pitch);
+        Assert.Null(hit.Note);
+        Assert.Null(rig.Gestures.Finished);
+        Assert.Null(rig.Gestures.NewNotePitchAt(x, below, RollButton.Left, RollModifiers.None, clickCount));
+        Assert.Equal(tool == RollTool.Select ? RollPointer.Arrow : RollPointer.Forbidden, pointer);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AClickOnTheLastRow_StillWritesItsNote(bool isFolded)
+    {
+        var (rig, _) = RigWithRoomBelow(isFolded, RollTool.Pencil);
+
+        var action = rig.Click(2 * Quarter, 0);
+
+        Assert.IsType<RollEdit>(action);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADragOfANoteIntoTheRoomBelow_StopsAtTheLowestRow(bool isFolded)
+    {
+        var (rig, below) = RigWithRoomBelow(isFolded, RollTool.Pencil, OneNote);
+        double x = rig.X(Quarter) + 40;
+
+        rig.Gestures.Press(x, rig.Y(FretThreeOnA), RollButton.Left, RollModifiers.None, 1);
+        rig.Gestures.Move(x, below, RollModifiers.None);
+
+        Assert.Equal(0, Assert.Single(rig.Gestures.Feedback.Ghosts).Pitch);
+    }
+
+    [Fact]
+    public void TheStatusLine_NamesNoNoteBelowTheLastRow()
+    {
+        string source = AppSource.File("ViewModels", "PianoRollViewModel.cs");
+
+        Assert.Contains("if (pitch < 0)", AppSource.Method(source, "private string PitchName(int pitch)"));
+    }
+
 }

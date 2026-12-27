@@ -204,7 +204,7 @@ public partial class TuningWindow : Window, IDisposable
         DialogResult = true;
     }
 
-    /// <summary>Plays the string as one note through Windows' MIDI output, at once.</summary>
+    /// <summary>Plays the string as one note through the app's sound (SoundDevice).</summary>
     private void Hear(int index)
     {
         if (!Commit(index))

@@ -9,7 +9,7 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// The MIDI keyboard in the roll (FR-N04, FR-N15, FR-N17): the input light that names the keyboard playing, and the active track's sound given to the
-/// keyboard, so its notes sound through the Windows synth with that instrument, also while a song plays. The devices, their list and the live sound are
+/// keyboard, so its notes sound through the app's sound (SoundDevice) with that instrument, also while a song plays. The devices, their list and the live sound are
 /// <see cref="MidiInputHub"/>. Step entry from the keyboard (FR-N05) and the name of the held chord (FR-N28) are here too; the rules are in
 /// <see cref="RollMidiStepEntry"/> and <see cref="RollHeldKeys"/>. Recording is <see cref="RollRecordingSession"/> and the Recording part.
 /// </summary>

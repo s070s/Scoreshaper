@@ -145,13 +145,20 @@
       </StackPanel>
 
       <!-- Screen 08: choose the sound file and what is in it. A sound file can be dropped anywhere on it. -->
-      <DockPanel Visibility="{Binding Audio.ShowChoose, Converter={StaticResource ShowWhenTrue}}" AllowDrop="True" Background="Transparent" DragOver="OnSoundDragOver" Drop="OnSoundDrop">
+      <DockPanel Visibility="{Binding Audio.ShowChoose, Converter={StaticResource ShowWhenTrue}}" AllowDrop="True" Background="Transparent" DragOver="OnSoundDragOver" DragEnter="OnSoundDragEnter" DragLeave="OnSoundDragLeave" Drop="OnSoundDrop">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
           <Button Style="{StaticResource AccentButtonStyle}" Content="Find the notes" Command="{Binding Audio.FindNotesCommand}" />
         </StackPanel>
         <StackPanel>
           <TextBlock Style="{StaticResource Caption}" Text="Sound file" Margin="0,0,0,6" />
-          <Border BorderThickness="1" CornerRadius="4" Padding="12,6" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}">
+          <Border x:Name="SoundFileBox" BorderThickness="1" CornerRadius="4" Padding="12,6">
+            <!-- The colours are in a style, so the drop highlight can take them over and give them back. -->
+            <Border.Style>
+              <Style TargetType="Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+              </Style>
+            </Border.Style>
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="{Binding Audio.ChooseButtonText}" Command="{Binding Audio.ChooseCommand}" AutomationProperties.Name="Choose a sound file" />
               <app:IconText Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />

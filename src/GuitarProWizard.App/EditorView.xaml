@@ -88,7 +88,7 @@
 
   </UserControl.Resources>
   <!-- The Editor area: the files panel on the left; the toolbar rows, the music and the status line in the middle; the side panel (this note, track, bar) on the right. The music is one picture of the bars in view (EditorViewModel). -->
-  <Border x:Name="EditorRoot" Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" Drop="OnSongDrop">
+  <Border x:Name="EditorRoot" Style="{StaticResource Card}" DataContext="{Binding Editor}" AllowDrop="True" DragOver="OnSongDragOver" DragEnter="OnSongDragEnter" DragLeave="OnSongDragLeave" Drop="OnSongDrop">
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />

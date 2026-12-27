@@ -505,18 +505,26 @@ public sealed class EditorTransport : IDisposable
 
         long tick = (long)Math.Round(screen.Score.MasterBars[cursor.Bar].Start + beat.PlaybackStart);
         var starts = playback.StartsInMilliseconds(cursor.Track, CursorPlayPosition());
-        return CounterOf(TimeMap, screen.Score, tick, starts.Count == 0 ? 0 : starts[0], speedPercent);
+        // The cursor knows its bar: in a bar that is too long the time of its last notes is already that of the next bar.
+        string place = string.Create(CultureInfo.InvariantCulture, $"Bar {cursor.Bar + 1} beat {EditorToolbar.BeatNumber(beat)}");
+        long tempoTick = Math.Min(tick, TimeMap.BarEnd(cursor.Bar) - 1);
+        return CounterFor(place, screen.Score, tempoTick, starts.Count == 0 ? 0 : starts[0], speedPercent);
     }
 
     /// <summary>The words of the counter for a written tick and the song time of it: bar and beat counted from 1, the real time at the speed as minutes:seconds, and the tempo at the tick.</summary>
     public static PlayCounter CounterOf(RollTimeMap time, Score score, long tick, double songMilliseconds, int speedPercent)
     {
         string[] barAndBeat = time.BarBeatText(tick).Split('.');
+        return CounterFor($"Bar {barAndBeat[0]} beat {barAndBeat[1]}", score, tick, songMilliseconds, speedPercent);
+    }
+
+    private static PlayCounter CounterFor(string place, Score score, long tempoTick, double songMilliseconds, int speedPercent)
+    {
         double realSeconds = songMilliseconds / MillisecondsPerSecond * (PercentPerWhole / Math.Max(1, speedPercent));
         int wholeSeconds = (int)realSeconds;
         string clock = string.Create(CultureInfo.InvariantCulture, $"{wholeSeconds / SecondsPerMinute}:{wholeSeconds % SecondsPerMinute:00}");
-        string text = $"Bar {barAndBeat[0]} beat {barAndBeat[1]}  {clock}";
-        return new PlayCounter(text, score.MasterBars.Count == 0 ? "" : RollPlayLine.TempoText(score, tick));
+        string text = $"{place}  {clock}";
+        return new PlayCounter(text, score.MasterBars.Count == 0 ? "" : RollPlayLine.TempoText(score, tempoTick));
     }
 
     /// <summary>The bars as ticks for the counter and the loop; made again after a change of the song.</summary>

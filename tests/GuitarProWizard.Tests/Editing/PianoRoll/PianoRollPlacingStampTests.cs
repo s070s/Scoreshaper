@@ -575,4 +575,66 @@ public class PianoRollPlacingStampTests
 
     private static List<int> Pitches(EditorScreen screen) =>
         [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Where(beat => beat.Notes.Count > 0).Select(beat => (int)beat.Notes[0].RealValue)];
+    // ----- The Stamp adds bars at the end of the song (SS-QB11-C11-C03) -----
+
+    private const long FourBarsEnd = 4 * 4 * Quarter;
+
+    private static RollEdit? StampAt(Rig rig, long start, int ticks) =>
+        RollChordStamp.StampEdit(
+            rig.Screen.Score.Tracks[0].Staves[0], rig.Model, start, ticks, CMajorRoot, RollChordStamp.DefaultType, 0, ChordVoicing.GuitarShape, 480, default);
+
+    [Fact]
+    public void AChordStampedTwoBarsAfterTheEnd_AddsTheBars_AndOneUndoTakesChordAndBarsAway()
+    {
+        var rig = new Rig(Empty, RollTool.Stamp);
+
+        rig.Apply(StampAt(rig, FourBarsEnd + (2 * 4 * Quarter), Quarter));
+        int barsWithChord = rig.Screen.Score.MasterBars.Count;
+        rig.Undo();
+
+        Assert.Equal(7, barsWithChord);
+        Assert.Equal(4, rig.Screen.Score.MasterBars.Count);
+        Assert.Equal("", rig.Notes());
+    }
+
+    [Fact]
+    public void AQuarterChordOnTheLastEighthOfTheLastBar_AddsOneBarAndIsTiedIntoIt()
+    {
+        var rig = new Rig(Empty, RollTool.Stamp);
+
+        rig.Apply(StampAt(rig, FourBarsEnd - (Quarter / 2), Quarter));
+
+        Assert.Equal(5, rig.Screen.Score.MasterBars.Count);
+        var inNewBar = rig.Screen.Score.Tracks[0].Staves[0].Bars[4].Voices[0].Beats[0].Notes;
+        Assert.NotEmpty(inNewBar);
+        Assert.All(inNewBar, note => Assert.True(note.IsTieDestination));
+    }
+
+    [Fact]
+    public void AClickBehindTheSongWithTheStamp_WritesTheChordInANewBar()
+    {
+        var rig = new Rig(Empty, RollTool.Stamp);
+        rig.View.ScrollTick = rig.Model.Time.BarStart(3);
+
+        rig.Apply(rig.Click(FourBarsEnd + 100, CMajorRoot));
+
+        Assert.Equal(5, rig.Screen.Score.MasterBars.Count);
+    }
+
+    [Fact]
+    public void AChordInTheMiddleOfTheSong_AddsNoBar_AndOneThatCannotBePlayedIsNoEdit()
+    {
+        var rig = new Rig(Empty, RollTool.Stamp);
+        const int LowE = 40;
+
+        rig.Apply(StampAt(rig, 4 * Quarter, Quarter));
+        // No string lies an octave below the low E, so this chord with its bass below cannot be played.
+        var unplayable = RollChordStamp.StampEdit(
+            rig.Screen.Score.Tracks[0].Staves[0], rig.Model, FourBarsEnd, Quarter, LowE, RollChordStamp.DefaultType, 0, ChordVoicing.GuitarShape, 480, default,
+            RollStampBass.ChordWithBassBelow);
+
+        Assert.Equal(4, rig.Screen.Score.MasterBars.Count);
+        Assert.Null(unplayable);
+    }
+
 }

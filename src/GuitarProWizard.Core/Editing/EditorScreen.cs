@@ -844,20 +844,23 @@ public sealed class EditorScreen : IDisposable
         LoopChanged?.Invoke();
     }
 
-    /// <summary>Bars were put in or taken out: the loop stays on the same music.</summary>
+    /// <summary>Bars were put in or taken out, or got another length: the loop stays on the same music.</summary>
     private void KeepLoop(RollBarChange change) => SetLoop(RollSync.KeepTimeRange(Loop, change));
 
-    /// <summary>
-    /// A change with no piano roll to follow it: when it puts bars in or takes them out the loop would point at other music, so it is cleared
-    /// (with the roll's keeper the loop follows the bars, see <see cref="KeepLoop"/>).
-    /// </summary>
-    private EditResult RunDroppingLoopOnNewBars(Func<EditResult> change)
+    /// <summary>A change with no piano roll to follow it: the loop is kept on its music by the same rule as with the roll (<see cref="KeepLoop"/>).</summary>
+    private EditResult RunKeepingLoop(Func<EditResult> change)
     {
-        int barsBefore = score.MasterBars.Count;
-        var result = change();
-        if (score.MasterBars.Count != barsBefore)
+        if (Loop is null)
         {
-            SetLoop(null);
+            return change();
+        }
+
+        var barsBefore = score.MasterBars.ToList();
+        var timeBefore = RollTimeMap.From(score);
+        var result = change();
+        if (RollSync.BarChangeOf(barsBefore, score, timeBefore) is { } barChange)
+        {
+            KeepLoop(barChange);
         }
 
         return result;
@@ -910,14 +913,14 @@ public sealed class EditorScreen : IDisposable
             return change();
         }
 
-        if (RollSync is not { } sync)
-        {
-            return RunDroppingLoopOnNewBars(change);
-        }
-
         isSyncing = true;
         try
         {
+            if (RollSync is not { } sync)
+            {
+                return RunKeepingLoop(change);
+            }
+
             var result = sync.Run(change);
             if (sync.LastBarChange is { } barChange)
             {

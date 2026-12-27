@@ -12,12 +12,12 @@ public sealed partial class RollGestures
     /// <summary>The length of a new hit: the grid step, written as that note value (BR-GC17); the Editor's note length when the grid is free.</summary>
     private int DrumHitTicks => GridStepTicks > 0 ? GridStepTicks : Math.Max(MinimumTicks, PencilTicks);
 
-    /// <summary>What a Pencil press on empty space starts: a note, a paint along a drum row, or nothing where a drum staff has no row.</summary>
+    /// <summary>What a Pencil press on empty space starts: a note, a paint along a drum row, or nothing where there is no row.</summary>
     private DragKind EmptySpaceDragWithPencil()
     {
         if (!pressedOnDrums)
         {
-            return DragKind.NewNote;
+            return pressHit.Pitch >= 0 ? DragKind.NewNote : DragKind.Forbidden;
         }
 
         return pressedRows is not null && pressHit.Pitch >= 0 ? DragKind.Paint : DragKind.Forbidden;

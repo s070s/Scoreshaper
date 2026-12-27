@@ -6,8 +6,8 @@ using GuitarProWizard.Core.Settings;
 namespace GuitarProWizard.App.Sound;
 
 /// <summary>
-/// The app's one MIDI keyboard input: the list of devices (on or off, remembered by name), the open devices, the notes sounding through the Windows synth with
-/// the active track's instrument, and the news for the window (a light, a sentence). Everything but <see cref="EventReceived"/> is used on the window's thread.
+/// The app's one MIDI keyboard input: the list of devices (on or off, remembered by name), the open devices, the notes sounding through the app's sound
+/// (SoundDevice) with the active track's instrument, and the news for the window (a light, a sentence). Everything but <see cref="EventReceived"/> is used on the window's thread.
 /// New and removed devices are found by looking again every <see cref="RescanSeconds"/> seconds (and when the MIDI input page opens): a timer is simpler and
 /// more reliable than Windows' device-change message, which does not name MIDI devices.
 /// </summary>

@@ -742,12 +742,12 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     /// <summary>The name of a row for the status line: a note name, or on a drum track the drum's name ("No drum" below the last row).</summary>
     private string PitchName(int pitch)
     {
-        if (View.DrumRows is null)
+        if (pitch < 0)
         {
-            return NoteNames.ToName(pitch + PitchLabelShift());
+            return NoDrumRow;
         }
 
-        return pitch < 0 ? NoDrumRow : RollDrumRows.NameOf(pitch);
+        return View.DrumRows is null ? NoteNames.ToName(pitch + PitchLabelShift()) : RollDrumRows.NameOf(pitch);
     }
 
     /// <summary>The roll's own zoom is saved a moment after the last change, so a wheel burst writes the settings file once.</summary>

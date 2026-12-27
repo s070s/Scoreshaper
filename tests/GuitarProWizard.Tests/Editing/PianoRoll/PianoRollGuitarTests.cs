@@ -1174,4 +1174,70 @@ public class PianoRollGuitarTests
 
         Assert.DoesNotContain(AllNotesOf(screen), note => note.IsHammerPullOrigin);
     }
+    // ----- The string marks on black keys (SS-QB9-C11-C02) -----
+
+    private const int OpenMarkX = 8;
+
+    private static double Luminance(SKColor colour)
+    {
+        static double Linear(byte part)
+        {
+            double share = part / 255.0;
+            return share <= 0.03928 ? share / 12.92 : Math.Pow((share + 0.055) / 1.055, 2.4);
+        }
+
+        return (0.2126 * Linear(colour.Red)) + (0.7152 * Linear(colour.Green)) + (0.0722 * Linear(colour.Blue));
+    }
+
+    private static SKBitmap RenderKeys(EditorScreen screen, RollViewport view, RollColours colours) =>
+        RollPainter.Render(new RollPaintInput(ModelOf(screen), view, colours, new HashSet<SelectedItem>(), 0, RollRulerMarks.None, false, null, null, null, null,
+            RollStrings.ViewOf(screen.Score.Tracks[0].Staves[0])));
+
+    private static RollViewport KeyView(EditorScreen screen)
+    {
+        var view = new RollViewport { Width = 848, Height = 424 };
+        view.SetSong(ModelOf(screen).Time);
+        view.RowHeight = 14;
+        view.TopPitch = 66;
+        return view;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOpenStringOnABlackKey_IsMarkedInTheLightKeyColour_InBothLooks(bool isDark)
+    {
+        // The dark look turns the two key colours round.
+        var colours = isDark
+            ? RollColours.Light with { KeyWhite = new SKColor(43, 43, 43), KeyBlack = new SKColor(217, 217, 217), Marker = new SKColor(76, 194, 255) }
+            : RollColours.Light with { KeyBlack = new SKColor(46, 46, 46) };
+        var screen = Guitar("1.6 r r r |", "\\tuning Eb4 Bb3 Gb3 Db3 Ab2 Eb2 ");
+        var view = KeyView(screen);
+
+        using var bitmap = RenderKeys(screen, view, colours);
+
+        // Eb4, pitch 63: the highest string.
+        int middleY = (int)(view.YOf(63) + (view.RowHeight / 2));
+        Assert.Equal(colours.KeyWhite, bitmap.GetPixel(OpenMarkX, middleY));
+        double light = Math.Max(Luminance(colours.KeyWhite), Luminance(colours.KeyBlack));
+        double dark = Math.Min(Luminance(colours.KeyWhite), Luminance(colours.KeyBlack));
+        Assert.True((light + 0.05) / (dark + 0.05) >= 4.5);
+    }
+
+    [Fact]
+    public void TheCapoText_LiesOnABoxInTheLightKeyColour()
+    {
+        var colours = RollColours.Light with { KeyBlack = new SKColor(46, 46, 46) };
+        var screen = Guitar("1.6 r r r |");
+        screen.Score.Tracks[0].Staves[0].Capo = 3;
+        var view = KeyView(screen);
+        int textY = (int)RollViewport.RulerHeight + 8;
+        Assert.True(PianoKeyboard.IsBlackPitch(view.PitchAt(textY)));
+
+        using var bitmap = RenderKeys(screen, view, colours);
+
+        // Left of the first letter, inside the box.
+        Assert.Equal(colours.KeyWhite, bitmap.GetPixel(2, textY));
+    }
+
 }
