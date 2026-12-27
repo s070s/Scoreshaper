@@ -46,6 +46,16 @@ internal static class EditorExtras
             TrackRanges.Set(target.Tracks[index], TrackRanges.Custom(source.Tracks[index]));
             TrackColours.Set(target.Tracks[index], TrackColours.Of(source.Tracks[index]));
             TrackOwnLevels.HandOver(source.Tracks[index], target.Tracks[index]);
+            CopyDrumKit(source.Tracks[index], target.Tracks[index]);
+        }
+    }
+
+    // Reading a Guitar Pro file sets the sound number of a drum track to 0, which is the standard kit.
+    private static void CopyDrumKit(Track source, Track target)
+    {
+        if (target.IsPercussion)
+        {
+            target.PlaybackInfo.Program = source.PlaybackInfo.Program;
         }
     }
 }

@@ -202,6 +202,8 @@ public sealed class SkippedFiles
     public void CountOtherType(string extension)
     {
         string lowerCase = extension.ToLowerInvariant();
+        // .rmi has no tick box of its own: the one for .mid reads it.
+        lowerCase = lowerCase == InputFileTypes.MidiRiff ? InputFileTypes.Midi : lowerCase;
         if (InputFileTypes.All.Contains(lowerCase))
         {
             untickedTypes[lowerCase] = untickedTypes.GetValueOrDefault(lowerCase) + 1;

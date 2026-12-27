@@ -649,7 +649,7 @@ public sealed partial class SongProcessor
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
         warnings.AddRange(MissingStringsFixer.WarningsFor(score));
         warnings.AddRange(HiddenNoteFixer.WarningsFor(score));
-        warnings.AddRange(MusicXmlCueFixer.WarningsFor(score));
+        warnings.AddRange(MusicXmlLostMarks.WarningsFor(bytes));
         warnings.AddRange(MusicXmlChordPlaceFixer.WarningsFor(score));
         if (warnsOfNoteRange)
         {

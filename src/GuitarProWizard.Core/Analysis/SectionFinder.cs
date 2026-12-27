@@ -202,6 +202,7 @@ public static class SectionFinder
         int score = WrittenSignScore(analysis, candidate);
         score += bar.TimeChange ? StrongBoundaryPoints : 0;
         score += bar.TempoChange ? MediumBoundaryPoints : 0;
+        score += bar.ReturnAfterOddBar ? MediumBoundaryPoints : 0;
         score += StartsPattern(analysis, match, candidate) ? MediumBoundaryPoints : 0;
         int gridStart = lastBoundary + CutRules.PickupOffset(analysis, lastBoundary);
         score += (candidate - gridStart) % CutRules.GridBars == 0 ? GridPoints : 0;
@@ -221,7 +222,7 @@ public static class SectionFinder
         }
 
         var bar = analysis.Bars[candidate];
-        bool musicChange = bar.IsDoubleBar || bar.KeyChange || bar.TimeChange || bar.TempoChange;
+        bool musicChange = bar.IsDoubleBar || bar.KeyChange || bar.TimeChange || bar.TempoChange || bar.ReturnAfterOddBar;
         return musicChange || StartsPattern(analysis, match, candidate) ? BoundaryReason.Music : BoundaryReason.EveryN;
     }
 

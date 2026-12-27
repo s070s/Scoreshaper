@@ -12,8 +12,10 @@ namespace GuitarProWizard.Core.Loading;
 /// <summary>
 /// The song made from a text tab, or the plain sentence of why there is none; <see cref="IgnoredLines"/> counts the lines of the text that were not part of a tab,
 /// <see cref="RowsWithoutNumbers"/> the rows without bar numbers above them and <see cref="TracksOfThoseRows"/> the tracks those rows went into.
+/// <see cref="UnusedSettingLine"/> is an ignored line that names a tuning or capo the song does not have, "" when there is none.
 /// </summary>
-public sealed record TextTabResult(Score? Score, string Message, int IgnoredLines, int RowsWithoutNumbers = 0, int TracksOfThoseRows = 0);
+public sealed record TextTabResult(
+    Score? Score, string Message, int IgnoredLines, int RowsWithoutNumbers = 0, int TracksOfThoseRows = 0, string UnusedSettingLine = "");
 
 /// <summary>
 /// Reads a text tab (a .txt file) as a song, strictly. A tab is four to eight lines in a row that each start with an optional string letter and a bar line | and hold only dashes,
@@ -42,6 +44,7 @@ public static class TextTabReader
     private const int SixteenthsPerEighth = 2;
     // Taken when no bar says how long it is: 4/4.
     private const int PlainBarEighths = 8;
+    private const int MostBeatsInABar = 32;
     private const int PlainBendHalfTones = 2;
     private const int MostBendHalfTones = 6;
     private const int BendStepsPerHalfTone = 2;
@@ -106,7 +109,10 @@ public static class TextTabReader
         public int? NextNumber { get; set; }
     }
 
-    public static bool HasTextEnding(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The endings of text tabs: old tab archives also use .tab, .btab and .crd. Writing stays .txt.</summary>
+    public static IReadOnlyList<string> Endings { get; } = [TextTabWriter.Extension, ".tab", ".btab", ".crd"];
+
+    public static bool HasTextEnding(string path) => Endings.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Reads the file's bytes as a text tab; <paramref name="title"/> is the song's title.</summary>
     public static TextTabResult Read(byte[] bytes, string title)
@@ -117,15 +123,16 @@ public static class TextTabReader
         string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
         try
         {
-            var blocks = FindBlocks(lines, out int ignored);
+            var blocks = FindBlocks(lines, out var otherLines);
             if (blocks.Count == 0)
             {
-                return new TextTabResult(null, NoTab, ignored);
+                return new TextTabResult(null, NoTab, otherLines.Count);
             }
 
             var tracks = JoinRows(blocks, out int rowsWithoutNumbers, out int tracksOfThoseRows);
             string alphaTex = AlphaTexOf(tracks, title);
-            return new TextTabResult(ScoreReader.ImportAlphaTex(alphaTex), "", ignored, rowsWithoutNumbers, tracksOfThoseRows);
+            var score = ScoreReader.ImportAlphaTex(alphaTex);
+            return new TextTabResult(score, "", otherLines.Count, rowsWithoutNumbers, tracksOfThoseRows, UnusedSettingLineOf(score, otherLines));
         }
         catch (InvalidDataException problem)
         {
@@ -135,11 +142,19 @@ public static class TextTabReader
 
     // ----- Finding the tabs -----
 
-    private static List<TabBlock> FindBlocks(string[] lines, out int ignored)
+    private static string UnusedSettingLineOf(Score score, List<string> otherLines)
+    {
+        // The score lists the highest string first.
+        int[] strings = [.. score.Tracks[0].Staves[0].Tuning.Select(pitch => (int)pitch)];
+        bool hasOwnTuning = !StandardTunings.Any(standard => standard.SequenceEqual(strings));
+        return TextTabSettingLine.Find(otherLines, strings, hasOwnTuning);
+    }
+
+    private static List<TabBlock> FindBlocks(string[] lines, out List<string> otherLines)
     {
         TextTabFaultyLines.Check(lines);
         var blocks = new List<TabBlock>();
-        int understood = 0;
+        var understood = new HashSet<int>();
         int next = 0;
         while (next < lines.Length)
         {
@@ -168,10 +183,12 @@ public static class TextTabReader
 
             var block = ParseBlock(lines, first, count);
             blocks.Add(block);
-            understood += count + (block.FirstNumber is null ? 0 : 1);
+            // The line of bar numbers above a tab is read too.
+            int firstRead = block.FirstNumber is null ? first : first - 1;
+            understood.UnionWith(Enumerable.Range(firstRead, next - firstRead));
         }
 
-        ignored = lines.Count(line => line.Trim().Length > 0) - understood;
+        otherLines = [.. lines.Where((line, index) => line.Trim().Length > 0 && !understood.Contains(index))];
         return blocks;
     }
 
@@ -636,6 +653,7 @@ public static class TextTabReader
     private static string AlphaTexOf(List<TabTrack> tracks, string title)
     {
         int barEighths = BarEighthsOf(tracks);
+        RefuseBarsTooLong(barEighths);
         int barCount = tracks.Max(track => track.Bars.Count);
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"\\title {Quote(title)} \\tempo {Tempo} . ");
@@ -676,6 +694,16 @@ public static class TextTabReader
         var lengths = tracks.SelectMany(track => track.Bars).Where(bar => bar.HoldsItsNotes).GroupBy(bar => bar.Eighths)
             .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).Select(group => group.Key).ToList();
         return lengths.Count > 0 ? lengths[0] : PlainBarEighths;
+    }
+
+    /// <summary>A long row without bar lines is one bar with more beats than a time signature can have.</summary>
+    private static void RefuseBarsTooLong(int eighths)
+    {
+        int beats = eighths % 2 == 0 ? eighths / 2 : eighths;
+        if (beats > MostBeatsInABar)
+        {
+            throw new InvalidDataException($"The bars of this tab are too long ({eighths} eighths). Put bar lines | into the rows. Nothing was opened.");
+        }
     }
 
     /// <summary>"\ts 4 4 " for eight eighths: an even number of eighths is quarter notes, an odd one is eighths.</summary>

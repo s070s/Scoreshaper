@@ -1,12 +1,95 @@
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Splitting.SplitTestData;
+using Automation = AlphaTab.Model.Automation;
+using AutomationType = AlphaTab.Model.AutomationType;
+using Score = AlphaTab.Model.Score;
 
 namespace GuitarProWizard.Tests.Splitting;
 
+[Collection(AlphaTabCollection.Name)]
 public class SectionFinderTests
 {
+    private static Score SongOfBars(IEnumerable<string> bars) => TestSongs.FromAlphaTex("\\tempo 120 . " + string.Join(" | ", bars) + " |");
+
+    /// <summary>Sixteen bars of rests; <paramref name="signatureOfBar"/> writes the time signature of a bar (0 is the first).</summary>
+    private static Score SongOfTimes(Func<int, string> signatureOfBar) =>
+        SongOfBars(Enumerable.Range(0, 16).Select(bar => $"\\ts {signatureOfBar(bar)} r.1"));
+
+    private static void SetTempo(Score score, int bar, double tempo, float place) =>
+        score.MasterBars[bar].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = tempo, RatioPosition = place });
+
+    private static List<int> StartsOf(Score score) =>
+        FindSections(Analysis(BarInfoReader.Read(score)), SectionSettings(false, true, 4, 32)).Select(section => section.StartBar).ToList();
+
+    [Fact]
+    public void Music_ATempoChangeInsideABar_IsNoSignOfASection()
+    {
+        var score = SongOfTimes(_ => "4 4");
+        var plainStarts = StartsOf(score);
+
+        SetTempo(score, 6, 126, 0.5f);
+
+        var bars = BarInfoReader.Read(score);
+        Assert.False(bars[6].TempoChange);
+        Assert.Equal(126, bars[7].Tempo);
+        Assert.False(bars[7].TempoChange);
+        Assert.Equal(plainStarts, StartsOf(score));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Music_ANewTempoAtTheStartOfABar_IsAChange(bool alsoChangesInside)
+    {
+        var score = SongOfTimes(_ => "4 4");
+        SetTempo(score, 6, 126, 0);
+        if (alsoChangesInside)
+        {
+            SetTempo(score, 6, 100, 0.5f);
+        }
+
+        Assert.True(BarInfoReader.Read(score)[6].TempoChange);
+    }
+
+    [Fact]
+    public void Music_TheOldTempoBackAtABarLine_IsAChangeThere()
+    {
+        var score = SongOfTimes(_ => "4 4");
+        SetTempo(score, 7, 90, 0.5f);
+        SetTempo(score, 8, 120, 0);
+
+        var bars = BarInfoReader.Read(score);
+
+        Assert.False(bars[7].TempoChange);
+        Assert.True(bars[8].TempoChange);
+    }
+
+    [Fact]
+    public void Music_AfterOneOddBar_TheSectionStartsWhereTheOldTimeComesBack()
+    {
+        var starts = StartsOf(SongOfTimes(bar => bar == 8 ? "2 4" : "4 4"));
+
+        Assert.Contains(9, starts);
+        Assert.DoesNotContain(8, starts);
+    }
+
+    [Fact]
+    public void Music_ATimeThatStays_StartsASectionAtOnce()
+    {
+        Assert.Contains(8, StartsOf(SongOfTimes(bar => bar < 8 ? "4 4" : "3 4")));
+    }
+
+    [Fact]
+    public void Music_TimesThatChangeWithEveryBar_GiveNoPoints()
+    {
+        var alternating = SongOfTimes(bar => bar % 2 == 0 ? "7 8" : "4 4");
+
+        Assert.Equal(StartsOf(SongOfTimes(_ => "4 4")), StartsOf(alternating));
+    }
+
     private static SplitSettings SectionSettings(bool useMarkers, bool fromMusic, int minimum, int maximum) => new()
     {
         UseSectionMarkers = useMarkers,

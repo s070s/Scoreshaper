@@ -12,6 +12,7 @@ using GuitarProWizard.Core.Audio;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Help;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
 using GuitarProWizard.Core.Settings;
@@ -51,7 +52,7 @@ public static class Dialogs
     /// <summary>Returns the chosen song file (any ending the app reads), or null when the musician cancels.</summary>
     public static string? PickSongFile(string title, string currentFolder)
     {
-        string endings = string.Join(";", InputFileTypes.All.Append(TextTabWriter.Extension).Select(ending => "*" + ending));
+        string endings = string.Join(";", InputFileTypes.All.Concat(TextTabReader.Endings).Select(ending => "*" + ending));
         var dialog = new OpenFileDialog { Title = title, Filter = $"Songs ({endings})|{endings}|All files (*.*)|*.*" };
         if (Directory.Exists(currentFolder))
         {

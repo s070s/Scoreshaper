@@ -17,7 +17,8 @@ public static class MusicXmlNoteFixer
     private const string StepNames = "C.D.EF.G.A.B";
 
     /// <summary>What the file says about one note. Pitches are MIDI numbers: as written in the file, and as they sound after the part's transposition.</summary>
-    private sealed record FileNote(bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger);
+    private sealed record FileNote(
+        bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger, List<string> Articulations);
 
     // The highest place above a held fret that has a harmonic.
     private const int HighestHarmonicPlace = 24;
@@ -47,6 +48,7 @@ public static class MusicXmlNoteFixer
             LinkTies(notes, facts);
             // After the ties, which give a held note its fret.
             MarkHarmonics(facts);
+            TakeOverArticulations(facts);
             fingers.AddRange(facts.Where(pair => pair.Value.Finger is not null).Select(pair => (pair.Key, pair.Value.Finger!)));
         }
 
@@ -75,6 +77,46 @@ public static class MusicXmlNoteFixer
         foreach (var (note, fact) in facts)
         {
             note.IsHammerPullOrigin = fact.StartsHammerOrPull && note.IsStringed;
+        }
+    }
+
+    /// <summary>The marks alphaTab passes over that a note of the song has a place for. A slide the note has already stays; a drum hit gets no slide.</summary>
+    private static void TakeOverArticulations(Dictionary<Note, FileNote> facts)
+    {
+        foreach (var (note, fact) in facts)
+        {
+            foreach (string mark in fact.Articulations)
+            {
+                TakeOver(note, mark);
+            }
+        }
+    }
+
+    private static void TakeOver(Note note, string mark)
+    {
+        bool canSlideOut = !note.IsPercussion && note.SlideOutType == SlideOutType.None;
+        bool canSlideIn = !note.IsPercussion && note.SlideInType == SlideInType.None;
+        switch (mark)
+        {
+            case "falloff" when canSlideOut:
+                note.SlideOutType = SlideOutType.OutDown;
+                break;
+            case "doit" when canSlideOut:
+                note.SlideOutType = SlideOutType.OutUp;
+                break;
+            case "scoop" when canSlideIn:
+                note.SlideInType = SlideInType.IntoFromBelow;
+                break;
+            case "plop" when canSlideIn:
+                note.SlideInType = SlideInType.IntoFromAbove;
+                break;
+            case "staccatissimo" or "spiccato":
+                note.IsStaccato = true;
+                break;
+            case "detached-legato":
+                note.IsStaccato = true;
+                note.Accentuated = note.Accentuated == AccentuationType.None ? AccentuationType.Tenuto : note.Accentuated;
+                break;
         }
     }
 
@@ -269,7 +311,9 @@ public static class MusicXmlNoteFixer
             : HarmonicType.None;
         int sounding = written + (pitch is null ? 0 : transposition);
         string? finger = technical.Find(mark => mark.Name.LocalName == "fingering")?.Value.Trim();
-        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind, finger);
+        var articulations = notations.SelectMany(notation => Named(notation.Elements(), "articulations")).SelectMany(element => element.Elements())
+            .Select(element => element.Name.LocalName).ToList();
+        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind, finger, articulations);
     }
 
     private static int PitchNumber(XElement pitch, string stepName, string octaveName)

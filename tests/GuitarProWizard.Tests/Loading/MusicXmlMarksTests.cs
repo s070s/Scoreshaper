@@ -226,13 +226,13 @@ public sealed class MusicXmlMarksTests
     [InlineData("whole bar", "r@0:0", 1)]
     public void CueNotes_BecomeRests_AndTheNotesAfterThemKeepTheirPlace(string name, string places, int cueNotes)
     {
-        var score = ScoreReader.Load(Song(Bars("", NotesOfCueCase(name))));
+        var warnings = new List<string>();
+
+        var score = GuitarProWizard.Core.Batch.SongProcessor.ReadScore(Song(Bars("", NotesOfCueCase(name))), warnings, out _, warnsOfNoteRange: false);
 
         Assert.Equal(places.Split(','), Places(score));
-        string warning = cueNotes == 1
-            ? "This song has 1 small cue note, which is not played. It was left out; a rest stands in its place."
-            : $"This song has {cueNotes} small cue notes, which are not played. They were left out; rests stand in their place.";
-        Assert.Equal(warning, Assert.Single(MusicXmlCueFixer.WarningsFor(score)));
+        string kind = cueNotes == 1 ? "cue note" : "cue notes";
+        Assert.Equal($"Not taken over from this MusicXML file: {cueNotes} {kind} (not played).", Assert.Single(warnings));
     }
 
     [Fact]
@@ -253,7 +253,7 @@ public sealed class MusicXmlMarksTests
     {
         byte[] song = Song(Bars("", Whole()));
 
-        Assert.Same(song, MusicXmlCueFixer.Fix(song).Bytes);
+        Assert.Same(song, MusicXmlCueFixer.Fix(song));
     }
 
     // ----- Linked staves -----

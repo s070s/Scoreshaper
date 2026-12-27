@@ -9,9 +9,27 @@ namespace GuitarProWizard.Core.Midi;
 /// </summary>
 internal static class MidiInstruments
 {
-    public static List<MidiProgramChange> ChangesOf(IEnumerable<TimedEvent> events, int channel) =>
-        [.. events.Where(timed => timed.Event is ProgramChangeEvent change && change.Channel == channel)
-            .Select(timed => new MidiProgramChange(timed.Time, (int)((ProgramChangeEvent)timed.Event).ProgramNumber))];
+    private const int DrumChannel = 9;
+    private const int StandardKit = 0;
+
+    /// <summary>The number alphaTab marks on a drum track that names no instrument. It says nothing about the kit.</summary>
+    private const int UnnamedDrumMark = 25;
+
+    public static List<MidiProgramChange> ChangesOf(IEnumerable<TimedEvent> events, int channel)
+    {
+        List<MidiProgramChange> changes =
+            [.. events.Where(timed => timed.Event is ProgramChangeEvent change && change.Channel == channel)
+                .Select(timed => new MidiProgramChange(timed.Time, (int)((ProgramChangeEvent)timed.Event).ProgramNumber))];
+        if (channel != DrumChannel)
+        {
+            return changes;
+        }
+
+        // A saved drum track sets its own kit and then, at the same tick, that mark: the standard kit stays the kit.
+        var standardTicks = changes.Where(change => change.Program == StandardKit).Select(change => change.Tick).ToHashSet();
+        changes.RemoveAll(change => change.Program == UnnamedDrumMark && standardTicks.Contains(change.Tick));
+        return changes;
+    }
 
     /// <summary>
     /// The last change at or before the first note, in the channel's own track, else in any track; only when there is none, the first

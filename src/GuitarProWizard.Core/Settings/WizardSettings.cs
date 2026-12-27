@@ -125,7 +125,7 @@ public static class InputFileTypes
         [GuitarPro7, GuitarPro6, GuitarPro5, GuitarPro4, GuitarPro3, Midi, MidiLong, MusicXml, MusicXmlCompressed, AlphaTex, AlphaTexLong];
 
     /// <summary>Every ending the app can read.</summary>
-    public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain];
+    public static IReadOnlyList<string> All { get; } = [.. Defaults, MusicXmlPlain, MidiRiff];
 }
 
 public sealed class InputSettings

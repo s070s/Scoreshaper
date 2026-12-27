@@ -19,8 +19,42 @@ public static class MidiImporter
         MidiNoteValues.Attach(score, song, written);
         AddTempoChanges(score, song);
         AddKeys(score, song);
+        AddDrumKits(score, song);
         AddInstrumentChanges(score, song);
         return score;
+    }
+
+    /// <summary>The sound number of the drum channel names the drum kit; alphaTab sets it to 0 while it reads the text.</summary>
+    private static void AddDrumKits(Score score, MidiSong song)
+    {
+        // The same parts, in the same order, as the tracks were written from.
+        var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
+        for (int index = 0; index < parts.Count && index < score.Tracks.Count; index++)
+        {
+            if (parts[index].IsDrums)
+            {
+                SetDrumKit(score.Tracks[index], parts[index].Program);
+            }
+        }
+    }
+
+    private static void SetDrumKit(Track track, int kit)
+    {
+        track.PlaybackInfo.Program = kit;
+        if (kit == 0)
+        {
+            // The standard kit keeps the marks of the text, so its saved bytes stay as they were.
+            return;
+        }
+
+        // The text's own mark would take over from the kit when the song plays.
+        var marks = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Automations)
+            .Where(automation => automation.Type == AutomationType.Instrument);
+        foreach (var mark in marks)
+        {
+            mark.Value = kit;
+        }
     }
 
     /// <summary>A key holds from the bar its change falls in, in every track, until the next one.</summary>

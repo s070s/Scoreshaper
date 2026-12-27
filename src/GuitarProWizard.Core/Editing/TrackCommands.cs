@@ -94,7 +94,8 @@ internal static class TrackLayout
     {
         bool isDrums = family == InstrumentFamily.Drums;
         var track = new Track { Name = name, ShortName = ShortNameOf(name) };
-        track.PlaybackInfo.Program = isDrums ? 0 : program;
+        // All drum tracks share one channel, where the last sound number wins: a new one takes the kit the song has.
+        track.PlaybackInfo.Program = isDrums ? score.Tracks.FirstOrDefault(other => other.IsPercussion)?.PlaybackInfo.Program ?? 0 : program;
         track.PlaybackInfo.PrimaryChannel = channels.Primary;
         track.PlaybackInfo.SecondaryChannel = channels.Secondary;
         var staff = new Staff { DisplayTranspositionPitch = isDrums ? 0 : DisplayShift(program), IsPercussion = isDrums };

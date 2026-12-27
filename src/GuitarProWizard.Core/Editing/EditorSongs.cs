@@ -151,7 +151,7 @@ public static class EditorSongs
                 }
 
                 score = tab.Score;
-                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count, tab.RowsWithoutNumbers, tab.TracksOfThoseRows);
+                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count, tab.RowsWithoutNumbers, tab.TracksOfThoseRows, tab.UnusedSettingLine);
             }
             else
             {
@@ -201,7 +201,7 @@ public static class EditorSongs
     /// The notice after a text tab was opened: the rhythm came from the spacing, how rows without bar numbers were joined, the lines that were not part of a
     /// tab, and what the Song check found.
     /// </summary>
-    public static string TextTabNotice(int ignoredLines, int checkProblems, int rowsWithoutNumbers = 0, int tracksOfThoseRows = 0)
+    public static string TextTabNotice(int ignoredLines, int checkProblems, int rowsWithoutNumbers = 0, int tracksOfThoseRows = 0, string unusedSettingLine = "")
     {
         var sentences = new List<string> { "Opened as a text tab. Check the rhythm: every note's length comes from the spacing, rounded to the nearest eighth; a bar with more notes than eighths is read in sixteenths." };
         // Only when rows were put together: two instruments without names cannot be told from two rows of one.
@@ -214,6 +214,11 @@ public static class EditorSongs
         if (ignoredLines > 0)
         {
             sentences.Add(ignoredLines == 1 ? "1 other line of the text was ignored." : $"{ignoredLines} other lines of the text were ignored.");
+        }
+
+        if (unusedSettingLine.Length > 0)
+        {
+            sentences.Add($"The line \"{unusedSettingLine}\" was not used: set the tuning and the capo in the Track menu, with Keep the frets.");
         }
 
         if (checkProblems > 0)

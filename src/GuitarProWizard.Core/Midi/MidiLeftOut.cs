@@ -14,12 +14,27 @@ internal static class MidiLeftOut
     private const int PedalController = 64;
     private const int PedalDown = 64;
     private const int FullExpression = 127;
+    private const int DrumChannel = 9;
+
+    // The drum kits of General MIDI by their sound number; 0 is the standard kit.
+    private static readonly Dictionary<int, string> DrumKitNames = new()
+    {
+        [8] = "room",
+        [16] = "power",
+        [24] = "electronic",
+        [25] = "TR-808",
+        [32] = "jazz",
+        [40] = "brush",
+        [48] = "orchestra",
+        [56] = "sound effects",
+    };
 
     /// <param name="eventsInTimeOrder">The events of every track.</param>
     public static void Warn(IReadOnlyList<TimedEvent> eventsInTimeOrder, List<string> warnings)
     {
         var events = eventsInTimeOrder.Select(timed => timed.Event).ToList();
         var controls = events.OfType<ControlChangeEvent>().ToList();
+        string drumKit = DrumKitOf(eventsInTimeOrder);
         (bool IsThere, string Name)[] kinds =
         [
             (controls.Any(control => control.ControlNumber == PedalController && control.ControlValue >= PedalDown), "the pedal"),
@@ -28,6 +43,8 @@ internal static class MidiLeftOut
             (ChangesVolumeOrPan(eventsInTimeOrder), "volume or pan changes"),
             (controls.Any(control => control.ControlNumber == ExpressionController && control.ControlValue != FullExpression), "expression"),
             (controls.Any(IsSoundVariation), "sound variations"),
+            // Last, because of its remark in brackets. A Guitar Pro file and a run cannot keep the number.
+            (drumKit.Length > 0, $"{drumKit} (only the Editor keeps it, for Play and MIDI files)"),
         ];
         var names = kinds.Where(kind => kind.IsThere).Select(kind => kind.Name).ToList();
         if (names.Count == 0)
@@ -37,6 +54,19 @@ internal static class MidiLeftOut
 
         string list = names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
         warnings.Add($"Not taken over from this MIDI file: {list}.");
+    }
+
+    /// <summary>"the brush drum kit" when the drum channel plays notes with another kit than the standard one, else "".</summary>
+    private static string DrumKitOf(IReadOnlyList<TimedEvent> eventsInTimeOrder)
+    {
+        var change = MidiInstruments.ChangesOf(eventsInTimeOrder, DrumChannel).FirstOrDefault(found => found.Program != 0);
+        if (change is null || !eventsInTimeOrder.Select(timed => timed.Event).OfType<NoteOnEvent>().Any(note => (int)note.Channel == DrumChannel))
+        {
+            return "";
+        }
+
+        int number = change.Program;
+        return DrumKitNames.TryGetValue(number, out string? name) ? $"the {name} drum kit" : $"drum kit {number}";
     }
 
     private static bool IsSoundVariation(ControlChangeEvent control) =>

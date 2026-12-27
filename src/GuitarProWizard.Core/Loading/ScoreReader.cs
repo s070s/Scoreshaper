@@ -119,7 +119,7 @@ public static class ScoreReader
     //    OldMutedGrace (take notes out: after the reader's values), OldChordBox (no whole-song finish).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
-    //    Harmony.ReplaceSigns, Note (first of the notes: file order), HiddenNote (before the voices), Voice,
+    //    Harmony.ReplaceSigns, Note (first of the notes: file order; also the falls, scoops and short notes), HiddenNote (before the voices), Voice,
     //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
     // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
@@ -146,14 +146,13 @@ public static class ScoreReader
                 // alphaTab cuts the middle points of a bend while it reads, so their places are moved to the start or end before.
                 // MusicXML: words that a jump sign says are taken out, and cue notes become rests, whose time alphaTab keeps.
                 byte[] signed = MusicXmlJumpFixer.RemoveSignWords(BendPlaceFixer.Fix(bytes));
-                var (rested, cueNotes) = MusicXmlCueFixer.Fix(signed);
+                byte[] rested = MusicXmlCueFixer.Fix(signed);
                 // Only alphaTab reads the joined skips: the steps below count the places of the file as it is.
                 byte[] readable = MusicXmlHarmonyFixer.Fix(MusicXmlLeadingSkipFixer.Fix(rested));
                 score = ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings());
 
                 // B. The second reading with the right letters makes a new song, so it comes first.
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
-                MusicXmlCueFixer.Warn(score, cueNotes);
             }
 
             // Old Guitar Pro files: right after the reading, on the song with the right letters.

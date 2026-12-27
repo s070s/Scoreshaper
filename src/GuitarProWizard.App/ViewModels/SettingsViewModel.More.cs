@@ -1,5 +1,6 @@
 using System.IO;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -326,11 +327,12 @@ public sealed partial class SettingsViewModel
 
         // Only the first files are looked at, so a huge folder (a whole drive) never makes the window wait.
         var options = new EnumerationOptions { RecurseSubdirectories = includeSubfolders, IgnoreInaccessible = true };
+        var allowedTypes = new HashSet<string>(fileTypes, StringComparer.OrdinalIgnoreCase);
         try
         {
             string? firstSong = Directory.EnumerateFiles(folder, "*", options)
                 .Take(MostFilesLookedAtForExample)
-                .FirstOrDefault(path => fileTypes.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase));
+                .FirstOrDefault(path => SourceScanner.IsSongFile(Path.GetFileName(path), File.GetAttributes(path), allowedTypes));
             return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

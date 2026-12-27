@@ -19,7 +19,8 @@ public sealed record BarInfo(
     bool TempoChange,
     double Tempo,
     bool IsAnacrusis,
-    bool IsTempoGradual = false);
+    bool IsTempoGradual = false,
+    bool ReturnAfterOddBar = false);
 
 public static class BarInfoReader
 {
@@ -31,18 +32,21 @@ public static class BarInfoReader
         MasterBar? previous = null;
         foreach (var masterBar in score.MasterBars)
         {
-            // Only a real change counts: a file that repeats "120 BPM" at a bar keeps the same tempo there.
+            // Only a new tempo at the bar line counts: a change inside the bar is no new part, and a file that repeats "120 BPM" keeps the same tempo.
             double tempoBefore = tempo;
-            bool tempoChange = previous != null && masterBar.TempoAutomations.Any(automation => automation.Value != tempoBefore);
+            bool tempoChange = previous != null && TempoSetAtStart(masterBar) is { } newTempo && newTempo != tempoBefore;
             double barStart = curve.BarStart((int)masterBar.Index);
             double tempoAtStart = TempoSetAtStart(masterBar) ?? (curve.HasGradualChange ? curve.At(barStart) : tempo);
             tempo = TempoAtEnd(masterBar) ?? tempo;
 
             bool keyChange = previous != null
                 && (previous.KeySignature != masterBar.KeySignature || previous.KeySignatureType != masterBar.KeySignatureType);
-            bool timeChange = previous != null
-                && (previous.TimeSignatureNumerator != masterBar.TimeSignatureNumerator
-                    || previous.TimeSignatureDenominator != masterBar.TimeSignatureDenominator);
+            int index = (int)masterBar.Index;
+            bool isNewTime = previous != null && !HasSameTime(previous, masterBar);
+            bool isWayBack = IsWayBackAfterOddBar(score, index);
+            // One odd bar at the end of a phrase is no new part; the bar behind it is where the next one begins.
+            bool timeChange = isNewTime && !isWayBack && KeepsItsTime(score, index);
+            bool returnAfterOddBar = isWayBack && index + 1 < score.MasterBars.Count && KeepsItsTime(score, index);
             bars.Add(new BarInfo(
                 (int)masterBar.Index,
                 masterBar.Section == null ? null : Editing.SectionMarker.TitleOf(masterBar.Section),
@@ -56,12 +60,24 @@ public static class BarInfoReader
                 tempoChange,
                 tempoAtStart,
                 masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar),
-                curve.IsGradualAt(barStart)));
+                curve.IsGradualAt(barStart),
+                returnAfterOddBar));
             previous = masterBar;
         }
 
         return bars;
     }
+
+    private static bool HasSameTime(MasterBar first, MasterBar second) =>
+        first.TimeSignatureNumerator == second.TimeSignatureNumerator && first.TimeSignatureDenominator == second.TimeSignatureDenominator;
+
+    /// <summary>True when the bar's time signature lasts for two bars at least, or the bar is the last one of the song.</summary>
+    private static bool KeepsItsTime(Score score, int index) =>
+        index + 1 >= score.MasterBars.Count || HasSameTime(score.MasterBars[index], score.MasterBars[index + 1]);
+
+    /// <summary>True when the bar has the time signature again that one other bar before it broke off.</summary>
+    private static bool IsWayBackAfterOddBar(Score score, int index) =>
+        index >= 2 && !HasSameTime(score.MasterBars[index - 1], score.MasterBars[index]) && HasSameTime(score.MasterBars[index - 2], score.MasterBars[index]);
 
     /// <summary>
     /// A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not. A song

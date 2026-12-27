@@ -117,6 +117,21 @@ public class Stage3FermataTests
     }
 
     [Fact]
+    public void Playing_AFermataStaysHeld_WhenTheTempoChangesInsideItsNote()
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 60 . :1 5.6 | :4 6.6 7.6 8.6 9.6 |");
+        score.MasterBars[0].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 58, RatioPosition = 0.25f });
+        // A quarter at 60 and three quarters at 58.
+        const double Plain = 1 + (3 * 60.0 / 58);
+        Assert.Equal(Plain, SecondOf(score, 1), 3);
+
+        Assert.True(new FermataCommand([Item(0, 0, 0)], FermataType.Medium).Apply(score).Success);
+
+        Assert.Equal(2 * Plain, SecondOf(score, 1), 3);
+        Assert.Equal(60.0 / 58, SecondOf(score, 2) - SecondOf(score, 1), 2);
+    }
+
+    [Fact]
     public void Playing_HoldsTheTimeOfAFermataOnARestToo()
     {
         var score = TestSongs.FromAlphaTex(TwoVoices);
