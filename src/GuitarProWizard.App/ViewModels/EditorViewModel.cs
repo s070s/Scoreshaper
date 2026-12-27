@@ -2065,7 +2065,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Keeps the track check boxes as the song's track list is: a track added, deleted or renamed (by a command, or by its
-    /// undo) shows at once. A changed number of tracks shows all tracks again, as the track numbers have moved.
+    /// undo) shows at once. After a changed number of tracks the ticks are filled from the screen, which kept them with their tracks.
     /// </summary>
     private void RefreshTrackChoices()
     {
@@ -2092,8 +2092,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             TrackChoices.Add(new TrackChoice(track.Name, OnTrackShownChanged, OnTrackMixerChanged, OnTrackLevelChanged) { Sound = AddTrackChoices.SoundNameOf(track) });
         }
 
-        screen.SetTracks(Enumerable.Range(0, tracks.Count));
         ShowTrackStates();
+        UpdateSilentTracks();
         Redraw();
     }
 

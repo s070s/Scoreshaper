@@ -159,6 +159,11 @@ public static class SongCheck
         var problems = new List<SongCheckProblem>();
         foreach (var note in AllNotes(score).Where(note => note.IsHammerPullOrigin && note.Beat.Voice.Bar.Staff.IsStringed))
         {
+            if (IsTappedOnAnotherString(note))
+            {
+                continue;
+            }
+
             var next = note.Beat.NextBeat?.GetNoteOnString(note.String);
             if (next is null)
             {
@@ -173,6 +178,10 @@ public static class SongCheck
 
         return problems;
     }
+
+    /// <summary>In two-hand tapping the left hand may tap the note a hammer-on goes to on another string.</summary>
+    private static bool IsTappedOnAnotherString(Note note) =>
+        note.HammerPullDestination is { IsLeftHandTapped: true } target && target.String != note.String && target.Beat == note.Beat.NextBeat;
 
     /// <summary>The string as Guitar Pro counts it: 1 is the highest.</summary>
     private static int StringOf(Note note) => StaffPitch.Label(note.Beat.Voice.Bar.Staff, (int)note.String);

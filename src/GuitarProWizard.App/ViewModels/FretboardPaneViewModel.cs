@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Threading;
 using AlphaTab.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,7 +12,7 @@ namespace GuitarProWizard.App.ViewModels;
 /// The fretboard and keyboard pane under the music: what the two controls draw (the fretboard of the cursor's track, the keyboard, the notes under the cursor,
 /// the scale and chord marks) and what a click does. The rules are in Core (Fretboard, PianoKeyboard, PaneHighlight, PaneEntry); this class only holds the
 /// choices of the drop-downs and passes clicks on. "Song key" is read from the song when the pane is shown, when it is chosen and when another song opens,
-/// not after every edit (it reads the whole song).
+/// and after an edit once the editing pauses (it reads the whole song).
 /// </summary>
 /// <param name="runEdit">Runs an edit of the open song and shows it (a click on the board or the keyboard).</param>
 /// <param name="step">The Previous beat and Next beat buttons: the cursor goes this many beats on.</param>
@@ -24,8 +25,11 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     private Score? score;
     private EditorScreen? shownScreen;
     private Track? shownTrack;
-    private Score? songKeyRead;
-    private ScaleChoice songScale = new(ScaleTable.All[0], 0);
+    private const int SongKeyPauseMilliseconds = 1000;
+
+    private readonly KeptSongKey songKey = new();
+    private DispatcherTimer? songKeyTimer;
+    private int awaitedRevision;
     private Staff? shownStaff;
     private PaneShape? shownShape;
     private int shownRevision;
@@ -169,7 +173,7 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
     }
 
     /// <summary>The pane was shown: "Song key" is read again, as the song may have changed while it was hidden.</summary>
-    public void ReadSongKeyAgain() => songKeyRead = null;
+    public void ReadSongKeyAgain() => songKey.Forget();
 
     public void ClickSpot(FretSpot spot) => runEdit(screen => PaneEntry.ToggleSpot(screen, spot));
 
@@ -215,7 +219,7 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
         }
 
         keptScaleName = value;
-        songKeyRead = null;
+        songKey.Forget();
         RebuildHighlight();
     }
 
@@ -232,18 +236,60 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
             return;
         }
 
-        if (ScaleName == PaneHighlight.SongKey && songKeyRead != score)
+        if (ScaleName == PaneHighlight.SongKey)
         {
-            songScale = PaneHighlight.SongScaleOf(score);
-            songKeyRead = score;
+            KeepSongKeyCurrent();
         }
 
-        Highlight = PaneHighlight.Build(ScaleName, PaneHighlight.RootOf(ScaleRoot), songScale, ChordName, PaneHighlight.RootOf(ChordRoot), SelectedScale());
+        Highlight = PaneHighlight.Build(ScaleName, PaneHighlight.RootOf(ScaleRoot), songKey.Scale, ChordName, PaneHighlight.RootOf(ChordRoot), SelectedScale());
         ScaleDescription = CurrentScale() is { } choice ? $"Intervals: {ScaleText.DegreesText(choice.Scale)}.   Notes: {ScaleText.NotesText(choice)}." : "";
     }
 
+    /// <summary>Another song is read at once; after a change of the same song the key is read when the editing pauses.</summary>
+    private void KeepSongKeyCurrent()
+    {
+        if (shownScreen is null || !songKey.IsOutOfDate(shownScreen))
+        {
+            return;
+        }
+
+        if (!songKey.IsOfSong(shownScreen.Score))
+        {
+            songKey.Read(shownScreen);
+            return;
+        }
+
+        // A cursor move during the wait does not start it anew.
+        if (songKeyTimer?.IsEnabled == true && awaitedRevision == shownScreen.History.SongRevision)
+        {
+            return;
+        }
+
+        if (songKeyTimer is null)
+        {
+            songKeyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SongKeyPauseMilliseconds) };
+            songKeyTimer.Tick += (_, _) => ReadSongKeyAfterPause();
+        }
+
+        awaitedRevision = shownScreen.History.SongRevision;
+        songKeyTimer.Stop();
+        songKeyTimer.Start();
+    }
+
+    private void ReadSongKeyAfterPause()
+    {
+        songKeyTimer?.Stop();
+        if (shownScreen is null || ScaleName != PaneHighlight.SongKey)
+        {
+            return;
+        }
+
+        songKey.Read(shownScreen);
+        RebuildHighlight();
+    }
+
     /// <summary>The scale the Scale box shows now: the song's key, the selected notes' scale or a named scale on the root; null for Off.</summary>
-    private ScaleChoice? CurrentScale() => PaneHighlight.ScaleOf(ScaleName, PaneHighlight.RootOf(ScaleRoot), songScale, SelectedScale());
+    private ScaleChoice? CurrentScale() => PaneHighlight.ScaleOf(ScaleName, PaneHighlight.RootOf(ScaleRoot), songKey.Scale, SelectedScale());
 
     /// <summary>The scale of the selected notes, read only while "Selected notes" is chosen (it reads the selection).</summary>
     private ScaleChoice? SelectedScale() =>

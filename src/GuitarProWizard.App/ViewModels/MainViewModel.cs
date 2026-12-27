@@ -239,12 +239,16 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Puts "Custom" back in the list. Done after the click has finished, or the list would keep showing the preset that was not applied.</summary>
     private void KeepCustomSelected()
     {
-        System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
-        {
-            isChangingQuietly = true;
-            SelectedPreset = BuiltInPresets.CustomPresetName;
-            isChangingQuietly = false;
-        });
+        System.Windows.Application.Current.Dispatcher.BeginInvoke(SelectCustom);
+    }
+
+    /// <summary>"Custom" in the list and in the settings together: the settings are saved, and the next start shows the name they hold.</summary>
+    private void SelectCustom()
+    {
+        isChangingQuietly = true;
+        SelectedPreset = BuiltInPresets.CustomPresetName;
+        Settings.PresetName = BuiltInPresets.CustomPresetName;
+        isChangingQuietly = false;
     }
 
     private void ApplyPreset(string presetName)
@@ -548,10 +552,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         // "Reset to the preset" in All settings goes back to the preset the changes were made on.
         presetToResetTo = SelectedPreset;
-        isChangingQuietly = true;
-        SelectedPreset = BuiltInPresets.CustomPresetName;
-        Settings.PresetName = BuiltInPresets.CustomPresetName;
-        isChangingQuietly = false;
+        SelectCustom();
     }
 
     private void CheckSettings()

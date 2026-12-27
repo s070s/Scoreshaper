@@ -173,9 +173,16 @@ public static class EditorOverlay
         {
             var beatSpot = placed.Line.Beats.FirstOrDefault(spot => spot.Beat == hit.Beat && spot.Kind == hit.Kind);
             var staff = placed.Line.Staves.FirstOrDefault(spot => spot.Bar == hit.Beat.Voice.Bar && spot.Kind == hit.Kind);
-            if (beatSpot is not null && staff is not null)
+            if (beatSpot is null || staff is null)
             {
-                return Shape(OverlayKind.HoverNote, placed, HitTest.PreviewBox(staff, beatSpot, (y - placed.Y) / scale), scale, EmptyStringHint);
+                continue;
+            }
+
+            // The string or pitch a click would take, so the faint note stands where the cursor will.
+            double middle = beatSpot.Box.X + (beatSpot.Box.Width / 2);
+            if (HitTest.CursorBox(staff, middle, hit.StringNumber ?? 0, hit.Pitch ?? 0, hit.Beat.Ottava) is { } box)
+            {
+                return Shape(OverlayKind.HoverNote, placed, box, scale, EmptyStringHint);
             }
         }
 

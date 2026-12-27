@@ -326,34 +326,32 @@ public sealed class EditorScreen : IDisposable
         }
     }
 
-    /// <summary>After a move of a track (or its undo): the shown flags go with their tracks, not with their places in the list.</summary>
+    /// <summary>
+    /// After a change of the track list (and its undo): the shown flags go with their tracks, not with their places in the list. A track the window did not
+    /// know (a new one, or one that Undo brought back) is shown; when nothing would be left, all tracks are.
+    /// </summary>
     private void KeepShownTracksWithTheirTracks()
     {
         var current = score.Tracks.ToList();
-        bool isReordered = current.Count == knownTracks.Count && !current.SequenceEqual(knownTracks);
-        if (isReordered && current.All(knownTracks.Contains))
+        if (current.SequenceEqual(knownTracks))
         {
-            var shownObjects = shownTracks.Where(index => index < knownTracks.Count).Select(index => knownTracks[index]).ToHashSet();
-            shownTracks = [.. current.Select((track, index) => (track, index)).Where(pair => shownObjects.Contains(pair.track)).Select(pair => pair.index)];
-            Forget();
+            return;
         }
 
-        if (current.Count < knownTracks.Count)
+        var known = knownTracks.ToHashSet();
+        var shownBefore = shownTracks.Where(index => index < knownTracks.Count).Select(index => knownTracks[index]).ToHashSet();
+        var shownNow = current.Select((track, index) => (track, index))
+            .Where(pair => shownBefore.Contains(pair.track) || !known.Contains(pair.track))
+            .Select(pair => pair.index).ToList();
+        shownTracks = shownNow.Count > 0 ? shownNow : [.. Enumerable.Range(0, current.Count)];
+        bool isTrackGone = current.Count < knownTracks.Count;
+        knownTracks = current;
+        if (isTrackGone)
         {
-            // A track left the song (Merge tracks as voices): the shown flags go with the tracks that stayed, and the page is built again for them.
-            var stillShown = shownTracks.Where(index => index < knownTracks.Count).Select(index => knownTracks[index]).ToHashSet();
-            var shownNow = current.Select((track, index) => (track, index)).Where(pair => stillShown.Contains(pair.track)).Select(pair => pair.index).ToList();
-            shownTracks = shownNow.Count > 0 ? shownNow : [0];
-            knownTracks = current;
             partNotes.AddRange(SongParts.DropGoneTracks(score));
-            Forget();
         }
 
-        // Also when a track came back (undo of a delete): a redo of the delete must see the track as gone again.
-        if (current.Count >= knownTracks.Count)
-        {
-            knownTracks = current;
-        }
+        Forget();
     }
 
     public void SetLayout(EditorLayout layout)
@@ -1095,10 +1093,20 @@ public sealed class EditorScreen : IDisposable
         return result;
     }
 
-    /// <summary>After a change that moved the cursor's track in the list: the cursor goes with it. A deleted track leaves the cursor at its place.</summary>
+    /// <summary>
+    /// After a change that moved the cursor's track in the list: the cursor goes with it. A deleted track leaves the cursor at its place, or in the nearest
+    /// shown track when the one at its place is hidden.
+    /// </summary>
     private void StayWithTrack(Track? track, CursorPlace? place)
     {
         int index = track is null ? -1 : score.Tracks.IndexOf(track);
+        bool isTrackGone = track is not null && index < 0;
+        if (isTrackGone && !shownTracks.Contains(Cursor.Track))
+        {
+            Cursor.GoToTrack(shownTracks.MinBy(shown => Math.Abs(shown - Cursor.Track)));
+            return;
+        }
+
         if (place is not null && index >= 0 && index != place.Track)
         {
             Cursor.Restore(place with { Track = index });

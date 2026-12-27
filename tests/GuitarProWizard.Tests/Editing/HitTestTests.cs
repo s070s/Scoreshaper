@@ -447,11 +447,47 @@ public class HitTestTests(ITestOutputHelper output)
             double headY = head.Box.Y + (head.Box.Height / 2);
             int drum = EditorCursor.SoundOf(head.Note);
             var cursor = HitTest.CursorBox(restStaff, centerX, 0, drum)!.Value;
-            var preview = HitTest.PreviewBox(restStaff, restBeat, headY);
 
             Assert.InRange(cursor.Y + (cursor.Height / 2) - headY, -1.5, 1.5);
-            Assert.InRange(preview.Y + (preview.Height / 2) - headY, -1.5, 1.5);
             Assert.Equal(drum, HitTest.Find(line, centerX, headY, 1)?.Pitch);
         }
+    }
+
+    [Theory]
+    [InlineData("\\track \"G\" :4 3.6 3.6 3.6 3.6 | r r r r |", StaffKind.Tab, 1.9)]
+    [InlineData("\\track \"G\" :4 3.6 3.6 3.6 3.6 | r r r r |", StaffKind.Standard, 3)]
+    [InlineData("\\track \"D\" \\instrument percussion :4 38 42 36 38 | r r r r |", StaffKind.Standard, 3)]
+    public void TheFaintNote_StandsWhereTheCursorStandsAfterAClick(string track, StaffKind kind, double reachInSpaces)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"Hover\" . " + track), "", SongPlace.New, [], []));
+        screen.SetViewport(1100, 700, 1);
+        screen.Draw().Dispose();
+        var placed = screen.Placed[0];
+        var staff = placed.Line.Staves.First(spot => spot.Kind == kind && spot.Bar.Index == 1);
+        var rest = placed.Line.Beats.First(spot => spot.Kind == kind && spot.Beat.Voice.Bar == staff.Bar);
+        int lines = kind == StaffKind.Tab ? staff.Bar.Staff.Tuning.Count : 5;
+        double space = staff.Box.Height / (lines - 1);
+        double x = placed.X + ((rest.Box.X + (rest.Box.Width / 2)) * screen.DrawScale);
+        var mouse = new EditorMouse(screen);
+        int compared = 0;
+
+        for (double units = staff.Box.Y - (reachInSpaces * space); units <= staff.Box.Y + staff.Box.Height + (reachInSpaces * space); units += space / 4)
+        {
+            double y = placed.Y + (units * screen.DrawScale);
+            if (screen.HitAt(x, y) is null)
+            {
+                continue;
+            }
+
+            var faint = Assert.Single(EditorOverlay.Build(screen, pointer: (x, y)), shape => shape.Kind == OverlayKind.HoverNote);
+            mouse.Press(x, y, false, false);
+            mouse.Release();
+            screen.Selection.Clear();
+            var cursor = Assert.Single(EditorOverlay.Build(screen), shape => shape.Kind == OverlayKind.CursorNote);
+            Assert.Equal((cursor.X, cursor.Y, cursor.Width, cursor.Height), (faint.X, faint.Y, faint.Width, faint.Height));
+            compared++;
+        }
+
+        Assert.True(compared >= 16, $"Only {compared} places were compared.");
     }
 }

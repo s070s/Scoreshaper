@@ -143,16 +143,6 @@ public static class HitTest
         return new HitArea(beats, notes);
     }
 
-    /// <summary>The square of the faint preview note: one line spacing wide, on the string line (tab) or staff line or space (standard) nearest the point, centred on the beat.</summary>
-    public static SpotBox PreviewBox(StaffSpot staff, BeatSpot beat, double unitsY)
-    {
-        double lineSpacing = LineSpacing(staff);
-        double step = staff.Kind == StaffKind.Tab ? lineSpacing : lineSpacing / StepsPerStaffSpace;
-        double firstLineY = FirstLineY(staff);
-        double lineY = firstLineY + (Math.Round((unitsY - firstLineY) / step) * step);
-        return new SpotBox(CenterX(beat.Box) - (lineSpacing / 2), lineY - (lineSpacing / 2), lineSpacing, lineSpacing);
-    }
-
     /// <summary>
     /// The square of the cursor on its own line when no note is there: on the string line (tab) or the staff line or space of the
     /// pitch (standard; a pitch the key does not spell sits on the nearest one), centred on <paramref name="centerX"/>. Null on a staff with no such line.

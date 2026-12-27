@@ -368,4 +368,15 @@ public sealed class SongCheckTests
         Assert.True(screen.Mixer.IsMuted(0));
         Assert.False(screen.Mixer.IsMuted(2));
     }
+
+    [Theory]
+    [InlineData(":4 5.6 {h} 7.5 {lht} 3.6 3.6 |", 0)]
+    [InlineData(":4 5.6 {h} 7.5 3.6 3.6 |", 1)]
+    [InlineData(":4 5.6 {h} 3.5 7.5 {lht} 3.6 |", 1)]
+    public void HammerOn_ToANoteTheLeftHandTapsOnAnotherString_IsNoFault(string beats, int expectedLines)
+    {
+        var score = TestSongs.FromAlphaTex(Header + beats);
+
+        Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HammerOn));
+    }
 }

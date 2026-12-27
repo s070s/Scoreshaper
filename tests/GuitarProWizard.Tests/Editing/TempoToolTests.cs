@@ -358,7 +358,7 @@ public class TempoToolTests
         var state = new TempoChangesWindowState(screen);
 
         Assert.Equal([(1, 100.0), (5, 80.0), (10, 140.0)], state.Rows.Select(row => (row.Bar, row.BeatsPerMinute)));
-        Assert.Equal("The song has 3 tempo changes.", state.Heading);
+        Assert.Equal("The song has 3 tempo marks.", state.Heading);
 
         Assert.True(state.Edit(5, "90,5").Success);
         Assert.Equal(90.5, screen.Score.MasterBars[4].TempoAutomations.Single().Value);
@@ -381,7 +381,7 @@ public class TempoToolTests
         Assert.Equal("A tempo goes from 20 to 400 beats per minute.", state.Edit(1, "500").Message);
         Assert.Equal("Type a tempo in beats per minute, for example 120 or 92.5.", state.Edit(1, "fast").Message);
         Assert.Equal(0, screen.History.UndoSteps);
-        Assert.Equal("The song has 1 tempo.", state.Heading);
+        Assert.Equal("The song has 1 tempo mark.", state.Heading);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public class TempoToolTests
         Assert.Equal(400, state.Rows.Count);
         Assert.Equal(450, state.Total);
         Assert.Equal(400, state.Rows[^1].Bar);
-        Assert.Equal("The song has 450 tempo changes; showing the first 400.", state.Heading);
+        Assert.Equal("The song has 450 tempo marks; showing the first 400.", state.Heading);
     }
 
     [Fact]
@@ -417,5 +417,76 @@ public class TempoToolTests
         Assert.NotNull(shown);
         Assert.True(Tool("tempo-changes").NoTrial);
         Assert.Equal("Tempo changes…", Tool("tempo-changes").MenuLabel);
+    }
+
+    private static List<(int Bar, double Tempo, double Place)> AllMarks(Score score) =>
+        score.MasterBars.SelectMany((masterBar, bar) => masterBar.TempoAutomations.Select(mark => (bar + 1, mark.Value, mark.RatioPosition))).ToList();
+
+    // A change to 120 in the middle of bar 2 (inside the ramp), of bar 4 (its last) and of bar 6 (behind it).
+    private static EditorScreen WithMarksInsideBars()
+    {
+        var screen = Open();
+        foreach (int bar in new[] { 1, 3, 5 })
+        {
+            screen.Score.MasterBars[bar].TempoAutomations.Add(Mark(120, 0.5));
+        }
+
+        return screen;
+    }
+
+    [Fact]
+    public void Ramp_TakesOutTheTempoChangesInsideItsBars_SaysHowMany_AndUndoBringsThemBack()
+    {
+        var screen = WithMarksInsideBars();
+        var before = AllMarks(screen.Score);
+
+        var result = screen.Apply(new TempoRampCommand(0, 0, 4, 120, 80, true));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("2 tempo changes inside these bars were taken out.", result.Message);
+        Assert.Equal([(1, 120.0, 0.0), (2, 107.0, 0.0), (3, 93.0, 0.0), (4, 80.0, 0.0), (6, 120.0, 0.5)], AllMarks(screen.Score));
+        Assert.Equal(80, RollPlayLine.TempoAtStartOf(screen.Score, 4));
+        var after = AllMarks(screen.Score);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, AllMarks(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(after, AllMarks(screen.Score));
+    }
+
+    [Fact]
+    public void Ramp_OverBarsWithoutAChangeInside_SaysNothingAboutOne()
+    {
+        var screen = Open();
+
+        var result = screen.Apply(new TempoRampCommand(0, 0, 4, 120, 80, true));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("tempo change", result.Message);
+    }
+
+    [Fact]
+    public void ChangesWindow_ListsAChangeInsideABarWithItsBeat_AndItCannotBeChanged()
+    {
+        var screen = Open();
+        screen.Score.MasterBars[3].TempoAutomations.Add(Mark(120, 0.5));
+        Assert.True(screen.Apply(new TempoCommand(4, 80)).Success);
+
+        var state = new TempoChangesWindowState(screen);
+
+        Assert.Equal(["Bar 1, tempo 100", "Bar 4, beat 3, tempo 120", "Bar 5, tempo 80"], state.Rows.Select(row => row.ToString()));
+        Assert.Equal([true, false, true], state.Rows.Select(row => row.CanChange));
+        Assert.Equal("The song has 3 tempo marks.", state.Heading);
+    }
+
+    [Fact]
+    public void ChangesWindow_ShowsTheBeat_AndGreysChangeAndRemoveOnAChangeInsideABar()
+    {
+        string window = AppSource.File("TempoChangesWindow.xaml");
+        string code = AppSource.File("TempoChangesWindow.xaml.cs");
+
+        Assert.Contains("Binding=\"{Binding BeatText, Mode=OneWay}\"", window);
+        Assert.Contains("ChangeButton.IsEnabled = row.CanChange;", code);
+        Assert.Contains("RemoveButton.IsEnabled = row.CanChange;", code);
+        Assert.Contains("if (!row.CanChange)", code);
     }
 }

@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Playback;
+using GuitarProWizard.Core.Music;
 using SkiaSharp;
 using Xunit.Abstractions;
 
@@ -1091,5 +1093,123 @@ public class EditorScreenTests(ITestOutputHelper output)
             Assert.True(screen.FirstBar < below);
             Assert.True(screen.Placed[0].Line.LastBar >= below - 1);
         }
+    }
+
+    private const string FiveTracks = "\\title \"Shown\" . \\track \"A\" :1 3.6 | \\track \"B\" :1 3.6 | \\track \"C\" :1 3.6 | \\track \"D\" :1 3.6 | \\track \"E\" :1 3.6 |";
+
+    private static EditorScreen OpenWithTwoAndFiveShown()
+    {
+        var screen = OpenScreen(FiveTracks);
+        screen.SetTickedTracks([1, 4]);
+        return screen;
+    }
+
+    // With Mute hidden tracks on, the silent tracks are the hidden ones.
+    private static void AssertShown(EditorScreen screen, int[] shown)
+    {
+        Assert.Equal(shown, screen.ShownTracks);
+        using var transport = new EditorTransport(screen) { MutesHiddenTracks = true };
+        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Except(shown);
+        Assert.Equal(PlaybackMix.SilentChunks(hidden), transport.SilentChunks());
+    }
+
+    [Fact]
+    public void DuplicateTrack_ShowsTheCopy_AndKeepsTheHiddenTracksHidden_ThroughUndoAndRedo()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+
+        Assert.True(screen.Apply(new DuplicateTrackCommand(1)).Success);
+        AssertShown(screen, [1, 2, 5]);
+        Assert.True(screen.Undo().Success);
+        AssertShown(screen, [1, 4]);
+        Assert.True(screen.Redo().Success);
+        AssertShown(screen, [1, 2, 5]);
+    }
+
+    [Fact]
+    public void DeleteTrack_AndItsUndo_ShowTheTrackThatComesBack_AndNoOther()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(0)).Success);
+        AssertShown(screen, [0, 3]);
+        Assert.True(screen.Undo().Success);
+        AssertShown(screen, [0, 1, 4]);
+    }
+
+    [Fact]
+    public void AddTrack_ShowsTheNewTrackToo()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+
+        Assert.True(screen.Apply(new AddTrackCommand(InstrumentFamily.Guitars, 29, "Lead")).Success);
+
+        AssertShown(screen, [1, 4, 5]);
+    }
+
+    [Fact]
+    public void DeletingTheOnlyShownTrack_ShowsAllTracks()
+    {
+        var screen = OpenScreen(FiveTracks);
+        screen.SetTickedTracks([1]);
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+
+        AssertShown(screen, [0, 1, 2, 3]);
+    }
+
+    [Fact]
+    public void MovingATrackUpAndDown_KeepsTheShownTracks()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+
+        Assert.True(screen.Apply(new MoveTrackCommand(1, -1)).Success);
+        AssertShown(screen, [0, 4]);
+        Assert.True(screen.Apply(new MoveTrackCommand(0, 1)).Success);
+        AssertShown(screen, [1, 4]);
+    }
+
+    [Fact]
+    public void CursorAndSelection_StayOnTheirTrack_WhenATrackBeforeItIsDuplicatedAndUndone()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+        screen.ActiveTrack = 4;
+        screen.Selection.SelectBeat(screen.Score.Tracks[4].Staves[0].Bars[0].Voices[0].Beats[0]);
+
+        Assert.True(screen.Apply(new DuplicateTrackCommand(1)).Success);
+        AssertCursorAndSelectionIn(screen, 5);
+        AssertShown(screen, [1, 2, 5]);
+        Assert.True(screen.Undo().Success);
+        AssertCursorAndSelectionIn(screen, 4);
+    }
+
+    private static void AssertCursorAndSelectionIn(EditorScreen screen, int trackE)
+    {
+        Assert.Equal((trackE, "E"), (screen.Cursor.Track, screen.Score.Tracks[screen.Cursor.Track].Name));
+        Assert.Equal(trackE, Assert.Single(screen.Selection.Items).Position.Track);
+    }
+
+    [Fact]
+    public void DeletingTheCursorsTrack_DoesNotPutTheCursorInAHiddenTrack()
+    {
+        var screen = OpenWithTwoAndFiveShown();
+        screen.ActiveTrack = 1;
+
+        Assert.True(screen.Apply(new DeleteTrackCommand(1)).Success);
+        screen.ShowCursor();
+
+        Assert.Equal(3, screen.Cursor.Track);
+        AssertShown(screen, [3]);
+    }
+
+    [Fact]
+    public void TheWindowsTrackList_IsFilledFromTheShownTracks_AndNoLongerShowsAll()
+    {
+        string source = AppSource.File("ViewModels", "EditorViewModel.cs");
+        int start = source.IndexOf("private void RefreshTrackChoices()", StringComparison.Ordinal);
+        string method = source[start..source.IndexOf("private static string TitleOf", start, StringComparison.Ordinal)];
+
+        Assert.DoesNotContain("SetTracks", method);
+        Assert.Contains("ShowTrackStates();\n        UpdateSilentTracks();\n        Redraw();", method);
     }
 }

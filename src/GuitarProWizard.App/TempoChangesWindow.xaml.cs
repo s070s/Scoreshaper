@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Editing;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The Tempo changes window (Tools menu): the first bar and every bar with a tempo of its own, and Change and Remove for the picked one. TempoChangesWindowState
+/// The Tempo changes window (Tools menu): the first bar and every tempo mark, and Change and Remove for a picked mark at the start of a bar. TempoChangesWindowState
 /// does the work through the Tempo command; each change is one undo step, shows in the music at once (<paramref name="changed"/> draws it again) and there is nothing to cancel.
 /// </summary>
 public partial class TempoChangesWindow : Window
@@ -40,6 +40,8 @@ public partial class TempoChangesWindow : Window
         {
             TempoBox.Text = row.TempoText;
             TempoBox.SelectAll();
+            ChangeButton.IsEnabled = row.CanChange;
+            RemoveButton.IsEnabled = row.CanChange;
         }
     }
 
@@ -62,6 +64,13 @@ public partial class TempoChangesWindow : Window
         if (TempoGrid.SelectedItem is not TempoChangeRow row)
         {
             ProblemText.Text = "Pick a bar in the list first.";
+            return;
+        }
+
+        // Enter in the tempo box comes here too, past the grey button.
+        if (!row.CanChange)
+        {
+            ProblemText.Text = "A tempo inside a bar cannot be changed or removed here.";
             return;
         }
 

@@ -7,7 +7,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// A gradual tempo change: one tempo for each bar from the first bar on, from the start tempo to the end tempo (the last bar gets the end tempo exactly, and nothing
 /// says "a tempo" after it, so the music goes on at the end tempo). The words "rit." (slowing down) or "accel." (speeding up) are written above the first bar, as the
-/// text of that bar's first beat in the active track, unless the beat has a text of the musician's own. Every tempo is set by <see cref="TempoCommand"/>; one undo step.
+/// text of that bar's first beat in the active track, unless the beat has a text of the musician's own. Every tempo is set by <see cref="TempoCommand"/>, and tempo marks
+/// inside the bars of the ramp are taken out; one undo step.
 /// </summary>
 public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount, int startTempo, int endTempo, bool slowsDown) : IEditCommand
 {
@@ -71,6 +72,7 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
 
         steps.Clear();
         var tempos = TemposOf(barCount, startTempo, endTempo);
+        int insideMarks = 0;
         for (int index = 0; index < barCount; index++)
         {
             var step = new TempoCommand(firstBar + index, tempos[index]);
@@ -83,10 +85,13 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
             }
 
             steps.Add(step);
+            // The step's undo puts back every mark the bar had, so the marks taken out here come back with it.
+            insideMarks += TakeOutInsideMarks(score.MasterBars[firstBar + index]);
         }
 
         WriteText(score);
-        return EditResult.Done([.. Enumerable.Range(firstBar, barCount)]);
+        var done = EditResult.Done([.. Enumerable.Range(firstBar, barCount)]);
+        return insideMarks == 0 ? done : done with { Message = TakenOutSentence(insideMarks) };
     }
 
     public void Undo(Score score)
@@ -97,6 +102,18 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
             textBeat.Text = oldText;
         }
     }
+
+    /// <summary>A tempo inside a bar would jump back out of the ramp.</summary>
+    private static int TakeOutInsideMarks(MasterBar masterBar)
+    {
+        var inside = masterBar.TempoAutomations.Where(mark => mark.RatioPosition > 0).ToList();
+        inside.ForEach(mark => masterBar.TempoAutomations.Remove(mark));
+        return inside.Count;
+    }
+
+    private static string TakenOutSentence(int count) => count == 1
+        ? "1 tempo change inside these bars was taken out."
+        : $"{count} tempo changes inside these bars were taken out.";
 
     /// <summary>The word goes above the first bar; a text the musician wrote on that beat is theirs and stays.</summary>
     private void WriteText(Score score)
