@@ -51,8 +51,14 @@ internal static class LaterPickupFixer
             return;
         }
 
-        masterBar.TimeSignatureNumerator = signature.Value.Numerator;
-        masterBar.TimeSignatureDenominator = signature.Value.Denominator;
+        SetSignature(masterBar, signature.Value);
+    }
+
+    /// <summary>A time signature of the bar's own, with the beaming that goes with it.</summary>
+    internal static void SetSignature(MasterBar masterBar, (int Numerator, int Denominator) signature)
+    {
+        masterBar.TimeSignatureNumerator = signature.Numerator;
+        masterBar.TimeSignatureDenominator = signature.Denominator;
         masterBar.TimeSignatureCommon = false;
         masterBar.BeamingRules = null;
     }

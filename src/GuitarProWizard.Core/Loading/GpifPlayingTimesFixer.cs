@@ -44,7 +44,7 @@ internal static class GpifPlayingTimesFixer
 
     private static bool IsArpeggio(Beat beat) => beat.BrushType is BrushType.ArpeggioUp or BrushType.ArpeggioDown;
 
-    private static XElement? RootOf(string scoreText)
+    internal static XElement? RootOf(string scoreText)
     {
         try
         {
@@ -57,13 +57,26 @@ internal static class GpifPlayingTimesFixer
         }
     }
 
-    // The file's own chain, as alphaTab walks it: master bar, bar of each staff, voice, beat, note.
     private static void ReadTimes(Score score, XElement root)
+    {
+        var notes = ById(root, "Notes", "Note");
+        foreach (var (beat, element) in BeatsOf(score, root))
+        {
+            if (IsArpeggio(beat) && PropertyOf(element, GpifPlayingTimes.ArpeggioTimeId) is { } time)
+            {
+                beat.BrushDuration = time;
+            }
+
+            ReadTrills(beat, element, notes);
+        }
+    }
+
+    /// <summary>Every beat of the song with its element in the score text, by the file's own chain as alphaTab walks it: master bar, bar of each staff, voice, beat.</summary>
+    internal static IEnumerable<(Beat Beat, XElement Element)> BeatsOf(Score score, XElement root)
     {
         var bars = ById(root, "Bars", "Bar");
         var voices = ById(root, "Voices", "Voice");
         var beats = ById(root, "Beats", "Beat");
-        var notes = ById(root, "Notes", "Note");
         var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
         var masterBars = root.Element("MasterBars")?.Elements("MasterBar").ToList() ?? [];
         for (int barIndex = 0; barIndex < masterBars.Count; barIndex++)
@@ -73,41 +86,34 @@ internal static class GpifPlayingTimesFixer
             {
                 if (barIndex < staff.Bars.Count && bars.TryGetValue(barId, out var bar))
                 {
-                    ReadBar(staff.Bars[barIndex], bar, voices, beats, notes);
+                    foreach (var pair in BeatsOfBar(staff.Bars[barIndex], bar, voices, beats))
+                    {
+                        yield return pair;
+                    }
                 }
             }
         }
     }
 
-    private static void ReadBar(
-        Bar bar, XElement element, Dictionary<string, XElement> voices, Dictionary<string, XElement> beats, Dictionary<string, XElement> notes)
+    private static IEnumerable<(Beat Beat, XElement Element)> BeatsOfBar(
+        Bar bar, XElement element, Dictionary<string, XElement> voices, Dictionary<string, XElement> beats)
     {
         // A voice that is not used keeps its place in the list.
         foreach (var (voice, voiceId) in bar.Voices.Zip(IdsOf(element, "Voices")))
         {
-            if (voices.TryGetValue(voiceId, out var voiceElement))
-            {
-                ReadVoice(voice, voiceElement, beats, notes);
-            }
-        }
-    }
-
-    private static void ReadVoice(Voice voice, XElement element, Dictionary<string, XElement> beats, Dictionary<string, XElement> notes)
-    {
-        var beatIds = IdsOf(element, "Beats").Where(id => id != NoneId);
-        foreach (var (beat, beatId) in voice.Beats.Zip(beatIds))
-        {
-            if (!beats.TryGetValue(beatId, out var beatElement))
+            if (!voices.TryGetValue(voiceId, out var voiceElement))
             {
                 continue;
             }
 
-            if (IsArpeggio(beat) && PropertyOf(beatElement, GpifPlayingTimes.ArpeggioTimeId) is { } time)
+            var beatIds = IdsOf(voiceElement, "Beats").Where(id => id != NoneId);
+            foreach (var (beat, beatId) in voice.Beats.Zip(beatIds))
             {
-                beat.BrushDuration = time;
+                if (beats.TryGetValue(beatId, out var beatElement))
+                {
+                    yield return (beat, beatElement);
+                }
             }
-
-            ReadTrills(beat, beatElement, notes);
         }
     }
 

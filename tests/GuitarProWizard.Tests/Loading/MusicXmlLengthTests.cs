@@ -260,4 +260,212 @@ public sealed class MusicXmlLengthTests : IDisposable
         Assert.Equal((expected.Success, expected.Message), (actual.Success, actual.Message));
         Assert.Equal(Describe(fromGuitarPro), Describe(fromMusicXml));
     }
+    private const string RepeatEnd = "<barline location=\"right\"><repeat direction=\"backward\"/></barline>";
+    private static readonly string[] FourSteps = ["C", "D", "E", "F"];
+
+    private static string FullBarOfQuarters => Quarters(1, FourSteps);
+
+    private static List<double> BarStarts(Score score) => [.. score.MasterBars.Select(bar => (double)bar.Start)];
+
+    private static List<string> Signatures(Score score) =>
+        [.. score.MasterBars.Select(bar => $"{(int)bar.TimeSignatureNumerator}/{(int)bar.TimeSignatureDenominator}")];
+
+    private static double NoteStart(Score score) => AllBeats(score).First(beat => beat.Notes.Count > 0).DisplayStart;
+
+    [Theory]
+    [InlineData(4, 4, 0)]
+    [InlineData(4, 2, 2 * Quarter)]
+    public void SkippedSpaceBeforeTheFirstNote_IsJoinedWithTheWayBack(int forward, int backup, int start)
+    {
+        byte[] song = Song(1, 4, Forward(forward) + Backup(backup) + Note("E", 2, "half", voice: 2, octave: 3), FullBarOfQuarters);
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(start, NoteStart(score));
+        Assert.Equal([0, FullBar], BarStarts(score));
+    }
+
+    [Fact]
+    public void ALeftHandUnderAnEmptyRightHand_StartsWithItsBar()
+    {
+        string left = "<note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><voice>5</voice><type>whole</type><staff>2</staff></note>";
+        byte[] song = Song(1, 4, "<attributes><staves>2</staves></attributes>" + Forward(4) + Backup(4) + left, FullBarOfQuarters);
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(0, NoteStart(score));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+    }
+
+    [Fact]
+    public void ATempoMarkBetweenTwoSkips_StillCountsOnBeatThree()
+    {
+        string tempo = "<direction><sound tempo=\"90\"/></direction>";
+        byte[] song = Song(1, 4, Forward(2) + tempo + Forward(2) + Backup(4) + Note("C", 4, "whole"));
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(0, NoteStart(score));
+        Assert.Contains(score.MasterBars[0].TempoAutomations, mark => mark.Value == 90 && Math.Abs(mark.RatioPosition - 0.5) < 0.001);
+    }
+
+    [Fact]
+    public void ASkipBehindANote_StaysAsItIs()
+    {
+        byte[] song = Song(1, 4, Note("C", 1) + Forward(2) + Note("D", 1));
+
+        Assert.Equal([0, 3 * Quarter], NoteStarts(ScoreReader.Load(song), 0, 0));
+    }
+
+    [Fact]
+    public void BrokenSkips_WithoutDivisionsOrNotes_StillOpen()
+    {
+        byte[] song = Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">" +
+            "<part-list><score-part id=\"P1\"><part-name>Piano</part-name></score-part></part-list><part id=\"P1\">" +
+            $"<measure number=\"1\">{Backup(8)}{Note("C", 1)}</measure><measure number=\"2\"/><measure number=\"3\">{Forward(2)}{Backup(4)}</measure></part></score-partwise>");
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(3, score.MasterBars.Count);
+        Assert.Equal(0, NoteStart(score));
+    }
+
+    private static string Part(string id, string bars) => $"<part id=\"{id}\">{bars}</part>";
+
+    private static string Divisions(int divisions) =>
+        $"<attributes><divisions>{divisions}</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>";
+
+    private static byte[] TwoParts(string root, string body) => Encoding.UTF8.GetBytes(
+        $"<?xml version=\"1.0\" encoding=\"utf-8\"?><{root} version=\"4.0\"><part-list>" +
+        "<score-part id=\"P1\"><part-name>One</part-name></score-part><score-part id=\"P2\"><part-name>Two</part-name></score-part>" +
+        $"</part-list>{body}</{root}>");
+
+    [Fact]
+    public void ATimewiseFile_GivesTheSameNotesAsThePartwiseForm()
+    {
+        // The unit read last is the second part's, so a second bar of the first part was measured with it.
+        string firstOne = Divisions(480) + Quarters(480, FourSteps);
+        string firstTwo = Divisions(1) + Quarters(1, FourSteps);
+        string secondOne = Quarters(480, FourSteps);
+        string secondTwo = Quarters(1, FourSteps);
+        byte[] partwise = TwoParts("score-partwise",
+            Part("P1", $"<measure number=\"1\">{firstOne}</measure><measure number=\"2\">{secondOne}</measure>") +
+            Part("P2", $"<measure number=\"1\">{firstTwo}</measure><measure number=\"2\">{secondTwo}</measure>"));
+        byte[] timewise = TwoParts("score-timewise",
+            $"<measure number=\"1\">{Part("P1", firstOne)}{Part("P2", firstTwo)}</measure>" +
+            $"<measure number=\"2\">{Part("P1", secondOne)}{Part("P2", secondTwo)}</measure>");
+
+        Assert.Equal(Describe(ScoreReader.Load(partwise)), Describe(ScoreReader.Load(timewise)));
+    }
+
+    [Fact]
+    public void APartMissingInATimewiseBar_GetsAnEmptyBar()
+    {
+        byte[] song = TwoParts("score-timewise",
+            $"<measure number=\"1\">{Part("P1", Divisions(1) + FullBarOfQuarters)}{Part("P2", Divisions(1) + FullBarOfQuarters)}</measure>" +
+            $"<measure number=\"2\">{Part("P1", FullBarOfQuarters)}</measure>");
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.All(score.Tracks[1].Staves[0].Bars[1].Voices.SelectMany(voice => voice.Beats), beat => Assert.Empty(beat.Notes));
+    }
+
+    [Fact]
+    public void ABarSplitAtARepeat_PlaysWithoutAGap_AlsoAfterASave()
+    {
+        byte[] song = Song(1, 4, FullBarOfQuarters, Quarters(1, "C", "D", "E") + RepeatEnd, Quarters(1, "F"), FullBarOfQuarters);
+        double[] starts = [0, FullBar, FullBar + (3 * Quarter), 2 * FullBar];
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(starts, BarStarts(score));
+        Assert.Equal(starts, BarStarts(TestSongs.RoundTrip(score)));
+    }
+
+    [Fact]
+    public void AShortFirstBarWithoutTheMark_IsThePickup()
+    {
+        var score = ScoreReader.Load(Song(1, 4, Quarters(1, "C"), FullBarOfQuarters));
+
+        Assert.True(score.MasterBars[0].IsAnacrusis);
+        Assert.Equal([0, Quarter], BarStarts(score));
+    }
+
+    [Fact]
+    public void ALongBar_GetsTheTimeSignatureOfItsLength_AndTheNextKeepsTheSongs()
+    {
+        byte[] song = Song(1, 4, FullBarOfQuarters, Quarters(1, "C", "D", "E", "F", "G", "A", "B"), FullBarOfQuarters);
+
+        var score = ScoreReader.Load(song);
+
+        Assert.Equal(["4/4", "7/4", "4/4"], Signatures(score));
+        Assert.Equal([0, FullBar, FullBar + (7 * Quarter)], BarStarts(score));
+    }
+
+    [Fact]
+    public void AShortLastBarAndAnEmptyBar_StayFull()
+    {
+        var score = ScoreReader.Load(Song(1, 4, FullBarOfQuarters, "", Quarters(1, "C")));
+
+        Assert.Equal(["4/4", "4/4", "4/4"], Signatures(score));
+        Assert.False(score.MasterBars[2].IsAnacrusis);
+        Assert.Equal([0, FullBar, 2 * FullBar], BarStarts(score));
+    }
+
+    [Fact]
+    public void ABarThatOnlyOnePartFillsShort_StaysAsLongAsItsSignature()
+    {
+        string bars = $"<measure number=\"1\">{Divisions(1)}{FullBarOfQuarters}</measure><measure number=\"2\">{FullBarOfQuarters}</measure>";
+        string shorter = $"<measure number=\"1\">{Divisions(1)}{Quarters(1, "C")}</measure><measure number=\"2\">{FullBarOfQuarters}</measure>";
+
+        var score = ScoreReader.Load(TwoParts("score-partwise", Part("P1", bars) + Part("P2", shorter)));
+
+        Assert.False(score.MasterBars[0].IsAnacrusis);
+        Assert.Equal([0, FullBar], BarStarts(score));
+    }
+
+    [Fact]
+    public void TheAppsOwnFile_WithAShortVoice_KeepsItsTimeSignature()
+    {
+        var made = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 3.6 3.6 3.6 | 5.6 5.6 | 3.6 3.6 3.6 3.6 |");
+
+        var score = ScoreReader.Load(MusicXmlWriter.Write(made).Bytes);
+
+        Assert.Equal(["4/4", "4/4", "4/4"], Signatures(score));
+        Assert.Equal([0, FullBar, 2 * FullBar], BarStarts(score));
+    }
+
+    private static string Time(params (string Beats, int Type)[] pairs) =>
+        "<attributes><time>" + string.Concat(pairs.Select(pair => $"<beats>{pair.Beats}</beats><beat-type>{pair.Type}</beat-type>")) + "</time></attributes>";
+
+    private static string Eighths(int count) => string.Concat(Enumerable.Repeat(Note("C", 1, "eighth"), count));
+
+    private static byte[] CompositeSong(string firstTime, int eighths) => Song(
+        2, 4, firstTime + Eighths(eighths), Eighths(eighths), Time(("4", 4)) + Eighths(8));
+
+    [Theory]
+    [InlineData("2", 4, "3", 8)]
+    [InlineData("3", 8, "2", 4)]
+    public void ATimeSignatureOfTwoPairs_IsAddedUp_AndSaidOnce(string firstBeats, int firstType, string secondBeats, int secondType)
+    {
+        byte[] song = CompositeSong(Time((firstBeats, firstType), (secondBeats, secondType)), 7);
+        var warnings = new List<string>();
+
+        var score = SongProcessor.ReadScore(song, warnings, out _);
+
+        Assert.Equal(["7/8", "7/8", "4/4"], Signatures(score));
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        Assert.Equal($"The time signature {firstBeats}/{firstType} + {secondBeats}/{secondType} is shown as 7/8.",
+            Assert.Single(warnings, warning => warning.StartsWith("The time signature", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ASumInOneElement_StaysAsItIs()
+    {
+        var score = ScoreReader.Load(CompositeSong(Time(("3+2", 8)), 5));
+
+        Assert.Equal(["5/8", "5/8", "4/4"], Signatures(score));
+    }
+
 }

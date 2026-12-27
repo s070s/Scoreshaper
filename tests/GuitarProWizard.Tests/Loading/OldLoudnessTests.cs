@@ -209,4 +209,94 @@ public sealed class OldLoudnessTests : IDisposable
 
         Assert.Equal([47, 111], VelocitiesOfTheMidiFile(report));
     }
+    private const int LowestLine = 1;
+
+    private static TestBeat Struck(byte loudness) => new() { Notes = [Loud(LowestLine, 3, loudness)] };
+
+    private static List<DynamicValue> BeatLoudness(Score score, int voice = 0) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[voice].Beats.Select(beat => beat.Dynamics)];
+
+    private static BeatPosition Place(int beat) => new(0, 0, 0, 0, beat);
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    [InlineData(510)]
+    public void ANoteTypedOnARestBetweenMezzoForteNotes_IsMezzoForte(int version)
+    {
+        var score = ScoreReader.Load(new OldSongBuilder { Version = version }.Build([[Struck(MezzoForte), new TestBeat(), Struck(MezzoForte), Struck(MezzoForte)]]));
+
+        var result = new SetFretCommand(Place(1), LowestLine, 5).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(BeatLoudness(score), loudness => Assert.Equal(DynamicValue.MF, loudness));
+    }
+
+    [Fact]
+    public void PianissimoOnTheFirstNote_ReachesTheNotesBehindTheRest()
+    {
+        var score = ScoreReader.Load(new OldSongBuilder().Build([[Struck(MezzoForte), new TestBeat(), Struck(MezzoForte), Struck(MezzoForte)]]));
+
+        var result = new DynamicCommand([new SelectedItem(Place(0), null)], DynamicValue.PP).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(DynamicValue.PP, BeatAt(score, 2).Dynamics);
+        Assert.Equal(DynamicValue.PP, BeatAt(score, 3).Dynamics);
+    }
+
+    [Fact]
+    public void NoneBehindARest_TakesTheLoudnessOfTheNoteBefore()
+    {
+        var score = ScoreReader.Load(new OldSongBuilder().Build([[Struck(MezzoForte), new TestBeat(), Struck(Fortissimo)]]));
+
+        var result = new DynamicCommand([new SelectedItem(Place(2), null)], null).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(DynamicValue.MF, BeatAt(score, 2).Dynamics);
+    }
+
+    [Fact]
+    public void RestsAtTheStartAndInASecondVoice_TakeTheLoudnessOfTheirOwnVoice()
+    {
+        var builder = new OldSongBuilder { SecondVoice = [new TestBeat(), Struck(MezzoForte)] };
+
+        var score = ScoreReader.Load(builder.Build([[new TestBeat(), Struck(Piano), new TestBeat(), new TestBeat()]]));
+
+        Assert.All(BeatLoudness(score), loudness => Assert.Equal(DynamicValue.P, loudness));
+        Assert.All(BeatLoudness(score, voice: 1), loudness => Assert.Equal(DynamicValue.MF, loudness));
+    }
+
+    [Fact]
+    public void TheLoudnessOfRests_ChangesNeitherTheNotesNorTheMidiFile()
+    {
+        var score = ScoreReader.Load(new OldSongBuilder().Build([[Struck(Piano), new TestBeat(), Struck(Fortissimo), new TestBeat()]]));
+        byte[] opened = MidiWriter.ToBytes(score);
+
+        BeatAt(score, 1).Dynamics = DynamicValue.F;
+        BeatAt(score, 3).Dynamics = DynamicValue.F;
+
+        Assert.Equal(opened, MidiWriter.ToBytes(score));
+        Assert.Equal(DynamicValue.P, BeatAt(score, 0).Dynamics);
+        Assert.Equal(DynamicValue.FF, BeatAt(score, 2).Dynamics);
+    }
+
+    [Fact]
+    public void ASongAtForteThroughout_StaysAsItIs()
+    {
+        var score = ScoreReader.Load(new OldSongBuilder().Build([[new TestBeat(), Struck(Forte), new TestBeat(), Struck(Forte)]]));
+
+        Assert.All(BeatLoudness(score), loudness => Assert.Equal(DynamicValue.F, loudness));
+    }
+
+    [Fact]
+    public void ARestOfAGuitarProSevenFile_KeepsWhatItsFileSays()
+    {
+        var made = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6{dy mf} r 3.6{dy mf} 3.6{dy mf} |");
+        made.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Dynamics = DynamicValue.PPP;
+
+        var score = TestSongs.RoundTrip(made);
+
+        Assert.Equal(DynamicValue.PPP, BeatAt(score, 1).Dynamics);
+    }
+
 }

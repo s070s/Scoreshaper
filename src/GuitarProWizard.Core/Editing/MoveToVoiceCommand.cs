@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using AlphaTab.Rendering.Utils;
 using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
@@ -107,6 +108,16 @@ internal static class VoiceSlots
     public static List<(Beat Beat, List<Automation> Automations)> CaptureAutomations(IEnumerable<Bar> bars) =>
         [.. bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Select(beat => (beat, beat.Automations.ToList()))];
 
+    /// <summary>The stems of beats that change their voice go back to automatic; gives back what they were, for Undo.</summary>
+    public static List<(Beat Beat, BeamDirection? Stem)> TakeOffStems(List<Beat> beats)
+    {
+        List<(Beat Beat, BeamDirection? Stem)> taken = [.. beats.Select(beat => (beat, beat.PreferredBeamDirection))];
+        beats.ForEach(beat => beat.PreferredBeamDirection = null);
+        return taken;
+    }
+
+    public static void RestoreStems(List<(Beat Beat, BeamDirection? Stem)> taken) => taken.ForEach(entry => entry.Beat.PreferredBeamDirection = entry.Stem);
+
     public static void RestoreAutomations(List<(Beat Beat, List<Automation> Automations)> captured)
     {
         foreach (var (beat, automations) in captured)
@@ -160,6 +171,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private BeatSnapshot? dividedBefore;
     private NoteMarks? marks;
+    private List<(Beat Beat, BeamDirection? Stem)> stems = [];
 
     public string Description => $"Move to voice {voiceNumber}";
 
@@ -170,6 +182,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         changedBars = [];
         automations = [];
         dividedBefore = null;
+        stems = [];
         if (voiceNumber < 1 || voiceNumber > AddVoiceCommand.MostVoices)
         {
             return EditResult.Refused("Choose voice 1, 2, 3 or 4.");
@@ -208,6 +221,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     {
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         dividedBefore?.Restore();
+        VoiceSlots.RestoreStems(stems);
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
         AddVoiceCommand.Finish(changedBars);
@@ -311,6 +325,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             MoveNotes(source, target, leaving);
         }
 
+        stems = VoiceSlots.TakeOffStems([.. moving.Select(source => divided.GetValueOrDefault(source, source))]);
         plan.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         // A rest left in the place of a moved note stays on the hairpin or octave line that runs on both sides of it.
         RhythmCommand.GiveRunningMarks(leftRests);

@@ -112,27 +112,32 @@ public static class ScoreReader
     }
 
     // The one order of the repairs: put a new step into its block, and keep every "before" and "after" comment true.
-    // A  before alphaTab reads: MusicXmlText, BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlHarmony (only change bytes).
+    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue,
+    //    MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
     //    OldLyrics, DottedAccent, OldBeatMark, OldLoudness, OldTempo, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix,
     //    OldMutedGrace (take notes out: after the reader's values), OldChordBox (no whole-song finish).
-    // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
-    // D  MusicXML: Pedal, Jump, Harmony.ReplaceSigns, Note (first of the notes: file order), HiddenNote (before the voices), Voice,
+    // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
+    // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
+    //    Harmony.ReplaceSigns, Note (first of the notes: file order), HiddenNote (before the voices), Voice,
     //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
     // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
     // G  strings: MissingStrings (drums known), Transposition (at the end: needs all strings).
+    //    After F and G, MusicXML only: StemDirection (drum staves known).
     // H  bends: LetRingAndPalmMute, BendSimplifier.
     // I  ChannelFixer (needs the drum tracks and the tracks that bend).
     // J  marks: HeardSound (after every step that adds marks), StartVolume (sees all volume changes).
     // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
-    // L  OldHarmonic, HeldNote (last: needs the harmonics), then only RollSustainPedals (kinds of pedal marks).
+    // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
+    //    RollSustainPedals (kinds of pedal marks).
     private static Score Import(byte[] bytes, int pcCodePage)
     {
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
         bytes = MusicXmlTextFixer.Fix(bytes);
+        bytes = MusicXmlTimewiseFixer.Fix(bytes);
         lock (ImportLock)
         {
             Score score;
@@ -142,7 +147,9 @@ public static class ScoreReader
                 // MusicXML: words that a jump sign says are taken out, and cue notes become rests, whose time alphaTab keeps.
                 byte[] signed = MusicXmlJumpFixer.RemoveSignWords(BendPlaceFixer.Fix(bytes));
                 var (rested, cueNotes) = MusicXmlCueFixer.Fix(signed);
-                score = ScoreLoader.LoadScoreFromBytes(MusicXmlHarmonyFixer.Fix(rested), CreateAlphaTabSettings());
+                // Only alphaTab reads the joined skips: the steps below count the places of the file as it is.
+                byte[] readable = MusicXmlHarmonyFixer.Fix(MusicXmlLeadingSkipFixer.Fix(rested));
+                score = ScoreLoader.LoadScoreFromBytes(readable, CreateAlphaTabSettings());
 
                 // B. The second reading with the right letters makes a new song, so it comes first.
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
@@ -198,6 +205,8 @@ public static class ScoreReader
             MixChangeFixer.Fix(score, scoreText);
             // The arpeggio times and trill speeds, while every beat and note still stands where the score text has it.
             GpifPlayingTimesFixer.Fix(score, scoreText);
+            // Only the text of a Guitar Pro 6 to 8 file is there.
+            StemDirectionFixer.TakeOffAutomatic(score, scoreText);
             if (FileSignatures.IsGuitarPro6To8(bytes))
             {
                 bool isOwnFile = scoreText is not null && Export.GuitarProWriter.HasAppMark(scoreText);
@@ -208,6 +217,8 @@ public static class ScoreReader
             var musicXml = MusicXmlContent.TryRead(bytes);
             if (musicXml is not null)
             {
+                // Before every step that places a mark by the length of its bar.
+                MusicXmlBarLengthFixer.Fix(score, musicXml);
                 // Before the note repair, which finishes the song again and so links the pedal marks.
                 MusicXmlPedalFixer.Fix(score, musicXml);
                 MusicXmlJumpFixer.Fix(score, musicXml);
@@ -259,6 +270,12 @@ public static class ScoreReader
 
             // F and G.
             RepairDrumsAndStrings(score, bytes);
+            if (musicXml is not null)
+            {
+                // After the drum repairs: some drum staves are known only then, and they keep their stems.
+                StemDirectionFixer.TakeOffAll(score);
+            }
+
             // H.
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score, oldSong);
@@ -281,6 +298,12 @@ public static class ScoreReader
             OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
             // After the pitch repairs of old harmonics: a held note takes the harmonic and the x of the first note of its tie.
             HeldNoteFixer.Fix(score);
+            if (FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5)
+            {
+                // After every step that takes notes out or moves them.
+                OldRestLoudnessFixer.Fix(score);
+            }
+
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
             return score;

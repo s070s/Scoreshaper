@@ -112,4 +112,68 @@ public class Stage3StemTests
         Assert.Null(StemTool.Stem.Read(BeatOf(score, 0, 0, 1)));
         Assert.Equal(StemToolIds.Order(), EditorTools.Registry.All.Where(tool => tool.Id.StartsWith("stem-", StringComparison.Ordinal)).Select(tool => tool.Id).Order());
     }
+    private static void SetEveryStem(Score score, BeamDirection direction)
+    {
+        foreach (var beat in score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        {
+            beat.PreferredBeamDirection = direction;
+        }
+    }
+
+    private static List<BeamDirection?> StemsOfVoice(Score score, int voice) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[voice].Beats.Select(beat => beat.PreferredBeamDirection)];
+
+    [Theory]
+    [InlineData("5.6 6.6 7.6 8.6 |")]
+    [InlineData("(5.6 5.5) 6.6 7.6 8.6 |")]
+    public void ABeatMovedToAnotherVoice_HasNoStemDirection_AndUndoBringsItBack(string bars)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 " + bars);
+        SetEveryStem(score, BeamDirection.Up);
+        var before = EditTestHelper.SavedContent(score);
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        var command = new MoveToVoiceCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), Selection.NoteKey(note))], 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Null(StemsOfVoice(score, 1)[0]);
+        Assert.Equal(BeamDirection.Up, StemsOfVoice(score, 0)[1]);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SwappedVoices_HaveNoStemDirections_AndUndoBringsThemBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        SetEveryStem(score, BeamDirection.Down);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new CopyVoiceCommand(0, 0, 0, 0, 1, 2, true);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(StemsOfVoice(score, 0).Concat(StemsOfVoice(score, 1)), stem => Assert.Null(stem));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ACopiedVoice_HasNoStemDirections_AndItsSourceKeepsItsOwn()
+    {
+        var score = TestSongs.FromAlphaTex(TwoVoices);
+        SetEveryStem(score, BeamDirection.Up);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new CopyVoiceCommand(0, 0, 0, 0, 1, 2, false);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(StemsOfVoice(score, 1), stem => Assert.Null(stem));
+        Assert.All(StemsOfVoice(score, 0), stem => Assert.Equal(BeamDirection.Up, stem));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
 }

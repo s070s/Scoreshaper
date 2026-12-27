@@ -23,7 +23,7 @@ public static class MusicXmlConcertKeys
     {
         var programs = MusicXmlFile.Named(document.Descendants(), "software").Select(software => software.Value.Trim()).ToList();
         bool isOldAppFile = programs.Contains(MusicXmlWriter.SoftwareName);
-        bool isAppFile = isOldAppFile || programs.Exists(program => program.StartsWith(MusicXmlWriter.SoftwareName + " ", StringComparison.Ordinal));
+        bool isAppFile = MusicXmlFile.IsWrittenByApp(document);
         var staves = StavesOf(score, MusicXmlFile.Parts(document), isOldAppFile);
         // A file of another program without a transposing part is left as alphaTab read it.
         if (!isAppFile && staves.TrueForAll(staff => staff.Keys.TrueForAll(key => key.IsWrittenAsItSounds)))

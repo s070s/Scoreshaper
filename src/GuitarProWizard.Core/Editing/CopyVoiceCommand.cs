@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using AlphaTab.Rendering.Utils;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -18,6 +19,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private List<(Beat Beat, List<Automation> Automations)> automations = [];
     private NoteMarks? marks;
     private CutTies? ties;
+    private List<(Beat Beat, BeamDirection? Stem)> stems = [];
 
     public string Description => swap ? "Swap voices" : "Copy voice";
 
@@ -28,6 +30,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         changedBars = [];
         automations = [];
         ties = null;
+        stems = [];
         string problem = CheckChoice();
         var bars = BarsOf(score);
         if (problem.Length == 0 && bars.Count == 0)
@@ -71,6 +74,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         ties = CutTies.ReleaseAround([.. worked.SelectMany(bar => swap ? new[] { bar.Voices[from], bar.Voices[to] } : [bar.Voices[to]])]);
         if (swap)
         {
+            stems = VoiceSlots.TakeOffStems([.. worked.SelectMany(bar => bar.Voices[from].Beats.Concat(bar.Voices[to].Beats))]);
             Swap(worked, from, to);
         }
         else
@@ -98,6 +102,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     public void Undo(Score score)
     {
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
+        VoiceSlots.RestoreStems(stems);
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
         ties?.Undo();
@@ -176,6 +181,8 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     {
         var copy = BeatSnapshot.Copy(beat);
         copy.Automations.Clear();
+        // A stem direction was chosen for the voice the beat stood in.
+        copy.PreferredBeamDirection = null;
         copy.Id = ids.TakeBeatId();
         foreach (var note in copy.Notes)
         {

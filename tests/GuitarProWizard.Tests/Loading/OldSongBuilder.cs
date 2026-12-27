@@ -63,6 +63,9 @@ internal sealed record TestBeat
     /// <summary>A whammy bar dive of version 3, or (with any number) a whammy bar curve of the later versions.</summary>
     public int? Dive { get; init; }
 
+    /// <summary>Version 5: the second byte pair of beat marks; 2 is a stem set down, 8 a stem set up.</summary>
+    public short SecondFlags { get; init; }
+
     /// <summary>Version 3: 1 tapping, 2 slapping, 3 popping; 0 for none.</summary>
     public byte TapKind { get; init; }
 
@@ -320,7 +323,7 @@ internal sealed class OldSongBuilder
         notes.ForEach(note => WriteNote(writer, note));
         if (Version >= 500)
         {
-            writer.Write((short)0);
+            writer.Write(beat.SecondFlags);
         }
     }
 

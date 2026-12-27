@@ -801,7 +801,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 - **Make slashes** and **Back to notes** (**Bar** menu) draw the selected beats as slashes and back as notes; the notes stay in the song and still play, and a Guitar Pro file keeps the slash. A slash draws no accidental, on the screen or in print. Slashes are drawn on the standard staff only: a track that shows only the tab keeps showing its fret numbers.
 - **Spell sharp** and **Spell flat** (**Note** menu) respell the selected notes, on tracks with and without strings; the sound does not change.
-- **Clean up** (**Bar** menu) sends the beams, stems and spelling of the selected bars of every selected track back to what the page works out by itself, in one undo step; the notes, the timing, the voices and the marks stay. It is meant for a song opened from another format.
+- **Clean up** (**Bar** menu) sends the beams, stems and spelling of the selected bars of every selected track back to what the page works out by itself, in one undo step; the notes, the timing, the voices and the marks stay. It is meant for a song whose stems or beams look wrong.
 - **Multi-bar rests** (**View** menu) draws two or more empty bars in a row as one number over a thick bar. The bars under the cursor open, and clicking one puts the cursor in it. A rest bar that shows something of its own stays apart, as on the sheets. Only the screen changes; the sheets keep their own setting.
 - **Stem up**, **Stem down**, **Stem auto**, **Break beam here** and **Reset beams** are described under **Marks on notes**.
 

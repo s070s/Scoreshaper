@@ -88,6 +88,43 @@ public static class MusicXmlFile
         return ids.Select(id => measures.Select(measure => PartsWithId(measure, id).FirstOrDefault() ?? new XElement("part")).ToList()).ToList();
     }
 
+    /// <summary>True for a file that ScoreShaper wrote itself.</summary>
+    public static bool IsWrittenByApp(XDocument document) => Named(document.Descendants(), "software").Select(software => software.Value.Trim())
+        .Any(program => program == Export.MusicXmlWriter.SoftwareName || program.StartsWith(Export.MusicXmlWriter.SoftwareName + " ", StringComparison.Ordinal));
+
+    /// <summary>The furthest place each bar of one part reaches, in ticks; forwards and backups are counted.</summary>
+    public static List<double> BarLengths(List<XElement> measures)
+    {
+        double ticksPerDivision = TicksPerQuarter;
+        var lengths = new List<double>();
+        foreach (var measure in measures)
+        {
+            double ticks = 0;
+            double furthest = 0;
+            foreach (var element in measure.Elements())
+            {
+                ticksPerDivision = TicksPerDivisionAfter(element, ticksPerDivision);
+                ticks = PlaceAfter(element, ticks, ticksPerDivision);
+                furthest = Math.Max(furthest, ticks);
+            }
+
+            lengths.Add(furthest);
+        }
+
+        return lengths;
+    }
+
+    private static double TicksPerDivisionAfter(XElement element, double before) =>
+        element.Name.LocalName == "attributes" && Value(element, "divisions") is > 0 and var divisions ? TicksPerQuarter / divisions : before;
+
+    private static double PlaceAfter(XElement element, double ticks, double ticksPerDivision) => element.Name.LocalName switch
+    {
+        "note" => ticks + (LengthOfNote(element) * ticksPerDivision),
+        "forward" => ticks + (Value(element, "duration") * ticksPerDivision),
+        "backup" => Math.Max(0, ticks - (Value(element, "duration") * ticksPerDivision)),
+        _ => ticks,
+    };
+
     private static IEnumerable<XElement> PartsWithId(XElement parent, string? id) =>
         Named(parent.Elements(), "part").Where(part => part.Attribute("id")?.Value == id);
 
