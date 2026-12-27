@@ -178,8 +178,18 @@ public sealed class ChordBoxWindowState
     /// <summary>"From notes": the dots come from the strings and frets of the notes of the beat the window opened on (the name and the first fret follow).</summary>
     public void FillFromNotes() => Show(ChordBox.FromNotes(beat, Name));
 
-    /// <summary>"From name": the dots come from the shape of the typed name on the track's tuning; a name the chord tools do not read empties the grid.</summary>
-    public void FillFromName() => Show(ChordBox.FromName(staff, Name));
+    /// <summary>"From name": the dots come from the shape of the typed name on the track's tuning. A name without a shape keeps the drawn grid and says so.</summary>
+    public EditResult FillFromName()
+    {
+        var shape = ChordBox.FromName(staff, Name);
+        if (shape.Frets.All(fret => fret == ChordBox.NotPlayed))
+        {
+            return EditResult.Refused("No common shape is known for this name on this tuning.");
+        }
+
+        Show(shape);
+        return EditResult.Done([]);
+    }
 
     /// <summary>The box the grid shows now.</summary>
     public ChordBox ToBox() => new(Name, [.. frets], FirstFret, Barre);

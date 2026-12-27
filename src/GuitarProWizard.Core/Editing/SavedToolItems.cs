@@ -24,6 +24,9 @@ public interface ISavedToolItems
     string Rename(string name, string newName);
 
     string Delete(string name);
+
+    /// <summary>Why the item of this name can never be replaced, renamed or deleted, so nothing is asked about it; "" when it can.</summary>
+    string ProblemOfChange(string name) => "";
 }
 
 /// <summary>Saved items made from four functions, for a tool whose store keeps one kind of item under names.</summary>
@@ -34,7 +37,8 @@ public sealed class SavedToolItems(
     Func<string, ToolValues, (ToolValues, string)> load,
     Func<string, ToolValues, string> save,
     Func<string, string, string> rename,
-    Func<string, string> delete) : ISavedToolItems
+    Func<string, string> delete,
+    Func<string, string>? problemOfChange = null) : ISavedToolItems
 {
     public string Word => word;
 
@@ -49,4 +53,6 @@ public sealed class SavedToolItems(
     public string Rename(string name, string newName) => rename(name, newName);
 
     public string Delete(string name) => delete(name);
+
+    public string ProblemOfChange(string name) => problemOfChange?.Invoke(name) ?? "";
 }

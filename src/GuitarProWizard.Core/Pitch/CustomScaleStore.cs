@@ -64,6 +64,10 @@ public sealed class CustomScaleStore
         });
     }
 
+    /// <summary>What a rename leaves open: "" when the ticked notes are those saved under the name, else that they still need Save.</summary>
+    public string UnsavedNotesSentence(string name, int mask) =>
+        Find(name) is { } saved && MaskOf(saved.Intervals) != mask ? "Renamed. The changed notes are not saved yet: press Save." : "";
+
     /// <summary>Gives a saved scale another name; the new name must be free. "" or the sentence that says why not.</summary>
     public string Rename(string name, string newName) => Change(saved => RenameIn(saved, name, newName));
 

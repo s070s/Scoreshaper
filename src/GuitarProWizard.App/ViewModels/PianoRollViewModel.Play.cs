@@ -307,6 +307,8 @@ public sealed partial class PianoRollViewModel
         return EditResult.Done([]);
     }
 
+    int? IRollViewHost.MetronomeVolumePercent => host.MetronomeVolumePercent;
+
     EditResult IRollViewHost.SetMetronomeVolume(int percent)
     {
         host.MetronomeVolumePercent = percent;

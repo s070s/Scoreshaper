@@ -91,6 +91,22 @@ public static class AddTrackChoices
         return [.. counts.SelectMany(count => Tunings.NamedFor(count, isBass).Select(named => new TuningChoice($"{count} strings: {named.Name}", named.LowToHigh)))];
     }
 
+    /// <summary>
+    /// The line to select after the tuning list was filled again: the chosen tuning when the list still has it, else the first; -1 for an empty list.
+    /// Name and strings must match, as a guitar and a bass share names such as "6 strings: Standard".
+    /// </summary>
+    public static int IndexOfTuning(IReadOnlyList<TuningChoice> tunings, TuningChoice? chosen)
+    {
+        if (tunings.Count == 0)
+        {
+            return -1;
+        }
+
+        var kept = tunings.Select((tuning, index) => (Tuning: tuning, Index: index))
+            .FirstOrDefault(entry => chosen is not null && entry.Tuning.Name == chosen.Name && entry.Tuning.LowToHigh.SequenceEqual(chosen.LowToHigh));
+        return kept.Index;
+    }
+
     /// <summary>A name for the new track that no track has yet: the instrument's name, then "Piano 2", "Piano 3", ...</summary>
     public static string FreeName(Score score, string instrumentName)
     {

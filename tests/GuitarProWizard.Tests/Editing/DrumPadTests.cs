@@ -156,4 +156,34 @@ public class DrumPadTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    // ----- "a" or "an" before a drum's name (SS-QB10-C17-C01) -----
+
+    [Theory]
+    [InlineData("Open hi-hat", "Open hi-hat", "an open hi-hat")]
+    [InlineData("Kick", "Kick", "a kick")]
+    [InlineData("My Boom", "Kick", "a My Boom")]
+    public void ADrumInASentence_HasItsArticle_AndATypedNameKeepsItsLetters(string name, string usual, string words) =>
+        Assert.Equal(words, Counts.DrumWithArticle(name, usual));
+
+    [Theory]
+    [InlineData(46, "an open hi-hat")]
+    [InlineData(36, "a kick")]
+    public void BothRefusalsOfAHitThatIsThere_UseTheArticle(int sound, string drum)
+    {
+        // The song's drum list holds only the drums it uses, the open hi-hat among them.
+        var screen = Open(Rests.Replace("36 42 38 42", "36 46 38 42", StringComparison.Ordinal));
+        var first = new BeatPosition(0, 0, 0, 0, 0);
+        Assert.True(screen.Apply(new AddDrumHitCommand(first, sound)).Success);
+        Assert.True(screen.Apply(new AddDrumHitCommand(first, Snare)).Success);
+        string sentence = $"This beat has {drum} hit already.";
+
+        Assert.Equal(sentence, screen.Apply(new AddDrumHitCommand(first, sound)).Message);
+        Assert.Equal(sentence, screen.Apply(new SetDrumCommand([new SelectedItem(first, null)], sound)).Message);
+    }
+
+    [Fact]
+    public void TheDrumPaneTooltip_UsesTheSameWords() => Assert.Contains(
+        "$\"Put {Counts.DrumWithArticle(piece.Name, DrumKit.NameOf(piece.Sound))} hit at the cursor",
+        AppSource.File("ViewModels", "PercussionPaneViewModel.cs"), StringComparison.Ordinal);
 }

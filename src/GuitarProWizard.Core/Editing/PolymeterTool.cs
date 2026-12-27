@@ -67,13 +67,23 @@ public static class PolymeterTool
     {
         var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polymeter, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
         var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
-        return plan is null
-            ? EditResult.Refused(problem)
-            : Say(screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks)), LeftOutSentence(plan.Value.LeftOut));
+        if (plan is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        // A cycle read from the selected bar comes from one voice only, so the other voice is not in the new music and stays.
+        bool isReplaced = values.Text(SourceKey) != SelectionSource;
+        var others = OtherVoices(values, plan.Value.Span);
+        IReadOnlyList<SelectedItem> replaced = isReplaced ? others : [];
+        var written = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks, replaced));
+        string sentence = GeneratorSpan.Joined(LeftOutSentence(plan.Value.LeftOut), GeneratorSpan.OtherVoicesSentence(others, isReplaced));
+        return GeneratorSpan.Say(written, sentence);
     }
 
-    private static EditResult Say(EditResult result, string sentence) =>
-        !result.Success || sentence.Length == 0 ? result : result with { Message = string.Join(" ", new[] { result.Message, sentence }.Where(part => part.Length > 0)) };
+    /// <summary>The selected beats of other voices in the bars the cycle writes over: none for two tracks, which leave the bars as they are.</summary>
+    private static IReadOnlyList<SelectedItem> OtherVoices(ToolValues values, GeneratorSpan span) =>
+        values.Text(TracksKey) == TwoTracks ? [] : span.OtherBeats;
 
     /// <summary>"" or how many notes of the first selected bar no step of the cycle could take.</summary>
     private static string LeftOutSentence(int count)
@@ -101,8 +111,8 @@ public static class PolymeterTool
         int notes = plan.Value.Pattern.Steps.Count;
         string where = values.Text(TracksKey) == TwoTracks ? "a new track" : "the selected bars";
         string drawn = $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
-        string leftOut = LeftOutSentence(plan.Value.LeftOut);
-        return leftOut.Length == 0 ? drawn : $"{drawn} {leftOut}";
+        string voices = GeneratorSpan.OtherVoicesSentence(OtherVoices(values, plan.Value.Span), values.Text(SourceKey) != SelectionSource);
+        return GeneratorSpan.Joined(GeneratorSpan.Joined(drawn, LeftOutSentence(plan.Value.LeftOut)), voices);
     }
 
     /// <summary>The pattern the settings make over the selected bars, with the cycle drawn, or null with the sentence that says why not.</summary>

@@ -90,7 +90,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
     /// <summary>The sentence the list gives a long bar Fix all leaves alone.</summary>
     internal static string WhyNotFixed(Voice voice)
     {
-        bool endsWithNote = voice.Beats.Count > 0 && !IsRest(voice.Beats[^1]);
+        bool endsWithNote = voice.Beats.Count > 0 && voice.Beats[^1].Notes.Count > 0;
         return endsWithNote
             ? "Not fixed: the bar ends with a note, and notes are never removed."
             : "Not fixed: the extra length is not made of whole rests at the end of the bar.";

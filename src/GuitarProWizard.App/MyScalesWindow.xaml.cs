@@ -60,6 +60,14 @@ public partial class MyScalesWindow : Window
         ProblemText.Text = "";
     }
 
+    private void TickNotes(int mask)
+    {
+        for (int step = 1; step < noteBoxes.Count; step++)
+        {
+            noteBoxes[step].IsChecked = (mask & (1 << step)) != 0;
+        }
+    }
+
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
         // Saving over a name that exists asks first, as deleting does (one rule for every saved item).
@@ -75,7 +83,16 @@ public partial class MyScalesWindow : Window
     private void OnRenameClick(object sender, RoutedEventArgs eventArgs)
     {
         string result = PickedName is string name ? store.Rename(name, NameBox.Text) : "Pick the scale to rename in the list first.";
-        Report(result, NameBox.Text.Trim());
+        string newName = NameBox.Text.Trim();
+        // Showing the list again ticks the saved notes, so the ticks the musician changed are remembered first.
+        int ticked = TickedMask;
+        Report(result, newName);
+        string unsaved = result.Length == 0 ? store.UnsavedNotesSentence(newName, ticked) : "";
+        if (unsaved.Length > 0)
+        {
+            TickNotes(ticked);
+            ProblemText.Text = unsaved;
+        }
     }
 
     private void OnDeleteClick(object sender, RoutedEventArgs eventArgs)

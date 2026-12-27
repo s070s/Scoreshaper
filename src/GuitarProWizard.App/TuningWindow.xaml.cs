@@ -122,7 +122,7 @@ public partial class TuningWindow : Window, IDisposable
     private void ShowTuningName()
     {
         isRefreshing = true;
-        NamedBox.SelectedItem = state.NamedTunings.Contains(state.TuningName) ? state.TuningName : null;
+        NamedBox.SelectedItem = state.ListedName;
         TuningNameText.Text = state.TuningName;
         isRefreshing = false;
     }

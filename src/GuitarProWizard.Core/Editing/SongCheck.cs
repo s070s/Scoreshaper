@@ -115,8 +115,8 @@ public static class SongCheck
 
     private static SongCheckProblem? BarLengthOf(Voice voice)
     {
-        // An empty beat is empty space left on purpose; a voice that is empty from end to end is an unused voice.
-        if (voice.IsEmpty || voice.Beats.Any(beat => beat.IsEmpty))
+        // A voice that is empty from end to end is an unused voice. Empty space inside a used voice keeps its time, so it is counted like a rest.
+        if (voice.IsEmpty)
         {
             return null;
         }

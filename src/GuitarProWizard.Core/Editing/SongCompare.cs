@@ -345,13 +345,15 @@ public static class SongCompare
         }
 
         // A held note against the same note struck twice has another count of notes, but each pitch sounds as long.
-        bool isSamePitch = first.Notes.Select(note => note.Pitch).Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Order())
+        // Without repeats: one note more or less in a chord changes neither the rhythm nor, when another note has its pitch, the pitches.
+        bool isSamePitch = first.Notes.Select(note => note.Pitch).Distinct().Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Distinct().Order())
             || SoundingTimes(first).SequenceEqual(SoundingTimes(second));
-        bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Order().SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Order());
+        bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Distinct().Order()
+            .SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Distinct().Order());
         if (isSameShape)
         {
             // Notes start and end alike, so only which pitches stand there can differ.
-            return isSamePitch ? LengthDiffers : PitchDiffers;
+            return PitchDiffers;
         }
 
         return isSamePitch ? LengthDiffers : PitchAndLengthDiffer;

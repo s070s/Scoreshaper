@@ -30,7 +30,7 @@ public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCo
         name = DrumKit.NameOf(staff, sound);
         if (DrumHits.Find(beat, sound) is not null)
         {
-            return $"This beat has a {name} hit already.";
+            return $"This beat has {Counts.DrumWithArticle(name, DrumKit.NameOf(sound))} hit already.";
         }
 
         return beat.Notes.Count >= DrumHits.MostHitsPerBeat ? DrumHits.TooManyHits : "";
@@ -130,7 +130,7 @@ public sealed class SetDrumCommand(IReadOnlyList<SelectedItem> items, int sound)
 
     private string Check(List<Note> parts)
     {
-        string taken = $"This beat has a {name} hit already.";
+        string taken = $"This beat has {Counts.DrumWithArticle(name, DrumKit.NameOf(sound))} hit already.";
         if (parts.Count == 0)
         {
             return taken;

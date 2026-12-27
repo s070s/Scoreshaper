@@ -2,6 +2,7 @@ using AlphaTab.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.App.ViewModels;
 
@@ -53,7 +54,7 @@ public sealed partial class PercussionPaneViewModel(Action<Func<EditorScreen, Ed
     private ToolbarChoice Choice(DrumPiece piece) => new(
         piece.Name,
         piece.Name,
-        $"Put a {piece.Name.ToLowerInvariant()} hit at the cursor, or take it away (MIDI {piece.Sound})",
+        $"Put {Counts.DrumWithArticle(piece.Name, DrumKit.NameOf(piece.Sound))} hit at the cursor, or take it away (MIDI {piece.Sound})",
         () => hits.Contains(piece.Sound),
         () => AddOrToggle(piece.Sound))
     {

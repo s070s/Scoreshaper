@@ -1047,6 +1047,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             NoTrial = true,
             Fields = RollViewTools.VolumeFields,
+            StartWith = RollViewTools.StartMetronomeVolume,
         })
         // Record while playing (FR-N06): the App records what is played on the MIDI keyboard; the take is written by RollRecordTakeCommand as one undo step. It starts recording, an outside effect, so no trial.
         .RegisterRoll(new EditorTool("record-while-playing", "Record while playing", RollNoteTools.TimingGroup,

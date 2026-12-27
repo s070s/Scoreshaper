@@ -50,6 +50,9 @@ public sealed class PatternLibraryStore
     private LibraryPattern? FindIn(List<LibraryPattern> saved, string kind, string name) =>
         builtIn.Concat(saved).FirstOrDefault(pattern => IsKind(pattern, kind) && IsName(pattern, name));
 
+    /// <summary>Why this pattern cannot be replaced, renamed or deleted when it comes with ScoreShaper; "" for every other name.</summary>
+    public string ProblemOfChange(string kind, string name) => Find(kind, name)?.IsBuiltIn == true ? BuiltInProblem : "";
+
     /// <summary>Saves the pattern (its name and folder are trimmed), replacing a pattern of that kind and name. "" or the sentence that says why not.</summary>
     public string Save(LibraryPattern pattern)
     {

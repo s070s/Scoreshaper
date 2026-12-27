@@ -188,4 +188,75 @@ public class PolymeterToolTests
         Assert.Equal("The first 5 steps of the bar have no notes: choose a longer cycle.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void FirstSelectedBar_BeginsAtTheBarLine_WhenTheSelectionBeginsOnTheFirstNote()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" :8 r 0.6 2.6 3.6 5.6 3.6 2.6 0.6 | :1 r |");
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectBeat(bars[0].Voices[0].Beats[1]);
+        screen.Selection.ExtendTo(bars[1].Voices[0].Beats[0]);
+
+        var result = PolymeterTool.Run(screen, Values(("source", "First selected bar"), ("grid", "1/8"), ("cycle", "8")));
+
+        Assert.True(result.Success, result.Message);
+        (int, int)[] riff = [(480, -1), (480, 40), (480, 42), (480, 43), (480, 45), (480, 43), (480, 42), (480, 40)];
+        Assert.Equal(riff, Bar(screen, 0, 0));
+        Assert.Equal(riff, Bar(screen, 0, 1));
+    }
+
+    // ----- The other voice of the selected bars -----
+
+    private const string TwoVoices = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice :4 0.5 0.5 0.5 0.5 | r.1 |";
+
+    private static int NotesOfVoiceTwo(EditorScreen screen) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats.Sum(beat => beat.Notes.Count);
+
+    [Fact]
+    public void ACycleMadeHere_ReplacesTheSelectedOtherVoice_AndSaysSo_AndUndoBringsItBack()
+    {
+        var screen = Open(TwoVoices, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        const string Sentence = "The notes of voice 2 in these bars go too.";
+
+        Assert.Contains(Sentence, PolymeterTool.Preview(screen, Values()), StringComparison.Ordinal);
+        var result = PolymeterTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(Sentence, result.Message, StringComparison.Ordinal);
+        Assert.Equal(0, NotesOfVoiceTwo(screen));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ACycleFromTheFirstBar_LeavesTheOtherVoice_AndSaysSo()
+    {
+        var screen = Open(TwoVoices, 0, 0);
+        var values = Values(("source", "First selected bar"), ("grid", "1/4"));
+        const string Sentence = "Voice 2 of these bars stays as it is.";
+
+        Assert.Contains(Sentence, PolymeterTool.Preview(screen, values), StringComparison.Ordinal);
+        var result = PolymeterTool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(Sentence, result.Message, StringComparison.Ordinal);
+        Assert.Equal(4, NotesOfVoiceTwo(screen));
+    }
+
+    [Fact]
+    public void AVoiceThatWasNotSelected_AndTwoTracks_KeepTheNotesOfVoiceTwo()
+    {
+        var oneVoice = Open(TwoVoices, 0, 0);
+        oneVoice.Selection.SelectBeat(oneVoice.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+        var twoTracks = Open(TwoVoices, 0, 0);
+
+        var first = PolymeterTool.Run(oneVoice, Values());
+        var second = PolymeterTool.Run(twoTracks, Values(("tracks", "Two tracks (cycle on a new track)")));
+
+        Assert.True(first.Success, first.Message);
+        Assert.True(second.Success, second.Message);
+        Assert.DoesNotContain("oice 2", first.Message + second.Message, StringComparison.Ordinal);
+        Assert.Equal(4, NotesOfVoiceTwo(oneVoice));
+        Assert.Equal(4, NotesOfVoiceTwo(twoTracks));
+    }
 }

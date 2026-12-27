@@ -83,7 +83,7 @@ public class DrumChangeTests
 
         var result = screen.Apply(new SetDrumCommand([new SelectedItem(first, null)], sound));
 
-        Assert.Equal((false, $"This beat has a {DrumKit.NameOf(sound)} hit already."), (result.Success, result.Message));
+        Assert.Equal((false, $"This beat has a {DrumKit.NameOf(sound).ToLowerInvariant()} hit already."), (result.Success, result.Message));
         Assert.Equal(steps, screen.History.UndoSteps);
     }
 }

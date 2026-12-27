@@ -56,7 +56,7 @@ public static class ArpeggioTool
     ];
 
     /// <summary>The settings a saved arpeggio pattern holds (the seed belongs to one run, not to the pattern).</summary>
-    private static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey, VelocityKey, VelocityValueKey, SwingKey];
+    internal static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey, VelocityKey, VelocityValueKey, SwingKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Arpeggio, LibraryFolder, Fields, SettingKeys);

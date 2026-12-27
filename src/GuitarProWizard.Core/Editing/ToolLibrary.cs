@@ -34,7 +34,8 @@ internal static class ToolLibrary
         },
         (name, values) => PatternLibraryTool.Store.Save(new LibraryPattern(name, folder, kind, settingKeys.ToDictionary(key => key, values.Text))),
         (name, newName) => PatternLibraryTool.Store.Rename(kind, name, newName),
-        name => PatternLibraryTool.Store.Delete(kind, name));
+        name => PatternLibraryTool.Store.Delete(kind, name),
+        name => PatternLibraryTool.Store.ProblemOfChange(kind, name));
 
     /// <summary>
     /// The values the tool runs with: the dialog values, or those with the saved pattern's settings over them (load). When <paramref name="saves"/> is true a save

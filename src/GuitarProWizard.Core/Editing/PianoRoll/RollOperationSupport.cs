@@ -257,7 +257,7 @@ internal static class RollOperationSupport
     public static string Verb(int count, string forOne, string forMany) => count == 1 ? forOne : forMany;
 
     /// <summary>The word with "a" or "an" before it, by its first letter: "an Augmented", "a Major".</summary>
-    public static string WithArticle(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? $"an {word}" : $"a {word}";
+    public static string WithArticle(string word) => Counts.WithArticle(word);
 
     /// <summary>
     /// The command for the removals and additions, one undo step. Same-pitch notes that the change makes overlap are shortened first (D-overlap).

@@ -270,4 +270,52 @@ public class OstinatoToolTests
         Assert.Contains("Voice 2 of these bars stays as it is.", result.Message, StringComparison.Ordinal);
         Assert.Equal(4, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats.Sum(beat => beat.Notes.Count));
     }
+
+    // ----- The whole first bar is the motif (SS-QB14-C05-C04) -----
+
+    private const string RestThenRiff = "\\title \"T\" . \\track \"A\" :8 r 2.4 3.4 5.4 7.4 5.4 3.4 2.4 | :1 r |";
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void TheFirstBar_IsTheWholeMotif_AlsoWhenTheSelectionBeginsLaterInIt(int firstSelectedBeat)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(RestThenRiff), "", SongPlace.New, [], []));
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectBeat(bars[0].Voices[0].Beats[firstSelectedBeat]);
+        screen.Selection.ExtendTo(bars[1].Voices[0].Beats[0]);
+
+        var result = OstinatoTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        int[] riff = [-1, 52, 53, 55, 57, 55, 53, 52];
+        Assert.Equal(riff, Pitches(screen, 0, 0));
+        Assert.Equal(riff, Pitches(screen, 0, 1));
+    }
+
+    [Fact]
+    public void OneSelectedNoteOfAChord_TakesTheWholeChordIntoTheMotif()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 (2.4 2.3) r r r | :1 r |"), "", SongPlace.New, [], []));
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        screen.Selection.SelectNote(bars[0].Voices[0].Beats[0].Notes[0]);
+        screen.Selection.Toggle(bars[1].Voices[0].Beats[0]);
+
+        var result = OstinatoTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        // The rests of the motif are written as one.
+        Assert.Equal([2, 0], screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats.Select(beat => beat.Notes.Count));
+    }
+
+    [Fact]
+    public void ALibraryMotifWithoutAName_AsksForTheSavedPattern()
+    {
+        var screen = Open();
+        var values = Values(("motif", "Pattern from the library"), ("motifName", ""));
+
+        Assert.Equal("Choose the saved pattern first.", OstinatoTool.Preview(screen, values));
+        Assert.Equal("Choose the saved pattern first.", OstinatoTool.Run(screen, values).Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
 }

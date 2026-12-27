@@ -111,8 +111,9 @@ public partial class AddTrackWindow : Window, IDisposable
         }
 
         var tunings = AddTrackChoices.TuningsFor(instrument.Family);
+        var chosen = TuningBox.SelectedItem as TuningChoice;
         TuningBox.ItemsSource = tunings;
-        TuningBox.SelectedIndex = tunings.Count > 0 ? 0 : -1;
+        TuningBox.SelectedIndex = AddTrackChoices.IndexOfTuning(tunings, chosen);
         TuningPanel.Visibility = tunings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!isNameTyped)
         {

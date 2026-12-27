@@ -1,3 +1,4 @@
+using GuitarProWizard.Tests.Editing;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 
@@ -95,5 +96,26 @@ public sealed class CustomScaleStoreTests : IDisposable
         Assert.Equal("My Penta", PaneHighlight.ScaleChoices[^1]);
         Assert.Equal(MinorPentatonicMask, ScaleCatalog.Find("my penta")!.Mask);
         Assert.Equal("", tool.Fields.First(field => field.Key == "scale").Problem("My Penta"));
+    }
+
+    [Fact]
+    public void ARenameWithChangedTicks_SaysThatTheyAreNotSaved()
+    {
+        var store = new CustomScaleStore(folder.Path);
+        Assert.Equal("", store.Save("Mine", MinorPentatonicMask));
+        int oneMore = MinorPentatonicMask | CustomScaleStore.MaskOf([2]);
+        Assert.Equal("", store.Rename("Mine", "Other"));
+
+        Assert.Equal("Renamed. The changed notes are not saved yet: press Save.", store.UnsavedNotesSentence("Other", oneMore));
+        Assert.Equal("", store.UnsavedNotesSentence("Other", MinorPentatonicMask));
+    }
+
+    [Fact]
+    public void TheMyScalesWindow_TicksTheChangedNotesAgainAfterARename()
+    {
+        string window = AppSource.File("MyScalesWindow.xaml.cs");
+
+        Assert.Contains("int ticked = TickedMask;\n        Report(result, newName);", window, StringComparison.Ordinal);
+        Assert.Contains("TickNotes(ticked);", window, StringComparison.Ordinal);
     }
 }

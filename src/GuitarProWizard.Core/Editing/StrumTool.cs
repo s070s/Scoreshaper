@@ -53,7 +53,7 @@ public static class StrumTool
     ];
 
     /// <summary>The settings a saved strum pattern holds: the whole strum.</summary>
-    private static readonly string[] SettingKeys = [DirectionKey, SpeedKey, RingKey, RhythmKey, OrderKey];
+    internal static readonly string[] SettingKeys = [DirectionKey, SpeedKey, RingKey, RhythmKey, OrderKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Strum, LibraryFolder, Fields, SettingKeys);

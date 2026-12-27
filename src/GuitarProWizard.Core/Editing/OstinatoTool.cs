@@ -24,6 +24,7 @@ public static class OstinatoTool
     private const string ChordsKey = "chords";
     private const string FirstBarChoice = "First selected bar";
     private const string LibraryChoice = "Pattern from the library";
+    private const string OnlyRests = "The first selected bar has only rests.";
 
     /// <summary>The most bars without a chord named in the message; the rest are counted.</summary>
     private const int MostBarsNamed = 5;
@@ -162,18 +163,34 @@ public static class OstinatoTool
         return named.Count == 1 ? named[0] : $"{string.Join(", ", named.Take(named.Count - 1))} and {named[^1]}";
     }
 
-    /// <summary>The notes of the first selected bar, in the track and voice of the selection.</summary>
+    /// <summary>
+    /// The notes of the whole first selected bar, in the track and voice of the selection. Every beat of the bar counts, selected or not: the motif is written
+    /// back from the bar line, so it must begin there.
+    /// </summary>
     internal static PatternNotes? BarMotif(EditorScreen screen, GeneratorSpan span, out string problem)
     {
-        var inFirstBar = screen.Selection.Items.Where(item => item.Position.Track == span.Start.Track && item.Position.Staff == span.Start.Staff
-            && item.Position.Voice == span.Start.Voice && item.Position.Bar == span.Start.Bar).ToList();
-        return PatternCapture.FromSelection(screen.Score, inFirstBar, out problem, "The first selected bar has only rests.");
+        var voices = screen.Score.Tracks[span.Start.Track].Staves[span.Start.Staff].Bars[span.Start.Bar].Voices;
+        int beatCount = span.Start.Voice < voices.Count ? voices[span.Start.Voice].Beats.Count : 0;
+        if (beatCount == 0)
+        {
+            problem = OnlyRests;
+            return null;
+        }
+
+        var wholeBar = Enumerable.Range(0, beatCount).Select(beat => new SelectedItem(span.Start with { Beat = beat }, null)).ToList();
+        return PatternCapture.FromSelection(screen.Score, wholeBar, out problem, OnlyRests);
     }
 
     /// <summary>The melodic notes of a library pattern, moved from the key it was saved in to <paramref name="key"/>, degree by degree.</summary>
     private static PatternNotes? LibraryMotif(string name, ScaleChoice key, out string problem)
     {
         problem = "";
+        if (name.Trim().Length == 0)
+        {
+            problem = "Choose the saved pattern first.";
+            return null;
+        }
+
         if (PatternLibraryTool.Store.Find(PatternKinds.Notes, name)?.Notes is not { } saved)
         {
             problem = $"There is no saved note pattern called {name.Trim()}.";

@@ -45,6 +45,9 @@ public interface IRollViewHost
     /// <summary>Sets how loud the metronome and the count-in click, in percent of the usual click (FR-M12).</summary>
     EditResult SetMetronomeVolume(int percent) => EditResult.Refused("The piano roll cannot set the metronome here.");
 
+    /// <summary>How loud the metronome clicks now, in percent; null when the roll does not say.</summary>
+    int? MetronomeVolumePercent => null;
+
     /// <summary>One tap of the tap tempo (FR-M23): after two or more taps the tempo of the cursor's bar is set from their rhythm.</summary>
     EditResult TapTempo() => EditResult.Refused("The piano roll cannot take taps here.");
 
@@ -216,6 +219,10 @@ public static class RollViewTools
     /// <summary>The window opens on the kind the lane shows now, which the roll's right-click menu may have changed since the window was last confirmed.</summary>
     public static IReadOnlyList<(string Key, string Text)> StartLaneShows(EditorScreen screen) =>
         screen.RollView is { LaneKindName: { Length: > 0 } name } ? [(LaneShowsKey, name)] : [];
+
+    /// <summary>The window opens on the volume in force, which the Metronome volume menu may have changed since the window was last confirmed.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartMetronomeVolume(EditorScreen screen) =>
+        screen.RollView?.MetronomeVolumePercent is { } percent ? [(VolumeKey, percent.ToString(System.Globalization.CultureInfo.InvariantCulture))] : [];
 
     public static EditResult SetNoteColourMode(EditorScreen screen, ToolValues values) => Run(screen, host => host.SetNoteColourMode(values.Text(ColourByKey)));
 

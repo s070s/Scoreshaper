@@ -206,12 +206,14 @@ public class ChordBoxWindowTests
         Assert.Equal("Looks like: Em", state.LooksLike());
 
         state.Name = "Am";
-        state.FillFromName();
+        Assert.True(state.FillFromName().Success);
         Assert.Equal("Looks like: Am", state.LooksLike());
+        var drawn = state.ToBox().Frets;
         state.Name = "Xyz";
-        state.FillFromName();
-        Assert.Equal([-1, -1, -1, -1, -1, -1], state.ToBox().Frets);
-        Assert.Equal("Looks like: no known chord", state.LooksLike());
+        var refused = state.FillFromName();
+        Assert.Equal((false, "No common shape is known for this name on this tuning."), (refused.Success, refused.Message));
+        Assert.Equal(drawn, state.ToBox().Frets);
+        Assert.Contains("ProblemText.Text = result.Success ? \"\" : result.Message;", AppSource.File("ChordBoxWindow.xaml.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

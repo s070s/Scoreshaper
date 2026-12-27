@@ -24,6 +24,9 @@ public sealed class TuningWindowState
     // number of strings: the command then matches the open pitches.
     private int? lowEndStrings = 0;
 
+    // The name chosen or saved last, with the strings it stood for.
+    private (string Name, int[] Pitches)? lastNamed;
+
     // The strings taken off at each end, the last one last. The number box passes through every count on the way, so a string added again is the one that went.
     private readonly List<int> takenLow = [];
     private readonly List<int> takenHigh = [];
@@ -54,6 +57,28 @@ public sealed class TuningWindowState
     public IReadOnlyList<string> NamedTunings => [.. Tunings.NamedFor(StringCount, isBass, HighestString).Select(tuning => tuning.Name), .. SavedNames()];
 
     private int? HighestString => pitches.Count > 0 ? pitches.Max() : null;
+
+    /// <summary>
+    /// The line of <see cref="NamedTunings"/> to select: the name chosen or saved last while its strings are still the ones set, else the built-in name of
+    /// these strings, else a saved name with them; null when none.
+    /// </summary>
+    public string? ListedName
+    {
+        get
+        {
+            if (lastNamed is { } last && last.Pitches.SequenceEqual(pitches))
+            {
+                return last.Name;
+            }
+
+            if (Tunings.NamedFor(StringCount, isBass, HighestString).Any(tuning => tuning.Name == TuningName))
+            {
+                return TuningName;
+            }
+
+            return SavedNames().FirstOrDefault(name => TuningTool.Store.Find(name)!.SequenceEqual(pitches));
+        }
+    }
 
     /// <summary>The string's number as Guitar Pro shows it: the highest string is 1. <paramref name="index"/> counts from the lowest string (0).</summary>
     public int StringNumber(int index) => StringCount - index;
@@ -214,6 +239,7 @@ public sealed class TuningWindowState
         ForgetTakenStrings();
         pitches.Clear();
         pitches.AddRange(found);
+        lastNamed = (name, found);
         return true;
     }
 
@@ -221,7 +247,15 @@ public sealed class TuningWindowState
     public EditResult SaveAs(string name)
     {
         string problem = TuningTool.Store.Save(name, pitches);
-        return problem.Length > 0 ? EditResult.Refused(problem) : EditResult.Done([]);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        // The list's own spelling of the name, which is the one it can select.
+        string listed = SavedNames().First(saved => string.Equals(saved, name.Trim(), StringComparison.OrdinalIgnoreCase));
+        lastNamed = (listed, [.. pitches]);
+        return EditResult.Done([]);
     }
 
     /// <summary>The saved tunings that have this track's number of strings.</summary>

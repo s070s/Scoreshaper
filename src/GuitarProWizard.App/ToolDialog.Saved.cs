@@ -54,8 +54,27 @@ public partial class ToolDialog
         DoneText.Text = $"Loaded the {saved.Word} {name}.";
     }
 
+    /// <summary>Shows why an item cannot be changed, before anything is asked about it.</summary>
+    private bool IsRefused(ISavedToolItems saved, string name)
+    {
+        string problem = saved.ProblemOfChange(name);
+        if (problem.Length == 0)
+        {
+            return false;
+        }
+
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+        return true;
+    }
+
     private void SaveSaved(ISavedToolItems saved, string name)
     {
+        if (IsRefused(saved, name))
+        {
+            return;
+        }
+
         bool replaces = saved.Names.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
         if (replaces && !Dialogs.Ask($"Replace the {saved.Word} {name.Trim()}?\n\nA saved {saved.Word} with this name already exists.", "Replace"))
         {
@@ -73,6 +92,11 @@ public partial class ToolDialog
             return;
         }
 
+        if (IsRefused(saved, name))
+        {
+            return;
+        }
+
         string? newName = Dialogs.AskName($"Rename the {saved.Word} {name}", name, typed => typed.Trim().Length == 0 ? "Type a name." : "");
         if (newName is not null)
         {
@@ -85,6 +109,11 @@ public partial class ToolDialog
         if (!saved.Names.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
             ProblemText.Text = $"Choose a saved {saved.Word} to delete first.";
+            return;
+        }
+
+        if (IsRefused(saved, name))
+        {
             return;
         }
 

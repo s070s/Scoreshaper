@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Settings;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
@@ -387,4 +388,95 @@ public class TuningWindowStateTests
 
         Assert.Equal("A1", state.NoteName(0));
     }
+
+    // ----- Four low strings are a bass, whatever the sound (SS-QB7-C03-C03) -----
+
+    private const string LowFour = "\\title \"T\" . \\track \"A\" \\instrument 25 \\tuning F2 C2 G1 D1 :4 0.4 r r r |";
+
+    private static IReadOnlyDictionary<(int Track, int Staff), NewTuning> Retuned(Score score, RetuneTarget target) =>
+        PitchPlanner.Plan(score, KeyFinder.Find(score), new PitchSettings { Retune = target }, "").Plan.NewTunings;
+
+    [Fact]
+    public void FourLowStringsWithAGuitarSound_AreNamedAndRetunedAsABass()
+    {
+        var score = Open(LowFour).Score;
+        var state = new TuningWindowState(score, 0);
+        int[] dropD = [26, 33, 38, 43];
+
+        Assert.Equal("D standard", state.TuningName);
+        Assert.Equal(dropD, Retuned(score, RetuneTarget.DropD)[(0, 0)].LowToHigh);
+        Assert.True(state.ChooseNamed("Drop D"));
+        Assert.Equal(dropD, state.Pitches);
+    }
+
+    [Fact]
+    public void FourLowStringsWithASynthSound_ShowTheBassTunings_AndTheNormalRuleLeavesThem()
+    {
+        var score = Open(LowFour.Replace("\\instrument 25", "\\instrument 81", StringComparison.Ordinal)).Score;
+
+        var state = new TuningWindowState(score, 0);
+
+        Assert.Contains("Drop D", state.NamedTunings);
+        Assert.Empty(Retuned(score, RetuneTarget.Standard));
+        Assert.True(state.ChooseNamed("Standard"));
+        Assert.Equal([28, 33, 38, 43], state.Pitches);
+    }
+
+    [Theory]
+    [InlineData("\\tuning A4 E4 C4 G4", "Ukulele")]
+    [InlineData("\\tuning D4 B3 G3 D3 G4", "Banjo open G")]
+    public void AUkuleleAndABanjo_GetNoBassTuning(string tuning, string name)
+    {
+        using var folder = new TempFolder("tuningnobass");
+        TuningTool.Store = new TuningStore(folder.Path);
+        var score = Open($"\\title \"T\" . \\track \"A\" {tuning} :4 0.1 r r r |").Score;
+
+        Assert.False(Tunings.IsBass(score.Tracks[0]));
+        Assert.Equal([name], new TuningWindowState(score, 0).NamedTunings);
+    }
+
+    [Fact]
+    public void ADrumTrack_IsNeverABass()
+    {
+        var score = Open("\\title \"T\" . \\track \"Kit\" \\instrument percussion :4 36 r r r |").Score;
+
+        Assert.False(Tunings.IsBass(score.Tracks[0]));
+    }
+
+    // ----- The list shows the name that was chosen or saved (SS-QB-C14-C08) -----
+
+    [Fact]
+    public void ListedName_IsTheNameSavedOrChosenLast_AlsoWhenABuiltInTuningHasTheSameStrings()
+    {
+        using var folder = new TempFolder("tuninglisted");
+        TuningTool.Store = new TuningStore(folder.Path);
+        var saving = DropDWindow();
+        Assert.True(saving.SaveAs("My D").Success);
+        var choosing = new TuningWindowState(Open(Song).Score, 0);
+        Assert.True(choosing.ChooseNamed("My D"));
+
+        Assert.Equal("My D", saving.ListedName);
+        Assert.Equal("My D", choosing.ListedName);
+        Assert.True(choosing.ChooseNamed("Drop D"));
+        Assert.Equal("Drop D", choosing.ListedName);
+    }
+
+    [Fact]
+    public void ListedName_FollowsTheStrings_BuiltInFirst_ThenSaved_ElseNone()
+    {
+        using var folder = new TempFolder("tuninglistedstrings");
+        TuningTool.Store = new TuningStore(folder.Path);
+        Assert.Equal("", TuningTool.Store.Save("Low", [36, 41, 50, 55, 59, 64]));
+        var state = DropDWindow();
+
+        Assert.Equal("Drop D", state.ListedName);
+        Assert.True(state.SetString(0, "C2").Success);
+        Assert.Null(state.ListedName);
+        Assert.True(state.SetString(1, "F2").Success);
+        Assert.Equal("Low", state.ListedName);
+    }
+
+    [Fact]
+    public void TheTuningWindow_SelectsTheListedName() =>
+        Assert.Contains("NamedBox.SelectedItem = state.ListedName;", AppSource.File("TuningWindow.xaml.cs"), StringComparison.Ordinal);
 }

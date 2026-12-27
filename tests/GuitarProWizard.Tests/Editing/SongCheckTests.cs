@@ -487,4 +487,55 @@ public sealed class SongCheckTests
 
         Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HighFret));
     }
+
+    // ----- Empty space counts its time (SS-QB16-C09-C01) -----
+
+    /// <summary>A song whose beat in voice 1 of this bar is empty space.</summary>
+    private static EditorScreen OpenWithEmptySpace(string song, int bar, int beat)
+    {
+        var screen = Open(song);
+        var target = screen.Score.Tracks[0].Staves[0].Bars[bar];
+        target.Voices[0].Beats[beat].IsEmpty = true;
+        BarRules.Finish([target]);
+        return screen;
+    }
+
+    [Fact]
+    public void AShortBarThatEndsInEmptySpace_IsListed_AndFixAllAddsAHalfRest()
+    {
+        var screen = OpenWithEmptySpace(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 r | :4 3.6 5.6 7.6 8.6 |", 1, 1);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var state = new SongCheckWindowState(screen, onlyBarLengths: true);
+        Assert.Equal(1, Assert.Single(state.Rows).Problem.BarIndex);
+
+        var result = state.FixAll();
+
+        Assert.True(result.Success, result.Message);
+        var beats = screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats;
+        Assert.Equal([Duration.Quarter, Duration.Quarter, Duration.Half], beats.Select(beat => beat.Duration));
+        Assert.Equal([false, true, false], beats.Select(beat => beat.IsEmpty));
+        Assert.Single(beats[0].Notes);
+        Assert.Empty(SongCheck.BarLengths(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ATooLongBarThatEndsInEmptySpace_SaysTheExtraIsNotMadeOfWholeRests()
+    {
+        var screen = OpenWithEmptySpace(Header + ":4 3.6 5.6 7.6 8.6 | 3.6 5.6 7.6 8.6 r |", 1, 4);
+
+        var row = Assert.Single(new SongCheckWindowState(screen, onlyBarLengths: true).Rows);
+
+        Assert.Contains("not made of whole rests", row.Text);
+        Assert.DoesNotContain("ends with a note", row.Text);
+    }
+
+    [Fact]
+    public void AnUnusedSecondVoice_IsNotListed()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.6 5.6 7.6 8.6 | 8.6 7.6 5.6 3.6 | \\voice :1 3.5 |");
+
+        Assert.Empty(SongCheck.BarLengths(score));
+    }
 }

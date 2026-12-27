@@ -28,6 +28,8 @@ public sealed class RollViewToolsStartTests
         string IRollViewHost.NoteColourName => "Pitch";
 
         string IRollViewHost.LaneKindName => "Dynamics";
+
+        int? IRollViewHost.MetronomeVolumePercent => 25;
     }
 
     private static EditorScreen OpenWithRoll(IRollViewHost? roll)
@@ -54,4 +56,21 @@ public sealed class RollViewToolsStartTests
     }
 
     private sealed class ChosenViewsSilent : SilentRoll;
+
+    [Fact]
+    public void MetronomeVolume_OpensOnTheVolumeInForce()
+    {
+        using var folder = new TempFolder("metronomestart");
+        string? shown = null;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request =>
+        {
+            shown = request.Values.Text(RollViewTools.VolumeKey);
+            return null;
+        });
+
+        runner.Run(EditorTools.Registry.ForId("metronome-volume")!, OpenWithRoll(new ChosenViews()));
+
+        Assert.Equal("25", shown);
+        Assert.Contains("int? IRollViewHost.MetronomeVolumePercent => host.MetronomeVolumePercent;", AppSource.File("ViewModels", "PianoRollViewModel.Play.cs"), StringComparison.Ordinal);
+    }
 }

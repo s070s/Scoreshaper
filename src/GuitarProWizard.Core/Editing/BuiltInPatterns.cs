@@ -39,13 +39,13 @@ public static class BuiltInPatterns
         Drums("Sixteenth hats", Sixteenth, [Kick, ClosedHat], [ClosedHat], [ClosedHat], [ClosedHat], [Snare, ClosedHat], [ClosedHat], [ClosedHat], [ClosedHat],
             [Kick, ClosedHat], [ClosedHat], [Kick, ClosedHat], [ClosedHat], [Snare, ClosedHat], [ClosedHat], [ClosedHat], [ClosedHat]),
         Drums("Tom fill", Sixteenth, [Snare], [Snare], [Snare], [Snare], [HighTom], [HighTom], [MidTom], [MidTom], [LowTom], [LowTom], [LowTom], [LowTom], [Kick, Crash], None, None, None),
-        Settings("Up and down eighths", PatternKinds.Arpeggio, (ArpeggioTool.PatternKey, "Up-Down"), (ArpeggioTool.SubdivisionKey, "1/8")),
-        Settings("Travis picking", PatternKinds.Arpeggio, (ArpeggioTool.PatternKey, "Custom"), (ArpeggioTool.SubdivisionKey, "1/8"), (ArpeggioTool.CustomKey, "1 3 2 3 1 3 2 3")),
-        Settings("Harp run", PatternKinds.Arpeggio, (ArpeggioTool.PatternKey, "Up"), (ArpeggioTool.SubdivisionKey, "1/32")),
-        Settings("Folk strum", PatternKinds.Strum, (StrumTool.RhythmKey, "D-DU-UDU")),
-        Settings("Down strokes", PatternKinds.Strum, (StrumTool.RhythmKey, "D-D-D-D-")),
-        Settings("Steady strum", PatternKinds.Strum, (StrumTool.RhythmKey, "D-U-D-U-"), (StrumTool.SpeedKey, "Fast")),
-        Settings("Bass-note strum", PatternKinds.Strum, (StrumTool.RhythmKey, "D-DU-UDU"), (StrumTool.OrderKey, "6 5 4 3 2 1"), (StrumTool.SpeedKey, "Slow")),
+        Arpeggio("Up and down eighths", (ArpeggioTool.PatternKey, "Up-Down"), (ArpeggioTool.SubdivisionKey, "1/8")),
+        Arpeggio("Travis picking", (ArpeggioTool.PatternKey, "Custom"), (ArpeggioTool.SubdivisionKey, "1/8"), (ArpeggioTool.CustomKey, "1 3 2 3 1 3 2 3")),
+        Arpeggio("Harp run", (ArpeggioTool.PatternKey, "Up"), (ArpeggioTool.SubdivisionKey, "1/32")),
+        Strum("Folk strum", (StrumTool.RhythmKey, "D-DU-UDU")),
+        Strum("Down strokes", (StrumTool.RhythmKey, "D-D-D-D-")),
+        Strum("Steady strum", (StrumTool.RhythmKey, "D-U-D-U-"), (StrumTool.SpeedKey, "Fast")),
+        Strum("Bass-note strum", (StrumTool.RhythmKey, "D-DU-UDU"), (StrumTool.OrderKey, "6 5 4 3 2 1"), (StrumTool.SpeedKey, "Slow")),
     ];
 
     /// <summary>A bar written as equal grid steps, each a list of pitches that sounds for the whole step (none = a rest).</summary>
@@ -59,6 +59,16 @@ public static class BuiltInPatterns
 
     private static LibraryPattern Drums(string name, int step, params int[][] grid) => Notes(name, true, step, grid);
 
-    private static LibraryPattern Settings(string name, string kind, params (string Key, string Value)[] values) =>
-        new(name, LibraryPattern.BuiltInFolder, kind, values.ToDictionary(entry => entry.Key, entry => entry.Value));
+    private static LibraryPattern Arpeggio(string name, params (string Key, string Value)[] changes) =>
+        Settings(name, PatternKinds.Arpeggio, ArpeggioTool.Fields, ArpeggioTool.SettingKeys, changes);
+
+    private static LibraryPattern Strum(string name, params (string Key, string Value)[] changes) =>
+        Settings(name, PatternKinds.Strum, StrumTool.Fields, StrumTool.SettingKeys, changes);
+
+    // Every setting is written, the unchanged ones with the window's default: loading must not leave a value of the pattern loaded before.
+    private static LibraryPattern Settings(string name, string kind, IReadOnlyList<ToolField> fields, string[] keys, (string Key, string Value)[] changes)
+    {
+        var values = changes.Aggregate(ToolValues.Defaults(fields), (current, change) => current.With(change.Key, change.Value));
+        return new LibraryPattern(name, LibraryPattern.BuiltInFolder, kind, keys.ToDictionary(key => key, values.Text));
+    }
 }

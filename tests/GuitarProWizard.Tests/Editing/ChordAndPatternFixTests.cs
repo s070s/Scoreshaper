@@ -246,15 +246,15 @@ public class ChordAndPatternFixTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void Ostinato_OnGraceNotesOnly_SaysSo_AndComesBack(int graces)
+    public void Ostinato_OnGraceNotesOnly_TakesTheMainNotesOfTheBar_AndComesBack(int graces)
     {
         var screen = Open(Song("3.5.8{gr} 3.5.8{gr} 5.4.4 r r r |"));
         screen.Selection.Restore([.. Enumerable.Range(0, graces).Select(beat => Item(0, beat))], Beat(0, 0));
 
         var result = OstinatoTool.Run(screen, ToolValues.Defaults(OstinatoTool.Fields));
 
-        Assert.False(result.Success);
-        Assert.Contains("only grace notes", result.Message, StringComparison.Ordinal);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([55], BarBeats(screen.Score).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue));
     }
 
     [Theory]

@@ -30,6 +30,8 @@ public static class PatternLibraryTool
     private const string MoveAction = "Move the pattern to the folder";
     private const string DeleteAction = "Delete the pattern";
     private const int MostListed = 12;
+    private const string NoName = "Choose the pattern first.";
+    private const string NoNewName = "Type the new name.";
 
     private static PatternLibraryStore? store;
 
@@ -60,7 +62,8 @@ public static class PatternLibraryTool
     public static (string Question, string Button)? Question(ToolValues values)
     {
         string name = values.Text(NameKey).Trim();
-        if (name.Length == 0)
+        // A pattern that comes with ScoreShaper can be neither deleted nor replaced, so nothing is asked and the run says why.
+        if (name.Length == 0 || Store.Find(PatternKinds.Notes, name)?.IsBuiltIn == true)
         {
             return null;
         }
@@ -95,7 +98,13 @@ public static class PatternLibraryTool
                 : EditResult.Refused($"There is no saved pattern called {name.Trim()}.");
         }
 
-        string problem = action switch
+        string problem = MissingName(values);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        problem = action switch
         {
             SaveAction => Save(screen, values),
             RenameAction => Store.Rename(PatternKinds.Notes, name, values.Text(NewNameKey)),
@@ -134,7 +143,8 @@ public static class PatternLibraryTool
         string what = values.Text(ActionKey) switch
         {
             InsertAction => $"Inserts {(name.Length == 0 ? "the pattern" : name)} at the selection, {(Target(screen, values, saved) is null ? "as saved" : "moved into the key")}.",
-            SaveAction => $"Saves the selected notes as {(name.Length == 0 ? "a pattern" : name)}.",
+            SaveAction => SaveSentence(screen, name),
+            _ when MissingName(values) is { Length: > 0 } missing => missing,
             RenameAction => $"Renames {name} to {values.Text(NewNameKey).Trim()}.",
             MoveAction => values.Text(FolderKey).Trim().Length == 0 ? $"Takes {name} out of its folder." : $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
             _ => $"Deletes {name} from the library.",
@@ -144,6 +154,29 @@ public static class PatternLibraryTool
         string more = found.Count > MostListed ? $" and {found.Count - MostListed} more" : "";
         return $"{what} {(found.Count == 0 ? "No pattern matches the search." : $"Patterns: {listed}{more}.")}";
     }
+
+    /// <summary>What a rename, a move or a delete still needs before it can be done; "" for the other actions and when nothing is missing.</summary>
+    private static string MissingName(ToolValues values)
+    {
+        string action = values.Text(ActionKey);
+        if (action is not (RenameAction or MoveAction or DeleteAction))
+        {
+            return "";
+        }
+
+        if (values.Text(NameKey).Trim().Length == 0)
+        {
+            return NoName;
+        }
+
+        return action == RenameAction && values.Text(NewNameKey).Trim().Length == 0 ? NoNewName : "";
+    }
+
+    /// <summary>The preview of a save: why the selection gives no pattern, the same sentence as after OK, else what is saved.</summary>
+    private static string SaveSentence(EditorScreen screen, string name) =>
+        PatternCapture.FromSelection(screen.Score, screen.Selection.Items, out string problem) is null
+            ? problem
+            : $"Saves the selected notes as {(name.Length == 0 ? "a pattern" : name)}.";
 
     private static string Save(EditorScreen screen, ToolValues values)
     {

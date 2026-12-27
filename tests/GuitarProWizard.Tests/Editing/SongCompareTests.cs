@@ -362,4 +362,17 @@ public class SongCompareTests
         [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
 
     private static List<int> DrumNumbers(Score score) => [.. Notes(score).Select(MusicReader.SoundingPitch)];
+
+    // ----- One note more or less is not another rhythm (SS-QB15-C09-C03) -----
+
+    [Theory]
+    [InlineData(":2 (0.6 2.5 2.4) r |", ":2 (0.6 2.5) r |", "pitch differs")]
+    [InlineData(":8 3.6 3.6 3.6 3.6 r.2 |", ":4 3.6 3.6 r.2 |", "length or place differs")]
+    [InlineData(":4 (3.6 5.5) (3.6 5.5) (3.6 5.5) r |", ":4 3.6 3.6 3.6 r |", "pitch differs")]
+    public void Find_NamesWhatDiffers_WhateverTheNumberOfNotes(string first, string second, string what)
+    {
+        var comparison = SongCompare.Find(Song(first), Song(second));
+
+        Assert.Equal(what, Assert.Single(comparison.Differences).What);
+    }
 }

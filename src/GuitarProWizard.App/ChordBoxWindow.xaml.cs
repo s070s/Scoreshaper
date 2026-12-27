@@ -129,8 +129,8 @@ public partial class ChordBoxWindow : Window, IDisposable
 
     private void OnFromNameClick(object sender, RoutedEventArgs eventArgs)
     {
-        ProblemText.Text = "";
-        state.FillFromName();
+        var result = state.FillFromName();
+        ProblemText.Text = result.Success ? "" : result.Message;
         Refresh();
     }
 

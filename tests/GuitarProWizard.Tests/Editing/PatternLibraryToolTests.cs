@@ -384,4 +384,128 @@ public class PatternLibraryToolTests
             Assert.Equal([9, 0], Pitches(screen, 1).Take(2).Select(pitch => pitch % 12));
         });
     }
+
+    // ----- Sentences with an empty name (SS-QB10-C05-C07) -----
+
+    private static ToolValues LibraryValues(string action, string name, string newName = "") =>
+        ToolValues.Defaults(PatternLibraryTool.Fields).With("action", action).With("name", name).With("newName", newName);
+
+    [Theory]
+    [InlineData("Rename the pattern", "", "Choose the pattern first.")]
+    [InlineData("Move the pattern to the folder", "", "Choose the pattern first.")]
+    [InlineData("Delete the pattern", "", "Choose the pattern first.")]
+    [InlineData("Rename the pattern", "Walking bass", "Type the new name.")]
+    public void AMissingName_IsAskedForInThePreviewAndAfterOk(string action, string name, string sentence)
+    {
+        WithLibrary(_ =>
+        {
+            var screen = Open();
+            var values = LibraryValues(action, name);
+
+            Assert.StartsWith(sentence, PatternLibraryTool.Preview(screen, values), StringComparison.Ordinal);
+            Assert.Equal(sentence, PatternLibraryTool.Run(screen, values).Message);
+        });
+    }
+
+    [Theory]
+    [InlineData(false, "Select the notes of the pattern first.")]
+    [InlineData(true, "Select the music of one track and one voice.")]
+    public void ASaveThatCannotWork_SaysWhyAlreadyInThePreview(bool hasTwoVoices, string sentence)
+    {
+        WithLibrary(_ =>
+        {
+            const string TwoVoices = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice :4 0.5 0.5 0.5 0.5 | r.1 |";
+            var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoVoices), "", SongPlace.New, [], []));
+            if (hasTwoVoices)
+            {
+                // Whole bars take one voice only, so a beat of each voice is picked.
+                var voices = screen.Score.Tracks[0].Staves[0].Bars[0].Voices;
+                screen.Selection.SelectBeat(voices[0].Beats[0]);
+                screen.Selection.Toggle(voices[1].Beats[1]);
+            }
+            else
+            {
+                screen.Selection.Clear();
+            }
+
+            var values = LibraryValues("Save the selection as the pattern", "Mine");
+
+            Assert.StartsWith(sentence, PatternLibraryTool.Preview(screen, values), StringComparison.Ordinal);
+            Assert.Equal(sentence, PatternLibraryTool.Run(screen, values).Message);
+        });
+    }
+
+    // ----- Patterns that come with ScoreShaper (SS-QB5-C14-C03) -----
+
+    [Fact]
+    public void ABuiltInPattern_IsNotAskedAbout_ButYourOwnStillIs()
+    {
+        WithLibrary(_ =>
+        {
+            var screen = Open();
+            Assert.True(PatternLibraryTool.Run(screen, LibraryValues("Save the selection as the pattern", "Mine")).Success);
+
+            Assert.Null(PatternLibraryTool.Question(LibraryValues("Delete the pattern", "Rock beat")));
+            Assert.Null(PatternLibraryTool.Question(LibraryValues("Save the selection as the pattern", "Rock beat")));
+            Assert.NotNull(PatternLibraryTool.Question(LibraryValues("Delete the pattern", "Mine")));
+            Assert.NotNull(PatternLibraryTool.Question(LibraryValues("Save the selection as the pattern", "Mine")));
+        });
+    }
+
+    [Fact]
+    public void TheSavedRows_HaveTheSentenceForAReadyStrumBeforeAnyQuestion()
+    {
+        WithLibrary(_ =>
+        {
+            string problem = StrumTool.Saved.ProblemOfChange("Folk strum");
+
+            Assert.NotEqual("", problem);
+            Assert.Equal(StrumTool.Saved.Delete("Folk strum"), problem);
+            Assert.Equal("", StrumTool.Saved.ProblemOfChange("Mine"));
+            Assert.Equal(3, AppSource.File("ToolDialog.Saved.cs").Split("if (IsRefused(saved, name))").Length - 1);
+        });
+    }
+
+    // ----- Ready strums and arpeggios hold every setting (SS-QB5-C08-C03) -----
+
+    [Theory]
+    [InlineData("Strum", "direction speed ring rhythm order")]
+    [InlineData("Arpeggio", "pattern subdivision custom velocity velocityValue swingAmount")]
+    public void EveryReadyPattern_HoldsEverySettingItsToolSaves(string kind, string keys)
+    {
+        var ready = BuiltInPatterns.All.Where(pattern => string.Equals(pattern.Kind, kind, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Assert.NotEmpty(ready);
+        Assert.All(ready, pattern => Assert.Equal(keys.Split(' ').Order(), pattern.Settings.Keys.Order()));
+    }
+
+    [Fact]
+    public void LoadingAReadyStrumAfterAnother_GivesWhatAFreshWindowGets()
+    {
+        WithLibrary(_ =>
+        {
+            var fresh = ToolValues.Defaults(StrumTool.Fields);
+            var bassNote = StrumTool.Saved.Load("Bass-note strum", fresh).Values;
+
+            var after = StrumTool.Saved.Load("Folk strum", bassNote).Values;
+            var alone = StrumTool.Saved.Load("Folk strum", fresh).Values;
+
+            string[] keys = ["direction", "speed", "ring", "rhythm", "order"];
+            Assert.Equal(keys.Select(alone.Text), keys.Select(after.Text));
+        });
+    }
+
+    [Fact]
+    public void AnOwnPatternOfAnOlderVersion_StillLeavesTheSettingsItDoesNotHold()
+    {
+        WithLibrary(store =>
+        {
+            var settings = new Dictionary<string, string> { ["rhythm"] = "D-U-" };
+            Assert.Equal("", store.Save(new LibraryPattern("Old", "Strums", PatternKinds.Strum, settings)));
+
+            var loaded = StrumTool.Saved.Load("Old", ToolValues.Defaults(StrumTool.Fields).With("speed", "Slow")).Values;
+
+            Assert.Equal(("D-U-", "Slow"), (loaded.Text("rhythm"), loaded.Text("speed")));
+        });
+    }
 }
