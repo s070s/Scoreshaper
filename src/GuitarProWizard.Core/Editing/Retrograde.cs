@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -305,14 +306,15 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     {
         // The beats of each bar, grouped once (a pass over all the beats for each bar is slow for a whole song).
         var beatsByBar = range.Beats.ToLookup(beat => beat.Voice.Bar, ReferenceEqualityComparer.Instance);
-        var capacities = range.Bars.Select(bar => beatsByBar[bar].Sum(beat => beat.DisplayDuration)).ToList();
+        // Exact lengths: alphaTab cuts each note of a group of nine to whole ticks, and the difference would count as a piece of a note.
+        var capacities = range.Bars.Select(bar => beatsByBar[bar].Sum(TupletTime.ExactDuration)).ToList();
         perBar.AddRange(range.Bars.Select(_ => new List<Piece>()));
         int barIndex = 0;
         double left = capacities[0];
         foreach (var beat in Enumerable.Reverse(range.Beats))
         {
             var segments = new List<(int Bar, double Ticks)>();
-            double ticks = beat.DisplayDuration;
+            double ticks = TupletTime.ExactDuration(beat);
             while (ticks > TickTolerance)
             {
                 while (left <= TickTolerance && barIndex < capacities.Count - 1)
@@ -375,7 +377,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         return "";
     }
 
-    private static void Commit(VoiceRange range, List<List<Piece>> perBar, Dropped dropped, List<Beat> continuations, ref double nextBeatId)
+    private void Commit(VoiceRange range, List<List<Piece>> perBar, Dropped dropped, List<Beat> continuations, ref double nextBeatId)
     {
         var firstVoice = range.Bars[0].Voices[range.VoiceIndex];
         var lastVoice = range.Bars[^1].Voices[range.VoiceIndex];
@@ -392,7 +394,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         DropOutsideLinks(beforeRange, afterRange, inside, dropped);
         foreach (var beat in range.Beats)
         {
-            DropForwardEffects(beat, dropped);
+            DropForwardEffects(beat, dropped, attackValues);
         }
 
         var cut = new List<(Beat? Source, Beat Piece)>();
@@ -480,13 +482,21 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
     }
 
     /// <summary>Slides, hammer-ons, pull-offs, bends and the whammy bar of a beat go (counted); a crescendo and a fade-in turn round.</summary>
-    private static void DropForwardEffects(Beat beat, Dropped dropped)
+    private static void DropForwardEffects(Beat beat, Dropped dropped, PerformanceChanges values)
     {
         foreach (var note in beat.Notes)
         {
+            // A bend drawn in the piano roll or made with Bend and vibrato is an exact wheel curve; a curve that only swings stays.
+            var curve = RollCurves.Of(note);
+            bool hasDrawnBend = curve is { Source: RollCurveSource.Wheel } && curve.Kind != RollCurveKind.Vibrato;
+            if (hasDrawnBend)
+            {
+                values.Write(note, NotePerformances.Get(note)! with { PitchWheel = null });
+            }
+
             dropped.Slides += note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? 1 : 0;
             dropped.HammerPulls += note.IsHammerPullOrigin ? 1 : 0;
-            dropped.Bends += note.BendType != BendType.None || note.BendPoints is { Count: > 0 } ? 1 : 0;
+            dropped.Bends += hasDrawnBend || note.BendType != BendType.None || note.BendPoints is { Count: > 0 } ? 1 : 0;
             ClearLinks(note);
             note.SlideInType = SlideInType.None;
             note.SlideOutType = SlideOutType.None;
@@ -568,7 +578,8 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 /// <summary>
 /// Retrograde inversion in one step: the selected notes are mirrored around an axis (<see cref="InvertIntervalsCommand"/>, a beat with no
 /// playable place is skipped and named), then the range is played backwards (<see cref="RetrogradeCommand"/>). When the inversion changes
-/// no pitch it is left out and the range is only played backwards. A refused retrograde undoes the inversion.
+/// no pitch it is left out without a word; when no note can be mirrored the range is only played backwards and the message says so and why.
+/// A refused retrograde undoes the inversion.
 /// </summary>
 public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items, int axis, ScaleChoice? scale, OutsideDirection outside) : IEditCommand
 {
@@ -599,7 +610,14 @@ public sealed class RetrogradeInversionCommand(IReadOnlyList<SelectedItem> items
             return played;
         }
 
-        string message = string.Join(" ", new[] { inverted.Success ? inverted.Message : "", played.Message }.Where(text => text.Length > 0));
+        // A mirror that changes no pitch stays silent; one that could move no note says so.
+        string mirrored = inverted.Success ? inverted.Message : "";
+        if (!inverted.Success && invert.LeftBeatsOut)
+        {
+            mirrored = $"No note could be mirrored, so the notes were only played backwards. {inverted.Message}";
+        }
+
+        string message = string.Join(" ", new[] { mirrored, played.Message }.Where(text => text.Length > 0));
         return repeats.AddTo(played with { Message = message, ChangedBars = played.ChangedBars.Union(inverted.ChangedBars).Order().ToList() });
     }
 

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -356,24 +357,35 @@ public class MelodicTests
             "A tuplet would land across a bar line, so nothing was changed.");
     }
 
-    // A quarter, two bars of quarters and a bar with a 7:4 group on beat 1 and on beat 4. alphaTab cuts such a sixteenth to 137 ticks, so the
-    // bar lines lose ticks and the last note of the reversed music finds no room.
+    // A quarter, two bars of quarters and a bar with a 7:4 group on beat 1 and on beat 4. alphaTab cuts such a sixteenth to 137 ticks.
     private const string SevenTupletSong = "\\title \"R\" . :4 1.6 2.6 3.6 5.6 | 7.6 8.6 10.6 12.6 | 1.5 2.5 3.5 5.5 | " +
         ":16 0.6 {tu 7} 1.6 {tu 7} 2.6 {tu 7} 3.6 {tu 7} 4.6 {tu 7} 5.6 {tu 7} 6.6 {tu 7} :4 2.6 3.6 " +
         ":16 6.6 {tu 7} 5.6 {tu 7} 4.6 {tu 7} 3.6 {tu 7} 2.6 {tu 7} 1.6 {tu 7} 0.6 {tu 7} |";
 
-    private const string NoRoomSentence = "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
-
     // A loop that does not end must fail the test, not block the run.
     private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(30));
 
-    [Fact]
-    public Task Retrograde_WithNoRoomLeftInTheLastBar_IsRefused_AndEnds() => WithinTimeLimit(() =>
-        NoteCommandTests.AssertRefused(SevenTupletSong, new RetrogradeCommand([Item(0, 3), Item(3, 15)]), NoRoomSentence));
+    // With whole-tick lengths these groups of seven left no room in the last bar; with exact lengths every bar is full again.
+    private static void AssertTurnsTheSevenTupletSong(IEditCommand command)
+    {
+        var score = TestSongs.FromAlphaTex(SevenTupletSong);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(score.Tracks[0].Staves[0].Bars, bar => Assert.InRange(bar.Voices[0].Beats.Sum(TupletTime.ExactDuration), 3839, 3841));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 
     [Fact]
-    public Task RetrogradeInversion_WithNoRoomLeftInTheLastBar_IsRefused_AndKeepsThePitches() => WithinTimeLimit(() =>
-        NoteCommandTests.AssertRefused(SevenTupletSong, new RetrogradeInversionCommand([Item(0, 3), Item(3, 15)], 52, null, OutsideDirection.Up), NoRoomSentence));
+    public Task Retrograde_OfGroupsOfSevenOverFourBars_EndsWithFullBars() => WithinTimeLimit(() =>
+        AssertTurnsTheSevenTupletSong(new RetrogradeCommand([Item(0, 3), Item(3, 15)])));
+
+    [Fact]
+    public Task RetrogradeInversion_OfGroupsOfSevenOverFourBars_EndsWithFullBars() => WithinTimeLimit(() =>
+        AssertTurnsTheSevenTupletSong(new RetrogradeInversionCommand([Item(0, 3), Item(3, 15)], 52, null, OutsideDirection.Up)));
 
     [Fact]
     public void Retrograde_MovesEachNotesMidiValuesWithTheNote()
@@ -697,5 +709,141 @@ public class MelodicTests
         var result = drums.Apply(new ReversePitchesCommand(drums.Selection.Items));
         Assert.False(result.Success);
         Assert.Contains("drum", result.Message, StringComparison.Ordinal);
+    }
+
+    private const string NothingMirrored = "No note could be mirrored, so the notes were only played backwards. ";
+
+    [Fact]
+    public void RetrogradeInversion_WithEveryMirroredNoteTooLow_SaysThatItOnlyPlayedBackwards()
+    {
+        var screen = Open("\\title \"R\" . :2 1.6 3.6 |");
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 40, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(NothingMirrored + "Skipped 2 beats with a note that cannot be played there", result.Message);
+        Assert.Equal([43, 41], PitchesOfBar(screen, 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([41, 43], PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_OnADrumTrack_SaysThatItOnlyPlayedBackwards()
+    {
+        var screen = Open("\\title \"R\" . \\track \"D\" \\instrument percussion :4 36 42 38 42 |");
+        SelectBar(screen, 0);
+        var hits = PitchesOfBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, hits[0], null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(NothingMirrored + "Skipped 3 beats on a drum track:", result.Message);
+        Assert.Equal(Enumerable.Reverse(hits), PitchesOfBar(screen, 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(hits, PitchesOfBar(screen, 0));
+    }
+
+    [Fact]
+    public void RetrogradeInversion_WithAnAxisThatChangesNoPitch_SaysNothingAboutTheMirror()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 3.6 3.6 r |");
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeInversionCommand(screen.Selection.Items, 43, null, OutsideDirection.Up));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal([43, 43, 43], PitchesOfBar(screen, 0));
+    }
+
+    private static readonly PitchWheelPoint[] DrawnBend = [new(0, 0), new(480, 4096), new(960, 4096)];
+
+    [Fact]
+    public void Retrograde_TakesOffBothKindsOfBend_KeepsTheVelocity_AndUndoBringsThemBack()
+    {
+        using var folder = new TempFolder("retrobend");
+        var screen = Open("\\title \"R\" . :4 3.6 5.6{b (0 4)} 7.6 8.6 |");
+        var drawn = BarOf(screen, 0).Voices[0].Beats[0].Notes[0];
+        NotePerformances.Set(drawn, new NotePerformance(Velocity: 90, PitchWheel: DrawnBend));
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Dropped 2 bends: they only work forward.", result.Message);
+        Assert.Empty(NotePerformances.Get(drawn)!.Wheel);
+        Assert.Equal(90, NotePerformances.Get(drawn)!.Velocity);
+        string midi = Path.Combine(folder.Path, "song.mid");
+        Assert.Equal("", VelocityTestSong.SaveAs(screen.Score, midi, out _));
+        Assert.All(Melanchall.DryWetMidi.Core.MidiFile.Read(midi).Chunks.OfType<Melanchall.DryWetMidi.Core.TrackChunk>().SelectMany(chunk => chunk.Events).OfType<Melanchall.DryWetMidi.Core.PitchBendEvent>(),
+            bend => Assert.Equal(8192, (int)bend.PitchValue));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(DrawnBend, NotePerformances.Get(BarOf(screen, 0).Voices[0].Beats[0].Notes[0])!.Wheel);
+    }
+
+    [Fact]
+    public void Retrograde_KeepsADrawnVibrato()
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 5.6 7.6 8.6 |");
+        var swinging = BarOf(screen, 0).Voices[0].Beats[0].Notes[0];
+        var wave = RollVibratoSettings.Default.Wave(960);
+        NotePerformances.Set(swinging, new NotePerformance(PitchWheel: wave));
+        SelectBar(screen, 0);
+
+        var result = screen.Apply(new RetrogradeCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal(wave, NotePerformances.Get(swinging)!.Wheel);
+    }
+
+    [Theory]
+    [InlineData("tu (9 8)", 9, "16")]
+    [InlineData("tu (11 8)", 11, "16")]
+    [InlineData("tu (13 8)", 13, "16")]
+    [InlineData("tu (7 4)", 7, "8")]
+    public void Retrograde_TurnsTwoBarsWithALongGroup_TheGroupInEitherBar(string tuplet, int notes, string length)
+    {
+        string group = string.Join(" ", Enumerable.Repeat($"3.6.{length}{{{tuplet}}}", notes)) + " 5.6.2";
+        const string quarters = "5.6.4 5.6.4 5.6.4 5.6.4";
+        foreach (string bars in new[] { $"{group} | {quarters}", $"{quarters} | {group}" })
+        {
+            AssertTurnedWithFullBars($"\\title \"R\" . {bars} |", 0);
+        }
+    }
+
+    [Theory]
+    [InlineData("3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 5.6.4 5.6.4 5.6.4")]
+    [InlineData("5.6.4 5.6.4 5.6.4 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)} 3.6.16{tu (7 4)}")]
+    public void Retrograde_FromAQuarterOverAWholeBarAndASeptupletBar_KeepsFullBars(string last)
+    {
+        AssertTurnedWithFullBars($"\\title \"R\" . :4 3.6 3.6 3.6 3.6 | 5.6 5.6 5.6 5.6 | {last} |", 3);
+    }
+
+    /// <summary>Turns everything from beat <paramref name="firstBeat"/> of bar 1 to the end; every bar stays full and undo gives the same bytes.</summary>
+    private static void AssertTurnedWithFullBars(string song, int firstBeat)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var bars = score.Tracks[0].Staves[0].Bars;
+        var lastPlace = new BeatPosition(0, 0, bars.Count - 1, 0, bars[^1].Voices[0].Beats.Count - 1);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new RetrogradeCommand([new(new BeatPosition(0, 0, 0, 0, firstBeat), null), new(lastPlace, null)]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(bars, bar => Assert.InRange(bar.Voices[0].Beats.Sum(TupletTime.ExactDuration), 3839, 3841));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Retrograde_AGroupThatWouldReallyCrossABarLine_IsStillRefused()
+    {
+        const string song = "\\title \"R\" . :4 3.6 3.6 3.6 3.6 | 5.6.8{tu 3} 5.6.8{tu 3} 5.6.8{tu 3} 7.6.8 r.2 r.8 |";
+
+        NoteCommandTests.AssertRefused(song, new RetrogradeCommand([Item(0, 3), Item(1, 3)]), "A tuplet would land across a bar line, so nothing was changed.");
     }
 }

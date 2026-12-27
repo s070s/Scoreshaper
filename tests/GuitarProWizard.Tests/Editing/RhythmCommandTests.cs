@@ -607,4 +607,110 @@ public class RhythmCommandTests
         Assert.Equal("Natural,None,None,None", Signs());
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    private const string DotsOnShortest = "A 1/64 note can have one dot, not two.";
+    private const string UnwritableTime = "A 1/64 note with two dots leaves time that no rest can fill, so nothing was changed.";
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(16)]
+    [InlineData(32)]
+    [InlineData(64)]
+    public void EveryAllowedLengthAndDots_KeepsTheBarFull(int divisor)
+    {
+        for (int dots = 0; dots <= 2; dots++)
+        {
+            var score = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+
+            var result = new SetLengthCommand(At(0), (Duration)divisor, dots).Apply(score);
+
+            Assert.Equal(divisor != 64 || dots < 2, result.Success);
+            Assert.Equal(3840.0, score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Sum(beat => beat.DisplayDuration));
+        }
+    }
+
+    [Fact]
+    public void TwoDotsOnASixtyFourth_AreRefusedByDot_ByHalve_AndByTheLength()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+        Assert.True(new SetLengthCommand(At(0), Duration.SixtyFourth, 0).Apply(score).Success);
+        AssertUnchanged(score, new DotCommand(At(0), 2), DotsOnShortest);
+
+        var doubleDotted = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+        Assert.True(new SetLengthCommand(At(0), Duration.ThirtySecond, 2).Apply(doubleDotted).Success);
+        AssertUnchanged(doubleDotted, new ScaleLengthsCommand(At(0), false), DotsOnShortest);
+        AssertUnchanged(doubleDotted, new SetLengthCommand(At(0), Duration.SixtyFourth), DotsOnShortest);
+    }
+
+    [Fact]
+    public void ShortenByTenPercent_DoesNotPickTheSixtyFourthWithTwoDots()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+        Assert.True(new SetLengthCommand(At(0), Duration.ThirtySecond, 0).Apply(score).Success);
+
+        AssertUnchanged(score, new LengthByCommand(At(0), false, LengthByUnit.Percent, 10), "No selected note changes with this amount.");
+    }
+
+    [Fact]
+    public void ASixtyFourthWithTwoDotsFromAFile_IsNotMadeAThirtySecond_WhenTheTimeCannotBeWritten()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6 r r r |"));
+        var bar = score.Tracks[0].Staves[0].Bars[0];
+        bar.Voices[0].Beats[0].Duration = Duration.SixtyFourth;
+        bar.Voices[0].Beats[0].Dots = 2;
+        bar.Voices[0].Beats[1].Duration = Duration.Sixteenth;
+        BarRules.Finish([bar]);
+
+        AssertUnchanged(score, new SetLengthCommand(At(0), Duration.ThirtySecond, 0), UnwritableTime);
+    }
+
+    private static void AssertUnchanged(Score score, IEditCommand command, string sentence)
+    {
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = command.Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("0.6.8 3.6.8{gr} 2.6.8 4.6.8 r.2 r.8 |", 1, 0, 2, 3)]
+    [InlineData("0.6.8 3.6.8{gr ob} 2.6.8 4.6.8 r.2 r.8 |", 1, 0, 1, 2, 3)]
+    [InlineData("0.6.8 2.6.8 3.6.8{gr} 4.6.8 r.2 r.8 |", 2, 0, 1, 3)]
+    [InlineData("0.6.8 2.6.8 3.6.8{gr ob} 4.6.8 r.2 r.8 |", 2, 0, 1, 2, 3)]
+    [InlineData("0.6.4 3.6.8{gr} 2.6.4 4.6.4 r.4 |", 1, 0, 2, 3)]
+    [InlineData("0.6.4 3.6.8{gr} 2.6.8 r.2 r.8 |", 1, 0, 2)]
+    public void Triplet_WithAGraceNoteBetween_LeavesItOut_AndTakingItOffKeepsTheBar(string bar, int grace, params int[] selected)
+    {
+        var score = TestSongs.FromAlphaTex(Song(bar));
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var timed = Enumerable.Range(0, beats.Count).Where(index => index != grace && beats[index].Notes.Count > 0).ToArray();
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(Song(bar)), new TupletCommand(At(selected), 3, 2));
+
+        var made = new TupletCommand(At(selected), 3, 2).Apply(score);
+
+        Assert.True(made.Success, made.Message);
+        var after = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.All(timed, index => Assert.Equal(3, after[index].TupletNumerator));
+        Assert.True(after[grace].TupletNumerator <= 1);
+        Assert.NotEqual(GraceType.None, after[grace].GraceType);
+        foreach (int index in timed)
+        {
+            var copy = TestSongs.FromAlphaTex(Song(bar));
+            Assert.True(new TupletCommand(At(selected), 3, 2).Apply(copy).Success);
+
+            var removed = new RemoveTupletCommand(At(index)).Apply(copy);
+
+            Assert.True(removed.Success, removed.Message);
+            var plain = copy.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+            Assert.All(plain, beat => Assert.True(beat.TupletNumerator <= 1));
+            Assert.NotEqual(GraceType.None, plain[grace].GraceType);
+            Assert.Equal(3840.0, plain.Where(beat => beat.GraceType == GraceType.None).Sum(beat => beat.DisplayDuration));
+        }
+    }
 }

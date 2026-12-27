@@ -72,4 +72,20 @@ public class CloseGapsCommandTests
 
         Assert.Equal("", result.Message);
     }
+
+    [Theory]
+    [InlineData("1.6{ss} r 3.6 r |", 1)]
+    [InlineData("1.6{h} r 3.6 r |", 1)]
+    [InlineData("1.6{ss} r 3.6 r | 5.6{h} r 7.6 r |", 2)]
+    public void CloseGaps_KeepsASlideOrHammerOnOverARest(string bars, int marks)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 " + bars);
+        var places = score.Tracks[0].Staves[0].Bars.SelectMany((bar, index) => bar.Voices[0].Beats.Select((beat, at) => new SelectedItem(new BeatPosition(0, 0, index, 0, at), null)));
+
+        var result = new CloseGapsCommand([.. places]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("Dropped", result.Message, StringComparison.Ordinal);
+        Assert.Equal(marks, ScoreFacts.AllNotes(score).Count(note => note.IsHammerPullOrigin || note.SlideOutType == AlphaTab.Model.SlideOutType.Shift));
+    }
 }

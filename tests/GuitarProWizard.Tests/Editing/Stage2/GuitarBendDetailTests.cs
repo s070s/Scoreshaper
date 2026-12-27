@@ -90,7 +90,7 @@ public class GuitarBendDetailTests
         var drums = new GuitarBendCommand(Beats(DrumTrack, 0), GuitarBendSettings.Default).Apply(score);
 
         Assert.False(piano.Success);
-        Assert.Equal("A keyboard track has no strings, so it has no bends.", piano.Message);
+        Assert.Equal("This bend needs a track with strings. Bend and vibrato (Tools, Pitch bend) works on this track.", piano.Message);
         Assert.False(drums.Success);
         Assert.Equal("A drum track has no bends.", drums.Message);
     }
@@ -407,5 +407,16 @@ public class GuitarBendDetailTests
         AssertBends(score, Place(1), "none");
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AFluteTrack_IsSentToBendAndVibrato_NotCalledAKeyboard()
+    {
+        var score = TestSongs.FromAlphaTex(GuitarAndDrums + " \\track \"F\" \\instrument flute :4 C4 D4 E4 F4 |");
+
+        var result = new GuitarBendCommand(Beats(2, 0), GuitarBendSettings.Default).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("This bend needs a track with strings. Bend and vibrato (Tools, Pitch bend) works on this track.", result.Message);
     }
 }

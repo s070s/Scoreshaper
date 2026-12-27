@@ -402,4 +402,29 @@ public class ChordNameTests
         Assert.True(new SetChordNameCommand(Items(score, (0, 2)), "Am").Apply(score).Success);
         Assert.Equal("Am", BeatOf(score, 0, 2).Chord?.Name);
     }
+
+    [Fact]
+    public void Transpose_AlsoMovesTheNamesAboveSelectedRests_AndUndoBringsThemBack()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 3.6 r r r | \\track \"D\" \\instrument percussion :4 r r r r |");
+        SelectedItem ItemAt(int track, int beat) => new(new BeatPosition(track, 0, 0, 0, beat), null);
+        foreach (var (item, name) in new[] { (ItemAt(0, 0), "C"), (ItemAt(0, 1), "F"), (ItemAt(0, 2), "A"), (ItemAt(1, 0), "E") })
+        {
+            Assert.True(new SetChordNameCommand([item], name).Apply(score).Success);
+        }
+
+        string NamesNow() => string.Join(" ", new[] { (0, 0), (0, 1), (0, 2), (1, 0) }.Select(place => score.Tracks[place.Item1].Staves[0].Bars[0].Voices[0].Beats[place.Item2].Chord!.Name));
+        SelectedItem[] items = [ItemAt(0, 0), ItemAt(0, 1), ItemAt(1, 0)];
+        var command = new TransposeNotesCommand(items, 2);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("D G A E", NamesNow());
+        command.Undo(score);
+        Assert.Equal("C F A E", NamesNow());
+        Assert.True(new TransposeNotesCommand(items, 12).Apply(score).Success);
+        Assert.Equal("C F A E", NamesNow());
+        Assert.Equal("The selection has no notes.", new TransposeNotesCommand([ItemAt(0, 1)], 2).Apply(score).Message);
+    }
 }

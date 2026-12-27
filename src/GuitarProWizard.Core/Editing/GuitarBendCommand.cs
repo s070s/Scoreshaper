@@ -70,6 +70,9 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 {
     private const int QuartersPerSemitone = 2;
 
+    /// <summary>The refusal for a track without strings (a piano, flute or voice track), for the window and the roll's Shape.</summary>
+    internal const string NeedsStringsSentence = "This bend needs a track with strings. Bend and vibrato (Tools, Pitch bend) works on this track.";
+
     // For a unison bend: the note that bends and its height, found from the two selected notes before the run.
     private Note? unisonNote;
     private int quarters = settings.Quarters;
@@ -105,7 +108,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
         if (staves.Any(staff => !staff.IsStringed))
         {
-            return "A keyboard track has no strings, so it has no bends.";
+            return NeedsStringsSentence;
         }
 
         var tooShort = beats.FirstOrDefault(beat => beat.Duration > Duration.Sixteenth);

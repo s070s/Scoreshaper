@@ -40,6 +40,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     public abstract string Description { get; }
 
+    /// <summary>Whether the last run left beats out because their new pitches could not be played.</summary>
+    public bool LeftBeatsOut { get; private set; }
+
     /// <summary>Whether a note that finds no free string of its beat may go to voice 2 of the bar (only when voice 2 is empty).</summary>
     protected virtual bool CanUseSecondVoice => false;
 
@@ -74,6 +77,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
 
         var (newPitches, plan, overflow, secondNotes, skipped, bends) = Plan(notesByBeat);
+        LeftBeatsOut = skipped.Count > 0;
         if (plan.Count == 0)
         {
             return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped) : NothingChangesSentence);
@@ -106,7 +110,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         else
         {
             var planned = plan.Select(entry => entry.Beat).ToHashSet();
-            WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats]);
+            var rests = SelectedRests(score);
+            WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats, .. rests]);
+            result = result with { ChangedBars = [.. result.ChangedBars.Union(rests.Select(beat => (int)beat.Voice.Bar.Index)).Order()] };
         }
 
         if (!result.Success || skipped.Count == 0)
@@ -117,6 +123,11 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         string said = string.Join(" ", new[] { PitchSkipSentence(skipped), SkippedTail, result.Message }.Where(sentence => sentence.Length > 0));
         return result with { Message = said };
     }
+
+    /// <summary>The selected whole beats without notes (written rests) outside drum tracks: what stands above them moves along.</summary>
+    private List<Beat> SelectedRests(Score score) =>
+        [.. items.Where(item => item.IsWholeBeat).Select(item => Selection.Find(score, item.Position)).OfType<Beat>()
+            .Where(beat => beat.Notes.Count == 0 && !beat.Voice.Bar.Staff.IsPercussion).Distinct()];
 
     /// <summary>What a run would do, without changing the song: the tool's window counts exactly the notes the run changes.</summary>
     internal PitchPreview Preview(Score score)
@@ -307,7 +318,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
     }
 
-    /// <summary>Called after the notes were written, with the beats whose sounding notes were all selected and moved, and the selected beats of dead notes only, for a command that moves more with them (the chord names).</summary>
+    /// <summary>Called after the notes were written, with the beats whose sounding notes were all selected and moved, and the selected beats of dead notes only and the selected rests, for a command that moves more with them (the chord names).</summary>
     private protected virtual void WrittenBeats(IReadOnlyList<Beat> beats)
     {
     }

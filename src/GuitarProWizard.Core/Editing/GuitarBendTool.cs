@@ -54,7 +54,7 @@ public static class GuitarBendTool
 
         if (!staff.IsStringed)
         {
-            return EditResult.Refused("A keyboard track has no strings, so it has no bends.");
+            return EditResult.Refused(GuitarBendCommand.NeedsStringsSentence);
         }
 
         if (screen.RollView is not { } roll)

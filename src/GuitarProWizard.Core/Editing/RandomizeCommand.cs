@@ -30,15 +30,36 @@ public sealed record RandomizeSettings(int? LengthPercent = null, int? VelocityP
 public sealed class RandomizePitchCommand(IReadOnlyList<SelectedItem> items, RandomPitchRange range, int seed) : RemapNotesCommand(items)
 {
     private Random random = new(seed);
+    // One draw for each held note: its parts must get the same new pitch.
+    private readonly Dictionary<Note, int> tieAmounts = [];
 
     public override string Description => "Randomize pitch";
 
     protected override string NothingChangesSentence => "No selected note changes pitch with this range.";
 
-    protected override void Prepare(Dictionary<Beat, List<Note>> notesByBeat) => random = new Random(seed);
+    protected override void Prepare(Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        random = new Random(seed);
+        tieAmounts.Clear();
+    }
 
     protected override IReadOnlyList<int> NewPitches(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Select(note => Moved((int)note.RealValue, random.Next(-range.Amount, range.Amount + 1))).ToList();
+        notes.Select(note => Moved((int)note.RealValue, AmountFor(note))).ToList();
+
+    // The draws are needed only while the run is planned, so the Undo list does not keep them.
+    private protected override void WrittenBeats(IReadOnlyList<Beat> beats) => tieAmounts.Clear();
+
+    private int AmountFor(Note note)
+    {
+        var first = SkipRules.FirstOfTie(note);
+        if (!tieAmounts.TryGetValue(first, out int amount))
+        {
+            amount = random.Next(-range.Amount, range.Amount + 1);
+            tieAmounts[first] = amount;
+        }
+
+        return amount;
+    }
 
     private int Moved(int pitch, int amount) =>
         range.Scale is { } scale ? DiatonicStep.Step(pitch, scale, amount, OutsideDirection.Up) : pitch + amount;

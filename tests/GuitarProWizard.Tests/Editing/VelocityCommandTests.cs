@@ -427,4 +427,21 @@ public class VelocityCommandTests
         Assert.Equal(VelocityTestSong.Start, VelocityTestSong.Velocities(score));
         Assert.Equal(new NotePerformance(Velocity: 20, OffsetTicks: 7), NotePerformances.Get(ScoreFacts.AllNotes(score).First()));
     }
+
+    [Fact]
+    public void Ramp_WithInfluenceBelowAHundred_IsNotOneStepTooSoft()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 5.6 |");
+        var note = ScoreFacts.AllNotes(score).First();
+        var items = new List<SelectedItem> { new(Beat(0, 0), null) };
+        NotePerformances.Set(note, new NotePerformance(Velocity: 111));
+
+        var flat = new RampVelocityCommand(items, 111, 111, RampCurve.Straight, 10).Apply(score);
+
+        Assert.False(flat.Success);
+        Assert.Equal("No selected note changes with this ramp.", flat.Message);
+        NotePerformances.Set(note, new NotePerformance(Velocity: 95));
+        Assert.True(new RampVelocityCommand(items, 100, 100, RampCurve.Straight, 50).Apply(score).Success);
+        Assert.Equal(98, NoteFilter.VelocityOf(note));
+    }
 }

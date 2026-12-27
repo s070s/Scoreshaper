@@ -341,4 +341,31 @@ public class RandomizeCommandTests
 
         Assert.DoesNotContain(ScoreFacts.AllNotes(score), NotePerformances.Has);
     }
+
+    [Theory]
+    [InlineData("3.6 -.6 5.6 5.6 |", 0, 0, 0, 1)]
+    [InlineData("5.6 5.6 5.6 3.6 | -.6 r r r |", 0, 3, 1, 0)]
+    [InlineData("(3.6 5.5) (-.6 7.5) r r |", 0, 0, 0, 1)]
+    public void RandomPitch_GivesBothPartsOfAHeldNoteTheSamePitch(string bars, int firstBar, int firstBeat, int heldBar, int heldBeat)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 " + bars);
+        var voices = score.Tracks[0].Staves[0].Bars.Select(bar => bar.Voices[0]).ToList();
+        SelectedItem[] items = [.. voices.SelectMany((voice, bar) => voice.Beats.Select((beat, index) => new SelectedItem(new BeatPosition(0, 0, bar, 0, index), null)))];
+        var before = EditTestHelper.SavedContent(score);
+
+        for (int seed = 0; seed < 20; seed++)
+        {
+            var command = new RandomizePitchCommand(items, new RandomPitchRange(2), seed);
+
+            var result = command.Apply(score);
+
+            Assert.True(result.Success, result.Message);
+            Assert.DoesNotContain("tied", result.Message, StringComparison.Ordinal);
+            var held = score.Tracks[0].Staves[0].Bars[heldBar].Voices[0].Beats[heldBeat].Notes.Single(note => note.IsTieDestination);
+            var struck = score.Tracks[0].Staves[0].Bars[firstBar].Voices[0].Beats[firstBeat].Notes.Single(note => note.TieDestination is not null);
+            Assert.Equal((int)struck.RealValue, (int)held.RealValue);
+            command.Undo(score);
+            Assert.Equal(before, EditTestHelper.SavedContent(score));
+        }
+    }
 }

@@ -401,7 +401,39 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
             return "This beat is part of a tuplet, so its length cannot be changed here.";
         }
 
-        return "";
+        return LeavesUnwritableTime(beat) ? "A 1/64 note with two dots leaves time that no rest can fill, so nothing was changed." : "";
+    }
+
+    // Only a note with such a length from an opened file: what it frees, or leaves of the rests it cuts into, may be shorter than the shortest rest.
+    private bool LeavesUnwritableTime(Beat beat)
+    {
+        int now = Ticks(beat.Duration, (int)beat.Dots);
+        bool isWritable = BeatChunker.RestPieces(now).Sum(piece => piece.Ticks) == now;
+        if (isWritable)
+        {
+            return false;
+        }
+
+        var asked = LengthFor(beat);
+        int growth = Ticks(asked.Duration, asked.Dots) - now;
+        int left = growth > 0 ? LeftOfRests(beat, growth) : -growth;
+        return BeatChunker.RestPieces(left).Sum(piece => piece.Ticks) != left;
+    }
+
+    /// <summary>What stays of the rests behind the beat when it grows into them; 0 when they are not enough, so the music is pushed.</summary>
+    private static int LeftOfRests(Beat beat, int growth)
+    {
+        int taken = 0;
+        foreach (var rest in beat.Voice.Beats.Skip((int)beat.Index + 1).TakeWhile(next => next.Notes.Count == 0 && !IsGraceBeat(next)))
+        {
+            taken += Ticks(rest.Duration, (int)rest.Dots);
+            if (taken >= growth)
+            {
+                return taken - growth;
+            }
+        }
+
+        return 0;
     }
 
     protected virtual void Change(Beat beat) => Resize(beat, LengthFor(beat), KeepsNoteMarks);
@@ -416,6 +448,12 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected static string CheckLength(Duration duration, int dots)
     {
+        // The dots would add 15 ticks less than the shortest rest can fill, and the bar would stay too short.
+        if (duration == Duration.SixtyFourth && dots == 2)
+        {
+            return "A 1/64 note can have one dot, not two.";
+        }
+
         if (duration < Duration.Whole || duration > Duration.SixtyFourth)
         {
             return "A length goes from a 1/1 note to a 1/64 note.";
@@ -798,9 +836,14 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
     protected override string Check(Beat beat)
     {
         string problem = CheckLength(Scaled(beat), (int)beat.Dots);
-        if (problem.Length > 0)
+        if (CheckLength(Scaled(beat), 0).Length > 0)
         {
             return longer ? "This note is already a 1/1 note, the longest length." : "This note is already a 1/64 note, the shortest length.";
+        }
+
+        if (problem.Length > 0)
+        {
+            return problem;
         }
 
         return base.Check(beat);
@@ -1598,6 +1641,8 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
         return base.Apply(score);
     }
 
+    protected override bool LeavesOutGraceBeats => true;
+
     public override string Description => Allowed.Contains((notes, inTimeOf)) ? notes switch
     {
         2 => "Make duplet",
@@ -1663,7 +1708,9 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
     /// </summary>
     private List<List<Beat>>? GroupsOf(List<Beat> selected)
     {
-        if (!selected.Select((beat, rank) => beat.Index - selected[0].Index == rank).All(isNext => isNext))
+        // In a row among the notes that have a time of their own: a grace note may stand between them.
+        var timed = selected[0].Voice.Beats.Where(beat => !IsGraceBeat(beat)).SkipWhile(beat => beat != selected[0]).Take(selected.Count);
+        if (!timed.SequenceEqual(selected))
         {
             return null;
         }
@@ -1695,7 +1742,7 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
 
     /// <summary>The selected beats of one voice, first to last.</summary>
     private List<Beat> SelectedIn(Voice voice) =>
-        selectedByVoice[BeatPosition.Of(voice.Beats[0]) with { Beat = 0 }].Select(index => voice.Beats[index]).ToList();
+        selectedByVoice[BeatPosition.Of(voice.Beats[0]) with { Beat = 0 }].Select(index => voice.Beats[index]).Where(beat => !IsGraceBeat(beat)).ToList();
 }
 
 /// <summary>

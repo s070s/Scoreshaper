@@ -13,6 +13,9 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
 {
     private readonly List<IEditCommand> done = [];
 
+    /// <summary>The marks that led into a note that is typed over: emptying its beat takes them off, so they are given back at the end.</summary>
+    internal TypedOverJoins? Joins { get; init; }
+
     /// <summary>One command of steps that were applied already, for one Undo of them all.</summary>
     internal static EntryCommand OfDone(IReadOnlyList<IEditCommand> steps)
     {
@@ -31,7 +34,18 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
         var refusal = Run(score, steps, changedBars) ?? (moreSteps is null ? null : Run(score, moreSteps(score), changedBars));
         // Music pushed into a bar with a percent sign is the one thing a step says that the musician must hear.
         string message = string.Join(" ", done.OfType<InsertBeatCommand>().Select(step => step.WrittenOutMessage).Where(sentence => sentence.Length > 0));
-        return refusal ?? EditResult.Done(changedBars.Distinct().Order().ToList()) with { Message = message };
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        if (Joins is not null)
+        {
+            string lost = Joins.GiveBack(score, changedBars);
+            message = string.Join(" ", new[] { message, lost }.Where(sentence => sentence.Length > 0));
+        }
+
+        return EditResult.Done(changedBars.Distinct().Order().ToList()) with { Message = message };
     }
 
     public void Undo(Score score)
@@ -40,6 +54,8 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
         {
             done[index].Undo(score);
         }
+
+        Joins?.Restore(score);
     }
 
     /// <summary>Null when every step was done, else the refusal, with every step taken back.</summary>
@@ -59,6 +75,88 @@ public sealed class EntryCommand(IReadOnlyList<IEditCommand> steps, IEditCommand
         }
 
         return null;
+    }
+}
+
+/// <summary>
+/// The hammer-ons, pull-offs, shift slides and legato slides that lead into a beat on strings, as they stand before a note is typed over it. Only places
+/// and plain values are kept, as this stays in the Undo list.
+/// </summary>
+internal sealed class TypedOverJoins
+{
+    private sealed record Join(BeatPosition From, int StringNumber, bool IsHammerPullOrigin, SlideOutType SlideOutType);
+
+    private readonly BeatPosition position;
+    private readonly List<Join> joins;
+
+    private TypedOverJoins(BeatPosition position, List<Join> joins)
+    {
+        this.position = position;
+        this.joins = joins;
+    }
+
+    public static TypedOverJoins? Into(Beat beat, BeatPosition position)
+    {
+        if (!beat.Voice.Bar.Staff.IsStringed)
+        {
+            return null;
+        }
+
+        var origins = beat.Notes.SelectMany(note => new[] { note.HammerPullOrigin, note.SlideOrigin }).OfType<Note>().Distinct();
+        var joins = origins.Where(origin => origin.Beat != beat)
+            .Select(origin => new Join(BeatPosition.Of(origin.Beat), (int)origin.String, origin.IsHammerPullOrigin, origin.SlideOutType)).ToList();
+        return joins.Count == 0 ? null : new TypedOverJoins(position, joins);
+    }
+
+    /// <summary>
+    /// Gives each mark back when the typed beat has a note on its string, else takes it off, so it does not lead to a far note. Adds the bars of the
+    /// marked notes to <paramref name="changedBars"/>; returns the sentence about the marks that went, or "".
+    /// </summary>
+    public string GiveBack(Score score, List<int> changedBars)
+    {
+        var typed = Selection.Find(score, position)!;
+        int lost = 0;
+        foreach (var join in joins)
+        {
+            var origin = OriginOf(score, join);
+            bool stays = typed.GetNoteOnString(join.StringNumber) is not null;
+            lost += stays ? 0 : 1;
+            origin.IsHammerPullOrigin = stays && join.IsHammerPullOrigin;
+            // A slide that leads nowhere (a fall off the note) is not one of these and stays.
+            bool isLostSlide = !stays && join.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+            origin.SlideOutType = isLostSlide ? SlideOutType.None : join.SlideOutType;
+            if (!stays)
+            {
+                RetrogradeCommand.ClearLinks(origin);
+            }
+
+            changedBars.Add(join.From.Bar);
+        }
+
+        Finish(score, typed);
+        return LooseJoins.Sentence(lost);
+    }
+
+    /// <summary>After an undo: the marks as they were, and the bars linked again.</summary>
+    public void Restore(Score score)
+    {
+        foreach (var join in joins)
+        {
+            var origin = OriginOf(score, join);
+            origin.IsHammerPullOrigin = join.IsHammerPullOrigin;
+            origin.SlideOutType = join.SlideOutType;
+        }
+
+        Finish(score, Selection.Find(score, position)!);
+    }
+
+    private static Note OriginOf(Score score, Join join) => Selection.Find(score, join.From)!.GetNoteOnString(join.StringNumber)!;
+
+    private void Finish(Score score, Beat typed)
+    {
+        var bars = joins.Select(join => Selection.Find(score, join.From)!.Voice.Bar).Append(typed.Voice.Bar).Distinct().ToList();
+        BarRules.Finish(bars);
+        NoteCommand.RefreshBars(bars);
     }
 }
 
@@ -796,6 +894,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
         var note = makeNote?.Invoke(position);
         bool insertsNote = false;
+        TypedOverJoins? joins = null;
         if (!turnsRest && !keepsBeat && !isNoteInNewPlace && !isRestMadeAlready && !silencesGrace)
         {
             // A new note over an existing one keeps that note's length, dots and tuplet.
@@ -804,6 +903,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
                 ? RestCommand.ToRest([position], isTooLongForNewPlace ? Duration.Whole : Length)
                 : DeleteBeatsCommand.ForTypingOver(position);
             bool inserts = IsInsertMode && !addsBar && !makesVoice;
+            joins = replaced is null || inserts ? null : TypedOverJoins.Into(replaced, position);
             // The inserting step writes the note itself: it knows the pieces a bar line cuts the new beat into.
             insertsNote = inserts && note is not null;
             steps.Add(inserts ? new InsertBeatCommand(position, Length) { Note = note } : emptied);
@@ -849,7 +949,7 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         // Drum hits are not tied, so a hit added to a held beat stays where it was typed.
         bool joinsHeldBeat = isOnNote && keepsBeat && !cursor.CurrentStaff.IsPercussion;
         var held = note is not null && joinsHeldBeat ? new HeldBeat(cursor.CurrentBeat!, position, makeNote!) : null;
-        var result = history.Do(new EntryCommand(steps, note, held is null ? null : held.Steps));
+        var result = history.Do(new EntryCommand(steps, note, held is null ? null : held.Steps) { Joins = joins });
         if (result.Success)
         {
             rhythmBeats = IsRhythmMode ? rhythmBeats + 1 : Math.Max(rhythmBeats - (turnsRest ? 1 : 0), 0);

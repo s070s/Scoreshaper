@@ -201,7 +201,8 @@ public sealed class RampVelocityCommand(IReadOnlyList<SelectedItem> items, int s
         {
             double position = span > 0 ? (VelocityNotes.StartOf(note) - first) / span : 0;
             double ramp = startVelocity + ((endVelocity - startVelocity) * VelocityNotes.Shape(curve, position));
-            double blended = (ramp * influencePercent / PercentBase) + (VelocityNotes.Of(note) * (PercentBase - influencePercent) / PercentBase);
+            // One division: a second one, between whole numbers, would cut the half off.
+            double blended = ((ramp * influencePercent) + (VelocityNotes.Of(note) * (PercentBase - influencePercent))) / PercentBase;
             return (int)Math.Round(blended, MidpointRounding.AwayFromZero);
         }).ToList();
     }

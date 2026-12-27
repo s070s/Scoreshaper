@@ -267,4 +267,52 @@ public class Stage3DynamicsTests
 
         Assert.Equal(DynamicValue.PP, half.Dynamics);
     }
+
+    private const string RestThenNotes = "\\title \"T\" . \\track \"G\" :4 5.6 r 6.6 8.6 |";
+
+    [Fact]
+    public void AMarkSetOnARest_IsNamedOnTheNextNote_AndNoneThereTakesItOffFromTheRest()
+    {
+        var score = TestSongs.FromAlphaTex(RestThenNotes);
+        Assert.True(new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP).Apply(score).Success);
+        Assert.Equal("PP", DynamicCommand.MarkOf(BeatOf(score, 0, 0, 2)));
+        Assert.Null(DynamicCommand.MarkOf(BeatOf(score, 0, 0, 3)));
+        Assert.Equal("F,PP,PP,PP", Row(TestSongs.RoundTrip(score)));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new DynamicCommand([Item(0, 0, 2)], null);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("F,F,F,F", Row(score));
+        Assert.Equal("F,F,F,F", Row(TestSongs.RoundTrip(score)));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void WithTheNoteUnderTheMarkDeleted_NoneOnTheNextNoteStillTakesItOff()
+    {
+        var score = TestSongs.FromAlphaTex(RestThenNotes);
+        Assert.True(new DynamicCommand([Item(0, 0, 1)], DynamicValue.PP).Apply(score).Success);
+        Assert.True(DeleteBeatsCommand.LeaveRests([new BeatPosition(0, 0, 0, 0, 2)]).Apply(score).Success);
+
+        var result = new DynamicCommand([Item(0, 0, 3)], null).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("F,F,F,F", Row(score));
+    }
+
+    [Fact]
+    public void AMarkOnARestAtTheStartOfTheSong_IsNamedOnTheFirstNote_AndNoneThereTakesItOff()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 r 5.6 6.6 8.6 |");
+        Assert.True(new DynamicCommand([Item(0, 0, 0)], DynamicValue.PP).Apply(score).Success);
+        Assert.Equal("PP", DynamicCommand.MarkOf(BeatOf(score, 0, 0, 1)));
+
+        var result = new DynamicCommand([Item(0, 0, 1)], null).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("F,F,F,F", Row(score));
+    }
 }

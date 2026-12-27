@@ -66,7 +66,7 @@ public class BendRollLinkTests
         var roll = new CountingRoll();
         screen.RollView = roll;
         screen.Selection.SelectNote(NoteIn(screen.Score, PianoTrack, 0, 0));
-        Assert.Equal("A keyboard track has no strings, so it has no bends.", Run(screen).Message);
+        Assert.Equal("This bend needs a track with strings. Bend and vibrato (Tools, Pitch bend) works on this track.", Run(screen).Message);
 
         var drums = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(GuitarAndDrums), "", SongPlace.New, [], [])) { RollView = roll };
         drums.Selection.SelectNote(NoteIn(drums.Score, DrumTrack, 0, 0));

@@ -36,7 +36,9 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
     /// <summary>Every written length a beat can have, with its ticks.</summary>
     private static readonly List<(Duration Duration, int Dots, int Ticks)> ValidLengths =
     [
-        .. ShortestToLongestDivisors.SelectMany(divisor => DotCounts, (divisor, dots) => ((Duration)divisor, dots, Ticks((Duration)divisor, dots))),
+        .. ShortestToLongestDivisors.SelectMany(divisor => DotCounts, (divisor, dots) => ((Duration)divisor, dots, Ticks((Duration)divisor, dots)))
+            // A length that rests cannot write in full (a 1/64 with two dots) would leave the bar short.
+            .Where(length => BeatChunker.RestPieces(length.Item3).Sum(piece => piece.Ticks) == length.Item3),
     ];
 
     private TempoCurve? tempos;

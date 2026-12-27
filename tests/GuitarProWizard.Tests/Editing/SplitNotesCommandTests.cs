@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
@@ -107,5 +108,21 @@ public class SplitNotesCommandTests
 
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("tu (7 4)", 7, "8")]
+    [InlineData("tu (9 8)", 9, "16")]
+    public void AtEveryBeat_AHalfNoteBehindALongGroup_IsSplitAsWithoutTheGroup(string tuplet, int notes, string length)
+    {
+        string group = string.Join(" ", Enumerable.Repeat($"3.6.{length}{{{tuplet}}}", notes));
+        var score = TestSongs.FromAlphaTex(Song(group + " 1.6.2 |"));
+
+        var result = Split(SplitPlace.Beats, 0, 0, notes).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(notes + 2, beats.Count);
+        Assert.Equal([Duration.Quarter, Duration.Quarter], beats.Skip(notes).Select(beat => beat.Duration));
     }
 }

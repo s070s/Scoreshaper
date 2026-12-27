@@ -1578,4 +1578,55 @@ public class NoteEntryTests
         Assert.False(result.Success);
         Assert.Equal(before, FirstBar(start.Score));
     }
+
+    private const string LostJoin = "Dropped 1 slide or hammer-on that lost its next note.";
+
+    private static (bool Hammer, AlphaTab.Model.SlideOutType Slide) MarkOfFirst(Score score)
+    {
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        return (note.IsHammerPullOrigin, note.SlideOutType);
+    }
+
+    [Theory]
+    [InlineData("0.5{h} 3.5 r 5.5 |", false)]
+    [InlineData("3.5{h} 0.5 r 5.5 |", false)]
+    [InlineData("0.5{sl} 3.5 r 5.5 |", false)]
+    [InlineData("0.5{ss} 3.5 r 5.5 |", false)]
+    [InlineData("0.5{h} 3.5 r 5.5 |", true)]
+    public void TypingOverTheSecondNoteOfAHammerOnOrSlide_OnTheSameString_KeepsTheMark(string bar, bool isPlayedChord)
+    {
+        var start = Start(Timed(bar), beat: 1);
+        var mark = MarkOfFirst(start.Score);
+        var before = EditTestHelper.SavedContent(start.Score);
+        if (!isPlayedChord)
+        {
+            start.Entry.TypeString(5);
+        }
+
+        var result = isPlayedChord
+            ? start.Entry.EnterPlayed(position => new EnterPlayedKeysCommand(position, [new PlayedKey(47, 90)]))
+            : start.Entry.TypeLetter('B');
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal(mark, MarkOfFirst(start.Score));
+        Assert.True(start.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
+
+    [Fact]
+    public void TypingOverTheSecondNoteOfAHammerOn_OnAnotherString_TakesTheMarkOffAndSaysSo()
+    {
+        var start = Start(Timed("0.5{h} 3.5 r 5.5 |"), beat: 1);
+        var before = EditTestHelper.SavedContent(start.Score);
+        start.Entry.TypeString(6);
+
+        var result = start.Entry.TypeLetter('A');
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(LostJoin, result.Message);
+        Assert.False(MarkOfFirst(start.Score).Hammer);
+        Assert.True(start.History.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(start.Score));
+    }
 }

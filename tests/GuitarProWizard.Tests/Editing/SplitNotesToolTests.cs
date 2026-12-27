@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 
@@ -82,5 +83,47 @@ public class SplitNotesToolTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    private static EditorScreen OpenWithAGraceNoteInVoiceTwo()
+    {
+        const string song = "\\title \"T\" . :1 1.6 | r.1 | \\voice :4 7.5 7.5.32{gr ob} 7.5.4 7.5.4 7.5.4 |";
+        return new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+    }
+
+    private static Beat PutCursorOnTheNoteBehindTheGrace(EditorScreen screen)
+    {
+        var beat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[2];
+        screen.Cursor.SetVoice(2);
+        screen.Cursor.MoveTo(beat, screen.Cursor.Kind, null, null);
+        return beat;
+    }
+
+    [Fact]
+    public void Split_AtTheCursorBehindAGraceNote_CutsAtTheWrittenStart()
+    {
+        var screen = OpenWithAGraceNoteInVoiceTwo();
+        PutCursorOnTheNoteBehindTheGrace(screen);
+        screen.Selection.SelectNote(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0]);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+
+        Assert.True(result.Success, result.Message);
+        var pieces = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        Assert.Equal(960.0, pieces[0].DisplayDuration);
+        Assert.Equal(3840.0, pieces.Sum(beat => beat.DisplayDuration));
+    }
+
+    [Fact]
+    public void Split_AtTheCursorOnTheSelectedNoteBehindAGraceNote_CutsNothing()
+    {
+        var screen = OpenWithAGraceNoteInVoiceTwo();
+        var beat = PutCursorOnTheNoteBehindTheGrace(screen);
+        screen.Selection.SelectNote(beat.Notes[0]);
+
+        var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields));
+
+        Assert.False(result.Success);
+        Assert.Equal("No selected note lasts over a split point, so nothing was changed.", result.Message);
     }
 }

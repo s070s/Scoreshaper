@@ -53,7 +53,7 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
                 return EditResult.Refused("A selected note is no longer in the song.");
             }
 
-            targets.Add(beat);
+            targets.Add(value is null ? StartOfLoudness(beat) : beat);
             if (scope == DynamicScope.AllVoices)
             {
                 targets.AddRange(OtherVoicesFromThisTime(beat));
@@ -92,8 +92,42 @@ public sealed class DynamicCommand(IReadOnlyList<SelectedItem> items, DynamicVal
         Refinish(bars.Distinct().ToList());
     }
 
-    /// <summary>The beat's loudness as a mark: null when it is the loudness the beat before already had (not a mark), else the dynamic's name ("PP").</summary>
-    public static string? MarkOf(Beat beat) => beat.Dynamics == CarriedTo(beat) ? null : beat.Dynamics.ToString();
+    /// <summary>The beat's loudness as a mark: null when it is not a mark, else the dynamic's name ("PP").</summary>
+    public static string? MarkOf(Beat beat) => beat.Dynamics == SeenBefore(beat) ? null : beat.Dynamics.ToString();
+
+    // As the page draws them: a note shows a mark when the note before it was another loudness, whatever the rests between say.
+    private static DynamicValue SeenBefore(Beat beat)
+    {
+        if (beat.Notes.Count == 0)
+        {
+            return CarriedTo(beat);
+        }
+
+        var before = UsedBefore(beat);
+        while (before is not null && before.Notes.Count == 0)
+        {
+            before = UsedBefore(before);
+        }
+
+        return before?.Dynamics ?? DynamicValue.F;
+    }
+
+    // A mark set on a rest shows under the next note: taking it off there starts at the first of those rests.
+    private static Beat StartOfLoudness(Beat beat)
+    {
+        if (beat.Notes.Count == 0 || MarkOf(beat) is null)
+        {
+            return beat;
+        }
+
+        var start = beat;
+        while (UsedBefore(start) is { Notes.Count: 0 } rest && rest.Dynamics == beat.Dynamics)
+        {
+            start = rest;
+        }
+
+        return start;
+    }
 
     /// <summary>The loudness a beat has without a mark of its own: that of the beat before it in its voice, f at the start (alphaTab's default).</summary>
     public static DynamicValue CarriedTo(Beat beat) => UsedBefore(beat)?.Dynamics ?? DynamicValue.F;

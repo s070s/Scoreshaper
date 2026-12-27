@@ -155,4 +155,57 @@ public class DisplaceCommandTests
         command.Undo(score);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
+
+    private const string LostOne = "Dropped 1 slide or hammer-on that lost its next note.";
+
+    // Reading a text does not link a slide over a whole bar of rests, so the test links it as the Editor does after a change.
+    private static void SlideTo(Note origin, Note target)
+    {
+        origin.SlideOutType = SlideOutType.Legato;
+        origin.SlideTarget = target;
+        target.SlideOrigin = origin;
+    }
+
+    [Fact]
+    public void Displace_ALegatoSlideThatLedOverABarOfRests_IsLost_AndItsTargetIsStruck()
+    {
+        using var folder = new TempFolder("lostslide");
+        var score = TestSongs.FromAlphaTex(Header + ":4 5.6 1.6 r r | r.1 | :4 3.6 r r r |");
+        var origin = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+        var target = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Notes[0];
+        SlideTo(origin, target);
+        var before = EditTestHelper.SavedContent(score);
+        var command = Displace(3 * Quarter, DisplaceEdge.Wrap, 0, 0, 3);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(LostOne, result.Message, StringComparison.Ordinal);
+        Assert.Equal(SlideOutType.None, origin.SlideOutType);
+        Assert.Null(target.SlideOrigin);
+        string midi = Path.Combine(folder.Path, "song.mid");
+        Assert.Equal("", VelocityTestSong.SaveAs(score, midi, out _));
+        var struck = Melanchall.DryWetMidi.Core.MidiFile.Read(midi).Chunks.OfType<Melanchall.DryWetMidi.Core.TrackChunk>().SelectMany(chunk => chunk.Events).OfType<Melanchall.DryWetMidi.Core.NoteOnEvent>()
+            .Where(noteOn => (int)noteOn.NoteNumber == (int)target.RealValue);
+        Assert.Single(struck);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Displace_ASlideFromBarsBeforeTheRange_GoesWithItsNextNote_AndUndoGivesItBack()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 r r r 1.6 | r.1 | :4 3.6 5.6 r r |");
+        var bars = score.Tracks[0].Staves[0].Bars;
+        SlideTo(bars[0].Voices[0].Beats[3].Notes[0], bars[2].Voices[0].Beats[0].Notes[0]);
+        var before = EditTestHelper.SavedContent(score);
+        var command = Displace(3 * Quarter, DisplaceEdge.Wrap, 2, 0, 3);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(LostOne, result.Message, StringComparison.Ordinal);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

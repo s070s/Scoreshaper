@@ -292,7 +292,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
         var changedRanges = plans.Select(plan => plan.Range).ToList();
         var heldOn = HeldOverAddedBars.Select(tie => new HeldOn(tie.Held, tie.Origin, HeldBend.Read(tie.Held))).Concat(changedRanges.SelectMany(HeldOutOf)).DistinctBy(tie => tie.Held).ToList();
-        var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), range.Beats[^1].NextBeat })
+        // The note before a range may stand bars back, behind rests: a mark on it can go too, so it is saved for the undo.
+        var neighbours = changedRanges.SelectMany(range => new[] { BarRules.BeatBefore(range.Beats[0]), LastWithNotes(BarRules.BeatBefore(range.Beats[0])), range.Beats[^1].NextBeat })
             .Concat(heldOn.Select(tie => tie.Held.Beat)).OfType<Beat>().ToList();
         var leading = NotesLeadingIn(changedRanges);
         neighbours.AddRange(leading.Select(note => note.Beat));
@@ -1068,6 +1069,16 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var afterRange = range.Beats[^1].NextBeat;
         var pieces = perBar.SelectMany(list => list).ToList();
         var followers = range.Beats.Zip(range.Beats.Skip(1).Append(afterRange)).ToDictionary(pair => pair.First, pair => pair.Second);
+        // A slide or hammer-on leads to the next note, over the rests between: those may be closed up or put in.
+        var noteBehind = FirstWithNotes(afterRange);
+        var noteFollowers = new Dictionary<Beat, Beat?>();
+        var following = noteBehind;
+        foreach (var beat in Enumerable.Reverse(range.Beats))
+        {
+            noteFollowers[beat] = following;
+            following = HasNotes(beat) ? beat : following;
+        }
+
         var ties = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.IsTieDestination ? note.TieOrigin?.Beat : null);
         // Read while the links stand: a held note that is struck afterwards keeps its height.
         var sounds = ties.Keys.Where(note => ties[note] is not null).ToDictionary(note => note, HeldBend.Read);
@@ -1077,7 +1088,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         // The first beat may be held from before the range: that mark stays on it.
         var heldIntoFirst = range.Beats[0].Notes.Where(note => ties[note] is { } origin && !inside.Contains(origin)).ToHashSet();
 
-        DropOutsideLinks(beforeRange, pieces[0].Source, range.Beats[0]);
+        var noteNowFirst = pieces.Select(piece => piece.Source).OfType<Beat>().FirstOrDefault(HasNotes) ?? noteBehind;
+        DropOutsideLinks(LastWithNotes(beforeRange), noteNowFirst, range.Beats.FirstOrDefault(HasNotes) ?? noteBehind);
         foreach (var note in afterRange?.Notes ?? [])
         {
             RetrogradeCommand.ClearLinks(note);
@@ -1102,7 +1114,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : afterRange;
             SetLinks(piece, beat, ties, previous, index == 0 ? heldIntoFirst : []);
             StrikeParted(piece, beat, sounds);
-            DropLostLinks(piece, beat, next, followers);
+            var nextNote = placed.Skip(index + 1).Select(entry => entry.Piece.Source).OfType<Beat>().FirstOrDefault(HasNotes) ?? noteBehind;
+            DropLostLinks(piece, beat, nextNote, noteFollowers);
         }
 
         DropLostSlurs(placed, followers, slurred, beforeRange, range.Beats[0], afterRange);
@@ -1205,7 +1218,29 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
     }
 
-    /// <summary>A slide, hammer-on or pull-off goes when the note after the beat is no longer the one it led to.</summary>
+    private static bool HasNotes(Beat beat) => beat.Notes.Count > 0;
+
+    private static Beat? FirstWithNotes(Beat? beat)
+    {
+        while (beat is not null && !HasNotes(beat))
+        {
+            beat = beat.NextBeat;
+        }
+
+        return beat;
+    }
+
+    private static Beat? LastWithNotes(Beat? beat)
+    {
+        while (beat is not null && !HasNotes(beat))
+        {
+            beat = BarRules.BeatBefore(beat);
+        }
+
+        return beat;
+    }
+
+    /// <summary>A slide, hammer-on or pull-off goes when the next note is no longer the one it led to.</summary>
     private void DropLostLinks(Piece piece, Beat beat, Beat? next, Dictionary<Beat, Beat?> followers)
     {
         bool isSameBeatContinuing = piece.Source is null || next == piece.Source;
@@ -1275,10 +1310,10 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
     }
 
-    /// <summary>The beat before the range may slide or hammer into its first beat: that goes when the first beat is another one now.</summary>
-    private void DropOutsideLinks(Beat? beforeRange, Beat? firstNow, Beat firstBefore)
+    /// <summary>The last note before the range may slide or hammer into its first note: that goes when the first note is another one now.</summary>
+    private void DropOutsideLinks(Beat? noteBefore, Beat? firstNow, Beat? firstBefore)
     {
-        foreach (var note in beforeRange?.Notes ?? [])
+        foreach (var note in noteBefore?.Notes ?? [])
         {
             bool isLost = firstNow != firstBefore;
             droppedLinks += isLost && (note.SlideOutType != SlideOutType.None || note.IsHammerPullOrigin) ? 1 : 0;
