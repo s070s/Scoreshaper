@@ -20,6 +20,15 @@ public static class MusicXmlNoteFixer
     private sealed record FileNote(
         bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger, List<string> Articulations);
 
+    /// <summary>
+    /// The semitones from written to sounding for one pitched note: what the file says where the note stands, and what alphaTab's reader applied, which looks
+    /// only at what stands before the first note of a bar.
+    /// </summary>
+    private sealed record Shift(string Part, int Staff, int Bar, int InFile, int Read);
+
+    /// <summary>A part that changes to an instrument in another pitch, and the bar (from 1) where it first does.</summary>
+    public sealed record InstrumentChange(string PartName, int Bar);
+
     // The highest place above a held fret that has a harmonic.
     private const int HighestHarmonicPlace = 24;
 
@@ -43,7 +52,11 @@ public static class MusicXmlNoteFixer
         var fileNotes = content is null ? [] : ReadFileNotes(content.Document);
         if (fileNotes.Count == notes.Count)
         {
-            var facts = notes.Zip(fileNotes).ToDictionary(pair => pair.First, pair => pair.Second);
+            var facts = notes.Zip(fileNotes).ToDictionary(pair => pair.First, pair => pair.Second.Note);
+            var shifts = notes.Zip(fileNotes).Where(pair => pair.Second.Shift is not null).Select(pair => (pair.First, pair.Second.Shift!)).ToList();
+            // Before the ties and harmonics, which work with the pitches.
+            MoveByLaterInstruments(shifts);
+            ShowUsualInstrument(shifts);
             MarkHammerOnsAndPullOffs(facts);
             LinkTies(notes, facts);
             // After the ties, which give a held note its fret.
@@ -194,6 +207,12 @@ public static class MusicXmlNoteFixer
                 continue;
             }
 
+            if (!note.IsPercussion)
+            {
+                // A held note sounds on as it began, also over a change of the instrument.
+                (note.Octave, note.Tone) = (origin.Octave, origin.Tone);
+            }
+
             note.IsTieDestination = true;
             note.TieOrigin = origin;
             origin.TieDestination = note;
@@ -239,13 +258,69 @@ public static class MusicXmlNoteFixer
     private static bool EndsWhereStarts(Beat first, Beat second) =>
         Math.Abs(first.DisplayStart + first.DisplayDuration - second.DisplayStart) <= BarRules.TickTolerance;
 
+    /// <summary>The pitched notes behind a change of instrument that alphaTab did not read sound higher or lower by the difference.</summary>
+    private static void MoveByLaterInstruments(List<(Note Note, Shift Shift)> shifts)
+    {
+        foreach (var (note, shift) in shifts.Where(pair => pair.Shift.InFile != pair.Shift.Read && !pair.Note.IsPercussion))
+        {
+            int difference = shift.InFile - shift.Read;
+            int pitch = (int)note.Octave * SemitonesPerOctave + (int)note.Tone + difference;
+            note.Octave = pitch / SemitonesPerOctave;
+            note.Tone = pitch % SemitonesPerOctave;
+            if (note.IsTrill)
+            {
+                note.TrillValue += difference;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A staff has one written pitch for all its bars: with several instruments it is that of most of its notes, so the page is right for the larger part.
+    /// </summary>
+    private static void ShowUsualInstrument(List<(Note Note, Shift Shift)> shifts)
+    {
+        foreach (var staff in shifts.Where(pair => !pair.Note.IsPercussion).GroupBy(pair => pair.Note.Beat.Voice.Bar.Staff))
+        {
+            var byShift = staff.GroupBy(pair => pair.Shift.InFile).ToList();
+            if (byShift.Count > 1)
+            {
+                staff.Key.DisplayTranspositionPitch = byShift.MaxBy(group => group.Count())!.Key;
+            }
+        }
+    }
+
+    /// <summary>The parts of the file that change the pitch of their instrument between two notes, for the message about the file.</summary>
+    public static List<InstrumentChange> InstrumentChanges(XDocument document)
+    {
+        // A file can give two parts one id, or none: the first name counts.
+        var names = Named(document.Descendants(), "score-part")
+            .GroupBy(part => part.Attribute("id")?.Value ?? "")
+            .ToDictionary(group => group.Key, group => Child(group.First(), "part-name")?.Value.Trim() ?? "");
+        var changes = new List<InstrumentChange>();
+        foreach (var part in ReadFileNotes(document).Select(note => note.Shift).OfType<Shift>().GroupBy(shift => shift.Part))
+        {
+            var changedBars = part.GroupBy(shift => shift.Staff)
+                .SelectMany(staff => staff.Where(shift => shift.InFile != staff.First().InFile).Take(1))
+                .Select(shift => shift.Bar)
+                .ToList();
+            if (changedBars.Count > 0)
+            {
+                changes.Add(new InstrumentChange(names.GetValueOrDefault(part.Key, part.Key), changedBars.Min()));
+            }
+        }
+
+        return changes;
+    }
+
     /// <summary>The notes of the file that make a note of the song (no rests, no cue notes), in file order.</summary>
-    private static List<FileNote> ReadFileNotes(XDocument document)
+    private static List<(FileNote Note, Shift? Shift)> ReadFileNotes(XDocument document)
     {
         var parts = Named(document.Descendants(), "score-part").Select(part => part.Attribute("id")?.Value).ToHashSet();
-        // The transposition in force, by part and staff number (0 = every staff of the part).
+        // The transposition in force, by part and staff number (0 = every staff of the part): as the file says it, and as alphaTab reads it.
         var transpositions = new Dictionary<(string Part, int Staff), int>();
-        var notes = new List<FileNote>();
+        var readTranspositions = new Dictionary<(string Part, int Staff), int>();
+        var barNumbers = new Dictionary<XElement, int>();
+        var notes = new List<(FileNote Note, Shift? Shift)>();
         foreach (var element in document.Descendants().Where(element => element.Name.LocalName is "note" or "transpose"))
         {
             string part = element.Ancestors().FirstOrDefault(ancestor => ancestor.Name.LocalName == "part")?.Attribute("id")?.Value ?? "";
@@ -257,15 +332,45 @@ public static class MusicXmlNoteFixer
             if (element.Name.LocalName == "transpose")
             {
                 ReadTransposition(element, part, transpositions);
+                if (IsBeforeTheFirstNote(element))
+                {
+                    ReadTransposition(element, part, readTranspositions);
+                }
             }
             else if (ReadNote(element, part, transpositions) is { } note)
             {
-                notes.Add(note);
+                notes.Add((note, ShiftOf(element, part, transpositions, readTranspositions, barNumbers)));
             }
         }
 
         return notes;
     }
+
+    private static bool IsBeforeTheFirstNote(XElement transpose) => !transpose.Parent!.ElementsBeforeSelf().Any(element => element.Name.LocalName == "note");
+
+    private static Shift? ShiftOf(XElement note, string part, Dictionary<(string Part, int Staff), int> transpositions,
+        Dictionary<(string Part, int Staff), int> readTranspositions, Dictionary<XElement, int> barNumbers)
+    {
+        var measure = note.Ancestors().FirstOrDefault(ancestor => ancestor.Name.LocalName == "measure");
+        if (Child(note, "pitch") is null || measure is null)
+        {
+            return null;
+        }
+
+        if (!barNumbers.TryGetValue(measure, out int bar))
+        {
+            bar = Named(measure.ElementsBeforeSelf(), "measure").Count() + 1;
+            barNumbers[measure] = bar;
+        }
+
+        int staff = StaffOf(note);
+        return new Shift(part, staff, bar, InForce(transpositions, part, staff), InForce(readTranspositions, part, staff));
+    }
+
+    private static int StaffOf(XElement note) => Child(note, "staff") is null ? 1 : Number(note, "staff");
+
+    private static int InForce(Dictionary<(string Part, int Staff), int> transpositions, string part, int staff) =>
+        transpositions.TryGetValue((part, staff), out int own) ? own : transpositions.GetValueOrDefault((part, 0));
 
     private static int Number(XElement element, string name) =>
         int.TryParse(Child(element, name)?.Value, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
@@ -297,8 +402,7 @@ public static class MusicXmlNoteFixer
         }
 
         int written = pitch is not null ? PitchNumber(pitch, "step", "octave") : PitchNumber(unpitched!, "display-step", "display-octave");
-        int staff = Child(note, "staff") is null ? 1 : Number(note, "staff");
-        int transposition = transpositions.TryGetValue((part, staff), out int own) ? own : transpositions.GetValueOrDefault((part, 0));
+        int transposition = InForce(transpositions, part, StaffOf(note));
         var notations = Named(note.Elements(), "notations").ToList();
         var technical = notations.SelectMany(notation => Named(notation.Elements(), "technical")).SelectMany(element => element.Elements()).ToList();
         var ties = notations.SelectMany(notation => Named(notation.Elements(), "tied")).Select(tie => tie.Attribute("type")?.Value).ToList();

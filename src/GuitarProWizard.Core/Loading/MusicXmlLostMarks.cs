@@ -13,6 +13,7 @@ public static class MusicXmlLostMarks
     private const int MostKindsNamed = 5;
     private const string QuarterTone = "quarter-tone";
     private const string CueNote = "cue";
+    private const string SostenutoPedal = "sostenuto";
 
     // The element of a mark and its words for one and for several; the sentence names the kinds in this order. The last two entries of the first line are no
     // element names: they are read from a note.
@@ -32,6 +33,7 @@ public static class MusicXmlLostMarks
         ("schleifer", "schleifer", "schleifers"),
         ("stress", "stress mark", "stress marks"),
         ("unstress", "unstress mark", "unstress marks"),
+        (SostenutoPedal, "sostenuto pedal mark", "sostenuto pedal marks"),
     ];
 
     // What is said behind the count of a kind.
@@ -50,6 +52,22 @@ public static class MusicXmlLostMarks
             return [];
         }
 
+        var warnings = LostMarkWarnings(document);
+        warnings.AddRange(MusicXmlNoteFixer.InstrumentChanges(document).Select(change =>
+            $"Part {change.PartName} changes its instrument at bar {change.Bar}; the page shows the whole part in the written pitch of most of its notes."));
+        // Last: writing the tremolos out changes the document.
+        int tremolos = MusicXmlTremoloFixer.WriteOut(document);
+        if (tremolos > 0)
+        {
+            string what = tremolos == 1 ? "tremolo between two notes was" : "tremolos between two notes were";
+            warnings.Add($"{tremolos} {what} written out as short notes.");
+        }
+
+        return warnings;
+    }
+
+    private static List<string> LostMarkWarnings(XDocument document)
+    {
         var counts = CountsOf(document);
         var found = Kinds.Where(kind => counts.ContainsKey(kind.Element)).ToList();
         if (found.Count == 0)
@@ -87,6 +105,11 @@ public static class MusicXmlLostMarks
         if (element.Name.LocalName == "note")
         {
             return KindOfNote(element);
+        }
+
+        if (element.Name.LocalName == "pedal")
+        {
+            return element.Attribute("type")?.Value == SostenutoPedal ? SostenutoPedal : null;
         }
 
         bool isMark = element.Parent?.Name.LocalName is "articulations" or "technical" or "ornaments";

@@ -962,6 +962,103 @@ public class MidiImportTests
         Assert.Equal(["Distortion Guitar, channel 1: 52"], PartsOf(midi));
     }
 
+    /// <summary>A guitar track on one channel: the given events and a quarter note at each of the given beats.</summary>
+    private static TrackChunk MixedTrack(int channel, IEnumerable<(long Tick, MidiEvent Event)> events, int notes = 4) => MidiTestFiles.Chunk(
+    [
+        MidiTestFiles.ProgramAt(0, 27, channel),
+        .. events,
+        .. Enumerable.Range(0, notes).SelectMany(beat => MidiTestFiles.NoteEvents((long)beat * Quarter, (long)(beat + 1) * Quarter, 52 + channel, channel)),
+    ]);
+
+    private static (long Tick, MidiEvent Event)[] Mix(int volume, int pan, int channel = 0, long tick = 0) =>
+        [MidiTestFiles.Control(tick, 7, volume, channel), MidiTestFiles.Control(tick, 10, pan, channel)];
+
+    private static List<(int Volume, int Pan)> Levels(Score score) =>
+        score.Tracks.Select(track => ((int)track.PlaybackInfo.Volume, (int)track.PlaybackInfo.Balance)).ToList();
+
+    /// <summary>The values of the volume and pan controllers of a MIDI file, by channel.</summary>
+    private static List<(int Channel, int Controller, int Value)> Controllers(byte[] midi)
+    {
+        using var stream = new MemoryStream(midi);
+        return MidiFile.Read(stream).GetTrackChunks()
+            .SelectMany(chunk => chunk.Events.OfType<ControlChangeEvent>())
+            .Where(change => change.ControlNumber == 7 || change.ControlNumber == 10)
+            .Select(change => ((int)change.Channel, (int)change.ControlNumber, (int)change.ControlValue))
+            .Distinct()
+            .Order()
+            .ToList();
+    }
+
+    [Fact]
+    public void Import_TakesVolumeAndPanOfEachTrack_InSeventeenSteps()
+    {
+        byte[] midi = MidiTestFiles.BytesOf(MixedTrack(0, Mix(40, 96)), MixedTrack(1, Mix(80, 0, 1)));
+
+        var score = SavedAndReloaded(midi, []);
+
+        Assert.Equal([(5, 12), (10, 0)], Levels(score));
+    }
+
+    [Fact]
+    public void Import_ATrackWithoutVolume_CountsAsTheStartVolumeOnlyWhenAnotherSetsOne()
+    {
+        var without = MidiImporter.ToScore(MidiTestFiles.BytesOf(MixedTrack(0, []), MixedTrack(1, [])), []);
+        var one = MidiImporter.ToScore(MidiTestFiles.BytesOf(MixedTrack(0, [MidiTestFiles.Control(0, 7, 80)]), MixedTrack(1, [])), []);
+
+        Assert.Equal([(15, 8), (15, 8)], Levels(without));
+        Assert.Equal([(10, 8), (13, 8)], Levels(one));
+    }
+
+    [Fact]
+    public void Import_CountsAControllerOfAnotherTrack_ForEveryTrackOfTheChannel()
+    {
+        var controls = MidiTestFiles.Chunk(Mix(40, 96));
+
+        var score = MidiImporter.ToScore(MidiTestFiles.BytesOf(controls, MixedTrack(0, []), MixedTrack(0, [])), []);
+
+        Assert.Equal([(5, 12), (5, 12)], Levels(score));
+    }
+
+    [Fact]
+    public void Import_TakesTheVolumeOfMostNotes_NotOfAFadeInOrALaterChange()
+    {
+        var fade = MixedTrack(0, [MidiTestFiles.Control(0, 7, 0), MidiTestFiles.Control(Quarter, 7, 50), MidiTestFiles.Control(2 * Quarter, 7, 100)], notes: 20);
+        var later = MixedTrack(1, [MidiTestFiles.Control(0, 7, 40, 1), MidiTestFiles.Control(3 * Quarter, 7, 120, 1)]);
+
+        var score = MidiImporter.ToScore(MidiTestFiles.BytesOf(fade, later), []);
+
+        Assert.Equal([13, 5], Levels(score).Select(level => level.Volume));
+    }
+
+    [Fact]
+    public void Import_TheLowestAndHighestValues_AreSavedBackAsAMidiFileCanHoldThem()
+    {
+        byte[] midi = MidiTestFiles.BytesOf(MixedTrack(0, Mix(0, 127)), MixedTrack(1, Mix(127, 0, 1)));
+
+        var score = SavedAndReloaded(midi, []);
+        // The writer puts each track on two channels; sorted by controller, the volume (7) comes before the pan (10).
+        var saved = Controllers(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score))
+            .GroupBy(controller => controller.Channel)
+            .Select(channel => (Volume: channel.First().Value, Pan: channel.Last().Value))
+            .Distinct();
+
+        Assert.Equal([(0, 16), (16, 0)], Levels(score));
+        Assert.Equal([(0, 127), (127, 0)], saved);
+    }
+
+    [Fact]
+    public void Import_SavedAsMidiAndOpenedAgain_HasTheSameVolumesAndPans()
+    {
+        byte[] midi = MidiTestFiles.BytesOf(MixedTrack(0, Mix(40, 96)), MixedTrack(1, Mix(80, 32, 1)), MixedTrack(2, Mix(104, 64, 2)));
+
+        byte[] first = GuitarProWizard.Core.Export.MidiWriter.ToBytes(MidiImporter.ToScore(midi, []));
+        byte[] second = GuitarProWizard.Core.Export.MidiWriter.ToBytes(MidiImporter.ToScore(first, []));
+
+        var score = MidiImporter.ToScore(second, []);
+        Assert.Equal([(5, 12), (10, 4), (13, 8)], Levels(score));
+        Assert.Equal(Controllers(first), Controllers(second));
+    }
+
     private static byte[] BytesOf(MidiFile file)
     {
         using var stream = new MemoryStream();

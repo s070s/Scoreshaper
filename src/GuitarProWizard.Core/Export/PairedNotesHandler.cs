@@ -38,8 +38,9 @@ internal sealed class PairedNotesHandler(MidiFile midiFile) : IMidiFileHandler
 
     public void AddRest(double track, double tick, double channel) => Inner.AddRest(track, tick, channel);
 
+    // The loudest level and the farthest pan of the song give 128, one more than a file can hold.
     public void AddControlChange(double track, double tick, double channel, ControllerType controller, double value) =>
-        Inner.AddControlChange(track, tick, channel, controller, value);
+        Inner.AddControlChange(track, tick, channel, controller, Math.Min(value, HighestMidiValue));
 
     public void AddProgramChange(double track, double tick, double channel, double program) => Inner.AddProgramChange(track, tick, channel, program);
 

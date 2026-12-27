@@ -268,7 +268,8 @@ public static class MidiFileReader
             var chunk = chunks[chunkIndex];
             var notes = chunk.GetNotes().ToList();
             // The key depends on the channel only, and finding it walks the events of every track: once per channel, not once per note.
-            var keyOfChannel = KeysOfChannels(notes, InTimeOrder([chunk]), allEvents);
+            var ownEvents = InTimeOrder([chunk]);
+            var keyOfChannel = KeysOfChannels(notes, ownEvents, allEvents);
             if (chunks.Count == 1)
             {
                 KeepInstrumentsApart(keyOfChannel, notes, wheel);
@@ -288,12 +289,15 @@ public static class MidiFileReader
             foreach (var instrumentNotes in instruments)
             {
                 int firstChannel = instrumentNotes.Min(note => note.Channel) + 1;
+                var partNotes = instrumentNotes.ToList();
                 var part = new MidiPart
                 {
                     Name = PartName(chunkName, chunkIndex, instrumentNotes.Key, instruments.Count > 1, firstChannel, song.Parts),
                     Program = instrumentNotes.Key.Program,
                     IsDrums = instrumentNotes.Key.IsDrums,
                     HasUnknownInstrument = hasUnknownInstrument,
+                    Volume = MidiChannelLevels.ValueOf(MidiChannelLevels.VolumeController, partNotes, ownEvents, allEvents),
+                    Balance = MidiChannelLevels.ValueOf(MidiChannelLevels.PanController, partNotes, ownEvents, allEvents),
                 };
                 part.Notes.AddRange(instrumentNotes.Select(note => NoteOf(note, part.IsDrums, wheel)));
                 if (!part.IsDrums)

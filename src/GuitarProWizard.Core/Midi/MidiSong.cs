@@ -31,6 +31,12 @@ public sealed class MidiPart
     /// <summary>Neither the file nor the track name says which instrument plays: the part is a piano for want of anything better.</summary>
     public bool HasUnknownInstrument { get; init; }
 
+    /// <summary>Controller 7 of the part's channel, 0-127; null when the file sets none.</summary>
+    public int? Volume { get; init; }
+
+    /// <summary>Controller 10 (pan) of the part's channel, 0-127; null when the file sets none.</summary>
+    public int? Balance { get; init; }
+
     public List<MidiNote> Notes { get; } = [];
 
     /// <summary>The changes after the first note, sorted by tick.</summary>

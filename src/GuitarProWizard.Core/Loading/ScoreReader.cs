@@ -118,8 +118,8 @@ public static class ScoreReader
     }
 
     // The one order of the repairs: put a new step into its block, and keep every "before" and "after" comment true.
-    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlSoundName, BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue,
-    //    MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
+    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlSoundName, MusicXmlTremolo (every later step sees its
+    //    short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
     //    TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
@@ -127,7 +127,8 @@ public static class ScoreReader
     //    OldChordBox (no whole-song finish).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
-    //    Harmony.ReplaceSigns, Note (first of the notes: file order; also the falls, scoops and short notes), HiddenNote (before the voices), Voice,
+    //    Harmony.ReplaceSigns, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
+    //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
     //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
     // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
@@ -148,6 +149,8 @@ public static class ScoreReader
         bytes = MusicXmlTimewiseFixer.Fix(bytes);
         // MusicXML: a part that names its instrument in words only gets the MIDI numbers, which alphaTab and the steps below read.
         (bytes, var pianoNames) = MusicXmlSoundNameFixer.Fix(bytes);
+        // MusicXML: a tremolo between two notes is written out as short notes.
+        bytes = MusicXmlTremoloFixer.Fix(bytes);
         lock (ImportLock)
         {
             Score score;
@@ -249,6 +252,8 @@ public static class ScoreReader
             {
                 // Before the unused voices are left out: a voice of hidden notes is used.
                 HiddenNoteFixer.Fix(score);
+                // After the notes are matched to the file, and before the unused voices: a marked bar is emptied.
+                MusicXmlRepeatSignFixer.Fix(score, musicXml);
             }
 
             MusicXmlVoiceFixer.Fix(score, bytes);

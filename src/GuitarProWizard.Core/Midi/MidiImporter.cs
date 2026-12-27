@@ -21,8 +21,37 @@ public static class MidiImporter
         AddKeys(score, song);
         AddDrumKits(score, song);
         AddInstrumentChanges(score, song);
+        AddMixer(score, song);
         return score;
     }
+
+    /// <summary>
+    /// The volume and pan of each part, in the song's 17 steps. When one part of the file sets a volume, the others play with the start volume of MIDI, so the
+    /// tracks keep their relation; a file that sets none keeps the song's own.
+    /// </summary>
+    private static void AddMixer(Score score, MidiSong song)
+    {
+        // The same parts, in the same order, as the tracks were written from.
+        var parts = song.Parts.Where(part => part.Notes.Count > 0).ToList();
+        bool hasVolumes = parts.Any(part => part.Volume != null);
+        for (int index = 0; index < parts.Count && index < score.Tracks.Count; index++)
+        {
+            var sound = score.Tracks[index].PlaybackInfo;
+            int? volume = parts[index].Volume ?? (hasVolumes ? MidiChannelLevels.StartVolume : null);
+            if (volume is { } loud)
+            {
+                sound.Volume = LevelOf(loud);
+            }
+
+            if (parts[index].Balance is { } pan)
+            {
+                sound.Balance = LevelOf(pan);
+            }
+        }
+    }
+
+    // A controller value (0-127) as a level of the song (0-16): 8 steps make one level, halves go up.
+    private static int LevelOf(int controllerValue) => Math.Clamp((controllerValue + 4) / 8, 0, 16);
 
     /// <summary>The sound number of the drum channel names the drum kit; alphaTab sets it to 0 while it reads the text.</summary>
     private static void AddDrumKits(Score score, MidiSong song)

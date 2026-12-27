@@ -178,7 +178,11 @@ public sealed class LoadOrderTests
         "gp4" => OldSongs(406),
         "gp5" => [.. OldSongs(500), .. OldSongs(510)],
         "gp" => [OpenGuitarPro7()],
-        "musicxml" => [() => ScoreReader.Load(RichMusicXml()), () => ScoreReader.Load(MusicXmlSongs.Piano()), () => ScoreReader.Load(MusicXmlSongs.FiveVoices())],
+        "musicxml" =>
+        [
+            () => ScoreReader.Load(RichMusicXml()), () => ScoreReader.Load(MusicXmlSongs.Piano()), () => ScoreReader.Load(MusicXmlSongs.FiveVoices()),
+            () => ScoreReader.Load(SignsAndChangesMusicXml()),
+        ],
         "alphatex" => [() => ScoreReader.ImportAlphaTex(RichAlphaTex)],
         _ => [() => MidiImporter.ToScore(Midi(), [])],
     };
@@ -283,6 +287,23 @@ public sealed class LoadOrderTests
         string other = $"<measure number=\"1\">{clarinet}{Quarter("C")}{Quarter("D")}{Quarter("E")}{Quarter("F")}</measure>" +
             $"<measure number=\"2\">{soft}</measure><measure number=\"3\">{Quarter("C")}{Quarter("D")}</measure>";
         return Xml(list, $"<part id=\"P1\">{one}{two}{three}</part><part id=\"P2\">{other}</part>");
+    }
+
+    // A tremolo between two notes, a pedal over a bar line, a change of instrument inside a bar and a percent sign.
+    private static byte[] SignsAndChangesMusicXml()
+    {
+        const string list = "<score-part id=\"P1\"><part-name>Reed</part-name></score-part>";
+        const string half = "<time-modification><actual-notes>2</actual-notes><normal-notes>1</normal-notes></time-modification>";
+        const string start = "<notations><ornaments><tremolo type=\"start\">2</tremolo></ornaments></notations>";
+        const string stop = "<notations><ornaments><tremolo type=\"stop\">2</tremolo></ornaments></notations>";
+        const string press = "<direction><direction-type><pedal type=\"start\"/></direction-type></direction>";
+        const string lift = "<direction><direction-type><pedal type=\"stop\"/></direction-type></direction>";
+        const string sax = "<attributes><transpose><chromatic>-9</chromatic></transpose></attributes>";
+        const string sign = "<attributes><measure-style><measure-repeat type=\"start\">1</measure-repeat></measure-style></attributes>";
+        string one = $"<measure number=\"1\">{Attributes(4)}{press}{Quarter("C", half, start)}{Quarter("E", half, stop)}{Quarter("F")}{Quarter("G")}</measure>";
+        string two = $"<measure number=\"2\">{lift}{Quarter("C")}{Quarter("D")}{sax}{Quarter("E")}{Quarter("F")}</measure>";
+        string three = $"<measure number=\"3\">{sign}{Quarter("C")}{Quarter("D")}{Quarter("E")}{Quarter("F")}</measure>";
+        return Xml(list, $"<part id=\"P1\">{one}{two}{three}</part>");
     }
 
     private static byte[] Midi()

@@ -326,7 +326,7 @@ public static class SimileWriter
     }
 
     /// <summary>Copies, not moves: several marked bars can play the same bar. The saved file needs every id once.</summary>
-    private static void CopyVoices(Bar from, Bar to, IdSource ids)
+    internal static void CopyVoices(Bar from, Bar to, IdSource ids)
     {
         to.Voices.Clear();
         foreach (var voice in from.Voices)
