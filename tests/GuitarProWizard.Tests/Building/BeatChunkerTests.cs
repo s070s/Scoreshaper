@@ -279,4 +279,32 @@ public class BeatChunkerTests
         Assert.Equal(3, score.MasterBars.Count);
         Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
     }
+
+    [Theory]
+    [InlineData("\\track \"G\" :4 1.6 5.5{gr h} 7.5 2.6 3.6 |")]
+    [InlineData("\\track \"G\" :4 1.6 5.5{gr ss} 7.5 2.6 3.6 |")]
+    public void Cut_AGraceNoteSlurredIntoItsBeat_IsCutBeforeWithItsMainNote(string bar)
+    {
+        var score = TestSongs.FromAlphaTex(bar);
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(4, score.MasterBars.Count);
+        Assert.Empty(song.Warnings);
+        Assert.Equal(2, score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats.Count);
+    }
+
+    [Theory]
+    [InlineData("\\track \"G\" :4 5.5{ss} 7.5{gr} 9.5 2.6 3.6 |", 3, "1 cuts")] // into the grace note of beat 2
+    [InlineData("\\track \"G\" :4 1.6 5.5{h} 7.5 2.6 |", 3, "1 cuts")] // from beat 2 to beat 3 without a grace note
+    [InlineData("\\track \"G\" :4 5.5{h} 3.4 7.5 2.6 |", 2, "2 cuts")] // over beat 2
+    public void Cut_ASlurFromBeforeTheCut_StopsIt(string bar, int bars, string leftOut)
+    {
+        var score = TestSongs.FromAlphaTex(bar);
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(bars, score.MasterBars.Count);
+        Assert.StartsWith(leftOut, Assert.Single(song.Warnings), StringComparison.Ordinal);
+    }
 }

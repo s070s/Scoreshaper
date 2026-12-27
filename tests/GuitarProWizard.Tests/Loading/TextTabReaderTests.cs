@@ -46,6 +46,14 @@ public sealed class TextTabReaderTests : IDisposable
     private static List<int> Tuning(Score score, int track = 0) => [.. score.Tracks[track].Staves[0].Tuning.Select(pitch => (int)pitch)];
 
     [Fact]
+    public void Read_AVeryLongNumberAboveATab_IsAnOrdinaryLine()
+    {
+        var score = Open("12345678901\n" + Tab(Bar("-3")));
+
+        Assert.Equal(["6.3"], StringsAndFrets(score, 0));
+    }
+
+    [Fact]
     public void Read_SixLines_GivesTheStringsAndFretsOfEachNote_TheTopLineIsString6()
     {
         string text = "e|-0--2--3--5-|-5--3--2--0-|\nB|------------|------------|\nG|------------|------------|\nD|------------|------------|\nA|------------|------------|\nE|------------|-7----------|\n";

@@ -71,6 +71,62 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Contains(file.Warnings, warning => warning.Contains("guitar sound"));
     }
 
+    private const string SynthKeyboard = "\\title \"Band\" . \\track \"Keyboards\" \\instrument 81 \\tuning E4 B3 G3 D3 A2 E2 :4 0.6 r r r |";
+    private const string SynthRemark = "\"Keyboards\" has a synth sound, so it counts by its sound, not by its name.";
+
+    [Fact]
+    public async Task SoundRemark_WithAllTracksKept_IsOnlyInformation()
+    {
+        AddSong("band.gp", SynthKeyboard);
+
+        var file = (await Run(WholeSongSettings())).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Equal(DoneKind.Plain, file.DoneKind);
+        Assert.Equal("Keyboards (synth sound)", file.Parts.Single().Tracks);
+        Assert.Contains(SynthRemark, file.Warnings);
+    }
+
+    [Fact]
+    public async Task SoundRemark_WhenItsFamilyIsNotKept_ExplainsTheSkip()
+    {
+        AddSong("band.gp", SynthKeyboard);
+        var settings = WholeSongSettings();
+        settings.Tracks.KeepTracks = "Keys";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Skipped, file.Status);
+        Assert.Contains(SynthRemark + " Check that this is what you want.", file.Warnings);
+    }
+
+    [Fact]
+    public async Task SoundRemark_WithOneFilePerFamily_IsAWarning()
+    {
+        AddSong("band.gp", SynthKeyboard);
+        var settings = WholeSongSettings();
+        settings.Tracks.OutputFiles = OutputFilesMode.OnePerFamily;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(DoneKind.Check, file.DoneKind);
+        Assert.Contains(SynthRemark + " Check that this is what you want.", file.Warnings);
+    }
+
+    [Fact]
+    public async Task SkipSameMusic_ANameLikeACopyWithOtherMusic_IsWrittenToo()
+    {
+        AddSong("Song.gp", CMajorRiff);
+        AddSong("Song (1).gp", PentatonicRiff);
+        var settings = WholeSongSettings();
+        settings.Library.SkipSameMusic = true;
+
+        var files = (await Run(settings)).Files;
+
+        Assert.All(files, file => Assert.Equal(FileStatus.Success, file.Status));
+        Assert.Equal(2, Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Length);
+    }
+
     [Fact]
     public async Task Transpose_WritesEveryNoteMoved()
     {

@@ -41,6 +41,13 @@ public sealed class OpenFailureTests : IDisposable
     }
 
     [Fact]
+    public void TheSentencesOfAFileThatCannotBeOpened_FitEveryPlace()
+    {
+        Assert.Equal("a.mid is being used by another program. Close that program, then try again.", ReadFailures.InUse("a.mid"));
+        Assert.Equal("ScoreShaper cannot open a.mid. Check that the file is still there and not protected, then try again.", ReadFailures.CannotOpen("a.mid"));
+    }
+
+    [Fact]
     public void Open_AnOwnError_SaysUnexpectedProblemAndWritesALog()
     {
         var result = Open(FailInOurCode);

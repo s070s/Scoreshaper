@@ -22,8 +22,11 @@ public static class BarLayout
     public static int StepAtOrAfter(long tick, int ticksPerQuarter) =>
         (int)Math.Min(int.MaxValue, Math.Ceiling(tick * (double)StepsPerQuarter / ticksPerQuarter));
 
-    /// <summary>Bars from the start to at least endStep. Time signature changes start at the next bar line.</summary>
-    public static List<BarSlot> Build(MidiSong song, int endStep, List<string> warnings)
+    /// <summary>
+    /// Bars from the start to at least endStep, and <paramref name="spareBars"/> more after them. Time signature changes start at the next
+    /// bar line.
+    /// </summary>
+    public static List<BarSlot> Build(MidiSong song, int endStep, List<string> warnings, int spareBars = 0)
     {
         var bars = new List<BarSlot>();
         bool warnedAboutSignature = false;
@@ -40,7 +43,8 @@ public static class BarLayout
                 warnedAboutSignature = true;
             }
 
-            if (bars.Count == MostBars)
+            // A spare bar is cut off again when nothing is written in it, so it does not count against the limit.
+            if (bars.Count == MostBars && start < endStep)
             {
                 throw new InvalidDataException(
                     $"This MIDI file is longer than {MostBars:N0} bars (a note probably lasts far too long), so it was not read.");
@@ -50,7 +54,7 @@ public static class BarLayout
             bars.Add(new BarSlot(start, length, signature.Numerator, signature.Denominator));
             start += length;
         }
-        while (start < endStep);
+        while (start < endStep || spareBars-- > 0);
 
         return bars;
     }

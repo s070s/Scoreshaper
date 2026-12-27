@@ -176,7 +176,13 @@ public static class BeatChunker
 
     private static bool VoiceAllowsCut(Voice voice, int cut, int barTicks, bool keepNotesWhole)
     {
-        foreach (var span in BeatSpans(voice, barTicks))
+        var spans = BeatSpans(voice, barTicks);
+        if (keepNotesWhole && IsLinkedAcross(spans, cut))
+        {
+            return false;
+        }
+
+        foreach (var span in spans)
         {
             bool crossesCut = span.Start < cut && cut < span.End;
             if (crossesCut)
@@ -188,7 +194,10 @@ public static class BeatChunker
             bool startsAtCut = span.Start == cut && span.Beat.GraceType == GraceType.None;
             if (startsAtCut)
             {
-                return !StartsInsideTuplet(span.Beat) && !(keepNotesWhole && ContinuesEarlierNote(span.Beat));
+                // The grace notes of the beat go with it into the new piece.
+                var group = spans.TakeWhile(other => other != span).Where(other => other.Start == cut).Append(span)
+                    .Select(other => other.Beat).ToList();
+                return !StartsInsideTuplet(span.Beat) && !(keepNotesWhole && ContinuesEarlierNote(group));
             }
         }
 
@@ -201,10 +210,30 @@ public static class BeatChunker
     private static bool StartsInsideTuplet(Beat beat) =>
         beat.HasTuplet && beat.PreviousBeat is not null && beat.PreviousBeat.TupletGroup == beat.TupletGroup;
 
-    /// <summary>A note that carries on a note before the cut (tie, hammer-on, slide, slur) would lose its start.</summary>
-    private static bool ContinuesEarlierNote(Beat beat) =>
-        beat.IsLegatoDestination || beat.Notes.Any(note =>
-            note.IsTieDestination || note.IsHammerPullDestination || note.SlideOrigin is not null || note.IsSlurDestination);
+    /// <summary>
+    /// A note that carries on a note before the cut (tie, hammer-on, slide, slur) would lose its start. <paramref name="group"/> is the
+    /// first beat of the new piece with its grace notes: what comes from inside it stays whole.
+    /// </summary>
+    private static bool ContinuesEarlierNote(List<Beat> group) =>
+        group[0].IsLegatoDestination || group.SelectMany(beat => beat.Notes).Any(note => ComesFromOutside(note, group));
+
+    private static bool ComesFromOutside(Note note, List<Beat> group) =>
+        (note.IsTieDestination && IsOutside(note.TieOrigin, group))
+        || (note.IsHammerPullDestination && IsOutside(note.HammerPullOrigin, group))
+        || (note.SlideOrigin is not null && IsOutside(note.SlideOrigin, group))
+        || (note.IsSlurDestination && IsOutside(note.SlurOrigin, group));
+
+    private static bool IsOutside(Note? origin, List<Beat> group) => origin is null || !group.Contains(origin.Beat);
+
+    /// <summary>Whether a note before the cut leads to a note at or after it, also over beats in between.</summary>
+    private static bool IsLinkedAcross(List<BeatSpan> spans, int cut)
+    {
+        var after = spans.Where(span => span.Start >= cut).Select(span => span.Beat).ToHashSet();
+        return spans.Where(span => span.Start < cut)
+            .SelectMany(span => span.Beat.Notes)
+            .SelectMany(note => new[] { note.TieDestination, note.HammerPullDestination, note.SlideTarget, note.SlurDestination })
+            .Any(destination => destination is not null && after.Contains(destination.Beat));
+    }
 
     private sealed record BeatSpan(Beat Beat, int Start, int End);
 

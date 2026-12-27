@@ -142,7 +142,7 @@ public static class ScoreReader
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
     //    OldKey, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
     //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
-    //    OldChordBox (no whole-song finish).
+    //    OldChordBox (no whole-song finish), OldGraceBend (the grace notes have their last frets).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
     //    Harmony.ReplaceSigns, SectionName, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
@@ -240,6 +240,12 @@ public static class ScoreReader
                 // After the false notes are gone, and before the drum repair takes the strings off drum notes.
                 OldGraceChordJoiner.Join(score);
                 OldChordBoxFixer.Fix(score, oldSong);
+            }
+
+            if (oldSong is not null)
+            {
+                // After the muted grace notes got their frets and the grace chords are joined.
+                OldGraceBendFixer.Fix(oldSong);
             }
 
             // C. Guitar Pro 6 to 8: the song's text, read once for the repairs below; null for any other file.

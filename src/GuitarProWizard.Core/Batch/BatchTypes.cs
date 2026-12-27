@@ -264,6 +264,8 @@ public sealed class BatchResult
     public List<FileReport> Files { get; set; } = [];
     /// <summary>Picked keys the run took over from moved copies, for the window to save.</summary>
     public List<KeyChoice> CarriedKeys { get; set; } = [];
+    /// <summary>Folders of the songs folder that could not be opened.</summary>
+    public List<string> UnreadableFolders { get; set; } = [];
     public int Successful { get; set; }
     public int Failed { get; set; }
     public int Skipped { get; set; }

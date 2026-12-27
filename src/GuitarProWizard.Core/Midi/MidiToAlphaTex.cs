@@ -51,7 +51,8 @@ public static class MidiToAlphaTex
         }
 
         int endStep = BarLayout.StepAtOrAfter(parts.SelectMany(part => part.Notes).Max(note => note.EndTick), song.TicksPerQuarter);
-        var bars = BarLayout.Build(song, endStep, warnings);
+        // One spare bar: a start can be rounded up onto the end of the last bar. The bars nothing needs are cut off below.
+        var bars = BarLayout.Build(song, endStep, warnings, spareBars: 1);
         var text = new StringBuilder();
         if (song.Title.Length > 0)
         {
@@ -62,7 +63,7 @@ public static class MidiToAlphaTex
         double firstTempo = Math.Round(song.Tempos[0].BeatsPerMinute, 2);
         text.Append(CultureInfo.InvariantCulture, $"\\tempo {firstTempo} . ");
         Func<long, long, bool>? isClearlyApart = finerPlaces ? (from, to) => IsClearlyApart(song, from, to) : null;
-        written = [];
+        var tracks = new List<PreparedTrack>();
         for (int index = 0; index < parts.Count; index++)
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
@@ -73,14 +74,39 @@ public static class MidiToAlphaTex
                 grid = grid.WithSixteenthBeats(parts[index].Notes, song.TicksPerQuarter, tick => SecondsPerQuarter(song, tick));
             }
 
-            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces, tuningLowestNote,
+            var track = PrepareTrack(parts[index], grid, bars, warnings, singleLine, finerPlaces, tuningLowestNote,
                 (endTick, nextStartTick) => IsShortGap(song, endTick, nextStartTick));
-            WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
-            written.Add(track);
+            WarnAboutCrowdedNotes(parts[index].Name, track.Written.Voices, song, bars, warnings);
+            tracks.Add(track);
+        }
+
+        written = tracks.Select(track => track.Written).ToList();
+        var neededBars = bars.Take(CountNeededBars(bars, written)).ToList();
+        for (int index = 0; index < tracks.Count; index++)
+        {
+            AppendTrack(text, tracks[index], neededBars, writeBarSettings: index == 0);
         }
 
         return text.ToString();
     }
+
+    /// <summary>A part with its grid, strings and voices, ready to be written as text.</summary>
+    private sealed record PreparedTrack(MidiPart Part, RhythmGrid Grid, Tuning Tuning, WrittenTrack Written);
+
+    /// <summary>
+    /// The bars up to the last one that a written note needs: one starts in it, or a pitched note goes on into it. The end of a drum hit
+    /// is only a written length. One bar always stays.
+    /// </summary>
+    private static int CountNeededBars(List<BarSlot> bars, List<WrittenTrack> tracks)
+    {
+        int lastStep = tracks.SelectMany(StepsThatNeedABar).DefaultIfEmpty(0).Max();
+        return BarAt(bars, lastStep) + 1;
+    }
+
+    private static IEnumerable<int> StepsThatNeedABar(WrittenTrack track) =>
+        track.Voices.SelectMany(voice => voice)
+            .Where(chord => track.IsFretted ? chord.Places.Any(place => place is not null) : chord.Pitches.Count > 0)
+            .Select(chord => track.IsDrums ? chord.Start : chord.End - 1);
 
     /// <summary>Takes the notes below C0 out of every pitched part, with a warning for each; true when there were any.</summary>
     private static bool LeaveOutSwitchKeys(MidiSong song, List<string> warnings)
@@ -114,8 +140,8 @@ public static class MidiToAlphaTex
             + "No instrument plays there; sound libraries use these keys as switches.");
     }
 
-    private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, RhythmGrid grid, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
-        SingleLine? singleLine, bool isMidiFile, int? tuningLowestNote, Func<long, long, bool> isShortGap)
+    private static PreparedTrack PrepareTrack(MidiPart part, RhythmGrid grid, List<BarSlot> bars, List<string> warnings, SingleLine? singleLine,
+        bool isMidiFile, int? tuningLowestNote, Func<long, long, bool> isShortGap)
     {
         // Only a song made from a recording is written without finer places; its note ends are heard ones and stay.
         var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile, isShortGap);
@@ -132,6 +158,14 @@ public static class MidiToAlphaTex
             warnings.Add($"{part.Name}: {notes} ({DescribeLimit(part, tuning)}) and {verb} left out of {where}.");
         }
 
+        return new PreparedTrack(part, grid, tuning, new WrittenTrack(voices, part.IsDrums, tuning.IsFretted));
+    }
+
+    private static void AppendTrack(StringBuilder text, PreparedTrack track, List<BarSlot> bars, bool writeBarSettings)
+    {
+        var (part, grid, tuning, written) = track;
+        var voices = written.Voices;
+        var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         text.Append(CultureInfo.InvariantCulture, $"\\track {Quote(part.Name)} ");
         text.Append(part.IsDrums ? "\\instrument percussion " : $"\\instrument {part.Program} ");
         if (tuning.IsFretted)
@@ -157,8 +191,6 @@ public static class MidiToAlphaTex
 
             AppendVoice(text, voices[voiceIndex], bars, grid, tuning, part.IsDrums, writeBarSettings && voiceIndex == 0);
         }
-
-        return new WrittenTrack(voices, part.IsDrums, tuning.IsFretted);
     }
 
     /// <summary>Notes played one after the other that the grid puts on one place, where they look like a chord nobody played.</summary>

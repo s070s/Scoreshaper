@@ -89,10 +89,10 @@ public static class ReadFailures
         $"This file is {megabytes} MB, too big to be a song (the limit is {limitMegabytes} MB). Check that it is a song file.";
 
     public static string InUse(string fileName) =>
-        $"{fileName} is being used by another program. Close that program, then press Process again.";
+        $"{fileName} is being used by another program. Close that program, then try again.";
 
     public static string CannotOpen(string fileName) =>
-        $"ScoreShaper cannot open {fileName}. Check that the file is still there and not protected, then press Process again.";
+        $"ScoreShaper cannot open {fileName}. Check that the file is still there and not protected, then try again.";
 
     public static string NotASong(string looksLike) =>
         $"This is not a Guitar Pro, MIDI or MusicXML file{looksLike}. Check that it is a song file.";

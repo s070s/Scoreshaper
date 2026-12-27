@@ -176,6 +176,12 @@ public sealed partial class BatchProcessor
                 RelativePath = Path.GetRelativePath(settings.Input.InputFolder, file),
             }).ToArray();
 
+            // A Preview writes no log.txt, so the log window names the folders.
+            if (previewOnly)
+            {
+                unreadableFolders.ForEach(folder => Send(null, $"Could not open folder {folder}; its songs were left out."));
+            }
+
             // With "Keep" the copies are still looked for when a catalog is written, so it can name each copy's original.
             if (settings.Library.ExactCopies != CopyMode.Keep || (WantsCatalog && !previewOnly) || settings.Library.SkipSameMusic)
             {
@@ -589,7 +595,8 @@ public sealed partial class BatchProcessor
 
             if (skippedIndexes.Count > MostSkippedLinesSent)
             {
-                Send(null, $"…and {skippedIndexes.Count - MostSkippedLinesSent} more songs skipped (see log.txt).");
+                string where = previewOnly ? "the Skipped view lists them all" : "see log.txt";
+                Send(null, $"…and {skippedIndexes.Count - MostSkippedLinesSent} more songs skipped ({where}).");
             }
         }
 
@@ -873,6 +880,7 @@ public sealed partial class BatchProcessor
         /// <summary>Messages the musician would otherwise miss: songs skipped because their files exist, and stuck saves.</summary>
         private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
+            result.UnreadableFolders = unreadableFolders;
             AddResultNotices(result, previewOnly);
             // Only a run of the whole songs folder knows every song's tuning.
             bool sawAllSongs = onlyFiles == null && watchSession == null && leftOutByLimit == 0 && !token.IsCancellationRequested;
@@ -887,7 +895,8 @@ public sealed partial class BatchProcessor
             if (unreadableFolders.Count > 0)
             {
                 string names = string.Join(", ", unreadableFolders.Take(MostFoldersNamed));
-                string more = unreadableFolders.Count > MostFoldersNamed ? " and more (see log.txt)" : "";
+                string elsewhere = previewOnly ? $" and {unreadableFolders.Count - MostFoldersNamed} more (see Log)" : " and more (see log.txt)";
+                string more = unreadableFolders.Count > MostFoldersNamed ? elsewhere : "";
                 result.Notices.Add($"{unreadableFolders.Count} folder(s) could not be opened, so their songs were left out: {names}{more}.");
             }
 

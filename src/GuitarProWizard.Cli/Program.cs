@@ -142,6 +142,11 @@ public static class Program
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
         result.Notices.ForEach(Console.WriteLine);
+        // A dry run writes no log.txt, so the folders behind "see Log" are listed here.
+        if (options.DryRun)
+        {
+            result.UnreadableFolders.ForEach(folder => Console.WriteLine("  " + folder));
+        }
         string leftInPlace = LibraryChecks.LeftInPlaceNotice(result.Files);
         if (leftInPlace.Length > 0)
         {

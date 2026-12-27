@@ -206,19 +206,19 @@ public static class TabPlanner
     {
         var order = Enumerable.Range(0, pitches.Count).OrderByDescending(index => pitches[index]).ToArray();
         var search = new ChordSearch(order.Select(index => pitches[index]).ToArray(), openStrings, lowestFret, highestFret, fretCost, leaveOutCost);
-        search.Run(0, 0, 0);
+        int[] strings = search.CheapestStrings();
 
         var places = new FretPlace?[pitches.Count];
         for (int position = 0; position < order.Length; position++)
         {
-            int stringIndex = search.BestStrings[position];
+            int stringIndex = strings[position];
             if (stringIndex >= 0)
             {
                 places[order[position]] = new FretPlace(stringIndex + 1, pitches[order[position]] - openStrings[stringIndex]);
             }
         }
 
-        return (places, search.BestCost);
+        return (places, search.CheapestRest(0, 0).Cost);
     }
 
     /// <summary>One row of hand places so far: its price, where the note on each string ends, and the places of its last moment.</summary>
@@ -231,32 +231,43 @@ public static class TabPlanner
         return frets.Count == 0 ? previous : (int)Math.Round(frets.Average());
     }
 
-    /// <summary>Tries every way to put the notes (high to low) on strings (high to low) and keeps the cheapest.</summary>
+    /// <summary>
+    /// Finds the cheapest way to put the notes (high to low) on strings (high to low). What the rest of a chord costs depends only on the
+    /// next note and the first free string, so each such pair is worked out once; trying every way takes minutes for a chord of 50 notes.
+    /// </summary>
     private sealed class ChordSearch(int[] pitches, int[] openStrings, int lowestFret, int highestFret, Func<int, int, int> fretCost, int leaveOutCost)
     {
-        private readonly int[] current = new int[pitches.Length];
-
-        public int BestCost { get; private set; } = int.MaxValue;
+        private readonly Dictionary<(int Note, int FirstFreeString), (int Cost, int StringIndex)> cheapestRests = [];
 
         /// <summary>String index per note (high to low), or -1 when the note is left out.</summary>
-        public int[] BestStrings { get; private set; } = Enumerable.Repeat(-1, pitches.Length).ToArray();
-
-        public void Run(int note, int firstFreeString, int cost)
+        public int[] CheapestStrings()
         {
-            // The notes that have more left to place than there are strings left will be left out for sure.
-            int sureToBeLeftOut = Math.Max(0, pitches.Length - note - (openStrings.Length - firstFreeString));
-            if (cost + (sureToBeLeftOut * leaveOutCost) >= BestCost)
+            var strings = new int[pitches.Length];
+            int firstFreeString = 0;
+            for (int note = 0; note < pitches.Length; note++)
             {
-                return;
+                strings[note] = CheapestRest(note, firstFreeString).StringIndex;
+                firstFreeString = strings[note] < 0 ? firstFreeString : strings[note] + 1;
             }
 
+            return strings;
+        }
+
+        /// <summary>The price of this note and all after it, and the string of this note in the cheapest choice.</summary>
+        public (int Cost, int StringIndex) CheapestRest(int note, int firstFreeString)
+        {
             if (note == pitches.Length)
             {
-                BestCost = cost;
-                BestStrings = (int[])current.Clone();
-                return;
+                return (0, -1);
             }
 
+            if (cheapestRests.TryGetValue((note, firstFreeString), out var known))
+            {
+                return known;
+            }
+
+            // Strings from the highest one, leaving the note out last; of two equal prices the first one stays.
+            var cheapest = (Cost: int.MaxValue, StringIndex: -1);
             for (int stringIndex = firstFreeString; stringIndex < openStrings.Length; stringIndex++)
             {
                 int fret = pitches[note] - openStrings[stringIndex];
@@ -265,12 +276,21 @@ public static class TabPlanner
                     continue;
                 }
 
-                current[note] = stringIndex;
-                Run(note + 1, stringIndex + 1, cost + fretCost(stringIndex, fret));
+                int cost = fretCost(stringIndex, fret) + CheapestRest(note + 1, stringIndex + 1).Cost;
+                if (cost < cheapest.Cost)
+                {
+                    cheapest = (cost, stringIndex);
+                }
             }
 
-            current[note] = -1;
-            Run(note + 1, firstFreeString, cost + leaveOutCost);
+            int leftOutCost = leaveOutCost + CheapestRest(note + 1, firstFreeString).Cost;
+            if (leftOutCost < cheapest.Cost)
+            {
+                cheapest = (leftOutCost, -1);
+            }
+
+            cheapestRests[(note, firstFreeString)] = cheapest;
+            return cheapest;
         }
     }
 }

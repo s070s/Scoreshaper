@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
@@ -14,6 +15,9 @@ namespace GuitarProWizard.Core.Loading;
 public static class DrumKitFixer
 {
     private static readonly Lazy<List<InstrumentArticulation>> StandardKit = new(ReadStandardKit);
+
+    // What the last repair of a song left out, for the sentences about the opened song.
+    private static readonly ConditionalWeakTable<Score, string> LeftOut = [];
 
     private const int DrumChannel = 9;
 
@@ -67,6 +71,8 @@ public static class DrumKitFixer
     /// <summary>The number of drums in alphaTab's standard list (for the check that it was found).</summary>
     public static int StandardKitSize => StandardKit.Value.Count;
 
+    public static IEnumerable<string> WarningsFor(Score score) => LeftOut.TryGetValue(score, out string? warning) ? [warning] : [];
+
     /// <param name="fileBytes">The file the song was read from; null for a song that needs no repair of a file kind.</param>
     public static void Fix(Score score, byte[]? fileBytes = null)
     {
@@ -81,6 +87,8 @@ public static class DrumKitFixer
             MakeDrumTrack(track);
         }
 
+        bool isGuitarPro6To8 = fileBytes is not null && FileSignatures.IsGuitarPro6To8(fileBytes);
+        int leftOut = 0;
         foreach (var track in score.Tracks.Where(track => track.IsPercussion))
         {
             if (track.PercussionArticulations.Count == 0)
@@ -90,10 +98,23 @@ public static class DrumKitFixer
             else
             {
                 GiveMissingHeads(track);
-                PointSoundlessNotesAtFirstDrum(track);
+                if (isGuitarPro6To8)
+                {
+                    leftOut += TakeOutSoundlessNotes(track);
+                }
+                else
+                {
+                    PointSoundlessNotesAtFirstDrum(track);
+                }
             }
 
             TieHitsToTheirOwnDrum(track);
+        }
+
+        if (leftOut > 0)
+        {
+            string notes = leftOut == 1 ? "1 drum note that names no drum was" : $"{leftOut} drum notes that name no drum were";
+            LeftOut.AddOrUpdate(score, $"{notes} left out; such a note makes no sound.");
         }
 
         if (fileBytes is not null)
@@ -212,14 +233,54 @@ public static class DrumKitFixer
     }
 
     /// <summary>
+    /// A drum note of a Guitar Pro 6 to 8 file that names no drum is silent: it goes, and a beat without another note is a rest.
+    /// alphaTab's writer would store it as the list's first drum, a snare. Returns how many notes went.
+    /// </summary>
+    private static int TakeOutSoundlessNotes(Track track)
+    {
+        var soundless = SoundlessNotes(track).ToList();
+        if (soundless.Count == 0)
+        {
+            return 0;
+        }
+
+        var beats = soundless.Select(note => note.Beat).Distinct().ToList();
+        var bars = beats.Select(beat => beat.Voice.Bar).Distinct().ToList();
+        foreach (var note in soundless)
+        {
+            Untie(note);
+            note.Beat.RemoveNote(note);
+        }
+
+        EmptyGraceBeats.Drop(beats);
+        BarRules.Finish(bars);
+        return soundless.Count;
+    }
+
+    private static void Untie(Note note)
+    {
+        if (note.TieOrigin is { } origin)
+        {
+            origin.TieDestination = null;
+        }
+
+        if (note.TieDestination is { } destination)
+        {
+            destination.TieOrigin = null;
+            destination.IsTieDestination = false;
+        }
+    }
+
+    private static IEnumerable<Note> SoundlessNotes(Track track) => DrumStaffBeats(track).SelectMany(beat => beat.Notes)
+        .Where(note => !note.IsPercussion && !note.IsStringed);
+
+    /// <summary>
     /// A drum note without a sound in a file that has its own drum list is saved pointing at the list's first drum
     /// (that is how the Guitar Pro 7 writer stores it), so it gets that drum now and every output plays the same.
     /// </summary>
     private static void PointSoundlessNotesAtFirstDrum(Track track)
     {
-        var soundless = DrumStaffBeats(track).SelectMany(beat => beat.Notes)
-            .Where(note => !note.IsPercussion && !note.IsStringed);
-        foreach (var note in soundless)
+        foreach (var note in SoundlessNotes(track))
         {
             note.PercussionArticulation = 0;
         }

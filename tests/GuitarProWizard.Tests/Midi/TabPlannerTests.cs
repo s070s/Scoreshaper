@@ -8,6 +8,22 @@ public class TabPlannerTests
     private static readonly Tuning Guitar = TabPlanner.ChooseTuning(InstrumentFamily.Guitars, 40);
 
     [Fact]
+    public void PlaceVoice_ChordsOfEveryNoteOfTheNeck_ArePlacedAtOnce()
+    {
+        int[] all = [.. Enumerable.Range(40, 49)];
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var chords = Enumerable.Range(0, 50)
+            .Select(start => new VoiceMoment(start, all, [.. all.Select(_ => start + 1)], Guitar, []))
+            .ToList();
+
+        var places = TabPlanner.PlaceVoice(chords)[0];
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
+        Assert.Equal([1, 2, 3, 4, 5, 6], places.OfType<FretPlace>().Select(place => place.String).Order());
+    }
+
+    [Fact]
     public void ChooseTuning_AddsLowStringsOnlyWhenNeeded()
     {
         Assert.Equal(6, Guitar.OpenStrings.Length);

@@ -637,6 +637,62 @@ public class MidiImportTests
         Assert.Equal([120.0, 120], PlayedBeats(score, bar: 0).Select(beat => beat.PlaybackDuration));
     }
 
+    [Theory]
+    [InlineData(Bar + 1)]
+    [InlineData(Bar + 29)]
+    public void Import_ALastNoteThatRingsAHairPastTheBarLine_AddsNoBar(long end)
+    {
+        var score = SavedAndReloaded(PianoMidi((0, Quarter, 60), (1440, end, 62)), []);
+
+        Assert.Single(score.MasterBars);
+        Assert.Equal([0.0, 2880], PlayedBeats(score, bar: 0).Select(beat => beat.PlaybackStart));
+    }
+
+    [Fact]
+    public void Import_ALastNoteThatGoesAGridStepIntoTheNextBar_IsTiedOver()
+    {
+        var score = SavedAndReloaded(PianoMidi((0, Quarter, 60), (1440, Bar + 60, 62)), []);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.True(Assert.Single(PlayedBeats(score, bar: 1)).Notes[0].IsTieDestination);
+    }
+
+    [Fact]
+    public void Import_AShortLastHitAHairBeforeTheBarLine_IsWrittenInTheNextBar()
+    {
+        var drums = NoteChunk("Drums", channel: 9, program: 0, (0, 100, 36), (3835, 3839, 38));
+        byte[] midi = BytesOf(new MidiFile(drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(960) });
+
+        var score = SavedAndReloaded(midi, []);
+
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.Equal(2, TrackSongs.Notes(score.Tracks[0]).Count());
+        Assert.Equal(0, Assert.Single(PlayedBeats(score, bar: 1)).PlaybackStart);
+    }
+
+    [Theory]
+    [InlineData(new long[] { 0, 1800 })] // on the last sixteenth
+    [InlineData(new long[] { 0, 1440, 1600, 1760 })] // on the last eighth of a triplet
+    public void Import_ADrumHitAtTheEndOfABar_AddsNoBar(long[] starts)
+    {
+        var drums = NoteChunk("Drums", channel: 9, program: 0, [.. starts.Select(start => (start, start + 40, 36))]);
+
+        var score = SavedAndReloaded(BytesOf(new MidiFile(drums) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) }), []);
+
+        Assert.Single(score.MasterBars);
+    }
+
+    [Fact]
+    public void Import_AChordOfSixtyNotes_NamesTheNotesLeftOut()
+    {
+        var guitar = NoteChunk("Guitar", channel: 0, program: 30, [.. Enumerable.Range(29, 60).Select(pitch => (0L, (long)Quarter, pitch))]);
+        var warnings = new List<string>();
+
+        _ = SavedAndReloaded(BytesOf(new MidiFile(guitar) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) }), warnings);
+
+        Assert.Contains(warnings, warning => warning.Contains("52 notes could not be written", StringComparison.Ordinal));
+    }
+
     private static byte[] PianoMidi(params (long Start, long End, int Pitch)[] notes)
     {
         var piano = NoteChunk("Piano", channel: 0, program: 0, notes);
