@@ -444,4 +444,64 @@ public class SelectionTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    // ----- A group of 7, 9 or 13 notes on beat 1 of one track (R14-Q04-002) -----
+
+    private static string Group(string length, string tuplet, int notes) =>
+        $"{length} " + string.Concat(Enumerable.Repeat($"5.6{{tu {tuplet}}} ", notes)) + ":4 6.6 7.6 8.6 |";
+
+    private static string[] PlacesByTrack(Selection selection) =>
+        [.. selection.Items.Select(item => $"{item.Position.Track}.{item.Position.Voice}.{item.Position.Beat}").Order(StringComparer.Ordinal)];
+
+    private static string[] Expected(int track, int voice, int firstBeat) =>
+        [.. Enumerable.Range(firstBeat, 3).Select(beat => $"{track}.{voice}.{beat}")];
+
+    [Theory]
+    [InlineData(":16", "7", 7)]
+    [InlineData(":32", "9", 9)]
+    [InlineData(":32", "13 8", 13)]
+    public void SelectRange_BehindAGroup_TakesThreeBeatsOfEveryTrack_InBothDirections(string length, string tuplet, int notes)
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\track \"A\" :4 1.6 2.6 3.6 4.6 | \\track \"B\" " + Group(length, tuplet, notes) + " \\track \"C\" :4 1.6 2.6 3.6 4.6 |");
+        string[] expected = [.. Expected(0, 0, 1), .. Expected(1, 0, notes), .. Expected(2, 0, 1)];
+        var selection = new Selection();
+
+        selection.SelectRange(BeatAt(score, 0, 0, 1), BeatAt(score, 2, 0, 3));
+        Assert.Equal(expected.Order(StringComparer.Ordinal), PlacesByTrack(selection));
+
+        selection.SelectRange(BeatAt(score, 2, 0, 3), BeatAt(score, 0, 0, 1));
+        Assert.Equal(expected.Order(StringComparer.Ordinal), PlacesByTrack(selection));
+
+        selection.SelectRange(BeatAt(score, 1, 0, notes), BeatAt(score, 1, 0, notes + 2));
+        selection.ExtendTo(BeatAt(score, 0, 0, 3));
+        string[] twoTracks = [.. Expected(0, 0, 1), .. Expected(1, 0, notes)];
+        Assert.Equal(twoTracks.Order(StringComparer.Ordinal), PlacesByTrack(selection));
+    }
+
+    [Fact]
+    public void SelectRange_BehindAGroupInOneVoice_TakesThreeBeatsOfBothVoices()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" \\voice :4 1.6 2.6 3.6 4.6 | \\voice " + Group(":16", "7", 7));
+        var voices = score.Tracks[0].Staves[0].Bars[0].Voices;
+        string[] expected = [.. Expected(0, 0, 1), .. Expected(0, 1, 7)];
+        var selection = new Selection();
+
+        selection.SelectRange(voices[0].Beats[1], voices[1].Beats[9]);
+        Assert.Equal(expected.Order(StringComparer.Ordinal), PlacesByTrack(selection));
+
+        selection.SelectRange(voices[1].Beats[7], voices[0].Beats[3]);
+        Assert.Equal(expected.Order(StringComparer.Ordinal), PlacesByTrack(selection));
+    }
+
+    [Fact]
+    public void SelectRange_StartingOnANoteWithAGraceNote_TakesTheGraceNoteToo()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"A\" :4 1.6 9.6{gr} 2.6 3.6 4.6 |");
+        var selection = new Selection();
+
+        selection.SelectRange(BeatAt(score, 0, 0, 2), BeatAt(score, 0, 0, 3));
+
+        Assert.Equal([1, 2, 3], Beats(selection));
+    }
 }

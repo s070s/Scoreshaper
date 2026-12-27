@@ -135,6 +135,7 @@ public sealed partial class PianoRollViewModel
             midiEntry.Flush();
         }
 
+        midiEntry.IsDrumTrack = IsDrumTrack;
         var finished = midiEntry.Accept(played);
         if (finished is not null)
         {

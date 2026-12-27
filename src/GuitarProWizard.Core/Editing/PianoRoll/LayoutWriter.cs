@@ -623,13 +623,9 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
             note.SlideInType = SlideInType.None;
         }
 
-        // The template has the chain's slide out, which may come from a part before the last one.
+        // The template has the chain's slide out and hammer-on; the slide out may come from a part before the last one.
         note.SlideOutType = closesChain ? planned.Note.Template.SlideOutType : SlideOutType.None;
-        if (!closesChain)
-        {
-            note.IsHammerPullOrigin = false;
-        }
-
+        note.IsHammerPullOrigin = closesChain && planned.Note.Template.IsHammerPullOrigin;
         return note;
     }
 

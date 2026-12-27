@@ -21,6 +21,7 @@ public class ScoreMidiStepEntryTests
     private const int G3 = 55;
     private const int Kick = 36;
     private const int Snare = 38;
+    private const int ClosedHiHat = 42;
     private const int Velocity = 90;
 
     private static EditorScreen Open(string song = Guitar) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
@@ -458,4 +459,44 @@ public class ScoreMidiStepEntryTests
         Assert.Single(HeldPitchesOf(BeatAt(screen, 2, 0)));
         Assert.Equal((2, 1), (screen.Cursor.Bar, screen.Cursor.Beat));
     }
+
+    // ----- Drum hits are joined by time, not by holding (R7-U05-004) -----
+
+    private static RollMidiStepEntry TurnedOnForDrums() => new(RollMidiStepEntry.NoWindow) { IsOn = true, IsDrumTrack = true };
+
+    private static int[] DrumsOf(Beat beat) => [.. beat.Notes.Select(MusicReader.SoundingPitch).Order()];
+
+    [Fact]
+    public void OnADrumTrack_AKickLetGoBeforeTheHiHat_StaysOneChord_UntilTheWindowCloses()
+    {
+        var screen = Open(Drums);
+        var entry = TurnedOnForDrums();
+
+        var results = Play(screen, entry, On(Kick, 0), Off(Kick, 5), On(ClosedHiHat, 12), Off(ClosedHiHat, 17));
+
+        Assert.Empty(results);
+        // The window's timer closes the chord.
+        Assert.True(MidiKeyEntry.EnterChord(screen, entry.Flush()!).Success);
+        Assert.Equal([Kick, ClosedHiHat], DrumsOf(BeatAt(screen, 0, 0)));
+    }
+
+    [Fact]
+    public void OnADrumTrack_HitsAHundredMillisecondsApart_GiveTwoBeats()
+    {
+        var screen = Open(Drums);
+        var entry = TurnedOnForDrums();
+
+        Play(screen, entry, On(Kick, 0), Off(Kick, 5), On(ClosedHiHat, 100), Off(ClosedHiHat, 105));
+        MidiKeyEntry.EnterChord(screen, entry.Flush()!);
+
+        Assert.Equal([Kick], DrumsOf(BeatAt(screen, 0, 0)));
+        Assert.Equal([ClosedHiHat], DrumsOf(BeatAt(screen, 0, 1)));
+    }
+
+    [Theory]
+    [InlineData("EditorViewModel.MidiKeyboard.cs", "midiKeys.IsDrumTrack = ")]
+    [InlineData("EditorViewModel.MidiKeyboard.cs", "midiChordTimer.Start();")]
+    [InlineData("PianoRollViewModel.MidiInput.cs", "midiEntry.IsDrumTrack = IsDrumTrack;")]
+    public void BothEditors_TellTheEntryAboutADrumTrack_AndTheScoreHasTheTimer(string file, string wiring) =>
+        Assert.Contains(wiring, AppSource.File("ViewModels", file), StringComparison.Ordinal);
 }

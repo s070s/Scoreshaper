@@ -175,7 +175,7 @@ public sealed record EditorMenuState(
     bool HasUnsureNote,
     bool IsStringedTrack,
     bool HasSelection = false,
-    bool HasLastTool = false,
+    ToolNeeds? LastToolNeeds = null,
     bool HasLaneValues = false,
     bool IsPageLayout = true,
     bool IsDrumTrack = false,
@@ -730,7 +730,7 @@ public static class EditorMenuBar
     /// <summary>The tooltip of a line that is off because nothing is there to use yet (no tool run for Repeat last tool, no lane values copied for Paste lane values); "" for every other line.</summary>
     public static string DisabledTip(MenuBarItem item, EditorMenuState state) => item.Action switch
     {
-        EditorAction.RepeatLast when state.HasSong && !state.HasLastTool => RepeatLastTool.NoToolYet,
+        EditorAction.RepeatLast when state.HasSong && state.LastToolNeeds is null => RepeatLastTool.NoToolYet,
         EditorAction.PasteLaneValues when state.HasSong && !state.HasLaneValues => RollLaneTools.NothingCopied,
         _ => "",
     };

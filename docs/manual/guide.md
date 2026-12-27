@@ -625,7 +625,7 @@ score takes it again when the roll is hidden.
 
 **Step entry.** Choose **Note**, **MIDI keyboard** (a check mark shows it is on; it is remembered, and has no key). It is the same switch as **Keyboard entry** in the piano roll. Keys enter notes only while the **Editor** is shown and no window is open over it; behind **Settings** or a tool's window they only sound. Then:
 
-- Keys you hold together become one chord in the beat under the cursor. The beat is entered when every key is up, however far apart the keys went down; there is no time limit. The note or chord
+- Keys you hold together become one chord in the beat under the cursor. The beat is entered when every key is up, however far apart the keys went down; on a track that is not drums there is no time limit. On a drum track the hits that fall within 40 milliseconds make one beat, and it is entered when that time is over, also while a pad is still held. The note or chord
   gets the length of the length buttons, as a typed note does, and the cursor moves on. Typing over a note keeps that note's length, as typing does. At the end of the song the next chord adds a bar in every track.
 - **R** enters a rest, as in the score. If keys are still held, the chord played so far is entered first.
 - Each note keeps the loudness you played it with (kept exactly in a **MIDI** save, and in a Guitar Pro save as the dynamic nearest to the loudest key of the beat), and the sustain pedal does nothing here.

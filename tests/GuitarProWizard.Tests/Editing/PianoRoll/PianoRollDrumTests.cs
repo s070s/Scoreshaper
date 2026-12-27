@@ -706,4 +706,71 @@ public class PianoRollDrumTests
         Assert.Empty(rig.Model.NotesInBar(0));
         Assert.Equal($"{start}:38 {start + Eighth}:38", rig.Hits());
     }
+
+    // ----- A hit tied into the next bar (R7-H12-006) -----
+
+    // The crash on beat 4 of bar 2 rings into bar 3.
+    private const string RingingCrash = Header + "\\track \"Drums\" \\instrument percussion :4 36 38 r r | 36 38 r 49 | 49{t} 36 r r | 36 38 r r |";
+
+    private static RollChangeCommand MoveHit(Rig rig, long from, int sound, long to)
+    {
+        var note = rig.Model.NotesIn(from, from + 1, sound, sound).Single(hit => hit.Start == from && !hit.IsFaint);
+        var moved = new RollNoteChange(to, note.WrittenTicks, note.SoundTicks, sound, note.Item);
+        return new RollChangeCommand(0, 0, 0, [note.Item], [moved], "Move hit", Eighth);
+    }
+
+    private static List<Beat> BeatsOfBar(Rig rig, int bar) => [.. rig.Staff.Bars[bar].Voices[0].Beats];
+
+    [Theory]
+    [InlineData(0, 0, 2 * Quarter)]
+    [InlineData(1, BarTicks, BarTicks + (2 * Quarter))]
+    [InlineData(2, (2 * BarTicks) + Quarter, (2 * BarTicks) + (2 * Quarter))]
+    public void MovingAHitNearARingingCrash_KeepsTheTie_AndTheOtherBars(int movedBar, long from, long to)
+    {
+        var rig = new Rig(RingingCrash);
+        var others = Enumerable.Range(0, 4).Where(bar => bar != movedBar).ToList();
+        var before = others.Select(bar => BeatsOfBar(rig, bar)).ToList();
+
+        var result = rig.Screen.Apply(MoveHit(rig, from, Kick, to));
+
+        Assert.True(result.Success, result.Message);
+        var tied = Assert.Single(rig.Staff.Bars[2].Voices[0].Beats[0].Notes);
+        Assert.True(tied.IsTieDestination);
+        Assert.Equal(Crash, MusicReader.SoundingPitch(tied));
+        for (int index = 0; index < others.Count; index++)
+        {
+            Assert.True(before[index].SequenceEqual(BeatsOfBar(rig, others[index])), $"bar {others[index] + 1} was written again");
+        }
+    }
+
+    [Fact]
+    public void AHitDrawnAtTheEndOfABar_StillEndsWithTheBar()
+    {
+        var rig = new Rig();
+        var drawn = new RollNoteChange(BarTicks - Eighth, Quarter, Quarter, Snare);
+
+        var result = rig.Screen.Apply(new RollChangeCommand(0, 0, 0, [], [drawn], "Add hit", Eighth));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain(rig.Staff.Bars[1].Voices[0].Beats, beat => beat.Notes.Count > 0);
+        Assert.Equal(Duration.Eighth, rig.Staff.Bars[0].Voices[0].Beats[^1].Duration);
+    }
+
+    [Fact]
+    public void AKickThatSoundsEarly_KeepsItsQuarter_WhenItsBarIsMovedOneBarOn()
+    {
+        var rig = new Rig(Header + "\\track \"Drums\" \\instrument percussion :4 r r r r | 36 38 42 49 | r r r r |");
+        NotePerformances.Set(rig.Staff.Bars[1].Voices[0].Beats[0].Notes[0], new NotePerformance().WithOffset(-10));
+        rig.Reload();
+        var hits = rig.Model.NotesInBar(1).Where(hit => !hit.IsFaint).ToList();
+        var moved = hits.Select(hit => new RollNoteChange(
+            hit.Start + BarTicks, hit.WrittenTicks, hit.SoundTicks, hit.Pitch, hit.Item, WrittenStart: hit.WrittenStart + BarTicks)).ToList();
+
+        var result = rig.Screen.Apply(new RollChangeCommand(0, 0, 0, [.. hits.Select(hit => hit.Item)], moved, "Move bar", Eighth));
+
+        Assert.True(result.Success, result.Message);
+        var written = rig.Staff.Bars[2].Voices[0].Beats;
+        Assert.Equal([Duration.Quarter, Duration.Quarter, Duration.Quarter, Duration.Quarter], written.Select(beat => beat.Duration));
+        Assert.All(written, beat => Assert.Single(beat.Notes));
+    }
 }

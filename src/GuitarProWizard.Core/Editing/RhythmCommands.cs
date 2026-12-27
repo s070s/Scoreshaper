@@ -1114,11 +1114,26 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
     private static void ReleaseLastNote(Note note, Beat first)
     {
         TieRelease.ReleaseFromBefore(note);
-        bool isStringed = first.Voice.Bar.Staff.IsStringed;
-        bool isInFirst = first.Notes.Any(other => isStringed ? other.String == note.String && other.Fret == note.Fret : other.RealValue == note.RealValue);
-        if (!isInFirst)
+        if (!first.Notes.Any(other => IsSameNote(other, note)))
         {
             TieRelease.ReleaseToAfter(note);
+        }
+    }
+
+    private static bool IsSameNote(Note first, Note other) => first.Beat.Voice.Bar.Staff.IsStringed
+        ? first.String == other.String && first.Fret == other.Fret
+        : first.RealValue == other.RealValue;
+
+    /// <summary>The joined note ends where the last note did, so it slides or hammers on to the next note as that one did (also when it did neither).</summary>
+    private static void TakeEndMarks(Beat first, Beat last)
+    {
+        foreach (var note in first.Notes)
+        {
+            if (last.Notes.FirstOrDefault(other => IsSameNote(note, other)) is { } end)
+            {
+                note.SlideOutType = end.SlideOutType;
+                note.IsHammerPullOrigin = end.IsHammerPullOrigin;
+            }
         }
     }
 
@@ -1187,6 +1202,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         int removedBeats = voice.Beats.IndexOf(run[^1]) - at;
         var gone = WithStarts(voice.Beats.Skip(at).Take(removedBeats + 1)).Skip(1).ToList();
         bool slurGoesOn = run[^1].IsLegatoOrigin;
+        TakeEndMarks(first, run[^1]);
         for (int removed = 0; removed < removedBeats; removed++)
         {
             voice.Beats.RemoveAt(at + 1);

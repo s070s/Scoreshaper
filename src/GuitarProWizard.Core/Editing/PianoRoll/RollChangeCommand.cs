@@ -34,6 +34,9 @@ public sealed record RollNoteChange(
     /// <summary>For a note of a recorded take the tick its key was really let go (not rounded to the grid); null for every other change.</summary>
     public long? PlayedEndTick { get; init; }
 
+    /// <summary>For a joined note, the note it ends as: its slide or hammer-on to the next note is taken (null = that of <see cref="From"/>).</summary>
+    public SelectedItem? EndsAs { get; init; }
+
     /// <summary>What a pasted note brings along besides its <see cref="Template"/>: its tied pieces, the marks of its beat and where it was copied from.</summary>
     internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
 
@@ -382,6 +385,8 @@ public sealed class RollChangeCommand(
         }
 
         var sources = new List<PlacedNote?>();
+        // Looked up now: the notes are taken out of the layout below.
+        var endNotes = additions.Select(change => change.EndsAs is null ? null : layout.NoteOf(change.EndsAs)).ToList();
         var takenFrom = new HashSet<PlacedNote>(ReferenceEqualityComparer.Instance);
         foreach (var change in additions)
         {
@@ -407,6 +412,11 @@ public sealed class RollChangeCommand(
         for (int index = 0; index < additions.Count; index++)
         {
             var plan = PlanAddition(staff, additions[index], sources[index], layout.Notes);
+            if (endNotes[index] is { } end)
+            {
+                TakeEndMarks(plan.Note.Template, end.Template);
+            }
+
             plans.Add(plan);
         }
 
@@ -529,6 +539,12 @@ public sealed class RollChangeCommand(
         }
 
         return new Plan(fresh, NoteFilter.VelocityOf(before.Template));
+    }
+
+    private static void TakeEndMarks(Note template, Note end)
+    {
+        template.SlideOutType = end.SlideOutType;
+        template.IsHammerPullOrigin = end.IsHammerPullOrigin;
     }
 
     /// <summary>A note that got shorter, or is a later part of a cut note, keeps the part of its curve and bend that falls inside it.</summary>

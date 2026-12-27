@@ -136,4 +136,21 @@ public class SelectionInvertTests
         Assert.True(line.Run!().Success);
         Assert.Equal(8, screen.Selection.Items.Count);
     }
+
+    [Fact]
+    public void Invert_BehindAGroupOfSeven_TakesTheNoteOfThatTrackToo()
+    {
+        string quarters = ":4 1.6 2.6 3.6 4.6 | ";
+        string group = ":16 " + string.Concat(Enumerable.Repeat("5.6{tu 7} ", 7)) + ":4 6.6 7.6 8.6 | ";
+        var screen = new EditorScreen(new EditorSong(
+            TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" {quarters}\\track \"B\" {group}\\track \"C\" {quarters}"), "", SongPlace.New, [], []));
+        screen.Selection.Toggle(BeatAt(screen, 0, 0, 1), BeatAt(screen, 0, 0, 1).Notes[0]);
+        screen.Selection.Toggle(BeatAt(screen, 2, 0, 3), BeatAt(screen, 2, 0, 3).Notes[0]);
+
+        Assert.True(Invert(screen).Success);
+
+        // Beat 2 of the group's track is its eighth beat, after the seven notes.
+        Assert.Contains("1.0.7.1", Notes(screen));
+        Assert.Contains("1.0.9.1", Notes(screen));
+    }
 }

@@ -383,13 +383,17 @@ public static partial class RollOperations
             && note.WrittenStart > first.WrittenStart && note.WrittenStart < end && !group.Contains(note));
     }
 
-    /// <summary>One note from the first start to the last end of the group; it comes from the first note, so it keeps that note's techniques.</summary>
+    /// <summary>
+    /// One note from the first start to the last end of the group. It comes from the first note, so it keeps that note's techniques; only the slide
+    /// or hammer-on to the next note is the one of the note that ends last.
+    /// </summary>
     private static RollNoteChange JoinedNote(List<RollNote> group)
     {
         var first = group[0];
         long writtenEnd = group.Max(note => note.WrittenStart + note.WrittenTicks);
         long soundEnd = group.Max(note => note.Start + note.SoundTicks);
-        return RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd) with { MayStayHeld = true };
+        var last = group.MaxBy(note => (note.WrittenStart + note.WrittenTicks, note.WrittenStart))!;
+        return RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd) with { MayStayHeld = true, EndsAs = last.Item };
     }
 
     /// <summary>

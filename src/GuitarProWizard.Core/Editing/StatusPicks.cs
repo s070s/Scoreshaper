@@ -57,12 +57,7 @@ public static class StatusPicks
         {
             case StatusPickKind.Typing:
                 bool isOnStaff = screen.Cursor.Kind == StaffKind.Standard;
-                if (isOnStaff != (index == StaffIndex))
-                {
-                    screen.Cursor.SwitchStaff();
-                }
-
-                return EditResult.Done([]);
+                return isOnStaff == (index == StaffIndex) ? EditResult.Done([]) : screen.Cursor.SwitchStaff();
             case StatusPickKind.Mode:
                 screen.Entry.IsInsertMode = index == InsertIndex;
                 return EditResult.Done([]);

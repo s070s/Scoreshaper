@@ -68,7 +68,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             EditorAction.Down => MoveCursor(UpOrDown(-1)),
             EditorAction.OctaveUp => MoveCursor(() => cursor.PitchOctave(1)),
             EditorAction.OctaveDown => MoveCursor(() => cursor.PitchOctave(-1)),
-            EditorAction.SwitchStaff => MoveCursor(cursor.SwitchStaff),
+            EditorAction.SwitchStaff => SwitchStaff(),
             EditorAction.BarStart => MoveCursor(cursor.BarStart),
             EditorAction.BarEnd => MoveCursor(cursor.BarEnd),
             EditorAction.SongStart => MoveCursor(cursor.FirstItem),
@@ -202,6 +202,20 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
     {
         screen.Entry.IsInsertMode = !screen.Entry.IsInsertMode;
         return EditResult.Done([]);
+    }
+
+    /// <summary>Like a move, but a track with one staff refuses, and then the selection stays.</summary>
+    private EditResult SwitchStaff()
+    {
+        var result = screen.Cursor.SwitchStaff();
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        screen.Selection.Clear();
+        screen.ShowCursorTrack();
+        return result;
     }
 
     /// <summary>A plain move ends the selection, so the next change goes to the beat under the cursor.</summary>

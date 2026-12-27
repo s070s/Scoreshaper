@@ -82,8 +82,19 @@ public static class EditorTools
     public static EditorKey RollNoKey(EditorAction action, string words) => RollKey(action, EditorKeys.NoKey + action, words);
 
     /// <summary>Whether the tool can run now: it needs an open song, and selected music unless it says it needs only the song (or nothing).</summary>
-    public static bool IsEnabled(EditorTool tool, EditorMenuState state) =>
-        tool.Needs == ToolNeeds.Nothing || (state.HasSong && HasItsMusic(tool, state) && (tool.Id != RepeatLastTool.Id || state.HasLastTool) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
+    public static bool IsEnabled(EditorTool tool, EditorMenuState state)
+    {
+        if (tool.Id == RepeatLastTool.Id)
+        {
+            return CanRepeat(state);
+        }
+
+        return tool.Needs == ToolNeeds.Nothing || (state.HasSong && HasItsMusic(tool, state) && (tool.Id != RollLaneTools.PasteId || state.HasLaneValues));
+    }
+
+    // Repeat last tool needs what the tool it repeats needs.
+    private static bool CanRepeat(EditorMenuState state) =>
+        state.HasSong && state.LastToolNeeds is { } needs && (needs != ToolNeeds.Selection || state.HasSelection);
 
     // A mark of the Technique menu takes the selection or what is under the cursor; another tool the selection, or only the song.
     private static bool HasItsMusic(EditorTool tool, EditorMenuState state) =>

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -289,7 +290,9 @@ public sealed class Selection
             double lastTime = chosen.Max(TimeOf);
             int firstTrack = chosen.Min(TrackOf);
             int lastTrack = chosen.Max(TrackOf);
-            beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
+            int firstBar = chosen.Min(BarOf);
+            int lastBar = chosen.Max(BarOf);
+            beats = beats.Where(beat => IsBetween(TrackOf(beat), firstTrack, lastTrack) && IsBetween(BarOf(beat), firstBar, lastBar) && IsBetweenTimes(beat, firstTime, lastTime));
         }
 
         return beats.SelectMany(beat => beat.Notes).Select(note => new SelectedItem(BeatPosition.Of(note.Beat), NoteKey(note))).ToList();
@@ -331,7 +334,8 @@ public sealed class Selection
         double firstTime = Math.Min(TimeOf(anchor), TimeOf(target));
         double lastTime = Math.Max(TimeOf(anchor), TimeOf(target));
         var beats = AllBeats(score).Where(beat =>
-            IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && IsShown(TrackOf(beat), shownTracks) && TimeOf(beat) >= firstTime && TimeOf(beat) <= lastTime);
+            IsBetween(TrackOf(beat), TrackOf(anchor), TrackOf(target)) && IsShown(TrackOf(beat), shownTracks)
+            && IsBetween(BarOf(beat), BarOf(anchor), BarOf(target)) && IsBetweenTimes(beat, firstTime, lastTime));
 
         var keptAnchor = BeatPosition.Of(anchor);
         SelectWholeBeats(beats);
@@ -461,8 +465,24 @@ public sealed class Selection
 
     private static int TrackOf(Beat beat) => (int)beat.Voice.Bar.Staff.Track.Index;
 
-    /// <summary>The beat's start in ticks from the song's start (comparable across voices and tracks).</summary>
-    private static double TimeOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + beat.DisplayStart;
+    /// <summary>
+    /// The beat's start in ticks from the song's start (comparable across voices and tracks). A tuplet is counted exactly: alphaTab's own start is a
+    /// tick early behind a group of 7, 9, 11 or 13. A grace note stands at the start of the note it leads into.
+    /// </summary>
+    private static double TimeOf(Beat beat)
+    {
+        var mainBeat = beat.Voice.Beats.Skip((int)beat.Index).FirstOrDefault(other => other.GraceType == GraceType.None) ?? beat;
+        return beat.Voice.Bar.MasterBar.Start + Math.Round(TupletTime.StartInBar(mainBeat));
+    }
+
+    // Asked before TimeOf, which walks through the voice: only the beats of the bars between the ends need their time.
+    private static int BarOf(Beat beat) => (int)beat.Voice.Bar.Index;
+
+    private static bool IsBetweenTimes(Beat beat, double firstTime, double lastTime)
+    {
+        double time = TimeOf(beat);
+        return time >= firstTime && time <= lastTime;
+    }
 
     private static bool IsShown(int track, IReadOnlyList<int>? shownTracks) => shownTracks is null || shownTracks.Contains(track);
 

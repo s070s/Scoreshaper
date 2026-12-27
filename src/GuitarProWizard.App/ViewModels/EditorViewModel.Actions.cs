@@ -186,7 +186,7 @@ public sealed partial class EditorViewModel
         HasCurrentUnsure,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsStringed,
         screen is not null && !screen.Selection.IsEmpty,
-        toolRunner.Last.Last is not null,
+        toolRunner.LastToolNeeds,
         screen is not null && screen.LaneClipboard.Count > 0,
         IsPageLayout,
         screen is not null && screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion,

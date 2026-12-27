@@ -385,7 +385,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             if (screen is not null && value is 0 or 1 && value != TypingIndex)
             {
-                screen.Cursor.SwitchStaff();
+                var result = screen.Cursor.SwitchStaff();
+                if (!result.Success)
+                {
+                    ShowMessage(result.Message);
+                    // The switch goes back to the staff that typing still goes to.
+                    OnPropertyChanged(nameof(TypingIndex));
+                    return;
+                }
+
                 UpdateOverlay();
             }
         }

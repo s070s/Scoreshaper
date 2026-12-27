@@ -66,4 +66,46 @@ public class JoinMarksTests
         Assert.Equal("here", Beats(score)[1].Text);
         Assert.Equal("G", Beats(score)[1].ChordId);
     }
+
+    // ----- The end of the last note (R7-H12-008) -----
+
+    [Theory]
+    [InlineData("sl", SlideOutType.Legato, false)]
+    [InlineData("sod", SlideOutType.OutDown, false)]
+    [InlineData("h", SlideOutType.None, true)]
+    public void Join_TakesTheSlideOrHammerOnOfTheLastNote(string mark, SlideOutType slide, bool isHammer)
+    {
+        var score = TestSongs.FromAlphaTex(Song($"5.6 5.6{{{mark}}} 7.6 r |"));
+
+        EditTestHelper.AssertUndoRestoresBytes(score, JoinFirst(2));
+        var result = JoinFirst(2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var joined = Beats(score)[0].Notes[0];
+        Assert.Equal((slide, isHammer), (joined.SlideOutType, joined.IsHammerPullOrigin));
+        Assert.Equal(7, Beats(score)[1].Notes[0].Fret);
+    }
+
+    [Fact]
+    public void Join_WhenTheLastNoteHasNoMark_DropsTheMarkOfTheFirst()
+    {
+        var score = TestSongs.FromAlphaTex(Song("5.6{h} 5.6 7.6 r |"));
+
+        EditTestHelper.AssertUndoRestoresBytes(score, JoinFirst(2));
+        Assert.True(JoinFirst(2).Apply(score).Success);
+
+        Assert.False(Beats(score)[0].Notes[0].IsHammerPullOrigin);
+    }
+
+    [Fact]
+    public void Join_IntoTiedPieces_PutsTheMarkOnTheLastPiece()
+    {
+        var score = TestSongs.FromAlphaTex(Song("5.6 5.6 :8 5.6{sl} 7.6 r.4 |"));
+
+        Assert.True(JoinFirst(3).Apply(score).Success);
+
+        Assert.Equal(SlideOutType.None, Beats(score)[0].Notes[0].SlideOutType);
+        Assert.True(Beats(score)[1].Notes[0].IsTieDestination);
+        Assert.Equal(SlideOutType.Legato, Beats(score)[1].Notes[0].SlideOutType);
+    }
 }

@@ -11,6 +11,7 @@ public readonly record struct PlayedKey(int Pitch, int Velocity);
 /// comes first. A finished chord is one <see cref="RollStepEntry.EnterChord(RollModel, RollKeyContext, long, IReadOnlyList{PlayedKey})"/> edit, so one undo step.
 /// The sustain pedal is ignored (BR-GH34). The keys held right now are always tracked, also while entering is off, for the chord name of FR-N28.
 /// The score's step entry uses it with <see cref="NoWindow"/>: there a beat is entered when every key is up, however far apart the keys went down.
+/// On a drum track (<see cref="IsDrumTrack"/>) hits are joined by time alone, in both editors: nobody holds a drum pad.
 /// </summary>
 /// <param name="chordWindowMilliseconds">How far apart the note-on times of one chord may be; <see cref="NoWindow"/> for no limit.</param>
 public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiStepEntry.ChordWindowMilliseconds)
@@ -33,12 +34,18 @@ public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiS
     /// <summary>True while played keys are collected into chords; false: the keys are only tracked.</summary>
     public bool IsOn { get; set; }
 
+    /// <summary>
+    /// True on a drum track: a chord takes the hits within <see cref="ChordWindowMilliseconds"/> of the first, and letting the pads go does not finish
+    /// it. The caller finishes it with <see cref="Flush"/> when the window has closed.
+    /// </summary>
+    public bool IsDrumTrack { get; set; }
+
     /// <summary>True while a chord is still collecting keys: the caller finishes it with <see cref="Flush"/> once the window has closed.</summary>
     public bool HasOpenChord => chord.Count > 0;
 
     /// <summary>
     /// One thing played. Returns the chord that this event finished, or null. A key pressed after the window of an open chord has closed finishes that chord
-    /// (and starts the next); the last key let go finishes the open chord.
+    /// (and starts the next); the last key let go finishes the open chord, except on a drum track.
     /// </summary>
     public IReadOnlyList<PlayedKey>? Accept(MidiInputEvent played)
     {
@@ -49,7 +56,7 @@ public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiS
                 return IsOn ? AddKey(played) : null;
             case MidiInputKind.NoteOff:
                 Held.Release(played.Key);
-                return Held.Count == 0 ? Finish() : null;
+                return Held.Count == 0 && !IsDrumTrack ? Finish() : null;
             default:
                 // The sustain pedal is no key (BR-GH34).
                 return null;
@@ -69,7 +76,8 @@ public sealed class RollMidiStepEntry(double chordWindowMilliseconds = RollMidiS
     private List<PlayedKey>? AddKey(MidiInputEvent played)
     {
         List<PlayedKey>? finished = null;
-        if (HasOpenChord && played.Milliseconds - chordStartMilliseconds >= chordWindowMilliseconds)
+        double window = IsDrumTrack ? ChordWindowMilliseconds : chordWindowMilliseconds;
+        if (HasOpenChord && played.Milliseconds - chordStartMilliseconds >= window)
         {
             finished = Finish();
         }

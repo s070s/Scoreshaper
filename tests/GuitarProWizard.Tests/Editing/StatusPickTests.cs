@@ -122,4 +122,75 @@ public class StatusPickTests
     {
         Assert.Empty(StatusPicks.Choices(OpenScreen(), StatusPickKind.Bar));
     }
+
+    // ----- A track that shows one staff (R5-F19-002) -----
+
+    private const string NoTab = "This track has no tab, so typing goes to the staff.";
+    private const string OnlyTab = "This track shows only the tab, so typing goes there.";
+
+    // A guitar with both staves, a piano, drums and a guitar shown as tab only.
+    private static EditorScreen OpenOneStaffTracks()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\track \"G\" :4 0.6 r r r | \\track \"P\" \\instrument 0 :4 r r r r | \\track \"D\" \\instrument percussion :4 36 r r r | \\track \"T\" :4 0.6 r r r |");
+        score.Tracks[3].Staves[0].ShowStandardNotation = false;
+        return new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    [Theory]
+    [InlineData(1, 0, NoTab)]
+    [InlineData(2, 0, NoTab)]
+    [InlineData(3, 1, OnlyTab)]
+    public void Pick_Typing_OnATrackWithOneStaff_IsRefused_AndTheChoiceOfTheGuitarStays(int track, int line, string sentence)
+    {
+        var screen = OpenOneStaffTracks();
+        // On the guitar typing goes to the other staff than the one the refused line names.
+        Assert.True(StatusPicks.Pick(screen, StatusPickKind.Typing, 1 - line).Success);
+        var chosen = screen.Cursor.Kind;
+        screen.ActiveTrack = track;
+
+        var result = StatusPicks.Pick(screen, StatusPickKind.Typing, line);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        screen.ActiveTrack = 0;
+        Assert.Equal(chosen, screen.Cursor.Kind);
+    }
+
+    [Fact]
+    public void TheTabKey_OnAPiano_SaysWhy_AndLeavesTheSelection()
+    {
+        var screen = OpenOneStaffTracks();
+        screen.ActiveTrack = 1;
+        screen.Selection.SelectBars(screen.Score, 1, 1, 0, 0);
+        int selected = screen.Selection.Items.Count;
+        var keys = new EditorKeyActions(screen, new EditorToolbar(screen));
+
+        var result = keys.Do(EditorKeys.Find("Tab", false, false)!, "Tab");
+
+        Assert.False(result.Success);
+        Assert.Equal(NoTab, result.Message);
+        Assert.Equal(selected, screen.Selection.Items.Count);
+    }
+
+    [Fact]
+    public void AClickInAPiano_DoesNotChangeTheChoiceOfTheGuitar()
+    {
+        var screen = OpenOneStaffTracks();
+        var pianoBeat = screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats[0];
+
+        screen.Cursor.MoveTo(pianoBeat, StaffKind.Standard, null, null);
+        screen.ActiveTrack = 0;
+
+        Assert.Equal(StaffKind.Tab, screen.Cursor.Kind);
+    }
+
+    [Fact]
+    public void TheTabStaffSwitch_ShowsTheSentenceOfARefusal()
+    {
+        string source = AppSource.File("ViewModels", "EditorViewModel.cs");
+        string setter = AppSource.Method(source, "public int TypingIndex");
+
+        Assert.Contains("ShowMessage(result.Message)", setter, StringComparison.Ordinal);
+    }
 }

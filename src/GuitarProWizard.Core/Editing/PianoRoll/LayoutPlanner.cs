@@ -140,7 +140,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return problem;
         }
 
-        var all = staff.IsPercussion ? notes.Select(CutAtBarEnd).ToList() : notes.ToList();
+        // A hit of the song that did not change stays as it is written, also when it rings on into the next bar.
+        var all = staff.IsPercussion ? notes.Select(note => unchangedNotes.Contains(note) ? note : CutAtBarEnd(note)).ToList() : notes.ToList();
         problem = CheckNotes(all);
         if (problem.Length > 0)
         {
@@ -225,17 +226,21 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return "";
     }
 
-    /// <summary>A drum hit is never tied over a bar line: it ends with its bar (FR-R05, the hit's length does not matter).</summary>
+    /// <summary>
+    /// A new or changed drum hit is never tied over a bar line: it ends with the bar it is written in (FR-R05, the hit's length does not matter). A hit
+    /// that sounds a little early belongs to the bar of its written start, not to the one before.
+    /// </summary>
     private PlacedNote CutAtBarEnd(PlacedNote note)
     {
-        var bar = note.Start < bars[0].Start ? null : bars[BarSpan.PositionAt(bars, note.Start)];
-        if (bar is null || note.Start + Math.Max(note.WrittenTicks, note.SoundTicks) <= bar.End)
+        var bar = note.WrittenStart < bars[0].Start ? null : bars[BarSpan.PositionAt(bars, note.WrittenStart)];
+        if (bar is null || (note.WrittenStart + note.WrittenTicks <= bar.End && note.Start + note.SoundTicks <= bar.End))
         {
             return note;
         }
 
-        int room = (int)Math.Max(bar.End - note.Start, 1);
-        return note with { WrittenTicks = Math.Min(note.WrittenTicks, room), SoundTicks = Math.Min(note.SoundTicks, room) };
+        int writtenRoom = (int)Math.Max(bar.End - note.WrittenStart, 1);
+        int soundRoom = (int)Math.Max(bar.End - note.Start, 1);
+        return note with { WrittenTicks = Math.Min(note.WrittenTicks, writtenRoom), SoundTicks = Math.Min(note.SoundTicks, soundRoom) };
     }
 
     // ----- Overlaps -----

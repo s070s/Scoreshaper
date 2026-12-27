@@ -55,6 +55,9 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>The last tool that ran and its settings.</summary>
     public LastToolStore Last { get; } = new();
 
+    /// <summary>What the tool that Repeat last tool would run needs; null when none has run.</summary>
+    public ToolNeeds? LastToolNeeds => Last.Last is { } last ? EditorTools.Registry.ForId(last.ToolId)?.Needs : null;
+
     /// <summary>Whether a dialog shows its tool's change in the music while it is open (the musician's setting).</summary>
     public bool ShowsChange { get; set; } = true;
 

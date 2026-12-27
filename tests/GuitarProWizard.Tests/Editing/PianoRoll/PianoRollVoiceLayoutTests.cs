@@ -670,4 +670,44 @@ public class PianoRollVoiceLayoutTests
         Assert.False(result.Success);
         Assert.Contains("cannot be played", result.Message);
     }
+
+    // ----- Untouched tied and dotted notes keep how they are written (R7-H12-005) -----
+
+    private const int LowG = OpenLowE + 3;
+    private const string EighthTiedOverBeatThree = ":4 0.5 :8 r 3.6 :4 -.6 0.5 |";
+    private const string HalfTiedToAnEighth = ":2 3.6 :8 -.6 r :4 0.5 |";
+    private const string DoubleDottedQuarter = ":4 3.6{dd} :16 r :2 0.5 |";
+
+    private static string WrittenLowG(Score score) =>
+        string.Join(" ", VoiceOf(score, 0).Beats.Where(beat => beat.Notes.Any(note => (int)note.RealValue == LowG))
+            .Select(beat => $"{(beat.Notes[0].IsTieDestination ? "~" : "")}{beat.Duration}/{(int)beat.Dots}"));
+
+    [Theory]
+    [InlineData(EighthTiedOverBeatThree, 3 * Quarter)]
+    [InlineData(HalfTiedToAnEighth, 3 * Quarter)]
+    [InlineData(DoubleDottedQuarter, 2 * Quarter)]
+    public void MovingAnotherNote_LeavesATiedOrDoubleDottedNoteAsItIsWrittenLowG(string bars, int start)
+    {
+        var score = Song(bars);
+        string before = WrittenLowG(score);
+        var note = RollModel.Build(score, 0, 0).NotesIn(start, start + 1, OpenLowA, OpenLowA).Single(found => found.Start == start);
+        var moved = new RollNoteChange(start + Eighth, Eighth, Eighth, OpenLowA, note.Item);
+
+        var result = new RollChangeCommand(0, 0, 0, [note.Item], [moved], "Move note").Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(before, WrittenLowG(score));
+    }
+
+    [Fact]
+    public void ANoteDrawnIntoATiedNote_CutsItWhereItStarts()
+    {
+        var score = Song(EighthTiedOverBeatThree);
+        var drawn = new RollNoteChange(5 * Eighth, Eighth, Eighth, LowG + 4, StringNumber: LowestString);
+
+        var result = new RollChangeCommand(0, 0, 0, [], [drawn], "Add note").Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith($"0+960:45 960+480:r 1440+960:{LowG} 2400+480:{LowG + 4} ", Describe(score, 0), StringComparison.Ordinal);
+    }
 }

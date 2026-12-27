@@ -839,4 +839,68 @@ public class PianoRollOperationsTests
 
         Assert.Equal("The copies would be more than 2000 notes. Select a shorter time.", result.Refusal);
     }
+
+    // ----- Join keeps the end of the last note (R7-H12-008) -----
+
+    private static IList<Beat> BeatsOf(Score score, int bar) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats;
+
+    private static void JoinAndKeepUndo(EditorScreen screen, params int[] noteNumbers)
+    {
+        var score = screen.Score;
+        var command = RollOperations.Join(score, ModelOf(score), Pick(score, noteNumbers)).Command!;
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+        AssertDone(screen, RollOperations.Join(score, ModelOf(score), Pick(score, noteNumbers)));
+    }
+
+    [Theory]
+    [InlineData("sl", SlideOutType.Legato, false)]
+    [InlineData("sod", SlideOutType.OutDown, false)]
+    [InlineData("h", SlideOutType.None, true)]
+    public void Join_TakesTheSlideOrHammerOnOfTheLastNote(string mark, SlideOutType slide, bool isHammer)
+    {
+        var screen = Open($":4 5.6 5.6{{{mark}}} 7.6 r |");
+
+        JoinAndKeepUndo(screen, 0, 1);
+
+        var joined = BeatsOf(screen.Score, 0)[0].Notes[0];
+        Assert.Equal(Duration.Half, BeatsOf(screen.Score, 0)[0].Duration);
+        Assert.Equal((slide, isHammer), (joined.SlideOutType, joined.IsHammerPullOrigin));
+        Assert.Equal(7, BeatsOf(screen.Score, 0)[1].Notes[0].Fret);
+    }
+
+    [Theory]
+    [InlineData(":4 5.6{h} 5.6 7.6 r |")]
+    [InlineData(":4 5.6{sl} 5.6 7.6 r |")]
+    public void Join_WhenTheLastNoteHasNoMark_DropsTheMarkOfTheFirst(string bars)
+    {
+        var screen = Open(bars);
+
+        JoinAndKeepUndo(screen, 0, 1);
+
+        var joined = BeatsOf(screen.Score, 0)[0].Notes[0];
+        Assert.Equal((SlideOutType.None, false), (joined.SlideOutType, joined.IsHammerPullOrigin));
+    }
+
+    [Fact]
+    public void Join_OverABarLine_PutsTheMarkOnTheEndOfTheTiedNote()
+    {
+        var screen = Open(":4 r r r 5.6 | 5.6{h} 7.6 r r |");
+
+        JoinAndKeepUndo(screen, 0, 1);
+
+        Assert.False(BeatsOf(screen.Score, 0)[^1].Notes[0].IsHammerPullOrigin);
+        Assert.True(BeatsOf(screen.Score, 1)[0].Notes[0].IsTieDestination);
+        Assert.True(BeatsOf(screen.Score, 1)[0].Notes[0].IsHammerPullOrigin);
+    }
+
+    [Fact]
+    public void Join_ATiedNoteThatHammersOn_WithANoteThatDoesNot_HasNoHammerOnAtItsEnd()
+    {
+        var screen = Open(":4 r r r 5.6 | -.6{h} 5.6 7.6 r |");
+
+        JoinAndKeepUndo(screen, 0, 1);
+
+        var notes = BeatsOf(screen.Score, 0).Concat(BeatsOf(screen.Score, 1)).SelectMany(beat => beat.Notes);
+        Assert.DoesNotContain(notes, note => note.IsHammerPullOrigin);
+    }
 }

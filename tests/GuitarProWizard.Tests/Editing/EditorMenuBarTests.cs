@@ -84,7 +84,7 @@ public class EditorMenuBarTests
 
         Assert.Equal("Open a song first.", EditorMenuBar.OffReason(line, noSong));
         Assert.Equal("Select some music first.", EditorMenuBar.OffReason(line, OpenSong));
-        Assert.Equal(RepeatLastTool.NoToolYet, EditorMenuBar.OffReason(new MenuBarItem("Repeat last tool", EditorAction.RepeatLast), OpenSong with { HasLastTool = false }));
+        Assert.Equal(RepeatLastTool.NoToolYet, EditorMenuBar.OffReason(new MenuBarItem("Repeat last tool", EditorAction.RepeatLast), OpenSong with { LastToolNeeds = null }));
     }
 
     [Fact]

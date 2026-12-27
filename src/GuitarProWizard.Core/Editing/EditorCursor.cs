@@ -207,7 +207,12 @@ public sealed class EditorCursor
     {
         Track = (int)beat.Voice.Bar.Staff.Track.Index;
         staffIndex = (int)beat.Voice.Bar.Staff.Index;
-        Kind = kind;
+        // A click on a track with one staff says nothing about the choice between the two.
+        if (ShowsBothStaves)
+        {
+            Kind = kind;
+        }
+
         StringNumber = stringNumber is > 0 ? stringNumber.Value : StringNumber;
         Pitch = pitch ?? Pitch;
         GoTo((int)beat.Voice.Bar.Index, (int)beat.Index);
@@ -336,19 +341,37 @@ public sealed class EditorCursor
     /// <summary>The bar has the active voice with music or rests in it (voice 1 always).</summary>
     public bool HasActiveVoiceIn(int bar) => VoiceIndexIn(bar) == ActiveVoice;
 
-    /// <summary>Changes where typing goes between the tab and the standard staff; the spot stays.</summary>
-    public void SwitchStaff() => Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
+    private const string NoTabToSwitchTo = "This track has no tab, so typing goes to the staff.";
+    private const string OnlyTabIsShown = "This track shows only the tab, so typing goes there.";
+
+    /// <summary>The track shows both the standard staff and the tab, so typing can go to either.</summary>
+    public bool ShowsBothStaves => HasTab && CurrentStaff.ShowStandardNotation;
+
+    private bool HasTab => CurrentStaff.IsStringed && CurrentStaff.ShowTablature;
+
+    /// <summary>
+    /// Changes where typing goes between the tab and the standard staff; the spot stays. Refused on a track that shows only one of them, and the choice
+    /// made for the other tracks stays.
+    /// </summary>
+    public EditResult SwitchStaff()
+    {
+        if (!ShowsBothStaves)
+        {
+            return EditResult.Refused(HasTab ? OnlyTabIsShown : NoTabToSwitchTo);
+        }
+
+        Kind = Kind == StaffKind.Tab ? StaffKind.Standard : StaffKind.Tab;
+        return EditResult.Done([]);
+    }
 
     private StaffKind ShownKind(StaffKind wanted)
     {
-        var staff = CurrentStaff;
-        bool hasTab = staff.IsStringed && staff.ShowTablature;
-        if (!hasTab)
+        if (!HasTab)
         {
             return StaffKind.Standard;
         }
 
-        return staff.ShowStandardNotation ? wanted : StaffKind.Tab;
+        return CurrentStaff.ShowStandardNotation ? wanted : StaffKind.Tab;
     }
 
     public void StringUp() => StringNumber = Math.Min(StringNumber + 1, StringCount());

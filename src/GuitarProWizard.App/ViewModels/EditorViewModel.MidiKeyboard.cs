@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -24,8 +25,9 @@ public sealed partial class EditorViewModel
     private const string TakeOtherSongSentence = "Another song is open now, so the take was not written.";
     private const string TakeClosedSongSentence = "The song was closed, so the take was not written.";
 
-    // No time window: a beat is entered when every key is up.
+    // No time window: a beat is entered when every key is up. A drum track goes by time instead, and the timer closes its window.
     private readonly RollMidiStepEntry midiKeys = new(RollMidiStepEntry.NoWindow);
+    private readonly DispatcherTimer midiChordTimer = new() { Interval = TimeSpan.FromMilliseconds(RollMidiStepEntry.ChordWindowMilliseconds) };
     private readonly RollRecordingSession scoreTake = new();
     private bool isHeldChordShown;
 
@@ -51,12 +53,14 @@ public sealed partial class EditorViewModel
 
     private void StartMidiKeyboard()
     {
+        midiChordTimer.Tick += (_, _) => EnterOpenDrumChord();
         MidiInputHub.EventReceived += QueueScoreMidiEvent;
         MidiInputHub.DeviceLost += OnMidiKeyboardLost;
     }
 
     private void StopMidiKeyboard()
     {
+        midiChordTimer.Stop();
         MidiInputHub.EventReceived -= QueueScoreMidiEvent;
         MidiInputHub.DeviceLost -= OnMidiKeyboardLost;
         scoreTake.Cancel();
@@ -104,6 +108,7 @@ public sealed partial class EditorViewModel
             midiKeys.Flush();
         }
 
+        midiKeys.IsDrumTrack = screen.Score.Tracks[screen.Cursor.Track].Staves[0].IsPercussion;
         var chord = midiKeys.Accept(played);
         if (played.Kind != MidiInputKind.Sustain)
         {
@@ -114,6 +119,28 @@ public sealed partial class EditorViewModel
         {
             RunPaneEdit(song => MidiKeyEntry.EnterChord(song, chord));
         }
+
+        TimeDrumChord(isNewChord: chord is not null);
+    }
+
+    /// <summary>Runs the window of an open drum chord from its first hit; no other chord needs the timer.</summary>
+    private void TimeDrumChord(bool isNewChord)
+    {
+        if (!midiKeys.IsDrumTrack || !midiKeys.HasOpenChord)
+        {
+            midiChordTimer.Stop();
+        }
+        else if (isNewChord || !midiChordTimer.IsEnabled)
+        {
+            midiChordTimer.Stop();
+            midiChordTimer.Start();
+        }
+    }
+
+    private void EnterOpenDrumChord()
+    {
+        midiChordTimer.Stop();
+        EnterHeldMidiChord();
     }
 
     /// <summary>The R key while keys are held: the chord played so far is entered first, then the rest.</summary>

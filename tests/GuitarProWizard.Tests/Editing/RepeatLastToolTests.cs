@@ -28,9 +28,34 @@ public class RepeatLastToolTests
 
         Assert.False(EditorMenuBar.IsEnabled(line, NothingRunYet));
         Assert.Equal(NoToolYet, EditorMenuBar.DisabledTip(line, NothingRunYet));
-        Assert.True(EditorMenuBar.IsEnabled(line, NothingRunYet with { HasLastTool = true }));
-        Assert.Equal("", EditorMenuBar.DisabledTip(line, NothingRunYet with { HasLastTool = true }));
-        Assert.False(EditorMenuBar.IsEnabled(line, NothingRunYet with { HasLastTool = true, HasSelection = false }));
+        var afterASelectionTool = NothingRunYet with { LastToolNeeds = ToolNeeds.Selection };
+        Assert.True(EditorMenuBar.IsEnabled(line, afterASelectionTool));
+        Assert.Equal("", EditorMenuBar.DisabledTip(line, afterASelectionTool));
+        Assert.False(EditorMenuBar.IsEnabled(line, afterASelectionTool with { HasSelection = false }));
+        Assert.Equal(EditorMenuBar.NeedsSelectionReason, EditorMenuBar.OffReason(line, afterASelectionTool with { HasSelection = false }));
+    }
+
+    [Fact]
+    public void RepeatLast_IsOnWithoutASelection_WhenTheLastToolNeedsOnlyTheSong()
+    {
+        var line = EditorMenuBar.Menus.Single(bar => bar.Title == EditorMenuBar.ToolsMenuTitle).Lines.Single(item => item.Label == "Repeat last tool");
+        var afterASongTool = NothingRunYet with { LastToolNeeds = ToolNeeds.Song, HasSelection = false };
+
+        Assert.True(EditorMenuBar.IsEnabled(line, afterASongTool));
+        Assert.True(EditorTools.IsEnabled(Tool(), afterASongTool));
+    }
+
+    [Fact]
+    public void TheRunner_SaysWhatTheLastToolNeeds_AndTheWindowPassesItToTheMenu()
+    {
+        using var folder = new TempFolder("repeatlasttool");
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("copies", "2"));
+        Assert.Null(runner.LastToolNeeds);
+
+        Assert.True(runner.Run(EditorTools.Registry.ForAction(EditorAction.RepeatSelected)!, Open()).Success);
+
+        Assert.Equal(ToolNeeds.Selection, runner.LastToolNeeds);
+        Assert.Contains("toolRunner.LastToolNeeds", AppSource.File("ViewModels", "EditorViewModel.Actions.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
