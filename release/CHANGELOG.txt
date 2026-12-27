@@ -475,6 +475,13 @@ Editing
 - Fix all of the Song check keeps texts, chord names, lyrics and sound changes of the rests it takes away.
 - A saved arpeggio also keeps its velocity and swing. A double whole note can be made shorter or longer. The drum Hi-hat splash is called Splash cymbal.
 - The line under a tool says when its settings change nothing.
+- Keep the frets moves the chord names along when every string moves by the same interval, and the question says how many notes and bars it is about.
+- On a track with two tab staves, Tuning and Capo work on the staff of the cursor, and Change instrument on both.
+- New track and saved patterns hold the music of bars with the percent sign.
+- Refret leaves ringing notes on their strings where it can and says how many stop earlier.
+- Move to voice says when the selected notes sound at the same time in two voices.
+- The sentences of insert mode name the bar and say whether a note or a triplet is too long.
+- A sound that a paste carries along keeps the right written octave.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1220,6 +1227,7 @@ Windows
 - The Chord box window drops "Tuning changed" when the strings are back at the old tuning.
 - OK with settings that a tool refuses keeps the steps for Redo.
 - A screen reader also says a new key, signs such as Segno and Coda, and jumps such as D.S. al Coda.
+- Special note heads stay when the voices are drawn in colours.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
