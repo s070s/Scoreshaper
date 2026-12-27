@@ -377,7 +377,7 @@ public static class SheetPdfWriter
 
         // At one bar its number comes before its section name (the sort keeps the order of equal places).
         var numbers = piece.BarNumbers.Select(mark => (mark.X, Text: mark.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), IsBoxed: false));
-        var names = piece.Labels.Select(label => (label.X, label.Text, IsBoxed: true));
+        var names = piece.Labels.Select(label => (label.X, label.Text, label.IsBoxed));
         foreach (var (x, text, isBoxed) in numbers.Concat(names).OrderBy(mark => mark.X))
         {
             float left = Math.Max(SideMargin + (float)x * scale, firstFreeX);

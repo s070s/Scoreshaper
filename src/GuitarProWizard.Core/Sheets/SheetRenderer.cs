@@ -1,6 +1,7 @@
 using AlphaTab;
 using AlphaTab.Model;
 using AlphaTab.Rendering;
+using AlphaTab.Rendering.Utils;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
@@ -25,8 +26,12 @@ public sealed record SheetPiece(SKPicture Picture, double Width, double Height, 
     public int SongBar { get; init; }
 }
 
-/// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts.</summary>
-public sealed record SectionLabel(double X, string Text);
+/// <summary>A section name (Intro, Verse …) drawn above the bar where the section starts, or another mark of the song written above a line (<see cref="LineMarks"/>).</summary>
+public sealed record SectionLabel(double X, string Text)
+{
+    /// <summary>A section name stands in a thin box, the other marks without one.</summary>
+    public bool IsBoxed { get; init; } = true;
+}
 
 /// <summary>A bar's number drawn above it, with its distance from the line's left edge.</summary>
 public sealed record BarNumberMark(double X, int Number);
@@ -365,17 +370,32 @@ public static class SheetRenderer
             return piece;
         }
 
-        var labels = system.Bars
+        var sectionNames = system.Bars
             .Where(bar => score.MasterBars[(int)bar.Index].Section != null)
             .Select(bar => new SectionLabel(bar.VisualBounds.X - pieceLeft, Editing.SectionMarker.TitleOf(score.MasterBars[(int)bar.Index].Section)))
             .Where(label => label.Text.Length > 0)
             .ToList();
+        var lostMarks = LostMarks(piece.FirstBar, system, score, renderer, pieceLeft);
+        // The lost marks hold the section names too.
+        var labels = lostMarks.Count > 0 ? lostMarks : sectionNames;
         bool numbersEveryBar = numbers.Bars != null && numbers.Display == BarNumberDisplay.AllBars;
         var barNumbers = system.Bars
             .Where(bar => numbersEveryBar && (int)bar.Index != piece.FirstBar)
             .Select(bar => new BarNumberMark(bar.VisualBounds.X - pieceLeft, numbers.Of((int)bar.Index)))
             .ToList();
         return piece with { Labels = labels, BarNumbers = barNumbers };
+    }
+
+    /// <summary>The marks alphaTab leaves out with the first track; the first line of a sheet keeps every staff.</summary>
+    private static List<SectionLabel> LostMarks(int firstBar, StaffSystemBounds system, Score score, ScoreRenderer renderer, double pieceLeft)
+    {
+        if (!score.Stylesheet.HideEmptyStaves || firstBar == 0)
+        {
+            return [];
+        }
+
+        int lastBar = LineMarks.LastBarOfLine(renderer.BoundsLookup!, firstBar, score.MasterBars.Count - 1);
+        return LineMarks.Of(score, score.Tracks.ToList(), system.Bars, lastBar, pieceLeft);
     }
 
     /// <summary>

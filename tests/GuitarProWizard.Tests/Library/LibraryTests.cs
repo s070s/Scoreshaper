@@ -45,6 +45,46 @@ public sealed class LibraryTests
         Assert.Equal("Standard", Assert.Single(facts.TuningNames));
     }
 
+    private const string StandardStrings = "E4 B3 G3 D3 A2 E2";
+    private const string DropCStrings = "D4 A3 F3 C3 G2 C2";
+
+    private static Score TwoTracks(int firstProgram, string firstName, string firstTuning) => TestSongs.FromAlphaTex(
+        $"\\title \"T\" . \\track \"{firstName}\" \\instrument {firstProgram} \\tuning {firstTuning} :4 3.6 3.6 3.6 3.6 | " +
+        $"\\track \"Vocals\" \\instrument 53 \\tuning {StandardStrings} :4 3.6 3.6 3.6 3.6 |");
+
+    [Theory]
+    [InlineData(29, "Guitar")]
+    [InlineData(105, "Banjo")]
+    public void Tunings_ComeFromTheGuitarsAndPluckedTracks_NotFromTheSinger(int program, string name)
+    {
+        var score = TwoTracks(program, name, DropCStrings);
+        var found = new FoundValues();
+
+        var facts = SongFacts.Read(score);
+        found.Add(score);
+
+        Assert.Contains("Drop C", Assert.Single(facts.TuningNames), StringComparison.Ordinal);
+        Assert.DoesNotContain("Vocals", facts.TuningText, StringComparison.Ordinal);
+        Assert.Single(found.Tunings);
+        Assert.NotEqual("", new SongFilter(new LibrarySettings { Tunings = "Standard" }).Check(facts));
+    }
+
+    [Fact]
+    public void Tunings_OfASongWithoutGuitarOrBass_ComeFromItsStringedTracks()
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"Piano\" \\instrument 0 \\tuning {StandardStrings} :4 3.6 3.6 3.6 3.6 |");
+
+        Assert.Equal("Standard", Assert.Single(SongFacts.Read(score).TuningNames));
+    }
+
+    [Fact]
+    public void ADropDGuitarBesideASinger_IsFoundByTheFilterDropD()
+    {
+        var facts = SongFacts.Read(TwoTracks(29, "Guitar", "E4 B3 G3 D3 A2 D2"));
+
+        Assert.Equal("", new SongFilter(new LibrarySettings { Tunings = "Drop D" }).Check(facts));
+    }
+
     [Theory]
     [InlineData("\\ro :4 3.6 5.6 3.6 5.6 | \\rc 4 3.6 5.6 3.6 5.6 |", 16)]
     [InlineData("\\ro :4 3.6 5.6 3.6 5.6 | \\ae 1 \\rc 2 3.6 5.6 3.6 5.6 | \\ae 2 3.6 5.6 3.6 5.6 |", 8)]

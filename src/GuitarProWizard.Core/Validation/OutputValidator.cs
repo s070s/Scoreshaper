@@ -43,11 +43,13 @@ public static class OutputValidator
         {
             string name = string.IsNullOrWhiteSpace(track.Name) ? $"Track {track.Index + 1}" : track.Name;
             var notes = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion).ToList();
-            var highFrets = notes.Where(note => note.IsStringed && note.Fret > MusicLimits.HighestFret).ToList();
+            // A piano or a singer can have strings in the file, but nobody plays their frets.
+            bool playsOnStrings = InstrumentFamilies.PlaysOnStrings(track);
+            var highFrets = notes.Where(note => playsOnStrings && note.IsStringed && note.Fret > MusicLimits.HighestFret).ToList();
             if (highFrets.Count > 0)
             {
                 warnings.Add($"{name}: {NoteCount(highFrets.Count)} above fret {MusicLimits.HighestFret} " +
-                    $"(the highest is fret {highFrets.Max(note => note.Fret)}), which Guitar Pro cannot show.");
+                    $"(the highest is fret {highFrets.Max(note => note.Fret)}). Check that your instrument has these frets.");
             }
 
             int outOfRange = notes.Count(note => note.RealValue < MusicLimits.LowestMidiNumber || note.RealValue > MusicLimits.HighestMidiNumber);

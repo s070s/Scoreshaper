@@ -14,6 +14,7 @@ using System.IO.Compression;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Validation;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Loading;
@@ -291,6 +292,16 @@ public sealed class LoadFixTests
         Assert.Equal(TrackSongs.SortedPitches(score.Tracks[0]), TrackSongs.SortedPitches(reopened.Tracks[0]));
     }
 
+    [Theory]
+    [InlineData(25, 1)]
+    [InlineData(0, 0)]
+    public void AHighFret_IsWarnedAboutOnlyForATrackPlayedOnStrings(int program, int warnings)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"Part\" \\instrument {program} \\tuning E4 B3 G3 D3 A2 E2 :4 30.1 r r r |");
+
+        Assert.Equal(warnings, OutputValidator.NoteRangeWarnings(score).Count);
+    }
+
     [Fact]
     public void FretAboveTheHighestFret_GetsAWarning_AndNormalSongsGetNone()
     {
@@ -305,6 +316,8 @@ public sealed class LoadFixTests
         // Fret 99 on the low string is also a pitch far above 127, so both warnings are right.
         var fretWarning = Assert.Single(impossibleWarnings, text => text.Contains("above fret 24", StringComparison.Ordinal));
         Assert.Contains("fret 99", fretWarning, StringComparison.Ordinal);
+        Assert.Contains("Check that your instrument has these frets.", fretWarning, StringComparison.Ordinal);
+        Assert.DoesNotContain("Guitar Pro", fretWarning, StringComparison.Ordinal);
         Assert.Single(impossibleWarnings, text => text.Contains("pitch range 0-127", StringComparison.Ordinal));
         Assert.Empty(normalWarnings);
     }

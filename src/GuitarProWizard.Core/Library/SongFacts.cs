@@ -53,7 +53,7 @@ public sealed class SongFacts
     public static SongFacts Read(Score score)
     {
         var timing = SongTiming.Read(score);
-        var stringedTracks = StringedTracks(score);
+        var tuningTracks = TuningTracks(score);
         double notesPerSecond = SongLevel.NotesPerSecond(score, timing);
         var techniques = SongLevel.Techniques(score);
         return new SongFacts
@@ -62,8 +62,8 @@ public sealed class SongFacts
             Artist = score.Artist ?? "",
             Album = score.Album ?? "",
             Key = KeyFinder.Find(score),
-            TuningText = string.Join("; ", stringedTracks.Select(track => $"{track.Name}: {TuningName(track)}")),
-            TuningNames = stringedTracks.Select(TuningName).Distinct().ToList(),
+            TuningText = string.Join("; ", tuningTracks.Select(track => $"{track.Name}: {TuningName(track)}")),
+            TuningNames = tuningTracks.Select(TuningName).Distinct().ToList(),
             MainTempo = (int)Math.Round(timing.MainTempo),
             LowestTempo = (int)Math.Round(timing.LowestTempo),
             HighestTempo = (int)Math.Round(timing.HighestTempo),
@@ -81,10 +81,6 @@ public sealed class SongFacts
     public static List<Track> StringedTracks(Score score) =>
         score.Tracks.Where(track => !track.IsPercussion && track.Staves.Any(staff => staff.IsStringed)).ToList();
 
-    // General MIDI 104-107 (sitar, banjo, shamisen, koto) are plucked like a guitar.
-    private const int FirstPluckedProgram = 104;
-    private const int LastPluckedProgram = 107;
-
     /// <summary>
     /// The tracks whose tuning names a song: guitars, basses and plucked instruments. A singer or a piano written with strings does not count, unless the song
     /// has none of the others.
@@ -92,13 +88,9 @@ public sealed class SongFacts
     public static List<Track> TuningTracks(Score score)
     {
         var stringed = StringedTracks(score);
-        var fretted = stringed.Where(IsFretted).ToList();
+        var fretted = stringed.Where(InstrumentFamilies.PlaysOnStrings).ToList();
         return fretted.Count > 0 ? fretted : stringed;
     }
-
-    private static bool IsFretted(Track track) =>
-        InstrumentFamilies.Of(track) is InstrumentFamily.Guitars or InstrumentFamily.Bass
-        || (int)track.PlaybackInfo.Program is >= FirstPluckedProgram and <= LastPluckedProgram;
 
     public static string TuningName(Track track)
     {

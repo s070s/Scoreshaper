@@ -211,7 +211,7 @@ still writes the report and the riff list for the songs already done.
    - **Hide extra voice** (on): a second voice that only holds rests in a bar is not drawn.
    - **Multi-bar rests** (on): several empty bars in a row become one bar with the number of bars. A bar that shows something
      of its own stays apart: a text, chord name, lyrics or swell on a rest, a new time signature, a tempo mark or a swing sign.
-   - **Hide empty staves** (on): a track with nothing to play on a line leaves that line.
+   - **Hide empty staves** (on): a track with nothing to play on a line leaves that line; the marks of the song (tempo, endings, jump words, swing) stay, written above the line.
    - **Join tiny rests (MIDI files)** (off): a rest of up to a 1/32 or a 1/16 right after a note joins the note, when that gives a
      normal note value. This helps MIDI files whose notes end a little early. A note's start never moves.
 
@@ -388,7 +388,7 @@ Nothing changes in a song file until you save.
 - The **overview strip** above the music has one row for each track and one small block for each bar that holds notes, with
   marks where the key, the time signature or the tempo changes. Click it to move there; drag it to select bars. A click on a section name, above the rows, keeps the track you are on.
 - **Tracks** chooses which tracks are shown, which one is the active track (the one that edits go to) and whether
-  **Hide empty staves** leaves a track out of a line where all its bars are empty (the Editor remembers it for the next song, apart from the sheets' setting of the same name; it is also a line of the **View** menu). The keyboard moves into the box when it opens, and **Esc** closes it. **+ Add track…** opens **Add track**
+  **Hide empty staves** leaves a track out of a line where all its bars are empty; the marks of the song stay, written above the line (the Editor remembers it for the next song, apart from the sheets' setting of the same name; it is also a line of the **View** menu). The keyboard moves into the box when it opens, and **Esc** closes it. **+ Add track…** opens **Add track**
   (also in the **Track** menu, **Ctrl+Shift+Insert**): choose the **Sound** (any of the 128 General MIDI sounds, listed in their 16 families, or **Drums**; type in
   **Find a sound** to narrow the list, and click a line to hear a short chord with that sound), the
   **Name** and, for a guitar or bass, the **Tuning** (6, 7 or 8 guitar strings, 4, 5 or 6 bass strings). The new track comes

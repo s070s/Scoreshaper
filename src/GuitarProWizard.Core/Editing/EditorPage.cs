@@ -70,6 +70,9 @@ public sealed record EditorLine(int FirstBar, int LastBar, SKPicture Picture, do
     /// <summary>A mark of the pixels of the tuning and chord boxes drawn above this line ("" without them): they show what the whole song holds.</summary>
     public string SongRowsAbove { get; init; } = "";
 
+    /// <summary>The marks of the song written above the line because its first track is hidden in it (<see cref="LineMarks"/>).</summary>
+    public IReadOnlyList<SectionLabel> Labels { get; init; } = [];
+
     public double Width => Picture.CullRect.Width;
 
     public double Height => Picture.CullRect.Height;
@@ -89,6 +92,9 @@ public sealed class EditorPage : IDisposable
     private const int AutomaticBarsPerRow = -1;
     private const int InkFromAlpha = 128;
     private const byte FadedVoiceAlpha = 90;
+    private const int MarkBandHeight = 20;
+    private const float MarkSize = 12;
+    private const float MarkGap = 8;
 
     private readonly Score score;
     private readonly List<double> trackIndexes;
@@ -226,7 +232,7 @@ public sealed class EditorPage : IDisposable
         bool changed = changedBars.Any(bar => bar >= fresh.FirstBar - 1 && bar <= fresh.LastBar);
         // The tuning and chord boxes change with edits in any later line, so a line whose rows above differ is not the kept one.
         if (changed || !cache.TryGetValue((fresh.FirstBar, fresh.LastBar), out var kept) || !HoldsTheSameBars(kept, fresh)
-            || kept.SongRowsAbove != fresh.SongRowsAbove)
+            || kept.SongRowsAbove != fresh.SongRowsAbove || !kept.Labels.SequenceEqual(fresh.Labels))
         {
             return fresh;
         }
@@ -384,7 +390,7 @@ public sealed class EditorPage : IDisposable
                 }
             });
 
-            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows, showsPageHeader);
+            var drawnLines = LinesOf(pieces, renderer.BoundsLookup!, titleRows, showsPageHeader, lastBar);
             return openMultiBarRestAt is null ? drawnLines : CountCollapsedBars(drawnLines, firstBar + barCount - 1);
         }
         finally
@@ -507,7 +513,7 @@ public sealed class EditorPage : IDisposable
     /// the boxes of the whole line once for each, so only one system of a row is read. With <paramref name="showsPageHeader"/> (the page layout drawn from bar 1) the
     /// title frame, the tuning and the chord boxes are joined to the first line, above its music.
     /// </summary>
-    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows, bool showsPageHeader)
+    private List<EditorLine> LinesOf(List<Piece> pieces, BoundsLookup lookup, List<TitleRow> titleRows, bool showsPageHeader, int lastDrawnBar)
     {
         var lines = new List<EditorLine>();
         // The title frame, the tuning and the chord boxes are pieces of their own above the first line, in this order.
@@ -518,7 +524,9 @@ public sealed class EditorPage : IDisposable
         var belowTitle = aboveFirstLine.Where(piece => piece != titlePiece).ToList();
         int boxRows = ChordBoxRow.IsDrawn(score, ShownTracks()) ? 1 : 0;
         var tuningPiece = belowTitle.Count > boxRows ? belowTitle[0] : null;
-        foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)))
+        // Each band of marks above a line moves the lines below it down.
+        double movedDown = 0;
+        foreach (var row in lookup.StaffSystems.GroupBy(system => Math.Round(system.RealBounds.Y)).OrderBy(group => group.Key))
         {
             var masterBars = row.First().Bars.ToList();
             var own = pieces.Where(piece => masterBars.Any(bar => (int)bar.Index == piece.FirstBar)).ToList();
@@ -533,12 +541,16 @@ public sealed class EditorPage : IDisposable
             var frame = isPageStart ? titlePiece : null;
             var above = isPageStart ? aboveFirstLine.Where(piece => piece.Picture.CullRect.Height > 0).ToList() : [];
             double top = above.Count > 0 ? above[0].Y : own.Min(piece => piece.Y);
+            var labels = LostMarks(lookup, masterBars, lastDrawnBar, left);
+            int band = labels.Count > 0 ? MarkBandHeight : 0;
+            // The music sits below its band of marks, so its boxes are measured from that much higher up.
+            double musicTop = top - band;
             var staffBars = masterBars.SelectMany(masterBar => masterBar.Bars).ToList();
             var kinds = StaffKinds(staffBars);
-            var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, top))).ToList();
-            var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, top), concertPitch)).ToList();
-            var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, top)))).ToList();
-            var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, top)))).ToList();
+            var barSpots = masterBars.Select(bar => new BarSpot((int)bar.Index, Box(bar.RealBounds, left, musicTop))).ToList();
+            var staffSpots = staffBars.Select(bar => new StaffSpot(bar.Bar, kinds[bar], Box(bar.RealBounds, left, musicTop), concertPitch)).ToList();
+            var beatSpots = staffBars.SelectMany(bar => bar.Beats.Select(beat => new BeatSpot(beat.Beat, kinds[bar], Box(beat.RealBounds, left, musicTop)))).ToList();
+            var noteSpots = staffBars.SelectMany(bar => bar.Beats.SelectMany(beat => beat.Notes ?? []).Select(note => new NoteSpot(note.Note, kinds[bar], Box(note.NoteHeadBounds, left, musicTop)))).ToList();
             var tuning = isPageStart && tuningPiece is not null ? InkBox(tuningPiece, left, top) : null;
             var fields = FieldRegions.Of(barSpots, staffSpots, beatSpots, tuning);
             if (frame is not null)
@@ -549,16 +561,30 @@ public sealed class EditorPage : IDisposable
             // Read before the pieces are joined: Combine frees them.
             string songRows = MarkOf(above.Where(piece => piece != frame));
             lines.Add(new EditorLine(
-                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, above, frame, left, top), left, top,
+                (int)masterBars.Min(bar => bar.Index), (int)masterBars.Max(bar => bar.Index), Combine(own, above, frame, left, top, labels), left, top + movedDown,
                 barSpots, staffSpots, beatSpots, noteSpots, fields)
             {
                 SongRowsAbove = songRows,
+                Labels = labels,
             });
+            movedDown += band;
         }
 
         // Pieces that belong to no line (alphaTab's credit line after the music) are not kept.
         pieces.Where(piece => !lines.Any(line => line.Picture == piece.Picture)).ToList().ForEach(piece => piece.Picture.Dispose());
         return lines.OrderBy(line => line.Top).ToList();
+    }
+
+    /// <summary>Hide empty staves: the marks of the song that leave a line together with the first shown track.</summary>
+    private List<SectionLabel> LostMarks(BoundsLookup lookup, List<MasterBarBounds> bars, int lastDrawnBar, double left)
+    {
+        if (!hideEmptyStaves || !SimileRests.CanCountAsMusic)
+        {
+            return [];
+        }
+
+        int lastBar = LineMarks.LastBarOfLine(lookup, (int)bars[0].Index, lastDrawnBar);
+        return LineMarks.Of(score, ShownTracks(), bars, lastBar, left);
     }
 
     /// <summary>
@@ -656,24 +682,53 @@ public sealed class EditorPage : IDisposable
     /// The line's pieces joined into one picture, with the pieces drawn above it (title frame, tuning, chord boxes; their empty margins left of the line are cut off).
     /// A short line is made as wide as the tuning and the boxes need; the title frame does not widen it.
     /// </summary>
-    private static SKPicture Combine(List<Piece> own, List<Piece> above, Piece? frame, double left, double top)
+    private SKPicture Combine(List<Piece> own, List<Piece> above, Piece? frame, double left, double top, List<SectionLabel> labels)
     {
-        if (own.Count == 1 && above.Count == 0)
+        if (own.Count == 1 && above.Count == 0 && labels.Count == 0)
         {
             return own[0].Picture;
         }
 
         double right = own.Concat(above.Where(piece => piece != frame)).Max(piece => piece.X + piece.Picture.CullRect.Width);
         double bottom = own.Max(piece => piece.Y + piece.Picture.CullRect.Height);
+        int band = labels.Count > 0 ? MarkBandHeight : 0;
         using var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create((float)(right - left), (float)(bottom - top)));
-        foreach (var piece in above.Concat(own))
+        var canvas = recorder.BeginRecording(SKRect.Create((float)(right - left), (float)(bottom - top + band)));
+        foreach (var piece in above)
         {
             canvas.DrawPicture(piece.Picture, (float)(piece.X - left), (float)(piece.Y - top));
             piece.Picture.Dispose();
         }
 
+        // The band of marks goes between the rows above and the music.
+        DrawMarks(canvas, labels, (float)(own.Min(piece => piece.Y) - top));
+        foreach (var piece in own)
+        {
+            canvas.DrawPicture(piece.Picture, (float)(piece.X - left), (float)(piece.Y - top + band));
+            piece.Picture.Dispose();
+        }
+
         return recorder.EndRecording();
+    }
+
+    /// <summary>The marks side by side, each at its bar unless the one before it reaches that far.</summary>
+    private void DrawMarks(SKCanvas canvas, List<SectionLabel> labels, float bandTop)
+    {
+        if (labels.Count == 0)
+        {
+            return;
+        }
+
+        using var letters = new SheetText();
+        using var font = new SKFont(SheetFonts.FindTypeface(["Segoe UI"], bold: true, italic: false), MarkSize);
+        using var paint = new SKPaint { IsAntialias = true, Color = colours?.Note ?? SKColors.Black };
+        float firstFreeX = 0;
+        foreach (var label in labels)
+        {
+            float x = Math.Max((float)label.X, firstFreeX);
+            letters.Draw(canvas, label.Text, x, bandTop + MarkSize + 2, SKTextAlign.Left, font, paint);
+            firstFreeX = x + SheetFonts.MeasureText(label.Text, font, paint) + MarkGap;
+        }
     }
 
     private sealed record Piece(double X, double Y, SKPicture Picture, int FirstBar);
