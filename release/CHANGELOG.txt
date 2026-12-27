@@ -853,6 +853,15 @@ Files
 - MIDI files with very large chords open faster.
 - Old Guitar Pro songs keep the bend of a grace note that bends into its main note.
 - Drum notes that name no drum no longer sound as snare hits; opening the song says how many were left out.
+- MIDI files made by ScoreShaper carry the title of the song.
+- The name of a MIDI file with one track is read as the title of the song and no longer names each of its instruments; the title of a karaoke file is read too.
+- Silent bars at the end of a MIDI song are kept (at most 100).
+- A very long bar in a MIDI file, such as 40/4, is cut into shorter bars instead of being called damaged.
+- A small damaged MIDI file whose notes never end is refused instead of filling the memory.
+- Tempo marks that a Guitar Pro 5 song hides stay hidden, and still play.
+- A Guitar Pro song with two tracks of the same inner number opens.
+- Second endings of later repeats keep their number in Guitar Pro 3 and 4 songs.
+- A text file with a very long line of spaces no longer keeps the Editor on "Opening…".
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -994,6 +1003,7 @@ Sound
 - The guide and the Loop tooltip say what Loop does with recording and with a selection.
 - Typed notes, short previews and MIDI keyboard keys use the volume and pan of the track.
 - A line of single notes from a recording is written in plain note values: a short gap between two notes is no rest, and beats are written in 16ths unless a 32nd was clearly played.
+- Guitar tracks with rasgueado strums stay in time with the other tracks, in Play, in MIDI files and in exported audio.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1056,6 +1066,8 @@ Results
 - A song without section names is no longer cut every 4 bars where the music gives no sign: such a stretch stays together for up to 16 bars.
 - Names in report.csv can no longer run as spreadsheet formulas.
 - A Preview no longer points to a log.txt that it does not write.
+- When a MIDI chord has more notes than free strings, the message says so instead of calling the notes out of range.
+- The notices about one folder that could not be opened and one stuck save read correctly.
 
 Windows
 - Windows contrast themes keep their colours in the app.
