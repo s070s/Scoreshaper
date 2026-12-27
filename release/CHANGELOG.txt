@@ -654,6 +654,7 @@ Files
 - Text tabs saved as UTF-16 open, and bass and drum tracks from MIDI files and text tabs get their own clefs.
 - Old songs: the held part of a harmonic or muted note keeps its harmonic sign or x, so it shows, splits and plays as the right note.
 - A Guitar Pro save gives a beat the loudness of its loudest note, and keeps the written mark when fewer than half the notes were changed.
+- Guitar tracks of Guitar Pro 6 songs that were written without strings get strings and frets on opening, so they can be transposed and edited; a warning says so.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -773,6 +774,7 @@ Sound
 - The song no longer starts again by itself when its audio file has been read, and a start time changed meanwhile is kept.
 - The bend you hear after OK plays at the song's tempo and swing, and Release and Hold on tied notes are heard.
 - Old songs (.gp3, .gp4, .gp5): notes and drums struck together keep their own loudness.
+- Sound, volume and pan changes in bars whose first voice is unused are heard now, also after Sound change on such a bar or on a repeat bar.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
