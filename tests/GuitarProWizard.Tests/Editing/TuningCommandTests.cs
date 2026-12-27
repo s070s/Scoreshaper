@@ -288,4 +288,81 @@ public class TuningCommandTests
         Assert.False(result.Success);
         Assert.Equal("Bar 1: fret 23 cannot be played; frets go from 0 to 22.", result.Message);
     }
+
+    // ----- Frets above 24 that the song already has (R6-U06-001) -----
+
+    private const string HighSong = Header + ":4 27.5 0.4 0.1 r |";
+
+    private static List<(int String, int Fret)> Places(string song, IEditCommand command)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+        return score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)
+            .Select(note => ((int)note.String, (int)note.Fret)).ToList();
+    }
+
+    [Theory]
+    [InlineData(TuningKeep.Sound)]
+    [InlineData(TuningKeep.Frets)]
+    public void AFretAbove24_DoesNotStopAnotherLowString(TuningKeep keep)
+    {
+        SetTuningCommand Command() => new(0, DropD, 0, keep);
+
+        Prove(HighSong, Command, [72, 50, 64], 0, 6);
+        Assert.Equal([(2, 27), (3, 0), (6, 0)], Places(HighSong, Command()));
+    }
+
+    [Fact]
+    public void AFretAbove24_DoesNotStopAnAddedLowString()
+    {
+        SetTuningCommand Command() => new(0, [35, 40, 45, 50, 55, 59, 64], 0, TuningKeep.Sound);
+
+        Prove(HighSong, Command, [72, 50, 64], 0, 7);
+        Assert.Equal([(3, 27), (4, 0), (7, 0)], Places(HighSong, Command()));
+    }
+
+    [Fact]
+    public void KeepSound_AnotherNoteMayGoAbove24UpToTheHighestFretInUse()
+    {
+        const string song = Header + ":4 27.5 24.1 r r |";
+        SetTuningCommand Command() => new(0, [40, 45, 50, 55, 59, 63], 0, TuningKeep.Sound);
+
+        Prove(song, Command, [72, 88], 0, 6);
+        Assert.Equal([(2, 27), (6, 25)], Places(song, Command()));
+    }
+
+    [Fact]
+    public void KeepSound_ACapoTakesTheHighestFretDownByItsOwn()
+    {
+        const string song = Header + ":4 27.1 r r r |";
+        SetCapoCommand Command() => new(0, 2, TuningKeep.Sound);
+
+        Prove(song, Command, [91], 2, 6);
+        Assert.Equal([(6, 25)], Places(song, Command()));
+    }
+
+    [Fact]
+    public void KeepSound_ANoteAboveBothLimits_IsStillRefused()
+    {
+        var command = new SetTuningCommand(0, [38, 43, 48, 53, 57, 62], 0, TuningKeep.Sound);
+
+        AssertRefused(Header + ":4 27.1 r r r |", command, "1 note cannot keep its sound (bar 1, beat 1). Keep the frets instead?");
+        Assert.True(command.IsQuestion);
+    }
+
+    [Fact]
+    public void KeepFrets_ATrillThatWasAbove24_DoesNotStopTheChange()
+    {
+        const string song = Header + ":4 25.5{tr 27 16} 0.4 0.1 r |";
+
+        Assert.Equal([(2, 25), (3, 0), (6, 0)], Places(song, new SetTuningCommand(0, DropD, 0, TuningKeep.Frets)));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new SetTuningCommand(0, DropD, 0, TuningKeep.Frets));
+    }
+
+    [Fact]
+    public void KeepFrets_ACapoThatPutsATrillAboveTheLimit_IsRefused()
+    {
+        AssertRefused(Header + ":4 5.3{tr 23 16} r r r |", new SetCapoCommand(0, 3, TuningKeep.Frets), "The second note of a trill would be above fret 21 (bar 1, beat 1).");
+    }
 }

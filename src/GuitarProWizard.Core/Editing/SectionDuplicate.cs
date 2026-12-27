@@ -18,6 +18,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
     private InsertBarsCommand? insert;
     private PartedJoins? edge;
+    private Action? takeBackBeamGroups;
     private string name = "Duplicate section";
 
     public string Description => name;
@@ -64,6 +65,9 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
             return inserted;
         }
 
+        // The bar behind the copy stands after other music now, so it keeps its own beam groups.
+        var behind = bars.ElementAtOrDefault(last + 1 + count);
+        takeBackBeamGroups = behind is null ? null : BeamGroups.KeepOwnOf(behind);
         for (int step = 0; step < count; step++)
         {
             var copy = bars[last + 1 + step];
@@ -93,6 +97,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
 
     public void Undo(Score score)
     {
+        takeBackBeamGroups?.Invoke();
         edge?.Restore();
         insert?.Undo(score);
     }
@@ -262,6 +267,8 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
                 Text = tempo.Text,
             });
         }
+
+        BeamGroups.Copy(from, to);
     }
 
     private static (int Numerator, int Denominator)? PickupSignature(MasterBar pickup) =>

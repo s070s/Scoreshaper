@@ -361,6 +361,7 @@ public sealed class InsertBarsCommand(int beforeBar, int count, bool cutsHeldNot
             TripletFeel = reference.TripletFeel,
             IsFreeTime = reference.IsFreeTime,
         };
+        BeamGroups.Copy(reference, masterBar);
 
         var bars = new List<Bar>();
         foreach (var staff in BarLayout.StavesOf(score))
@@ -777,6 +778,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
     private List<(Voice Voice, List<Beat> Beats)> oldVoices = [];
     private ArrangeIntoBarsCommand? arrange;
     private SilentVoiceBars? silent;
+    private Action? takeBackBeamGroups;
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
 
     /// <summary>Takes the bars that became empty out again; null when none did.</summary>
@@ -870,6 +872,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
             masterBar.TimeSignatureCommon = false;
         }
 
+        takeBackBeamGroups = BeamGroups.Give(score, run);
         BarLayout.Relink(score);
         var changedBars = run.Select(masterBar => (int)masterBar.Index).ToList();
         var (arrangeResult, cutsAGroup, arranged) = ArrangeRun(score, run);
@@ -941,6 +944,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
 
     private void RestoreSignatures()
     {
+        takeBackBeamGroups?.Invoke();
         foreach (var (masterBar, oldBeats, oldUnit, isCommon) in oldSignatures)
         {
             masterBar.TimeSignatureNumerator = oldBeats;

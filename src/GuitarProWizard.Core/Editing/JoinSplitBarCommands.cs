@@ -199,6 +199,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
         removed = Enumerable.Range(0, lastBar - firstBar).Select(_ => BarLayout.Take(score, firstBar + 1)).ToList();
         joined.TimeSignatureNumerator = beats;
         joined.TimeSignatureCommon = false;
+        rebuild.Remember(BeamGroups.Give(score, [joined]));
         BarLayout.Settle(score, firstBar, 0);
         var bars = BarLayout.Neighbourhood(score, firstBar, 1);
         string lengthProblem = BarRules.Check(bars, before: faults);
@@ -558,6 +559,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         }
 
         SplitMasterBar(masterBar, second, cut, barTicks, signature!.Value);
+        rebuild.Remember(BeamGroups.Give(score, [masterBar, second]));
 
         // Once, with the music in both halves: the ties into the bar behind them are linked with the right beat before them.
         BarLayout.Settle(score, position.Bar, 2);

@@ -635,6 +635,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private void GiveCopiedSignatures(Score score, int firstAdded)
     {
         var changed = new List<MasterBar>();
+        var regrouped = new List<MasterBar>();
         for (int index = firstAdded; index < score.MasterBars.Count; index++)
         {
             if (!Music.WholeBars.TryGetValue(index - cursor.Bar, out var copied))
@@ -643,6 +644,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             var masterBar = score.MasterBars[index];
+            // A new bar has the beam groups of the last bar, which are kept when the copied bar has its time signature.
+            if (masterBar.TimeSignatureNumerator != copied.Beats || masterBar.TimeSignatureDenominator != copied.Unit)
+            {
+                regrouped.Add(masterBar);
+            }
+
             masterBar.TimeSignatureNumerator = copied.Beats;
             masterBar.TimeSignatureDenominator = copied.Unit;
             masterBar.TimeSignatureCommon = copied.IsCommon;
@@ -653,6 +660,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         if (changed.Count == 0)
         {
             return;
+        }
+
+        if (regrouped.Count > 0)
+        {
+            BeamGroups.Give(score, regrouped);
         }
 
         BarLayout.Relink(score);

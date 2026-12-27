@@ -61,11 +61,13 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         var track = score.Tracks[trackIndex];
         var staff = track.Staves[0];
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
-        var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name, shift) : null;
+        // Read before the staff changes. Frets the song already uses above 24 stay usable, as in a batch run; a capo that is added takes them down.
+        int highestFret = Repitcher.FretLimit(staff) - (capo - (int)staff.Capo);
+        var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name, shift, highestFret) : null;
         if (keep == TuningKeep.Sound && placements is null)
         {
             IsQuestion = true;
-            return EditResult.Refused(QuestionFor(staff));
+            return EditResult.Refused(QuestionFor(staff, highestFret));
         }
 
         // A dead note has no pitch, so it cannot sound wrong.
@@ -91,8 +93,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return EditResult.Refused($"A note in bar {wrong.Beat.Voice.Bar.Index + 1} would not sound right, so nothing was changed.");
         }
 
-        // Keep the sound: the placer chose the frets, so the check holds to the placer's limit. Keep the frets: only the notes that were high before pass.
-        var result = BarRules.FinishAndCheck(snapshot, keep == TuningKeep.Sound ? HighestFret : null);
+        // The check holds to the limit the notes were placed by.
+        var result = BarRules.FinishAndCheck(snapshot, highestFret);
         if (!result.Success)
         {
             Revert(staff);
@@ -171,9 +173,12 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         // The second note keeps its fret too, so only a higher capo can take it away.
-        var trills = AllNotes(staff).Where(note => note.IsTrill && note.TrillValue - note.StringTuning > HighestFret).ToList();
+        var trills = AllNotes(staff).Where(note => note.IsTrill && IsNewlyTooHigh((int)(note.TrillValue - note.StringTuning), staff)).ToList();
         return trills.Count == 0 ? "" : $"The second note of a trill would be above fret {HighestFret} ({PlacesOf(trills)}).";
     }
+
+    /// <summary>A fret above the limit of the new capo that was not above the limit of the old one.</summary>
+    private bool IsNewlyTooHigh(int fret, Staff staff) => fret > HighestFret && fret <= BarRules.HighestFret(staff);
 
     /// <summary>Keep frets, before the staff gets its new tuning: every note moves along with its string, and a trill's second note with its pitch.</summary>
     private void MoveStrings(List<Beat> beats, int shift)
@@ -194,11 +199,11 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     internal static string PlacesOf(IReadOnlyList<Note> notes) => EditorToolbar.PlaceList(notes.Select(note => note.Beat), MostPlacesListed);
 
     /// <summary>Where every note goes to keep its sound, or null when a note cannot be placed.</summary>
-    private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName, int shift)
+    private Dictionary<Note, Placement>? PlaceAll(Staff staff, string trackName, int shift, int highestFret)
     {
         try
         {
-            return new StringPlacer(staff, trackName ?? "", 0, Hear(), HighestFret, shift).PlaceAll();
+            return new StringPlacer(staff, trackName ?? "", 0, Hear(), highestFret, shift).PlaceAll();
         }
         catch (PitchException)
         {
@@ -207,14 +212,14 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     }
 
     /// <summary>The question for the window: lists the notes that fit no string of the new tuning (at least one: a clash of chords counts as one).</summary>
-    private string QuestionFor(Staff staff)
+    private string QuestionFor(Staff staff, int highestFret)
     {
         var openPitches = Hear();
         int transposition = (int)staff.TranspositionPitch;
         bool Fits(Note note)
         {
             int written = (int)MusicReader.TieStart(note).RealValue + transposition;
-            return openPitches.Any(open => written - open >= 0 && written - open <= HighestFret);
+            return openPitches.Any(open => written - open >= 0 && written - open <= highestFret);
         }
 
         var unfit = AllNotes(staff).Where(note => !note.IsDead && !Fits(note)).ToList();
