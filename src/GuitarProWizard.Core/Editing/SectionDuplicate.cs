@@ -17,6 +17,7 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
     private const string RepeatNotCopied = "The repeat that goes past this section was not copied.";
 
     private InsertBarsCommand? insert;
+    private PartedJoins? edge;
     private string name = "Duplicate section";
 
     public string Description => name;
@@ -53,6 +54,8 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         double tempoAtStart = BarInfoReader.TempoSetAtStart(bars[first]) ?? BarLayout.TempoBefore(score, first);
         double tempoAtEnd = BarLayout.TempoBefore(score, last + 1);
         var leftOut = SignsThatGoPast(score, first, last);
+        // The slides and hammer-ons that lead out of the section: the copy stands behind them now.
+        edge = PartedJoins.OverTheEdge(BarLayout.StavesOf(score).Select(staff => staff.Bars[last]));
         insert = new InsertBarsCommand(last + 1, count, cutsHeldNotes: true);
         var inserted = insert.Apply(score);
         if (!inserted.Success)
@@ -79,14 +82,20 @@ public sealed class DuplicateSectionCommand(int bar) : IEditCommand, ICarriesMar
         var struck = StrikeHeldIntoCopy(score, first, count);
         KeepCutTies(insert.Cuts, first, last, count);
         BarLayout.Settle(score, last + 1, count);
-        string droppedMarks = insert.JudgeMarksBefore(score);
+        edge.JudgeOverTheEdge();
+        BarLayout.Settle(score, last + 1, count);
+        string droppedMarks = LooseJoins.Sentence(edge.Count);
         var newBars = BarLayout.Neighbourhood(score, last + 1, count);
         NoteCommand.RefreshBars(newBars);
         name = $"Duplicate section {(marker.Label.Length > 0 ? marker.Label : $"at bar {first + 1}")}";
         return EditResult.Done(Enumerable.Range(last + 1, count).ToList()) with { Message = string.Join(" ", new[] { StruckSentence(struck), repeatLeftOut, droppedMarks }.Where(part => part.Length > 0)) };
     }
 
-    public void Undo(Score score) => insert?.Undo(score);
+    public void Undo(Score score)
+    {
+        edge?.Restore();
+        insert?.Undo(score);
+    }
 
     /// <summary>The signs a copied bar does not take over.</summary>
     private record struct LeftOutSigns(bool Start, bool End, bool Ending)

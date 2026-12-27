@@ -18,8 +18,9 @@ internal sealed class HeldChanges
 
     private HeldChanges(List<Change> changes) => this.changes = changes;
 
-    public static HeldChanges Take(IEnumerable<Bar> bars) => new([.. bars.Distinct()
-        .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+    /// <param name="keptVoice">The voice (0 = the first) whose own change wins over another voice's at the same time; -1 takes the voices in their order.</param>
+    public static HeldChanges Take(IEnumerable<Bar> bars, int keptVoice = -1) => new([.. bars.Distinct()
+        .SelectMany(bar => bar.Voices.OrderBy(voice => (int)voice.Index == keptVoice)).SelectMany(voice => voice.Beats)
         .SelectMany(beat => beat.Automations.Select(mark => new Change(beat.Voice.Bar, mark, VoiceSlots.Span(beat).Start, NameOf(beat, mark))))]);
 
     /// <summary>

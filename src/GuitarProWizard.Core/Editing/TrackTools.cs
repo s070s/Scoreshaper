@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -63,27 +64,61 @@ public static class TrackTools
     /// <summary>The dialog opens with the sound the cursor's bar changes to, when it has a change.</summary>
     public static IReadOnlyList<(string Key, string Text)> SoundChangeStartWith(EditorScreen screen)
     {
-        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.BarInSong, out _, out var change);
-        return problem.Length == 0 && change is not null ? [(SoundKey, InstrumentFamilies.SoundName((int)change.Value))] : [];
+        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.BarInSong, out var changes);
+        return problem.Length == 0 && changes.Count > 0 ? [(SoundKey, InstrumentFamilies.SoundName((int)changes[0].Mark.Value))] : [];
     }
 
     /// <summary>The sentence under the setting: what the bar gets, or why it cannot.</summary>
     public static string SoundChangePreview(EditorScreen screen, ToolValues values)
     {
-        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, screen.Cursor.BarInSong, out _, out var change);
+        int barIndex = screen.Cursor.BarInSong;
+        string problem = SoundChangeSpot.Find(screen.Score, screen.ActiveTrack, barIndex, out var changes);
         if (problem.Length > 0)
         {
             return problem;
         }
 
-        string track = screen.Score.Tracks[screen.ActiveTrack].Name;
-        int bar = screen.Cursor.BarInSong + 1;
+        var track = screen.Score.Tracks[screen.ActiveTrack];
+        int bar = barIndex + 1;
         string chosen = values.Text(SoundKey);
-        if (chosen == BackToTrackSound)
+        bool isBack = chosen == BackToTrackSound;
+        if (barIndex == 0 && (!isBack || changes.Count == 0))
         {
-            return change is null ? $"Bar {bar} has no sound change." : $"{track} goes back to the sound it had before bar {bar}.";
+            return SoundChangeSpot.FirstBarProblem;
         }
 
-        return $"{track} plays {chosen} from bar {bar} until the next sound change; the name is written above the bar.";
+        if (isBack)
+        {
+            return changes.Count == 0 ? $"Bar {bar} has no sound change." : TakenOffSentence(track.Name, bar, changes);
+        }
+
+        return $"{track.Name} plays {chosen} from bar {bar} until {EndOf(track, barIndex, chosen)}; the name is written above the bar.";
+    }
+
+    private static string TakenOffSentence(string track, int bar, List<(Beat Beat, Automation Mark)> changes)
+    {
+        var beats = changes.Select(change => EditorToolbar.BeatNumber(change.Beat)).Distinct().ToList();
+        if (beats[0] == 1)
+        {
+            return $"{track} goes back to the sound it had before bar {bar}.";
+        }
+
+        return beats.Count == 1 ? $"The change on beat {beats[0]} is taken off." : $"The changes on beats {string.Join(" and ", beats)} are taken off.";
+    }
+
+    /// <summary>Where the chosen sound ends: at the first change behind the bar's start that goes to another sound.</summary>
+    private static string EndOf(Track track, int barIndex, string chosen)
+    {
+        var (_, _, behind) = SoundChangeSpot.AtBarStart(track, barIndex);
+        var next = behind.FirstOrDefault(change => InstrumentFamilies.SoundName((int)change.Mark.Value) != chosen);
+        if (next.Beat is null)
+        {
+            return "the next sound change";
+        }
+
+        int nextBar = (int)next.Beat.Voice.Bar.Index;
+        return nextBar == barIndex
+            ? $"beat {EditorToolbar.BeatNumber(next.Beat)} of this bar, which changes to {InstrumentFamilies.SoundName((int)next.Mark.Value)}"
+            : $"bar {nextBar + 1}";
     }
 }

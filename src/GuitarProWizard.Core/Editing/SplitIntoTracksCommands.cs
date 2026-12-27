@@ -144,6 +144,7 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand,
     private static void KeepOnlyVoice(Staff staff, int voiceNumber)
     {
         var oldStart = VoiceSlots.StartBeat(staff.Bars);
+        var changes = HeldChanges.Take(staff.Bars, voiceNumber - 1);
         var ids = new IdSource(staff.Track.Score);
         foreach (var bar in staff.Bars)
         {
@@ -159,6 +160,8 @@ public sealed class SplitVoicesIntoTracksCommand(int trackIndex) : IEditCommand,
         }
 
         VoiceSlots.HandOverStart(oldStart, staff.Bars);
+        // A sound, volume or pan change is the whole track's, whichever voice it stands on.
+        changes.Place(isBehindLongNotes: false);
         AddVoiceCommand.Finish([.. staff.Bars]);
     }
 

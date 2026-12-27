@@ -162,6 +162,7 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
     private List<Bar> changedBars = [];
     private NoteMarks? marks;
     private CutTies? ties;
+    private HeldChanges? heldChanges;
 
     public string Description => $"Remove voice {number}";
 
@@ -190,16 +191,20 @@ public sealed class RemoveVoiceCommand(BeatPosition start, int barCount, int num
         marks = NoteMarks.Take(changedBars);
         List<Voice> leaving = [.. changedBars.Where(bar => VoiceSlots.Exists(bar, index)).Select(bar => bar.Voices[index])];
         var ids = new IdSource(score);
+        heldChanges = HeldChanges.Take(changedBars, keptVoice: 0);
         gaps.Close(staff, going, ids);
         // After the gaps: a place kept because of such a tie stays kept, so the voices behind keep their numbers.
         ties = CutTies.ReleaseAround(leaving);
         paddedVoices = AddVoiceCommand.PadToSameCount(staff, ids);
+        // A sound, volume or pan change of a removed voice stays with the track, on a voice that is heard.
+        heldChanges.Place(isBehindLongNotes: false);
         AddVoiceCommand.Finish(changedBars.Concat(paddedVoices.Select(padded => padded.Bar)).Distinct().ToList());
         return EditResult.Done([.. going.Select(place => (int)place.bar.Index)]);
     }
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
         foreach (var (bar, voice) in paddedVoices)
         {
             bar.Voices.Remove(voice);

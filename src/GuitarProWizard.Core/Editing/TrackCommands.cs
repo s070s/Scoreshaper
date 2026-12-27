@@ -491,17 +491,10 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     internal static List<Automation> OwnSoundMarks(Track track, int startingSound)
     {
         var marks = FirstSounds(track).ToList();
-        var later = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
-            .SelectMany(beat => beat.Automations.Where(SoundChangeSpot.IsSoundChange).Select(mark => (Beat: beat, Mark: mark)))
-            .Where(entry => !marks.Contains(entry.Mark))
-            .OrderBy(entry => entry.Beat.Voice.Bar.Index).ThenBy(entry => entry.Beat.PlaybackStart);
-        var repeated = later.TakeWhile(entry => (int)entry.Mark.Value == startingSound && !IsNamedChange(entry.Beat, entry.Mark));
-        marks.AddRange(repeated.Select(entry => entry.Mark).ToList());
+        var later = SoundChangeSpot.InOrder(track).Where(entry => !marks.Contains(entry.Mark));
+        marks.AddRange(SoundChangeSpot.RepeatsOf(later, startingSound).Select(entry => entry.Mark).ToList());
         return marks;
     }
-
-    /// <summary>The sound's own name stands above the beat, as Sound change writes it.</summary>
-    private static bool IsNamedChange(Beat beat, Automation mark) => !string.IsNullOrEmpty(beat.Text) && SoundChangeSpot.IsOurText(beat, mark);
 
     internal static void Set(Track track, double newProgram, double shift)
     {
@@ -577,13 +570,18 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
     }
 }
 
-/// <summary>Where a sound change of a track sits: the beat of the bar where it is heard (<see cref="SoundPlace.HeardBeat"/>), as an instrument automation; the shared steps of the two sound change commands.</summary>
+/// <summary>Where the sound changes of a track sit, as instrument automations on any beat, and which of them only repeat another; the shared steps of the sound commands.</summary>
 internal static class SoundChangeSpot
 {
-    /// <summary>"" when the bar of the track can hold a sound change, else why not; <paramref name="beat"/> is the bar's first heard beat and <paramref name="change"/> its sound change (null when it has none).</summary>
-    public static string Find(Score score, int trackIndex, int barIndex, out Beat? beat, out Automation? change)
+    public const string FirstBarProblem = "The first bar has the track's own sound: change it with Sound in the track's menu.";
+
+    /// <summary>
+    /// "" when the track can have sound changes at the bar, else why not; <paramref name="changes"/> are all sound changes of the bar, of every staff
+    /// and voice, in order of time. The one at the start of the song is the track's own sound and not among them.
+    /// </summary>
+    public static string Find(Score score, int trackIndex, int barIndex, out List<(Beat Beat, Automation Mark)> changes)
     {
-        (beat, change) = (null, null);
+        changes = [];
         string problem = TrackLayout.CheckPitched(score, trackIndex);
         if (problem.Length > 0)
         {
@@ -596,23 +594,42 @@ internal static class SoundChangeSpot
             return "There is no such bar in this song.";
         }
 
-        if (barIndex == 0)
-        {
-            return "The first bar has the track's own sound: change it with Sound in the track's menu.";
-        }
-
-        beat = SoundPlace.HeardBeat(bars[barIndex]);
-        if (beat is null)
+        if (SoundPlace.HeardBeat(bars[barIndex]) is null)
         {
             return "This bar has no beat to hold a sound change.";
         }
 
-        change = beat.Automations.FirstOrDefault(IsSoundChange);
+        changes = [.. InOrder(score.Tracks[trackIndex]).Where(entry => BarOf(entry.Beat) == barIndex && !(barIndex == 0 && IsAtStart(entry.Beat)))];
         return "";
     }
 
-    /// <summary>Every sound change of the bar's first beat: an older save of a two-staff track can hold two.</summary>
-    public static List<Automation> ChangesOn(Beat beat) => [.. beat.Automations.Where(IsSoundChange)];
+    /// <summary>Every sound change of the track, of all staves and voices, in order of time.</summary>
+    public static IEnumerable<(Beat Beat, Automation Mark)> InOrder(Track track) =>
+        track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Automations.Where(IsSoundChange).Select(mark => (Beat: beat, Mark: mark)))
+            .OrderBy(entry => BarOf(entry.Beat)).ThenBy(entry => entry.Beat.PlaybackStart);
+
+    /// <summary>
+    /// The first of the <paramref name="later"/> changes that only repeat <paramref name="sound"/>: the list ends at another sound and at a sound the
+    /// musician set with Sound change.
+    /// </summary>
+    public static List<(Beat Beat, Automation Mark)> RepeatsOf(IEnumerable<(Beat Beat, Automation Mark)> later, int sound) =>
+        [.. later.TakeWhile(entry => (int)entry.Mark.Value == sound && !IsNamed(entry.Beat, entry.Mark))];
+
+    /// <summary>
+    /// What a new sound at the start of the bar meets: the changes there, the later ones that only repeat the sound in force there, and the changes
+    /// behind those.
+    /// </summary>
+    public static (List<(Beat Beat, Automation Mark)> AtStart, List<(Beat Beat, Automation Mark)> Repeats, List<(Beat Beat, Automation Mark)> Behind) AtBarStart(Track track, int barIndex)
+    {
+        var all = InOrder(track).ToList();
+        var atStart = all.Where(entry => BarOf(entry.Beat) == barIndex && IsAtStart(entry.Beat)).ToList();
+        var later = all.Where(entry => BarOf(entry.Beat) >= barIndex).Except(atStart).ToList();
+        var soundsSoFar = all.Where(entry => BarOf(entry.Beat) < barIndex).Concat(atStart).Select(entry => (int)entry.Mark.Value);
+        int inForce = soundsSoFar.DefaultIfEmpty(SetInstrumentCommand.StartingSound(track)).Last();
+        var repeats = RepeatsOf(later, inForce);
+        return (atStart, repeats, [.. later.Skip(repeats.Count)]);
+    }
 
     /// <summary>True for an automation that changes the instrument.</summary>
     public static bool IsSoundChange(Automation automation) =>
@@ -621,43 +638,42 @@ internal static class SoundChangeSpot
     /// <summary>The sound name above the bar is the beat's text; a text the musician wrote there is not ours and stays.</summary>
     public static bool IsOurText(Beat beat, Automation? change) =>
         string.IsNullOrEmpty(beat.Text) || (change is not null && beat.Text == InstrumentFamilies.SoundName((int)change.Value));
+
+    /// <summary>The sound's own name stands above the beat, as Sound change writes it.</summary>
+    public static bool IsNamed(Beat beat, Automation mark) => !string.IsNullOrEmpty(beat.Text) && IsOurText(beat, mark);
+
+    private static int BarOf(Beat beat) => (int)beat.Voice.Bar.Index;
+
+    private static bool IsAtStart(Beat beat) => beat.Index == 0 || beat.PlaybackStart <= 0;
 }
 
 /// <summary>
 /// Puts a sound change at the start of a bar of a track: from there on the track plays the sound (an instrument change, which a Guitar Pro or MIDI save keeps),
-/// and the sound's name is written above the bar, unless the bar's first beat has a text of the musician's own. A bar with a change takes the new sound in its place.
+/// and the sound's name is written above the bar, unless the bar's first beat has a text of the musician's own. A bar with a change at its start takes the new
+/// sound in its place, and so do the later marks that only repeat the sound in force there; a change to another sound stays.
 /// A bar with the repeat sign is written out first, because it would play the bar before and never its own change.
 /// </summary>
 public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int program) : IEditCommand
 {
-    private readonly WrittenRepeats repeats = new();
+    private readonly WrittenRepeats writtenRepeats = new();
     private Beat? beat;
     private Automation? added;
     private List<(Automation Mark, double Value)> replaced = [];
-    private string? oldText;
+    private List<(Beat Beat, string? Text)> oldTexts = [];
 
     public string Description => "Change sound at bar";
 
     public EditResult Apply(Score score)
     {
-        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out var firstBeat, out var change);
+        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out _);
+        if (problem.Length == 0 && barIndex == 0)
+        {
+            problem = SoundChangeSpot.FirstBarProblem;
+        }
+
         if (problem.Length == 0 && (program < MusicLimits.LowestMidiNumber || program > MusicLimits.HighestMidiNumber))
         {
             problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
-        }
-
-        var bar = problem.Length == 0 ? score.Tracks[trackIndex].Staves[0].Bars[barIndex] : null;
-        if (bar is not null)
-        {
-            repeats.Write([bar]);
-            problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out firstBeat, out change);
-        }
-
-        // A change on a bar that had the repeat sign was never heard, so setting it again is no repeat of it.
-        bool wasHeard = bar is not null && !repeats.HasWritten(bar);
-        if (problem.Length == 0 && wasHeard && change is not null && SoundChangeSpot.ChangesOn(firstBeat!).All(mark => (int)mark.Value == program))
-        {
-            problem = "This bar has this sound change already.";
         }
 
         if (problem.Length > 0)
@@ -665,26 +681,19 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
             return EditResult.Refused(problem);
         }
 
-        beat = firstBeat!;
-        oldText = beat.Text;
-        bool writesName = SoundChangeSpot.IsOurText(beat, change);
-        (added, replaced) = (null, [.. SoundChangeSpot.ChangesOn(beat).Select(mark => (mark, mark.Value))]);
-        if (change is null)
+        var track = score.Tracks[trackIndex];
+        var bar = track.Staves[0].Bars[barIndex];
+        writtenRepeats.Write([bar]);
+        var (atStart, repeats, _) = SoundChangeSpot.AtBarStart(track, barIndex);
+        // A change on a bar that had the repeat sign was never heard, so setting it again is no repeat of it.
+        if (!writtenRepeats.HasWritten(bar) && atStart.Count > 0 && atStart.All(entry => (int)entry.Mark.Value == program))
         {
-            added = Automation.BuildInstrumentAutomation(false, 0, program);
-            beat.Automations.Add(added);
-        }
-        else
-        {
-            replaced.ForEach(entry => entry.Mark.Value = program);
+            return EditResult.Refused("This bar has this sound change already.");
         }
 
-        if (writesName)
-        {
-            beat.Text = InstrumentFamilies.SoundName(program);
-        }
-
-        return repeats.AddTo(EditResult.Done([]));
+        beat = SoundPlace.HeardBeat(bar)!;
+        Write(beat, atStart, repeats);
+        return writtenRepeats.AddTo(EditResult.Done([]));
     }
 
     public void Undo(Score score)
@@ -695,27 +704,53 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
         }
 
         replaced.ForEach(entry => entry.Mark.Value = entry.Value);
+        oldTexts.ForEach(entry => entry.Beat.Text = entry.Text);
+        writtenRepeats.Undo();
+    }
 
-        beat!.Text = oldText;
-        repeats.Undo();
+    private void Write(Beat heard, List<(Beat Beat, Automation Mark)> atStart, List<(Beat Beat, Automation Mark)> repeats)
+    {
+        var onHeard = atStart.LastOrDefault(entry => entry.Beat == heard).Mark;
+        bool writesName = SoundChangeSpot.IsOurText(heard, onHeard);
+        // A name of ours on another voice's change would name the old sound.
+        var otherNames = atStart.Where(entry => entry.Beat != heard && SoundChangeSpot.IsNamed(entry.Beat, entry.Mark)).Select(entry => entry.Beat).ToList();
+        oldTexts = [(heard, heard.Text), .. otherNames.Select(other => (other, (string?)other.Text))];
+        otherNames.ForEach(other => other.Text = null);
+        replaced = [.. atStart.Concat(repeats).Select(entry => (entry.Mark, entry.Mark.Value))];
+        replaced.ForEach(entry => entry.Mark.Value = program);
+        added = null;
+        if (atStart.Count == 0)
+        {
+            added = Automation.BuildInstrumentAutomation(false, 0, program);
+            heard.Automations.Add(added);
+        }
+
+        if (writesName)
+        {
+            heard.Text = InstrumentFamilies.SoundName(program);
+        }
     }
 }
 
-/// <summary>Takes the sound change off a bar ("Back to the track's sound"): the track keeps the sound it had before the bar, and the sound name above the bar goes with it; refused for a bar without a change.</summary>
+/// <summary>
+/// Takes the sound changes off a bar ("Back to the track's sound"), on whatever beat they stand, and the later marks that only repeat the last of them: the
+/// track keeps the sound it had before the bar, and the sound names go with them; refused for a bar without a change.
+/// </summary>
 public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEditCommand
 {
-    private Beat? beat;
-    private List<(int Place, Automation Mark)> removed = [];
-    private string? oldText;
+    private readonly List<(Beat Beat, int Place, Automation Mark)> removed = [];
+    private readonly List<(Beat Beat, string? Text)> oldTexts = [];
 
     public string Description => "Back to the track's sound";
 
     public EditResult Apply(Score score)
     {
-        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out var firstBeat, out var change);
-        if (problem.Length == 0 && change is null)
+        removed.Clear();
+        oldTexts.Clear();
+        string problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out var changes);
+        if (problem.Length == 0 && changes.Count == 0)
         {
-            problem = "This bar has no sound change.";
+            problem = barIndex == 0 ? SoundChangeSpot.FirstBarProblem : "This bar has no sound change.";
         }
 
         if (problem.Length > 0)
@@ -723,12 +758,11 @@ public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEd
             return EditResult.Refused(problem);
         }
 
-        (beat, oldText) = (firstBeat!, firstBeat!.Text);
-        removed = [.. SoundChangeSpot.ChangesOn(beat).Select(mark => (beat.Automations.IndexOf(mark), mark))];
-        removed.ForEach(entry => beat.Automations.Remove(entry.Mark));
-        if (removed.Any(entry => SoundChangeSpot.IsOurText(beat, entry.Mark)))
+        var later = SoundChangeSpot.InOrder(score.Tracks[trackIndex]).Where(entry => entry.Beat.Voice.Bar.Index > barIndex);
+        var repeats = SoundChangeSpot.RepeatsOf(later, (int)changes[^1].Mark.Value);
+        foreach (var (beat, mark) in changes.Concat(repeats))
         {
-            beat.Text = null;
+            TakeOff(beat, mark);
         }
 
         return EditResult.Done([]);
@@ -736,8 +770,24 @@ public sealed class RemoveSoundChangeCommand(int trackIndex, int barIndex) : IEd
 
     public void Undo(Score score)
     {
-        removed.ForEach(entry => beat!.Automations.Insert(entry.Place, entry.Mark));
-        beat!.Text = oldText;
+        foreach (var (beat, place, mark) in Enumerable.Reverse(removed))
+        {
+            beat.Automations.Insert(place, mark);
+        }
+
+        oldTexts.ForEach(entry => entry.Beat.Text = entry.Text);
+    }
+
+    private void TakeOff(Beat beat, Automation mark)
+    {
+        if (SoundChangeSpot.IsNamed(beat, mark))
+        {
+            oldTexts.Add((beat, beat.Text));
+            beat.Text = null;
+        }
+
+        removed.Add((beat, beat.Automations.IndexOf(mark), mark));
+        beat.Automations.Remove(mark);
     }
 }
 

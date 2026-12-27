@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
@@ -14,6 +15,8 @@ namespace GuitarProWizard.Core.Editing;
 public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
     private const string CopyWord = " copy";
+
+    private static readonly AutomationType[] SoundTypes = [AutomationType.Instrument, AutomationType.Bank, AutomationType.Volume, AutomationType.Balance];
 
     private readonly List<AddTrackCommand> added = [];
 
@@ -66,7 +69,11 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             return EditResult.Refused("Only the first voice of a track can be copied to a new track.");
         }
 
-        int program = (int)source.PlaybackInfo.Program;
+        int firstBar = trackItems.Min(item => item.Position.Bar);
+        var marks = SoundMarks(source);
+        var soundsInForce = marks.Where(mark => mark.Beat.Voice.Bar.Index < firstBar)
+            .GroupBy(mark => mark.Change.Type).ToDictionary(kind => kind.Key, kind => kind.Last().Change.Value);
+        int program = soundsInForce.Remove(AutomationType.Instrument, out double sound) ? (int)sound : SetInstrumentCommand.StartingSound(source);
         bool isDrums = source.Staves[0].IsPercussion;
         var add = new AddTrackCommand(isDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(program), program, source.Name + CopyWord);
         var adding = add.Apply(score);
@@ -77,6 +84,8 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
 
         this.added.Add(add);
         var target = score.Tracks[^1].Staves[0];
+        target.Track.PlaybackInfo.Volume = source.PlaybackInfo.Volume;
+        target.Track.PlaybackInfo.Balance = source.PlaybackInfo.Balance;
         if (isDrums)
         {
             // The copied hits point into the source's drum kit, so the new track gets the same kit.
@@ -95,7 +104,7 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
         var itemsByBar = trackItems.ToLookup(item => item.Position.Bar);
         int lastBar = trackItems.Max(item => item.Position.Bar);
         var faults = BarFaults.Of(source.Staves[0].Bars);
-        for (int barIndex = trackItems.Min(item => item.Position.Bar); barIndex <= lastBar; barIndex++)
+        for (int barIndex = firstBar; barIndex <= lastBar; barIndex++)
         {
             faults.TakeOver(source.Staves[0].Bars[barIndex], target.Bars[barIndex]);
             bars.Add(target.Bars[barIndex]);
@@ -110,8 +119,61 @@ public sealed class NewTrackCommand(IReadOnlyList<SelectedItem> items) : IEditCo
             return EditResult.Refused(problem);
         }
 
+        // After the finish, which gives the new beats their times.
+        CarryOtherVoices(marks, target, firstBar, lastBar);
+        // A volume or pan changed before the selection is still in force there, unless a change of the first bar took its place.
+        SoundCarrier.CarryIntoBar(target.Track, firstBar, startsAfterGap: true, soundsInForce, []);
         NoteCommand.RefreshBars(bars);
         return EditResult.Done(bars.Select(bar => (int)bar.Index).ToList());
+    }
+
+    /// <summary>The sound, volume and pan changes of the track that are heard, of every staff and voice, in order of time.</summary>
+    private static List<(Beat Beat, Automation Change)> SoundMarks(Track track) =>
+        [.. track.Staves.SelectMany(staff => staff.Bars)
+            .SelectMany(bar => bar.Voices.Where(voice => !voice.IsEmpty || SoundPlace.HeardBeat(bar)?.Voice == voice))
+            .SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Automations.Where(change => SoundTypes.Contains(change.Type) && !SoundCarrier.IsEmptyInstrumentChange(change))
+                .Select(change => (Beat: beat, Change: change)))
+            .OrderBy(mark => mark.Beat.Voice.Bar.Index).ThenBy(mark => mark.Beat.PlaybackStart)];
+
+    /// <summary>
+    /// The new track has the first voice of the first staff only, so the changes of the other voices and staves go to its beats: each to the first beat
+    /// that starts at its time or later, as the notes that started before it keep the old sound. A change of the first voice itself is there already.
+    /// </summary>
+    private static void CarryOtherVoices(List<(Beat Beat, Automation Change)> marks, Staff target, int firstBar, int lastBar)
+    {
+        var carried = new HashSet<Automation>();
+        var others = marks.Where(mark => mark.Beat.Voice.Index > 0 || mark.Beat.Voice.Bar.Staff.Index > 0);
+        foreach (var (source, change) in others)
+        {
+            int barIndex = (int)source.Voice.Bar.Index;
+            if (barIndex < firstBar || barIndex > lastBar)
+            {
+                continue;
+            }
+
+            var beat = target.Bars[barIndex].Voices[0].Beats.FirstOrDefault(other => other.PlaybackStart >= source.PlaybackStart)
+                ?? (barIndex < lastBar ? SoundPlace.HeardBeat(target.Bars[barIndex + 1]) : null);
+            if (beat is not null)
+            {
+                Carry(beat, change, carried);
+            }
+        }
+    }
+
+    private static void Carry(Beat beat, Automation change, HashSet<Automation> carried)
+    {
+        var there = beat.Automations.FirstOrDefault(own => own.Type == change.Type);
+        if (there is null)
+        {
+            var added = new Automation { Type = change.Type, Value = change.Value, RatioPosition = 0, IsLinear = false };
+            beat.Automations.Add(added);
+            carried.Add(added);
+        }
+        else if (carried.Contains(there))
+        {
+            there.Value = change.Value;
+        }
     }
 
     /// <summary>The new staff plays and reads like the source staff: the same strings, capo and written pitch.</summary>

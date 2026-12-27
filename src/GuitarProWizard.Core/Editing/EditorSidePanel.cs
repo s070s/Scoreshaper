@@ -524,6 +524,11 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
 
         var masterBar = CurrentMasterBar;
+        if (text == RepeatNone)
+        {
+            return TakeRepeatOff(masterBar);
+        }
+
         bool hasLaterEnd = screen.Score.MasterBars.Skip(Bar + 1).Any(other => other.IsRepeatEnd);
         if (text == RepeatStart && masterBar.IsRepeatEnd && !hasLaterEnd && masterBar.AlternateEndings == 0)
         {
@@ -577,6 +582,60 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return result.Success && movedFrom is not null
             ? result with { Message = $"The repeat now goes from bar {movedFrom.Index + 1} to bar {Bar + 1}." }
             : result;
+    }
+
+    private const int NoBar = -1;
+
+    /// <summary>
+    /// None: both signs of the repeat go in one step (which belong together is the player's rule), so no half of it stays to repeat from somewhere
+    /// else. Only the sign of this bar goes when its partner stays in use: another end of the start, or an earlier start that has no end of its own.
+    /// </summary>
+    private EditResult TakeRepeatOff(MasterBar masterBar)
+    {
+        var startOfEachEnd = RepeatPlayOrder.StartSignOfEachEnd(BarInfoReader.Read(screen.Score));
+        int start = masterBar.IsRepeatStart ? Bar : startOfEachEnd.GetValueOrDefault(Bar, NoBar);
+        var ends = startOfEachEnd.Where(pair => pair.Value == start).Select(pair => pair.Key).Order().ToList();
+        if (ends.Count == 0)
+        {
+            return screen.Apply(masterBar.IsRepeatStart ? RepeatCommand.Start(Bar, false) : RepeatCommand.End(Bar, 0));
+        }
+
+        int earlierStart = masterBar.IsRepeatStart ? StartWithoutEndBefore(startOfEachEnd) : NoBar;
+        if (earlierStart != NoBar)
+        {
+            var moved = screen.Apply(RepeatCommand.Start(Bar, false));
+            return moved.Success ? moved with { Message = $"The repeat now goes from bar {earlierStart + 1} to bar {ends[^1] + 1}." } : moved;
+        }
+
+        string bars = start == ends[^1] ? $"bar {start + 1}" : $"bars {start + 1} to {ends[^1] + 1}";
+        if (HasEndings(startOfEachEnd, start, ends[^1]))
+        {
+            return EditResult.Refused($"The repeat of {bars} has endings: take them off first (Bar menu, Ending).");
+        }
+
+        if (!masterBar.IsRepeatStart && ends.Count > 1)
+        {
+            return screen.Apply(RepeatCommand.End(Bar, 0));
+        }
+
+        // The start goes first, so no step leaves a start without an end.
+        List<IEditCommand> steps = [RepeatCommand.Start(start, false), .. ends.Select(end => RepeatCommand.End(end, 0))];
+        var result = screen.Apply(new EntryCommand(steps));
+        return result.Success ? result with { Message = $"The repeat of {bars} is off." } : result;
+    }
+
+    /// <summary>The last start sign before the cursor's bar that no end belongs to; <see cref="NoBar"/> when there is none.</summary>
+    private int StartWithoutEndBefore(Dictionary<int, int> startOfEachEnd) =>
+        Enumerable.Range(0, Bar).Where(index => screen.Score.MasterBars[index].IsRepeatStart && !startOfEachEnd.ContainsValue(index))
+            .DefaultIfEmpty(NoBar).Last();
+
+    /// <summary>Endings of this repeat, also the one behind its last end; those of a repeat inside it are not its own.</summary>
+    private bool HasEndings(Dictionary<int, int> startOfEachEnd, int start, int lastEnd)
+    {
+        var bars = screen.Score.MasterBars;
+        return Enumerable.Range(start, Math.Min(lastEnd + 2, bars.Count) - start)
+            .Where(index => !startOfEachEnd.Any(pair => pair.Value > start && pair.Value <= index && index <= pair.Key + 1))
+            .Any(index => bars[index].AlternateEndings != 0);
     }
 
     /// <summary>An end put on a later ending is another sign of that repeat, so it plays as often as the sign before it.</summary>

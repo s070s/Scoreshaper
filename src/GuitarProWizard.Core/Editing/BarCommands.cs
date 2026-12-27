@@ -438,6 +438,9 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
     /// <summary>The marks of the notes around the deleted bars: a slide or hammer-on into them loses its mark when no note is left to lead to.</summary>
     private NoteMarks? marks;
 
+    /// <summary>The slides and hammer-ons of the bar before the deleted ones that led into them.</summary>
+    private PartedJoins? edge;
+
     private CutTies? cuts;
 
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
@@ -489,6 +492,8 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         var kept = Enumerable.Range(0, score.MasterBars.Count).Where(index => index < removedFrom || index > last).Select(index => (int?)index).ToList();
         writtenOut = SimileWriter.WriteOutForNewOrder(BarLayout.StavesOf(score), kept);
         cuts = CutTies.Release(score, firstBar, last);
+        // When every bar goes, the bar before the deleted ones is the first one, which is cleared.
+        edge = PartedJoins.OverTheEdge(isEveryBar || firstBar == 0 ? [] : BarLayout.StavesOf(score).Select(staff => staff.Bars[firstBar - 1]));
         cutSlurs = hasBarAfter && firstBar > 0 ? SlursIntoTheGap(score, last) : [];
         cutSlurs.ForEach(beat => beat.IsLegatoOrigin = false);
         signedBar = newStart;
@@ -512,8 +517,11 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
             carriedSounds = CarriedSounds.Carry(score, removedFrom, soundsInForce);
         }
 
+        // Judged before the bars are finished, which would join a mark to whatever note follows on the string.
+        BarLayout.Relink(score);
+        edge.JudgeOverTheEdge();
         BarLayout.Settle(score, removedFrom, 0);
-        var sentences = new[] { DependentJumps(score, jumpsFailingBefore), cuts.Sentence("at the edge of the deleted bars") };
+        var sentences = new[] { DependentJumps(score, jumpsFailingBefore), cuts.Sentence("at the edge of the deleted bars"), LooseJoins.Sentence(edge.Count) };
         return new EditResult(true, string.Join(" ", sentences.Where(sentence => sentence.Length > 0)), [firstBar]);
     }
 
@@ -673,6 +681,7 @@ public class DeleteBarsCommand(int firstBar, int lastBar) : IEditCommand, ICarri
         BarLayout.Relink(score);
         SimileWriter.PutBack(writtenOut);
         cuts?.Undo();
+        edge?.Restore();
         marks?.Restore();
         cutSlurs.ForEach(beat => beat.IsLegatoOrigin = true);
         BarLayout.Settle(score, removedFrom, removed.Count);
