@@ -186,7 +186,8 @@ public class CutPiecesTests
         Apply(score, new JoinCommand([Beat(0, 0), Beat(0, 1)]));
 
         Assert.Equal(FirstTied, Marks(BeatAt(score, 0, 0)));
-        Assert.Equal(LastTied, Marks(BeatAt(score, 0, 1)));
+        // The joined note ends as its last note did, and that one neither slid nor hammered on.
+        Assert.Equal("trem", Marks(BeatAt(score, 0, 1)));
     }
 
     [Theory]
