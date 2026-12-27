@@ -45,6 +45,25 @@ public class ProgressionToolTests
     }
 
     [Fact]
+    public void ABarWithTwoVoices_IsReplacedByTheChordsAlone_AndTheWindowAndMessageSaySo_AndUndoBringsBothBack()
+    {
+        const string twoVoices = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice :4 0.5 0.5 0.5 0.5 | r.1 |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(twoVoices), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        const string VoicesGo = "The notes of voice 2 in these bars go too.";
+
+        Assert.Contains(VoicesGo, ProgressionTool.Preview(screen, Values()), StringComparison.Ordinal);
+        var result = ProgressionTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains(VoicesGo, result.Message, StringComparison.Ordinal);
+        Assert.All(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats, beat => Assert.Empty(beat.Notes));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
     public void AVoicingTheTrackCannotPlay_IsSaidOnceInThePreviewAndOnceAfterOk()
     {
         var screen = Open();

@@ -126,7 +126,7 @@ public sealed class SongFacts
             text.Append('|');
         }
 
-        var music = MusicReader.Read(score, Enumerable.Range(0, score.Tracks.Count).ToList(), CompareMode.Exact);
+        var music = MusicReader.Read(score, Enumerable.Range(0, score.Tracks.Count).ToList(), CompareMode.Exact, countsDrumPairsAsOne: true);
         var allBars = Enumerable.Range(0, music.BarCount).ToList();
         // Sorted, so the same tracks in another order give the same text.
         var trackTexts = music.TracksWithNotes(allBars).Select(TrackText).Order(StringComparer.Ordinal);

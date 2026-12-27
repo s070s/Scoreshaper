@@ -268,4 +268,32 @@ public class PolyrhythmToolTests
         Assert.Equal((value, ratio), (first.Value, first.Tuplet));
         Assert.Empty(SongCheck.Run(screen.Score));
     }
+
+    [Fact]
+    public void OneLine_OverABarWithTwoVoices_ReplacesBoth_AndSaysSo_AndUndoBringsThemBack()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice :4 0.5 0.5 0.5 0.5 | r.1 |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = PolyrhythmTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("The notes of voice 2 in these bars go too.", result.Message, StringComparison.Ordinal);
+        Assert.All(Bar(screen, 0, 0, 1), beat => Assert.Equal(-1, beat.Pitch));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void TwoVoices_OverBarsWithTwoVoices_WritesBothLines()
+    {
+        const string twoVoices = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 | \\voice :4 0.5 0.5 0.5 0.5 | r.1 |";
+        var screen = Open(twoVoices);
+
+        var result = PolyrhythmTool.Run(screen, Values(("lines", PolyrhythmTool.TwoVoices)));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(12, Bar(screen, 0, 0).Count);
+        Assert.Equal(8, Bar(screen, 0, 0, 1).Count);
+    }
 }

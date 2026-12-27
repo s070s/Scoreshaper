@@ -3,6 +3,7 @@ using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Tracks;
 
 namespace GuitarProWizard.Core.Music;
 
@@ -23,17 +24,19 @@ public static class MusicReader
     // Drum list ids 34 and 40 only name another sound number of a plain snare hit.
     private static readonly int[] PlainSnareIds = [34, 40];
 
-    public static SongMusic Read(Score score, IReadOnlyList<int> trackIndexes, CompareMode compareMode)
+    /// <param name="countsDrumPairsAsOne">For whole songs only: the two kick and the two snare numbers count as one drum where a track uses just one of them.</param>
+    public static SongMusic Read(Score score, IReadOnlyList<int> trackIndexes, CompareMode compareMode, bool countsDrumPairsAsOne = false)
     {
         int barCount = score.MasterBars.Count;
         var tracks = new List<TrackMusic>();
         foreach (int trackIndex in trackIndexes)
         {
             var track = score.Tracks[trackIndex];
+            Func<Note, int> pitchOf = countsDrumPairsAsOne ? DrumSounds.WholeSongPitchOf(track) : SoundingPitch;
             var bars = new List<BarMusic>(barCount);
             for (int barIndex = 0; barIndex < barCount; barIndex++)
             {
-                bars.Add(ReadBar(track, barIndex, compareMode));
+                bars.Add(ReadBar(track, barIndex, compareMode, pitchOf));
             }
 
             tracks.Add(new TrackMusic
@@ -49,7 +52,7 @@ public static class MusicReader
         return new SongMusic { Tracks = tracks, BarCount = barCount, Meters = meters };
     }
 
-    private static BarMusic ReadBar(Track track, int barIndex, CompareMode compareMode)
+    private static BarMusic ReadBar(Track track, int barIndex, CompareMode compareMode, Func<Note, int> pitchOf)
     {
         var notes = new List<NoteEvent>();
         foreach (var staff in track.Staves)
@@ -62,7 +65,7 @@ public static class MusicReader
             // A bar marked "repeat the previous bar" sounds like that bar, so it is neither empty nor different.
             foreach (var voice in SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices)
             {
-                AddVoiceNotes(voice, compareMode, notes);
+                AddVoiceNotes(voice, compareMode, pitchOf, notes);
             }
         }
 
@@ -77,7 +80,7 @@ public static class MusicReader
         return order != 0 ? order : string.CompareOrdinal(left.Technique, right.Technique);
     }
 
-    private static void AddVoiceNotes(Voice voice, CompareMode compareMode, List<NoteEvent> notes)
+    private static void AddVoiceNotes(Voice voice, CompareMode compareMode, Func<Note, int> pitchOf, List<NoteEvent> notes)
     {
         // For each string (or pitch) of this voice: where its last note stands in the list.
         var lastOnLine = new Dictionary<int, int>();
@@ -102,7 +105,7 @@ public static class MusicReader
 
                 string tie = TieText(note, playedInThisBar);
                 lastOnLine[line] = notes.Count;
-                notes.Add(new NoteEvent(start, duration, SoundingPitch(note), technique + tie));
+                notes.Add(new NoteEvent(start, duration, pitchOf(note), technique + tie));
             }
         }
     }

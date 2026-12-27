@@ -828,4 +828,45 @@ public class Stage3PickupTests
 
         Assert.Equal(["2880"], NoteStarts(score));
     }
+
+    // ----- A first bar that is short by its time signature (SS-QB-C12-C09) -----
+
+    private static string WindowSentence(Score score)
+    {
+        var tool = EditorTools.Registry.ForAction(EditorAction.PickupBar)!;
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        return tool.Preview?.Invoke(screen, ToolValues.Defaults(PickupTool.Fields)) ?? "";
+    }
+
+    [Fact]
+    public void TheWindow_NamesAShortFirstBar_AndSaysNothingAboutAFullOne()
+    {
+        var shortFirst = TestSongs.FromAlphaTex("\\title \"T\" . \\ts 1 4 :4 1.6 | \\ts 4 4 2.6 3.6 4.6 5.6 |");
+
+        Assert.Equal("The first bar is a short bar of 1/4. How to move the bar lines stands in the guide under Audio input.", WindowSentence(shortFirst));
+        Assert.Equal("", WindowSentence(Open()));
+    }
+
+    /// <summary>The fret of each note, grace notes too, in the order of the song.</summary>
+    private static List<int> AllFrets(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Where(note => !note.IsTieDestination).Select(note => (int)note.Fret)];
+
+    [Fact]
+    public void TheGuidesWayToMoveTheBarLines_DisplacingEverythingLater_KeepsEveryNoteAndEveryBar()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\ts 1 4 :4 1.6 | \\ts 4 4 2.6 3.6 4.6 5.6 | 6.6 :8 7.6{tu 3} 7.6{tu 3} 7.6{tu 3} :4 8.6 14.6.32{gr} 9.6.4 | 10.6 11.6 12.6 13.6 | r.1 |");
+        var frets = AllFrets(score);
+        var before = EditTestHelper.SavedContent(score);
+        var everything = score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).ToList();
+        var history = new EditHistory(score);
+
+        var result = history.Do(new DisplaceCommand(everything, 3 * Beat, DisplaceEdge.Cut));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(5, score.MasterBars.Count);
+        Assert.Equal(frets, AllFrets(score));
+        Assert.Equal(3, (int)score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Notes[0].Fret);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

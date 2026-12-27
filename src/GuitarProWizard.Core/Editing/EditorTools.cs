@@ -1785,6 +1785,7 @@ public static class EditorTools
             StartWith = PickupTool.StartWith,
             ForgottenKeys = PickupTool.ForgottenKeys,
             QuestionAbout = PickupTool.Question,
+            Preview = PickupTool.Preview,
             NoTrial = true,
         })
         // Barline: the line at the end of a bar, Normal or Double (a Guitar Pro file keeps no other style). Its line is in the Bar menu; no key.

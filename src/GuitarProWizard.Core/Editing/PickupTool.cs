@@ -2,6 +2,7 @@ using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -497,6 +498,19 @@ public static class PickupTool
 
         string list = string.Join("\n", lost.Select(entry => $"{entry.Track}: {entry.Notes} {(entry.Notes == 1 ? "note" : "notes")}"));
         return ($"These notes of the first bar come after the end of the pickup or reach over it, and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off");
+    }
+
+    /// <summary>The window's sentence for a first bar that is short by its time signature and has no pickup mark; "" for every other song.</summary>
+    public static string Preview(EditorScreen screen, ToolValues values)
+    {
+        var score = screen.Score;
+        if (score.MasterBars.Count == 0 || score.MasterBars[0].IsAnacrusis || !BarInfoReader.IsShortFirstBar(score, score.MasterBars[0]))
+        {
+            return "";
+        }
+
+        var first = score.MasterBars[0];
+        return $"The first bar is a short bar of {first.TimeSignatureNumerator}/{first.TimeSignatureDenominator}. How to move the bar lines stands in the guide under Audio input.";
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(new PickupBarCommand(values.Int(PickupKey)));

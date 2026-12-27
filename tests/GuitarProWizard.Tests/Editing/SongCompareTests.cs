@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -240,4 +241,125 @@ public class SongCompareTests
 
         Assert.Contains(lines, line => line.Text.Contains(" The first 60 places are listed.", StringComparison.Ordinal));
     }
+
+    // ----- Names that an older format cut off (SS-QB12-C09-C04) -----
+
+    private const string LongName = "Rhythm guitar of the second player with a wah pedal, left side A";
+    private const string LongSecondName = "Rhythm guitar of the second player with a wah pedal, left side B";
+    private const string ShortSecondName = "Guitar 2";
+    private static readonly string CutName = LongName[..40];
+
+    /// <summary>One bar of four quarters on the low string for each track.</summary>
+    private static Score Named(params (string Name, int Fret)[] tracks) =>
+        Song(string.Join(" ", tracks.Select(track => $"\\track \"{track.Name}\" :4 {track.Fret}.6 {track.Fret}.6 {track.Fret}.6 {track.Fret}.6 |")));
+
+    [Fact]
+    public void Find_ALongNameAndTheSameCutToFortyLetters_AreCompared()
+    {
+        var comparison = SongCompare.Find(Named((LongName, 1)), Named((CutName, 2)));
+
+        Assert.Equal(1, comparison.TracksCompared);
+        Assert.Equal("pitch differs", Assert.Single(comparison.Differences).What);
+    }
+
+    [Fact]
+    public void Find_TwoLongNamesWithTheSameBeginning_ArePairedInOrder()
+    {
+        var comparison = SongCompare.Find(Named((LongName, 1), (LongSecondName, 2)), Named((CutName, 1), (CutName, 2)));
+
+        Assert.Equal(2, comparison.TracksCompared);
+        Assert.Empty(comparison.Differences);
+    }
+
+    [Fact]
+    public void Find_ShortNamesThatOnlyBeginAlike_AreNotPaired()
+    {
+        var comparison = SongCompare.Find(Named(("Guitar", 1)), Named((ShortSecondName, 1)));
+
+        Assert.Equal(0, comparison.TracksCompared);
+    }
+
+    [Fact]
+    public void Find_AnEqualNameIsPairedBeforeACutOne()
+    {
+        var comparison = SongCompare.Find(Named((LongName, 1), (CutName, 2)), Named((CutName, 2)));
+
+        Assert.Empty(comparison.Differences);
+        Assert.Equal([LongName], comparison.TracksOnlyInFirst);
+    }
+
+    // ----- Grace notes and swapped voices (SS-QB10-C03-C01, SS-QB9-C03-C02) -----
+
+    private const string Riff = "0.6 2.6 3.6 5.6";
+
+    [Fact]
+    public void Find_AGraceNoteBeforeABar_IsOneLineForThatBarOnly()
+    {
+        var comparison = SongCompare.Find(Song($":4 {Riff} | {Riff} | {Riff} |"), Song($":4 {Riff} | {Riff} | 7.6.32{{gr}} 0.6.4 2.6 3.6 5.6 |"));
+
+        Assert.Equal(3, Assert.Single(comparison.Differences).BarNumber);
+    }
+
+    [Fact]
+    public void Find_AShorterLastNoteBeforeAGraceNote_IsStillTold()
+    {
+        const string NextBar = "7.6.32{gr} 0.6.4 2.6 3.6 5.6 |";
+
+        var comparison = SongCompare.Find(Song($":4 {Riff} | {NextBar}"), Song($":4 0.6 2.6 3.6 5.6.8 r.8 | {NextBar}"));
+
+        Assert.Equal([(1, "length or place differs")], comparison.Differences.Select(difference => (difference.BarNumber, difference.What)).ToList());
+    }
+
+    [Fact]
+    public void Find_ADoubledNoteOfTwoLengths_WithTheVoicesSwapped_IsNoDifference()
+    {
+        var comparison = SongCompare.Find(Song(":4 3.6 r r r | r.1 | \\voice :2 3.6 r | r.1 |"), Song(":2 3.6 r | r.1 | \\voice :4 3.6 r r r | r.1 |"));
+
+        Assert.Empty(comparison.Differences);
+    }
+
+    // ----- The two kick and the two snare numbers (SS-QB7-C03-C06) -----
+
+    private static Score Drums(string bars) => Song($"\\track \"Kit\" \\instrument percussion :4 {bars}");
+
+    [Fact]
+    public void Find_DrumSongsThatDifferOnlyInWhichKickAndSnareNumberTheyUse_AreAlike_AndKeepTheirNumbers()
+    {
+        var first = Drums("36 38 36 38 |");
+        var second = Drums("35 40 35 40 |");
+
+        Assert.Empty(SongCompare.Find(first, second).Differences);
+        Assert.Equal([35, 40, 35, 40], DrumNumbers(second));
+    }
+
+    [Theory]
+    // Both snare numbers in one track were written apart on purpose.
+    [InlineData("36 38 36 40 |", "36 40 36 38 |")]
+    // A side stick is no snare, and a floor tom no kick.
+    [InlineData("36 38 36 38 |", "36 37 36 37 |")]
+    [InlineData("36 38 36 38 |", "41 38 41 38 |")]
+    public void Find_DrumsThatAreReallyOthers_StillDiffer(string first, string second)
+    {
+        Assert.NotEmpty(SongCompare.Find(Drums(first), Drums(second)).Differences);
+    }
+
+    [Fact]
+    public void Find_ASideStickWithTheElectricSnaresSound_IsNoSnare()
+    {
+        var sticks = Drums("36 38 36 38 |");
+        var kit = sticks.Tracks[0].PercussionArticulations;
+        kit.Add(new InstrumentArticulation { Id = 31, OutputMidiNumber = 40 });
+        foreach (var note in Notes(sticks).Where((_, place) => place % 2 == 1))
+        {
+            note.PercussionArticulation = kit.Count - 1;
+        }
+
+        Assert.Equal([36, 40, 36, 40], DrumNumbers(sticks));
+        Assert.NotEmpty(SongCompare.Find(sticks, Drums("36 40 36 40 |")).Differences);
+    }
+
+    private static List<Note> Notes(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
+
+    private static List<int> DrumNumbers(Score score) => [.. Notes(score).Select(MusicReader.SoundingPitch)];
 }

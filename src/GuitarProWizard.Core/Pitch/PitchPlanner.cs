@@ -147,7 +147,7 @@ public static class PitchPlanner
                 string name = staves.Count > 1 ? $"{track.Name}, staff {staffIndex + 1}" : track.Name;
                 int[]? target = isShifted
                     ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
-                    : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
+                    : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom, Tunings.LowToHigh(staff).Max());
                 if (target == null)
                 {
                     warnings.Add($"{name} {UnchangedNote.LeftAsItIs}: {Tunings.WhyNoTuningFor(settings.Retune, custom, staff.Tuning.Count)}");

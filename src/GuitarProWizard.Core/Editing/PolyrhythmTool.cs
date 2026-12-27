@@ -75,23 +75,35 @@ public static class PolyrhythmTool
     {
         var (values, problem) = ToolLibrary.Resolve(PatternKinds.Polyrhythm, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
         var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
-        return plan is null ? EditResult.Refused(problem) : screen.Apply(Command(values.Text(LinesKey), plan.Value));
+        if (plan is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        string lines = values.Text(LinesKey);
+        var replaced = Replaced(lines, plan.Value.Span);
+        var result = screen.Apply(Command(lines, plan.Value, replaced));
+        return GeneratorSpan.Say(result, GeneratorSpan.OtherVoicesSentence(replaced, isReplaced: true));
     }
 
+    /// <summary>The selected beats of other voices that go. With two voices, the first two are both written by the tool itself.</summary>
+    private static IReadOnlyList<SelectedItem> Replaced(string lines, GeneratorSpan span) =>
+        lines == TwoVoices ? [.. span.OtherBeats.Where(item => item.Position.Voice > 1)] : span.OtherBeats;
+
     /// <summary>The command for the chosen lines: one line, or line A in the first voice with line B in a second voice, or line A in the selected bars with line B in a new track.</summary>
-    private static IEditCommand Command(string lines, (PatternNotes A, PatternNotes B, GeneratorSpan Span) plan)
+    private static IEditCommand Command(string lines, (PatternNotes A, PatternNotes B, GeneratorSpan Span) plan, IReadOnlyList<SelectedItem> replaced)
     {
         var start = plan.Span.Start;
         var firstVoice = start with { Voice = 0 };
         return lines switch
         {
-            LineBOnly => new WritePatternCommand(ToolName, plan.B, start, false),
+            LineBOnly => new WritePatternCommand(ToolName, plan.B, start, false, replaced),
             TwoVoices => new EntryCommand([
-                new WritePatternCommand(ToolName, plan.A, firstVoice, false),
+                new WritePatternCommand(ToolName, plan.A, firstVoice, false, replaced),
                 new AddSecondVoiceCommand(firstVoice, plan.Span.BarTicks.Count),
                 new WritePatternCommand(ToolName, plan.B, start with { Voice = 1 }, false)]),
-            TwoTracks => new EntryCommand([new WritePatternCommand(ToolName, plan.A, start, false), new WritePatternCommand(ToolName, plan.B, start, true)]),
-            _ => new WritePatternCommand(ToolName, plan.A, start, false),
+            TwoTracks => new EntryCommand([new WritePatternCommand(ToolName, plan.A, start, false, replaced), new WritePatternCommand(ToolName, plan.B, start, true)]),
+            _ => new WritePatternCommand(ToolName, plan.A, start, false, replaced),
         };
     }
 
@@ -115,7 +127,8 @@ public static class PolyrhythmTool
             LineBOnly => $"Line B, {values.Int(NotesBKey)}",
             _ => $"{values.Int(NotesAKey)} against {values.Int(NotesBKey)}",
         };
-        return $"{what} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
+        string sentence = $"{what} in {values.Text(SpanKey).ToLowerInvariant()} over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
+        return GeneratorSpan.Joined(sentence, GeneratorSpan.OtherVoicesSentence(Replaced(lines, plan.Value.Span), isReplaced: true));
     }
 
     /// <summary>The two lines over the selected bars, or null with the sentence that says why not.</summary>

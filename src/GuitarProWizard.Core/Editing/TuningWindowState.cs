@@ -51,7 +51,9 @@ public sealed class TuningWindowState
     public string TuningName => Tunings.NameOf(pitches, isBass);
 
     /// <summary>The named tunings for this number of strings (names only), for the drop-down: the built-in ones, then the person's saved ones (<see cref="TuningTool.Store"/>).</summary>
-    public IReadOnlyList<string> NamedTunings => [.. Tunings.NamedFor(StringCount, isBass).Select(tuning => tuning.Name), .. SavedNames()];
+    public IReadOnlyList<string> NamedTunings => [.. Tunings.NamedFor(StringCount, isBass, HighestString).Select(tuning => tuning.Name), .. SavedNames()];
+
+    private int? HighestString => pitches.Count > 0 ? pitches.Max() : null;
 
     /// <summary>The string's number as Guitar Pro shows it: the highest string is 1. <paramref name="index"/> counts from the lowest string (0).</summary>
     public int StringNumber(int index) => StringCount - index;
@@ -202,7 +204,7 @@ public sealed class TuningWindowState
     /// <summary>Takes all strings from the named tuning (built in or saved); false when there is no such name for this track's number of strings.</summary>
     public bool ChooseNamed(string name)
     {
-        int[]? found = Tunings.NamedFor(StringCount, isBass).FirstOrDefault(tuning => tuning.Name == name).LowToHigh;
+        int[]? found = Tunings.NamedFor(StringCount, isBass, HighestString).FirstOrDefault(tuning => tuning.Name == name).LowToHigh;
         found ??= SavedNames().Contains(name) ? TuningTool.Store.Find(name) : null;
         if (found is null)
         {

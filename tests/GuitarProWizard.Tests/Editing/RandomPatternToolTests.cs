@@ -331,4 +331,23 @@ public class RandomPatternToolTests
         Assert.False(result.Success);
         Assert.StartsWith("No note between the lowest and the highest pitch fits bar 5", result.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void NewTrack_HasTheCapoOfTheSelectedTrack_SoItSoundsLikeTheSelectedBars_AlsoAfterUndoAndRedo()
+    {
+        string song = Song.Replace("\\track \"A\"", "\\track \"A\" \\capo 5");
+        var inTheBars = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        var inANewTrack = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+        inTheBars.Selection.SelectBars(inTheBars.Score, 0, 0, 1, 2);
+        inANewTrack.Selection.SelectBars(inANewTrack.Score, 0, 0, 1, 2);
+
+        Assert.True(RandomPatternTool.Run(inTheBars, Values()).Success);
+        Assert.True(RandomPatternTool.Run(inANewTrack, Values(("target", "New track"))).Success);
+        Assert.True(inANewTrack.Undo().Success);
+        Assert.True(inANewTrack.Redo().Success);
+
+        Assert.Equal(5, (int)inANewTrack.Score.Tracks[1].Staves[0].Capo);
+        Assert.Equal(Pitches(inTheBars, 0, 1), Pitches(inANewTrack, 1, 1));
+        Assert.Equal(Pitches(inTheBars, 0, 2), Pitches(inANewTrack, 1, 2));
+    }
 }

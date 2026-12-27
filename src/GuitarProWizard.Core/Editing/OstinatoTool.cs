@@ -61,7 +61,11 @@ public static class OstinatoTool
             return EditResult.Refused(problem);
         }
 
-        var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
+        // A motif read from the selected bar comes from one voice only, so the other voice is not in the new music and stays.
+        bool isReplaced = values.Text(MotifKey) == LibraryChoice;
+        IReadOnlyList<SelectedItem> replaced = isReplaced ? plan.Value.Span.ReplacedBy(values) : [];
+        var written = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values), replaced));
+        var result = GeneratorSpan.Say(written, GeneratorSpan.OtherVoicesSentence(plan.Value.Span.ReplacedBy(values), isReplaced));
         return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
     }
 
@@ -84,7 +88,8 @@ public static class OstinatoTool
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
         string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats, touched);
         string sentence = $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
-        return string.Join(" ", new[] { sentence, plan.Value.Several, note }.Where(part => part.Length > 0));
+        string voices = GeneratorSpan.OtherVoicesSentence(plan.Value.Span.ReplacedBy(values), values.Text(MotifKey) == LibraryChoice);
+        return string.Join(" ", new[] { sentence, voices, plan.Value.Several, note }.Where(part => part.Length > 0));
     }
 
     private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?> Chords, string Several, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)

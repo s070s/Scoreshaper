@@ -255,4 +255,19 @@ public class OstinatoToolTests
         Assert.Equal([[52, 53, 55, 57], [57, 59, 60, 62], [47, 48, 50, 52], [48, 50, 52, 53]], Enumerable.Range(0, 4).Select(bar => Pitches(run, 0, bar)));
         Assert.Equal("", OstinatoTool.Run(Screen(), Values(("chords", "I IV V vi"))).Message);
     }
+
+    [Fact]
+    public void AMotifFromTheFirstBar_LeavesTheOtherVoice_AndSaysSo()
+    {
+        const string twoVoices = "\\title \"T\" . \\track \"A\" :4 5.2 6.2 8.2 r | 5.2 6.2 8.2 r | \\voice :4 0.6 0.6 0.6 0.6 | r.1 |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(twoVoices), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Contains("Voice 2 of these bars stays as it is.", OstinatoTool.Preview(screen, Values()), StringComparison.Ordinal);
+        var result = OstinatoTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("Voice 2 of these bars stays as it is.", result.Message, StringComparison.Ordinal);
+        Assert.Equal(4, screen.Score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats.Sum(beat => beat.Notes.Count));
+    }
 }

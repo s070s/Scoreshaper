@@ -85,7 +85,9 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
             {
                 tunings.AsEnumerable().Reverse().ToList().ForEach(done => done.Undo(score));
                 track.PlaybackInfo.Program = oldProgram;
-                return EditResult.Refused($"{SetTuningCommand.WithoutQuestion(result.Message)} Nothing was changed.");
+                string sentence = SetTuningCommand.WithoutQuestion(result.Message);
+                bool isSaid = sentence.Contains("nothing was changed", StringComparison.OrdinalIgnoreCase);
+                return EditResult.Refused(isSaid ? sentence : $"{sentence} Nothing was changed.");
             }
 
             tunings.Add(command);

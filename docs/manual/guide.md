@@ -1296,7 +1296,7 @@ see **The play line, the ruler and loops** in the roll chapter.
 
 #### Generate
 
-The generators write notes into the **selected bars** (they replace what is there) or into a **New track** (**Write into**). A new
+The generators write notes into the **selected bars** (they replace what is there in the selected voices) or into a **New track** (**Write into**). A new
 track copies the sound and the tuning of the selected guitar or bass track; from a drum track it is a new drum track. In a drum track a hit
 is a drum sound (**Drum sound** (used in a drum track)). In a string track a hit is a note of the **Pitch of a hit**.
 
@@ -2462,6 +2462,11 @@ The Audio area shows four stages: **Sound file**, **What is in it**, **Find the 
    **Start over** goes back to the first stage and saves nothing.
    Closing ScoreShaper asks first: while the notes are being found whether to stop, and on the result page whether to
    **Save** the song (as **Later** does), **Don't save** or **Cancel**.
+
+   When the strong beats stand on the wrong beat of the bars, move the bar lines in the Editor: put one empty bar after the last bar, press **Ctrl+A** and
+   choose **Rhythmic displacement**: **Later**, step length **1/4**, **Cut off**. The number of steps is the beats of a bar, minus the beat on which the strong
+   beat stands now, plus 1 (strong beat on beat 2 of 4: 3 steps). Then delete bar 1 when it is silent. When a bar line would cut a group at a place that cannot
+   be written, nothing is changed and the message names the track and the bar. **Undo** takes it back in one step.
 
 ### Checking the notes
 

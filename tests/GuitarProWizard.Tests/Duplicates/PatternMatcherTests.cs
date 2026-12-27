@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Duplicates;
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Settings;
 using static GuitarProWizard.Tests.Duplicates.DuplicateTestHelpers;
@@ -176,5 +177,27 @@ public class PatternMatcherTests
         var matcher = new PatternMatcher(ReadMusic(score, settings), settings);
 
         Assert.True(matcher.SameMusic([0, 1], [2, 3]));
+    }
+
+    [Fact]
+    public void ARiffWhoseSecondCopyIsFollowedByAGraceNote_IsStillARepeat()
+    {
+        const string First = "0.6 2.6 3.6 5.6";
+        const string Second = "5.6 3.6 2.6 0.6";
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 {First} | {Second} | {First} | {Second} | 7.6.32{{gr}} 0.6.4 2.6 3.6 5.6 |");
+        var settings = Settings();
+
+        Assert.True(new PatternMatcher(ReadMusic(score, settings), settings).SameMusic([0, 1], [2, 3]));
+    }
+
+    [Fact]
+    public void ADoubledNoteOfTwoLengths_WithTheVoicesSwapped_IsARepeatAndTheSamePart()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.6 r r r | :2 3.6 r | \\voice :2 3.6 r | :4 3.6 r r r |");
+        var settings = Settings();
+        var music = ReadMusic(score, settings);
+
+        Assert.True(new PatternMatcher(music, settings).SameMusic([0], [1]));
+        Assert.Equal(PartFingerprint.MusicKey(music, [0], score, settings), PartFingerprint.MusicKey(music, [1], score, settings));
     }
 }

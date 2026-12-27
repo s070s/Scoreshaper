@@ -646,4 +646,76 @@ public class TuningCommandTests
         AssertRefused(Header + ":4 24.1 r r r | 23.1 r r r |", new SetCapoCommand(0, 2, TuningKeep.Frets),
             "With the capo on fret 2 the highest fret is 22, and 2 notes lie above it (bar 1, beat 1; bar 2, beat 1). Put them on a thinner string or an octave lower first.");
     }
+
+    // ----- A held natural harmonic (SS-QB10-C06-B01) -----
+
+    // A natural harmonic on fret 4 of the G string, held on the next beat and over the bar line.
+    private const string HeldOnTheNextBeat = Header + ":4 4.3{nh} -.3 r r |";
+    private const string HeldOverTheBarLine = Header + ":4 r r r 4.3{nh} | -.3 r r r |";
+
+    private static List<Note> HeldAndHolder(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes)];
+
+    [Theory]
+    [InlineData(HeldOnTheNextBeat, true, 1, 0)]
+    [InlineData(HeldOnTheNextBeat, false, 1, 0)]
+    [InlineData(HeldOverTheBarLine, true, 2, 0)]
+    [InlineData(HeldOverTheBarLine, false, 2, 0)]
+    [InlineData(HeldOnTheNextBeat, true, 0, 2)]
+    [InlineData(HeldOnTheNextBeat, false, 0, 2)]
+    public void KeepSound_AHeldNaturalHarmonic_KeepsItsPitchAndItsTie(string song, bool hasSign, int stepsDown, int capo)
+    {
+        int[] lowToHigh = [40 - stepsDown, 45 - stepsDown, 50 - stepsDown, 55 - stepsDown, 59 - stepsDown, 64 - stepsDown];
+        // Loading gives the held part the sign of the first note. Without the sign it is as an edit can leave it until the bar is finished again.
+        var score = TestSongs.FromAlphaTex(song);
+        // Taken as loaded: undo finishes the bar again, which puts the sign back on a held part that had none.
+        var before = EditTestHelper.SavedContent(score);
+        if (!hasSign)
+        {
+            var held = HeldAndHolder(score)[1];
+            (held.HarmonicType, held.HarmonicValue) = (HarmonicType.None, 0);
+        }
+
+        int pitch = (int)HeldAndHolder(score)[0].RealValue;
+        var history = new EditHistory(score);
+
+        var result = history.Do(new SetTuningCommand(0, lowToHigh, capo, TuningKeep.Sound));
+
+        Assert.True(result.Success, result.Message);
+        var notes = HeldAndHolder(score);
+        Assert.Equal(pitch, (int)notes[0].RealValue);
+        Assert.True(notes[1].IsTieDestination);
+        Assert.Equal(((int)notes[0].String, (int)notes[0].Fret), ((int)notes[1].String, (int)notes[1].Fret));
+        Assert.Equal((notes[0].HarmonicType, notes[0].HarmonicValue), (notes[1].HarmonicType, notes[1].HarmonicValue));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void KeepSound_AHeldPartWithAMarkOfItsOwn_KeepsIt()
+    {
+        var score = TestSongs.FromAlphaTex(HeldOnTheNextBeat);
+        var held = HeldAndHolder(score)[1];
+        (held.HarmonicType, held.HarmonicValue) = (HarmonicType.Pinch, 12);
+
+        var result = new EditHistory(score).Do(new SetTuningCommand(0, [39, 44, 49, 54, 58, 63], 0, TuningKeep.Sound));
+
+        Assert.True(result.Success, result.Message);
+        held = HeldAndHolder(score)[1];
+        Assert.Equal((HarmonicType.Pinch, 12.0), (held.HarmonicType, held.HarmonicValue));
+    }
+
+    [Fact]
+    public void ChangeInstrument_ThatIsRefused_SaysOnceThatNothingWasChanged()
+    {
+        // Five notes at once do not fit on the four strings of a bass.
+        var score = TestSongs.FromAlphaTex(Header + ":4 (0.1 0.2 0.3 0.4 0.5) r r r |");
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, resetCapo: false).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(2, result.Message.Split("othing was changed").Length);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

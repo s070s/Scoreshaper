@@ -18,6 +18,9 @@ public static class Tunings
     private const int UsualGuitarStrings = 6;
     private const int UsualBassStrings = 4;
     private const string DropPrefix = "Drop ";
+    private const int OneOctave = 12;
+    /// <summary>D3: four or five strings that go no higher than this are a bass.</summary>
+    private const int HighestBassString = 50;
 
     private static readonly Dictionary<int, int[]> GuitarStandards = new()
     {
@@ -67,7 +70,12 @@ public static class Tunings
     /// <summary>Lowest string first, as MIDI pitches with the capo left out.</summary>
     public static int[] LowToHigh(Staff staff) => staff.Tuning.Reverse().Select(pitch => (int)pitch).ToArray();
 
-    public static bool IsBass(Track track) => InstrumentFamilies.Of(track) == InstrumentFamily.Bass;
+    /// <summary>A track with a bass sound, or any track that is not drums whose strings are 4 or 5 with the highest open string D3 or lower.</summary>
+    public static bool IsBass(Track track) =>
+        InstrumentFamilies.Of(track) == InstrumentFamily.Bass || (!track.IsPercussion && IsTunedAsABass(track.Staves.FirstOrDefault(staff => staff.IsStringed)));
+
+    // Only the first staff with strings counts: a guitar with a bass staff below it stays a guitar.
+    private static bool IsTunedAsABass(Staff? staff) => staff is not null && staff.Tuning.Count is 4 or 5 && staff.Tuning.Max() <= HighestBassString;
 
     /// <summary>
     /// The plain name of a tuning: "Standard", "Eb standard", "Drop D", "Drop C#", "DADGAD", "Open G", or its notes
@@ -137,9 +145,11 @@ public static class Tunings
         int lowestOffset = lowToHigh[0] - standard[0];
         if (lowestOffset == offset)
         {
+            // The name does not mind the octave: a tuning an octave down is still "Standard" or "Eb standard".
+            int withinTheOctave = offset % OneOctave;
             // Named after where the E strings went, as players say: Eb standard, D standard, C# standard.
-            bool useFlats = offset == -HalfStep;
-            return offset == 0 ? "Standard" : $"{KeyNames.PitchClassName(PitchClassE + offset, useFlats)} standard";
+            bool useFlats = withinTheOctave == -HalfStep;
+            return withinTheOctave == 0 ? "Standard" : $"{KeyNames.PitchClassName(PitchClassE + offset, useFlats)} standard";
         }
 
         bool isDrop = lowestOffset == offset - DropStep;
@@ -147,12 +157,13 @@ public static class Tunings
     }
 
     /// <summary>The named tunings of a track with this many strings (name and pitches, lowest string first), for a tuning choice.</summary>
-    public static IReadOnlyList<(string Name, int[] LowToHigh)> NamedFor(int stringCount, bool isBass)
+    /// <param name="highestString">The track's highest open string, when there is a track (see <see cref="TargetFor"/>).</param>
+    public static IReadOnlyList<(string Name, int[] LowToHigh)> NamedFor(int stringCount, bool isBass, int? highestString = null)
     {
         var named = new List<(string Name, int[] LowToHigh)>();
         foreach (var target in Enum.GetValues<RetuneTarget>().Where(target => target != RetuneTarget.Custom))
         {
-            int[]? pitches = TargetFor(target, stringCount, isBass, []);
+            int[]? pitches = TargetFor(target, stringCount, isBass, [], highestString);
             if (pitches != null)
             {
                 named.Add((NameOf(pitches, isBass), pitches));
@@ -193,7 +204,10 @@ public static class Tunings
     /// The tuning a retune target gives a track with this many strings, or null when the target has no tuning for it
     /// (for example a 4-string ukulele). Custom tunings fit only tracks with the same number of strings.
     /// </summary>
-    public static int[]? TargetFor(RetuneTarget target, int stringCount, bool isBass, int[] customLowToHigh)
+    /// <param name="highestString">
+    /// The track's highest open string, when there is a track: one that is an octave or more below the usual standard tuning gets the target an octave lower.
+    /// </param>
+    public static int[]? TargetFor(RetuneTarget target, int stringCount, bool isBass, int[] customLowToHigh, int? highestString = null)
     {
         if (target == RetuneTarget.Custom)
         {
@@ -204,6 +218,12 @@ public static class Tunings
         if (!standards.TryGetValue(stringCount, out int[]? standard))
         {
             return null;
+        }
+
+        // Compared with standard, not with the target: a track an octave down stays there for D standard and Drop C too.
+        if (standard[^1] - highestString >= OneOctave)
+        {
+            standard = Moved(standard, -OneOctave, 0);
         }
 
         return target switch

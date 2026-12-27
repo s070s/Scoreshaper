@@ -83,7 +83,7 @@ public static class BarInfoReader
     /// A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not. A song
     /// that comes back to the first bar's time signature (7/8 and 4/4 alternating) simply changes meter.
     /// </summary>
-    private static bool IsShortFirstBar(Score score, MasterBar masterBar)
+    internal static bool IsShortFirstBar(Score score, MasterBar masterBar)
     {
         if (masterBar.Index != 0 || score.MasterBars.Count < 2 || masterBar.CalculateDuration() >= score.MasterBars[1].CalculateDuration())
         {

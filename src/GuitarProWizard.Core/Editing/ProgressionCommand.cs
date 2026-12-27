@@ -11,7 +11,7 @@ public sealed record ProgressionSlot(ChordSpec Spec, string Label, IReadOnlyList
 /// <see cref="WritePatternCommand"/> over the selected bars, whose music is replaced), then each chord on its beats with the Chord builder's own placement
 /// (<see cref="ChordBuilderCommand"/>), the chord's label above its first beat. A refused chord build takes everything back.
 /// </summary>
-public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, IReadOnlyList<ProgressionSlot> slots) : IEditCommand
+public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, IReadOnlyList<ProgressionSlot> slots, IReadOnlyList<SelectedItem>? replaced = null) : IEditCommand
 {
     private readonly List<IEditCommand> applied = [];
 
@@ -20,7 +20,7 @@ public sealed class ProgressionCommand(PatternNotes rhythm, BeatPosition start, 
     public EditResult Apply(Score score)
     {
         applied.Clear();
-        var write = new WritePatternCommand("Chord progression", rhythm, start, false);
+        var write = new WritePatternCommand("Chord progression", rhythm, start, false, replaced);
         var written = write.Apply(score);
         if (!written.Success)
         {

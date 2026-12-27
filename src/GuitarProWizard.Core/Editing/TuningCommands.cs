@@ -81,8 +81,9 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
             return EditResult.Refused(IsQuestion ? $"{KeepFretsQuestion}\n\n{cannot} {KeepFretsMeans}" : $"{cannot} {whyNotFrets}");
         }
 
-        // A dead note has no pitch, so it cannot sound wrong.
-        var soundBefore = beats.SelectMany(beat => beat.Notes).Where(note => !note.IsDead).ToDictionary(note => note, note => (int)note.RealValue);
+        // A tied note sounds as the first note of its tie, so that note is what is heard. A dead note has no pitch, so it cannot sound wrong.
+        var soundBefore = beats.SelectMany(beat => beat.Notes).Select(MusicReader.TieStart).Where(note => !note.IsDead).Distinct()
+            .ToDictionary(note => note, note => (int)note.RealValue);
         // Read before the staff changes. The names go first, as a box drawn from the notes takes the name its beat has then.
         int namesInterval = NamesInterval(staff);
         names.Move(ScoreBeats(staff), namesInterval);

@@ -691,4 +691,13 @@ public sealed class LibraryTests
         Assert.Equal(FingerprintOf(":2 0.6 2.6 |"), FingerprintOf("\\tf t8 :2 0.6 2.6 |"));
         Assert.Equal(FingerprintOf(":4 0.6{tu 3} :8 2.6{tu 3} :4 3.6 3.6 3.6 |"), FingerprintOf("\\tf t8 " + Pair));
     }
+
+    [Theory]
+    [InlineData("\\track \"Kit\" \\instrument percussion :4 36 38 36 38 |", "\\track \"Kit\" \\instrument percussion :4 35 40 35 40 |")]
+    // Two voices with the same note, one short and one held: which of them is voice 1 does not matter.
+    [InlineData(":4 3.6 r r r | r.1 | \\voice :2 3.6 r | r.1 |", ":2 3.6 r | r.1 | \\voice :4 3.6 r r r | r.1 |")]
+    public void Fingerprint_IsTheSameForTheOtherDrumNumbersAndForSwappedVoices(string first, string second)
+    {
+        Assert.Equal(FingerprintOf(first), FingerprintOf(second));
+    }
 }

@@ -154,4 +154,42 @@ public class EuclidToolTests
         Assert.Equal(sentence, EuclidTool.Preview(screen, values));
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    // ----- Other voices of the replaced bars (SS-QB17-C05-C03) -----
+
+    // Cymbals in voice 1, kick and snare in voice 2.
+    private const string TwoVoiceDrums = "\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 49 42 42 42 | 49 42 42 42 | \\voice :4 36 36 38 36 | r.1 |";
+
+    private static int NotesOfVoice(EditorScreen screen, int voice) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[voice].Beats.Sum(beat => beat.Notes.Count);
+
+    [Fact]
+    public void AWholeBarWithTwoVoices_IsReplacedByThePatternAlone_AndTheWindowAndMessageSaySo_AndUndoBringsBothBack()
+    {
+        var screen = Open(TwoVoiceDrums, 0, 0);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        Assert.EndsWith("The notes of voice 2 in these bars go too.", EuclidTool.Preview(screen, Values()), StringComparison.Ordinal);
+        var result = EuclidTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Contains("The notes of voice 2 in these bars go too.", result.Message, StringComparison.Ordinal);
+        Assert.Equal(0, NotesOfVoice(screen, 1));
+        Assert.Equal(3, NotesOfVoice(screen, 0));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void AVoiceThatIsNotSelected_KeepsItsNotes_AndANewTrackLeavesTheBarsAsTheyWere()
+    {
+        var onlyCymbals = Open(TwoVoiceDrums, 0, 0);
+        onlyCymbals.Selection.SelectBeat(onlyCymbals.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]);
+        var newTrack = Open(TwoVoiceDrums, 0, 0);
+
+        Assert.True(EuclidTool.Run(onlyCymbals, Values()).Success);
+        Assert.True(EuclidTool.Run(newTrack, Values(("target", "New track"))).Success);
+
+        Assert.Equal(4, NotesOfVoice(onlyCymbals, 1));
+        Assert.Equal((4, 4), (NotesOfVoice(newTrack, 0), NotesOfVoice(newTrack, 1)));
+    }
 }

@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
@@ -806,5 +807,58 @@ public sealed class RepitchTests
 
         Assert.Equal(before.Select(tuning => tuning.Select(pitch => pitch + 2).ToArray()), StaffTunings(changed));
         Assert.Equal([3, 5], changed.Tracks[0].Staves.Select(staff => (int)staff.Bars[0].Voices[0].Beats[0].Notes[0].Fret));
+    }
+
+    // ----- A tuning an octave low (SS-QB6-C03-C01) -----
+
+    // A guitar sound on strings that are an octave below a guitar in Drop D.
+    private const string OctaveLow = "\\title \"T\" . \\instrument 30 \\tuning E3 B2 G2 D2 A1 D1 :4 0.6 3.5 5.4 r |";
+
+    private static string Pitched(IEnumerable<int> lowToHigh) => string.Join(" ", lowToHigh);
+
+    [Theory]
+    [InlineData(RetuneTarget.DropD, "26 33 38 43 47 52")]
+    [InlineData(RetuneTarget.DropC, "24 31 36 41 45 50")]
+    [InlineData(RetuneTarget.EbStandard, "27 32 37 42 46 51")]
+    public void Retune_ATrackAnOctaveLow_StaysInItsOctave(RetuneTarget target, string expected)
+    {
+        var planned = PlanFor(TestSongs.FromAlphaTex(OctaveLow), new PitchSettings { Retune = target });
+
+        Assert.Equal(expected, Pitched(planned.Plan.NewTunings[(0, 0)].LowToHigh));
+    }
+
+    [Theory]
+    [InlineData("\\tuning E4 B3 G3 D3 A2 E2", "40 45 50 55 59 64", "Standard")]
+    [InlineData("\\tuning B3 F#3 D3 A2 E2 B1", "40 45 50 55 59 64", "B standard")]
+    [InlineData("\\tuning E4 B3 G3 D3 A2 E2 B1", "35 40 45 50 55 59 64", "Standard")]
+    [InlineData("\\instrument 33 \\tuning G2 D2 A1 E1", "28 33 38 43", "Standard")]
+    public void Retune_ToStandard_KeepsTheOctaveAndTheNamesOfUsualTunings(string tuning, string expected, string oldName)
+    {
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . {tuning} :4 0.1 r r r |");
+        var track = score.Tracks[0];
+
+        Assert.Equal(oldName, Tunings.NameOf(Tunings.LowToHigh(track.Staves[0]), Tunings.IsBass(track)));
+        Assert.Equal(expected, Pitched(PlanFor(score, new PitchSettings { Retune = RetuneTarget.Standard }).Plan.NewTunings[(0, 0)].LowToHigh));
+    }
+
+    [Fact]
+    public void TheTuningWindow_GivesANamedTuningInTheOctaveOfTheTrack()
+    {
+        var window = new TuningWindowState(TestSongs.FromAlphaTex(OctaveLow), 0);
+
+        Assert.True(window.ChooseNamed("Standard"));
+        Assert.Equal("28 33 38 43 47 52", Pitched(window.Pitches));
+        Assert.True(window.ChooseNamed("Drop D"));
+        Assert.Equal("26 33 38 43 47 52", Pitched(window.Pitches));
+    }
+
+    [Fact]
+    public void Retune_FourLowStringsWithAGuitarSound_AreABass()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\instrument 25 \\tuning G2 D2 A1 E1 :4 0.4 r r r |");
+
+        var planned = PlanFor(score, new PitchSettings { Retune = RetuneTarget.DropD });
+
+        Assert.Equal("26 33 38 43", Pitched(planned.Plan.NewTunings[(0, 0)].LowToHigh));
     }
 }

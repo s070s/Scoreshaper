@@ -113,6 +113,10 @@ public static class SongCompare
     private const string LengthDiffers = "length or place differs";
     private const string PitchAndLengthDiffer = "pitch and length differ";
 
+    // Guitar Pro 5 and older cut a track name to 40 letters. A few fewer count too: spaces at the end fall away, and a letter such as an umlaut can take two bytes.
+    private const int CutNameLength = 40;
+    private const int LettersACutNameCanLose = 4;
+
     /// <summary>Reads both song files (any kind the Editor opens) and compares them; a file that cannot be read gives its plain sentence in <see cref="SongComparison.Message"/>.</summary>
     public static SongComparison Run(string firstPath, string secondPath)
     {
@@ -131,29 +135,48 @@ public static class SongCompare
         return second.Song is null ? Failed(second.Message) : Find(first.Song.Score, second.Song.Score);
     }
 
-    /// <summary>The differing bars of the tracks both songs have by name (names match without regard to capitals; a name that repeats pairs the tracks in order).</summary>
+    /// <summary>
+    /// The differing bars of the tracks both songs have by name (names match without regard to capitals; a name that repeats pairs the tracks in order).
+    /// A name that an older format cut off matches the long one too, after every equal name has its partner.
+    /// </summary>
     public static SongComparison Find(Score first, Score second)
     {
-        var firstMusic = MusicReader.Read(first, Enumerable.Range(0, first.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
-        var secondMusic = MusicReader.Read(second, Enumerable.Range(0, second.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
+        var firstMusic = MusicReader.Read(first, Enumerable.Range(0, first.Tracks.Count).ToList(), CompareMode.NotesAndRhythm, countsDrumPairsAsOne: true);
+        var secondMusic = MusicReader.Read(second, Enumerable.Range(0, second.Tracks.Count).ToList(), CompareMode.NotesAndRhythm, countsDrumPairsAsOne: true);
+        var firstTracks = firstMusic.Tracks.ToList();
         var secondTracks = secondMusic.Tracks.ToList();
         var pairs = new List<(TrackMusic First, TrackMusic Second)>();
-        var onlyInFirst = new List<string>();
-        foreach (var firstTrack in firstMusic.Tracks)
+        TakePairs(firstTracks, secondTracks, SameName, pairs);
+        TakePairs(firstTracks, secondTracks, IsCutName, pairs);
+        pairs = [.. pairs.OrderBy(pair => pair.First.TrackIndex)];
+
+        var differences = pairs.Count == 0 ? [] : CompareBars(pairs);
+        return new SongComparison(differences, firstTracks.Select(track => track.Name).ToList(), secondTracks.Select(track => track.Name).ToList(), pairs.Count, "");
+    }
+
+    /// <summary>Pairs each track of the first song, in order, with the first track left in the second one whose name belongs to it; both leave their list.</summary>
+    private static void TakePairs(List<TrackMusic> first, List<TrackMusic> second, Func<string, string, bool> belong, List<(TrackMusic First, TrackMusic Second)> pairs)
+    {
+        foreach (var track in first.ToList())
         {
-            var partner = secondTracks.FirstOrDefault(track => SameName(track.Name, firstTrack.Name));
+            var partner = second.FirstOrDefault(other => belong(track.Name, other.Name));
             if (partner is null)
             {
-                onlyInFirst.Add(firstTrack.Name);
                 continue;
             }
 
-            secondTracks.Remove(partner);
-            pairs.Add((firstTrack, partner));
+            first.Remove(track);
+            second.Remove(partner);
+            pairs.Add((track, partner));
         }
+    }
 
-        var differences = pairs.Count == 0 ? [] : CompareBars(pairs);
-        return new SongComparison(differences, onlyInFirst, secondTracks.Select(track => track.Name).ToList(), pairs.Count, "");
+    /// <summary>One name is the beginning of the other, and is as long as an older format leaves a name it cuts.</summary>
+    private static bool IsCutName(string first, string second)
+    {
+        string[] names = [.. new[] { first.Trim(), second.Trim() }.OrderBy(name => name.Length)];
+        bool isCutLength = names[0].Length is >= CutNameLength - LettersACutNameCanLose and <= CutNameLength;
+        return isCutLength && names[1].StartsWith(names[0], StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The sentences of the Compare window, each a paragraph of its own: track names come from the songs, so no sign in them is read as layout.</summary>

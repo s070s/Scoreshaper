@@ -73,7 +73,9 @@ public static class RandomPatternTool
             return EditResult.Refused(libraryProblem);
         }
 
-        var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
+        var replaced = plan.Value.Span.ReplacedBy(values);
+        var written = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values), replaced));
+        var result = GeneratorSpan.Say(written, GeneratorSpan.OtherVoicesSentence(replaced, isReplaced: true));
         return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
     }
 
@@ -92,7 +94,8 @@ public static class RandomPatternTool
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
         var (onChords, note) = ChordSentences(screen, values, plan.Value.Chords);
         string sentence = $"{Counts.Of(count, "random note")} over {Counts.Of(bars, "bar")}{onChords} {(count == 1 ? "goes" : "go")} into {where}.";
-        return string.Join(" ", new[] { sentence, plan.Value.BareBars, note }.Where(part => part.Length > 0));
+        string voices = GeneratorSpan.OtherVoicesSentence(plan.Value.Span.ReplacedBy(values), isReplaced: true);
+        return string.Join(" ", new[] { sentence, voices, plan.Value.BareBars, note }.Where(part => part.Length > 0));
     }
 
     /// <summary>For chord tones: the words that name the chords, and the sentence about a numeral with "b" (both "" for the other sources).</summary>

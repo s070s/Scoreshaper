@@ -71,9 +71,14 @@ public static class EuclidTool
     {
         var (values, problem) = ToolLibrary.Resolve(PatternKinds.Euclid, LibraryFolder, Fields, SettingKeys, dialogValues, saves: true);
         var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
-        return plan is null
-            ? EditResult.Refused(problem)
-            : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values)));
+        if (plan is null)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var replaced = plan.Value.Span.ReplacedBy(values);
+        var result = screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, GeneratorSpan.IsNewTrack(values), replaced));
+        return GeneratorSpan.Say(result, GeneratorSpan.OtherVoicesSentence(replaced, isReplaced: true));
     }
 
     /// <summary>The sentence under the settings: the pattern drawn with x for a hit and . for a miss, and where it goes.</summary>
@@ -94,7 +99,8 @@ public static class EuclidTool
         string drawn = string.Concat(Euclid.Pattern(values.Int(HitsKey), values.Int(StepsKey), values.Int(RotationKey)).Select(hit => hit ? 'x' : '.'));
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
-        return $"{drawn} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {plan.Value.Pattern.Steps.Count} {(plan.Value.Pattern.Steps.Count == 1 ? "note goes" : "notes go")} into {where}.";
+        string sentence = $"{drawn} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {plan.Value.Pattern.Steps.Count} {(plan.Value.Pattern.Steps.Count == 1 ? "note goes" : "notes go")} into {where}.";
+        return GeneratorSpan.Joined(sentence, GeneratorSpan.OtherVoicesSentence(plan.Value.Span.ReplacedBy(values), isReplaced: true));
     }
 
     /// <summary>The pattern the settings make over the selected bars, or null with the sentence that says why not.</summary>

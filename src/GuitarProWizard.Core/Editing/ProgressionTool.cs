@@ -71,7 +71,9 @@ public static class ProgressionTool
             return EditResult.Refused(problem);
         }
 
-        var result = screen.Apply(new ProgressionCommand(plan.Value.Rhythm, plan.Value.Span.Start, plan.Value.Slots));
+        var replaced = plan.Value.Span.OtherBeats;
+        var written = screen.Apply(new ProgressionCommand(plan.Value.Rhythm, plan.Value.Span.Start, plan.Value.Slots, replaced));
+        var result = GeneratorSpan.Say(written, GeneratorSpan.OtherVoicesSentence(replaced, isReplaced: true));
         return result.Success && plan.Value.Notes.Length > 0 ? result with { Message = $"{plan.Value.Notes} {result.Message}".Trim() } : result;
     }
 
@@ -88,7 +90,8 @@ public static class ProgressionTool
         int bars = plan.Value.Span.BarTicks.Count;
         string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => NameAsPlaced(plan.Value.Span.Staff, slot.Spec, plan.Value.UseFlats)));
         string sentence = $"{Counts.Of(plan.Value.Slots.Count, "chord")} over {Counts.Of(bars, "bar")}, from {names}, {(plan.Value.Slots.Count == 1 ? "goes" : "go")} into the selected bars.";
-        return $"{sentence} {plan.Value.Fallback}".Trim();
+        string voices = GeneratorSpan.OtherVoicesSentence(plan.Value.Span.OtherBeats, isReplaced: true);
+        return GeneratorSpan.Joined(GeneratorSpan.Joined(sentence, voices), plan.Value.Fallback);
     }
 
     /// <summary>The name follows the voicing the track can play, which is not always the chosen one.</summary>
