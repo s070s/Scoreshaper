@@ -535,6 +535,10 @@ Editing
 - Transpose says that the beats it skipped now sound in the old key, and what to do for a whole track.
 - Messages about held notes speak only of the notes that were chosen.
 - Select by pitch and the pitch limits compare drums by their real sound.
+- Copy and paste keeps hidden chord boxes hidden, and a shown box keeps its fingers and barres.
+- A chord name above a rest is no longer lost when you copy and paste.
+- Repeating one beat no longer leaves hammer-ons or slides between equal notes.
+- A note made shorter no longer carries a bend or vibrato from the bend tools into the next notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1030,6 +1034,7 @@ Files
 - A folder that holds only songs of a type that is not ticked says which box to tick.
 - A MusicXML export keeps double bar lines, the volume and pan of the mixer, swing signs and the C and cut time signs.
 - Guitar Pro files name the instrument of each tuning and its sounds as Guitar Pro does.
+- An export whose name exists gets a number in brackets, such as "Song - Guitar (2)".
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1194,6 +1199,7 @@ Sound
 - Transpose names the chord names it cannot read and left as they were, and moves the bass note of a numeral such as I/E.
 - After a pause in the second round of a repeat, Play goes on in that round.
 - Polymeter takes the notes nearest to its steps and says how many are left out.
+- A slow whammy bar move of a quarter tone opens as an even line again.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1350,6 +1356,8 @@ Windows
 - Fine tuning can be closed again, and Space types in the preset list.
 - Screen readers hear the state of each step, the key of each action and what a small window asks for.
 - Dropped songs say that their whole folder is read.
+- The Keyswitch window opens with the map and the lead time of the track, and says at once that a drum track has no keyswitches.
+- Hints in tool windows no longer ask you to type where there are buttons and lists.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
