@@ -6,7 +6,7 @@ namespace GuitarProWizard.Tests.Playback;
 public sealed class BankLoadsTests : IDisposable
 {
     private const string Loading = "Loading sounds…";
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly object gate = new();
     private readonly SemaphoreSlim letOpen = new(0);

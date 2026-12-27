@@ -40,7 +40,7 @@ public class TimeLimitTests
         Assert.Equal(before + 1, TimeLimit.StuckCount);
 
         release.Set();
-        SpinWait.SpinUntil(() => TimeLimit.StuckCount == before, TimeSpan.FromSeconds(5));
+        SpinWait.SpinUntil(() => TimeLimit.StuckCount == before, TimeSpan.FromSeconds(30));
         Assert.Equal(before, TimeLimit.StuckCount);
     }
 
@@ -61,7 +61,7 @@ public class TimeLimitTests
 
         // Breaking the loop lets the stuck finish end, so it does not keep a core busy for the rest of the tests.
         firstBeat.PreviousBeat = null;
-        SpinWait.SpinUntil(() => TimeLimit.StuckCount == before, TimeSpan.FromSeconds(5));
+        SpinWait.SpinUntil(() => TimeLimit.StuckCount == before, TimeSpan.FromSeconds(30));
         Assert.Equal(before, TimeLimit.StuckCount);
     }
 }

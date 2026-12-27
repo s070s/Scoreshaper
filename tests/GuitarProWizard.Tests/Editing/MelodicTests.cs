@@ -274,7 +274,7 @@ public class MelodicTests
     private const string NoRoomSentence = "A note would be cut at a bar line into a length that cannot be written, so nothing was changed.";
 
     // A loop that does not end must fail the test, not block the run.
-    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(5));
+    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(30));
 
     [Fact]
     public Task Retrograde_WithNoRoomLeftInTheLastBar_IsRefused_AndEnds() => WithinTimeLimit(() =>

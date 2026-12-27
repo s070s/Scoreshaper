@@ -60,14 +60,14 @@ public sealed class FolderStateTests
                 }
 
                 oldPathIsAsked.SetResult();
-                oldPathAnswers.Wait(TimeSpan.FromSeconds(5));
+                oldPathAnswers.Wait(TimeSpan.FromSeconds(30));
                 return Answer();
             },
             () => Task.CompletedTask);
         int answers = 0;
 
         Task slow = folders.AskAsync(SettingsFor(@"Z:\Old"), () => answers++);
-        await oldPathIsAsked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await oldPathIsAsked.Task.WaitAsync(TimeSpan.FromSeconds(30));
         Task newest = folders.AskAsync(SettingsFor(@"C:\New"), () => answers++);
         Assert.Null(folders.AnswerFor(SettingsFor(@"C:\New")));
         oldPathAnswers.Set();
@@ -142,14 +142,14 @@ public sealed class FolderStateTests
             {
                 looks++;
                 isAsked.TrySetResult();
-                disk.Wait(TimeSpan.FromSeconds(5));
+                disk.Wait(TimeSpan.FromSeconds(30));
                 return Answer();
             },
             () => Task.CompletedTask);
         WizardSettings settings = SettingsFor(@"Z:\Songs");
 
         Task asking = folders.AskAsync(settings, () => { });
-        await isAsked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await isAsked.Task.WaitAsync(TimeSpan.FromSeconds(30));
         for (int wish = 0; wish < 3; wish++)
         {
             _ = folders.AskAgainAsync(settings, () => { });

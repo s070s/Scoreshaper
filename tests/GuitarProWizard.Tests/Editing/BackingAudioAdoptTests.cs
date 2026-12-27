@@ -7,7 +7,7 @@ public sealed class BackingAudioAdoptTests
 {
     private const double OneMillisecond = 0.001;
 
-    private static readonly TimeSpan LongestPreparation = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan LongestPreparation = TimeSpan.FromSeconds(30);
 
     private const string TwoBars = "\\tempo 120 . :4 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 |";
 

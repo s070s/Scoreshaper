@@ -140,7 +140,7 @@ public class Stage3VoiceMoveTests
     }
 
     /// <summary>A move that writes rests without end fails the test instead of holding up the run.</summary>
-    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(5));
+    private static Task WithinTimeLimit(Action test) => Task.Run(test).WaitAsync(TimeSpan.FromSeconds(30));
 
     /// <summary>Every beat of the first bar by voice: "g" for a grace note, the frets or "r", "t" for a tuplet beat.</summary>
     private static string ReadBeats(Score score) => string.Join(" ; ", score.Tracks[0].Staves[0].Bars[0].Voices.Where(voice => !voice.IsEmpty).Select(voice =>

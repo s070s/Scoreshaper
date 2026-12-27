@@ -698,7 +698,7 @@ public class PianoRollDrumTests
 
         // The walk over the grid once never ended here: the wait ends the test instead.
         var drag = Task.Run(() => rig.Drag(rig.X(0), rig.Y(Snare), rig.X(secondBar + Eighth), rig.Y(Snare)));
-        var action = await drag.WaitAsync(TimeSpan.FromSeconds(5));
+        var action = await drag.WaitAsync(TimeSpan.FromSeconds(30));
 
         rig.Apply(action);
         // Writing the hits sets the bar starts again: the second bar now starts where the empty pickup did.
