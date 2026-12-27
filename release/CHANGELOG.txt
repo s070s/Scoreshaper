@@ -515,6 +515,13 @@ Editing
 - A click after a red or blue line above the music stays a click, and a refusal from a Details box stays on the screen.
 - The scroll bars follow Insert bar, Delete bar and wider bars at once.
 - While only the piano roll is shown the score is not drawn, so editing and playing need less work.
+- Spell sharp and Spell flat change only the black keys of a selection; natural notes keep their names.
+- A command that would change nothing says so and leaves no empty Undo step: length, rest, Delete, Clear bar, spelling, Arrange into bars, tempo, sound and staff view.
+- A harmonic keeps its mark on another string where that string has a place for it; otherwise it becomes a plain note, and a message says so.
+- A bend can go on a held note when it starts at the height the note has there.
+- A note written on a dead slap is heard, and a rest or Delete there is silent.
+- Undo, paste, split and piano roll edits keep x, diamond and slash note heads.
+- The advice about skipped tuplets and ties fits what the tool can do.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1165,6 +1172,8 @@ Sound
 - With Keep the sound a natural harmonic moves to a free string that still has it, also when it is held over a tie. Those that become artificial are counted in the message.
 - In a song with several keys the chord names of a run follow the key signature of their own bars.
 - Transpose names the chord names it cannot read and left as they were, and moves the bass note of a numeral such as I/E.
+- After a pause in the second round of a repeat, Play goes on in that round.
+- Polymeter takes the notes nearest to its steps and says how many are left out.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1243,6 +1252,7 @@ Results
 - Riffs of a long section are cut in groups of four bars from the start of the section, not from an extra bar before it.
 - With little free space Process asks instead of refusing; it refuses only below 10 MB.
 - The catalogue lists left-hand tapping.
+- Printed and exported sheets of a song without a title show its file name.
 
 Windows
 - Windows contrast themes keep their colours in the app.
