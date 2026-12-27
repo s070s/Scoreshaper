@@ -324,6 +324,9 @@ Editing
 - A chord diagram without a name can be removed, and Chord to strum no longer promises a string order or let ring it does not use.
 - A note typed on a rest of a Guitar Pro 3 to 5 song is as loud as the music before it, and a loudness set with Dynamics… reaches past rests.
 - Stems of songs from MusicXML and newer Guitar Pro files turn with the notes when you move them; Stem up and Stem down are still kept.
+- Changing the track, staff or voice keeps the cursor at the same moment of the bar.
+- Song check finds overlaps with held notes and leaves out two strings struck together on one pitch; long song texts of a file may stay or get shorter.
+- Selecting whole bars, also in the overview strip, follows New, Add and Subtract of the Select switch.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -464,6 +467,7 @@ Piano roll
 - Editing near a drum hit that rings into the next bar keeps that second part, and a hit that sounds a little early keeps its length.
 - Editing a bar no longer cuts short a held note whose tie goes on after other notes.
 - The menu of the piano roll has Add a note at the cursor, and the guide says how to use Insert with a screen reader.
+- The piano roll shows the endings of repeats, pick scrapes and two notes that lie on top of each other.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -808,6 +812,7 @@ Sound
 - Bends of Guitar Pro 3, 4 and 5 songs that rise quickly and are then held play that way, instead of sliding over the whole note.
 - Sound files: with Bass, notes down to the low B of a five-string bass are found at their own pitch, not an octave too high or not at all.
 - Sound files: the second check now hears low notes, so fewer notes of a bass or a piano are left to check.
+- An added audio file can start up to three hours into the recording, and inserting or deleting bars says that the recording does not move with them.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -892,6 +897,7 @@ Windows
 - Lines of the right-click menus that cannot work on the track are grey, and Compare songs shows track names exactly as they are.
 - Repeat last tool is on when the last tool needs no selection.
 - The Text and Section windows no longer refuse OK because of a long text that came with the song.
+- The MIDI keyboard messages say why no keyboard can be used, and the check of bar lengths says that it looked only at those.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
