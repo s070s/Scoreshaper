@@ -437,6 +437,7 @@ Editing
 - The keys that move the cursor by an octave change nothing on a drum track or in the tab, and say why.
 - Lines that cannot work on a track are grey and give the reason, also in Find a tool.
 - A triplet at the end of the song is one undo step, and a refused one keeps Redo.
+- Undo and Redo go back to the voice in which the change was made, and to its beat.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -594,6 +595,10 @@ Piano roll
 - The Play menu of the piano roll says Follow, like the menu bar.
 - Keys no longer run commands while a drag is held, and a change to the song ends the drag.
 - The Cut tool says why a note cannot be cut.
+- The mouse wheel over the ruler zooms in time, and Ctrl+click on a key of the keyboard selects every note of that pitch.
+- The status line says how many notes are selected, and names the string, fret, length and velocity of the note under the mouse.
+- The wheel over the velocity lane no longer changes the chord of the Stamp.
+- After a click on the loop band, Esc takes the loop away only as the next key; later it clears the selection as usual.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1004,6 +1009,10 @@ Sound
 - Typed notes, short previews and MIDI keyboard keys use the volume and pan of the track.
 - A line of single notes from a recording is written in plain note values: a short gap between two notes is no rest, and beats are written in 16ths unless a 32nd was clearly played.
 - Guitar tracks with rasgueado strums stay in time with the other tracks, in Play, in MIDI files and in exported audio.
+- Saving the song no longer stops the music.
+- When you pause and then move the cursor, Stop leaves the cursor where you put it.
+- Play selection and its loop reach the end of a last bar that is empty or repeats the bar before.
+- Past the last beat of the song the time beside the play row is the start of the last bar, not 0:00.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1120,6 +1129,8 @@ Windows
 - The message for a song that cannot be opened in the Editor says what to do there.
 - The piano roll button looks pressed only when the piano roll is shown alone.
 - The keys page uses the names of the menus, lines that open a window first end in "…", and numbers of one read right.
+- Find a tool also finds a line by everyday words, such as PDF, WAV, add bar or drop D.
+- The list of keys says that Play slower and Play faster go to the next speed of the speed list.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
