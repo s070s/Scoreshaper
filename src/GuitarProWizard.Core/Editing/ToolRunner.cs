@@ -408,6 +408,12 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
     /// <summary>Asks the tool's questions about these settings; false when one is answered with no.</summary>
     private bool IsConfirmed(EditorTool tool, EditorScreen screen, ToolValues values)
     {
+        // A run that would be refused is not asked about: it goes on, changes nothing and says why.
+        if (tool.Check?.Invoke(screen, values).Length > 0)
+        {
+            return true;
+        }
+
         if (tool.Question?.Invoke(values) is var (question, button, removes) && !Confirm(question, button, removes))
         {
             return false;

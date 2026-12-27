@@ -81,6 +81,11 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
             field.Show(read.Value, read.Choices);
         }
 
+        // The written key is told under the two key boxes, and the Key box says it to a screen reader.
+        string writtenKey = source.WrittenKeyText;
+        BarFields.Single(field => field.Field == PanelField.Key).HelpText = writtenKey;
+        BarFields.Single(field => field.Field == PanelField.KeyQuality).LineBelow = writtenKey;
+
         BarText = source.BarText;
         TechniqueSummary = source.TechniqueSummary();
         BeatText = source.BeatText;

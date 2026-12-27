@@ -143,6 +143,14 @@ public partial class KitMapWindow : Window
         }
 
         string name = SaveNameBox.Text.Trim();
+        // Looked at first: nothing is asked about a kit that cannot be saved.
+        string problem = state.ProblemOfSaveAs(name);
+        if (problem.Length > 0)
+        {
+            ShowProblem(problem);
+            return;
+        }
+
         if (KitMapWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the kit {name}?\n\nA saved kit with this name already exists.", "Replace"))
         {
             return;

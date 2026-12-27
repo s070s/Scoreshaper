@@ -4,6 +4,7 @@ using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Budgets;
 using GuitarProWizard.Tests.Tracks;
 using SkiaSharp;
 using Xunit.Abstractions;
@@ -233,7 +234,8 @@ public class Stage3VoiceColourTests(ITestOutputHelper output)
         return times[times.Count / 2];
     }
 
-    [Fact]
+    [BudgetFact]
+    [Trait("Category", "Budget")]
     public void Redraw_OfAFourVoiceSongWithColour_StaysWithin20PercentOfTheSameSongWithoutColour()
     {
         string fourVoiceSong = Song(TimedBars, 4);

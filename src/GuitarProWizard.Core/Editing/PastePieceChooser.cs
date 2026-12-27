@@ -24,15 +24,15 @@ public static class PastePieceChooser
             new EditorKey(EditorKeys.NoKey + ToolId, false, false, EditorAction.Paste, EditorTools.KeyGroup, "Choose the drum piece for a pasted rhythm"),
             (_, values) =>
             {
-                chosen = pieces.FirstOrDefault(piece => piece.Name == values.Text(PieceKey));
+                chosen = DrumKit.PieceOfWords(pieces, values.Text(PieceKey));
                 return chosen is null ? EditResult.Refused("Choose a piece first.") : EditResult.Done([]);
             })
         {
             Needs = ToolNeeds.Nothing,
             NoTrial = true,
             Fields = [ToolField.SongChoice(PieceKey, "Piece")],
-            SongChoices = _ => new Dictionary<string, IReadOnlyList<string>> { [PieceKey] = [.. pieces.Select(piece => piece.Name)] },
-            StartWith = _ => [(PieceKey, StartPiece(pieces, runner.SavedValues(tool!).Text(PieceKey)).Name)],
+            SongChoices = _ => new Dictionary<string, IReadOnlyList<string>> { [PieceKey] = DrumKit.ChoiceWords(pieces) },
+            StartWith = _ => [(PieceKey, DrumKit.ChoiceWordOf(pieces, StartPiece(pieces, runner.SavedValues(tool!).Text(PieceKey)).Sound))],
         };
         runner.Run(tool, screen);
         return chosen;
@@ -40,5 +40,5 @@ public static class PastePieceChooser
 
     /// <summary>The piece the dialog opens on: the one chosen last time when the kit has it, else the snare, else the first piece.</summary>
     public static DrumPiece StartPiece(IReadOnlyList<DrumPiece> pieces, string lastName) =>
-        pieces.FirstOrDefault(piece => piece.Name == lastName) ?? pieces.FirstOrDefault(piece => piece.Name == FirstChoice) ?? pieces[0];
+        DrumKit.PieceOfWords(pieces, lastName) ?? pieces.FirstOrDefault(piece => piece.Name == FirstChoice) ?? pieces[0];
 }

@@ -18,7 +18,8 @@ public partial class ToolDialog
         }
 
         string plural = saved.Word + "s";
-        savedNames = new ComboBox { ItemsSource = saved.Names, IsEditable = true, MinWidth = 160 };
+        savedNames = new ComboBox { ItemsSource = saved.Names, MinWidth = 160 };
+        TypedList.Apply(savedNames);
         System.Windows.Automation.AutomationProperties.SetName(savedNames, $"Saved {plural}");
         EnterInNameBox.Runs(savedNames, () => SaveSaved(saved, savedNames.Text.Trim()));
         // Another name typed or chosen: the lines spoke of the one before.

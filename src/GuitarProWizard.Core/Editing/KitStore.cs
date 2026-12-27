@@ -46,7 +46,7 @@ public sealed class KitStore
     /// </summary>
     public string Save(string name, IReadOnlyList<KitPiece> pieces, IReadOnlyList<KitPiece>? listBefore = null)
     {
-        string problem = name.Trim().Length is 0 or > LongestName ? $"Give the kit a name of 1 to {LongestName} letters." : KitMap.Check(pieces, listBefore);
+        string problem = ProblemOfSave(name, pieces, listBefore);
         if (problem.Length > 0)
         {
             return problem;
@@ -58,6 +58,10 @@ public sealed class KitStore
             return "";
         });
     }
+
+    /// <summary>Why <see cref="Save"/> would refuse this name or these pieces, "" when it would not: the window asks this before its Replace question.</summary>
+    public static string ProblemOfSave(string name, IReadOnlyList<KitPiece> pieces, IReadOnlyList<KitPiece>? listBefore = null) =>
+        name.Trim().Length is 0 or > LongestName ? $"Give the kit a name of 1 to {LongestName} letters." : KitMap.Check(pieces, listBefore);
 
     /// <summary>Deletes a saved kit. "" or the sentence that says why not.</summary>
     public string Delete(string name) => Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved kit called {name.Trim()}.");

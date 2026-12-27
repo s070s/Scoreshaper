@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
@@ -21,6 +22,9 @@ public static class KeySpelling
 
     /// <summary>The octave number the pitch sounds in (60 = C4 → 4).</summary>
     public static int OctaveOf(int pitch) => (int)Math.Floor(pitch / (double)MusicLimits.SemitonesPerOctave) + OctaveOfMidiZero;
+
+    /// <summary>The note name with its octave, spelled for the bar: "Bb4" or "A#4".</summary>
+    public static string NameWithOctave(int pitch, Bar bar) => NameOf(pitch, bar) + OctaveOf(pitch).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The pitch of a note name's pitch class (0-11) in an octave: (0, 4) → 60.</summary>
     public static int PitchOf(int pitchClass, int octave) => ((octave - OctaveOfMidiZero) * MusicLimits.SemitonesPerOctave) + pitchClass;

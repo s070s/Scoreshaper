@@ -2,6 +2,7 @@ using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
@@ -304,7 +305,7 @@ public static class SongCheck
             if (!isUnison && start < endOfSounding - TickTolerance)
             {
                 string fault = startsTogether ? "is written twice at the same time" : "starts while the same note is still sounding";
-                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} {fault}", note);
+                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{KeySpelling.NameWithOctave(pitch, note.Beat.Voice.Bar)} {fault}", note);
             }
 
             lastStart = start;
@@ -349,7 +350,7 @@ public static class SongCheck
     private static List<SongCheckProblem> OutOfRange(Score score) =>
     [
         .. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
-            $"{NoteNames.ToName((int)note.RealValue)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note)),
+            $"{KeySpelling.NameWithOctave((int)note.RealValue, note.Beat.Voice.Bar)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note)),
     ];
 
     private static IEnumerable<Note> AllNotes(Score score) =>

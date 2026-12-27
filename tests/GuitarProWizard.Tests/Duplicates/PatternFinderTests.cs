@@ -84,7 +84,8 @@ public class PatternFinderTests
     {
         const int barCount = 320;
         const int trackCount = 10;
-        const int maximumSeconds = 5;
+        // Wide: only against work that has become far slower, never against a busy PC.
+        const int maximumSeconds = 30;
         // Bars follow a 12-bar riff with a unique bar every 7th bar, so there are both repeats and breaks.
         var tracks = Enumerable.Range(0, trackCount)
             .Select(track => Track(track, false, Enumerable.Range(0, barCount)

@@ -130,6 +130,12 @@ public sealed record EditorTool(string Id, string Label, string Group, EditorKey
     public Func<ToolValues, (string Question, string Button, bool Removes)?>? Question { get; init; }
 
     /// <summary>
+    /// The sentence of the refusal a run with these settings would end in, or "": looked at before the questions, so nothing is asked about a run that cannot be done.
+    /// <see cref="Run"/> refuses with the same sentence. Null: the tool has no question that such a refusal could follow.
+    /// </summary>
+    public Func<EditorScreen, ToolValues, string>? Check { get; init; }
+
+    /// <summary>
     /// Like <see cref="Question"/> for a question that needs the song (what a run would cut off); asked after <see cref="Question"/>. A tool that has one is also <see cref="NoTrial"/>,
     /// because a trial would already have made the change the question is about.
     /// </summary>

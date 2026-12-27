@@ -366,6 +366,12 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
 
     private EditResult DeleteTrack(int track)
     {
+        string problem = DeleteTrackCommand.Problem(screen.Score, track);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
         string question = DeleteTrackQuestion(screen.Score.Tracks[track].Name);
         return confirm is null || confirm(question) ? screen.Apply(new DeleteTrackCommand(track)) : EditResult.Done([]);
     }

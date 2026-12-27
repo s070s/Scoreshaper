@@ -18,6 +18,12 @@ public sealed record ChordToken(string Root, string Quality, string Added = Chor
     /// <summary>The token of a bar with no chord.</summary>
     public static ChordToken NoChordToken { get; } = new(NoChord, "");
 
+    /// <summary>What a screen reader calls the row of a chord in a tool window: the setting and the row's place, 1 for the first.</summary>
+    public static string RowName(string label, int place) => $"{label} chord {place}";
+
+    /// <summary>What a screen reader calls the button that takes that row off.</summary>
+    public static string RemoveRowName(string label, int place) => $"{RowName(label, place)}: take it off";
+
     /// <summary>The note names a root or slash bass can be (sharps and flats).</summary>
     public static IReadOnlyList<string> NoteNames { get; } = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 

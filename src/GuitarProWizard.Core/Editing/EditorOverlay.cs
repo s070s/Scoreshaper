@@ -200,7 +200,7 @@ public static class EditorOverlay
                 continue;
             }
 
-            yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, TrackRanges.OutsideSentence(range, pitch));
+            yield return Shape(OverlayKind.OutOfRange, placed, spot.Box, scale, TrackRanges.OutsideSentence(range, pitch, spot.Note.Beat.Voice.Bar));
         }
     }
 

@@ -38,16 +38,12 @@ public partial class ToolDialog
 
         void AddChord(ChordToken token)
         {
-            var (row, read) = MakeChordRow(field, token, reads.Count + 1, remove: rowToRemove =>
+            var (row, read) = MakeChordRow(field, token, remove: rowToRemove =>
             {
                 int index = chords.Children.IndexOf(rowToRemove);
                 chords.Children.RemoveAt(index);
                 reads.RemoveAt(index);
-                for (int left = index; left < chords.Children.Count; left++)
-                {
-                    NameChordRow((Panel)chords.Children[left], field.Label, left + 1);
-                }
-
+                NameChordRows(chords, field.Label);
                 OnChanged();
                 // The pressed x is gone with its row.
                 Control next = GoneButtonFocus.RowAfterRemove(index, chords.Children.Count) is { } place
@@ -57,6 +53,7 @@ public partial class ToolDialog
             });
             chords.Children.Add(row);
             reads.Add(read);
+            NameChordRows(chords, field.Label);
         }
 
         void Write(string written)
@@ -98,7 +95,7 @@ public partial class ToolDialog
     }
 
     /// <summary>One chord's drop-downs and its remove button; the function reads the chord as chosen now.</summary>
-    private (FrameworkElement Row, Func<ChordToken> Read) MakeChordRow(ToolField field, ChordToken token, int number, Action<FrameworkElement> remove)
+    private (FrameworkElement Row, Func<ChordToken> Read) MakeChordRow(ToolField field, ChordToken token, Action<FrameworkElement> remove)
     {
         List<string> roots = [.. field.AllowsNoChord ? [ChordToken.NoChord] : Array.Empty<string>(), .. ChordToken.NoteNames, .. ChordToken.Numerals];
         var root = ChordBox(roots, token.Root, 70);
@@ -113,8 +110,6 @@ public partial class ToolDialog
         {
             row.Children.Add(part);
         }
-
-        NameChordRow(row, field.Label, number);
 
         // A kind or added note with fewer notes has fewer inversions; one that is gone becomes the root.
         void ShowInversions()
@@ -153,15 +148,20 @@ public partial class ToolDialog
         return (row, Read);
     }
 
-    private static void NameChordRow(Panel row, string label, int number)
+    /// <summary>Every row is named for its place now: taking one off moves the rows behind it up.</summary>
+    private static void NameChordRows(Panel chords, string label)
     {
-        string name = $"{label} chord {number}";
-        for (int index = 0; index < ChordPartNames.Length; index++)
+        for (int place = 0; place < chords.Children.Count; place++)
         {
-            System.Windows.Automation.AutomationProperties.SetName(row.Children[index], $"{name} {ChordPartNames[index]}");
-        }
+            var row = (Panel)chords.Children[place];
+            string name = ChordToken.RowName(label, place + 1);
+            for (int index = 0; index < ChordPartNames.Length; index++)
+            {
+                System.Windows.Automation.AutomationProperties.SetName(row.Children[index], $"{name} {ChordPartNames[index]}");
+            }
 
-        System.Windows.Automation.AutomationProperties.SetName(row.Children[^1], $"{name}: take it off");
+            System.Windows.Automation.AutomationProperties.SetName(row.Children[^1], ChordToken.RemoveRowName(label, place + 1));
+        }
     }
 
     private ComboBox ChordBox(IReadOnlyList<string> choices, string chosen, double width)

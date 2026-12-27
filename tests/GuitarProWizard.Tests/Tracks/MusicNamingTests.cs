@@ -117,6 +117,13 @@ public class MusicNamingTests
     [InlineData("\\track \"Timo Kotipelto\" \\instrument 52 " + SungNotes, InstrumentFamily.Vocals)]
     [InlineData("\\track \"Choir\" \\instrument 52 " + SungNotes, InstrumentFamily.Vocals)]
     [InlineData("\\track \"Voice (from audio)\" \\instrument 54 :4 C4 r r r |", InstrumentFamily.Vocals)]
+    // An instrument named by the track keeps its sound's family, also with words under it (R12-U03-001).
+    [InlineData("\\track \"Clarinet\" \\instrument 71 " + SungNotes, InstrumentFamily.Winds)]
+    [InlineData("\\track \"Alto Sax 1\" \\instrument 65 " + SungNotes, InstrumentFamily.Winds)]
+    [InlineData("\\track \"Violin\" \\instrument 40 " + SungNotes, InstrumentFamily.Strings)]
+    [InlineData("\\track \"Ukulele\" \\instrument 24 " + SungLine, InstrumentFamily.Guitars)]
+    [InlineData("\\track \"7-string\" \\instrument 24 " + SungLine, InstrumentFamily.Guitars)]
+    [InlineData("\\track \"Violin Voice\" \\instrument 40 " + SungNotes, InstrumentFamily.Vocals)]
     public void VocalTracksAreFoundByNameVoiceSoundAndLyrics(string trackText, InstrumentFamily expected)
     {
         var track = TrackSongs.Build(trackText).Tracks[0];

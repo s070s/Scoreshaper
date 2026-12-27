@@ -910,7 +910,7 @@ public class PianoRollGuitarTests
         var result = Draw(Screen(Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r |"), 36);
 
         Assert.False(result.Success);
-        Assert.Equal("The note C2 in bar 1 is lower than the lowest string of this track (E2).", result.Message);
+        Assert.Equal(StrungKeyboard, result.Message);
     }
 
     [Fact]
@@ -919,8 +919,11 @@ public class PianoRollGuitarTests
         var result = Draw(Screen(Header + "\\track \"Lead\" \\instrument 80 \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r |"), 36);
 
         Assert.False(result.Success);
-        Assert.Equal("The note C2 in bar 1 is lower than the lowest string of this track (E2).", result.Message);
+        Assert.Equal(StrungKeyboard, result.Message);
     }
+
+    private const string StrungKeyboard = "The note C2 in bar 1 does not fit: this Guitar Pro track is stored on guitar strings. "
+        + "Add a track with the same sound and paste its bars there; that track takes every note. For a keyboard, Double staff is the shorter way.";
 
     // ----- A note above the top fret that the song has -----
 

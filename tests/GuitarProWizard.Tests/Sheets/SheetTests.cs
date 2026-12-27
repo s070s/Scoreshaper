@@ -527,6 +527,18 @@ public class SheetTests
     }
 
     [Fact]
+    public void SheetWriter_AUkulelePartWithWords_PrintsItsTab_AndIsNoSinger()
+    {
+        byte[] part = GuitarProWriter.ToBytes(TestSongs.FromAlphaTex("\\track \"Ukulele\" \\instrument 24 \\lyrics \"Ev-ery night I dream\" :4 0.1 2.1 3.1 5.1 | 3.1 2.1 0.1 r |"));
+        var printed = GuitarProWizard.Core.Loading.ScoreReader.Load(part);
+
+        SheetWriter.Draw(part, new SheetSettings(), printed);
+
+        Assert.True(printed.Tracks[0].Staves[0].ShowTablature);
+        Assert.DoesNotContain("Voc.", printed.Tracks[0].ShortName);
+    }
+
+    [Fact]
     public void SheetSettings_StartWithFitTwoBarsPerLineOn()
     {
         Assert.True(new SheetSettings().FitTwoBarsPerLine);

@@ -78,6 +78,27 @@ public static class PatternLibraryTool
         return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace", false) : null;
     }
 
+    /// <summary>
+    /// Why a delete or a save over a name cannot be done, "" when it can or for the other actions: <see cref="Question"/> asks nothing then.
+    /// </summary>
+    public static string Check(EditorScreen screen, ToolValues values)
+    {
+        string action = values.Text(ActionKey);
+        string name = values.Text(NameKey).Trim();
+        if (action == DeleteAction)
+        {
+            return name.Length == 0 ? NoName : Store.ProblemOfDelete(PatternKinds.Notes, name);
+        }
+
+        if (action != SaveAction)
+        {
+            return "";
+        }
+
+        PatternCapture.FromSelection(screen.Score, screen.Selection.Items, out string problem);
+        return problem.Length > 0 ? problem : Store.ProblemOfChange(PatternKinds.Notes, name);
+    }
+
     /// <summary>Only an insert changes the song; the other actions change the library file, so Repeat last tool leaves them out.</summary>
     public static bool ChangesSong(ToolValues values) => values.Text(ActionKey) == InsertAction;
 

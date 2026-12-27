@@ -129,7 +129,7 @@ public partial class PartsWindow : Window
 
     private void OnDeleteClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (Picked is not { } part || !Dialogs.Ask($"Delete the part \"{part.Name}\"? The tracks stay in the song.", "Delete part"))
+        if (Picked is not { } part || !Dialogs.Ask(DeleteQuestions.Part(part.Name), "Delete part", removesFiles: true))
         {
             return;
         }

@@ -654,6 +654,7 @@ score takes it again when the roll is hidden.
 - Each note keeps the loudness you played it with (kept exactly in a **MIDI** save, and in a Guitar Pro save as the dynamic nearest to the loudest key of the beat), and the sustain pedal does nothing here.
 - On a guitar or bass track ScoreShaper chooses the strings together, so the notes sound exactly the keys you played and the hand stays near where it was. If one key cannot be played on a free string of the track,
   the whole chord is refused with a plain sentence that names the key, and the song stays as it was.
+- A piano or strings part that a Guitar Pro file keeps on guitar strings refuses, here and in the piano roll, a note its strings cannot play: add a track with the same sound and paste its bars there, or for a keyboard use **Double staff**.
 - On a drum track the keys are General MIDI drum numbers: key 36 is the kick, 38 the snare, 42 the closed hi-hat. The **Percussion** pane (**Ctrl+0**) shows the key of each drum next to its button, for example **Kick 36 C2**. A pad adds its drum to the beat; the other drums stay. To put another drum in its place, delete the hit first.
   A key that is not a drum of the track refuses the chord and says which key it is. Keys 22 and 26, which many electronic kits send for a hit on the edge of the hi-hat, play the closed and the open hi-hat when the track has no drum of that number.
 - Each chord is one undo step.
@@ -834,7 +835,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 #### Instrument, written pitch and double staff
 
 - **Change instrument** (**Tools** > **Strings and tuning**) turns the cursor's track into a guitar, bass, ukulele, banjo or mandolin: the strings and tuning follow (on both staves of a track with two tab staves) and every note keeps its pitch. A note that cannot be played on the new strings refuses the change. The staff takes the written octave of the instrument (guitar, bass and banjo an octave above they sound, ukulele and mandolin as they sound), and between bass and the others the usual clef changes too; a bar with a special clef keeps it. Guitar and bass lie an octave apart, so a part for the one is often outside the range of the other; the refusal then names the way that works: **Tuning…** with every string an octave higher (for a bass that becomes a guitar) or lower, **Keep the frets** and **Apply**, then the new instrument with **Sound…**. When the part still has the usual clef of its old kind, set **Track clef…** (**Bar** menu) to **Treble** or **Bass** as the last step; it sets the clef up to the first clef change in the part. Choose **Keep the capo** or **Reset to the instrument's defaults**.
-- **Written pitch** (**Tools** > **Strings and tuning**) reads a track higher or lower than it sounds, in semitones (B flat +2, alto saxophone +9, F horn +7), as a transposing instrument is written. The notes and the sound never change, and a drum track has none. A letter typed on such a track means the note as the staff shows it (with **Concert pitch** on, the sounding note). **Concert pitch** (**View** menu) draws every staff at the sounding pitch instead, on the screen, in print and on the PDF sheets of a run.
+- **Written pitch** (**Tools** > **Strings and tuning**) reads a track higher or lower than it sounds, in semitones (B flat +2, alto saxophone +9, F horn +7), as a transposing instrument is written. The notes and the sound never change, and a drum track has none. A letter typed on such a track means the note as the staff shows it (with **Concert pitch** on, the sounding note). The staff then shows its own key; the **Key** box always means the key that sounds. **Concert pitch** (**View** menu) draws every staff at the sounding pitch instead, on the screen, in print and on the PDF sheets of a run.
 - **Double staff…** and **Parts…** are described above.
 
 #### Title frame, track names, bars per line and export
@@ -904,7 +905,7 @@ chosen line, why it cannot run and its place in the list.
 
 ![The Tools menu open in the Editor: Find a tool first, then one submenu for each group of tools](images/guide-2.10.0-tools-menu.png)
 
-Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
+Every saved item (a preset, a scale in **My scales…**, a tool's saved settings, a saved pattern, a part) follows one rule: **Delete** asks first ("Delete the scale Name?", with a red **Delete** button, and says it cannot be undone), and saving over a name that already exists asks "Replace …?" first. Nothing is changed until you answer.
 
 **How a tool works**
 

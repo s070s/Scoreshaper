@@ -52,11 +52,12 @@
     <!-- One field of the side panel: its label, and a typed box, a drop-down or (the tuning) the shown name with a button. The Tag names the field, so a click on a mark can put the keyboard in its box. -->
     <DataTemplate x:Key="PanelFieldTemplate" DataType="{x:Type vm:PanelFieldViewModel}">
       <DockPanel Margin="0,4">
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding LineBelow}" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="{Binding HasLineBelow, Converter={StaticResource ShowWhenTrue}}" />
         <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Width="92" VerticalAlignment="Center" TextWrapping="Wrap" />
         <Grid>
           <TextBox Tag="{Binding Field}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" KeyDown="OnPanelTextKeyDown" AutomationProperties.Name="{Binding Label}"
                    Visibility="{Binding ShowsText, Converter={StaticResource ShowWhenTrue}}" />
-          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Text}" KeyDown="OnPanelChoiceKeyDown"
+          <ComboBox Tag="{Binding Field}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, UpdateSourceTrigger=Explicit}" AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding HelpText}" ToolTip="{Binding Text}" KeyDown="OnPanelChoiceKeyDown"
                     DropDownClosed="OnPanelChoiceClosed" LostKeyboardFocus="OnPanelChoiceFocusLost"
                     Visibility="{Binding ShowsChoices, Converter={StaticResource ShowWhenTrue}}" />
           <!-- The text gets the whole width and the button goes under it, so a name such as "Standard" is never broken inside a word. -->

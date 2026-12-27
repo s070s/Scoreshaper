@@ -435,6 +435,7 @@ public static class EditorTools
             Preview = PatternLibraryTool.Preview,
             ForgottenKeys = PatternLibraryTool.ForgottenKeys,
             Question = PatternLibraryTool.Question,
+            Check = PatternLibraryTool.Check,
             ChangesSong = PatternLibraryTool.ChangesSong,
         })
         // Random pattern: a random rhythm (grid, density, longest note) with random pitches (range, scale notes, chord tones of each bar's chord or any note) over the selected bars, from a seed the dialog's Roll button replaces; written into the selected bars (replaced) or a new track, as notes of the library insert (a pitch the track cannot play is never chosen); the settings can be saved to the Pattern library. One undo step.
@@ -1790,6 +1791,7 @@ public static class EditorTools
             StartWith = PickupTool.StartWith,
             ForgottenKeys = PickupTool.ForgottenKeys,
             QuestionAbout = PickupTool.Question,
+            Check = PickupTool.Check,
             Preview = PickupTool.Preview,
             NoTrial = true,
         })

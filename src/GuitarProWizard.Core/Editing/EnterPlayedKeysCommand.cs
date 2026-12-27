@@ -96,10 +96,25 @@ public sealed class EnterPlayedKeysCommand(BeatPosition position, IReadOnlyList<
             return "";
         }
 
+        if (!InstrumentFamilies.PlaysOnStrings(staff.Track))
+        {
+            return StoredOnStringsSentence(staff.Track, unplayable);
+        }
+
         string names = string.Join(", ", unplayable);
         return unplayable.Count == 1
             ? $"The note {names} cannot be played on a free string of this track, so nothing was entered."
             : $"The notes {names} cannot be played on a free string of this track, so nothing was entered.";
+    }
+
+    /// <summary>
+    /// Why a piano or strings part that a Guitar Pro file keeps on guitar strings refuses notes, and what to do; the piano roll says the same.
+    /// </summary>
+    internal static string StoredOnStringsSentence(Track track, List<string> noteWords)
+    {
+        string notes = noteWords.Count == 1 ? $"The note {noteWords[0]} does not fit" : $"The notes {string.Join(", ", noteWords)} do not fit";
+        string sentence = $"{notes}: this Guitar Pro track is stored on guitar strings. Add a track with the same sound and paste its bars there; that track takes every note.";
+        return SetStavesCommand.IsKeyboard(track) ? $"{sentence} For a keyboard, Double staff is the shorter way." : sentence;
     }
 
     private Note AddKey(Beat beat, Staff staff, IdSource ids, int index)

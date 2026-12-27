@@ -130,6 +130,55 @@ public class PatternLibraryToolTests
         });
     }
 
+    [Theory]
+    [InlineData("Delete the pattern", "Walking bass", "The patterns that come with ScoreShaper keep their name, folder and place; save a copy under your own name.")]
+    [InlineData("Delete the pattern", "Nope", "There is no saved pattern called Nope.")]
+    [InlineData("Save the selection as the pattern", "Walking bass", "The patterns that come with ScoreShaper keep their name, folder and place; save a copy under your own name.")]
+    public void AChangeThatCannotBeDone_IsRefusedWithoutAQuestion(string action, string name, string sentence)
+    {
+        WithLibrary(_ =>
+        {
+            var (result, asked) = RunAndListQuestions(Open(), action, name);
+
+            Assert.Equal(sentence, result.Message);
+            Assert.False(result.Success);
+            Assert.Equal(0, asked);
+        });
+    }
+
+    [Fact]
+    public void SaveWithNothingSelected_OverASavedName_AsksNothing()
+    {
+        WithLibrary(_ =>
+        {
+            Assert.True(Tool().Run(Open(), ToolValues.Defaults(Tool().Fields).With("action", "Save the selection as the pattern").With("name", "Mine")).Success);
+            var screen = Open();
+            screen.Selection.Clear();
+
+            var (result, asked) = RunAndListQuestions(screen, "Save the selection as the pattern", "Mine");
+
+            Assert.False(result.Success);
+            Assert.NotEqual("", result.Message);
+            Assert.Equal(0, asked);
+        });
+    }
+
+    private static (EditResult Result, int Asked) RunAndListQuestions(EditorScreen screen, string action, string name)
+    {
+        using var folder = new TempFolder("patterntoolcheck");
+        int asked = 0;
+        var runner = new ToolRunner(new ToolSettingsStore(folder.Path), request => request.Values.With("action", action).With("name", name))
+        {
+            Confirm = (_, _, _) =>
+            {
+                asked++;
+                return true;
+            },
+        };
+        var result = runner.Run(Tool(), screen);
+        return (result, asked);
+    }
+
     [Fact]
     public void AnActionSavedByAnEarlierVersion_IsIgnored_ButTheOtherSettingsAreKept()
     {

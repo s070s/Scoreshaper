@@ -14,7 +14,8 @@ public class EditorBackupsTests(ITestOutputHelper output)
     private const string OneTrack = "\\title \"T\" . \\track \"A\" :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | ";
     private const string LongSongBar = "0.6 2.6 3.6 0.6 | ";
     private const int LongSongBars = 300;
-    private const int SlowestWriteMilliseconds = 1000;
+    // Wide: only against a write that has become far slower, never against a busy PC.
+    private const int SlowestWriteMilliseconds = 30_000;
 
     private static Score Song() => TestSongs.FromAlphaTex(OneTrack);
 

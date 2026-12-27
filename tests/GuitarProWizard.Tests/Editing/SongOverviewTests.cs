@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Tests.Budgets;
 using Xunit.Abstractions;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -252,31 +253,49 @@ public class SongOverviewTests(ITestOutputHelper output)
         Assert.Contains(menu.Items(MenuTarget.Track), item => item.Label == "Tuning…");
     }
 
-    [Fact]
-    public void LongSong_WithManyTracks_IsBuiltAndHitQuickly()
+    private const int LongSongTracks = 12;
+    private const int LongSongBars = 400;
+
+    private static string LongSong()
     {
-        const int Tracks = 12;
-        const int Bars = 400;
         var text = new StringBuilder("\\title \"Long\" . ");
-        for (int track = 0; track < Tracks; track++)
+        for (int track = 0; track < LongSongTracks; track++)
         {
             text.Append(CultureInfo.InvariantCulture, $"\\track \"T{track}\" :4 ");
-            text.Append(string.Join(" | ", Enumerable.Range(0, Bars).Select(bar => (bar + track) % 3 == 0 ? "r r r r" : "0.6 2.6 3.6 0.6")));
+            text.Append(string.Join(" | ", Enumerable.Range(0, LongSongBars).Select(bar => (bar + track) % 3 == 0 ? "r r r r" : "0.6 2.6 3.6 0.6")));
             text.Append(" | ");
         }
 
-        var (screen, overview) = Open(text.ToString());
+        return text.ToString();
+    }
+
+    [BudgetFact]
+    [Trait("Category", "Budget")]
+    public void LongSong_WithManyTracks_IsRebuiltInUnderTwoSeconds()
+    {
+        var (_, overview) = Open(LongSong());
         var timer = Stopwatch.StartNew();
+
         overview.Rebuild();
+
         long rebuildMilliseconds = timer.ElapsedMilliseconds;
-        output.WriteLine($"Rebuild of {Tracks} tracks x {Bars} bars: {rebuildMilliseconds} ms");
+        output.WriteLine($"Rebuild of {LongSongTracks} tracks x {LongSongBars} bars: {rebuildMilliseconds} ms");
+        Assert.True(rebuildMilliseconds < 2000, $"Rebuild took {rebuildMilliseconds} ms");
+    }
+
+    [Fact]
+    public void LongSong_WithManyTracks_IsBuiltAndHit()
+    {
+        const int Tracks = LongSongTracks;
+        const int Bars = LongSongBars;
+        var (screen, overview) = Open(LongSong());
+        overview.Rebuild();
 
         Assert.Equal((Tracks, Bars), (overview.TrackCount, overview.BarCount));
         Assert.True(overview.IsFilled(0, 1));
         Assert.False(overview.IsFilled(0, 0));
         Assert.True(overview.Height <= 140);
         Assert.Equal(new OverviewCell(Tracks - 1, Bars - 1), overview.CellAt(StripWidth, overview.Height, StripWidth));
-        Assert.True(rebuildMilliseconds < 2000, $"Rebuild took {rebuildMilliseconds} ms");
         Assert.Equal(Bars, screen.Score.MasterBars.Count);
     }
 

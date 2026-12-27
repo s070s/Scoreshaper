@@ -159,6 +159,9 @@ public sealed class KitMapWindowState
     /// <summary>True when a saved kit has this name (saving then asks the Replace question first).</summary>
     public static bool IsSaved(string name) => KitStore.Default.Find(name) is not null;
 
+    /// <summary>Why <see cref="SaveAs"/> would refuse the name or the rows, "" when it would not.</summary>
+    public string ProblemOfSaveAs(string name) => KitStore.ProblemOfSave(name, Pieces, openedWith);
+
     /// <summary>Keeps the rows as they are under the name ("Save as my kit"); refused with a sentence when the name or the rows are not usable.</summary>
     public EditResult SaveAs(string name)
     {

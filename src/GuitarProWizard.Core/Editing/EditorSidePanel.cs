@@ -306,6 +306,25 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>The free text of the beat under the cursor, for the read-only Text line ("" when there is none).</summary>
     public string BeatText => screen.Cursor.CurrentBeat?.Text ?? "";
 
+    /// <summary>
+    /// The line under the key boxes when the staff is written in another key than the song sounds in ("" otherwise): the boxes show the key that sounds.
+    /// </summary>
+    public string WrittenKeyText
+    {
+        get
+        {
+            var bar = CurrentStaff.Bars[Bar];
+            var written = WrittenKeySignature.Shown(bar, screen.ConcertPitch);
+            if (written == bar.KeySignature)
+            {
+                return "";
+            }
+
+            var writtenKey = KeyPick.Of((int)written, bar.KeySignatureType == KeySignatureType.Minor);
+            return $"The song sounds in {KeyOf(CurrentMasterBar).Text}; this track is written in {writtenKey.Text}.";
+        }
+    }
+
     /// <summary>The section marker of the bar under the cursor, for the read-only Section line: the letter, the name and the signs ("A Verse, Segno"); "" when the bar has none.</summary>
     public string SectionText
     {
@@ -428,7 +447,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private static string PitchName(Note note)
     {
         var bar = note.Beat.Voice.Bar;
-        return bar.Staff.IsPercussion ? DrumKit.NameOf(bar.Staff, MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, bar);
+        return bar.Staff.IsPercussion ? DrumName(bar.Staff, MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, bar);
+    }
+
+    /// <summary>The drum's words in the list of the field, so that two drums with one name show which of them it is.</summary>
+    private static string DrumName(Staff staff, int sound)
+    {
+        string words = DrumKit.ChoiceWordOf(DrumKit.PiecesOf(staff), sound);
+        return words.Length > 0 ? words : DrumKit.NameOf(staff, sound);
     }
 
     private IReadOnlyList<string> PitchChoices()
@@ -440,7 +466,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return KeySpelling.Names(notes.Count > 0 ? notes[0].Beat.Voice.Bar : staff.Bars[Bar]);
         }
 
-        var names = DrumKit.PiecesOf(staff).Select(piece => piece.Name).ToList();
+        var names = DrumKit.ChoiceWords(DrumKit.PiecesOf(staff)).ToList();
         string current = notes.Count > 0 ? PitchName(notes[0]) : "";
         return current.Length == 0 || names.Contains(current) ? names : [.. names, current];
     }
@@ -488,7 +514,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// <summary>The selected drum hits, or the one under the cursor, get another drum of the kit, in one undo step.</summary>
     private EditResult SetDrum(Note note, Staff staff, string name)
     {
-        var piece = DrumKit.PiecesOf(staff).FirstOrDefault(candidate => candidate.Name == name);
+        var piece = DrumKit.PieceOfWords(DrumKit.PiecesOf(staff), name);
         if (piece is null)
         {
             return EditResult.Refused("Choose a drum from the list.");

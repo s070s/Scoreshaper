@@ -63,32 +63,51 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         return lost;
     }
 
-    public EditResult Apply(Score score)
+    /// <summary>"" when this pickup can be set, else the sentence that says why not: the window looks before it asks about notes to cut off.</summary>
+    public string Problem(Score score)
     {
         if (score.MasterBars.Count == 0)
         {
-            return EditResult.Refused(BarLayout.NoSuchBar(score));
+            return BarLayout.NoSuchBar(score);
         }
 
         var first = score.MasterBars[0];
-        int fullTicks = (int)(first.TimeSignatureNumerator * BeatChunker.TicksPerWhole / first.TimeSignatureDenominator);
+        int fullTicks = FullTicks(first);
         int newTicks = sixteenths == 0 ? fullTicks : sixteenths * TicksPerSixteenth;
         if (sixteenths < 0 || (sixteenths > 0 && newTicks >= fullTicks))
         {
-            return EditResult.Refused($"A pickup bar is shorter than the bar: type 1 to {(fullTicks - 1) / TicksPerSixteenth} sixteenths, or 0 for none.");
+            return $"A pickup bar is shorter than the bar: type 1 to {(fullTicks - 1) / TicksPerSixteenth} sixteenths, or 0 for none.";
         }
 
         if (sixteenths == 0 ? !first.IsAnacrusis : CurrentSixteenths(score) == sixteenths)
         {
-            return EditResult.Refused(sixteenths == 0 ? "The first bar is not a pickup bar." : $"The first bar is a pickup of {sixteenths} sixteenths already.");
+            return sixteenths == 0 ? "The first bar is not a pickup bar." : $"The first bar is a pickup of {sixteenths} sixteenths already.";
         }
 
         string tupletProblem = sixteenths > 0 ? TupletProblem(score, fullTicks) : "";
-        if (tupletProblem.Length > 0)
+        if (tupletProblem.Length > 0 || TakesFromFront(score, newTicks))
         {
-            return EditResult.Refused(tupletProblem);
+            return tupletProblem;
         }
 
+        // Only the notes of the first bar can be tied into bar 2; the stand-in voices of an empty bar hold none.
+        var cut = UsedVoices(score).SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes);
+        bool cutsTie = cut.Any(note => note.TieDestination is { } destination && destination.Beat.Voice.Bar.Index > 0);
+        return cutsTie ? TieProblem : "";
+    }
+
+    private static int FullTicks(MasterBar bar) => (int)(bar.TimeSignatureNumerator * BeatChunker.TicksPerWhole / bar.TimeSignatureDenominator);
+
+    public EditResult Apply(Score score)
+    {
+        string problem = Problem(score);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var first = score.MasterBars[0];
+        int newTicks = sixteenths == 0 ? FullTicks(first) : sixteenths * TicksPerSixteenth;
         var voices = UsedVoices(score);
         // No track gives the bar a length: the stand-in of every staff is made into rests of the new length.
         if (voices.Count == 0 && sixteenths > 0)
@@ -98,11 +117,6 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
 
         bool takesFront = TakesFromFront(score, newTicks);
         var cut = takesFront ? [] : voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).ToList();
-        if (cut.Any(note => note.TieDestination is { } destination && destination.Beat.Voice.Bar.Index > 0))
-        {
-            return EditResult.Refused(TieProblem);
-        }
-
         wasPickup = first.IsAnacrusis;
         oldVoices = voices.Select(voice => (voice, voice.Beats.ToList())).ToList();
         // A later command may change these beats and its undo may swap them for copies, so undo puts back copies of what they held now, not the beats themselves.
@@ -499,6 +513,9 @@ public static class PickupTool
         string list = string.Join("\n", lost.Select(entry => $"{entry.Track}: {entry.Notes} {(entry.Notes == 1 ? "note" : "notes")}"));
         return ($"These notes of the first bar come after the end of the pickup or reach over it, and are cut off:\n\n{list}\n\nUndo brings them back.", "Cut them off", true);
     }
+
+    /// <summary>The refusal the run would end in, "" when it goes through.</summary>
+    public static string Check(EditorScreen screen, ToolValues values) => new PickupBarCommand(values.Int(PickupKey)).Problem(screen.Score);
 
     /// <summary>The window's sentence for a first bar that is short by its time signature and has no pickup mark; "" for every other song.</summary>
     public static string Preview(EditorScreen screen, ToolValues values)

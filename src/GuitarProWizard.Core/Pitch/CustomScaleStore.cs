@@ -46,12 +46,7 @@ public sealed class CustomScaleStore
     /// <summary>Saves the notes under the name, replacing a saved scale of that name. "" or the sentence that says why not.</summary>
     public string Save(string name, int mask)
     {
-        string problem = CheckName(name);
-        if (problem.Length == 0)
-        {
-            problem = CheckNotes(mask);
-        }
-
+        string problem = ProblemOfSave(name, mask);
         if (problem.Length > 0)
         {
             return problem;
@@ -62,6 +57,13 @@ public sealed class CustomScaleStore
             saved[name.Trim()] = mask;
             return "";
         });
+    }
+
+    /// <summary>Why <see cref="Save"/> would refuse this name or these notes, "" when it would not: the window asks this before its Replace question.</summary>
+    public static string ProblemOfSave(string name, int mask)
+    {
+        string problem = CheckName(name);
+        return problem.Length > 0 ? problem : CheckNotes(mask);
     }
 
     /// <summary>What a rename leaves open: "" when the ticked notes are those saved under the name, else that they still need Save.</summary>

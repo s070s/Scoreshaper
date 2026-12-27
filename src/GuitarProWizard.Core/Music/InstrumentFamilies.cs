@@ -28,7 +28,12 @@ public static class InstrumentFamilies
     private static readonly string[] InstrumentNameWords = ["gtr", "gtrs", "guit", "keys", "kb", "organ", "perc", "solo", "riff", "sample", "samples",
         // Sound layers ("Background", "Pad", "Ambient FX") are synths or effects even when they use the voice sound;
         // a singer's track says so ("Background Vocals"), and vocal words are checked first.
-        "background", "pad", "pads", "ambient", "ambience", "atmo", "atmosphere", "fx", "sfx", "effects"];
+        "background", "pad", "pads", "ambient", "ambience", "atmo", "atmosphere", "fx", "sfx", "effects",
+        // Winds, bowed and plucked instruments: their parts often carry the song's words. "Lead" and "melody" are left out, as singers' tracks carry them.
+        "clarinet", "clarinets", "sax", "saxes", "saxophone", "saxophones", "flute", "flutes", "piccolo", "piccolos", "oboe", "oboes", "bassoon", "bassoons",
+        "recorder", "recorders", "trumpet", "trumpets", "cornet", "cornets", "trombone", "trombones", "tuba", "tubas", "horn", "horns", "harmonica", "harmonicas",
+        "violin", "violins", "fiddle", "fiddles", "viola", "violas", "cello", "cellos", "contrabass", "contrabasses", "strings", "string", "harp", "harps",
+        "accordion", "accordions", "ukulele", "ukuleles", "uke", "ukes", "banjo", "banjos", "mandolin", "mandolins"];
 
     // On a choir or voice sound this word names a keyboard sound, as an instrument name does.
     private static readonly string[] ChoirWords = ["choir"];

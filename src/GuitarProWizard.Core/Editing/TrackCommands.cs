@@ -308,7 +308,8 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesM
 
     public string Description => "Delete track";
 
-    public EditResult Apply(Score score)
+    /// <summary>"" when the track can be deleted, else the sentence that says why not: the Editor asks this before its question.</summary>
+    public static string Problem(Score score, int trackIndex)
     {
         string problem = TrackLayout.CheckTrack(score, trackIndex);
         if (problem.Length == 0 && score.Tracks.Count == 1)
@@ -316,6 +317,12 @@ public sealed class DeleteTrackCommand(int trackIndex) : IEditCommand, ICarriesM
             problem = "A song needs at least one track: the last track cannot be deleted.";
         }
 
+        return problem;
+    }
+
+    public EditResult Apply(Score score)
+    {
+        string problem = Problem(score, trackIndex);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);

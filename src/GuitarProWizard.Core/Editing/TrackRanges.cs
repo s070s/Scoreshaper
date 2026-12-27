@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -28,9 +29,9 @@ public sealed record PitchRange(int Low, int High)
 /// </summary>
 public static class TrackRanges
 {
-    /// <summary>"E6 is above the range of this track (E2 to D6)".</summary>
-    public static string OutsideSentence(PitchRange range, int pitch) =>
-        $"{NoteNames.ToName(pitch)} is {(pitch < range.Low ? "below" : "above")} the range of this track ({range.Words})";
+    /// <summary>"E6 is above the range of this track (E2 to D6)"; with the bar of the note, its name is spelled for the bar's key.</summary>
+    public static string OutsideSentence(PitchRange range, int pitch, Bar? bar = null) =>
+        $"{(bar is null ? NoteNames.ToName(pitch) : KeySpelling.NameWithOctave(pitch, bar))} is {(pitch < range.Low ? "below" : "above")} the range of this track ({range.Words})";
 
     private const int MostPlacesListed = 5;
 

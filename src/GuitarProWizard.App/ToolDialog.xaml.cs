@@ -263,7 +263,9 @@ public partial class ToolDialog : Window
     /// <summary>The saved names in a drop-down where a new name can be typed (to save under it).</summary>
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeSavedName(ToolField field, string text)
     {
-        var box = new ComboBox { ItemsSource = field.CurrentChoices(), IsEditable = true, Text = text };
+        var box = new ComboBox { ItemsSource = field.CurrentChoices() };
+        TypedList.Apply(box);
+        box.Text = text;
         box.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((sender, eventArgs) => OnChanged()));
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
         return (box, box, () => box.Text.Trim(), text => box.Text = text);

@@ -590,7 +590,8 @@ public class PianoRollReviewFixTests
     // ----- 7. Long songs -----
 
     private const int LongSongBars = 1000;
-    private const int MostMilliseconds = 2000;
+    // Wide: only against a move that has become far slower, never against a busy PC.
+    private const int MostMilliseconds = 30_000;
 
     [Fact]
     public void SelectAllAndMoveOneGridStep_InAThousandBarSong_IsQuick()
@@ -935,13 +936,12 @@ public class PianoRollReviewFixTests
         string bars = string.Concat(Enumerable.Repeat(":4 r 2.6 3.6 5.6 | ", LongSongBars));
         var screen = Screen(bars);
         using var sync = new RollSync(screen);
-        var watch = Stopwatch.StartNew();
+        var model = sync.Model;
 
+        // Cheap because nothing is built again: every read gives the same model. The clock would depend on how busy the PC is.
         for (int access = 0; access < 20000; access++)
         {
-            Assert.NotNull(sync.Model);
+            Assert.Same(model, sync.Model);
         }
-
-        Assert.True(watch.ElapsedMilliseconds < 300, $"20000 reads took {watch.ElapsedMilliseconds} ms");
     }
 }

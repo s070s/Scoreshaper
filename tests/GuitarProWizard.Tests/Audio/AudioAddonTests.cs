@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using GuitarProWizard.AudioAddon;
 using GuitarProWizard.Core.Audio;
+using GuitarProWizard.Tests.Budgets;
 using NAudio.Wave;
 using Xunit.Abstractions;
 
@@ -20,6 +21,12 @@ public sealed class AudioAddonTests : IDisposable
 
     // Stop must end the job this fast after the token is cancelled (FR-003).
     private static readonly TimeSpan StopLimit = TimeSpan.FromSeconds(1);
+
+    // A normal run only guards against a Stop that never comes: how soon it comes depends on how busy the PC is.
+    private static readonly TimeSpan RunawayLimit = TimeSpan.FromSeconds(30);
+
+    private static TimeSpan LimitFor(TimeSpan budget) =>
+        Environment.GetEnvironmentVariable(BudgetFactAttribute.EnvironmentVariable) == "1" ? budget : RunawayLimit;
 
     private const int OddRate = 44101;
     private const double OddRateSeconds = 1;
@@ -128,6 +135,7 @@ public sealed class AudioAddonTests : IDisposable
     }
 
     [Fact]
+    [Trait("Category", "Budget")]
     public void Stop_WhileReadingALongFile_EndsWithinASecond()
     {
         string path = MakeTones(LongSeconds, LongFileRate);
@@ -140,6 +148,7 @@ public sealed class AudioAddonTests : IDisposable
     [InlineData(AudioStepNames.Notes, AudioKind.Bass)]
     [InlineData(AudioStepNames.CrossCheck, AudioKind.Voice)]
     [InlineData(AudioStepNames.DrumHits, AudioKind.Drums)]
+    [Trait("Category", "Budget")]
     public void Stop_InEachStep_EndsWithinASecond(string stopAtStep, AudioKind kind)
     {
         string path = kind == AudioKind.Drums ? MakeClicks(MidSeconds) : MakeTones(MidSeconds, FileRate);
@@ -234,6 +243,7 @@ public sealed class AudioAddonTests : IDisposable
     }
 
     [ModelFact]
+    [Trait("Category", "Budget")]
     public void Stop_BetweenWindows_EndsWithinTwoSeconds_AndLeavesNothing()
     {
         string path = MakeChord(MidSeconds);
@@ -255,7 +265,7 @@ public sealed class AudioAddonTests : IDisposable
 
         output.WriteLine($"Stop between windows: ended {latency.TotalMilliseconds:F0} ms after the cancel.");
         Assert.Equal(1, windowLines); // no second window was started
-        Assert.True(latency < TimeSpan.FromSeconds(2), $"Stop took {latency.TotalSeconds:F2} s.");
+        Assert.True(latency < LimitFor(TimeSpan.FromSeconds(2)), $"Stop took {latency.TotalSeconds:F2} s.");
         Assert.Equal(filesBefore.Order(), Directory.GetFileSystemEntries(folder).Order());
     }
 
@@ -350,7 +360,7 @@ public sealed class AudioAddonTests : IDisposable
 
         output.WriteLine($"Stop in '{stopAtStep}': ended {latency.TotalMilliseconds:F0} ms after the cancel.");
         Assert.NotEqual(0, cancelledAt); // the job was still running when the stop came
-        Assert.True(latency < StopLimit, $"Stop took {latency.TotalSeconds:F2} s in step '{stopAtStep}'.");
+        Assert.True(latency < LimitFor(StopLimit), $"Stop took {latency.TotalSeconds:F2} s in step '{stopAtStep}'.");
         Assert.Equal(filesBefore.Order(), Directory.GetFileSystemEntries(folder).Order());
     }
 

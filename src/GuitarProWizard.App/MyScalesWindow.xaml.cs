@@ -86,6 +86,14 @@ public partial class MyScalesWindow : Window
 
     private void OnSaveClick(object sender, RoutedEventArgs eventArgs)
     {
+        // Looked at first: nothing is asked about a scale that cannot be saved.
+        string problem = CustomScaleStore.ProblemOfSave(NameBox.Text, TickedMask);
+        if (problem.Length > 0)
+        {
+            ShowProblem(problem);
+            return;
+        }
+
         // Saving over a name that exists asks first, as deleting does (one rule for every saved item).
         bool replaces = store.Find(NameBox.Text) is not null;
         if (replaces && !Dialogs.Ask($"Replace the scale {NameBox.Text.Trim()}?\n\nA saved scale with this name already exists.", "Replace"))

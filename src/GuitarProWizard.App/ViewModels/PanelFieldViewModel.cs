@@ -30,6 +30,17 @@ public sealed partial class PanelFieldViewModel(PanelField field, string label, 
     [ObservableProperty]
     private string text = "";
 
+    /// <summary>What a screen reader says about the box besides its label ("" for most fields).</summary>
+    [ObservableProperty]
+    private string helpText = "";
+
+    /// <summary>A line under the field ("" shows none).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLineBelow))]
+    private string lineBelow = "";
+
+    public bool HasLineBelow => LineBelow.Length > 0;
+
     partial void OnTextChanged(string value)
     {
         // A list that is empty because the selected notes differ hands "" over when it closes without a choice.

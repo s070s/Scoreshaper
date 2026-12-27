@@ -1140,7 +1140,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         string why = view is null ? "" : RollStrings.WhyUnplayable(view, note.Pitch, Describe(note));
         string sentence = why.Length > 0 ? why : $"The note {Describe(note)} cannot be played on a free string of this track.";
         // A piano or strings part that a Guitar Pro file keeps on strings is not played on them: advice about strings would not help there.
-        return InstrumentFamilies.PlaysOnStrings(staff.Track) ? $"{sentence} {SkipRules.FixFor(SkipReason.NoPlayablePlace)}" : sentence;
+        return InstrumentFamilies.PlaysOnStrings(staff.Track) ? $"{sentence} {SkipRules.FixFor(SkipReason.NoPlayablePlace)}" : EnterPlayedKeysCommand.StoredOnStringsSentence(staff.Track, [Describe(note)]);
     }
 
     /// <summary>The notes without a string get free strings chosen by the fret choice, the hand staying near its place.</summary>

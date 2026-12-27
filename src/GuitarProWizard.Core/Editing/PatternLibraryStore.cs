@@ -47,6 +47,10 @@ public sealed class PatternLibraryStore
     /// <summary>The pattern of this kind and name (any letter case), or null.</summary>
     public LibraryPattern? Find(string kind, string name) => FindIn(patterns, kind, name);
 
+    /// <summary>Why <see cref="Delete"/> would refuse this name (unknown, or a pattern that comes with ScoreShaper); "" when it can be deleted.</summary>
+    public string ProblemOfDelete(string kind, string name) =>
+        Find(kind, name) is null ? $"There is no saved pattern called {name.Trim()}." : ProblemOfChange(kind, name);
+
     private LibraryPattern? FindIn(List<LibraryPattern> saved, string kind, string name) =>
         builtIn.Concat(saved).FirstOrDefault(pattern => IsKind(pattern, kind) && IsName(pattern, name));
 

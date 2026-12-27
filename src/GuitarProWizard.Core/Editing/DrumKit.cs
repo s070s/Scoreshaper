@@ -171,6 +171,14 @@ public static class DrumKit
     public static IReadOnlyList<string> ChoiceWords(IReadOnlyList<DrumPiece> pieces) =>
         [.. pieces.Select(piece => pieces.Count(other => other.Name.Equals(piece.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? $"{piece.Name} ({piece.Sound})" : piece.Name)];
 
+    /// <summary>The drum that <see cref="ChoiceWords"/> lists with these words, or null: two drums can have one name, so a list is read by its words.</summary>
+    public static DrumPiece? PieceOfWords(IReadOnlyList<DrumPiece> pieces, string words) =>
+        pieces.Zip(ChoiceWords(pieces)).Where(pair => pair.Second == words).Select(pair => pair.First).FirstOrDefault();
+
+    /// <summary>The words <see cref="ChoiceWords"/> has for the drum of this sound, "" when the list has no such drum.</summary>
+    public static string ChoiceWordOf(IReadOnlyList<DrumPiece> pieces, int sound) =>
+        pieces.Zip(ChoiceWords(pieces)).Where(pair => pair.First.Sound == sound).Select(pair => pair.Second).FirstOrDefault() ?? "";
+
     /// <summary>
     /// The drums a "becomes" box of Remap pitches offers for the drum <paramref name="sound"/>: the kit's (the common kit's when none is given), and the
     /// drum itself when they lack its number. Their names are the unique words of <see cref="ChoiceWords"/>, so a chosen word names one drum.

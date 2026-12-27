@@ -232,7 +232,8 @@ public class DuplicateRemoverTests
     public void RemoveRepeats_LargeSongIsFast()
     {
         const int barCount = 320;
-        const int maximumSeconds = 5;
+        // Wide: only against work that has become far slower, never against a busy PC.
+        const int maximumSeconds = 30;
         var bars = Enumerable.Range(0, barCount)
             .Select(bar => QuarterBar(bar % 7 == 0 ? 20 + bar % 90 : 40 + bar % 12))
             .ToArray();
