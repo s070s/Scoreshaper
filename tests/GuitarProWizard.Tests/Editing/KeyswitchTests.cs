@@ -9,6 +9,7 @@ using Melanchall.DryWetMidi.Interaction;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(PatternStoreCollection.Name)]
 public sealed class KeyswitchTests : IDisposable
 {
     // Four notes with a technique each (palm mute, staccato, ghost) and a plain one.
@@ -16,9 +17,15 @@ public sealed class KeyswitchTests : IDisposable
 
     private readonly TempFolder folder = new("keyswitch");
 
+    private readonly KeyswitchMapStore earlier = KeyswitchTool.Store;
+
     public KeyswitchTests() => KeyswitchTool.Store = new KeyswitchMapStore(folder.Path);
 
-    public void Dispose() => folder.Dispose();
+    public void Dispose()
+    {
+        KeyswitchTool.Store = earlier;
+        folder.Dispose();
+    }
 
     internal static KeyswitchMap Map(string text, int lead = KeyswitchMap.DefaultLeadTicks) =>
         KeyswitchMap.TryParse(text, lead, out var map, out string error) ? map : throw new ArgumentException(error);
@@ -400,5 +407,32 @@ public sealed class KeyswitchTests : IDisposable
         var notes = MidiOfBarWithKeyswitches("\\title \"K\" . \\track \"Guitar\" \\instrument 25 \\ro \\rc 2 :4 r (3.6{pm} 5.5{pm}) r r |");
 
         Assert.Equal([24, 24], SwitchKeys(notes));
+    }
+
+
+    [Theory]
+    [InlineData("Add keyswitches", "A keyswitch goes on the notes of a pitched track.")]
+    [InlineData("Only set the track's map", "A drum track has no keyswitches.")]
+    public void Preview_OnADrumTrack_IsTheRefusal(string action, string refusal)
+    {
+        var drums = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 42 38 46 |");
+        drums.Selection.SelectBars(drums.Score, 0, 0, 0, 0);
+        var values = ToolValues.Defaults(KeyswitchTool.Fields).With("keyswitchAction", action).With("map", "Palm mute=C1");
+
+        Assert.Equal(refusal, KeyswitchTool.Preview(drums, values));
+    }
+
+    [Fact]
+    public void TheWindow_OpensWithTheTracksOwnMapAndLeadTime_AndLeavesATrackWithoutOneToTheLastMap()
+    {
+        var screen = Open("\\title \"K\" . \\track \"A\" :4 3.6 r r r | \\track \"B\" :4 3.6 r r r |");
+        KeyswitchMaps.Set(screen.Score.Tracks[0], Map("Palm mute=C1", 40));
+
+        var own = KeyswitchTool.StartWith(screen);
+
+        Assert.Equal(new[] { ("map", Map("Palm mute=C1", 40).Text), ("lead", "40") }, own);
+        KeyswitchMaps.Set(screen.Score.Tracks[0], null);
+        Assert.Empty(KeyswitchTool.StartWith(screen));
+        Assert.NotNull(EditorTools.Registry.ForAction(EditorAction.Keyswitch)!.StartWith);
     }
 }

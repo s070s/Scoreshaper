@@ -38,7 +38,8 @@ public sealed class ChordBoxWindowState
         frets = Enumerable.Repeat(ChordBox.NotPlayed, StringCount).ToArray();
         marks = new NutMark[StringCount];
         Name = beat.Chord?.Name ?? "";
-        var drawn = ChordBox.Of(beat.Chord);
+        // A box that is switched off was never filled in (Guitar Pro keeps one standard shape in it), so it counts as a name only.
+        var drawn = beat.Chord is { ShowDiagram: true } shown ? ChordBox.Of(shown) : null;
         TuningChanged = ChordBoxTuning.IsDrawnForOtherStrings(beat.ChordId, staff) || (drawn is not null && drawn.Frets.Count != StringCount);
         Show(drawn ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
     }

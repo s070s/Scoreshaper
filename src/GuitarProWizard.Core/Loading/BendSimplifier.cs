@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Xml.Linq;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -23,6 +25,60 @@ public static class BendSimplifier
 
     // An old file counts a quarter tone as 25; the places are alphaTab's own, 0 to 60.
     private const int FileQuarterTone = 25;
+
+    /// <summary>
+    /// alphaTab keeps whammy heights only in whole quarter tones, so the middle of a straight move of one quarter tone falls onto one of its ends
+    /// and looks like a corner. Where the text of a Guitar Pro 6 to 8 file has its middle truly between the ends, only the start and the end stay.
+    /// </summary>
+    internal static void StraightenSmallWhammies(Score score, string? scoreText)
+    {
+        if (scoreText is null || !scoreText.Contains("Whammy", StringComparison.Ordinal) || GpifPlayingTimesFixer.RootOf(scoreText) is not { } root)
+        {
+            return;
+        }
+
+        foreach (var (beat, element) in GpifPlayingTimesFixer.BeatsOf(score, root))
+        {
+            if (beat.WhammyBarPoints is { Count: > 2 } && IsSmallStraightMove(element))
+            {
+                KeepStartAndEnd(beat);
+            }
+        }
+    }
+
+    private static bool IsSmallStraightMove(XElement beat)
+    {
+        if (WhammyHeight(beat, "origin") is not { } start || WhammyHeight(beat, "middle") is not { } middle
+            || WhammyHeight(beat, "destination") is not { } end)
+        {
+            return false;
+        }
+
+        bool isQuarterToneApart = Math.Abs(end - start) == FileQuarterTone;
+        return isQuarterToneApart && middle > Math.Min(start, end) && middle < Math.Max(start, end);
+    }
+
+    /// <summary>A height as the file writes it, in the beat's Whammy element or in its properties (older files); null when it has none.</summary>
+    private static double? WhammyHeight(XElement beat, string place)
+    {
+        string property = $"WhammyBar{char.ToUpperInvariant(place[0])}{place[1..]}Value";
+        string? written = beat.Element("Whammy")?.Attribute($"{place}Value")?.Value
+            ?? beat.Element("Properties")?.Elements("Property")
+                .FirstOrDefault(found => found.Attribute("name")?.Value == property)?.Element("Float")?.Value;
+        return double.TryParse(written, NumberStyles.Float, CultureInfo.InvariantCulture, out double height) ? height : null;
+    }
+
+    private static void KeepStartAndEnd(Beat beat)
+    {
+        var points = beat.WhammyBarPoints!;
+        List<BendPoint> ends = [Copy(points[0]), Copy(points[^1])];
+        points.Clear();
+        beat.MaxWhammyPoint = null;
+        beat.MinWhammyPoint = null;
+        ends.ForEach(beat.AddWhammyBarPoint);
+        // The next finish names the move again.
+        beat.WhammyBarType = WhammyType.Custom;
+    }
 
     public static void Fix(Score score) => Fix(score, isOldFile: false);
 

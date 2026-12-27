@@ -416,4 +416,46 @@ public class RepeatSelectedCommandTests
         Assert.True(result.Success, result.Message);
         Assert.DoesNotContain(MarksStayed, result.Message ?? "", StringComparison.Ordinal);
     }
+
+
+    [Theory]
+    [InlineData("h")]
+    [InlineData("sl")]
+    public void OneBeatWithAHammerOnOrSlide_KeepsItOnTheLastCopyOnly_AndSaysSo(string mark)
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 5.6 {" + mark + "} 7.6 r r |");
+
+        var result = Repeat(3, 0, 0, 0, 0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(["5", "5", "5", "5"], Bars(score)[0]);
+        Assert.Equal([false, false, false, true], Marked(score, 0));
+        Assert.Contains(LooseJoins.Sentence(3), result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SeveralRepeatedBeats_KeepTheHammerOnsInside()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 5.6 {h} 7.6 r r |");
+
+        Assert.True(Repeat(1, 0, 0, 0, 1).Apply(score).Success);
+
+        Assert.Equal(["5", "7", "5", "7"], Bars(score)[0]);
+        Assert.Equal([true, false, true, false], Marked(score, 0));
+    }
+
+    [Fact]
+    public void AHammeredNoteCutAtTheBarLine_KeepsItsMark()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 1.6 1.6 :2 5.6 {h} | :4 7.6 r r r |");
+
+        Assert.True(Repeat(1, 0, 0, 0, 0).Apply(score).Success);
+
+        // The mark leads on from the last piece of the cut note.
+        var lastPiece = score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Notes[0];
+        Assert.True(lastPiece.IsHammerPullOrigin);
+    }
+
+    private static List<bool> Marked(Score score, int bar) =>
+        [.. score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => beat.Notes.Any(note => note.IsHammerPullOrigin || note.SlideOutType != SlideOutType.None))];
 }

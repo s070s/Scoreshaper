@@ -1138,8 +1138,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             var next = index + 1 < placed.Count ? placed[index + 1].Piece.Source : afterRange;
             SetLinks(piece, beat, ties, previous, index == 0 ? heldIntoFirst : []);
             StrikeParted(piece, beat, sounds);
-            var nextNote = placed.Skip(index + 1).Select(entry => entry.Piece.Source).OfType<Beat>().FirstOrDefault(HasNotes) ?? noteBehind;
-            DropLostLinks(piece, beat, nextNote, noteFollowers);
+            var nextPiece = placed.Skip(index + 1).Select(entry => entry.Piece).FirstOrDefault(later => later.Source is { } source && HasNotes(source));
+            DropLostLinks(piece, beat, nextPiece, noteBehind, noteFollowers);
         }
 
         DropLostSlurs(placed, followers, slurred, beforeRange, range.Beats[0], afterRange);
@@ -1265,9 +1265,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     }
 
     /// <summary>A slide, hammer-on or pull-off goes when the next note is no longer the one it led to.</summary>
-    private void DropLostLinks(Piece piece, Beat beat, Beat? next, Dictionary<Beat, Beat?> followers)
+    private void DropLostLinks(Piece piece, Beat beat, Piece? nextPiece, Beat? noteBehind, Dictionary<Beat, Beat?> followers)
     {
-        bool isSameBeatContinuing = piece.Source is null || next == piece.Source;
+        // The same beat again goes on as the same note only when it is the rest of a cut one; a repeated copy is struck anew.
+        bool isSameBeatContinuing = piece.Source is null || (nextPiece is { IsContinuation: true } && nextPiece.Source == piece.Source);
+        var next = nextPiece?.Source ?? noteBehind;
         if (isSameBeatContinuing || next == followers[piece.Source!])
         {
             return;

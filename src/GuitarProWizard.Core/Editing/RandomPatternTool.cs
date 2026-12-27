@@ -47,7 +47,7 @@ public static class RandomPatternTool
         ToolField.Choice(SourceKey, "Notes allowed", ScaleNotes, SourceChoices).WithKeys("scale", "chord-tones", "any"),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
-        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords for chord tones", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used.").ShownOnlyWhen(SourceKey, ChordNotes),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,

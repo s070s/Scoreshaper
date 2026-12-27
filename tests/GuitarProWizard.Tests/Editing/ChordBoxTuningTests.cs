@@ -226,4 +226,104 @@ public class ChordBoxTuningTests
 
         Assert.True(ChordBoxTuning.IsDrawnForOtherStrings(BeatOf(score, 0, 0).ChordId, score.Tracks[0].Staves[0]));
     }
+
+
+    private static Score SongWithAHiddenBox()
+    {
+        var score = SongWithADrawnBox();
+        BeatOf(score, 0, 0).Chord!.ShowDiagram = false;
+        return score;
+    }
+
+    private static EditResult CopyAndPaste(Score score, int toTrack, int toBeat)
+    {
+        var copied = ClipboardContent.Copy(score, [Item(score, 0, 0)], out _);
+        return new PasteCommand(copied!, new BeatPosition(toTrack, 0, 0, 0, toBeat)).Apply(score);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHiddenBox_IsStillHiddenAfterAPaste_AlsoAfterACut(bool isCut)
+    {
+        var score = SongWithAHiddenBox();
+        var items = new List<SelectedItem> { Item(score, 0, 0) };
+        var copied = ClipboardContent.Copy(score, items, out _);
+        if (isCut)
+        {
+            Assert.True(new CutCommand(items).Apply(score).Success);
+        }
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 1)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Am", BeatOf(score, 0, 1).Chord!.Name);
+        Assert.False(BeatOf(score, 0, 1).Chord!.ShowDiagram);
+    }
+
+    [Fact]
+    public void AShownBoxPastedTwice_KeepsItsFingersAndBarres_AsOneChordOfTheList_AndUndoEmptiesTheList()
+    {
+        var score = Song();
+        var staff = score.Tracks[0].Staves[0];
+        staff.AddChord("box", new Chord { Name = "F", FirstFret = 1, ShowDiagram = true, ShowFingering = true, Strings = [1, 1, 2, 3, 3, 1], BarreFrets = [1, 3] });
+        BeatOf(score, 0, 0).ChordId = "box";
+        var target = score.Tracks[1].Staves[0];
+        var copied = ClipboardContent.Copy(score, [Item(score, 0, 0)], out _);
+        var first = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0));
+        var second = new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 1));
+
+        Assert.True(first.Apply(score).Success);
+        Assert.True(second.Apply(score).Success);
+
+        Assert.Equal(BeatOf(score, 0, 0).Chord!.UniqueId, BeatOf(score, 1, 0).Chord!.UniqueId);
+        Assert.Equal(BeatOf(score, 1, 0).ChordId, BeatOf(score, 1, 1).ChordId);
+        Assert.Single(target.Chords!.Keys());
+        second.Undo(score);
+        first.Undo(score);
+        Assert.Empty(target.Chords!.Keys());
+    }
+
+    [Fact]
+    public void PasteToAnotherTuning_WithOnlyAHiddenBox_KeepsTheName_AndSaysNothing()
+    {
+        var score = SongWithAHiddenBox();
+
+        var result = CopyAndPaste(score, 2, 0);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.Equal("Am", BeatOf(score, 2, 0).Chord!.Name);
+        Assert.Null(ChordBox.Of(BeatOf(score, 2, 0).Chord));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANewTuning_LeavesAHiddenBoxHidden_AndUnflagged(bool isDrawnFromTheNotes)
+    {
+        var score = Song();
+        var beat = BeatOf(score, 0, 0);
+        var box = isDrawnFromTheNotes ? ChordBox.FromNotes(beat, "Em") : ChordBox.FromName(score.Tracks[0].Staves[0], "Am");
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], box).Apply(score).Success);
+        beat.Chord!.ShowDiagram = false;
+
+        Retune(score, DropD);
+
+        Assert.False(beat.Chord!.ShowDiagram);
+        Assert.False(SaysTuningChanged(score));
+    }
+
+    [Fact]
+    public void TheWindowOnAHiddenBox_OpensWithTheShapeOfTheName()
+    {
+        var score = Song();
+        var staff = score.Tracks[0].Staves[0];
+        staff.AddChord("box", new Chord { Name = "Am", FirstFret = 1, ShowDiagram = false, Strings = [3, 3, 3, 3, 3, 3] });
+        BeatOf(score, 0, 0).ChordId = "box";
+
+        var state = new ChordBoxWindowState(BeatOf(score, 0, 0));
+
+        Assert.Equal(ChordBox.FromName(staff, "Am").Frets, state.ToBox().Frets);
+    }
 }

@@ -972,4 +972,47 @@ public class ClipboardTests
         screen.History.Undo();
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+
+    private const string RestSong = "\\title \"T\" . \\track \"A\" :4 0.6 r 3.6 5.6 | r r r r | \\track \"D\" \\tuning E4 B3 G3 D3 A2 D2 :4 r r r r |";
+
+    private static Score SongWithANameAboveARest()
+    {
+        var score = TestSongs.FromAlphaTex(RestSong);
+        Assert.True(new SetChordNameCommand([Whole(0, 0, 1)], "Em").Apply(score).Success);
+        return score;
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void Paste_OfARestWithAChordName_KeepsTheName_AlsoAfterSaveAndOpen_AndUndoTakesItOut(int track, int bar)
+    {
+        var score = SongWithANameAboveARest();
+        var before = EditTestHelper.SavedContent(score);
+        var copied = ClipboardContent.Copy(score, [Whole(0, 0, 1)], out _);
+        var command = new PasteCommand(copied!, new BeatPosition(track, 0, bar, 0, 0));
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Em", score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[0].Chord?.Name);
+        Assert.Equal("Em", TestSongs.RoundTrip(score).Tracks[track].Staves[0].Bars[bar].Voices[0].Beats[0].Chord?.Name);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Paste_OfEmptySpace_GetsNoChordName()
+    {
+        var score = SongWithANameAboveARest();
+        var empty = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1];
+        empty.IsEmpty = true;
+        var copied = ClipboardContent.Copy(score, [Whole(0, 0, 1)], out _);
+
+        var result = new PasteCommand(copied!, new BeatPosition(0, 0, 1, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Null(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Chord);
+    }
 }

@@ -2,6 +2,7 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Tests.Editing;
 
+[Collection(PatternStoreCollection.Name)]
 public sealed class SavedToolItemsTests : IDisposable
 {
     private readonly TempFolder folder = new("saveditems");

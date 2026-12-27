@@ -451,7 +451,9 @@ internal sealed class ChordBoxTuning
         foreach (var (beat, name) in followingNotes)
         {
             before.Add((beat, beat.ChordId));
-            beat.ChordId = ChordNaming.AddBoxChord(staff, ChordBox.FromNotes(beat, name).ToChord(), addedChords);
+            var redrawn = ChordBox.FromNotes(beat, name).ToChord();
+            KeepSwitches(beat.Chord!, redrawn);
+            beat.ChordId = ChordNaming.AddBoxChord(staff, redrawn, addedChords);
         }
 
         var flaggedIds = new Dictionary<string, string>();
@@ -461,7 +463,8 @@ internal sealed class ChordBoxTuning
             // A box flagged before keeps the strings it was first drawn for.
             var (isFlagged, drawnFor) = FlagOf(beat.ChordId);
             drawnFor = isFlagged ? drawnFor : stringsBefore;
-            bool isBack = drawnFor == stringsNow;
+            // A hidden box is nobody's to look at: it is never flagged.
+            bool isBack = drawnFor == stringsNow || !beat.Chord!.ShowDiagram;
             // It stays as it is when its strings do not move and its flag is right already.
             if (shift == 0 && isFlagged != isBack)
             {
@@ -481,6 +484,13 @@ internal sealed class ChordBoxTuning
             before.Add((beat, beat.ChordId));
             beat.ChordId = flaggedId;
         }
+    }
+
+    private static void KeepSwitches(Chord from, Chord to)
+    {
+        to.ShowDiagram = from.ShowDiagram;
+        to.ShowName = from.ShowName;
+        to.ShowFingering = from.ShowFingering;
     }
 
     /// <summary>A drawn box lists the highest string first, so strings at the low end are at the end of the list.</summary>

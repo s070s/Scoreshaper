@@ -13,9 +13,9 @@ internal sealed record ClipDrum(int Sound, string Name, int Id);
 /// <summary>
 /// One copied beat: a detached copy and the sounding pitch of each of its notes (same order), so a paste can prove every pitch. For a beat copied from a drum
 /// track <paramref name="Drums"/> names the drum of each note (same order), so a paste into another kit can find the same drum there; null for the beats a
-/// command built itself. <paramref name="ChordName"/> is the chord name written above the beat ("" for none) and <paramref name="Box"/> its chord box (null for none; a box is a drawing for the strings of the track it was copied from).
+/// command built itself. <paramref name="ChordName"/> is the chord name written above the beat ("" for none) and <paramref name="Chord"/> a full copy of the chord with its box and switches (null for none; a box is a drawing for the strings of the track it was copied from).
 /// </summary>
-internal sealed record ClipBeat(Beat Copy, int[] Pitches, ClipDrum[]? Drums = null, string ChordName = "", ChordBox? Box = null)
+internal sealed record ClipBeat(Beat Copy, int[] Pitches, ClipDrum[]? Drums = null, string ChordName = "", Chord? Chord = null)
 {
     /// <summary>The copied beat this is a piece of, when a paste by time cut it at a bar line; else null.</summary>
     public Beat? CutFrom { get; init; }
@@ -310,7 +310,8 @@ public sealed partial class ClipboardContent
         var fermata = beat.Fermata is { } mark ? new Fermata { Type = mark.Type, Length = mark.Length } : null;
         copy.Fermata = null;
         var drums = beat.Voice.Bar.Staff.IsPercussion ? kept.Select(DrumOf).ToArray() : null;
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord))
+        var chord = beat.Chord is { } held ? ChordNaming.Renamed(held, held.Name) : null;
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", chord)
         {
             SwingUnit = KeptSwing.SwungUnitOf(beat),
             IsAllHeld = kept.Count > 0 && kept.All(note => IsHeldFromCopiedNote(note, copiedNotes)),
@@ -1198,7 +1199,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             beat.Id = ids.TakeBeatId();
             SetNoteIds(beat, _ => ids.TakeNoteId());
             NoteCommand.NumberNotes(beat);
-            if (clip.ChordName.Length > 0 && beat.Notes.Count > 0)
+            if (TakesChord(beat, clip))
             {
                 boxesNotKept += WriteChord(beat, clip, hasSameStrings, addedChords);
             }
@@ -1445,18 +1446,40 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
     }
 
-    /// <summary>The beat gets the copied chord: its box when the strings are the same (a box is a drawing for those strings), else only its name. 1 when a box was left out because the tuning differs.</summary>
+    /// <summary>A written rest keeps its chord in a saved file, so it gets it; empty space and a drum hit that became a rest do not.</summary>
+    private static bool TakesChord(Beat beat, ClipBeat clip)
+    {
+        bool hasChord = clip.ChordName.Length > 0 || ChordWriting.HasDiagram(clip.Chord);
+        bool isWrittenRest = clip.Copy.Notes.Count == 0 && !clip.Copy.IsEmpty;
+        return hasChord && (beat.Notes.Count > 0 || isWrittenRest);
+    }
+
+    /// <summary>The beat gets the copied chord: its box when the strings are the same (a box is a drawing for those strings), else only its name. 1 when a shown box was left out because the tuning differs.</summary>
     private static int WriteChord(Beat beat, ClipBeat clip, bool hasSameStrings, List<(Staff Staff, string Id)> addedChords)
     {
-        if (clip.Box is not null && hasSameStrings)
+        var staff = beat.Voice.Bar.Staff;
+        bool hasBox = ChordWriting.HasDiagram(clip.Chord);
+        if (hasBox && hasSameStrings)
         {
-            beat.ChordId = ChordNaming.AddBoxChord(beat.Voice.Bar.Staff, clip.Box.ToChord(), addedChords);
+            beat.ChordId = BoxIdFor(staff, clip.Chord!, addedChords);
+            return 0;
+        }
+
+        if (clip.ChordName.Length == 0)
+        {
             return 0;
         }
 
         beat.ChordId = ChordNaming.IdFor(beat, clip.ChordName, addedChords);
-        // A track without strings has no boxes to draw, so nothing is said there.
-        return clip.Box is null || !beat.Voice.Bar.Staff.IsStringed ? 0 : 1;
+        // Nothing is said about a box nobody saw, or on a track without strings, which has no boxes to draw.
+        return hasBox && clip.Chord!.ShowDiagram && staff.IsStringed ? 1 : 0;
+    }
+
+    /// <summary>The id of the same chord in the staff's list (the row of boxes shows it once), else of a new copy: no command changes a chord in place.</summary>
+    private static string BoxIdFor(Staff staff, Chord chord, List<(Staff Staff, string Id)> addedChords)
+    {
+        string? heldId = staff.Chords?.Where(pair => pair.Value.UniqueId == chord.UniqueId).Select(pair => pair.Key).FirstOrDefault();
+        return heldId ?? ChordNaming.AddBoxChord(staff, ChordNaming.Renamed(chord, chord.Name), addedChords);
     }
 
     private static string NotKeptSentence(int count) =>

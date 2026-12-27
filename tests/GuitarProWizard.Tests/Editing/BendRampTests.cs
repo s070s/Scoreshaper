@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
 using GuitarProWizard.Core.Loading;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -142,5 +143,69 @@ public class BendRampTests
         Assert.Equal([0, 2, 4, 6], bends);
         Assert.Equal(1, warning.Split("rounded").Length - 1);
         Assert.Contains("pitch wheel became bend or vibrato (3 notes)", warning, StringComparison.Ordinal);
+    }
+
+
+    private const int Half = 2 * Quarter;
+
+    private static readonly BeatPosition FirstBeat = new(0, 0, 0, 0, 0);
+
+    private static PitchWheelPoint[] Wobble() =>
+        [new(0, 0), new(480, 500), new(960, -500), new(1440, 500), new(Half, 0)];
+
+    private static Score WithCurveOnTheFirstNote(string tex, PitchWheelPoint[] points)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" " + tex);
+        NotePerformances.Set(ScoreFacts.AllNotes(score).First(), new NotePerformance(PitchWheel: points));
+        return score;
+    }
+
+    private static IReadOnlyList<PitchWheelPoint> CurveOfTheFirstNote(Score score) => NotePerformances.Get(ScoreFacts.AllNotes(score).First())!.Wheel;
+
+    private static ScaleLengthsCommand Scale(int beat, bool longer) => new([FirstBeat with { Beat = beat }], longer);
+
+    [Fact]
+    public void AShorterNote_KeepsTheCurveInsideItsNewLength_ALongerOneKeepsIt_AndUndoBringsTheOldOne()
+    {
+        var score = WithCurveOnTheFirstNote(":2 3.6 r |", [new(0, 0), new(Half, 1000)]);
+        var shorter = Scale(0, longer: false);
+
+        Assert.True(shorter.Apply(score).Success);
+
+        Assert.Equal([new PitchWheelPoint(0, 0), new PitchWheelPoint(Quarter, 500)], CurveOfTheFirstNote(score));
+        Assert.True(Scale(0, longer: true).Apply(score).Success);
+        Assert.Equal([new PitchWheelPoint(0, 0), new PitchWheelPoint(Quarter, 500)], CurveOfTheFirstNote(score));
+
+        var again = WithCurveOnTheFirstNote(":2 3.6 r |", [new(0, 0), new(Half, 1000)]);
+        var undone = Scale(0, longer: false);
+        Assert.True(undone.Apply(again).Success);
+        undone.Undo(again);
+        Assert.Equal([new PitchWheelPoint(0, 0), new PitchWheelPoint(Half, 1000)], CurveOfTheFirstNote(again));
+    }
+
+    [Fact]
+    public void AShortenedVibrato_LeavesTheWheelAtTheCentre_WhenTheNoteEnds()
+    {
+        var score = WithCurveOnTheFirstNote(":2 3.6 5.6 |", Wobble());
+        Assert.True(Scale(0, longer: false).Apply(score).Success);
+        Assert.True(Scale(0, longer: false).Apply(score).Success);
+
+        var midi = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score)));
+
+        var late = midi.GetTimedEvents().Where(timed => timed.Time > Quarter / 2 && timed.Event is PitchBendEvent);
+        Assert.All(late, timed => Assert.Equal(8192, (int)((PitchBendEvent)timed.Event).PitchValue));
+    }
+
+    [Fact]
+    public void ShorteningTheSecondPieceOfATie_CutsTheCurveOfTheWholeSound()
+    {
+        var score = WithCurveOnTheFirstNote(":2 3.6 -.6 |", [new(0, 0), new(2 * Half, 1000)]);
+        var shorter = Scale(1, longer: false);
+
+        Assert.True(shorter.Apply(score).Success);
+
+        Assert.Equal([new PitchWheelPoint(0, 0), new PitchWheelPoint(Half + Quarter, 750)], CurveOfTheFirstNote(score));
+        shorter.Undo(score);
+        Assert.Equal([new PitchWheelPoint(0, 0), new PitchWheelPoint(2 * Half, 1000)], CurveOfTheFirstNote(score));
     }
 }

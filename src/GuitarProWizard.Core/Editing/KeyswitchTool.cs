@@ -55,6 +55,12 @@ public static class KeyswitchTool
         ToolField.Text(NewNameKey, "New name", "").Explained("Type a name here only to rename the saved item."),
     ];
 
+    /// <summary>A track with a map of its own opens with it and its lead time; another one with the last map, as one library often serves several tracks.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
+        KeyswitchMaps.Of(screen.Score.Tracks[screen.ActiveTrack]) is { } map
+            ? [(MapKey, map.Text), (LeadKey, map.LeadTicks.ToString(System.Globalization.CultureInfo.InvariantCulture))]
+            : [];
+
     /// <summary>Does what the action says on the selected notes of the cursor's track, as one undo step (saving, renaming and deleting a saved map change no note).</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
@@ -85,6 +91,12 @@ public static class KeyswitchTool
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         string action = values.Text(ActionKey);
+        bool changesTheTrack = action is not (SaveMap or RenameMap or DeleteMap);
+        if (changesTheTrack && screen.Score.Tracks[screen.ActiveTrack].IsPercussion)
+        {
+            return action == SetMapOnly ? SetKeyswitchMapCommand.DrumTrackRefusal : SetKeyswitchesCommand.DrumTrackRefusal;
+        }
+
         if (action is RenameMap or DeleteMap or SaveMap or SetMapOnly)
         {
             return action switch

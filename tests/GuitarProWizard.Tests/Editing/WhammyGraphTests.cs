@@ -316,4 +316,44 @@ public class WhammyGraphTests
         Assert.Contains(("curve", "0:0 20:-8 40:-8 60:4"), start);
         Assert.Contains(("type", WhammyKind.CustomName), start);
     }
+
+
+    /// <summary>A whole note with this whammy move, one "offset value" pair (0 to 60, quarter tones) per point, saved as .gp and opened again.</summary>
+    private static List<(double Offset, double Value)> Reopened(string points)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :1 3.3 |");
+        var beat = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.WhammyBarType = WhammyType.Custom;
+        foreach (string point in points.Split(';'))
+        {
+            var numbers = point.Split(' ').Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            beat.AddWhammyBarPoint(new BendPoint(numbers[0], numbers[1]));
+        }
+
+        var saved = TestSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        return [.. saved.WhammyBarPoints!.Select(point => (point.Offset, point.Value))];
+    }
+
+    [Theory]
+    [InlineData("0 0;60 -1")]
+    [InlineData("0 -1;60 0")]
+    [InlineData("0 0;60 1")]
+    [InlineData("0 -1;30 -1.5;60 -2")]
+    public void ASlowMoveOfAQuarterTone_OpensAsTwoPoints(string points)
+    {
+        var saved = Reopened(points);
+
+        Assert.Equal(2, saved.Count);
+        Assert.Equal(0, saved[0].Offset);
+        Assert.Equal(60, saved[1].Offset);
+        Assert.Equal(1, Math.Abs(saved[1].Value - saved[0].Value));
+    }
+
+    [Theory]
+    [InlineData("0 0;15 -1;60 -1", 15, -1)]
+    [InlineData("0 0;30 -4;60 0", 30, -4)]
+    public void ACornerOrALargeDip_IsReadBackAsBefore(string points, int offset, int value)
+    {
+        Assert.Contains(((double)offset, (double)value), Reopened(points));
+    }
 }

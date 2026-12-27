@@ -362,6 +362,7 @@ public static class ScoreReader
 
             // H.
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
+            BendSimplifier.StraightenSmallWhammies(score, scoreText);
             BendSimplifier.Fix(score, oldSong, FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5);
             // I and J.
             RepairChannelsAndSoundMarks(score);

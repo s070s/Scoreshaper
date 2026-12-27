@@ -107,14 +107,14 @@ public static class EditorExport
         Clean(string.IsNullOrWhiteSpace(songName) ? UnnamedSong : songName.Trim()) + NameSeparator + Clean(partName);
 
     /// <summary>
-    /// The name to give a set of files: <paramref name="baseName"/> as it is, or with " 2", " 3" ... after it while any file of the set exists. A set of
+    /// The name to give a set of files: <paramref name="baseName"/> as it is, or with " (2)", " (3)" ... after it while any file of the set exists. A set of
     /// <paramref name="pageCount"/> pages is "Name - 1.ending", "Name - 2.ending" ...; a pageCount of 0 is the one file "Name.ending".
     /// </summary>
     public static string FreeName(string folder, string baseName, string ending, int pageCount)
     {
         for (int number = 1; ; number++)
         {
-            string name = number == 1 ? baseName : $"{baseName} {number}";
+            string name = number == 1 ? baseName : $"{baseName} ({number})";
             if (!Enumerable.Range(1, Math.Max(pageCount, 1)).Any(page => Exists(Path.Combine(folder, FileName(name, ending, pageCount == 0 ? 0 : page)))))
             {
                 return name;

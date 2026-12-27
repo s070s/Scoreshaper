@@ -112,9 +112,9 @@ public sealed class Stage3ExportTests : IDisposable
         var second = Run(score, Request(ExportFormat.Pdf, part));
 
         Assert.Equal("", first.Problem);
-        Assert.Equal(["Band - Bass line 2.pdf", "Band - Bass line.pdf"], OutputNames());
+        Assert.Equal(["Band - Bass line (2).pdf", "Band - Bass line.pdf"], OutputNames());
         Assert.Equal(Path.Combine(output, "Band - Bass line.pdf"), first.Files.Single());
-        Assert.Equal(Path.Combine(output, "Band - Bass line 2.pdf"), second.Files.Single());
+        Assert.Equal(Path.Combine(output, "Band - Bass line (2).pdf"), second.Files.Single());
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(first.Files[0]), 0, 4));
         Assert.Equal("Exported Band - Bass line.pdf.", EditorExport.DoneLine(first.Files));
     }
@@ -194,7 +194,7 @@ public sealed class Stage3ExportTests : IDisposable
         var second = Run(score, Request(ExportFormat.Png) with { PictureResolution = 72 });
 
         Assert.Equal("", first.Problem);
-        Assert.Equal(["Band - All tracks - 1.png", "Band - All tracks 2 - 1.png"], OutputNames());
+        Assert.Equal(["Band - All tracks - 1.png", "Band - All tracks (2) - 1.png"], OutputNames());
         var wide = SKBitmap.Decode(first.Files[0]);
         var narrow = SKBitmap.Decode(second.Files[0]);
         var page = SheetPdfWriter.PageSize(PaperSize.A4);
@@ -301,5 +301,21 @@ public sealed class Stage3ExportTests : IDisposable
         var refusal = Assert.Throws<InvalidDataException>(() => SongParts.PrintableBytes(Song(), null, (1, -1)));
 
         Assert.Equal("The song has bars 1 to 4.", refusal.Message);
+    }
+
+
+    [Theory]
+    [InlineData("Band - Guitar", 0, "Band - Guitar (2)")]
+    [InlineData("Band - Guitar 2", 0, "Band - Guitar 2 (2)")]
+    [InlineData("Band - Guitar", 2, "Band - Guitar (2)")]
+    public void ATakenName_GetsItsNumberInBrackets_UnlikeThePartOfASecondGuitar(string baseName, int pageCount, string expected)
+    {
+        string[] taken = ["Band - Guitar.pdf", "Band - Guitar 2.pdf", "Band - Guitar - 1.pdf"];
+        foreach (string name in taken)
+        {
+            File.WriteAllText(Path.Combine(output, name), "taken");
+        }
+
+        Assert.Equal(expected, EditorExport.FreeName(output, baseName, ".pdf", pageCount));
     }
 }

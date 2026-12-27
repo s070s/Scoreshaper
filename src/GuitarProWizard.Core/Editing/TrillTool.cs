@@ -43,7 +43,7 @@ public static class TrillTool
         ToolField.Choice(SpeedKey, "Speed", Speeds[1].Words, [.. Speeds.Select(entry => entry.Words)]).WithKeys("sixteenth", "thirty-second", "sixty-fourth"),
         ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).Explained("Used for scale steps.").NamesAreData().ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
         ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).Explained("Used for scale steps.").WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down"),
-        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained(ScaleRemapTool.CustomNotesHint).ShownOnlyWhen(SecondKey, "Scale step up", "Scale step down").ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
     ];
 
     /// <summary>Turns the selected notes into trills with the dialog settings, as one undo step. A success message names the beats that were skipped and left.</summary>

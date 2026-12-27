@@ -8,6 +8,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class SetKeyswitchMapCommand(int trackIndex, KeyswitchMap? map) : IEditCommand
 {
+    internal const string DrumTrackRefusal = "A drum track has no keyswitches.";
+
     private KeyswitchMap? oldMap;
 
     public string Description => map is null ? "Remove the keyswitch map" : "Set the keyswitch map";
@@ -22,7 +24,7 @@ public sealed class SetKeyswitchMapCommand(int trackIndex, KeyswitchMap? map) : 
         var track = score.Tracks[trackIndex];
         if (track.IsPercussion)
         {
-            return EditResult.Refused("A drum track has no keyswitches.");
+            return EditResult.Refused(DrumTrackRefusal);
         }
 
         var current = KeyswitchMaps.Of(track);
@@ -47,6 +49,8 @@ public sealed class SetKeyswitchMapCommand(int trackIndex, KeyswitchMap? map) : 
 /// </summary>
 public sealed class SetKeyswitchesCommand(int trackIndex, IReadOnlyList<SelectedItem> items, KeyswitchMap? map) : IEditCommand
 {
+    internal const string DrumTrackRefusal = "A keyswitch goes on the notes of a pitched track.";
+
     private readonly List<(Note Note, NotePerformance? Before)> changed = [];
     private KeyswitchMap? oldMap;
 
@@ -56,7 +60,7 @@ public sealed class SetKeyswitchesCommand(int trackIndex, IReadOnlyList<Selected
     {
         if (trackIndex < 0 || trackIndex >= score.Tracks.Count || score.Tracks[trackIndex].IsPercussion)
         {
-            return EditResult.Refused("A keyswitch goes on the notes of a pitched track.");
+            return EditResult.Refused(DrumTrackRefusal);
         }
 
         var track = score.Tracks[trackIndex];

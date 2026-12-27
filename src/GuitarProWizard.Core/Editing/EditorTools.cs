@@ -587,6 +587,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song, // Only set the track's map touches no note; Add and Remove refuse with a sentence when no note is selected
             Fields = KeyswitchTool.Fields,
             SavedItems = KeyswitchTool.Saved,
+            StartWith = KeyswitchTool.StartWith,
             Preview = KeyswitchTool.Preview,
         })
         // Change durations: the sound length of each selected note is set to a length (1/1 to 1/64, also triplets) or scaled by a percentage of what it sounds now, as the exact MIDI sound length (the notation stays); without overlap it stops at the next note of the staff, with overlap it may run past it (let ring in a Guitar Pro save, with one warning). One undo step.

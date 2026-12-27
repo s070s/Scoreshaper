@@ -138,6 +138,7 @@ internal sealed class WrittenLengths
             if (NoteLength.WrittenTicks(first) != ticks)
             {
                 NoteLength.ForgetExactLength(first);
+                FitCurve(first);
             }
 
             if (note != first && !note.IsTieDestination)
@@ -158,7 +159,21 @@ internal sealed class WrittenLengths
                 var sourceNote = source.Notes.Count == copy.Notes.Count ? source.Notes[index] : null;
                 int sourceTicks = sourceNote is not null && before.TryGetValue(sourceNote, out var held) ? held.Ticks : beatsBefore[source];
                 NoteLength.ForgetExactLengthOfCopy(copy.Notes[index], sourceTicks);
+                if (!copy.Notes[index].IsTieDestination && NoteLength.WrittenTicks(copy.Notes[index]) < sourceTicks)
+                {
+                    FitCurve(copy.Notes[index]);
+                }
             }
+        }
+    }
+
+    /// <summary>A note made shorter keeps the part of its pitch curve inside its new length, as in the piano roll; a longer one keeps its curve.</summary>
+    private static void FitCurve(Note note)
+    {
+        int ticks = NoteLength.WrittenTicks(note);
+        if (NotePerformances.Get(note) is { PitchWheel: { Count: > 0 } curve } values && curve[^1].Tick > ticks)
+        {
+            NotePerformances.Set(note, values with { PitchWheel = PianoRoll.RollCurves.Part(curve, 0, ticks) });
         }
     }
 }

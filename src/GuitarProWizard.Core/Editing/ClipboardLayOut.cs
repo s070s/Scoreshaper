@@ -271,6 +271,6 @@ public sealed partial class ClipboardContent
         }
 
         // The chord name stands once, at the first piece.
-        return clip with { Copy = copy, CutFrom = clip.Copy, ChordName = "", Box = null, IsHeldPiece = true };
+        return clip with { Copy = copy, CutFrom = clip.Copy, ChordName = "", Chord = null, IsHeldPiece = true };
     }
 }
