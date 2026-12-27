@@ -10,6 +10,8 @@ namespace GuitarProWizard.App.ViewModels;
 /// </summary>
 public sealed partial class PianoRollViewModel
 {
+    private RollMoveRun? moveRun;
+
     /// <summary>The key of a row of the roll's scope was pressed. False when the key is not used now (Esc with nothing selected), so the Editor may use it.</summary>
     public bool RunRollKey(EditorKey row)
     {
@@ -35,8 +37,8 @@ public sealed partial class PianoRollViewModel
             EditorAction.RollScrollOn => ScrollByShownWidth(1),
             EditorAction.RollUp => MoveNotesOrCursor(row, () => MoveInPitch(1)),
             EditorAction.RollDown => MoveNotesOrCursor(row, () => MoveInPitch(-1)),
-            EditorAction.RollLeft => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), -1, byBeat: false)),
-            EditorAction.RollRight => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), 1, byBeat: false)),
+            EditorAction.RollLeft => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), -1, byBeat: false, MoveRun())),
+            EditorAction.RollRight => MoveNotesOrCursor(row, () => RollKeyEdits.MoveInTime(rollModel, SelectedNotes(), KeyContext(), 1, byBeat: false, MoveRun())),
             EditorAction.RollBeatLeft => MoveNotesOrScroll(-1),
             EditorAction.RollBeatRight => MoveNotesOrScroll(1),
             EditorAction.RollDelete => ApplyKeyEdit(RollKeyEdits.Delete(rollModel, SelectedNotes(), KeyContext())),
@@ -162,6 +164,17 @@ public sealed partial class PianoRollViewModel
         NotifyToolChanged();
     }
 
+    /// <summary>The run of arrow presses of the open song: notes moved press after press are worked out from where the first press found them.</summary>
+    private RollMoveRun MoveRun()
+    {
+        if (moveRun is null || !moveRun.IsOf(screen!.History))
+        {
+            moveRun = new RollMoveRun(screen!.History);
+        }
+
+        return moveRun;
+    }
+
     private RollKeyContext KeyContext()
     {
         var step = GridStep;
@@ -251,7 +264,7 @@ public sealed partial class PianoRollViewModel
     {
         if (SelectedNotes().Count > 0)
         {
-            return ApplyKeyEdit(RollKeyEdits.MoveInTime(Model!, SelectedNotes(), KeyContext(), direction, byBeat: true));
+            return ApplyKeyEdit(RollKeyEdits.MoveInTime(Model!, SelectedNotes(), KeyContext(), direction, byBeat: true, MoveRun()));
         }
 
         var time = Model!.Time;
@@ -288,7 +301,7 @@ public sealed partial class PianoRollViewModel
     /// </summary>
     private bool ApplyKeyEdit(RollKeyEdit edit, bool hearsOwnVelocity = true)
     {
-        if (edit.Command is not { } command)
+        if ((edit.Step ?? edit.Command) is not { } command)
         {
             if (edit.Message.Length > 0)
             {

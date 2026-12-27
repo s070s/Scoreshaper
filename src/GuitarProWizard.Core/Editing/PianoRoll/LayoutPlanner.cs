@@ -924,7 +924,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         bool staysPut = note.TemplatePitch == note.Pitch && (int)note.Template.String == stringNumber;
         int fret = staysPut ? (int)note.Template.Fret : StaffPitch.FretFor(staff, stringNumber, note.Pitch);
-        if (!StaffPitch.FretFits(staff, fret))
+        // A note that stays keeps what the song has, also a fret above the limit; only a moved note must fit.
+        if (!staysPut && !StaffPitch.FretFits(staff, fret))
         {
             return $"The note {Describe(note)} cannot be played on string {StaffPitch.Label(staff, stringNumber)}.";
         }
@@ -961,9 +962,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         string why = view is null ? "" : RollStrings.WhyUnplayable(view, note.Pitch, Describe(note));
         string sentence = why.Length > 0 ? why : $"The note {Describe(note)} cannot be played on a free string of this track.";
         // A piano or strings part that a Guitar Pro file keeps on strings is not played on them: advice about strings would not help there.
-        var family = InstrumentFamilies.Of(staff.Track);
-        bool isPlayedOnStrings = family is not (InstrumentFamily.Keys or InstrumentFamily.Vocals or InstrumentFamily.Strings or InstrumentFamily.Winds);
-        return isPlayedOnStrings ? $"{sentence} {SkipRules.FixFor(SkipReason.NoPlayablePlace)}" : sentence;
+        return InstrumentFamilies.PlaysOnStrings(staff.Track) ? $"{sentence} {SkipRules.FixFor(SkipReason.NoPlayablePlace)}" : sentence;
     }
 
     /// <summary>The notes without a string get free strings chosen by the fret choice, the hand staying near its place.</summary>

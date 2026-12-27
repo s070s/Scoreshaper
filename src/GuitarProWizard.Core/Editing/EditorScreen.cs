@@ -1033,6 +1033,13 @@ public sealed class EditorScreen : IDisposable
             // The history may keep the command inside a step of its own, and Undo asks for that one.
             stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
         }
+        else if (command is ReplaceLastStepCommand replaced)
+        {
+            // The press before was taken back and made again: the same music, in new beats and notes.
+            NoteChanged(replaced.TakenBackBars);
+            Cursor.Refresh();
+            Selection.Refresh(score);
+        }
 
         return result;
     }

@@ -1943,7 +1943,8 @@ arrows of the time selection do the same.
 With the roll in front, these keys work on the selected notes (the full list is under **Piano roll** in **All the keys**):
 
 - **Up** and **Down** move the notes a semitone; with **Ctrl** an octave.
-- **Left** and **Right** move them one grid step; **Shift+Left** and **Shift+Right** one beat.
+- **Left** and **Right** move them one grid step; **Shift+Left** and **Shift+Right** one beat. While you go on moving the same notes, only where
+  they end up counts: a note they pass on the way keeps its length, as with a drag. Each press is still one **Undo** step.
 - With nothing selected, the arrow keys move the cursor, and **Shift+Left** and **Shift+Right** scroll a bar.
 - **J** joins the selected notes of one pitch into one longer note. **Ctrl+D** copies the notes right after themselves.
 

@@ -62,7 +62,7 @@ public sealed record RollNoteChange(
 public sealed class RollChangeCommand(
     int trackIndex, int staffIndex, int voiceIndex,
     IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
-    int gridStepTicks = 0, GridTuplet tripletGrid = default, bool addsBarsAtEnd = false) : IEditCommand
+    int gridStepTicks = 0, GridTuplet tripletGrid = default, bool addsBarsAtEnd = false) : IRollEditCommand
 {
     private sealed record Plan(PlacedNote Note, int? Velocity);
 

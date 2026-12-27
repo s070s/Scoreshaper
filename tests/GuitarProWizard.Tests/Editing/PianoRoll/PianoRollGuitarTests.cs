@@ -911,4 +911,43 @@ public class PianoRollGuitarTests
         Assert.False(result.Success);
         Assert.Equal("The note C2 in bar 1 is lower than the lowest string of this track (E2).", result.Message);
     }
+
+    [Fact]
+    public void ASynthPartOnStrings_GetsNoGuitarAdvice()
+    {
+        var result = Draw(Screen(Header + "\\track \"Lead\" \\instrument 80 \\tuning E4 B3 G3 D3 A2 E2 :4 r r r r |"), 36);
+
+        Assert.False(result.Success);
+        Assert.Equal("The note C2 in bar 1 is lower than the lowest string of this track (E2).", result.Message);
+    }
+
+    // ----- A note above the top fret that the song has -----
+
+    private const int AboveTheTopFret = 91;
+    private const int ThirdFretOnA = 48;
+
+    private static (string Problem, int ReadCount) PlanWithChange(Func<PlacedNote, PlacedNote> change)
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":4 27.1 3.5 r r |");
+        var read = VoiceLayout.Read(score, 0, 0, 0, 0, 0).Notes.ToList();
+        var planner = new LayoutPlanner(score.Tracks[0].Staves[0], [new BarSpan(0, 0, BarTicks, score.MasterBars[0])]);
+        return (planner.Plan(read.Select(change).ToList(), null, read), read.Count(note => note.Pitch == AboveTheTopFret));
+    }
+
+    [Fact]
+    public void ANoteAboveTheTopFretThatStays_DoesNotStopAnotherNoteOfItsBarFromMoving()
+    {
+        var (problem, highNotes) = PlanWithChange(note => note.Pitch == ThirdFretOnA ? note with { Start = 2 * Quarter } : note);
+
+        Assert.Equal(1, highNotes);
+        Assert.Equal("", problem);
+    }
+
+    [Fact]
+    public void ANoteAboveTheTopFretThatIsMovedToAnotherPitch_IsRefused()
+    {
+        var (problem, _) = PlanWithChange(note => note.Pitch == AboveTheTopFret ? note with { Pitch = AboveTheTopFret + 1 } : note);
+
+        Assert.Contains("cannot be played on string 1", problem, StringComparison.Ordinal);
+    }
 }

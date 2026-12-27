@@ -63,7 +63,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
     }
 
     /// <summary>Gives a roll edit to the Editor, then shows the sentence it left (FR-Q33) on the roll's status line. False when the edit was refused.</summary>
-    private bool ApplyToEditor(RollChangeCommand command, bool cursorFollows = false)
+    private bool ApplyToEditor(IRollEditCommand command, bool cursorFollows = false)
     {
         bool isDone = false;
         PerfLog.Time(PerfLog.RollKind, "Roll edit (apply, read and paint)", () => isDone = host.ApplyRollEdit(command, cursorFollows));

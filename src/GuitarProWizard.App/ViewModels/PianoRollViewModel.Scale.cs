@@ -180,7 +180,7 @@ public sealed partial class PianoRollViewModel
         var scale = first is null ? null : ScaleLockAt(first.WrittenStart);
         if (scale is null)
         {
-            return RollKeyEdits.MoveInPitch(Model, selection, KeyContext(), semitones);
+            return RollKeyEdits.MoveInPitch(Model, selection, KeyContext(), semitones, MoveRun());
         }
 
         return RollKeyEdits.MoveInScale(screen!.Score, Model, selection, semitones, scale);

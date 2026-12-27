@@ -17,6 +17,8 @@ public sealed class EditHistory(Score score)
     private readonly ConditionalWeakTable<IEditCommand, CursorPlace> places = new();
     // The list of unsure notes before and after each step that changed it.
     private readonly ConditionalWeakTable<IEditCommand, MarkStep> markSteps = new();
+    // The list from before the first press of a run, for the step that replaced the press before (the next press takes it back to there).
+    private readonly ConditionalWeakTable<IEditCommand, ReviewState> marksBeforeRuns = new();
     private int savedSteps;
     // The notes outside their track's range as the song is now (null when not known: after an undo or redo); an edit needs it twice and the song has 64,000 notes.
     private HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
@@ -58,6 +60,9 @@ public sealed class EditHistory(Score score)
     public int UndoSteps => undoList.Count;
 
     public int RedoSteps => redoList.Count;
+
+    /// <summary>Counts every undo, redo and withdraw, so a run of arrow presses (<see cref="RollMoveRun"/>) knows that one came in between.</summary>
+    internal int TakeBacks { get; private set; }
 
     /// <summary>The command the next undo takes back (null when there is none).</summary>
     public IEditCommand? LastCommand => undoList.Count == 0 ? null : undoList[^1];
@@ -107,12 +112,23 @@ public sealed class EditHistory(Score score)
         var outsideBefore = outsideKeys ?? TrackRanges.OutsideKeys(score);
         int tracksBefore = score.Tracks.Count;
         int barsBefore = score.MasterBars.Count;
-        var followed = Review?.Follow(command);
-        var result = ReadGate.Edit(() => command.Apply(score));
+        // A press of a run is two edits: the press before is taken back, then the new move is made and compared with the song as it was then.
+        var replacing = command as ReplaceLastStepCommand;
+        var listBefore = Review?.Capture();
+        var listBeforeRun = replacing is null ? null : TakeBackLast(replacing);
+        var asked = replacing is null ? command : replacing.Now;
+        var followed = asked is null ? null : Review?.Follow(asked);
+        var result = ReadGate.Edit(() => replacing is null ? command.Apply(score) : replacing.ApplyNow(score));
         MarkSongChanged();
         if (!result.Success)
         {
             outsideKeys = outsideBefore;
+            if (replacing is not null && listBefore is not null)
+            {
+                // The press before is made again, so its list is right again.
+                Review!.Restore(listBefore);
+            }
+
             return result;
         }
 
@@ -129,11 +145,44 @@ public sealed class EditHistory(Score score)
         result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
         Remember(recorded, place, result);
-        RememberMarks(recorded, followed is null ? null : Review!.Settle(followed, command));
+        var marks = followed is null ? null : Review!.Settle(followed, asked!);
+        RememberMarks(recorded, replacing is null || listBefore is null ? marks : ChangeSince(listBefore));
+        if (listBeforeRun is not null)
+        {
+            marksBeforeRuns.AddOrUpdate(recorded, listBeforeRun);
+        }
+
         undoList.Add(recorded);
         redoList.Clear();
         RaiseChanged(recorded);
         return result;
+    }
+
+    /// <summary>Takes the press before back, also its list of unsure notes; returns the list from before the first press (null without a review).</summary>
+    private ReviewState? TakeBackLast(ReplaceLastStepCommand replacing)
+    {
+        var last = undoList.Count == 0 ? null : undoList[^1];
+        ReviewState? first = null;
+        if (last is not null)
+        {
+            // A first press has no kept list: the one its own Undo gives back is it.
+            first = marksBeforeRuns.TryGetValue(last, out var kept) ? kept : MarksOf(last)?.Before;
+        }
+
+        first ??= Review?.Capture();
+        ReadGate.Edit(() => replacing.TakeBack(score));
+        if (first is not null)
+        {
+            Review!.Restore(first);
+        }
+
+        return first;
+    }
+
+    private MarkStep? ChangeSince(ReviewState before)
+    {
+        var now = Review!.Capture();
+        return now.UnsureNotes.SequenceEqual(before.UnsureNotes) ? null : new MarkStep(before, now);
     }
 
     private void RaiseChanged(IEditCommand command)
@@ -240,6 +289,7 @@ public sealed class EditHistory(Score score)
 
         var command = redoList[^1];
         var result = ReadGate.Edit(() => command.Apply(score));
+        TakeBacks++;
         MarkSongChanged();
         outsideKeys = null;
         if (!result.Success)
@@ -264,6 +314,7 @@ public sealed class EditHistory(Score score)
 
     private void UndoChange(IEditCommand command)
     {
+        TakeBacks++;
         ReadGate.Edit(() =>
         {
             command.Undo(score);

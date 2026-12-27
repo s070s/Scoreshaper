@@ -10,7 +10,7 @@ public interface IPianoRollHost
     int PencilTicks { get; }
 
     /// <summary>Applies an edit of the roll the way the Editor applies its own (undo, redraw, saved mark, backups) and selects the notes it placed. False when it was refused; the refusal is shown in the Editor's message line.</summary>
-    bool ApplyRollEdit(RollChangeCommand command, bool cursorFollows = false);
+    bool ApplyRollEdit(IRollEditCommand command, bool cursorFollows = false);
 
     /// <summary>What the last edit of the roll said in the message line: its notice or warning, or why it was refused.</summary>
     string RollEditSentence { get; }

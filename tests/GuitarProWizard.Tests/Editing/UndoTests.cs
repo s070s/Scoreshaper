@@ -233,6 +233,14 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new AccidentalCommand([new SelectedItem(Beat(0, 1), null)], AccidentalShow.Shown), score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0].AccidentalMode = NoteAccidentalMode.ForceFlat),
         On(KeysSong, () => new SustainPedalCommand(0, 0, 0, 2 * RollQuarter, isOn: true)),
         On(EmptyEnd, () => new RollRecordTakeCommand(0, 0, 0, new RollTake(0, 3 * RollNoteStart, [new RecordedNote(LowE + 12, 90, RollNoteStart + 250, 500, RollNoteStart + 240, 480)], []), RollQuarter / 4)),
+        On(EmptyEnd, () => new RollRunStep(new RollChangeCommand(0, 0, 0, [], [new RollNoteChange(RollNoteStart, RollQuarter, RollQuarter, LowE + 12)], "Add note", RollQuarter / 4))),
+        // The two steps change no beat, so the sweep can put an edit of a beat between them.
+        new Case(ThreeTracks, score =>
+        {
+            var before = new BarNumbersCommand(BarNumberDisplay.Hide);
+            before.Apply(score);
+            return new ReplaceLastStepCommand(before, new BarsPerLineCommand(2));
+        }),
         new Case(GuitarAndEmptyTrack, score => RollOperations.MoveToTrack(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], 1).Command!),
         new Case(GuitarAndEmptyTrack, score => RollOperations.CopyToTracks(score, RollModel.Build(score, 0, 0), [RollModel.Build(score, 0, 0).NotesInBar(0)[0].Item], [1]).Command!),
         OnThreeTracks(() => new JoinBarsCommand(0, 1)),

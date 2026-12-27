@@ -151,7 +151,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
     public int PencilTicks => screen is null ? QuarterNoteTicks : RollChoices.PencilTicks(screen.Entry.Length);
 
     /// <summary>An edit of the roll runs like any other edit of the Editor; the notes it placed are selected afterwards (the same notes, in their new place).</summary>
-    public bool ApplyRollEdit(RollChangeCommand command, bool cursorFollows = false)
+    public bool ApplyRollEdit(IRollEditCommand command, bool cursorFollows = false)
     {
         if (screen is null)
         {

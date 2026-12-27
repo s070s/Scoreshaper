@@ -18,6 +18,9 @@ public sealed record RollArea(long FromTick, long ToTick, int LowPitch, int High
 /// </summary>
 public sealed record RollKeyEdit(RollChangeCommand? Command, string Message, RollArea? Area = null, int? PitchToHear = null)
 {
+    /// <summary>What goes to the history when it is not <see cref="Command"/> itself: a press of a run (<see cref="RollMoveRun"/>).</summary>
+    public IRollEditCommand? Step { get; init; }
+
     public static RollKeyEdit Nothing { get; } = new(null, "");
 
     public static RollKeyEdit Refused(string message) => new(null, message);
@@ -25,8 +28,9 @@ public sealed record RollKeyEdit(RollChangeCommand? Command, string Message, Rol
 
 /// <summary>
 /// The rules of the roll's keyboard edits (FR-E01, E02, E04, E05, E16, BR-GE33, GE34, GE38), without any window: each key press makes one
-/// <see cref="RollChangeCommand"/> (one undo step), so a held key repeats it step by step (BR-GE42). A moved note keeps its string when its new
-/// pitch still fits on it, else the fret choice picks one (the same rule as a drag).
+/// <see cref="RollChangeCommand"/> (one undo step), so a held key repeats it step by step (BR-GE42; with a <see cref="RollMoveRun"/> each step is
+/// worked out from the notes of the first press). A moved note keeps its string when its new pitch still fits on it, else the fret choice picks
+/// one (the same rule as a drag).
 /// </summary>
 public static class RollKeyEdits
 {
@@ -57,7 +61,8 @@ public static class RollKeyEdits
             .ToList();
 
     /// <summary>Left or Right (direction -1 or 1): one grid step; with <paramref name="byBeat"/> one beat of the bar of the first selected note (FR-E04, FR-E05).</summary>
-    public static RollKeyEdit MoveInTime(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int direction, bool byBeat)
+    public static RollKeyEdit MoveInTime(
+        RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int direction, bool byBeat, RollMoveRun? run = null)
     {
         var notes = SelectedNotes(model, selection);
         if (notes.Count == 0)
@@ -66,7 +71,7 @@ public static class RollKeyEdits
         }
 
         long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].WrittenStart)) : GridMove(model.Time, notes[0], context, direction);
-        return Move(model, notes, context, ticks, 0);
+        return run is null ? Move(model, notes, context, ticks, 0) : run.Press(model, notes, context, ticks, 0);
     }
 
     /// <summary>One grid step left or right. On a tuplet grid it is counted from the first note's place to the next grid line, so seven steps of 7:4 are a quarter.</summary>
@@ -82,10 +87,16 @@ public static class RollKeyEdits
     }
 
     /// <summary>Up or Down by <paramref name="semitones"/> (1, -1, or 12 and -12 for an octave): FR-E01, FR-E02.</summary>
-    public static RollKeyEdit MoveInPitch(RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int semitones)
+    public static RollKeyEdit MoveInPitch(
+        RollModel model, IEnumerable<SelectedItem> selection, RollKeyContext context, int semitones, RollMoveRun? run = null)
     {
         var notes = SelectedNotes(model, selection);
-        return notes.Count == 0 ? RollKeyEdit.Nothing : Move(model, notes, context, 0, semitones);
+        if (notes.Count == 0)
+        {
+            return RollKeyEdit.Nothing;
+        }
+
+        return run is null ? Move(model, notes, context, 0, semitones) : run.Press(model, notes, context, 0, semitones);
     }
 
     /// <summary>Delete takes the selected notes out (FR-E16); with nothing selected it does nothing (BR-GE18). A cut gives its own name for the undo text.</summary>
@@ -163,15 +174,14 @@ public static class RollKeyEdits
         selection.Select(model.Find).OfType<RollNote>().Where(note => !note.IsFaint).Distinct().OrderBy(note => note.Start).ThenBy(note => note.Pitch).ToList();
 
     /// <summary>All the notes move by the same ticks and semitones, cut back so none leaves the song or the pitch range.</summary>
-    private static RollKeyEdit Move(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
+    internal static RollKeyEdit Move(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
     {
         if (context.IsDrumStaff && context.DrumRows is null)
         {
             return RollKeyEdit.Refused(DrumsHaveNoRows);
         }
 
-        long movedTicks = ClampTicks(model, notes, ticks);
-        int movedSemitones = context.DrumRows is { } rows ? ClampRows(rows, notes, semitones) : Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
+        var (movedTicks, movedSemitones) = Clamp(model, notes, context, ticks, semitones);
         if (movedTicks == 0 && movedSemitones == 0)
         {
             return RollKeyEdit.Refused(WhyNotMoved(ticks, semitones, context.IsDrumStaff));
@@ -198,6 +208,19 @@ public static class RollKeyEdits
 
         return new RollKeyEdit(command, made.Skipped, AreaOf(command.Additions, drumRows: null), command.Additions[0].Pitch);
     }
+
+    /// <summary>The distance cut back so no note leaves the song, the pitch range or the drum rows.</summary>
+    internal static (long Ticks, int Semitones) Clamp(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
+    {
+        int pitches = context.DrumRows is { } rows
+            ? ClampRows(rows, notes, semitones)
+            : Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
+        return (ClampTicks(model, notes, ticks), pitches);
+    }
+
+    /// <summary>The place of notes that have not moved.</summary>
+    internal static RollArea AreaOf(List<RollNote> notes, RollDrumRows? drumRows) =>
+        AreaOf(notes.Select(note => MovedNote(note, 0, 0, drumRows)).ToList(), drumRows);
 
     private static RollArea AreaOf(IReadOnlyList<RollNoteChange> notes, RollDrumRows? drumRows)
     {
@@ -236,7 +259,7 @@ public static class RollKeyEdits
         return context.DrumRows.SlotOf(sound) is null ? NoSuchDrum : "";
     }
 
-    private static string WhyNotMoved(long ticks, int semitones, bool isDrumStaff)
+    internal static string WhyNotMoved(long ticks, int semitones, bool isDrumStaff)
     {
         if (ticks != 0)
         {
