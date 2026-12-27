@@ -121,6 +121,6 @@ public class SongTextLimitTests
     {
         string dialog = AppSource.File("ToolDialog.xaml.cs");
 
-        Assert.Contains("row.Field.ProblemOnOk(request.Values.Text(row.Field.Key), values)", AppSource.Method(dialog, "private void OnOkClick("));
+        Assert.Contains("row.Field.ProblemOnOk(request.Values.Text(row.Field.Key), values)", AppSource.Method(dialog, "private bool ShowsFirstFault("));
     }
 }

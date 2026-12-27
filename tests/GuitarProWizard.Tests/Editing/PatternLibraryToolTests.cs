@@ -527,7 +527,7 @@ public class PatternLibraryToolTests
             Assert.NotEqual("", problem);
             Assert.Equal(StrumTool.Saved.Delete("Folk strum"), problem);
             Assert.Equal("", StrumTool.Saved.ProblemOfChange("Mine"));
-            Assert.Equal(3, AppSource.File("ToolDialog.Saved.cs").Split("if (IsRefused(saved, name))").Length - 1);
+            Assert.Equal(3, AppSource.File("ToolDialog.Saved.cs").Split("IsRefused(saved, name))").Length - 1);
         });
     }
 
