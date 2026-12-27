@@ -77,7 +77,7 @@ public class ChordNameTests
         var result = new SetChordNameCommand(Items(score, (0, 0)), "Xyz9").Apply(score);
 
         Assert.True(result.Success);
-        Assert.Equal("The chord tools do not read \"Xyz9\" as a chord, so they will ignore it; it is kept as typed.", result.Message);
+        Assert.Equal("The chord tools do not read \"Xyz9\" as a chord, so they will ignore it, and Transpose leaves it as it is; it is kept as typed.", result.Message);
         Assert.Equal("1.1=Xyz9", Names(TestSongs.RoundTrip(score)));
     }
 
@@ -174,7 +174,7 @@ public class ChordNameTests
         Assert.Equal(["", "Am7"], tool.SongChoices!(screen)["used"]);
         Assert.Equal("Writes G (a chord the tools read) above 1 beat.", tool.Preview!(screen, values.With("name", "g")));
         Assert.Equal("Writes N.C. (no chord) above 1 beat.", tool.Preview!(screen, values.With("name", "-")));
-        Assert.Equal("Writes Xyz (not a chord the tools read: they will ignore it) above 1 beat.", tool.Preview!(screen, values.With("name", "Xyz")));
+        Assert.Equal("Writes Xyz (not a chord the tools read: they will ignore it, and Transpose leaves it as it is) above 1 beat.", tool.Preview!(screen, values.With("name", "Xyz")));
         Assert.Equal("Takes the chord name off 1 beat.", tool.Preview!(screen, values.With("name", "")));
     }
 

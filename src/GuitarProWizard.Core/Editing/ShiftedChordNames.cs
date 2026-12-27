@@ -12,27 +12,39 @@ internal sealed class ShiftedChordNames
 
     public int Count => namesBefore.Count;
 
+    /// <summary>The names the last move left as they were because they cannot be read, as a sentence; "" for none.</summary>
+    public string NotMovedSentence { get; private set; } = "";
+
     /// <summary>A move by whole octaves leaves every name as it is.</summary>
     public void Move(IEnumerable<Beat> beats, int semitones)
     {
         namesBefore.Clear();
         addedChords.Clear();
+        NotMovedSentence = "";
         if (semitones % MusicLimits.SemitonesPerOctave == 0)
         {
             return;
         }
 
+        var unreadNames = new List<string>();
         foreach (var beat in beats.Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)))
         {
             // In a key with sharps or flats the name is spelled like the key; in C major like the old name.
-            int signature = (int)beat.Voice.Bar.KeySignature;
-            string moved = ChordNames.Transpose(beat.Chord!.Name, semitones, signature == 0 ? null : signature < 0);
+            var useFlats = KeySpelling.FlatsOfSignature((int)beat.Voice.Bar.KeySignature);
+            if (ChordNames.CannotMove(beat.Chord!.Name))
+            {
+                unreadNames.Add(beat.Chord.Name);
+            }
+
+            string moved = ChordNames.Transpose(beat.Chord.Name, semitones, useFlats);
             if (moved != beat.Chord.Name)
             {
                 namesBefore.Add((beat, beat.ChordId));
                 beat.ChordId = ChordNaming.IdFor(beat, moved, addedChords);
             }
         }
+
+        NotMovedSentence = ChordNames.NotMovedSentence(unreadNames);
     }
 
     public void Undo()

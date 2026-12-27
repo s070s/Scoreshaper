@@ -109,6 +109,19 @@ public class SongCompareTests
         Assert.Empty(SongCompare.Find(Song(Long), Song(Short)).Differences);
     }
 
+    [Theory]
+    [InlineData(":1 3.6 | -.6 |", ":1 3.6 | 3.6 |", 2)]
+    [InlineData(":2 3.6 -.6 |", ":2 3.6 3.6 |", 1)]
+    public void Find_ATiedNoteAgainstAStruckOne_IsOneDifferenceOfLengthOrPlace(string tied, string struck, int bar)
+    {
+        const string Header = "\\title \"T\" . \\track \"Guitar\" ";
+
+        var comparison = SongCompare.Find(Song(Header + tied), Song(Header + struck));
+
+        Assert.Equal([(bar, "length or place differs")], comparison.Differences.Select(difference => (difference.BarNumber, difference.What)).ToList());
+        Assert.Empty(SongCompare.Find(Song(Header + tied), Song(Header + tied)).Differences);
+    }
+
     [Fact]
     public void Find_ListsABarThatOnlyOneSongHas_AndABarThatIsEmptyInOne()
     {

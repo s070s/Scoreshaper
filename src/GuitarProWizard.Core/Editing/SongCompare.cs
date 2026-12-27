@@ -315,13 +315,19 @@ public static class SongCompare
             return null;
         }
 
+        // Only a mark for a held note differs. Asked first: the questions below are about pitches and places.
+        if (first.Notes.Select(note => (note.Start, note.Pitch, note.Duration)).SequenceEqual(second.Notes.Select(note => (note.Start, note.Pitch, note.Duration))))
+        {
+            return LengthDiffers;
+        }
+
         // A held note against the same note struck twice has another count of notes, but each pitch sounds as long.
         bool isSamePitch = first.Notes.Select(note => note.Pitch).Order().SequenceEqual(second.Notes.Select(note => note.Pitch).Order())
             || SoundingTimes(first).SequenceEqual(SoundingTimes(second));
         bool isSameShape = first.Notes.Select(note => (note.Start, note.Duration)).Order().SequenceEqual(second.Notes.Select(note => (note.Start, note.Duration)).Order());
         if (isSameShape)
         {
-            // Same pitches at the same places: only a tie differs, which makes a note longer.
+            // Notes start and end alike, so only which pitches stand there can differ.
             return isSamePitch ? LengthDiffers : PitchDiffers;
         }
 

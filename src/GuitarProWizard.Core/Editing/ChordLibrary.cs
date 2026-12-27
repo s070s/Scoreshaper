@@ -63,9 +63,9 @@ public static class ChordLibrary
         var openPitches = OpenPitches(board);
         int bassClass = ChordVoicings.BassClass(spec);
         var classes = ChordTones.PitchClasses(spec).Append(bassClass).Distinct().ToList();
-        var shapes = ChordShapes.FindAll(openPitches, board.HighestFret, classes, bassClass, ChordVoicings.StandsOnItsRoot(spec));
-        total = shapes.Count;
-        return [.. shapes.Take(MostFingerings).Select(shape => new ChordFingering(
+        var easiest = ChordShapes.FindEasiest(openPitches, board.HighestFret, classes, bassClass, ChordVoicings.StandsOnItsRoot(spec), MostFingerings);
+        total = easiest.Total;
+        return [.. easiest.Shapes.Select(shape => new ChordFingering(
             shape,
             [.. Enumerable.Range(0, shape.Length).Where(index => shape[index] >= 0).Select(index => openPitches[index] + shape[index])],
             ChordShapes.Span(shape),

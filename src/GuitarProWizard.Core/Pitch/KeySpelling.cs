@@ -13,6 +13,9 @@ public static class KeySpelling
 
     public static bool UsesFlats(Bar bar) => (int)bar.MasterBar.KeySignature < 0;
 
+    /// <summary>How a key signature spells a moved chord name: flats or sharps, or null (like the old name) for a signature without either.</summary>
+    public static bool? FlatsOfSignature(int signature) => signature == 0 ? null : signature < 0;
+
     /// <summary>The note name without its octave, spelled for the bar: "Bb" or "A#".</summary>
     public static string NameOf(int pitch, Bar bar) => KeyNames.PitchClassName(pitch, UsesFlats(bar));
 

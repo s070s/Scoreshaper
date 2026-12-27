@@ -533,6 +533,8 @@ public static class EditorTools
             RefretTool.Run)
         {
             Fields = RefretTool.Fields,
+            ForgottenKeys = RefretTool.ForgottenKeys,
+            StartWith = RefretTool.StartWith,
             Preview = RefretTool.Preview,
         })
         // Apply a technique over a range: let ring or palm mute, on or off only (no strength), for the notes of the cursor's track on the chosen strings in the chosen bars; the same command as the roll's Palm mute and Let ring (one undo step, a beat that cannot take it is skipped and named). Menu and Find a tool only, no key.

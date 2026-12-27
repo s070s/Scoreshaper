@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -15,10 +16,9 @@ public static class RollGuitarTools
     private const string StringKey = "string";
     private const string FretKey = "fret";
     private const int DefaultStringNumber = 1;
-    private const int MostStrings = 12;
 
     /// <summary>The setting of Move to string: the string as Guitar Pro numbers it (1 is the highest string).</summary>
-    public static IReadOnlyList<ToolField> StringFields { get; } = [ToolField.Number(StringKey, "String", DefaultStringNumber, 1, MostStrings)];
+    public static IReadOnlyList<ToolField> StringFields { get; } = [ToolField.Number(StringKey, "String", DefaultStringNumber, 1, Tunings.HighestStringNumber)];
 
     /// <summary>The setting of Set fret: the fret to put the selected notes on.</summary>
     public static IReadOnlyList<ToolField> FretFields { get; } = [ToolField.Number(FretKey, "Fret", 0, 0, MusicLimits.HighestFret)];

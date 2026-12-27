@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -43,6 +44,9 @@ public static class ChordName
 
     /// <summary>Whether the chord tools read this name as a chord (the no-chord mark is a mark, not a chord, and needs no warning).</summary>
     public static bool IsReadByTools(string name) => name == NoChord || BarChords.Parse(name) is not null;
+
+    /// <summary>What the sentence about an unread name adds when Transpose cannot move it either; "" when it can.</summary>
+    internal static string TransposeWords(string name) => ChordNames.Transpose(name, 1, false) == name ? ", and Transpose leaves it as it is" : "";
 }
 
 /// <summary>
@@ -144,7 +148,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         var parts = new List<string>();
         if (chordName.Length > 0 && !ChordName.IsReadByTools(chordName))
         {
-            parts.Add($"The chord tools do not read \"{chordName}\" as a chord, so they will ignore it; it is kept as typed.");
+            parts.Add($"The chord tools do not read \"{chordName}\" as a chord, so they will ignore it{ChordName.TransposeWords(chordName)}; it is kept as typed.");
         }
 
         if (skippedEmpty > 0)
@@ -311,7 +315,7 @@ public static class ChordNameTool
             return $"Takes the chord name off {where}.";
         }
 
-        string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : "not a chord the tools read: they will ignore it";
+        string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : $"not a chord the tools read: they will ignore it{ChordName.TransposeWords(name)}";
         return $"Writes {name} ({reading}) above {where}.";
     }
 

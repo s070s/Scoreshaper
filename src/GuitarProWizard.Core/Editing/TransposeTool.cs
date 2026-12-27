@@ -28,8 +28,15 @@ public static class TransposeTool
         int semitones = Amount(values);
         // Asked before the run, which changes the selection's notes.
         bool isWholeStretch = semitones % MusicLimits.SemitonesPerOctave != 0 && MovesWholeStretch(screen, semitones);
-        var result = screen.Apply(new TransposeNotesCommand(screen.Selection.Items, semitones));
-        if (!result.Success || !isWholeStretch)
+        var command = new TransposeNotesCommand(screen.Selection.Items, semitones);
+        var result = screen.Apply(command);
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        result = result with { Message = $"{result.Message} {command.NotMovedSentence}".Trim() };
+        if (!isWholeStretch)
         {
             return result;
         }

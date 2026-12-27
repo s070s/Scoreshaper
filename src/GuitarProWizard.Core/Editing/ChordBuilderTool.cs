@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -56,7 +57,7 @@ public static class ChordBuilderTool
         ToolField.Toggle(OmitFifthKey, "Leave out the fifth", false),
         ToolField.Choice(AddedKey, "Add interval", ChordQualities.NoAddition, [.. ChordQualities.AdditionNames]).NamesAreData(),
         ToolField.Choice(BassKey, "Bass note", RootAsBass, BassChoices).WithKeys(["chord-root", .. ScaleRemapTool.RootKeys.Skip(1)]),
-        ToolField.Number(InversionKey, "Inversion", 0, 0, MostInversion).Explained("0 keeps the root lowest."),
+        ToolField.Number(InversionKey, "Inversion", 0, 0, MostInversion).Explained("0 = root position. Drop 2 and Drop 3 then move an inner tone to the bottom."),
         ToolField.Choice(VoicingKey, "Voicing", Voicings[0].Words, [.. Voicings.Select(voicing => voicing.Words)]).WithKeys(VoicingKeys),
         ToolField.Number(OctaveKey, "Root octave", 3, 0, HighestOctave).Explained("Middle C is C4.").ShownOnlyWhen(values => values.Text(VoicingKey) != Voicings[0].Words),
         ToolField.Choice(LabelKey, "Write above the beat", NameLabel, NameLabel, RomanLabel, NoLabel).WithKeys(LabelKeys),
@@ -68,9 +69,24 @@ public static class ChordBuilderTool
         var spec = Read(screen, values);
         var bars = ScaleRemapTool.TouchedBars(screen);
         bool useFlats = SongKey(screen.Score, bars).UseFlats;
-        string label = values.Text(LabelKey) == NameLabel ? ChordLabel.Name(spec, useFlats) : "";
-        var numeral = values.Text(LabelKey) == RomanLabel ? NumeralOfEachBar(screen.Score, bars, spec, useFlats) : null;
-        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec, label) { LabelOf = numeral });
+        Func<Beat, string>? labelOfEachBeat = values.Text(LabelKey) switch
+        {
+            NameLabel => beat => ChordLabel.Name(AsWritten(spec, beat), useFlats),
+            RomanLabel => NumeralOfEachBar(screen.Score, bars, spec, useFlats),
+            _ => null,
+        };
+        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec) { LabelOf = labelOfEachBeat });
+    }
+
+    /// <summary>
+    /// The spec with the voicing that the chord written on the beat shows, which its name follows: not always the chosen one. The bass the spec asks
+    /// for lies lowest in a close layout; with an inner tone lowest the chord is a drop voicing.
+    /// </summary>
+    private static ChordSpec AsWritten(ChordSpec spec, Beat beat)
+    {
+        int lowest = beat.Notes.Min(note => (int)note.RealValue);
+        bool hasBassLowest = KeyNames.Modulo(lowest, MusicLimits.SemitonesPerOctave) == ChordVoicings.BassClass(spec);
+        return spec with { Voicing = hasBassLowest ? ChordVoicing.Close : ChordVoicing.Drop2 };
     }
 
     /// <summary>
@@ -82,7 +98,7 @@ public static class ChordBuilderTool
         var scales = new SongScales(score);
         // Read before the command writes, so that a redo names the same numerals.
         bars.ForEach(bar => scales.At(bar));
-        return beat => ChordLabel.Roman(spec, scales.At((int)beat.Voice.Bar.Index), useFlats);
+        return beat => ChordLabel.Roman(AsWritten(spec, beat), scales.At((int)beat.Voice.Bar.Index), useFlats);
     }
 
     /// <summary>The sentence under the settings: the chord's name and how many selected beats can get it.</summary>
@@ -105,6 +121,7 @@ public static class ChordBuilderTool
         var shapes = new ShapeCache();
         int playable = 0;
         string fallback = "";
+        var placedVoicing = spec.Voicing;
         foreach (var beat in beats)
         {
             if (ChordWriting.PlaceOn(beat, spec, out var usedVoicing, shapes) is null)
@@ -113,13 +130,18 @@ public static class ChordBuilderTool
             }
 
             playable++;
+            if (playable == 1)
+            {
+                placedVoicing = usedVoicing;
+            }
+
             if (fallback.Length == 0)
             {
                 fallback = FallbackNote(spec.Voicing, usedVoicing);
             }
         }
 
-        string name = ChordLabel.Name(spec, SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats);
+        string name = ChordLabel.Name(spec with { Voicing = placedVoicing }, SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats);
         string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
         return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{(fallback.Length > 0 ? " " + fallback : "")}{skipped}.";
     }

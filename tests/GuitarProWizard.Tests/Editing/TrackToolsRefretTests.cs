@@ -39,6 +39,22 @@ public class TrackToolsRefretTests
 
     private static Dictionary<string, string> Content(EditorScreen screen) => EditTestHelper.SavedContent(screen.Score);
 
+    [Theory]
+    [InlineData(HighNotes, "6")]
+    [InlineData(Header + "\\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 B0 :4 0.4 r r r |", "5")]
+    public void TheWindowOpensOnEveryStringOfTheCursorsTrack(string song, string lowest)
+    {
+        var screen = Open(song);
+        SelectAll(screen);
+        var tool = EditorTools.Registry.ForId("refret")!;
+
+        var start = tool.StartWith!(screen);
+        var values = start.Aggregate(ToolValues.Defaults(tool.Fields), (current, setting) => current.With(setting.Key, setting.Text));
+
+        Assert.Equal([("highestString", "1"), ("lowestString", lowest)], start);
+        Assert.Contains($"use strings 1 to {lowest},", tool.Preview!(screen, values), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Refret_KeepsEveryPitchNoteByNote_OnTheStringsOfTheRange_AsOneUndoStep()
     {

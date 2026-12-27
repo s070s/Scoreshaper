@@ -49,6 +49,12 @@ public static class Tunings
         ("Banjo open G", [67, 50, 55, 59, 62]),
     ];
 
+    /// <summary>Bass tunings that are not standard or drop tunings, lowest string first; without this name the high C would read as a moved low-B bass.</summary>
+    private static readonly (string Name, int[] Pitches)[] BassTunings = [("Standard with high C", [28, 33, 38, 43, 48])];
+
+    // The names a tuning takes with a flat note, and the same note as the app writes it.
+    private static readonly (string Flat, string Sharp)[] SharpSpellings = [("Db", "C#"), ("Eb", "D#"), ("Gb", "F#"), ("Ab", "G#"), ("Bb", "A#")];
+
     /// <summary>Other names people use for the same tunings; compared without case.</summary>
     private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -69,6 +75,14 @@ public static class Tunings
     /// </summary>
     public static string NameOf(IReadOnlyList<int> lowToHigh, bool isBass)
     {
+        foreach (var (bassName, pitches) in BassTunings)
+        {
+            if (isBass && pitches.SequenceEqual(lowToHigh))
+            {
+                return bassName;
+            }
+        }
+
         var standards = isBass ? BassStandards : GuitarStandards;
         if (standards.TryGetValue(lowToHigh.Count, out int[]? standard))
         {
@@ -146,15 +160,34 @@ public static class Tunings
             }
         }
 
-        named.AddRange(OpenTunings.Where(open => !isBass && open.Pitches.Length == stringCount));
+        named.AddRange((isBass ? BassTunings : OpenTunings).Where(tuning => tuning.Pitches.Length == stringCount));
         return named;
     }
 
     /// <summary>The name to compare in filters: aliases become their main name; case is ignored by callers.</summary>
     public static string MainName(string name)
     {
-        string trimmed = name.Trim();
-        return Aliases.TryGetValue(trimmed, out string? main) ? main : trimmed;
+        string spelled = InSharps(name.Trim());
+        return Aliases.TryGetValue(spelled, out string? main) ? main : spelled;
+    }
+
+    /// <summary>"Bb standard" as "A# standard" and "Drop Eb" as "Drop D#". "Eb standard" is the app's own spelling and stays.</summary>
+    private static string InSharps(string name)
+    {
+        foreach (var (flat, sharp) in SharpSpellings)
+        {
+            if (flat != "Eb" && name.Equals($"{flat} standard", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{sharp} standard";
+            }
+
+            if (name.Equals($"{DropPrefix}{flat}", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{DropPrefix}{sharp}";
+            }
+        }
+
+        return name;
     }
 
     /// <summary>
@@ -241,4 +274,7 @@ public static class Tunings
 
     public const int MinimumStrings = 3;
     public const int MostStrings = 10;
+
+    /// <summary>The highest string number a tool takes. Above <see cref="MostStrings"/>, because a song from another program may have a track with more strings.</summary>
+    public const int HighestStringNumber = 12;
 }

@@ -227,7 +227,7 @@ internal sealed record Strum(int Slot, bool IsDown, bool IsAccented);
 public static class StrumRhythm
 {
     public const int MostSlots = 32;
-    public const int MostStrings = 12;
+    public const int MostStrings = Pitch.Tunings.HighestStringNumber;
 
     /// <summary>"" when the text is a good rhythm (the empty text is: no rhythm), else a plain sentence that says what to type.</summary>
     public static string Problem(string text)

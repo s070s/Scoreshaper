@@ -386,15 +386,36 @@ public class EditorOverlayTests
     [Fact]
     public void ShortBar_IsMarkedWithTheActualAgainstTheExpectedLength()
     {
-        var screen = DrawnScreen();
-
-        var shapes = EditorOverlay.Build(screen).Where(shape => shape.Kind == OverlayKind.BarProblem).ToList();
+        var shapes = RedBoxes(ShortBars, repeatEndsAtBar2: false);
 
         Assert.NotEmpty(shapes);
-        Assert.All(shapes, shape => Assert.Equal("Bar 1, Guitar, voice 1: 3 of 4 quarter notes (too short)", shape.Tip));
+        Assert.All(shapes, shape => Assert.Equal("Bar 2, Guitar, voice 1: 3 of 4 quarter notes (too short)", shape.Tip));
         var inside = shapes[0];
         Assert.Equal(shapes[0].Tip, EditorOverlay.TipAt(shapes, inside.X + (inside.Width / 2), inside.Y + (inside.Height / 2)));
         Assert.Equal("", EditorOverlay.TipAt(shapes, -5, -5));
+    }
+
+    // Bar 1 is short as a pickup is, bar 2 has 3 of its 4 quarter notes, bar 3 is full.
+    private const string ShortBars = "\\title \"Short\" . \\track \"Guitar\" :4 3.6 3.6 | 3.6 3.6 3.6 | 3.6 3.6 3.6 3.6 |";
+
+    private static List<OverlayShape> RedBoxes(string song, bool repeatEndsAtBar2)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        if (repeatEndsAtBar2)
+        {
+            score.MasterBars[1].RepeatCount = 2;
+        }
+
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(AreaWidth, AreaHeight, 1);
+        screen.Draw().Dispose();
+        return EditorOverlay.Build(screen).Where(shape => shape.Kind == OverlayKind.BarProblem).ToList();
+    }
+
+    [Fact]
+    public void AShortFirstBar_AndAShortRepeatEnd_HaveNoRedBox()
+    {
+        Assert.Empty(RedBoxes(ShortBars, repeatEndsAtBar2: true));
     }
 
     [Fact]

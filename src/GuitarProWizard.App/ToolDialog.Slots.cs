@@ -133,10 +133,9 @@ public partial class ToolDialog
     /// <summary>A note set as twelve buttons, the steps above the root (1 is the root); kept as the bit mask the field keeps.</summary>
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeNoteSet(ToolField field, string text)
     {
-        string[] steps = ["1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7"];
         var panel = new WrapPanel();
         var buttons = new List<System.Windows.Controls.Primitives.ToggleButton>();
-        foreach (string step in steps)
+        foreach (string step in ScaleText.StepChoices)
         {
             var button = new System.Windows.Controls.Primitives.ToggleButton { Content = step, MinWidth = 40, Margin = new Thickness(0, 0, 4, 4) };
             System.Windows.Automation.AutomationProperties.SetName(button, $"{field.Label}: step {step}");

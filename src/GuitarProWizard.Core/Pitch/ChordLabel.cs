@@ -101,6 +101,12 @@ public static class ChordLabel
 
     private static string Slash(ChordSpec spec, bool useFlats)
     {
+        // Drop 2 and Drop 3 move an inner tone to the bottom, so a slash from the inversion alone would name the wrong lowest note.
+        if (spec.Bass is null && spec.Voicing is ChordVoicing.Drop2 or ChordVoicing.Drop3)
+        {
+            return "";
+        }
+
         int bass = ChordVoicings.BassClass(spec);
         return bass == KeyNames.Modulo(spec.Root, MusicLimits.SemitonesPerOctave) ? "" : "/" + Note(bass, useFlats);
     }

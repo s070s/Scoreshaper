@@ -86,9 +86,16 @@ public static class ProgressionTool
         }
 
         int bars = plan.Value.Span.BarTicks.Count;
-        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => ChordLabel.Name(slot.Spec, plan.Value.UseFlats)));
+        string names = string.Join(" ", plan.Value.Slots.Take(MostChordsPerBar).Select(slot => NameAsPlaced(plan.Value.Span.Staff, slot.Spec, plan.Value.UseFlats)));
         string sentence = $"{Counts.Of(plan.Value.Slots.Count, "chord")} over {Counts.Of(bars, "bar")}, from {names}, {(plan.Value.Slots.Count == 1 ? "goes" : "go")} into the selected bars.";
         return $"{sentence} {plan.Value.Fallback}".Trim();
+    }
+
+    /// <summary>The name follows the voicing the track can play, which is not always the chosen one.</summary>
+    private static string NameAsPlaced(Staff staff, ChordSpec spec, bool useFlats)
+    {
+        _ = ChordPlacement.Place(staff, spec, 0, out var usedVoicing);
+        return ChordLabel.Name(spec with { Voicing = usedVoicing }, useFlats);
     }
 
     private static (PatternNotes Rhythm, GeneratorSpan Span, List<ProgressionSlot> Slots, bool UseFlats, string Notes, string Fallback)? Plan(EditorScreen screen, ToolValues values, out string problem)
@@ -128,7 +135,7 @@ public static class ProgressionTool
         // Each chord name with the first bar it was left out of.
         var unplayable = new Dictionary<string, int>();
         // The chords repeat through the song, so each one is placed on the strings once (a search for every slot is slow for a whole song).
-        var placedChords = new Dictionary<ChordSpec, IReadOnlyList<ChordPlace>?>();
+        var placedChords = new Dictionary<ChordSpec, (IReadOnlyList<ChordPlace>? Places, ChordVoicing Used)>();
         // What the window says when a chord gets another voicing than the chosen one: the first such case.
         string fallback = "";
         // With "Song key" the numeral above a chord is counted in the key of its bar, as it is read again from there.
@@ -151,13 +158,15 @@ public static class ProgressionTool
             {
                 var spec = specs[(bar * perBar + slot) % specs.Count];
                 int slotStart = barStart + slot * slotTicks;
-                if (!placedChords.TryGetValue(spec, out var places))
+                if (!placedChords.TryGetValue(spec, out var placed))
                 {
-                    places = ChordPlacement.Place(span.Staff, spec, 0, out var usedVoicing);
-                    placedChords[spec] = places;
+                    var found = ChordPlacement.Place(span.Staff, spec, 0, out var usedVoicing);
+                    placed = (found, usedVoicing);
+                    placedChords[spec] = placed;
                     fallback = fallback.Length > 0 ? fallback : ChordBuilderTool.FallbackNote(spec.Voicing, usedVoicing);
                 }
 
+                var places = placed.Places;
                 if (places is null)
                 {
                     _ = unplayable.TryAdd(ChordLabel.Name(spec, useFlats), span.Start.Bar + bar + 1);
@@ -180,7 +189,7 @@ public static class ProgressionTool
                 }
 
                 starts.AddRange(tiedStarts);
-                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, isSongKey ? songScales.At(span.Start.Bar + bar) : key, useFlats), starts, tiedStarts));
+                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec with { Voicing = placed.Used }, isSongKey ? songScales.At(span.Start.Bar + bar) : key, useFlats), starts, tiedStarts));
             }
 
             barStart += span.BarTicks[bar];

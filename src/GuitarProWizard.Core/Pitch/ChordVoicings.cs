@@ -5,7 +5,8 @@ namespace GuitarProWizard.Core.Pitch;
 /// <summary>
 /// Turns the tones of a <see cref="ChordSpec"/> into exact pitches. The lowest tone is the one the inversion names (0 = the root), in the octave of
 /// the root. Close puts every tone within one octave above the lowest, Open lifts the second-lowest tone an octave, Drop 2 and Drop 3
-/// lower the second or third tone from the top of the close layout an octave. A slash bass adds its note below the chord.
+/// lower the second or third tone from the top of the close layout an octave, so their lowest note is an inner tone and not the one the inversion
+/// names. A slash bass adds its note below the chord.
 /// </summary>
 public static class ChordVoicings
 {

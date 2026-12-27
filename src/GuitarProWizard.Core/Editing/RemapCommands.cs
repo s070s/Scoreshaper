@@ -571,6 +571,9 @@ public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int
 
     public override string Description => TransposeSelectionCommand.MoveWords(semitones);
 
+    /// <summary>After a run: the chord names that could not be read, so they stayed; "" for none.</summary>
+    internal string NotMovedSentence => names.NotMovedSentence;
+
     private protected override void WrittenBeats(IReadOnlyList<Beat> beats) => names.Move(beats, semitones);
 
     private protected override void UndoWrittenBeats() => names.Undo();

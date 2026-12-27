@@ -47,10 +47,7 @@ public static class ChordShapes
         }
 
         var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, null, lowestPitch, accepts);
-        for (int start = 0; start < openPitches.Count; start++)
-        {
-            search.Run(start, start);
-        }
+        search.RunFromEveryString();
 
         if (key is not null)
         {
@@ -65,20 +62,17 @@ public static class ChordShapes
     /// each as the fret of every string (lowest string first; -1 = not played). The easiest first: the smallest span, then the lowest fretted fret, then the shape that plays more
     /// strings, then the lower frets.
     /// </summary>
-    public static IReadOnlyList<int[]> FindAll(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot = false)
-    {
-        var shapes = new List<int[]>();
-        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, shapes);
-        for (int start = 0; start < openPitches.Count; start++)
-        {
-            search.Run(start, start);
-        }
+    public static IReadOnlyList<int[]> FindAll(IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot = false) =>
+        FindEasiest(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, int.MaxValue).Shapes;
 
-        return [.. shapes
-            .OrderBy(Span)
-            .ThenBy(LowestFret)
-            .ThenByDescending(shape => shape.Count(fret => fret != NotPlayed))
-            .ThenBy(shape => string.Join(',', shape.Select(fret => fret.ToString("D2", System.Globalization.CultureInfo.InvariantCulture))), StringComparer.Ordinal)];
+    /// <summary>The first <paramref name="wanted"/> shapes of <see cref="FindAll"/> and the number of all of them, without keeping the others.</summary>
+    internal static EasiestShapes FindEasiest(
+        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, int wanted)
+    {
+        var easiest = new EasiestShapes(wanted);
+        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, easiest);
+        search.RunFromEveryString();
+        return easiest;
     }
 
     /// <summary>How many frets lie between the lowest and the highest fretted note of a shape (open and silent strings are free); 0 for a shape with one fretted note or none.</summary>
@@ -91,18 +85,92 @@ public static class ChordShapes
     /// <summary>The lowest fretted fret of a shape; 0 for a shape with open strings only.</summary>
     public static int LowestFret(IReadOnlyList<int> shape) => shape.Where(fret => fret > 0).DefaultIfEmpty(0).Min();
 
+    /// <summary>The easiest shapes of those offered, never more than <paramref name="most"/> at a time, and how many were offered.</summary>
+    internal sealed class EasiestShapes(int most)
+    {
+        private readonly SortedSet<Ranked> kept = new(Comparer<Ranked>.Create(Compare));
+
+        public int Total { get; private set; }
+
+        /// <summary>The most shapes that were ever kept at once.</summary>
+        public int MostHeld { get; private set; }
+
+        public IReadOnlyList<int[]> Shapes => [.. kept.Select(ranked => ranked.Frets)];
+
+        /// <param name="frets">The shape as the search holds it; it is copied only when it is kept.</param>
+        public void Offer(int span, int lowestFret, int silentStrings, int[] frets)
+        {
+            Total++;
+            var offered = new Ranked(span, lowestFret, silentStrings, frets);
+            if (kept.Count >= most)
+            {
+                var hardest = kept.Max;
+                if (Compare(offered, hardest) >= 0)
+                {
+                    return;
+                }
+
+                _ = kept.Remove(hardest);
+            }
+
+            _ = kept.Add(offered with { Frets = [.. frets] });
+            MostHeld = Math.Max(MostHeld, kept.Count);
+        }
+
+        private static int Compare(Ranked first, Ranked second)
+        {
+            int order = (first.Span, first.LowestFret, first.SilentStrings).CompareTo((second.Span, second.LowestFret, second.SilentStrings));
+            for (int index = 0; order == 0 && index < first.Frets.Length; index++)
+            {
+                order = first.Frets[index].CompareTo(second.Frets[index]);
+            }
+
+            return order;
+        }
+
+        private readonly record struct Ranked(int Span, int LowestFret, int SilentStrings, int[] Frets);
+    }
+
+    /// <summary>What the run of strings holds so far, handed down from string to string; <paramref name="Tones"/> has one bit for each pitch class.</summary>
+    private readonly record struct Hand(int LowestFretted, int HighestFret, int FretSum, int LowestSounding, int Tones)
+    {
+        public static readonly Hand Empty = new(int.MaxValue, 0, 0, int.MaxValue, 0);
+
+        public int Span => HighestFret == 0 ? 0 : HighestFret - LowestFretted;
+
+        public int LowestFret => HighestFret == 0 ? 0 : LowestFretted;
+
+        public Hand With(int fret, int pitch) => new(
+            fret > 0 ? Math.Min(LowestFretted, fret) : LowestFretted,
+            Math.Max(HighestFret, fret),
+            FretSum + fret,
+            Math.Min(LowestSounding, pitch),
+            Tones | BitOf(pitch));
+    }
+
+    private static int BitOf(int pitch) => 1 << KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
+
     private sealed class Search(
-        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, List<int[]>? all = null,
+        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, EasiestShapes? all = null,
         int? lowestPitch = null, Func<int[], bool>? accepts = null)
     {
         private readonly int[] frets = Enumerable.Repeat(NotPlayed, openPitches.Count).ToArray();
         private readonly bool stringsRise = openPitches.Zip(openPitches.Skip(1)).All(pair => pair.Second >= pair.First);
+        private readonly int wantedTones = pitchClasses.Aggregate(0, (tones, pitchClass) => tones | BitOf(pitchClass));
         private int bestCost = int.MaxValue;
 
         public int[]? Best { get; private set; }
 
+        public void RunFromEveryString()
+        {
+            for (int start = 0; start < openPitches.Count; start++)
+            {
+                Run(start, start, Hand.Empty);
+            }
+        }
+
         /// <summary>Tries every fret of the string <paramref name="index"/> (the run began at <paramref name="start"/>), then the next string, and counts each run that fits.</summary>
-        public void Run(int start, int index)
+        private void Run(int start, int index, Hand before)
         {
             if (index == openPitches.Count)
             {
@@ -111,76 +179,63 @@ public static class ChordShapes
 
             for (int fret = 0; fret <= highestFret; fret++)
             {
-                int pitchClass = KeyNames.Modulo(openPitches[index] + fret, MusicLimits.SemitonesPerOctave);
-                bool isWanted = index == start && stringsRise ? pitchClass == bassClass : pitchClasses.Contains(pitchClass);
+                int pitch = openPitches[index] + fret;
+                int pitchClass = KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
+                bool isWanted = index == start && stringsRise ? pitchClass == bassClass : (wantedTones & BitOf(pitch)) != 0;
                 if (!isWanted)
                 {
                     continue;
                 }
 
                 frets[index] = fret;
-                if (FitsTheHand(start, index))
+                var hand = before.With(fret, pitch);
+                if (hand.Span <= MostHandSpan)
                 {
-                    Consider(start, index);
-                    Run(start, index + 1);
+                    Consider(start, index, hand);
+                    Run(start, index + 1, hand);
                 }
             }
 
             frets[index] = NotPlayed;
         }
 
-        private bool FitsTheHand(int start, int last)
+        private void Consider(int start, int last, Hand hand)
         {
-            var fretted = frets.Skip(start).Take(last - start + 1).Where(fret => fret > 0).ToList();
-            return fretted.Count == 0 || fretted.Max() - fretted.Min() <= MostHandSpan;
-        }
-
-        private void Consider(int start, int last)
-        {
-            var played = frets.Skip(start).Take(last - start + 1).ToList();
-            bool hasEveryClass = pitchClasses.All(wanted => Enumerable.Range(start, last - start + 1).Any(index => KeyNames.Modulo(openPitches[index] + frets[index], MusicLimits.SemitonesPerOctave) == wanted));
+            bool hasEveryClass = (hand.Tones & wantedTones) == wantedTones;
             bool anyToneMayBeLowest = !stringsRise && standsOnItsRoot;
-            if (!hasEveryClass || (!anyToneMayBeLowest && !SoundsTheBassLowest(start, last)))
+            bool soundsTheBassLowest = KeyNames.Modulo(hand.LowestSounding, MusicLimits.SemitonesPerOctave) == bassClass;
+            if (!hasEveryClass || (!anyToneMayBeLowest && !soundsTheBassLowest))
             {
                 return;
             }
 
-            if (lowestPitch is { } wanted && LowestSounding(start, last) != wanted)
+            if (lowestPitch is { } wanted && hand.LowestSounding != wanted)
             {
                 return;
             }
 
-            if (accepts is not null && !accepts(ShapeOf(start, last)))
+            // Every string outside the run is not played here, so the frets are the shape.
+            if (accepts is not null && !accepts([.. frets]))
             {
                 return;
             }
 
+            int silentStrings = openPitches.Count - (last - start + 1);
             if (all is not null)
             {
-                all.Add(ShapeOf(start, last));
+                all.Offer(hand.Span, hand.LowestFret, silentStrings, frets);
                 return;
             }
 
-            int highestFretted = played.Max();
-            int silentStrings = openPitches.Count - played.Count;
             int silentCost = silentStrings * (anyToneMayBeLowest ? EveryStringWeight : StepWeight);
-            int cost = (highestFretted * StepWeight) + silentCost + played.Sum();
+            int cost = (hand.HighestFret * StepWeight) + silentCost + hand.FretSum;
             if (cost >= bestCost)
             {
                 return;
             }
 
             bestCost = cost;
-            Best = ShapeOf(start, last);
+            Best = [.. frets];
         }
-
-        private bool SoundsTheBassLowest(int start, int last) =>
-            KeyNames.Modulo(LowestSounding(start, last), MusicLimits.SemitonesPerOctave) == bassClass;
-
-        private int LowestSounding(int start, int last) =>
-            Enumerable.Range(start, last - start + 1).Min(index => openPitches[index] + frets[index]);
-
-        private int[] ShapeOf(int start, int last) =>
-            Enumerable.Range(0, openPitches.Count).Select(index => index >= start && index <= last ? frets[index] : NotPlayed).ToArray();
     }
 }

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.App;
@@ -8,9 +9,6 @@ namespace GuitarProWizard.App;
 /// <summary>Makes, changes, renames and deletes the saved scales of "My scales" (<see cref="CustomScaleStore"/>); see MyScalesWindow.xaml.</summary>
 public partial class MyScalesWindow : Window
 {
-    /// <summary>The step names of the 12 notes above the root, as musicians write them.</summary>
-    private static readonly string[] StepNames = ["Root", "b2", "2", "b3", "3", "4", "#4 / b5", "5", "b6", "6", "b7", "7"];
-
     private readonly CustomScaleStore store;
     private readonly List<CheckBox> noteBoxes;
 
@@ -18,7 +16,7 @@ public partial class MyScalesWindow : Window
     {
         this.store = store;
         InitializeComponent();
-        noteBoxes = StepNames.Select((name, step) => new CheckBox
+        noteBoxes = ScaleText.StepChoices.Select((name, step) => new CheckBox
         {
             Content = name,
             IsChecked = step == 0,

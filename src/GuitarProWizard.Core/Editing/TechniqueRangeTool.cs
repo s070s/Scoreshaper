@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 using System.Globalization;
 
 namespace GuitarProWizard.Core.Editing;
@@ -26,7 +27,7 @@ public static class TechniqueRangeTool
     private const string OnChoice = "On";
     private const string OffChoice = "Off";
     private const int MostBars = 9999;
-    private const int MostStrings = 12;
+    private const int MostStrings = Tunings.HighestStringNumber;
 
     /// <summary>The settings: the technique, on or off, the bars and the strings (1 is the highest string, as Guitar Pro numbers them).</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =

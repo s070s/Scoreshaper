@@ -26,6 +26,9 @@ public static class ScaleText
 
     private static readonly string[] PlainDegrees = ["1", "b2", "2", "b3", "3", "4", "b5", "5", "b6", "6", "b7", "7"];
 
+    /// <summary>The twelve steps as a person chooses them, without a scale to tell #4 from b5: the Custom notes buttons and My scales.</summary>
+    public static IReadOnlyList<string> StepChoices { get; } = ["1", "b2", "2", "b3", "3", "4", "#4/b5", "5", "b6", "6", "b7", "7"];
+
     /// <summary>The degree of each note of the scale, lowest first: "1", "b2", "2" ...</summary>
     public static IReadOnlyList<string> Degrees(Scale scale)
     {

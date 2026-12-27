@@ -17,7 +17,8 @@ public sealed record Placement(int String, int Fret, HarmonicType HarmonicType, 
 /// string with the lowest frets. Where a note has to move, or a chord the hand could hold (frets at most four apart) gets
 /// wider, the chains that start on that beat are placed again together: natural harmonics stay natural where they can, then
 /// the smallest stretch between the fretted notes, then the lowest frets. When a note finds no free string, the chains that
-/// overlap with it are placed again together; when that fails too, a PitchException names the note and bar.
+/// overlap with it are placed again together; when that fails too, a PitchException names the note and bar. At the end, a
+/// natural harmonic that would be artificial on its string moves to another free string that has it as a natural one.
 /// </summary>
 internal sealed class StringPlacer
 {
@@ -88,6 +89,7 @@ internal sealed class StringPlacer
         }
 
         KeepChordsInTheHand();
+        KeepHarmonicsNatural();
         var result = new Dictionary<Note, Placement>();
         foreach (var chain in chains)
         {
@@ -520,6 +522,84 @@ internal sealed class StringPlacer
         return (harmonicsLost, stretch, highestFret, fretSum, distance);
     }
 
+    // ----- Natural harmonics -----
+
+    /// <summary>The sentence about the natural harmonics that these places turn into artificial ones, or "". Call before the notes move.</summary>
+    public static string ArtificialHarmonicsSentence(Dictionary<Note, Placement> placements)
+    {
+        int count = placements.Count(entry => !entry.Key.IsTieDestination && IsNaturalLost(entry.Key, entry.Value));
+        return count switch
+        {
+            0 => "",
+            1 => "1 natural harmonic became an artificial harmonic, because the new strings do not have it.",
+            _ => $"{count} natural harmonics became artificial harmonics, because the new strings do not have them.",
+        };
+    }
+
+    private static bool IsNaturalLost(Note note, Placement placement) =>
+        note.HarmonicType == HarmonicType.Natural && placement.HarmonicType != HarmonicType.Natural;
+
+    private static bool LosesNatural(Chain chain, List<Placement> placements) =>
+        chain.Spots.Select((spot, index) => IsNaturalLost(spot.Note, placements[index])).Any(isLost => isLost);
+
+    /// <summary>
+    /// Runs after every note has its string, so no other note is pushed away. Only a chain that holds nothing but natural harmonics moves,
+    /// so a note without a harmonic stays where it is.
+    /// </summary>
+    private void KeepHarmonicsNatural()
+    {
+        var turned = chains.Where(chain => chain.Spots.All(spot => MusicReader.TieStart(spot.Note).HarmonicType == HarmonicType.Natural)
+            && LosesNatural(chain, chain.Placements));
+        foreach (var chain in turned)
+        {
+            MoveToNaturalString(chain);
+        }
+    }
+
+    /// <summary>The nearest free string that keeps every harmonic natural and the beat in the hand; else the chain stays.</summary>
+    private void MoveToNaturalString(Chain chain)
+    {
+        var beats = chain.Spots.Select(spot => spot.Note.Beat).Distinct().ToList();
+        var stretchesBefore = beats.Select(StretchAt).ToList();
+        int presentString = chain.AssignedString;
+        var presentPlacements = chain.Placements;
+        Release(chain);
+        var otherStrings = Enumerable.Range(1, newOpenPitches.Length)
+            .Where(number => number != presentString)
+            .OrderBy(number => Math.Abs(number - chain.OriginalString));
+        foreach (int stringNumber in otherStrings)
+        {
+            var placements = PlacementsOn(chain, stringNumber);
+            if (placements == null || LosesNatural(chain, placements) || !IsFree(chain, stringNumber))
+            {
+                continue;
+            }
+
+            Take(chain, stringNumber, placements);
+            if (StaysInTheHand(beats, stretchesBefore))
+            {
+                return;
+            }
+
+            Release(chain);
+        }
+
+        Take(chain, presentString, presentPlacements);
+    }
+
+    /// <summary>Every beat is no wider than the hand, or no wider than it was.</summary>
+    private bool StaysInTheHand(List<Beat> beats, List<int> stretchesBefore) =>
+        beats.Select((beat, index) => StretchAt(beat) <= Math.Max(ChordSearch.HandStretch, stretchesBefore[index])).All(stays => stays);
+
+    private int StretchAt(Beat beat) =>
+        ChordSearch.StretchOf(beat.Notes.Where(note => note.IsStringed && !note.IsDead).Select(PlacedFret));
+
+    private int PlacedFret(Note note)
+    {
+        var (chain, index) = chainPlaces[note];
+        return chain.Placements[index].Fret;
+    }
+
     // ----- One note on one string -----
 
     /// <summary>Where each note of the chain goes on this string, or null when one of them does not fit there.</summary>
@@ -587,9 +667,10 @@ internal sealed class StringPlacer
             placement = new Placement(stringNumber, written - open - harmonicAbove, heldNote.HarmonicType, heldNote.HarmonicValue);
         }
 
-        if (heldNote != note)
+        bool hasTheHeldHarmonic = note.HarmonicType == heldNote.HarmonicType && note.HarmonicValue == heldNote.HarmonicValue;
+        if (heldNote != note && !hasTheHeldHarmonic)
         {
-            // The tied note keeps its own harmonic marks; only its fret follows the held note.
+            // A tied note with other harmonic marks than the held note keeps them; only its fret follows.
             placement = placement with { HarmonicType = note.HarmonicType, HarmonicValue = note.HarmonicValue };
         }
 

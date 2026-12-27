@@ -28,6 +28,11 @@ public sealed record SongCheckProblem(
     /// <summary>The words of the kind, as the list names it.</summary>
     public string KindName => SongCheck.NameOf(Kind);
 
+    /// <summary>A wrong bar length only: the voice's length and the bar's, in ticks.</summary>
+    public double ActualTicks { get; init; }
+
+    public double ExpectedTicks { get; init; }
+
     /// <summary>True for a wrong bar length that Fix all can change.</summary>
     public bool IsFixable => Kind == SongCheckKind.BarLength && NotFixedReason.Length == 0;
 }
@@ -122,7 +127,11 @@ public static class SongCheck
 
         string detail = $"{QuarterNotes(actual)} of {QuarterNotes(expected)} quarter notes ({(isTooLong ? "too long, shown as +" : "too short, shown as -")})";
         string notFixed = isTooLong && FixBarLengthsCommand.TrailingRestCount(voice, difference) == 0 ? FixBarLengthsCommand.WhyNotFixed(voice) : "";
-        return new SongCheckProblem(SongCheckKind.BarLength, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)voice.Index, detail, isTooLong, notFixed);
+        return new SongCheckProblem(SongCheckKind.BarLength, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)voice.Index, detail, isTooLong, notFixed)
+        {
+            ActualTicks = actual,
+            ExpectedTicks = expected,
+        };
     }
 
     private static SongCheckProblem At(SongCheckKind kind, Beat beat, string detail)

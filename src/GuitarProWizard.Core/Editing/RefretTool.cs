@@ -1,5 +1,7 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -17,18 +19,31 @@ public static class RefretTool
     private const string LowestFretKey = "lowestFret";
     private const string HighestFretKey = "highestFret";
     private const int FirstString = 1;
-    private const int MostStrings = 12;
 
     internal const string WithoutStrings = "These notes are on a track without strings.";
 
     /// <summary>The settings of the Refret dialog: the strings (1 is the highest, as Guitar Pro numbers them) and frets the notes may use.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Number(HighestStringKey, "Highest string to use", FirstString, FirstString, MostStrings).Explained("String 1 is the highest string."),
-        ToolField.Number(LowestStringKey, "Lowest string to use", MostStrings, FirstString, MostStrings),
+        ToolField.Number(HighestStringKey, "Highest string to use", FirstString, FirstString, Tunings.HighestStringNumber).Explained("String 1 is the highest string."),
+        ToolField.Number(LowestStringKey, "Lowest string to use", Tunings.HighestStringNumber, FirstString, Tunings.HighestStringNumber),
         ToolField.Number(LowestFretKey, "Lowest fret", 0, 0, MusicLimits.HighestFret),
         ToolField.Number(HighestFretKey, "Highest fret", MusicLimits.HighestFret, 0, MusicLimits.HighestFret).Explained("A beat moves only when all its selected notes fit; else its notes stay and the message says how many."),
     ];
+
+    /// <summary>The window opens on every string of the cursor's track, never on the strings typed last.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [HighestStringKey, LowestStringKey];
+
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
+    {
+        var staves = screen.Score.Tracks[screen.Cursor.Track].Staves.Where(staff => staff.IsStringed);
+        int stringCount = staves.Select(staff => staff.Tuning.Count).DefaultIfEmpty(Tunings.HighestStringNumber).Max();
+        return
+        [
+            (HighestStringKey, FirstString.ToString(CultureInfo.InvariantCulture)),
+            (LowestStringKey, stringCount.ToString(CultureInfo.InvariantCulture)),
+        ];
+    }
 
     /// <summary>Refrets the selected notes, as one undo step.</summary>
     public static EditResult Run(EditorScreen screen, ToolValues values) =>

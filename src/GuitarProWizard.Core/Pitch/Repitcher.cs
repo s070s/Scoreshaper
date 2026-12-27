@@ -25,6 +25,8 @@ public static class Repitcher
 
         // Staves may share chord objects; each chord moves once.
         var movedChords = new HashSet<Chord>();
+        var chordSpellings = ChordSpellings(score, plan);
+        var unreadNames = new List<string>();
         var changes = new List<Action>();
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
@@ -37,7 +39,7 @@ public static class Repitcher
             foreach (var (staff, staffIndex) in track.Staves.Select((staff, index) => (staff, index)).Where(entry => !entry.staff.IsPercussion))
             {
                 var newTuning = plan.NewTunings.GetValueOrDefault((trackIndex, staffIndex));
-                var change = PlanStaff(staff, track.Name ?? "", plan, newTuning, movedChords, warnings);
+                var change = PlanStaff(staff, track.Name ?? "", plan, newTuning, new ChordMoves(movedChords, chordSpellings, unreadNames), warnings);
                 if (change != null)
                 {
                     changes.Add(change);
@@ -47,6 +49,12 @@ public static class Repitcher
 
         // Every note fits, so now the song changes.
         changes.ForEach(change => change());
+        string notMoved = ChordNames.NotMovedSentence(unreadNames);
+        if (notMoved.Length > 0)
+        {
+            warnings.Add(notMoved);
+        }
+
         if (plan.ChangesNoteNames)
         {
             MoveKeySignatures(score, plan);
@@ -69,7 +77,7 @@ public static class Repitcher
 
     /// <summary>The change of one staff, ready to run; null when the staff stays as it is. Throws when a note does not fit.</summary>
     private static Action? PlanStaff(
-        Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, HashSet<Chord> movedChords, List<string> warnings)
+        Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, ChordMoves chords, List<string> warnings)
     {
         int[] oldLowToHigh = staff.IsStringed ? Tunings.LowToHigh(staff) : [];
 
@@ -88,7 +96,7 @@ public static class Repitcher
         return () =>
         {
             changeNotes();
-            MoveChords(staff, trackName, oldLowToHigh, newLowToHigh, plan, movedChords, warnings);
+            MoveChords(staff, trackName, oldLowToHigh, newLowToHigh, plan, chords, warnings);
             if (plan.ChangesNoteNames)
             {
                 ClearForcedAccidentals(staff);
@@ -106,9 +114,16 @@ public static class Repitcher
         var placements = placer.PlaceAll();
         // Notes that fit on no string have a name and octave only, and move by those.
         var moveNamedNotes = PlanPianoStaff(staff, trackName, plan.Semitones);
+        // Read before the notes move.
+        string harmonics = StringPlacer.ArtificialHarmonicsSentence(placements);
         return () =>
         {
             moveNamedNotes();
+            if (harmonics.Length > 0)
+            {
+                warnings.Add($"Track \"{trackName}\": {harmonics}");
+            }
+
             string lost = ApplyPlacements(staff, placements, plan.Semitones).Sentence();
             if (lost.Length > 0)
             {
@@ -211,7 +226,7 @@ public static class Repitcher
     /// between fret 0 and 24 loses its frets (its name stays), so no old shape is left under the new name; a warning says so when it was shown.
     /// </summary>
     private static void MoveChords(
-        Staff staff, string trackName, int[] oldLowToHigh, int[] newLowToHigh, PitchPlan plan, HashSet<Chord> movedChords,
+        Staff staff, string trackName, int[] oldLowToHigh, int[] newLowToHigh, PitchPlan plan, ChordMoves chords,
         List<string> warnings)
     {
         if (staff.Chords == null)
@@ -219,11 +234,18 @@ public static class Repitcher
             return;
         }
 
-        foreach (var chord in staff.Chords.Select(pair => pair.Value).Where(movedChords.Add))
+        foreach (var chord in staff.Chords.Select(pair => pair.Value).Where(chords.Moved.Add))
         {
             if (plan.ChangesNoteNames)
             {
-                chord.Name = ChordNames.Transpose(chord.Name, plan.Semitones, ChordSpelling(plan));
+                // A move by whole octaves leaves every name right.
+                if (plan.Semitones % MusicLimits.SemitonesPerOctave != 0 && ChordNames.CannotMove(chord.Name))
+                {
+                    chords.UnreadNames.Add(chord.Name);
+                }
+
+                bool? useFlats = chords.Spellings.TryGetValue(chord, out bool flatsOfItsBars) ? flatsOfItsBars : ChordSpelling(plan);
+                chord.Name = ChordNames.Transpose(chord.Name, plan.Semitones, useFlats);
             }
 
             if (!MoveDiagram(chord, oldLowToHigh, newLowToHigh, plan.Semitones))
@@ -231,6 +253,38 @@ public static class Repitcher
                 warnings.Add($"Track \"{trackName}\": the diagram of chord {chord.Name} was hidden, because it no longer fits on the frets.");
             }
         }
+    }
+
+    /// <summary>
+    /// In a song with more than one key signature: flats or sharps for each chord by the new signatures of the bars that use it, the kind with more
+    /// beats. A chord without such a kind is left out, and takes the spelling of the new key.
+    /// </summary>
+    private static Dictionary<Chord, bool> ChordSpellings(Score score, PitchPlan plan)
+    {
+        var bars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars).ToList();
+        if (!plan.ChangesNoteNames || bars.Select(bar => (int)bar.KeySignature).Distinct().Count() < 2)
+        {
+            return [];
+        }
+
+        int? askedSignature = SignatureForUnsignedSong(bars, plan);
+        // For each chord: the beats in a bar with flats count up, the beats in a bar with sharps count down.
+        var balances = new Dictionary<Chord, int>();
+        foreach (var bar in bars)
+        {
+            bool? useFlats = KeySpelling.FlatsOfSignature(askedSignature ?? NewSignature((int)bar.KeySignature, plan));
+            if (useFlats == null)
+            {
+                continue;
+            }
+
+            foreach (var beat in bar.Voices.SelectMany(voice => voice.Beats).Where(beat => beat.Chord != null))
+            {
+                balances[beat.Chord!] = balances.GetValueOrDefault(beat.Chord!) + (useFlats == true ? 1 : -1);
+            }
+        }
+
+        return balances.Where(entry => entry.Value != 0).ToDictionary(entry => entry.Key, entry => entry.Value > 0);
     }
 
     /// <summary>Flats or sharps from the new key; null = like the old chord name.</summary>
@@ -243,6 +297,9 @@ public static class Repitcher
 
         return key.Signature < 0;
     }
+
+    /// <summary>What the chords of a run share: those moved already, their spellings and the names that could not be read.</summary>
+    private sealed record ChordMoves(HashSet<Chord> Moved, Dictionary<Chord, bool> Spellings, List<string> UnreadNames);
 
     private static bool MoveDiagram(Chord chord, int[] oldLowToHigh, int[] newLowToHigh, int semitones)
     {

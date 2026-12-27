@@ -81,6 +81,134 @@ public class ChordFitLibraryTests
         public int GetHashCode(int[] shape) => shape.Aggregate(17, (hash, fret) => (hash * 31) + fret);
     }
 
+    [Theory]
+    [InlineData(Bass)]
+    [InlineData(Standard)]
+    public void EveryShapeOfD7_B7_AndDm7_HasItsRootLowest(string song)
+    {
+        var board = BoardOf(song);
+        var open = ChordLibrary.OpenPitches(board);
+        foreach (var (root, quality) in new[] { (2, "Dominant 7"), (11, "Dominant 7"), (2, "Minor 7") })
+        {
+            var spec = SpecOf(root, QualityOf(quality));
+
+            var shapes = ChordShapes.FindAll(open, board.HighestFret, ChordTones.PitchClasses(spec), root, standsOnItsRoot: true);
+
+            Assert.NotEmpty(shapes);
+            Assert.All(shapes, shape => Assert.Equal(root, Enumerable.Range(0, shape.Length).Where(index => shape[index] >= 0).Min(index => open[index] + shape[index]) % 12));
+        }
+    }
+
+    [Fact]
+    public void D7OnABass_ComesFirstAs10_12_10_11()
+    {
+        var fingerings = ChordLibrary.Fingerings(BoardOf(Bass), SpecOf(2, QualityOf("Dominant 7")), out _);
+
+        Assert.Equal([10, 12, 10, 11], fingerings[0].Frets);
+    }
+
+    [Theory]
+    [InlineData(Standard)]
+    [InlineData(DropD)]
+    [InlineData(Bass)]
+    [InlineData(SevenString)]
+    public void EveryTriadOfEveryRoot_HasAShape(string song)
+    {
+        var board = BoardOf(song);
+        foreach (var quality in ChordQualities.All.Where(quality => ChordTones.PitchClasses(SpecOf(0, quality)).Count == 3))
+        {
+            for (int root = 0; root < 12; root++)
+            {
+                Assert.True(ChordLibrary.Fingerings(board, SpecOf(root, quality), out _).Count > 0, $"{quality.Name} on {root}");
+            }
+        }
+    }
+
+    private const int SimpleSearchFrets = 12;
+
+    [Theory]
+    [InlineData("28,33,38,43")]
+    [InlineData("40,45,50,55,59,64")]
+    [InlineData("35,40,45,50,55,59,64")]
+    [InlineData("30,35,40,45,50,55,59,64")]
+    public void TheFirst30ShapesAndTheTotal_AreThoseOfASimpleSearch(string tuning)
+    {
+        int[] open = [.. tuning.Split(',').Select(pitch => int.Parse(pitch, System.Globalization.CultureInfo.InvariantCulture))];
+        foreach (var quality in ChordQualities.All)
+        {
+            int[] classes = [.. ChordTones.PitchClasses(SpecOf(0, quality))];
+            var expected = new List<int[]>();
+            for (int start = 0; start < open.Length; start++)
+            {
+                Extend(open, classes, start, [], expected);
+            }
+
+            var found = ChordShapes.FindEasiest(open, SimpleSearchFrets, classes, 0, standsOnItsRoot: true, ChordLibrary.MostFingerings);
+
+            var sorted = expected.OrderBy(ChordShapes.Span).ThenBy(ChordShapes.LowestFret).ThenByDescending(shape => shape.Count(fret => fret >= 0))
+                .ThenBy(shape => string.Join(',', shape.Select(fret => fret.ToString("D2", System.Globalization.CultureInfo.InvariantCulture))), StringComparer.Ordinal);
+            Assert.True(expected.Count == found.Total, $"{quality.Name}: {found.Total} of {expected.Count}");
+            Assert.Equal(sorted.Take(ChordLibrary.MostFingerings).Select(shape => string.Join(' ', shape)), found.Shapes.Select(shape => string.Join(' ', shape)));
+        }
+    }
+
+    /// <summary>Every run from the string <paramref name="start"/> on C, written the plain way: each fret that gives a tone of the chord.</summary>
+    private static void Extend(int[] open, int[] classes, int start, List<int> run, List<int[]> shapes)
+    {
+        int index = start + run.Count;
+        if (index == open.Length)
+        {
+            return;
+        }
+
+        for (int fret = 0; fret <= SimpleSearchFrets; fret++)
+        {
+            run.Add(fret);
+            var fretted = run.Where(held => held > 0).ToList();
+            bool isHeld = classes.Contains((open[index] + fret) % 12) && (fretted.Count == 0 || fretted.Max() - fretted.Min() <= ChordShapes.MostHandSpan);
+            if (isHeld)
+            {
+                var pitches = run.Select((held, offset) => open[start + offset] + held).ToList();
+                if (pitches[0] % 12 == 0 && pitches.Min() % 12 == 0 && classes.All(tone => pitches.Any(pitch => pitch % 12 == tone)))
+                {
+                    shapes.Add([.. Enumerable.Range(0, open.Length).Select(at => at >= start && at <= index ? run[at - start] : -1)]);
+                }
+
+                Extend(open, classes, start, run, shapes);
+            }
+
+            run.RemoveAt(run.Count - 1);
+        }
+    }
+
+    [Fact]
+    public void OnTenStrings_TheSearchNeverKeepsMoreThanThe30ItShows()
+    {
+        int[] open = [25, 30, 35, 40, 45, 50, 55, 59, 64, 69];
+        int[] classes = [.. ChordTones.PitchClasses(SpecOf(0, QualityOf("Minor 13")))];
+
+        var found = ChordShapes.FindEasiest(open, 24, classes, 0, standsOnItsRoot: true, ChordLibrary.MostFingerings);
+
+        Assert.True(found.Total > ChordLibrary.MostFingerings);
+        Assert.Equal(ChordLibrary.MostFingerings, found.Shapes.Count);
+        Assert.Equal(ChordLibrary.MostFingerings, found.MostHeld);
+    }
+
+    [Fact]
+    public void TheLastChoiceInTheWindow_IsTheOneThatIsListed()
+    {
+        var state = ChordLibraryTool.Open(Open(Standard), out _)!;
+
+        state.QualityName = "Major 7";
+        state.Refresh();
+        state.RootName = "D";
+        state.Refresh();
+
+        Assert.Equal("Dmaj7", state.ChordName);
+        Assert.Contains("of Dmaj7.", state.Sentence, StringComparison.Ordinal);
+        Assert.All(state.Rows, row => Assert.Equal(2, row.Pitches[0] % 12));
+    }
+
     [Fact]
     public void AnInversion_PutsThatToneLowest()
     {

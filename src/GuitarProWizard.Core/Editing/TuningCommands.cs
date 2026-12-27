@@ -90,8 +90,12 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         snapshot = BeatSnapshot.Take(beats);
         (oldTuning, oldCapo, oldShift) = (staff.StringTuning, staff.Capo, staff.DisplayTranspositionPitch);
         var losses = new HandLosses();
+        string harmonics = "";
         if (placements is not null)
         {
+            // Read before the notes move.
+            harmonics = StringPlacer.ArtificialHarmonicsSentence(placements);
+            harmonics = harmonics.Length > 0 ? $"Track \"{track.Name}\": {harmonics}" : "";
             losses = Repitcher.ApplyPlacements(staff, placements, 0, shift);
         }
         else
@@ -118,7 +122,7 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         NoteCommand.RefreshBars(snapshot.Bars);
         boxes.Write(staff, shift);
         string lost = losses.Sentence();
-        string message = string.Join(" ", new[] { lost, NamesSentence(score) }.Where(sentence => sentence.Length > 0));
+        string message = string.Join(" ", new[] { harmonics, lost, NamesSentence(score) }.Where(sentence => sentence.Length > 0));
         return message.Length > 0 ? result with { Message = message } : result;
     }
 

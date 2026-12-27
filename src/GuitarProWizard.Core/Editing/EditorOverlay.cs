@@ -277,7 +277,8 @@ public static class EditorOverlay
 
     private static IEnumerable<OverlayShape> BarProblems(EditorScreen screen, PlacedLine placed, double scale)
     {
-        var problems = screen.LengthProblems.Where(item => item.BarIndex >= placed.Line.FirstBar && item.BarIndex <= placed.Line.LastBar);
+        // The same bars the Song check names, so a short bar that is allowed stays unmarked.
+        var problems = screen.BarLengthMarks.Where(item => item.BarIndex >= placed.Line.FirstBar && item.BarIndex <= placed.Line.LastBar);
         foreach (var problem in problems)
         {
             string tip = ProblemTip(screen, problem);
@@ -312,7 +313,7 @@ public static class EditorOverlay
     }
 
     /// <summary>"Bar 3, Guitar, voice 1: 3.5 of 4 quarter notes (too short)".</summary>
-    private static string ProblemTip(EditorScreen screen, BarLengthProblem problem)
+    private static string ProblemTip(EditorScreen screen, SongCheckProblem problem)
     {
         string track = screen.Score.Tracks[problem.TrackIndex].Name;
         string actual = QuarterNotes(problem.ActualTicks);
