@@ -340,7 +340,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         return new PlayedBar(
             start, MillisecondsOn(tempoClock, played.EndTick), (int)played.Bar.TimeSignatureNumerator, denominator, beat,
             (long)written.WrittenStart, (long)(written.WrittenStart + written.WrittenLength), UnevenBeatsOf(played, tempoClock, beatTicks, leadTicks),
-            leadTicks / beatTicks * (countBeat ?? 0), countBeat);
+            leadTicks / beatTicks * (countBeat ?? 0), countBeat, Music.BarInfoReader.IsShortFirstBar(played.Bar.Score, played.Bar));
     }
 
     /// <summary>How long before a pickup bar its real first beat lies; 0 for any other bar.</summary>

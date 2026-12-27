@@ -31,7 +31,7 @@ public static class BoundaryReasonNames
 }
 
 /// <summary>Named stretch of a song (0-based, inclusive source bars).</summary>
-public sealed record Section(int StartBar, int EndBar, string Name, BoundaryReason Reason);
+public sealed record Section(int StartBar, int EndBar, string Name, BoundaryReason Reason, bool IsNamelessMark = false);
 
 /// <summary>
 /// One place where a Pattern occurs. IDs "P1", "P2"… by first appearance.

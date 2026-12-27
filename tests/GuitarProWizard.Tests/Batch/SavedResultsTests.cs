@@ -82,6 +82,24 @@ public sealed class SavedResultsTests : IDisposable
     }
 
     [Fact]
+    public void AListWithACutOffLastLine_IsReadWithoutIt()
+    {
+        string whole = NewFile("a.gp", "x");
+        string half = NewFile("b.gp", "y");
+        string folder = RunFolder("2026-10-01_12-00-00");
+        WrittenLines.Add(folder, output, whole);
+        string list = Path.Combine(folder, ReportWriter.WrittenFilesName);
+        WrittenLines.Add(folder, output, half);
+        // The power went before the last line's end was written.
+        File.WriteAllText(list, File.ReadAllText(list).TrimEnd('\n'));
+
+        var results = SavedResults.Read(output);
+
+        Assert.True(results.IsUntouched(whole));
+        Assert.False(results.IsUntouched(half));
+    }
+
+    [Fact]
     public void Add_ThatCannotWrite_DoesNotThrow()
     {
         string part = NewFile("a.gp", "x");

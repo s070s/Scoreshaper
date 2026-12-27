@@ -20,8 +20,8 @@ internal static class TextTabFaultyLines
     private static readonly Regex StringLetter = new(@"^[A-Ha-h][#b]?", RegexOptions.CultureInvariant);
     private static readonly Regex TextInFront = new($@"^(?<front>[^|]{{1,{MostFrontCharacters}}}?)\s*(?<body>\|.*)$", RegexOptions.CultureInvariant);
 
-    /// <summary>Throws the sentence that names the first faulty line.</summary>
-    public static void Check(string[] lines)
+    /// <summary>Throws the sentence that names the first faulty line; <paramref name="numbers"/> are the lines' numbers in the file.</summary>
+    public static void Check(string[] lines, int[] numbers)
     {
         int next = 0;
         while (next < lines.Length)
@@ -38,18 +38,18 @@ internal static class TextTabFaultyLines
                 continue;
             }
 
-            CheckGroup(lines, first, next - first);
+            CheckGroup(lines, numbers, first, next - first);
         }
     }
 
     /// <summary>A group with faulty lines is refused when it has good lines too, or is as long as a tab.</summary>
-    private static void CheckGroup(string[] lines, int first, int count)
+    private static void CheckGroup(string[] lines, int[] numbers, int first, int count)
     {
         var faulty = Enumerable.Range(first, count).Where(index => !TextTabReader.IsTabLine(lines[index])).ToList();
         bool hasGoodLines = faulty.Count < count;
         if (faulty.Count > 0 && (hasGoodLines || IsAsLongAsATab(lines[first..(first + count)])))
         {
-            throw TextTabReader.Problem(faulty[0] + 1, FaultOf(lines, faulty[0]));
+            throw TextTabReader.Problem(numbers[faulty[0]], FaultOf(lines, faulty[0]));
         }
     }
 

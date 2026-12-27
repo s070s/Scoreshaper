@@ -165,7 +165,7 @@ public sealed class DragSelectionTests : IDisposable
     }
 
     [Fact]
-    public void WholeSong_IsMadeInTheMirroredSubfolder_AndReusedUntilTheSongOrTheRunIsNewer()
+    public void WholeSong_IsMadeInTheMirroredSubfolder_AndReusedUntilTheSongOrTheRunChanges()
     {
         var settings = Settings();
         var report = RunSong(settings, Path.Combine("sub", "song.gp"));
@@ -176,17 +176,41 @@ public sealed class DragSelectionTests : IDisposable
         Assert.Equal(Path.Combine(DragFolder, "sub", "song.mid"), path);
         Assert.Equal("", problem);
         Assert.Empty(Directory.GetFiles(DragFolder, "*" + SafeFile.TemporaryEnding, SearchOption.AllDirectories));
-        var marker = DateTime.UtcNow.AddHours(1);
-        File.SetLastWriteTimeUtc(path!, marker);
+        byte[] marker = [9, 9, 9];
+        ReplaceKeepingTheTime(path!, marker);
 
         DragSelection.TryGetWholeSong(SongRow(report), job, out string? reusedPath, out _);
 
         Assert.Equal(path, reusedPath);
-        Assert.Equal(marker, File.GetLastWriteTimeUtc(path!));
+        Assert.Equal(marker, File.ReadAllBytes(path!));
 
-        DragSelection.TryGetWholeSong(SongRow(report), job with { RunStartedUtc = marker.AddHours(1) }, out _, out _);
+        DragSelection.TryGetWholeSong(SongRow(report), job with { RunStartedUtc = DateTime.UtcNow.AddHours(1) }, out _, out _);
 
-        Assert.NotEqual(marker, File.GetLastWriteTimeUtc(path!));
+        Assert.NotEqual(marker, File.ReadAllBytes(path!));
+    }
+
+    [Fact]
+    public void WholeSong_AfterTheClockFellBack_OrTheSongWasPutBack_IsMadeAgain()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+        var job = JobOf(settings);
+        Assert.True(DragSelection.TryGetWholeSong(SongRow(report), job, out string? path, out string problem), problem);
+        byte[] marker = [9, 9, 9];
+        ReplaceKeepingTheTime(path!, marker);
+        var olderTime = DateTime.UtcNow.AddDays(-365);
+        File.SetLastWriteTimeUtc(report.SourcePath, olderTime);
+
+        Assert.True(DragSelection.TryGetWholeSong(SongRow(report), job with { RunStartedUtc = olderTime.AddDays(-1) }, out _, out problem), problem);
+
+        Assert.NotEqual(marker, File.ReadAllBytes(path!));
+    }
+
+    private static void ReplaceKeepingTheTime(string path, byte[] bytes)
+    {
+        var writeTime = File.GetLastWriteTimeUtc(path);
+        File.WriteAllBytes(path, bytes);
+        File.SetLastWriteTimeUtc(path, writeTime);
     }
 
     private static void SaveAgain(string path)

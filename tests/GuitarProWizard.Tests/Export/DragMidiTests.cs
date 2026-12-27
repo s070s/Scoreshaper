@@ -84,27 +84,46 @@ public sealed class DragMidiTests : IDisposable
     }
 
     [Fact]
-    public void TryGetFile_ANewerMidiIsReused_AnOlderOneIsMadeAgain()
+    public void TryGetFile_AMidiWithItsPartsTimeIsReused_AnyOtherIsMadeAgain()
     {
         string guitarPro = GuitarProFile("Song - 01.gp");
         string target = Path.Combine(DragFolder, "Song - 01.mid");
         var guitarProTime = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(guitarPro, guitarProTime);
         byte[] marker = [9, 9, 9];
-        MidiFileAtDragFolder(target, marker, guitarProTime.AddMinutes(5));
+        MidiFileAtDragFolder(target, marker, guitarProTime.AddSeconds(1));
 
         bool reused = DragMidi.TryGetFile([guitarPro], saveFolder, out string? reusedPath, out string reusedProblem);
 
         Assert.True(reused, reusedProblem);
         Assert.Equal(target, reusedPath);
         Assert.Equal(marker, File.ReadAllBytes(target));
-        Assert.Equal(guitarProTime.AddMinutes(5), File.GetLastWriteTimeUtc(target));
+        Assert.Equal(guitarProTime.AddSeconds(1), File.GetLastWriteTimeUtc(target));
 
-        File.SetLastWriteTimeUtc(target, guitarProTime.AddMinutes(-5));
+        File.SetLastWriteTimeUtc(target, guitarProTime.AddMinutes(5));
         bool remade = DragMidi.TryGetFile([guitarPro], saveFolder, out string? remadePath, out string remadeProblem);
 
         Assert.True(remade, remadeProblem);
         Assert.Equal(MidiHeader, StartOf(remadePath!));
+        Assert.Equal(guitarProTime, File.GetLastWriteTimeUtc(remadePath!));
+    }
+
+    [Fact]
+    public void TryGetFile_APartPutBackWithAnOlderDate_GivesANewMidi_AndASecondDragWritesNothing()
+    {
+        string guitarPro = GuitarProFile("Song - 01.gp");
+        Assert.True(DragMidi.TryGetFile([guitarPro], saveFolder, out string? path, out string problem), problem);
+        File.WriteAllBytes(guitarPro, TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(7, 8, 10, 12)));
+        var olderTime = File.GetLastWriteTimeUtc(guitarPro).AddDays(-30);
+        File.SetLastWriteTimeUtc(guitarPro, olderTime);
+
+        Assert.True(DragMidi.TryGetFile([guitarPro], saveFolder, out _, out problem), problem);
+
+        Assert.Contains(NotesOf(File.ReadAllBytes(path!)), note => note.Pitch == 47);
+        File.WriteAllBytes(path!, [9, 9, 9]);
+        File.SetLastWriteTimeUtc(path!, olderTime);
+        Assert.True(DragMidi.TryGetFile([guitarPro], saveFolder, out _, out problem), problem);
+        Assert.Equal([9, 9, 9], File.ReadAllBytes(path!));
     }
 
     private static void MidiFileAtDragFolder(string path, byte[] bytes, DateTime writeTimeUtc)

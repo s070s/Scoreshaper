@@ -63,14 +63,15 @@ public sealed class TextTabStringCountTests
     }
 
     [Fact]
-    public void ThreeLinesThatStandInARowAboveThem_AreNoTrackOfTheirOwn()
+    public void ThreeLinesThatStandInARowAboveThem_AreMoreOfThatRow()
     {
         string text = Row("e", "B", "G", "D", "A", "E") + "\n" + Row("D", "A", "E");
 
         var result = Read(text);
 
         Assert.Single(result.Score!.Tracks);
-        Assert.Equal(3, result.IgnoredLines);
+        Assert.Equal(2, result.Score.MasterBars.Count);
+        Assert.Equal(0, result.IgnoredLines);
     }
 
     [Fact]

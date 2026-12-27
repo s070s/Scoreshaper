@@ -180,8 +180,9 @@ public static class DragMidi
             return false;
         }
 
-        // A MIDI that is not older than the part is the part's MIDI already: a music program that links to it keeps working.
-        if (File.Exists(target) && File.GetLastWriteTimeUtc(target) >= File.GetLastWriteTimeUtc(guitarProPath))
+        // A MIDI made from this very part is the part's MIDI already: a music program that links to it keeps working.
+        DateTime partWritten = File.GetLastWriteTimeUtc(guitarProPath);
+        if (DragFileTime.IsMadeFrom(target, partWritten))
         {
             midiPath = target;
             return true;
@@ -197,6 +198,7 @@ public static class DragMidi
 
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         SafeFile.WriteAllBytes(target, midi);
+        DragFileTime.Tie(target, partWritten);
         midiPath = target;
         return true;
     }

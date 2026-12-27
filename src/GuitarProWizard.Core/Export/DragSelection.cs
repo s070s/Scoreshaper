@@ -197,7 +197,7 @@ public static class DragSelection
         return null;
     }
 
-    /// <summary>The MIDI of the whole song with the run's changes, in the mirrored subfolder of the drag folder; an earlier one that is not older than the song and the run is reused.</summary>
+    /// <summary>The MIDI of the whole song with the run's changes, in the mirrored subfolder of the drag folder; an earlier one made from this song and this run is reused.</summary>
     public static bool TryGetWholeSong(DragRow song, DragJob job, out string? midiPath, out string problem)
     {
         midiPath = null;
@@ -227,7 +227,8 @@ public static class DragSelection
                 return false;
             }
 
-            if (IsNotOlderThanSongAndRun(target, song.SourcePath, job))
+            DateTime sourceWritten = new[] { File.GetLastWriteTimeUtc(song.SourcePath), job.RunStartedUtc }.Max();
+            if (DragFileTime.IsMadeFrom(target, sourceWritten))
             {
                 midiPath = target;
                 return true;
@@ -241,6 +242,7 @@ public static class DragSelection
 
             Directory.CreateDirectory(folder);
             SafeFile.WriteAllBytes(target, midi);
+            DragFileTime.Tie(target, sourceWritten);
             midiPath = target;
             return true;
         }
@@ -250,17 +252,6 @@ public static class DragSelection
             problem = SongProblemStart + ErrorText.Reason(error, ErrorText.TryAgainOrSupport);
             return false;
         }
-    }
-
-    private static bool IsNotOlderThanSongAndRun(string target, string sourcePath, DragJob job)
-    {
-        if (!File.Exists(target))
-        {
-            return false;
-        }
-
-        var newest = new[] { File.GetLastWriteTimeUtc(sourcePath), job.RunStartedUtc }.Max();
-        return File.GetLastWriteTimeUtc(target) >= newest;
     }
 
     private static string WhySongNotDraggable(FileStatus status) => status switch

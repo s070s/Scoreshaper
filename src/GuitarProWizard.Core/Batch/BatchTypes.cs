@@ -308,7 +308,28 @@ public sealed class BatchResult
     /// <summary>"5 of 7 songs could not be made. ...", or "" when no song failed; built from the files, so it also fits a merged result.</summary>
     public string FailedNotice()
     {
-        int failed = Files.Count(file => file.Status == FileStatus.Failed);
+        // A song with a saved part was made in part: it is told apart from a song without any file.
+        int partly = Files.Count(file => file.Status == FileStatus.Failed && file.Parts.Any(part => part.Status == FileStatus.Success));
+        int failed = Files.Count(file => file.Status == FileStatus.Failed) - partly;
+        string[] sentences = [NotMadeSentences(failed), PartlyMadeSentence(partly)];
+        return string.Join(" ", sentences.Where(sentence => sentence.Length > 0));
+    }
+
+    private string PartlyMadeSentence(int partly)
+    {
+        if (partly == 0)
+        {
+            return "";
+        }
+
+        string songs = Files.Count == 1 ? "song" : "songs";
+        string were = partly == 1 ? "was" : "were";
+        string their = partly == 1 ? "its" : "their";
+        return $"{partly} of {Files.Count} {songs} {were} only partly made: some of {their} parts are saved, the others say why not.";
+    }
+
+    private string NotMadeSentences(int failed)
+    {
         if (failed == 0)
         {
             return "";

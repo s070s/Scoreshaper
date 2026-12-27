@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Playback;
 
 /// <summary>
@@ -7,10 +9,11 @@ namespace GuitarProWizard.Core.Playback;
 /// <paramref name="BeatOffsets"/> gives each beat's start from the bar's start when the tempo changes inside the bar; null when the beats are even.
 /// <paramref name="LeadMilliseconds"/> is the time by which the real first beat lies before the bar's start: a pickup is the end of its bar.
 /// <paramref name="CountBeatMilliseconds"/> is the even beat a count-in clicks: at the tempo the bar starts with, without the hold of a fermata.
+/// <paramref name="LeadsIntoMeter"/> is true for a first bar of the song that is shorter than the second in a time signature the song never comes back to.
 /// </summary>
 public sealed record PlayedBar(
     double StartMilliseconds, double EndMilliseconds, int Numerator, int Denominator, double? BeatMilliseconds = null, long WrittenStartTick = 0, long WrittenEndTick = 0,
-    IReadOnlyList<double>? BeatOffsets = null, double LeadMilliseconds = 0, double? CountBeatMilliseconds = null)
+    IReadOnlyList<double>? BeatOffsets = null, double LeadMilliseconds = 0, double? CountBeatMilliseconds = null, bool LeadsIntoMeter = false)
 {
     /// <summary>The length of one beat: the signature's own, else the bar's length shared out over its beats.</summary>
     public double BeatLengthMilliseconds => BeatMilliseconds ?? ((EndMilliseconds - StartMilliseconds) / Math.Max(1, Numerator));
@@ -89,6 +92,11 @@ public static class ClickTrack
         }
 
         int barCount = ClickSounds.CountInBarsOf(countInBars);
+        if (startIndex == 0 && bars.Count > 1 && IsCountedAsTheSecond(bars[0], bars[1]))
+        {
+            return EvenBars(WithMeterOf(bars[1], bars[0]), barCount, volumePercent, sound);
+        }
+
         var meter = bars[startIndex];
         var evenBar = meter with { BeatMilliseconds = meter.EvenBeatMilliseconds, BeatOffsets = null, LeadMilliseconds = 0 };
         double length = evenBar.FullLengthMilliseconds;
@@ -104,6 +112,30 @@ public static class ClickTrack
             .Skip(Math.Max(0, found.Count - (Math.Max(1, meter.Numerator) * barCount)))
             .SelectMany(click => click)
             .Select(click => click with { Milliseconds = click.Milliseconds - countInStart })
+            .ToList();
+        return new CountIn(clicks, length * barCount);
+    }
+
+    /// <summary>A first bar that is not marked as a pickup and is too short to count in with (<see cref="ShortFirstBar"/>).</summary>
+    private static bool IsCountedAsTheSecond(PlayedBar first, PlayedBar second) =>
+        first.LeadsIntoMeter && first.LeadMilliseconds <= 0
+        && ShortFirstBar.IsShort(SignatureTicks(first), SignatureTicks(second), Sheets.MeterGrid.QuarterTicks);
+
+    private static long SignatureTicks(PlayedBar bar) => bar.Numerator * 4L * Sheets.MeterGrid.QuarterTicks / Math.Max(1, bar.Denominator);
+
+    /// <summary>A bar of the second bar's time signature at the first bar's tempo.</summary>
+    private static PlayedBar WithMeterOf(PlayedBar second, PlayedBar first)
+    {
+        double beat = first.EvenBeatMilliseconds * first.Denominator / second.Denominator;
+        return first with { Numerator = second.Numerator, Denominator = second.Denominator, BeatMilliseconds = beat, CountBeatMilliseconds = beat, BeatOffsets = null };
+    }
+
+    /// <summary>Whole even bars of clicks, one after the other.</summary>
+    private static CountIn EvenBars(PlayedBar bar, int barCount, int volumePercent, ClickSound sound)
+    {
+        double length = bar.FullLengthMilliseconds;
+        var clicks = Enumerable.Range(0, barCount)
+            .SelectMany(index => BarClicks(bar with { StartMilliseconds = index * length, EndMilliseconds = (index + 1) * length }, volumePercent, sound))
             .ToList();
         return new CountIn(clicks, length * barCount);
     }

@@ -571,7 +571,8 @@ public sealed partial class BatchProcessor
                 log.Write($"Demo version: {leftOut.Count} songs left out (at most {limit} per run).");
             }
 
-            SendSkippedLines(leftOut);
+            // log.txt holds only their number.
+            SendSkippedLines(leftOut, listsInView: true);
         }
 
         /// <summary>Preview has looked at every song; the ones Process would not reach are marked, the rest stay "Ready".</summary>
@@ -616,14 +617,15 @@ public sealed partial class BatchProcessor
         /// Exact copies are never processed, so no song line comes for them later; the window's
         /// log names the first ones here with their reason (log.txt has them all).
         /// </summary>
-        private void SendSongsSkippedBeforeTheRun() => SendSkippedLines(notProcessed.Order().ToList());
+        private void SendSongsSkippedBeforeTheRun() => SendSkippedLines(notProcessed.Order().ToList(), listsInView: previewOnly);
 
         /// <summary>Songs that were "Done" and then found to repeat other music (same music, same parts in other songs) are skipped.</summary>
         private void SendSongsSkippedAfterTheRun(FileStatus[] statusesBefore) =>
             SendSkippedLines(Enumerable.Range(0, reports.Length)
-                .Where(index => statusesBefore[index] == FileStatus.Success && reports[index].Status == FileStatus.Skipped).ToList());
+                .Where(index => statusesBefore[index] == FileStatus.Success && reports[index].Status == FileStatus.Skipped).ToList(), listsInView: previewOnly);
 
-        private void SendSkippedLines(List<int> skippedIndexes)
+        /// <param name="listsInView">True where log.txt does not name the songs: the line then points to the Skipped view.</param>
+        private void SendSkippedLines(List<int> skippedIndexes, bool listsInView)
         {
             foreach (int index in skippedIndexes.Take(MostSkippedLinesSent))
             {
@@ -632,7 +634,7 @@ public sealed partial class BatchProcessor
 
             if (skippedIndexes.Count > MostSkippedLinesSent)
             {
-                string where = previewOnly ? "the Skipped view lists them all" : "see log.txt";
+                string where = listsInView ? "the Skipped view lists them all" : "see log.txt";
                 Send(null, $"…and {skippedIndexes.Count - MostSkippedLinesSent} more songs skipped ({where}).");
             }
         }

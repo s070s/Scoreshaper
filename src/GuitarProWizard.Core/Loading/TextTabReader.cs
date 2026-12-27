@@ -13,9 +13,10 @@ namespace GuitarProWizard.Core.Loading;
 /// The song made from a text tab, or the plain sentence of why there is none; <see cref="IgnoredLines"/> counts the lines of the text that were not part of a tab,
 /// <see cref="RowsWithoutNumbers"/> the rows without bar numbers above them and <see cref="TracksOfThoseRows"/> the tracks those rows went into.
 /// <see cref="UnusedSettingLine"/> is an ignored line that names a tuning or capo the song does not have, "" when there is none.
+/// <see cref="ReaderNotice"/> says what else the reader did: a first bar read as a pickup, a short tab left out; "" for neither.
 /// </summary>
 public sealed record TextTabResult(
-    Score? Score, string Message, int IgnoredLines, int RowsWithoutNumbers = 0, int TracksOfThoseRows = 0, string UnusedSettingLine = "");
+    Score? Score, string Message, int IgnoredLines, int RowsWithoutNumbers = 0, int TracksOfThoseRows = 0, string UnusedSettingLine = "", string ReaderNotice = "");
 
 /// <summary>
 /// Reads a text tab (a .txt file) as a song, strictly. A tab is three to ten lines in a row (as many as a track can have strings; three, nine or ten only when every line has a string letter) that each start with an optional string letter and a bar line | and hold only dashes,
@@ -30,6 +31,8 @@ public sealed record TextTabResult(
 public static class TextTabReader
 {
     public const string NoTab = "There is no tab in this file.";
+
+    private const string PickupSentence = "The first bar is shorter than the others and was read as a pickup.";
 
     private const int FewestLines = Tunings.MinimumStrings;
     private const int MostLines = Tunings.MostStrings;
@@ -125,26 +128,41 @@ public static class TextTabReader
     {
         // UTF-8 unless a mark at the start names another encoding: Notepad's "Unicode" is UTF-16.
         using var reader = new StreamReader(new MemoryStream(bytes), Utf8, detectEncodingFromByteOrderMarks: true);
-        string text = reader.ReadToEnd();
+        string text = PlainSigns(reader.ReadToEnd());
         string[] lines = text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
         try
         {
-            var blocks = FindBlocks(lines, out var otherLines, out string noTabSentence);
+            var blocks = FindBlocks(lines, out var otherLines, out string noTabSentence, out string leftOutSentence);
             if (blocks.Count == 0)
             {
                 return new TextTabResult(null, noTabSentence, otherLines.Count);
             }
 
             var tracks = JoinRows(blocks, out int rowsWithoutNumbers, out int tracksOfThoseRows);
-            string alphaTex = AlphaTexOf(tracks, title);
+            int barEighths = BarEighthsOf(tracks);
+            int? pickupEighths = PickupEighthsOf(tracks, barEighths);
+            string alphaTex = AlphaTexOf(tracks, title, barEighths, pickupEighths);
             var score = ScoreReader.ImportAlphaTex(alphaTex);
-            return new TextTabResult(score, "", otherLines.Count, rowsWithoutNumbers, tracksOfThoseRows, UnusedSettingLineOf(score, otherLines));
+            string readerNotice = string.Join(" ", new[] { pickupEighths is null ? "" : PickupSentence, leftOutSentence }.Where(sentence => sentence.Length > 0));
+            return new TextTabResult(score, "", otherLines.Count, rowsWithoutNumbers, tracksOfThoseRows, UnusedSettingLineOf(score, otherLines), readerNotice);
         }
         catch (InvalidDataException problem)
         {
             return new TextTabResult(null, problem.Message, 0);
         }
     }
+
+    /// <summary>Look-alikes of the signs of a tab, as word processors make them, as the plain ones; one for one, so no column moves.</summary>
+    private static string PlainSigns(string text) => new([.. text.Select(PlainSign)]);
+
+    private static char PlainSign(char sign) => sign switch
+    {
+        // U+FFFD is what a long dash or a no-break space of an old Windows file becomes; both mean the same inside a tab line.
+        >= '\u2010' and <= '\u2015' or '\u2212' or '\u2500' or '\uFFFD' => '-',
+        '\u2502' or '\u00A6' => '|',
+        '\u00A0' or '\u2007' or '\u202F' => ' ',
+        _ => sign,
+    };
 
     // ----- Finding the tabs -----
 
@@ -156,53 +174,68 @@ public static class TextTabReader
         return TextTabSettingLine.Find(otherLines, strings, hasOwnTuning);
     }
 
-    /// <summary>The tabs of the text; <paramref name="noTabSentence"/> says why there is none when the list is empty.</summary>
-    private static List<TabBlock> FindBlocks(string[] lines, out List<string> otherLines, out string noTabSentence)
+    /// <summary>
+    /// The tabs of the text; <paramref name="noTabSentence"/> says why there is none when the list is empty, <paramref name="leftOutSentence"/>
+    /// names the short tabs that were not read.
+    /// </summary>
+    private static List<TabBlock> FindBlocks(string[] allLines, out List<string> otherLines, out string noTabSentence, out string leftOutSentence)
     {
-        TextTabFaultyLines.Check(lines);
-        var groups = LineGroupsOf(lines);
-        var longerRows = groups.Where(group => group.Labels.Length > FewestLines).Select(group => group.Labels).ToList();
+        // Where each line that is read stands in the file: the empty lines of a tab that is spaced out are not read.
+        int[] places = TextTabSpacing.LinesToRead(allLines);
+        string[] lines = [.. places.Select(place => allLines[place])];
+        int[] numbers = [.. places.Select(place => place + 1)];
+        TextTabFaultyLines.Check(lines, numbers);
+        var groups = LineGroupsOf(lines, isSpacedOut: places.Length < allLines.Length);
+        var fullRows = groups.Where(group => group.Labels.Length > FewestLines && HaveLetters(group.Labels)).ToList();
         var blocks = new List<TabBlock>();
         var understood = new HashSet<int>();
+        var leftOut = new List<(int Number, int Lines)>();
         noTabSentence = NoTab;
         foreach (var (first, labels) in groups)
         {
             int count = labels.Length;
             if (count > MostLines)
             {
-                throw new InvalidDataException($"The tab in line {first + 1} has {count} lines without an empty line; ScoreShaper reads {FewestLines} to {MostLines} lines in a row and needs an empty line between two rows.");
+                throw new InvalidDataException($"The tab in line {numbers[first]} has {count} lines without an empty line; ScoreShaper reads {FewestLines} to {MostLines} lines in a row and needs an empty line between two rows.");
             }
 
-            if (count < FewestLines)
+            var row = count <= FewestLines && HaveLetters(labels) ? RowAround(first, labels, fullRows) : null;
+            // Three lines without letters are ruled lines of a text.
+            bool isNoTab = count < FewestLines || (count == FewestLines && !HaveLetters(labels));
+            if (row is null && isNoTab)
             {
                 if (noTabSentence == NoTab && IsTooShortTab(lines, first, labels))
                 {
-                    noTabSentence = $"The tab in line {first + 1} has {count} lines; ScoreShaper reads {FewestLines} to {MostLines}.";
+                    noTabSentence = $"The tab in line {numbers[first]} has {count} lines; ScoreShaper reads {FewestLines} to {MostLines}.";
+                }
+
+                if (HasAFret(lines, first, count))
+                {
+                    leftOut.Add((numbers[first], count));
                 }
 
                 continue;
             }
 
-            // Three lines without letters are ruled lines of a text; three that stand in a longer row are a part of its strings.
-            if (count == FewestLines && (!HaveLetters(labels) || IsPartOfARow(labels, longerRows)))
+            if (row is null)
             {
-                continue;
+                RefuseTwoRows(numbers[first], labels);
             }
 
-            RefuseTwoRows(first, labels);
-            var block = ParseBlock(lines, first, count);
+            var block = ParseBlock(lines, numbers, first, count, row);
             blocks.Add(block);
             // The line of bar numbers above a tab is read too.
             int firstRead = block.FirstNumber is null ? first : first - 1;
-            understood.UnionWith(Enumerable.Range(firstRead, first + count - firstRead));
+            understood.UnionWith(places[firstRead..(first + count)]);
         }
 
-        otherLines = [.. lines.Where((line, index) => line.Trim().Length > 0 && !understood.Contains(index))];
+        leftOutSentence = LeftOutSentenceOf(leftOut);
+        otherLines = [.. allLines.Where((line, index) => line.Trim().Length > 0 && !understood.Contains(index))];
         return blocks;
     }
 
     /// <summary>The tab lines that stand together: the first line of each group and the string letter of each of its lines.</summary>
-    private static List<(int First, string?[] Labels)> LineGroupsOf(string[] lines)
+    private static List<(int First, string?[] Labels)> LineGroupsOf(string[] lines, bool isSpacedOut)
     {
         var groups = new List<(int, string?[])>();
         int next = 0;
@@ -220,10 +253,80 @@ public static class TextTabReader
                 continue;
             }
 
-            groups.Add((first, [.. lines[first..next].Select(LabelOf)]));
+            string?[] labels = [.. lines[first..next].Select(LabelOf)];
+            if (isSpacedOut)
+            {
+                groups.AddRange(RowsOf(first, labels));
+            }
+            else
+            {
+                groups.Add((first, labels));
+            }
         }
 
         return groups;
+    }
+
+    /// <summary>Rows that stand together once the empty lines are gone: a row begins where the first two letters of the first row come again.</summary>
+    private static List<(int First, string?[] Labels)> RowsOf(int first, string?[] labels)
+    {
+        var starts = new List<int> { 0 };
+        for (int line = 2; line + 1 < labels.Length; line++)
+        {
+            if (labels[0] is not null && labels[line] == labels[0] && labels[line + 1] == labels[1])
+            {
+                starts.Add(line);
+            }
+        }
+
+        var ends = starts.Skip(1).Append(labels.Length);
+        return [.. starts.Zip(ends, (start, end) => (first + start, labels[start..end]))];
+    }
+
+    /// <summary>The longer row whose strings these lines are some of, and the line of that row they start at.</summary>
+    private sealed record PartOfRow(string?[] Labels, int Offset);
+
+    /// <summary>
+    /// A row in which the letters stand next to each other and in the same order at exactly one place: the nearest one above, else the first one
+    /// below; null when there is none.
+    /// </summary>
+    private static PartOfRow? RowAround(int first, string?[] labels, List<(int First, string?[] Labels)> fullRows)
+    {
+        var letters = NoteClassesOf(labels).ToList();
+        var above = fullRows.Where(row => row.First < first).Reverse();
+        var below = fullRows.Where(row => row.First > first);
+        foreach (var (_, rowLabels) in above.Concat(below))
+        {
+            if (rowLabels.Length <= labels.Length)
+            {
+                continue;
+            }
+
+            var rowLetters = NoteClassesOf(rowLabels).ToList();
+            var offsets = Enumerable.Range(0, rowLetters.Count - letters.Count + 1)
+                .Where(offset => rowLetters.Skip(offset).Take(letters.Count).SequenceEqual(letters)).ToList();
+            if (offsets.Count == 1)
+            {
+                return new PartOfRow(rowLabels, offsets[0]);
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasAFret(string[] lines, int first, int count) =>
+        lines.Skip(first).Take(count).Any(line => TabLine.Match(line.Trim()).Groups["body"].Value.Any(char.IsAsciiDigit));
+
+    private static string LeftOutSentenceOf(List<(int Number, int Lines)> leftOut)
+    {
+        if (leftOut.Count == 0)
+        {
+            return "";
+        }
+
+        var (number, count) = leftOut[0];
+        string more = leftOut.Count == 1 ? "" : $", and {leftOut.Count - 1} more";
+        return $"Line {number}: a tab of {Counts.Of(count, "line")} was left out{more}.";
     }
 
     private static string? LabelOf(string line)
@@ -238,23 +341,11 @@ public static class TextTabReader
     private static bool IsTooShortTab(string[] lines, int first, string?[] labels) =>
         labels.Length == 2 && HaveLetters(labels) && ShapeOfLine(lines[first]) == ShapeOfLine(lines[first + 1]);
 
-    /// <summary>True when the letters stand next to each other and in the same order at exactly one place of a longer row.</summary>
-    private static bool IsPartOfARow(string?[] labels, List<string?[]> rows)
-    {
-        var letters = NoteClassesOf(labels).ToList();
-        return rows.Any(row =>
-        {
-            var rowLetters = NoteClassesOf(row).ToList();
-            var starts = Enumerable.Range(0, rowLetters.Count - letters.Count + 1);
-            return starts.Count(start => rowLetters.Skip(start).Take(letters.Count).SequenceEqual(letters)) == 1;
-        });
-    }
-
-    private static void RefuseTwoRows(int first, string?[] labels)
+    private static void RefuseTwoRows(int fileLine, string?[] labels)
     {
         if (labels.Length > MostLinesWithoutLetters && !HaveLetters(labels))
         {
-            throw Problem(first + 1, $"{labels.Length} tab lines without string letters stand together, so put an empty line between two rows");
+            throw Problem(fileLine, $"{labels.Length} tab lines without string letters stand together, so put an empty line between two rows");
         }
 
         // Two rows of four or five strings: no usual tuning of 8 or 10 strings repeats itself half way down.
@@ -263,7 +354,7 @@ public static class TextTabReader
             var letters = NoteClassesOf(labels).ToList();
             if (letters.Take(letters.Count / 2).SequenceEqual(letters.Skip(letters.Count / 2)))
             {
-                throw Problem(first + 1, "these are two rows, so put an empty line between two rows");
+                throw Problem(fileLine, "these are two rows, so put an empty line between two rows");
             }
         }
     }
@@ -281,7 +372,7 @@ public static class TextTabReader
     internal static string? ShapeOfLine(string line) => IsTabLine(line) ? ShapeOf(TabLine.Match(line.Trim()).Groups["body"].Value) : null;
 
     /// <summary>The block of lines as bars; a line that is not as long as the others, or has its bar lines elsewhere, is refused.</summary>
-    private static TabBlock ParseBlock(string[] lines, int first, int count)
+    private static TabBlock ParseBlock(string[] lines, int[] numbers, int first, int count, PartOfRow? row)
     {
         var labels = new string?[count];
         var bodies = new string[count];
@@ -292,8 +383,14 @@ public static class TextTabReader
             bodies[line] = match.Groups["body"].Value;
         }
 
-        RefuseRepeatSigns(bodies, first);
-        RefuseUnevenLines(bodies, first);
+        int[] fileLines = numbers[first..(first + count)];
+        RefuseRepeatSigns(bodies, fileLines);
+        RefuseUnevenLines(bodies, fileLines);
+        if (row is not null)
+        {
+            (labels, bodies, fileLines) = FilledUp(row, bodies, fileLines);
+        }
+
         var barLines = BarLineColumns(bodies[0]);
         var bars = new List<TabBar>();
         var edges = barLines.Append(bodies[0].Length).Distinct().ToList();
@@ -303,7 +400,7 @@ public static class TextTabReader
             int length = edges[edge + 1] - start;
             if (length > 0)
             {
-                bars.Add(ParseBar(bodies.Select(body => body.Substring(start, length)).ToList(), first));
+                bars.Add(ParseBar(bodies.Select(body => body.Substring(start, length)).ToList(), fileLines));
             }
         }
 
@@ -313,27 +410,38 @@ public static class TextTabReader
         return new TabBlock(labels, bars, firstNumber, name);
     }
 
-    private static void RefuseRepeatSigns(string[] bodies, int first)
+    /// <summary>The lines as the whole row they are a part of: the other strings are empty.</summary>
+    private static (string?[] Labels, string[] Bodies, int[] FileLines) FilledUp(PartOfRow row, string[] bodies, int[] fileLines)
+    {
+        string silent = new([.. bodies[0].Select(sign => sign == '|' ? '|' : '-')]);
+        string[] allBodies = [.. Enumerable.Repeat(silent, row.Labels.Length)];
+        int[] allFileLines = [.. Enumerable.Repeat(fileLines[0], row.Labels.Length)];
+        bodies.CopyTo(allBodies, row.Offset);
+        fileLines.CopyTo(allFileLines, row.Offset);
+        return (row.Labels, allBodies, allFileLines);
+    }
+
+    private static void RefuseRepeatSigns(string[] bodies, int[] fileLines)
     {
         for (int line = 0; line < bodies.Length; line++)
         {
             var sign = RepeatSign.Match(bodies[line]);
             if (sign.Success)
             {
-                throw Problem(first + line + 1, $"the sign \"{sign.Value}\" is not known");
+                throw Problem(fileLines[line], $"the sign \"{sign.Value}\" is not known");
             }
         }
     }
 
     /// <summary>Names the line that differs from most of the others.</summary>
-    private static void RefuseUnevenLines(string[] bodies, int first)
+    private static void RefuseUnevenLines(string[] bodies, int[] fileLines)
     {
         var shapes = bodies.Select(ShapeOf).ToList();
         string usual = shapes.GroupBy(shape => shape).OrderByDescending(group => group.Count()).First().Key;
         int odd = shapes.FindIndex(shape => shape != usual);
         if (odd >= 0)
         {
-            throw Problem(first + odd + 1, "it is not as long as the lines beside it, or its bar lines | stand in other places");
+            throw Problem(fileLines[odd], "it is not as long as the lines beside it, or its bar lines | stand in other places");
         }
     }
 
@@ -357,12 +465,12 @@ public static class TextTabReader
 
     private static List<int> BarLineColumns(string body) => [.. Enumerable.Range(0, body.Length).Where(column => body[column] == '|')];
 
-    private static TabBar ParseBar(List<string> segments, int firstLine)
+    private static TabBar ParseBar(List<string> segments, int[] fileLines)
     {
         var notes = new List<TabNote>();
         for (int line = 0; line < segments.Count; line++)
         {
-            notes.AddRange(NotesOf(segments[line], line, firstLine + line + 1));
+            notes.AddRange(NotesOf(segments[line], line, fileLines[line]));
         }
 
         int length = segments[0].Length;
@@ -727,9 +835,8 @@ public static class TextTabReader
 
     // ----- The song, as alphaTex -----
 
-    private static string AlphaTexOf(List<TabTrack> tracks, string title)
+    private static string AlphaTexOf(List<TabTrack> tracks, string title, int barEighths, int? pickupEighths)
     {
-        int barEighths = BarEighthsOf(tracks);
         RefuseBarsTooLong(barEighths);
         int barCount = tracks.Max(track => track.Bars.Count);
         var text = new StringBuilder();
@@ -754,10 +861,12 @@ public static class TextTabReader
                 if (index == 0 && bar == 0)
                 {
                     text.Append(SignatureOf(barEighths));
+                    text.Append(pickupEighths is null ? "" : "\\ac ");
                 }
 
                 text.Append(":4 ");
-                AppendBar(text, bar < track.Bars.Count ? track.Bars[bar] : new TabBar(barEighths, 0, []), barEighths, tuning, $"Bar {bar + 1}{(tracks.Count > 1 ? $" of track {index + 1}" : "")}");
+                int eighths = bar == 0 ? pickupEighths ?? barEighths : barEighths;
+                AppendBar(text, bar < track.Bars.Count ? track.Bars[bar] : new TabBar(eighths, 0, []), eighths, tuning, $"Bar {bar + 1}{(tracks.Count > 1 ? $" of track {index + 1}" : "")}");
                 text.Append("| ");
             }
         }
@@ -771,6 +880,24 @@ public static class TextTabReader
         var lengths = tracks.SelectMany(track => track.Bars).Where(bar => bar.HoldsItsNotes).GroupBy(bar => bar.Eighths)
             .OrderByDescending(group => group.Count()).ThenBy(group => group.Key).Select(group => group.Key).ToList();
         return lengths.Count > 0 ? lengths[0] : PlainBarEighths;
+    }
+
+    /// <summary>
+    /// The length of a short first bar that is a pickup: it is as long in every track, holds its notes, and at least half of the other bars have the
+    /// usual length (uneven hand-made widths say nothing); null when the song has no pickup.
+    /// </summary>
+    private static int? PickupEighthsOf(List<TabTrack> tracks, int barEighths)
+    {
+        var firstBars = tracks.Select(track => track.Bars.FirstOrDefault()).ToList();
+        int eighths = firstBars[0]?.Eighths ?? barEighths;
+        if (eighths >= barEighths || firstBars.Any(bar => bar is null || bar.Eighths != eighths || !bar.HoldsItsNotes))
+        {
+            return null;
+        }
+
+        var otherBars = tracks.SelectMany(track => track.Bars.Skip(1)).ToList();
+        bool mostAreUsual = otherBars.Count > 0 && otherBars.Count(bar => bar.Eighths == barEighths) * 2 >= otherBars.Count;
+        return mostAreUsual ? eighths : null;
     }
 
     /// <summary>A long row without bar lines is one bar with more beats than a time signature can have.</summary>

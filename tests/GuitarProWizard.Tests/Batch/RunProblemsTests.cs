@@ -44,6 +44,45 @@ public sealed class RunProblemsTests : IDisposable
         IProgress<BatchProgress>? progress = null, CancellationToken token = default) =>
         new BatchProcessor(writeFile: writeFile).RunAsync(settings, false, progress, token);
 
+    [Fact]
+    public async Task ASongWithOneFailedPart_IsCalledPartlyMade_AndItsSongPdfIsNamedAsNotMade()
+    {
+        var frets = Enumerable.Range(0, 24).Select(bar => bar % 6).ToArray();
+        File.WriteAllBytes(Path.Combine(input, "Long.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(frets)));
+        var settings = Settings();
+        settings.Sheets.MakeSheets = true;
+        settings.Sheets.OnePdfPerSong = true;
+        int songFiles = 0;
+        void FailTheSecondPart(string path, byte[] bytes)
+        {
+            if (path.EndsWith(".gp" + PartWriter.TemporarySuffix, StringComparison.OrdinalIgnoreCase) && ++songFiles == 2)
+            {
+                throw new IOException("This one file cannot be written.");
+            }
+
+            File.WriteAllBytes(path, bytes);
+        }
+
+        var result = await Run(settings, FailTheSecondPart);
+
+        Assert.Contains("1 of 1 song was only partly made: some of its parts are saved, the others say why not.", result.Notices);
+        Assert.Contains("The PDF for the whole song was not made, because not every part could be made.", result.Files.Single().Warnings);
+    }
+
+    [Fact]
+    public void FailedNotice_TellsSongsWithSavedPartsFromSongsWithoutAnyFile()
+    {
+        var unread = new FileReport { RelativePath = "bad.gp", Status = FileStatus.Failed };
+        var partly = new FileReport { RelativePath = "long.gp", Status = FileStatus.Failed };
+        partly.Parts.Add(new PartReport { PartNumber = 1, Status = FileStatus.Success });
+        partly.Parts.Add(new PartReport { PartNumber = 2, Status = FileStatus.Failed });
+        const string NotMade = "1 of 2 songs could not be made. Your original songs were not changed.";
+
+        Assert.Equal(NotMade, new BatchResult { Files = [unread, new FileReport { Status = FileStatus.Success }] }.FailedNotice());
+        Assert.Equal(NotMade + " 1 of 2 songs was only partly made: some of its parts are saved, the others say why not.",
+            new BatchResult { Files = [unread, partly] }.FailedNotice());
+    }
+
     /// <summary>Writes like the disk, but it is full as soon as a file of this ending is written: half of it lands.</summary>
     private static Action<string, byte[]> FullDiskAt(string ending, List<string> tried) => (path, bytes) =>
     {

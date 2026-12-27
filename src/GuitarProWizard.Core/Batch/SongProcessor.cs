@@ -219,8 +219,14 @@ public sealed partial class SongProcessor
     private void WriteSongSheet(FileReport report, LoadedSong song, SongSheetBook? songBook)
     {
         bool complete = report.Parts.All(part => part.Status is not (FileStatus.Failed or FileStatus.Cancelled));
-        if (songBook == null || !complete || !report.Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending or FileStatus.Skipped))
+        if (songBook == null || !report.Parts.Any(part => part.Status is FileStatus.Success or FileStatus.Pending or FileStatus.Skipped))
         {
+            return;
+        }
+
+        if (!complete)
+        {
+            report.Warnings.Add("The PDF for the whole song was not made, because not every part could be made.");
             return;
         }
 

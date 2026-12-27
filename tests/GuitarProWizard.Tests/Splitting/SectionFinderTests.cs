@@ -1,6 +1,7 @@
 using GuitarProWizard.Core.Analysis;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Core.Splitting;
 using GuitarProWizard.Tests.Tracks;
 using static GuitarProWizard.Tests.Splitting.SplitTestData;
 using Automation = AlphaTab.Model.Automation;
@@ -427,6 +428,34 @@ public class SectionFinderTests
         bars[0] = bars[0] with { Marker = "" };
 
         Assert.Equal(isSearched, StartBarsFromMusic(bars).Contains(20));
+    }
+
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("Intro", 1)]
+    public void Markers_OnlyAMarkWithAName_NamesAPart(string marker, int namesOfTheSong)
+    {
+        var bars = PlainBars(16);
+        bars[0] = bars[0] with { Marker = marker };
+        bars[8] = bars[8] with { Marker = "" };
+        var analysis = Analysis(bars);
+        analysis.Sections = FindSections(analysis, SectionSettings(true, true, 4, 32));
+        var boundaries = new SplitBoundaries(analysis);
+
+        Assert.Equal([0, 8], analysis.Sections.Select(section => section.StartBar));
+        Assert.Equal(namesOfTheSong, boundaries.SectionNamesIn(Enumerable.Range(0, 16), markersOnly: true).Count);
+        // By sections still names each of them.
+        Assert.Equal(2, boundaries.SectionNamesIn(Enumerable.Range(0, 16), markersOnly: false).Count);
+    }
+
+    [Fact]
+    public void Markers_OneMarkWithoutAName_LeavesTheSectionsOfALongSongAsWithoutIt()
+    {
+        var plain = BarsWithDoubleLines(48, 16, 32);
+        var marked = BarsWithDoubleLines(48, 16, 32);
+        marked[0] = marked[0] with { Marker = "" };
+
+        Assert.Equal(StartBarsFromMusic(plain), StartBarsFromMusic(marked));
     }
 
     [Fact]

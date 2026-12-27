@@ -247,6 +247,18 @@ public sealed class LibraryTests
     }
 
     [Fact]
+    public void Fingerprint_CountsTheSameTempoMarkAtOnePlaceOnce()
+    {
+        string once = SongFacts.FingerprintText(SongWithATempoChange(2, 0, 100));
+        var twice = SongWithATempoChange(2, 0, 100);
+        twice.MasterBars[0].TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 100 });
+
+        Assert.Equal(once, SongFacts.FingerprintText(twice));
+        Assert.NotEqual(once, SongFacts.FingerprintText(SongWithATempoChange(2, 0, 140)));
+        Assert.NotEqual(once, SongFacts.FingerprintText(SongWithATempoChange(2, 0, 100, 0.5f)));
+    }
+
+    [Fact]
     public void MainTempo_IsTheOnePlayedTheLongest_NotTheOneWithTheMostBeats()
     {
         // 15 bars at 100 BPM last 36 seconds, 17 bars at 200 BPM last 20.4 seconds.

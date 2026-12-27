@@ -97,6 +97,52 @@ public sealed class WatchBatchTests : IDisposable
         Assert.NotEqual(before, File.ReadAllBytes(SavedSongs().Single()));
     }
 
+    /// <summary>What a run that was cut off (power cut, forced close) leaves: the list of written files without report.csv and log.txt.</summary>
+    private static void CutOff(BatchResult run)
+    {
+        File.Delete(Path.Combine(run.ReportFolder, ReportWriter.ReportFileName));
+        File.Delete(Path.Combine(run.ReportFolder, ReportWriter.LogFileName));
+    }
+
+    [Fact]
+    public async Task WatchBatch_SongOfARunThatWasCutOff_ReplacesItsUnchangedFiles()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        CutOff(await Run(Settings()));
+
+        WriteSong("Scale.gp", ChangedTab);
+        var result = await Run(WatchSettings(), ["Scale.gp"], new WatchSession());
+
+        Assert.True(result.Files.Single().ReplacedFiles);
+    }
+
+    [Fact]
+    public async Task DeleteResults_AfterARunThatWasCutOff_RemovesItsFilesAndKeepsTheUsers()
+    {
+        WriteSong("Scale.gp", FirstTab);
+        CutOff(await Run(Settings()));
+        string made = SavedSongs().Single();
+        string own = Path.Combine(output, "notes.txt");
+        File.WriteAllText(own, "mine");
+
+        OutputCleaner.Clean(OutputCleaner.Plan(output, input), group =>
+        {
+            foreach (string path in group)
+            {
+                File.Delete(path);
+            }
+
+            return "";
+        }, path =>
+        {
+            File.Delete(path);
+            return "";
+        });
+
+        Assert.False(File.Exists(made));
+        Assert.True(File.Exists(own));
+    }
+
     /// <summary>Saves a file again, as the user does in the Editor.</summary>
     private static byte[] Edit(string path)
     {

@@ -154,7 +154,7 @@ public static class EditorSongs
                 }
 
                 score = tab.Score;
-                notice = TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count, tab.RowsWithoutNumbers, tab.TracksOfThoseRows, tab.UnusedSettingLine);
+                notice = $"{TextTabNotice(tab.IgnoredLines, SongCheck.Run(score).Count, tab.RowsWithoutNumbers, tab.TracksOfThoseRows, tab.UnusedSettingLine)} {tab.ReaderNotice}".TrimEnd();
             }
             else
             {

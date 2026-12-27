@@ -97,6 +97,26 @@ public sealed class PreviewLogNamesTests : IDisposable
     }
 
     [Fact]
+    public async Task Process_PastTheDemoLimit_PointsToTheSkippedView_NotToLogTxt()
+    {
+        string songs = Directory.CreateDirectory(Path.Combine(temp.Path, "different")).FullName;
+        foreach (int number in Enumerable.Range(0, Copies + 1))
+        {
+            File.WriteAllBytes(Path.Combine(songs, $"{number:000}.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(number % 12, number / 12)));
+        }
+
+        var settings = BuiltInPresets.Create("Whole song → Guitar Pro");
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = Path.Combine(temp.Path, "demo");
+        var log = new LogLines();
+
+        await new BatchProcessor(songLimit: 1).RunAsync(settings, false, log, CancellationToken.None);
+
+        Assert.DoesNotContain(log.Lines, line => line.Contains("log.txt", StringComparison.Ordinal));
+        Assert.Contains("…and 1 more songs skipped (the Skipped view lists them all).", log.Lines);
+    }
+
+    [Fact]
     public async Task Process_StillNamesLogTxt()
     {
         var sentences = await SentencesOfARun(previewOnly: false);

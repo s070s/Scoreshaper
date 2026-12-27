@@ -316,10 +316,10 @@ public static class SectionFinder
         {
             var start = sortedStarts[index];
             int endBar = index + 1 < sortedStarts.Count ? sortedStarts[index + 1].Bar - 1 : analysis.BarCount - 1;
-            string name = string.IsNullOrWhiteSpace(start.MarkerName)
-                ? NameFromMusic(analysis, letterGroups, start.Bar, endBar)
-                : start.MarkerName;
-            sections.Add(new Section(start.Bar, endBar, name, start.Reason));
+            // A mark without a name is a place where a section starts, not a name of the song.
+            bool hasText = !string.IsNullOrWhiteSpace(start.MarkerName);
+            string name = hasText ? start.MarkerName! : NameFromMusic(analysis, letterGroups, start.Bar, endBar);
+            sections.Add(new Section(start.Bar, endBar, name, start.Reason, start.Reason == BoundaryReason.Marker && !hasText));
         }
 
         return sections;

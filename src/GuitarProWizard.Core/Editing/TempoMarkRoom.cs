@@ -27,7 +27,8 @@ public static class TempoMarkRoom
     /// For a printed sheet: first hides each mark without words that only repeats the tempo already in force, then those without room.
     /// The sheet's first mark stays, and so does the first one at or after a place the player jumps to.
     /// </summary>
-    public static List<Automation> HideForSheet(Score score)
+    /// <param name="hidesCrowded">False for a file that another program lays out: only the repeated marks are hidden.</param>
+    public static List<Automation> HideForSheet(Score score, bool hidesCrowded = true)
     {
         var hidden = new List<Automation>();
         double tempoInForce = score.Tempo;
@@ -53,7 +54,7 @@ public static class TempoMarkRoom
             }
         }
 
-        hidden.AddRange(HideCrowded(score.MasterBars));
+        hidden.AddRange(hidesCrowded ? HideCrowded(score.MasterBars) : []);
         return hidden;
     }
 

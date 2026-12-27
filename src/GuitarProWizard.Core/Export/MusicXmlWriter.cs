@@ -69,9 +69,18 @@ public static class MusicXmlWriter
             writer.WriteAttributeString("version", Version);
             WriteHeader(writer, score);
             WritePartList(writer, score);
-            for (int index = 0; index < score.Tracks.Count; index++)
+            // A tempo that only repeats the one in force is written, but not to be printed; the song gets its marks back.
+            var repeatedMarks = TempoMarkRoom.HideForSheet(score, hidesCrowded: false);
+            try
             {
-                new MusicXmlPart(writer, score, score.Tracks[index], index + 1, dropped).Write();
+                for (int index = 0; index < score.Tracks.Count; index++)
+                {
+                    new MusicXmlPart(writer, score, score.Tracks[index], index + 1, dropped).Write();
+                }
+            }
+            finally
+            {
+                TempoMarkRoom.Restore(repeatedMarks);
             }
 
             writer.WriteEndElement();

@@ -74,7 +74,7 @@ public sealed class SplitBoundaries
 
             previousSectionIndex = sectionIndex;
             var section = analysis.Sections[sectionIndex];
-            bool counts = !markersOnly || section.Reason == BoundaryReason.Marker;
+            bool counts = !markersOnly || (section.Reason == BoundaryReason.Marker && !section.IsNamelessMark);
             if (counts && !names.Contains(section.Name))
             {
                 names.Add(section.Name);
