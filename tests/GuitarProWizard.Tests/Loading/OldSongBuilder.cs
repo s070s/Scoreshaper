@@ -23,6 +23,12 @@ internal sealed record TestNote(int Line, byte Fret)
 
     /// <summary>Tremolo picking, slide and trill: marks whose bytes only have to be passed over.</summary>
     public bool HasOtherEffects { get; init; }
+
+    /// <summary>1 is a normal note, 2 is tied to the note before, 3 is muted (an x).</summary>
+    public byte Kind { get; init; } = 1;
+
+    /// <summary>The note has effects only, without a kind and a fret, as a string that only carries a grace note is stored.</summary>
+    public bool HasNoKindAndFret { get; init; }
 }
 
 /// <summary>One beat; without notes it is a rest.</summary>
@@ -76,6 +82,9 @@ internal sealed class OldSongBuilder
     public bool IsStartTempoHidden { get; init; }
     public int Key { get; init; }
     public TestTrack[] Tracks { get; init; } = [new TestTrack()];
+
+    /// <summary>The beats of the second voice of every bar of every track; version 5 has one.</summary>
+    public TestBeat[] SecondVoice { get; init; } = [];
 
     /// <summary>The bytes of a song: for each bar, for each track, the beats of its first voice.</summary>
     public byte[] Build(params TestBeat[][][] bars)
@@ -249,9 +258,15 @@ internal sealed class OldSongBuilder
             WriteBeat(writer, beat);
         }
 
-        if (Version >= 500)
+        if (Version < 500)
         {
-            writer.Write(0); // the second voice is empty
+            return;
+        }
+
+        writer.Write(SecondVoice.Length);
+        foreach (var beat in SecondVoice)
+        {
+            WriteBeat(writer, beat);
         }
     }
 
@@ -426,15 +441,24 @@ internal sealed class OldSongBuilder
     private void WriteNote(BinaryWriter writer, TestNote note)
     {
         bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato;
-        int flags = 0x20 | (note.HasAccent ? 0x40 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
+        bool hasKindAndFret = !note.HasNoKindAndFret;
+        int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
         writer.Write((byte)flags);
-        writer.Write((byte)1); // a normal note
+        if (hasKindAndFret)
+        {
+            writer.Write(note.Kind);
+        }
+
         if (note.Loudness is { } loudness)
         {
             writer.Write(loudness);
         }
 
-        writer.Write(note.Fret);
+        if (hasKindAndFret)
+        {
+            writer.Write(note.Fret);
+        }
+
         if (Version >= 500)
         {
             writer.Write((byte)0);

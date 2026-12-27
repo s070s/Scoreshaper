@@ -37,7 +37,9 @@ public static class VoiceBuilder
     // A drum hit is written until the next hit, but never longer than a quarter note.
     private const int LongestDrumHit = BarLayout.StepsPerQuarter;
 
-    public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings, SingleLine? singleLine = null)
+    /// <summary><paramref name="lengthenShortEnds"/> is for MIDI files: notes that sound short get their full written length (<see cref="WrittenEnds"/>).</summary>
+    public static List<List<Chord>> Build(MidiPart part, RhythmGrid grid, List<string> warnings, SingleLine? singleLine = null,
+        bool lengthenShortEnds = true)
     {
         if (singleLine is not null && !part.IsDrums)
         {
@@ -47,7 +49,18 @@ public static class VoiceBuilder
         var chords = part.IsDrums ? DrumChords(part, grid) : PitchedChords(part, grid);
         // Counted before the voices are filled, where chords can be joined.
         WarnAboutNotesLeftOut(part, chords.Sum(chord => chord.NotesLeftOut), warnings);
-        return part.IsDrums ? [chords] : AssignVoices(part, chords, warnings);
+        if (part.IsDrums)
+        {
+            return [chords];
+        }
+
+        var voices = AssignVoices(part, chords, warnings);
+        if (lengthenShortEnds)
+        {
+            voices.ForEach(voice => WrittenEnds.Lengthen(voice, grid));
+        }
+
+        return voices;
     }
 
     private static void WarnAboutNotesLeftOut(MidiPart part, int count, List<string> warnings)

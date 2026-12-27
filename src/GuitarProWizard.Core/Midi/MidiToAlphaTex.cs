@@ -62,7 +62,7 @@ public static class MidiToAlphaTex
         {
             // Time signatures belong to the whole song; writing them once, in the first track, is enough.
             var grid = RhythmGrid.Build(bars, parts[index], song.TicksPerQuarter, isClearlyApart);
-            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine);
+            var track = AppendTrack(text, parts[index], grid, bars, writeBarSettings: index == 0, warnings, singleLine, finerPlaces);
             WarnAboutCrowdedNotes(parts[index].Name, track.Voices, song, bars, warnings);
             written.Add(track);
         }
@@ -103,9 +103,10 @@ public static class MidiToAlphaTex
     }
 
     private static WrittenTrack AppendTrack(StringBuilder text, MidiPart part, RhythmGrid grid, List<BarSlot> bars, bool writeBarSettings, List<string> warnings,
-        SingleLine? singleLine)
+        SingleLine? singleLine, bool isMidiFile)
     {
-        var voices = VoiceBuilder.Build(part, grid, warnings, singleLine);
+        // Only a song made from a recording is written without finer places; its note ends are heard ones and stay.
+        var voices = VoiceBuilder.Build(part, grid, warnings, singleLine, lengthenShortEnds: isMidiFile);
         var family = part.IsDrums ? InstrumentFamily.Drums : InstrumentFamilies.OfProgram(part.Program);
         var tuning = part.IsDrums ? new Tuning([]) : TabPlanner.ChooseTuning(family, part.Notes.Min(note => note.Pitch));
         var barsLeftOut = new SortedSet<int>();

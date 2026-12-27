@@ -102,6 +102,16 @@ public sealed class RhythmGrid
         return isClearlyApart is null ? grid : grid.WithFinerBeats(part.Notes, ticksPerQuarter, isClearlyApart);
     }
 
+    /// <summary>A length in MIDI ticks as grid steps, not rounded.</summary>
+    public double ToSteps(long ticks) => ticks * stepsPerTick;
+
+    /// <summary>The beat that holds a step; null outside the song.</summary>
+    public BeatWindow? WindowOf(int step)
+    {
+        int index = WindowIndexAt(step);
+        return index < 0 ? null : windows[index];
+    }
+
     /// <summary>The grid step nearest to a MIDI time.</summary>
     public int ToStep(long tick) => Snap(tick * stepsPerTick);
 

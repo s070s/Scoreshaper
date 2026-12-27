@@ -554,6 +554,86 @@ public class MidiImportTests
         AssertEveryBarIsFull(score);
     }
 
+    /// <summary>The start and the written length of each beat with notes in bar 1, in alphaTab ticks (960 to a quarter).</summary>
+    private static List<(double Start, double Length)> WrittenNotes(byte[] midi)
+    {
+        var score = SavedAndReloaded(midi, []);
+        AssertEveryBarIsFull(score);
+        return [.. PlayedBeats(score, bar: 0).Select(beat => (beat.PlaybackStart, beat.PlaybackDuration))];
+    }
+
+    [Fact]
+    public void Import_PalmMutedSixteenths_AreWrittenAsSixteenths_AndSoundAsInTheFile()
+    {
+        // A palm mute as the app writes it at 84 beats per minute: 80 ms, which is 56 ticks.
+        var midi = PianoMidi((0, 56, 40), (120, 176, 40), (600, 656, 40));
+
+        Assert.Equal([(0.0, 240.0), (240, 240), (1200, 240)], WrittenNotes(midi));
+        var score = MidiImporter.ToScore(midi, []);
+        Assert.All(PlayedBeats(score, bar: 0), beat => Assert.Equal(112, GuitarProWizard.Core.Editing.NotePerformances.Get(beat.Notes[0])?.LengthTicks));
+    }
+
+    [Fact]
+    public void Import_PalmMutedEighths_AreWrittenAsEighths()
+    {
+        var midi = PianoMidi((0, 101, 40), (240, 341, 40), (480, 581, 40), (720, 821, 40));
+
+        Assert.Equal([(0.0, 480.0), (480, 480), (960, 480), (1440, 480)], WrittenNotes(midi));
+    }
+
+    [Fact]
+    public void Import_QuartersThatSoundForNinetyPercent_AreQuarters()
+    {
+        var midi = PianoMidi((0, 432, 60), (480, 912, 62), (960, 1392, 64), (1440, 1872, 65));
+
+        Assert.Equal([(0.0, 960.0), (960, 960), (1920, 960), (2880, 960)], WrittenNotes(midi));
+    }
+
+    [Fact]
+    public void Import_AShortNoteBeforeALongPause_EndsAtTheNextEighthLine()
+    {
+        var midi = PianoMidi((0, 50, 60), (1440, 1920, 62));
+
+        Assert.Equal([(0.0, 480.0), (2880, 960)], WrittenNotes(midi));
+    }
+
+    [Fact]
+    public void Import_ShortNotesInATripletBeat_AreWrittenAsEighthTriplets()
+    {
+        var midi = PianoMidi((0, 60, 60), (160, 220, 62), (320, 380, 64));
+
+        Assert.Equal([(0.0, 320.0), (320, 320), (640, 320)], WrittenNotes(midi));
+    }
+
+    [Theory]
+    [InlineData(120, 240)] // a 16th
+    [InlineData(60, 120)] // a 32nd
+    [InlineData(180, 360)] // a dotted 16th
+    [InlineData(480, 960)] // a quarter held for its whole length
+    [InlineData(720, 1440)] // a dotted quarter
+    public void Import_ANoteThatSoundsForARealValue_KeepsItBeforeARest(int sounding, double written)
+    {
+        var midi = PianoMidi((0, sounding, 60), (960, 1440, 62));
+
+        Assert.Equal([(0.0, written), (1920, 960)], WrittenNotes(midi));
+    }
+
+    [Fact]
+    public void Import_SixteenthTripletsThatSoundFull_KeepTheirRests()
+    {
+        var midi = PianoMidi((0, 80, 60), (160, 240, 62), (320, 400, 64));
+
+        Assert.Equal([(0.0, 160.0), (320, 160), (640, 160)], WrittenNotes(midi));
+    }
+
+    [Fact]
+    public void Import_ASongFromARecording_KeepsTheShortEnds()
+    {
+        var score = MidiImporter.ToScore(PianoMidi((0, 56, 40), (600, 656, 40)), [], finerPlaces: false);
+
+        Assert.Equal([120.0, 120], PlayedBeats(score, bar: 0).Select(beat => beat.PlaybackDuration));
+    }
+
     private static byte[] PianoMidi(params (long Start, long End, int Pitch)[] notes)
     {
         var piano = NoteChunk("Piano", channel: 0, program: 0, notes);

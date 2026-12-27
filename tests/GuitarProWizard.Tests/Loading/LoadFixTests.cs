@@ -927,4 +927,194 @@ public sealed class LoadFixTests
         Assert.Contains(warnings, warning => warning.StartsWith("Bar 3 is shorter than its time signature", StringComparison.Ordinal));
     }
 
+    // What a .gp3 to .gp5 file stores as the fret of an x that was typed without one.
+    private const byte NoFret = 255;
+    private const byte TiedKind = 2;
+    private const byte MutedKind = 3;
+
+    private static List<AlphaTab.Model.Beat> FirstBarBeats(AlphaTab.Model.Score score) => [.. score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats];
+
+    private static List<(int String, int Fret)> StringsAndFrets(AlphaTab.Model.Beat beat) =>
+        [.. beat.Notes.Select(note => ((int)note.String, (int)note.Fret)).Order()];
+
+    private static TestBeat QuarterBeat(params TestNote[] notes) => new() { Notes = notes };
+
+    private static BeatPosition FirstBarBeat(int beat) => new(0, 0, 0, 0, beat);
+
+    private static void AssertApplies(AlphaTab.Model.Score score, IEditCommand command)
+    {
+        var result = command.Apply(score);
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Theory]
+    [InlineData(406)]
+    [InlineData(500)]
+    public void AnOldSong_MutedNotesWithoutAFret_GetFretZero_AlsoTheTiedOne_AndTheBarCanBeEdited(int version)
+    {
+        var muted = new TestNote(3, NoFret) { Kind = MutedKind };
+        byte[] bytes = new OldSongBuilder { Version = version }.Build([[
+            QuarterBeat(muted, new TestNote(4, 9)),
+            QuarterBeat(new TestNote(3, 0) { Kind = TiedKind }),
+            QuarterBeat(muted),
+            QuarterBeat(new TestNote(2, 5)),
+        ]]);
+
+        var score = ScoreReader.Load(bytes);
+
+        var onTheMutedString = FirstBarBeats(score).SelectMany(beat => beat.Notes).Where(note => note.String == 3).ToList();
+        Assert.Equal([0, 0, 0], onTheMutedString.Select(note => (int)note.Fret));
+        Assert.True(onTheMutedString[1].IsTieDestination);
+        AssertApplies(score, new SetFretCommand(FirstBarBeat(3), 2, 7));
+        AssertApplies(score, new PalmMuteCommand([new SelectedItem(FirstBarBeat(3), null)]));
+        AssertApplies(score, new SetTuningCommand(0, [38, 45, 50, 55, 59, 64], 0, TuningKeep.Frets));
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    [InlineData(500)]
+    [InlineData(510)]
+    public void AnOldSong_TheNoteNobodyWroteBesideAGraceNote_IsTakenOut(int version)
+    {
+        var onlyGrace = new TestNote(1, 0) { HasNoKindAndFret = true, Grace = new TestGrace(3, 0) };
+        byte[] bytes = new OldSongBuilder { Version = version }.Build([[
+            QuarterBeat(onlyGrace, new TestNote(2, 5), new TestNote(3, 7)),
+            QuarterBeat(onlyGrace),
+            QuarterBeat(new TestNote(2, 5)),
+            QuarterBeat(new TestNote(3, 0) { Kind = TiedKind }),
+        ]]);
+
+        var score = ScoreReader.Load(bytes);
+
+        var beats = FirstBarBeats(score);
+        Assert.Equal([(1, 3)], StringsAndFrets(beats[0]));
+        Assert.Equal([(2, 5), (3, 7)], StringsAndFrets(beats[1]));
+        Assert.Equal([0, 1], beats[1].Notes.Select(note => (int)note.Index).Order());
+        // The second beat had nothing but the note that goes: it is a rest behind its grace note.
+        Assert.NotEqual(AlphaTab.Model.GraceType.None, beats[2].GraceType);
+        Assert.True(beats[3].IsRest);
+        Assert.Equal(AlphaTab.Model.GraceType.None, beats[3].GraceType);
+        Assert.Empty(BarRules.FindLengthProblems(score));
+        Assert.True(beats[5].Notes[0].IsTieDestination);
+        Assert.Equal([(3, 7)], StringsAndFrets(beats[5]));
+        Assert.All(MidiKeys(score), key => Assert.True(key >= LowestOpenString, $"key {key}"));
+        AssertApplies(score, new SetFretCommand(FirstBarBeat(4), 2, 7));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void AnOldSong_TheGraceNoteThatLedToAFalseNote_LeadsNowhere(byte transition)
+    {
+        var onlyGrace = new TestNote(1, 0) { HasNoKindAndFret = true, Grace = new TestGrace(3, transition) };
+        byte[] bytes = new OldSongBuilder().Build([[QuarterBeat(onlyGrace, new TestNote(2, 5))]]);
+
+        var score = ScoreReader.Load(bytes);
+        var saved = TestSongs.RoundTrip(score);
+
+        foreach (var opened in new[] { score, saved })
+        {
+            var grace = Assert.Single(FirstBarBeats(opened)[0].Notes);
+            Assert.Equal(AlphaTab.Model.SlideOutType.None, grace.SlideOutType);
+            Assert.Null(grace.SlideTarget);
+            Assert.False(grace.IsHammerPullOrigin);
+            Assert.Equal([(2, 5)], StringsAndFrets(FirstBarBeats(opened)[1]));
+        }
+    }
+
+    [Fact]
+    public void AnOldSong_AWhammyBarOnABeatWithAFalseNote_PlaysOnTheNotesThatStay()
+    {
+        // The false note stands on the highest string, so the file has it first: it would carry the whammy bar.
+        var onlyGrace = new TestNote(6, 0) { HasNoKindAndFret = true, Grace = new TestGrace(3, 0) };
+        var beat = new TestBeat { Dive = 100, Notes = [onlyGrace, new TestNote(2, 5), new TestNote(3, 7)] };
+
+        var score = ScoreReader.Load(new OldSongBuilder { Version = 300 }.Build([[beat]]));
+
+        var chord = FirstBarBeats(score)[1];
+        Assert.True(chord.HasWhammyBar);
+        Assert.Equal([0, 1], chord.Notes.Select(note => (int)note.Index).Order());
+        var bends = MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetTimedEvents().Select(timed => timed.Event).OfType<PitchBendEvent>();
+        Assert.Contains(bends, bend => bend.PitchValue < 8192);
+    }
+
+    [Fact]
+    public void AnOldSong_TakingOutAFalseNote_LeavesTheSecondVoice()
+    {
+        var onlyGrace = new TestNote(1, 0) { HasNoKindAndFret = true, Grace = new TestGrace(3, 0) };
+        var builder = new OldSongBuilder { SecondVoice = [QuarterBeat(new TestNote(4, 2))] };
+
+        var score = ScoreReader.Load(builder.Build([[QuarterBeat(onlyGrace, new TestNote(2, 5))]]));
+
+        Assert.Equal([(2, 5)], StringsAndFrets(FirstBarBeats(score)[1]));
+        Assert.Equal([(4, 2)], StringsAndFrets(score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[0]));
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    public void AnOldSong_AGraceXBeforeAStringWithoutAMainNote_OpensWithTheXAlone(int version)
+    {
+        var onlyGrace = new TestNote(1, 0) { HasNoKindAndFret = true, Grace = new TestGrace(NoFret, 0) };
+        byte[] bytes = new OldSongBuilder { Version = version }.Build([[QuarterBeat(onlyGrace), QuarterBeat(new TestNote(2, 5))]]);
+
+        var score = ScoreReader.Load(bytes);
+
+        var muted = Assert.Single(FirstBarBeats(score)[0].Notes);
+        Assert.True(muted.IsDead);
+        Assert.Equal(0, (int)muted.Fret);
+        Assert.Equal(2, FirstBarBeats(score).Sum(beat => beat.Notes.Count));
+        AssertApplies(score, new SetFretCommand(FirstBarBeat(2), 2, 7));
+    }
+
+    [Fact]
+    public void AnOldSong_WithoutNotesBelowFretZero_KeepsItsNotesAsRead()
+    {
+        byte[] bytes = new OldSongBuilder().Build([[
+            QuarterBeat(new TestNote(3, 3) { Kind = MutedKind }, new TestNote(4, 9)),
+            QuarterBeat(new TestNote(4, 0) { Kind = TiedKind }),
+            QuarterBeat(new TestNote(2, 5) { Grace = new TestGrace(3, 1) }),
+        ]]);
+        var asRead = AlphaTab.Importer.ScoreLoader.LoadScoreFromBytes(new AlphaTab.Core.EcmaScript.Uint8Array(bytes), ScoreReader.CreateAlphaTabSettings());
+
+        var score = ScoreReader.Load(bytes);
+
+        static List<string> Facts(AlphaTab.Model.Score song) =>
+            [.. FirstBarBeats(song).SelectMany(beat => beat.Notes)
+                .Select(note => $"{note.String} {note.Fret} {note.Index} {note.IsDead} {note.IsTieDestination} {note.SlideOutType}")];
+        Assert.Equal(Facts(asRead), Facts(score));
+    }
+
+    [Fact]
+    public void ADeadNoteWithoutAString_IsLeftAsItWasRead()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 0.6 |");
+        var note = FirstNote(score);
+        note.IsDead = true;
+        note.String = -1;
+        note.Fret = -1;
+
+        OldMutedGraceFixer.FixFretsBelowZero(score, isOldFile: false);
+
+        Assert.Equal(-1, (int)note.Fret);
+    }
+
+    [Theory]
+    [InlineData(-5)]
+    [InlineData(-15)]
+    public void AGpSong_ARealNoteBelowFretZero_Stays_AndItsBarCanBeEdited(int fret)
+    {
+        var made = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 2.6 3.6 0.6 |");
+        FirstNote(made).Fret = fret;
+
+        var score = ScoreReader.Load(TestSongs.ToGuitarProBytes(made));
+
+        Assert.Equal(fret, (int)FirstNote(score).Fret);
+        Assert.Equal(LowestOpenString + fret, (int)FirstNote(score).RealValue);
+        AssertApplies(score, new SetFretCommand(FirstBarBeat(1), 1, 4));
+        Assert.Equal(fret, (int)FirstNote(score).Fret);
+        // A fret below 0 that is typed now is still refused.
+        Assert.False(new SetFretCommand(FirstBarBeat(2), 1, -1).Apply(score).Success);
+    }
 }

@@ -148,6 +148,9 @@ public static class ScoreReader
                 OldMutedGraceFixer.Fix(oldSong);
             }
 
+            // After the muted grace notes, and after the byte reader has matched the notes that are taken out here.
+            OldMutedGraceFixer.FixFretsBelowZero(score, FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5);
+
             // Also for an old file that could not be followed: a chord without finger positions has no box.
             if (FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5)
             {
