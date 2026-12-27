@@ -806,6 +806,8 @@ Sound
 - Old songs (.gp3, .gp4, .gp5): notes and drums struck together keep their own loudness.
 - Sound, volume and pan changes in bars whose first voice is unused are heard now, also after Sound change on such a bar or on a repeat bar.
 - Bends of Guitar Pro 3, 4 and 5 songs that rise quickly and are then held play that way, instead of sliding over the whole note.
+- Sound files: with Bass, notes down to the low B of a five-string bass are found at their own pitch, not an octave too high or not at all.
+- Sound files: the second check now hears low notes, so fewer notes of a bass or a piano are left to check.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
