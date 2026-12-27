@@ -244,9 +244,10 @@ internal static class NotePerformanceMidi
         // After the ends are final: the wheel goes back to the centre just before the end.
         foreach (var match in matches)
         {
-            AddEvents(match, removed, added, wheelRuns);
+            AddWheelRun(match, removed, wheelRuns);
         }
 
+        AddKeyswitches(matches, added);
         var keyswitchOns = added.OfType<NoteOnEvent>().Cast<MidiEvent>().ToHashSet();
         added.AddRange(NewestWheelOnly(wheelRuns));
         Rewrite(track, track.Events.Where(midiEvent => !removed.Contains(midiEvent)).Concat(added), keyswitchOns);
@@ -377,21 +378,33 @@ internal static class NotePerformanceMidi
         }
     }
 
-    /// <summary>The wheel and keyswitch events of the changed note.</summary>
-    private static void AddEvents(Match match, HashSet<MidiEvent> removed, List<MidiEvent> added, List<WheelRun> wheelRuns)
+    /// <summary>The wheel events of the changed note.</summary>
+    private static void AddWheelRun(Match match, HashSet<MidiEvent> removed, List<WheelRun> wheelRuns)
     {
-        var (_, _, strokes, values, leadTicks) = match;
-        var on = strokes[0].On;
-        double start = on.Tick;
+        var strokes = match.Strokes;
+        double start = strokes[0].On.Tick;
         var last = strokes.LastOrDefault(stroke => !removed.Contains(stroke.On)) ?? strokes[0];
-        double end = last.Off?.Tick ?? start + (values.LengthTicks ?? 0);
+        double end = last.Off?.Tick ?? start + (match.Values.LengthTicks ?? 0);
         // Without a note-off the end is a guess, and then every point must stay.
         AddWheel(match, start, end, last.Off is not null, wheelRuns);
-        if (values.Keyswitch is { } keyswitch)
+    }
+
+    /// <summary>
+    /// The switch belongs to the moment of a chord, not to each of its notes: each key is written once for a beat (in each pass through its bar) and a
+    /// channel, before the earliest note that asks for it.
+    /// </summary>
+    private static void AddKeyswitches(List<Match> matches, List<MidiEvent> added)
+    {
+        var moments = matches.Where(match => match.Values.Keyswitch is not null)
+            .GroupBy(match => (match.Note.Beat, match.BeatStart, match.Strokes[0].On.Channel, match.Values.Keyswitch));
+        foreach (var moment in moments)
         {
-            double keyswitchOn = Math.Max(start - leadTicks, 0);
+            var earliest = moment.MinBy(match => match.Strokes[0].On.Tick)!;
+            var on = earliest.Strokes[0].On;
+            double keyswitchOn = Math.Max(on.Tick - earliest.LeadTicks, 0);
             // On the very first note there is no time before it: the key still ends after it starts.
-            double keyswitchOff = Math.Max(start - 1, keyswitchOn + 1);
+            double keyswitchOff = Math.Max(on.Tick - 1, keyswitchOn + 1);
+            int keyswitch = earliest.Values.Keyswitch!.Value;
             added.Add(new NoteOnEvent(on.Track, keyswitchOn, on.Channel, keyswitch, KeyswitchVelocity));
             added.Add(new NoteOffEvent(on.Track, keyswitchOff, on.Channel, keyswitch, KeyswitchVelocity));
         }

@@ -18,6 +18,11 @@ public readonly record struct KeyPick(string Root, KeyQuality Quality)
 {
     private const int MinorAboveRelativeMajor = 9;
 
+    /// <summary>The root of seven flats: the one root a key signature writes and no picker offers.</summary>
+    private const string CFlat = "Cb";
+
+    private const int CFlatPitchClass = 11;
+
     /// <summary>The roots a picker offers, C to B with both spellings of the black keys.</summary>
     public static readonly IReadOnlyList<string> Roots = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 
@@ -43,7 +48,7 @@ public readonly record struct KeyPick(string Root, KeyQuality Quality)
             }
 
             // No signature spells this root (D# Major): the usual key of the same notes.
-            int rootClass = KeyNames.PitchClassOf(Root);
+            int rootClass = Root == CFlat ? CFlatPitchClass : KeyNames.PitchClassOf(Root);
             int majorClass = IsMinor ? rootClass - MinorAboveRelativeMajor : rootClass;
             return KeyNames.UsualKey(majorClass);
         }
@@ -65,7 +70,7 @@ public readonly record struct KeyPick(string Root, KeyQuality Quality)
         if (IsPickedForm(text, out string root, out var quality))
         {
             string written = root.Length == 0 ? root : char.ToUpperInvariant(root[0]) + root[1..];
-            return Roots.Contains(written) ? new KeyPick(written, quality) : null;
+            return Roots.Contains(written) || written == CFlat ? new KeyPick(written, quality) : null;
         }
 
         if (!KeyNames.TryParse(text, out var key))

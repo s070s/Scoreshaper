@@ -6,7 +6,7 @@ namespace GuitarProWizard.Core.Pitch;
 
 /// <summary>
 /// Transposes and retunes a whole song in place (spec "Pitch"). Every pitched note moves by the plan's semitones;
-/// retuned tracks get their new tuning with every note still sounding the same. Drum tracks never change.
+/// retuned staves get their new tuning with every note still sounding the same. Drum tracks never change.
 /// Guitar and bass notes get new strings and frets (see StringPlacer); piano-style notes get a new written pitch.
 /// Chord names, chord diagrams and key signatures move along; forced sharps or flats are cleared, because the old
 /// spelling no longer fits. A note that cannot be placed stops the change with a PitchException; every staff is
@@ -34,9 +34,9 @@ public static class Repitcher
                 continue;
             }
 
-            var newTuning = plan.NewTunings.GetValueOrDefault(trackIndex);
-            foreach (var staff in track.Staves.Where(staff => !staff.IsPercussion))
+            foreach (var (staff, staffIndex) in track.Staves.Select((staff, index) => (staff, index)).Where(entry => !entry.staff.IsPercussion))
             {
+                var newTuning = plan.NewTunings.GetValueOrDefault((trackIndex, staffIndex));
                 var change = PlanStaff(staff, track.Name ?? "", plan, newTuning, movedChords, warnings);
                 if (change != null)
                 {
@@ -72,12 +72,6 @@ public static class Repitcher
         Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, HashSet<Chord> movedChords, List<string> warnings)
     {
         int[] oldLowToHigh = staff.IsStringed ? Tunings.LowToHigh(staff) : [];
-        if (newTuning is { GoesWithSong: true } && staff.IsStringed)
-        {
-            // A track with two staves may have two tunings: each moves its own strings.
-            var shifted = oldLowToHigh.Select(pitch => pitch + plan.Semitones).ToArray();
-            newTuning = newTuning with { LowToHigh = shifted, Name = Tunings.NameOf(shifted, Tunings.IsBass(staff.Track)) };
-        }
 
         // A tuning only fits a staff with the same number of strings.
         bool retunes = newTuning != null && staff.IsStringed && newTuning.LowToHigh.Length == oldLowToHigh.Length;
@@ -213,8 +207,8 @@ public static class Repitcher
 
     /// <summary>
     /// Chord names move by the semitones. Chord diagrams keep their shape on each string:
-    /// fret + semitones + (old string pitch − new string pitch). A diagram that no longer fits between fret 0 and 24
-    /// is hidden (its name stays) and a warning says so.
+    /// fret + semitones + (old string pitch − new string pitch). Hidden diagrams move too, as they can be shown again. A diagram that no longer fits
+    /// between fret 0 and 24 loses its frets (its name stays), so no old shape is left under the new name; a warning says so when it was shown.
     /// </summary>
     private static void MoveChords(
         Staff staff, string trackName, int[] oldLowToHigh, int[] newLowToHigh, PitchPlan plan, HashSet<Chord> movedChords,
@@ -253,7 +247,7 @@ public static class Repitcher
     private static bool MoveDiagram(Chord chord, int[] oldLowToHigh, int[] newLowToHigh, int semitones)
     {
         int stringCount = chord.Strings.Count;
-        if (stringCount == 0 || !chord.ShowDiagram)
+        if (stringCount == 0)
         {
             return true;
         }
@@ -270,8 +264,9 @@ public static class Repitcher
                 : fret + semitones + oldLowToHigh[lowToHighIndex] - newLowToHigh[lowToHighIndex];
             if (fret >= 0 && (newFret < 0 || newFret > MusicLimits.HighestFret))
             {
-                chord.ShowDiagram = false;
-                return false;
+                bool wasShown = chord.ShowDiagram;
+                RemoveDiagram(chord);
+                return !wasShown;
             }
 
             newFrets.Add(newFret);
@@ -287,6 +282,14 @@ public static class Repitcher
         var fretted = newFrets.Where(fret => fret > 0).ToList();
         chord.FirstFret = fretted.Count == 0 || fretted.Max() <= DiagramFrets ? 1 : fretted.Min();
         return true;
+    }
+
+    private static void RemoveDiagram(Chord chord)
+    {
+        chord.ShowDiagram = false;
+        chord.Strings.Clear();
+        chord.BarreFrets.Clear();
+        chord.FirstFret = 1;
     }
 
     private const int DiagramFrets = 5;

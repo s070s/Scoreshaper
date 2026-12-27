@@ -73,4 +73,52 @@ public class ArpeggioToolTests
         Assert.Equal(10, Beats(screen).Count);
         Assert.Equal(1, screen.History.UndoSteps);
     }
+
+    private const string SixNotes = "\\title \"A\" . :4 (0.6 2.5 2.4 1.3 0.2 0.1) r r r |";
+    private const string SixNotesTwice = "\\title \"A\" . :4 (0.6 2.5 2.4 1.3 0.2 0.1) (0.6 2.5 2.4 1.3 0.2 0.1) r r |";
+    private const string OneTooShort = "1 chord is too short to play all its notes: choose a shorter note length.";
+
+    private static (string Preview, string Result) ArpeggioOfBar(string song, params (string Key, string Value)[] changes)
+    {
+        var screen = Open(song);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var values = changes.Aggregate(ToolValues.Defaults(Tool().Fields), (current, change) => current.With(change.Key, change.Value));
+        string preview = ArpeggioTool.Preview(screen, values);
+        var result = ArpeggioTool.Run(screen, values);
+        Assert.True(result.Success, result.Message);
+        return (preview, result.Message);
+    }
+
+    [Theory]
+    [InlineData("Up", "1/16")]
+    [InlineData("Down", "1/16")]
+    [InlineData("Up-Down", "1/16")]
+    [InlineData("Down-Up", "1/16")]
+    [InlineData("Random", "1/16")]
+    public void AChordTooShortForAllItsNotes_IsSaidUnderTheSettingsAndInTheResult(string pattern, string length)
+    {
+        var (preview, result) = ArpeggioOfBar(SixNotes, ("pattern", pattern), ("subdivision", length));
+
+        Assert.EndsWith(OneTooShort, preview);
+        Assert.Contains(OneTooShort, result);
+    }
+
+    [Theory]
+    [InlineData("Up", "1/32")]
+    [InlineData("Custom", "1/16")]
+    public void RoomForEveryNote_OrACustomOrder_SaysNothingOfIt(string pattern, string length)
+    {
+        var (preview, result) = ArpeggioOfBar(SixNotes, ("pattern", pattern), ("subdivision", length));
+
+        Assert.DoesNotContain("too short", preview);
+        Assert.DoesNotContain("too short", result);
+    }
+
+    [Fact]
+    public void TwoShortChords_AreCountedTogether()
+    {
+        var (preview, _) = ArpeggioOfBar(SixNotesTwice);
+
+        Assert.EndsWith("2 chords are too short to play all their notes: choose a shorter note length.", preview);
+    }
 }

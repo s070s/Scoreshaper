@@ -31,6 +31,7 @@ public static class ProgressionTool
     private const string EachBeat = "Each beat";
     private const string EachHalfBeat = "Each half beat";
     private const int MostChordsPerBar = 8;
+    private const int MostUnplayableNamed = 8;
     private const int HighestOctave = 8;
     private const string DefaultProgression = "I-vi-IV-V";
 
@@ -122,7 +123,8 @@ public static class ProgressionTool
         bool useFlats = UsesFlats(screen, values, key);
         var steps = new List<PatternStep>();
         var slots = new List<ProgressionSlot>();
-        var unplayable = new List<string>();
+        // Each chord name with the first bar it was left out of.
+        var unplayable = new Dictionary<string, int>();
         // The chords repeat through the song, so each one is placed on the strings once (a search for every slot is slow for a whole song).
         var placedChords = new Dictionary<ChordSpec, IReadOnlyList<ChordPlace>?>();
         int barStart = 0;
@@ -150,7 +152,7 @@ public static class ProgressionTool
 
                 if (places is null)
                 {
-                    unplayable.Add($"{ChordLabel.Name(spec, useFlats)} (bar {span.Start.Bar + bar + 1})");
+                    _ = unplayable.TryAdd(ChordLabel.Name(spec, useFlats), span.Start.Bar + bar + 1);
                     continue;
                 }
 
@@ -177,8 +179,20 @@ public static class ProgressionTool
         }
 
         problem = steps.Count == 0 ? "None of the chords can be played on this track." : "";
-        string notes = unplayable.Count == 0 ? "" : $"Left out, because this track cannot play them: {string.Join(", ", unplayable)}.";
+        string notes = LeftOutSentence(unplayable);
         return steps.Count == 0 ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, slots, useFlats, notes);
+    }
+
+    private static string LeftOutSentence(Dictionary<string, int> unplayable)
+    {
+        if (unplayable.Count == 0)
+        {
+            return "";
+        }
+
+        string named = string.Join(", ", unplayable.Take(MostUnplayableNamed).Select(chord => $"{chord.Key} (bar {chord.Value})"));
+        string more = unplayable.Count > MostUnplayableNamed ? $" and {unplayable.Count - MostUnplayableNamed} more" : "";
+        return $"Left out, because this track cannot play them: {named}{more}.";
     }
 
     /// <summary>

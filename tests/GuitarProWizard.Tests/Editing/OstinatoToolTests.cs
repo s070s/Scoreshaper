@@ -208,4 +208,14 @@ public class OstinatoToolTests
         Assert.DoesNotContain("counts from", OstinatoTool.Preview(minor, Values(("root", "Song key"), ("chords", "i VI"))), StringComparison.Ordinal);
         Assert.DoesNotContain("counts from", OstinatoTool.Preview(Open(), Values(("chords", "I bVII"))), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Preview_OfManyBars_NamesEightChordsAndCountsTheRest()
+    {
+        const string fourBars = ":4 2.4 {ch \"C\"} 3.4 5.4 7.4 | 2.4 {ch \"F\"} 3.4 5.4 7.4 | 2.4 {ch \"G\"} 3.4 5.4 7.4 | 2.4 {ch \"Am\"} 3.4 5.4 7.4 |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" {fourBars} {fourBars} {fourBars}"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 9);
+
+        Assert.Equal("The motif repeats over 10 bars on the chords C F G Am C F G Am and 2 more and goes into the selected bars.", OstinatoTool.Preview(screen, Values()));
+    }
 }

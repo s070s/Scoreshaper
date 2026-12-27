@@ -205,7 +205,12 @@ public static class KeyFinder
         var tracks = score.Tracks.Where(track => !track.IsPercussion && (trackIndex == AllTracks || track.Index == trackIndex));
         foreach (var track in tracks)
         {
-            var beats = Building.ScoreFacts.AllBeats(track).Where(beat => !beat.IsRest && IsInBars(beat, firstBar, lastBar));
+            // A bar with the percent sign holds no notes of its own: what is heard there counts.
+            var beats = track.Staves.SelectMany(staff => staff.Bars)
+                .Where(bar => bar.Index >= firstBar && bar.Index <= lastBar)
+                .SelectMany(bar => Building.SimileWriter.PlayedBar(bar).Voices)
+                .SelectMany(voice => voice.Beats)
+                .Where(beat => !beat.IsRest);
             foreach (var beat in beats)
             {
                 AddBeat(beat, time);
@@ -215,11 +220,6 @@ public static class KeyFinder
         return time;
     }
 
-    private static bool IsInBars(Beat beat, int firstBar, int lastBar)
-    {
-        int bar = (int)beat.Voice.Bar.Index;
-        return bar >= firstBar && bar <= lastBar;
-    }
 
     private static void AddBeat(Beat beat, long[] time)
     {

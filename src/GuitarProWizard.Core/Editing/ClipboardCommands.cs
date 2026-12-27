@@ -516,12 +516,13 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
         PasteTempos(score);
+        string drumsAsRests = DrumsAsRestsSentence(score);
         var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
         string repeatSigns = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
-        string message = string.Join(" ", new[] { boxes, harmonics, PastedStrings.LostSentence(lostJoinBars), DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, drumsAsRests, harmonics, PastedStrings.LostSentence(lostJoinBars), DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
         return repeats.AddTo(new EditResult(true, message, barsChanged));
     }
 
@@ -805,11 +806,44 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             {
                 return $"Track {trackIndex + 1} has only one staff, but the copied music needs two staves, so nothing was pasted.";
             }
-
         }
 
-        return "";
+        return HasPitchedTracks() ? DrumsOnPitchedProblem(score) : "";
     }
+
+    private bool HasPitchedTracks() => Music.Groups.Any(group => !group.Source.IsPercussion);
+
+    /// <summary>The first copied drum track with a hit that would land on a track that is not a drum track; null when every hit has a drum track.</summary>
+    private int? TrackThatWouldSilenceDrums(Score score)
+    {
+        var silenced = Music.Groups.FirstOrDefault(group =>
+            group.Source.IsPercussion && group.Beats.Any(clip => clip.Drums is { Length: > 0 }) && !StaffFor(score, group).IsPercussion);
+        return silenced is null ? null : cursor.Track + silenced.TrackOffset;
+    }
+
+    /// <summary>
+    /// Drums copied alone onto a pitched track are a deliberate choice and become rests. Copied together with other tracks they only land there by
+    /// the order of the tracks, so that paste is refused.
+    /// </summary>
+    private string DrumsOnPitchedProblem(Score score)
+    {
+        if (TrackThatWouldSilenceDrums(score) is not { } trackIndex)
+        {
+            return "";
+        }
+
+        string name = score.Tracks[trackIndex].Name ?? "";
+        string target = name.Length == 0 ? $"track {trackIndex + 1}" : $"track {trackIndex + 1} ({name})";
+        var before = score.Tracks.ElementAtOrDefault(trackIndex - 1);
+        string place = before is not null && Tunings.IsBass(before) ? "the bass" : "the track before it";
+        // The first track has none before it.
+        string move = before is null ? "" : $", or move the drum track directly under {place} first";
+        return $"The copied drums would land on {target} and become rests, so nothing was pasted. Copy and paste the drums on their own{move}.";
+    }
+
+    private string DrumsAsRestsSentence(Score score) => TrackThatWouldSilenceDrums(score) is { } trackIndex
+        ? $"The drums became rests, because track {trackIndex + 1} is not a drum track."
+        : "";
 
     /// <summary>"" when the drums of a paste have somewhere to go: a piece chosen for melodic music going into a drum track, and every copied drum in the kit it goes into.</summary>
     private string CheckDrums(Score score)

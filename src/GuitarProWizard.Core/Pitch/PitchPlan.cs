@@ -9,23 +9,23 @@ public sealed class PitchException(string message, int barNumber = 0, int pitch 
     public int Pitch { get; } = pitch;
 }
 
-/// <summary>A new tuning for one track (lowest string first, without capo) and its plain name.</summary>
+/// <summary>A new tuning for one staff (lowest string first, without capo) and its plain name.</summary>
 public sealed record NewTuning(int[] LowToHigh, string Name)
 {
-    /// <summary>The strings of a track nobody plays on strings: each staff moves its own by the song's semitones, and no change is reported.</summary>
+    /// <summary>The strings of a track nobody plays on strings: they move by the song's semitones, and no change is reported.</summary>
     public bool GoesWithSong { get; init; }
 }
 
 /// <summary>
-/// What a pitch change does to a song: every pitched note moves by Semitones, and the tracks listed in NewTunings get
+/// What a pitch change does to a song: every pitched note moves by Semitones, and the staves listed in NewTunings get
 /// that tuning (their notes keep sounding the same, only frets and strings change).
 /// </summary>
 public sealed class PitchPlan
 {
     public int Semitones { get; init; }
 
-    /// <summary>Track index → new tuning; tracks not listed keep theirs.</summary>
-    public IReadOnlyDictionary<int, NewTuning> NewTunings { get; init; } = new Dictionary<int, NewTuning>();
+    /// <summary>Track and staff index → new tuning; staves not listed keep theirs. A track with two tab staves can hold two different tunings.</summary>
+    public IReadOnlyDictionary<(int Track, int Staff), NewTuning> NewTunings { get; init; } = new Dictionary<(int Track, int Staff), NewTuning>();
 
     /// <summary>When moving to a chosen key: the song's key and the key it moves to (which also gives the spelling).</summary>
     public MusicalKey? FromKey { get; init; }

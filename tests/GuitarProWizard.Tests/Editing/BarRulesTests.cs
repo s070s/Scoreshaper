@@ -249,4 +249,28 @@ public class BarRulesTests
         "palm mute" => new PalmMuteCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 0), null)]),
         _ => SetFret(0, 5),
     };
+
+    /// <summary>Voice 2 has half notes in the bars named, which join no quarter of voice 1: nothing merges and the sentence names the bars.</summary>
+    private static string MergeRefusal(int barCount, Func<int, bool> hasSecondVoice)
+    {
+        string first = string.Join(" | ", Enumerable.Repeat(":4 5.6 5.6 5.6 5.6", barCount));
+        string second = string.Join(" | ", Enumerable.Range(1, barCount).Select(bar => hasSecondVoice(bar) ? ":2 7.5 7.5" : "r.1"));
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\voice {first} | \\voice {second} |");
+        var items = Enumerable.Range(0, barCount).Select(bar => new SelectedItem(new BeatPosition(0, 0, bar, 0, 0), null)).ToList();
+        return new MergeVoicesCommand(items).Apply(score).Message;
+    }
+
+    [Theory]
+    [InlineData(3, ": bars 1, 2, 3. Nothing")]
+    [InlineData(10, ": bars 1-10. Nothing")]
+    public void MergeVoices_NamesFewBarsOneByOne_AndManyAsRanges(int barCount, string expected)
+    {
+        Assert.Contains(expected, MergeRefusal(barCount, _ => true));
+    }
+
+    [Fact]
+    public void MergeVoices_NamesEightRangesAndCountsTheOtherBars()
+    {
+        Assert.Contains(": bars 1, 3, 5, 7, 9, 11, 13, 15 and 2 more. Nothing", MergeRefusal(20, bar => bar % 2 == 1));
+    }
 }

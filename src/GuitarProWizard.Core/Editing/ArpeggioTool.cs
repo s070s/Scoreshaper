@@ -101,7 +101,10 @@ public static class ArpeggioTool
 
         string pattern = values.Text(PatternKey).ToLowerInvariant();
         string length = values.Text(SubdivisionKey).ToLowerInvariant();
-        return $"{chords} {(chords == 1 ? "chord becomes an arpeggio" : "chords become arpeggios")} of {length} notes, {pattern}.";
+        string sentence = $"{chords} {(chords == 1 ? "chord becomes an arpeggio" : "chords become arpeggios")} of {length} notes, {pattern}.";
+        var (chosenPattern, subdivision, custom) = Read(values);
+        int tooShort = ArpeggioCommand.TooShortChords(beats, chosenPattern, subdivision, custom, values.Int(HumanizeNotes.SeedKey));
+        return tooShort == 0 ? sentence : $"{sentence} {ArpeggioCommand.TooShortSentence(tooShort)}";
     }
 
     private static (ArpeggioPattern Pattern, ArpeggioSubdivision Subdivision, IReadOnlyList<int> Custom) Read(ToolValues values) =>

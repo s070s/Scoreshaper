@@ -5,7 +5,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// A crescendo or diminuendo hairpin (type None takes it off) over the selected notes. Each voice of the selection gets its own hairpin: every beat from its first to its
 /// last selected note carries the mark (a Guitar Pro file keeps a hairpin as that mark on each of its beats), so it ends on the last selected note and hairpins can follow
-/// each other. A hairpin needs at least two selected notes in a voice. alphaTab only draws a hairpin, so playing is made to follow it when the MIDI is generated
+/// each other. A hairpin needs at least two selected notes in a voice; one is enough to take it off. alphaTab only draws a hairpin, so playing is made to follow it when the MIDI is generated
 /// (<see cref="Export.HairpinSwell"/>: the velocities rise or fall in a straight line over the hairpin by <see cref="LoudnessChange"/>, two dynamic steps); the notes'
 /// own velocities are not changed. One undo step.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class HairpinCommand(IReadOnlyList<SelectedItem> items, CrescendoT
 
     public EditResult Apply(Score score)
     {
-        string problem = Ranges(score, items, out var ranges);
+        string problem = Ranges(score, items, out var ranges, fewest: type == CrescendoType.None ? 1 : 2);
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);

@@ -70,4 +70,24 @@ public class KeyPickTests
         Assert.Equal(new KeyPick("E", KeyQuality.Minor), SongKey.Of(minor));
         Assert.Equal(KeyPick.CMajor, SongKey.Of(plain));
     }
+
+    [Fact]
+    public void CFlat_ReadsBack_AndItsMinorIsTheKeyOfBMinor()
+    {
+        Assert.Equal(-7, KeyPick.Parse("Cb Major")!.Value.Signature);
+        Assert.Equal(KeyPick.Parse("B Minor")!.Value.Key, KeyPick.Parse("Cb Minor")!.Value.Key);
+        Assert.DoesNotContain("Cb", KeyPick.Roots);
+        Assert.Null(KeyPick.Parse("E# Minor"));
+        Assert.Null(KeyPick.Parse("H Major"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EverySignature_ReadsBackFromItsText(bool isMinor)
+    {
+        var signatures = Enumerable.Range(-7, 15).ToList();
+
+        Assert.Equal(signatures, signatures.Select(signature => KeyPick.Parse(KeyPick.Of(signature, isMinor).Text)?.Signature ?? 99));
+    }
 }

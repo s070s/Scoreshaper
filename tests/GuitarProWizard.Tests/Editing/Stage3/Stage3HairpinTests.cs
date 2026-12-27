@@ -147,4 +147,50 @@ public class Stage3HairpinTests
         Assert.Equal("Crescendo,Crescendo,Crescendo,-", string.Join(",", score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats.Select(beat => beat.Crescendo == CrescendoType.None ? "-" : "Crescendo")));
         Assert.Equal("-,-,-,-,-,-,-,-", Marks(score));
     }
+
+    private static EditorScreen ScreenWith(string song) => new(new EditorSong(TestSongs.FromAlphaTex(song), "", SongPlace.New, [], []));
+
+    private static EditResult Crescendo(EditorScreen screen, int beat)
+    {
+        screen.Selection.SelectRange(BeatOf(screen.Score, 0, 0, beat), BeatOf(screen.Score, 0, 0, beat));
+        return EditorTools.Registry.ForId("crescendo")!.Run(screen, ToolValues.Defaults([]));
+    }
+
+    [Fact]
+    public void ACrescendoOnOneNote_IsTakenOffFromThatNote_AndUndone()
+    {
+        var screen = ScreenWith(OneVoice);
+        BeatOf(screen.Score, 0, 0, 1).Crescendo = CrescendoType.Crescendo;
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = Crescendo(screen, 1);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("-,-,-,-,-,-,-,-", Marks(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void OneNoteWithoutAHairpin_StillNeedsASecondOne()
+    {
+        var screen = ScreenWith(OneVoice);
+
+        var result = Crescendo(screen, 1);
+
+        Assert.Equal("A hairpin needs at least two selected notes.", result.Message);
+        Assert.Equal("-,-,-,-,-,-,-,-", Marks(screen.Score));
+    }
+
+    [Fact]
+    public void OneNoteInsideALongerCrescendo_LosesTheLineThere_AndTheRestKeepsIt()
+    {
+        var screen = ScreenWith(OneVoice);
+        Assert.True(new HairpinCommand([Item(0, 0, 0), Item(0, 0, 3)], CrescendoType.Crescendo).Apply(screen.Score).Success);
+
+        var result = Crescendo(screen, 1);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Crescendo,-,Crescendo,Crescendo,-,-,-,-", Marks(screen.Score));
+    }
 }

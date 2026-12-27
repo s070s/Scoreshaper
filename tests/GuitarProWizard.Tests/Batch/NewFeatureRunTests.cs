@@ -555,7 +555,6 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Contains("Library.MaximumLevel", fields);
     }
 
-
     private static string PlayedBars(AlphaTab.Model.Score score)
     {
         MidiWriter.ToBytes(score, out var played);
@@ -944,5 +943,19 @@ public sealed class NewFeatureRunTests : IDisposable
         Assert.Equal(FileStatus.Failed, file.Status);
         Assert.Contains("track \"Guitar\"", file.Reason);
         Assert.Contains("would be higher than fret 24", file.Reason);
+    }
+
+    [Fact]
+    public async Task Retune_TwoStavesOfOneTrack_ReportTheNewTuningOfEach()
+    {
+        AddSong("two.gp", "\\title \"S\" . \\track \"Guitar\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 3.6 r r r |"
+            + " \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 B1 :4 3.7 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Retune = RetuneTarget.DropD;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Success, file.Status);
+        Assert.Equal(["Guitar: Standard → Drop D", "Guitar: Standard → Drop D (7-string: low A)"], file.Changes);
     }
 }

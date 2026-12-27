@@ -80,8 +80,62 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
             return EditResult.Refused($"Swing is {SwingMarks.Straight} to {SwingMarks.Hardest}%.");
         }
 
+        // Counted before the run: afterwards the chords are cut into their notes.
+        var beats = new List<Beat>();
+        _ = ChordWriting.CollectBeats(score, items, beats);
+        int tooShort = TooShortChords(beats, pattern, subdivision, custom, seed);
         var random = new Random(seed);
-        return splitter.Apply(score, items, beat => Plan(beat, random));
+        var result = splitter.Apply(score, items, beat => Plan(beat, random));
+        if (!result.Success || tooShort == 0)
+        {
+            return result;
+        }
+
+        return result with { Message = $"{result.Message} {TooShortSentence(tooShort)}".TrimStart() };
+    }
+
+    /// <summary>
+    /// How many of the chords the run cuts have a note that is never played, as they hold fewer places than the pattern needs. A custom pattern is left
+    /// out: its notes are chosen by the musician. A Random pattern is drawn from the same seed as the run.
+    /// </summary>
+    internal static int TooShortChords(List<Beat> beats, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, int seed)
+    {
+        if (pattern == ArpeggioPattern.Custom)
+        {
+            return 0;
+        }
+
+        var random = new Random(seed);
+        int tooShort = 0;
+        foreach (var beat in beats.Where(beat => beat.Notes.Count > 1 && SkipRules.CutReasonFor(beat) is null))
+        {
+            var order = PlayOrder(beat, pattern, subdivision, custom, random);
+            if (order is not null && order.Distinct().Count() < beat.Notes.Count)
+            {
+                tooShort++;
+            }
+        }
+
+        return tooShort;
+    }
+
+    internal static string TooShortSentence(int chords) => chords == 1
+        ? "1 chord is too short to play all its notes: choose a shorter note length."
+        : $"{chords} chords are too short to play all their notes: choose a shorter note length.";
+
+    /// <summary>The notes the beat's arpeggio plays, one for each place; null when the beat's length does not allow the arpeggio.</summary>
+    private static int[]? PlayOrder(Beat beat, ArpeggioPattern pattern, ArpeggioSubdivision subdivision, IReadOnlyList<int> custom, Random random)
+    {
+        var (noteTicks, length) = NoteLength(subdivision);
+        int beatTicks = (int)Math.Round(beat.DisplayDuration);
+        int slots = beatTicks / noteTicks;
+        bool isTriplet = length.TupletNumerator > 1;
+        if (slots < 2 || beatTicks % noteTicks != 0 || (isTriplet && slots % TripletGroup != 0))
+        {
+            return null;
+        }
+
+        return Order(pattern, beat.Notes.Count, slots, custom, random);
     }
 
     public void Undo(Score score) => splitter.Undo();
@@ -158,17 +212,14 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
     private IReadOnlyList<BeatSlice>? Plan(Beat beat, Random random)
     {
         var (noteTicks, length) = NoteLength(subdivision);
-        int beatTicks = (int)Math.Round(beat.DisplayDuration);
-        int slots = beatTicks / noteTicks;
-        bool isTriplet = length.TupletNumerator > 1;
-        if (slots < 2 || beatTicks % noteTicks != 0 || (isTriplet && slots % TripletGroup != 0))
+        var order = PlayOrder(beat, pattern, subdivision, custom, random);
+        if (order is null)
         {
             return null;
         }
 
         // The chord's notes by pitch, each as its index in the beat's own list.
         var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
-        var order = Order(pattern, lowestFirst.Count, slots, custom, random);
         int roundLength = RoundLength(pattern, lowestFirst.Count, custom.Count);
         int swingDelay = SwingMarks.DelayTicks(noteTicks, swingAmount);
         bool isSwingUnit = subdivision is ArpeggioSubdivision.Eighth or ArpeggioSubdivision.Sixteenth;

@@ -24,7 +24,7 @@ public sealed class RepitchTests
     }
 
     private static PitchPlan Retune(int track, int[] lowToHigh, string name) =>
-        new() { NewTunings = new Dictionary<int, NewTuning> { [track] = new NewTuning(lowToHigh, name) } };
+        new() { NewTunings = new Dictionary<(int, int), NewTuning> { [(track, 0)] = new NewTuning(lowToHigh, name) } };
 
     private static List<Note> Notes(Score score) => TrackSongs.Notes(score.Tracks[0]).ToList();
 
@@ -602,8 +602,8 @@ public sealed class RepitchTests
 
         var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
 
-        Assert.Equal([0], planned.Plan.NewTunings.Keys);
-        Assert.Equal(DropDSix, planned.Plan.NewTunings[0].LowToHigh);
+        Assert.Equal([(0, 0)], planned.Plan.NewTunings.Keys);
+        Assert.Equal(DropDSix, planned.Plan.NewTunings[(0, 0)].LowToHigh);
     }
 
     [Fact]
@@ -613,7 +613,7 @@ public sealed class RepitchTests
         var plan = new PitchPlan
         {
             Semitones = 5,
-            NewTunings = new Dictionary<int, NewTuning> { [1] = new([26, 33, 38, 43], "Drop D") },
+            NewTunings = new Dictionary<(int, int), NewTuning> { [(1, 0)] = new([26, 33, 38, 43], "Drop D") },
         };
 
         var changed = ChangeAndCheck(score, plan);
@@ -634,7 +634,7 @@ public sealed class RepitchTests
 
         var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
 
-        Assert.Equal([1], planned.Plan.NewTunings.Keys);
+        Assert.Equal([(1, 0), (1, 1)], planned.Plan.NewTunings.Keys);
         var changed = ChangeAndCheck(score, planned.Plan);
         var staves = changed.Tracks[1].Staves;
         Assert.Equal([24, 0], staves.Select(staff => (int)staff.Bars[0].Voices[0].Beats[0].Notes[0].Fret));
@@ -651,6 +651,90 @@ public sealed class RepitchTests
 
         var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
 
-        Assert.Equal(DropDSix, planned.Plan.NewTunings[0].LowToHigh);
+        Assert.Equal(DropDSix, planned.Plan.NewTunings[(0, 0)].LowToHigh);
+    }
+
+    // ----- Hidden chord diagrams -----
+
+    private const string GChord = "\\title \"T\" . \\chord \"G\" 3 0 0 0 2 3 :4 3.6{ch \"G\"} r r r |";
+
+    private static Chord OnlyChord(Score score) => score.Tracks[0].Staves[0].Chords!.Select(pair => pair.Value).Single();
+
+    [Fact]
+    public void ChordDiagram_HiddenAndItFits_MovesWithItsName()
+    {
+        var score = TestSongs.FromAlphaTex(GChord);
+        OnlyChord(score).ShowDiagram = false;
+
+        var chord = OnlyChord(ChangeAndCheck(score, new PitchPlan { Semitones = 2 }));
+
+        Assert.Equal("A", chord.Name);
+        Assert.False(chord.ShowDiagram);
+        Assert.Equal([5, 2, 2, 2, 4, 5], chord.Strings.Select(fret => (int)fret));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void ChordDiagram_ThatNoLongerFits_KeepsNoOldFrets_AndOnlyAShownOneIsSaid(bool isShown, int warningCount)
+    {
+        var score = TestSongs.FromAlphaTex(GChord);
+        OnlyChord(score).ShowDiagram = isShown;
+
+        // The open strings of the shape cannot go a semitone down.
+        var warnings = Repitcher.Apply(score, new PitchPlan { Semitones = -1 });
+
+        Assert.Equal(warningCount, warnings.Count);
+        var chord = OnlyChord(TestSongs.RoundTrip(score));
+        Assert.False(chord.ShowDiagram);
+        Assert.DoesNotContain(chord.Strings, fret => fret >= 0);
+    }
+
+    // ----- A tuning for each staff -----
+
+    private const string SixAndSeven = "\\title \"T\" . \\track \"Guitar\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 3.6 r r r |"
+        + " \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 B1 :4 3.7 r r r |";
+
+    private static List<int[]> StaffTunings(Score score) => score.Tracks[0].Staves.Select(Tunings.LowToHigh).ToList();
+
+    private static PlannedPitch PlanFor(Score score, PitchSettings settings) => PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+    [Fact]
+    public void Retune_SixAndSevenStrings_GivesEachStaffItsOwnDropD()
+    {
+        var score = TestSongs.FromAlphaTex(SixAndSeven);
+
+        var planned = PlanFor(score, new PitchSettings { Retune = RetuneTarget.DropD });
+        var changed = ChangeAndCheck(score, planned.Plan);
+
+        Assert.Equal([DropDSix, Tunings.TargetFor(RetuneTarget.DropD, 7, false, [])!], StaffTunings(changed));
+        Assert.Empty(planned.Warnings);
+    }
+
+    [Fact]
+    public void Retune_AStaffWithNoMatchingTuning_StaysAsItIs_AndIsNamed()
+    {
+        var score = TestSongs.FromAlphaTex(SixAndSeven);
+        var sevenStrings = StaffTunings(score)[1];
+
+        var planned = PlanFor(score, new PitchSettings { Retune = RetuneTarget.Custom, CustomTuning = "D2 A2 D3 G3 B3 E4" });
+        var changed = ChangeAndCheck(score, planned.Plan);
+
+        Assert.Equal([DropDSix, sevenStrings], StaffTunings(changed));
+        Assert.StartsWith("Guitar, staff 2 left as it is: your custom tuning has 6 strings", Assert.Single(planned.Warnings));
+    }
+
+    [Fact]
+    public void Retune_SameFrets_TwoStavesWithDifferentTuningsKeepTheirFrets()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Guitar\" \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 3.6 r r r |"
+            + " \\staff{tabs} \\tuning D4 A3 F3 C3 G2 D2 :4 5.6 r r r |");
+        var before = StaffTunings(score);
+
+        var planned = PlanFor(score, new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = 2, Retune = RetuneTarget.SameFrets });
+        var changed = ChangeAndCheck(score, planned.Plan);
+
+        Assert.Equal(before.Select(tuning => tuning.Select(pitch => pitch + 2).ToArray()), StaffTunings(changed));
+        Assert.Equal([3, 5], changed.Tracks[0].Staves.Select(staff => (int)staff.Bars[0].Voices[0].Beats[0].Notes[0].Fret));
     }
 }

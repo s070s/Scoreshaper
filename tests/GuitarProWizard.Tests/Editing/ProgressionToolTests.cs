@@ -175,4 +175,29 @@ public class ProgressionToolTests
         Assert.Equal("A chord progression goes into a track with strings: select its bars.", result.Message);
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    /// <summary>Two strings hold a power chord but no chord of three notes.</summary>
+    private static string LeftOutMessage(string chords)
+    {
+        string bars = string.Join(" ", Enumerable.Repeat(":1 r |", 40));
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" \\tuning A2 E2 {bars}"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 39);
+        var result = ProgressionTool.Run(screen, Values(("chords", chords)));
+        Assert.True(result.Success, result.Message);
+        return result.Message;
+    }
+
+    [Fact]
+    public void AChordTheTrackCannotPlay_IsNamedOnceWithItsFirstBar()
+    {
+        Assert.StartsWith("Left out, because this track cannot play them: C (bar 2).", LeftOutMessage("C5 C"));
+    }
+
+    [Fact]
+    public void ManyChordsTheTrackCannotPlay_AreEightNamesAndACount()
+    {
+        string message = LeftOutMessage("C5 C D E F G A B Db Eb");
+
+        Assert.StartsWith("Left out, because this track cannot play them: C (bar 2), D (bar 3), E (bar 4), F (bar 5), G (bar 6), A (bar 7), B (bar 8), Db (bar 9) and 1 more.", message);
+    }
 }

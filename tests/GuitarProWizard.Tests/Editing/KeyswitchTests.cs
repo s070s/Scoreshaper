@@ -271,4 +271,45 @@ public sealed class KeyswitchTests : IDisposable
         Assert.False(tool.Run(screen, Values("Add keyswitches", "Palm mute=C1")).Success);
         Assert.False(tool.Run(screen, Values("Remove keyswitches", "Palm mute=C1")).Success);
     }
+
+    /// <summary>Adds the keyswitches of the map to every note of bar 1 and gives the MIDI notes of the whole song.</summary>
+    private static List<Melanchall.DryWetMidi.Interaction.Note> MidiOfBarWithKeyswitches(string song)
+    {
+        var screen = Open(song);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var added = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, Map("Palm mute=C1, Staccato=D1")));
+        Assert.True(added.Success, added.Message);
+        return MidiNotes(GuitarProWizard.Core.Export.MidiWriter.ToBytes(screen.Score));
+    }
+
+    private static List<int> SwitchKeys(List<Melanchall.DryWetMidi.Interaction.Note> notes) =>
+        [.. notes.Select(note => (int)note.NoteNumber).Where(key => key is 24 or 26).Order()];
+
+    [Theory]
+    [InlineData(":4 r (3.6{pm} 5.5{pm}) r r |")]
+    [InlineData(":4 r (3.6{pm} 5.5{pm}){bd 120} r r |")]
+    public void AChord_GetsOneSwitchNote_BeforeItsFirstString(string bar)
+    {
+        var notes = MidiOfBarWithKeyswitches("\\title \"K\" . \\track \"Guitar\" \\instrument 25 " + bar);
+
+        var keyswitch = Assert.Single(notes, note => note.NoteNumber == 24);
+        long firstString = notes.Where(note => note.NoteNumber != 24).Min(note => note.Time);
+        Assert.Equal(firstString - KeyswitchMap.DefaultLeadTicks, keyswitch.Time);
+    }
+
+    [Fact]
+    public void AChordWithTwoTechniques_GetsBothSwitchNotes()
+    {
+        var notes = MidiOfBarWithKeyswitches("\\title \"K\" . \\track \"Guitar\" \\instrument 25 :4 r (3.6{pm} 5.5{st}) r r |");
+
+        Assert.Equal([24, 26], SwitchKeys(notes));
+    }
+
+    [Fact]
+    public void AChordInARepeatedBar_GetsOneSwitchNoteEachTime()
+    {
+        var notes = MidiOfBarWithKeyswitches("\\title \"K\" . \\track \"Guitar\" \\instrument 25 \\ro \\rc 2 :4 r (3.6{pm} 5.5{pm}) r r |");
+
+        Assert.Equal([24, 24], SwitchKeys(notes));
+    }
 }

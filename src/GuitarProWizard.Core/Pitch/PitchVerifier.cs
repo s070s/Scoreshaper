@@ -10,12 +10,12 @@ namespace GuitarProWizard.Core.Pitch;
 /// Proves a pitch change is exact. Before the change it records every note (track, bar, voice, beat, sounding pitch
 /// moved by the plan, playing techniques); after the change the saved and re-opened song must hold exactly those notes,
 /// with every guitar and bass note on its own string within the frets (two voices share none at the same time, unless the
-/// song already did), and every retuned track in its new tuning.
+/// song already did), and every retuned staff in its new tuning.
 /// </summary>
 public sealed class PitchVerifier
 {
     private readonly List<NoteFact> expected;
-    private readonly Dictionary<int, int[]> expectedTunings;
+    private readonly Dictionary<(int Track, int Staff), int[]> expectedTunings;
     private readonly Dictionary<(int Track, int Staff), int> fretLimits;
     /// <summary>The places where the unchanged song already had two voices on one string.</summary>
     private readonly HashSet<VoiceMeeting> oldClashes;
@@ -28,7 +28,7 @@ public sealed class PitchVerifier
     private const int DeadNotePitch = -1;
 
     private PitchVerifier(
-        List<NoteFact> expected, Dictionary<int, int[]> expectedTunings, Dictionary<(int, int), int> fretLimits, HashSet<VoiceMeeting> oldClashes)
+        List<NoteFact> expected, Dictionary<(int, int), int[]> expectedTunings, Dictionary<(int, int), int> fretLimits, HashSet<VoiceMeeting> oldClashes)
     {
         this.expected = expected;
         this.expectedTunings = expectedTunings;
@@ -47,7 +47,7 @@ public sealed class PitchVerifier
             var staves = score.Tracks[trackIndex].Staves;
             for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
             {
-                if (IsChangedByPlan(staves[staffIndex], trackIndex, plan))
+                if (IsChangedByPlan(staves[staffIndex], (trackIndex, staffIndex), plan))
                 {
                     limits[(trackIndex, staffIndex)] = Repitcher.FretLimit(staves[staffIndex]);
                 }
@@ -61,15 +61,15 @@ public sealed class PitchVerifier
         return new PitchVerifier(Facts(score, plan.Semitones), tunings, limits, clashes);
     }
 
-    /// <summary>A guitar or bass staff gets new frets when the song moves or its track gets a tuning with as many strings.</summary>
-    private static bool IsChangedByPlan(Staff staff, int trackIndex, PitchPlan plan)
+    /// <summary>A guitar or bass staff gets new frets when the song moves or it gets a tuning with as many strings.</summary>
+    private static bool IsChangedByPlan(Staff staff, (int Track, int Staff) place, PitchPlan plan)
     {
         if (!staff.IsStringed || staff.IsPercussion || staff.Track.IsPercussion)
         {
             return false;
         }
 
-        bool retuned = plan.NewTunings.TryGetValue(trackIndex, out NewTuning? tuning)
+        bool retuned = plan.NewTunings.TryGetValue(place, out NewTuning? tuning)
             && tuning.LowToHigh.Length == staff.Tuning.Count
             && !tuning.LowToHigh.SequenceEqual(Tunings.LowToHigh(staff));
         return plan.Semitones != 0 || retuned;
@@ -123,7 +123,7 @@ public sealed class PitchVerifier
                 // back with another tuning, so for them only the pitches (checked above) count.
                 var family = InstrumentFamilies.Of(track);
                 bool keepsTuning = family is InstrumentFamily.Guitars or InstrumentFamily.Bass;
-                if (keepsTuning && expectedTunings.TryGetValue(trackIndex, out int[]? tuning) && !Tunings.LowToHigh(staff).SequenceEqual(tuning))
+                if (keepsTuning && expectedTunings.TryGetValue((trackIndex, staffIndex), out int[]? tuning) && !Tunings.LowToHigh(staff).SequenceEqual(tuning))
                 {
                     return $"Pitch check failed: track \"{track.Name}\" did not get its new tuning.";
                 }

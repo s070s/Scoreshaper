@@ -27,6 +27,7 @@ public static class OstinatoTool
 
     /// <summary>The most bars without a chord named in the message; the rest are counted.</summary>
     private const int MostBarsNamed = 5;
+    private const int MostChordsNamed = 8;
 
     /// <summary>The settings a saved ostinato holds: everything.</summary>
     private static readonly string[] SettingKeys = [MotifKey, MotifNameKey, ScaleKey, RootKey, CustomKey, ChordsKey, GeneratorSpan.TargetKey];
@@ -77,7 +78,8 @@ public static class OstinatoTool
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
         bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
-        string chords = BarChords.Names(plan.Value.Chords, useFlats);
+        int chordsNotNamed = plan.Value.Chords.Count - MostChordsNamed;
+        string chords = BarChords.Names(plan.Value.Chords.Take(MostChordsNamed), useFlats) + (chordsNotNamed > 0 ? $" and {chordsNotNamed} more" : "");
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
         string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats);
         return $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}. {note}".TrimEnd();

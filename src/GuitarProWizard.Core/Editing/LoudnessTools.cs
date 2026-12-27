@@ -49,14 +49,16 @@ public static class LoudnessTools
     /// <summary>The line sets the hairpin on the selected notes, or takes it off when every note of the hairpin has this one already (the toggle rule of the other marks).</summary>
     public static Func<EditorScreen, ToolValues, EditResult> RunHairpin(CrescendoType type) => (screen, _) =>
     {
-        string problem = HairpinCommand.Ranges(screen.Score, screen.Selection.Items, out var ranges);
-        if (problem.Length > 0)
+        // Taking the line off works from one note; drawing it needs two.
+        string problem = HairpinCommand.Ranges(screen.Score, screen.Selection.Items, out var ranges, fewest: 1);
+        bool hasIt = problem.Length == 0 && ranges.SelectMany(range => range).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Crescendo == type);
+        if (hasIt)
         {
-            return EditResult.Refused(problem);
+            return screen.Apply(new HairpinCommand(screen.Selection.Items, CrescendoType.None));
         }
 
-        bool hasIt = ranges.SelectMany(range => range).Where(beat => !BarRebuild.IsUnused(beat.Voice)).All(beat => beat.Crescendo == type);
-        return screen.Apply(new HairpinCommand(screen.Selection.Items, hasIt ? CrescendoType.None : type));
+        problem = HairpinCommand.Ranges(screen.Score, screen.Selection.Items, out ranges);
+        return problem.Length > 0 ? EditResult.Refused(problem) : screen.Apply(new HairpinCommand(screen.Selection.Items, type));
     };
 
     /// <summary>"ppp", "mf": the lower-case name of a dynamic, as musicians write it.</summary>

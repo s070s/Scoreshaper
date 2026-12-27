@@ -321,4 +321,22 @@ public sealed class KeyTests
     [InlineData(4, 4, TransposeDirection.Down, 0)]
     public void Distance_FollowsTheDirection(int from, int to, TransposeDirection direction, int expected) =>
         Assert.Equal(expected, PitchPlanner.Distance(from, to, direction));
+
+    [Fact]
+    public void Find_CountsTheNotesThatPercentBarsPlayAgain()
+    {
+        // F sounds for a quarter in bar 1 and again in the seven percent bars; F sharp only for two quarters in bar 9.
+        string percentBars = string.Join(" | ", Enumerable.Repeat("r.1", 7));
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . :4 1.1 r r r | {percentBars} | :2 2.1 :16 1.2 3.2 0.1 3.1 5.1 7.1 8.1 10.1 |");
+        foreach (var bar in score.Tracks[0].Staves[0].Bars.Skip(1).Take(7))
+        {
+            bar.SimileMark = AlphaTab.Model.SimileMark.Simple;
+        }
+
+        var time = KeyFinder.PitchClassTime(score);
+        const long quarterTicks = 960;
+        Assert.Equal([8 * quarterTicks, 2 * quarterTicks], [time[5], time[6]]);
+        // Db holds F, F sharp (as Gb) and C, half a quarter more than C major holds.
+        Assert.Equal("Db/Bbm", KeyFinder.Find(score).Text);
+    }
 }

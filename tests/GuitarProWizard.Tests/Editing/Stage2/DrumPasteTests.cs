@@ -218,4 +218,93 @@ public class DrumPasteTests
         Assert.Null(cancelled);
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    private const string BassAndDrums = "\\title \"T\" . \\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 3.3 5.3 3.3 5.3 |"
+        + " \\track \"Drums\" \\instrument percussion :4 36 38 36 38 |";
+
+    private const string GuitarTrackText = "\\track \"Guitar\" \\instrument 25 :4 3.6 r r r | ";
+    private const string BassTrackText = "\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 r r r r | ";
+    private const string PianoTrackText = "\\track \"Piano\" \\instrument 0 :4 c4 d4 e4 f4 | ";
+    private const string DrumTrackText = "\\track \"Drums\" \\instrument percussion :4 r r r r | ";
+
+    private static ClipboardContent BassAndDrumBar(string song)
+    {
+        var source = WithStandardDrumList(TestSongs.FromAlphaTex(song), 1);
+        var items = Enumerable.Range(0, 4).SelectMany(beat => new[] { Beat(0, 0, beat), Beat(1, 0, beat) }).ToList();
+        var copied = ClipboardContent.Copy(source, items, out string problem);
+        Assert.Equal("", problem);
+        return copied!;
+    }
+
+    private static Score Band(string tracks, int drumTrack) => WithStandardDrumList(TestSongs.FromAlphaTex("\\title \"B\" . " + tracks), drumTrack);
+
+    private static void AssertRefused(Score score, ClipboardContent copied, int cursorTrack, string sentence)
+    {
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new PasteCommand(copied, new BeatPosition(cursorTrack, 0, 0, 0, 0)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void BassAndDrums_WhoseDrumsWouldLandOnThePiano_AreRefused()
+    {
+        var score = Band(GuitarTrackText + BassTrackText + PianoTrackText + DrumTrackText, 3);
+
+        AssertRefused(score, BassAndDrumBar(BassAndDrums), 1, "The copied drums would land on track 3 (Piano) and become rests, so nothing was pasted. "
+            + "Copy and paste the drums on their own, or move the drum track directly under the bass first.");
+    }
+
+    [Fact]
+    public void TheAdviceNamesTheTrackBefore_WhenThatIsNoBass()
+    {
+        var score = Band(GuitarTrackText + PianoTrackText + DrumTrackText, 2);
+
+        AssertRefused(score, BassAndDrumBar(BassAndDrums), 0, "The copied drums would land on track 2 (Piano) and become rests, so nothing was pasted. "
+            + "Copy and paste the drums on their own, or move the drum track directly under the track before it first.");
+    }
+
+    [Fact]
+    public void BassAndDrums_OntoBassAndDrums_KeepAllNotesAndHits()
+    {
+        var score = Band(GuitarTrackText + BassTrackText + DrumTrackText + PianoTrackText, 2);
+        var paste = new PasteCommand(BassAndDrumBar(BassAndDrums), new BeatPosition(1, 0, 0, 0, 0));
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, paste, song => $"{BeatTexts(song, 1)};{BeatTexts(song, 2)}");
+
+        Assert.Equal("36 Quarter,38 Quarter,36 Quarter,38 Quarter", applied.Split(';')[1]);
+        Assert.DoesNotContain("rest", applied);
+    }
+
+    [Fact]
+    public void BassWithDrumsThatOnlyRest_IsPasted()
+    {
+        var score = Band(GuitarTrackText + BassTrackText + PianoTrackText + DrumTrackText, 3);
+        var silent = BassAndDrumBar(BassAndDrums.Replace("36 38 36 38", "r r r r", StringComparison.Ordinal));
+
+        var result = new PasteCommand(silent, new BeatPosition(1, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain("drums", result.Message);
+    }
+
+    [Fact]
+    public void DrumsAlone_OntoAPiano_BecomeRests_AndTheResultSaysSo()
+    {
+        var score = Band(GuitarTrackText + BassTrackText + PianoTrackText + DrumTrackText, 3);
+        var source = WithStandardDrumList(TestSongs.FromAlphaTex(BassAndDrums), 1);
+        var before = EditTestHelper.SavedContent(score);
+        var paste = new PasteCommand(CopyOf(source, 1, 4), new BeatPosition(2, 0, 0, 0, 0));
+
+        var result = paste.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("The drums became rests, because track 3 is not a drum track.", result.Message);
+        Assert.Equal("rest Quarter,rest Quarter,rest Quarter,rest Quarter", BeatTexts(score, 2));
+        paste.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

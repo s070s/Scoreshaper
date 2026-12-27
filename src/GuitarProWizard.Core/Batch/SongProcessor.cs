@@ -468,7 +468,7 @@ public sealed partial class SongProcessor
             return song;
         }
 
-        var oldTunings = song.Score.Tracks.Select(track => track.Staves.Any(staff => staff.IsStringed) ? SongFacts.TuningName(track) : "").ToList();
+        var oldTunings = TuningNamesByStaff(song.Score);
         var verifier = PitchVerifier.Before(song.Score, plan);
         try
         {
@@ -525,7 +525,22 @@ public sealed partial class SongProcessor
         return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey, IsKeyAsked = plan.IsKeyAsked };
     }
 
-    private static void DescribePitchChange(FileReport report, PitchPlan plan, Score changed, List<string> oldTunings)
+    private static Dictionary<(int Track, int Staff), string> TuningNamesByStaff(Score score)
+    {
+        var names = new Dictionary<(int Track, int Staff), string>();
+        for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
+        {
+            var track = score.Tracks[trackIndex];
+            foreach (var (staff, staffIndex) in track.Staves.Select((staff, index) => (staff, index)).Where(entry => entry.staff.IsStringed))
+            {
+                names[(trackIndex, staffIndex)] = Tunings.NameOf(Tunings.LowToHigh(staff), Tunings.IsBass(track));
+            }
+        }
+
+        return names;
+    }
+
+    private static void DescribePitchChange(FileReport report, PitchPlan plan, Score changed, Dictionary<(int Track, int Staff), string> oldTunings)
     {
         if (plan.Semitones != 0)
         {
@@ -542,17 +557,21 @@ public sealed partial class SongProcessor
             report.TuningsAfter = SongFacts.TuningTracks(changed).Select(SongFacts.TuningName).Distinct().ToList();
         }
 
-        foreach (int trackIndex in retuned)
+        var lines = new List<string>();
+        foreach (var place in retuned)
         {
-            var track = changed.Tracks[trackIndex];
-            string newTuning = SongFacts.TuningName(track);
-            if (newTuning != oldTunings[trackIndex])
+            var track = changed.Tracks[place.Track];
+            string newTuning = Tunings.NameOf(Tunings.LowToHigh(track.Staves[place.Staff]), Tunings.IsBass(track));
+            if (newTuning != oldTunings[place])
             {
                 // The buyer's own wording for the tuning ("Drop D" stays "Drop D" on a 7-string), not the name of its lowest string.
-                string newTuningText = Tunings.RetuneName(plan.NewTunings[trackIndex].LowToHigh, Tunings.IsBass(track));
-                report.Changes.Add($"{track.Name}: {oldTunings[trackIndex]} → {newTuningText}");
+                string newTuningText = Tunings.RetuneName(plan.NewTunings[place].LowToHigh, Tunings.IsBass(track));
+                lines.Add($"{track.Name}: {oldTunings[place]} → {newTuningText}");
             }
         }
+
+        // Two staves of a track with the same tunings are one line.
+        report.Changes.AddRange(lines.Distinct());
     }
 
     /// <summary>"up 1 semitone", "down 5 semitones".</summary>

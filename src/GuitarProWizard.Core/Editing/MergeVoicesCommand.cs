@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -12,6 +13,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
+    private const int MostNamed = 8;
+
     private BeatSnapshot? snapshot;
     private List<Bar> bars = [];
     private List<(Voice Voice, List<Beat> Beats)> unusedVoices = [];
@@ -235,9 +238,19 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
         ? $"1 beat could not be joined and stays in its voice: {Bars(notJoined)}."
         : $"{notJoined.Count} beats could not be joined and stay in their voices: {Bars(notJoined)}.";
 
+    /// <summary>"bars 1, 3, 4" for up to eight bars; more are written as ranges, at most eight of them, then "and 12 more" bars.</summary>
     private static string Bars(List<int> notJoined)
     {
         var numbers = notJoined.Distinct().Order().ToList();
-        return $"bar{(numbers.Count == 1 ? "" : "s")} {string.Join(", ", numbers)}";
+        if (numbers.Count <= MostNamed)
+        {
+            return $"bar{(numbers.Count == 1 ? "" : "s")} {string.Join(", ", numbers)}";
+        }
+
+        var barIndexes = numbers.Select(number => number - 1).ToList();
+        var rangeStarts = Enumerable.Range(0, barIndexes.Count).Where(index => index == 0 || barIndexes[index] != barIndexes[index - 1] + 1).ToList();
+        int namedCount = rangeStarts.Count > MostNamed ? rangeStarts[MostNamed] : barIndexes.Count;
+        string more = namedCount < barIndexes.Count ? $" and {barIndexes.Count - namedCount} more" : "";
+        return BarRanges.Describe(barIndexes.GetRange(0, namedCount)) + more;
     }
 }

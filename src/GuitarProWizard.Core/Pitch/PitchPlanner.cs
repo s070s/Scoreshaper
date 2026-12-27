@@ -117,46 +117,55 @@ public static class PitchPlanner
     /// The new tunings; with Same frets every retuned track's strings move by the song's semitones. A track that is not played on strings
     /// (a piano or singer written as tab) goes with the song in the same way, unless the retune rule names it, so it never blocks a move.
     /// </summary>
-    public static Dictionary<int, NewTuning> PlanRetune(Score score, PitchSettings settings, int semitones, List<string> warnings)
+    public static Dictionary<(int Track, int Staff), NewTuning> PlanRetune(Score score, PitchSettings settings, int semitones, List<string> warnings)
     {
-        var tunings = new Dictionary<int, NewTuning>();
+        var tunings = new Dictionary<(int Track, int Staff), NewTuning>();
         var rule = settings.Retune == RetuneTarget.Off ? null : TrackRule.Parse(settings.RetuneTracks);
         _ = Tunings.TryParseCustom(settings.CustomTuning, out int[] custom, out _);
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];
-            var staff = track.Staves.FirstOrDefault(candidate => candidate.IsStringed && !candidate.IsPercussion);
+            var staves = track.Staves.Select((staff, index) => (Staff: staff, Index: index))
+                .Where(entry => entry.Staff.IsStringed && !entry.Staff.IsPercussion)
+                .ToList();
             // Same frets moves the strings of every tab track (keys and vocals written as tab too), so each move fits.
             bool isNamed = rule?.Matches(track) == true;
             bool goesWithSong = semitones != 0 && !isNamed && !InstrumentFamilies.PlaysOnStrings(track);
             bool isShifted = settings.Retune == RetuneTarget.SameFrets || goesWithSong;
             bool chosen = isShifted || isNamed;
             // A track without tab notes (keys written as plain notes) has nothing to keep on its strings.
-            bool hasTabNotes = staff != null && Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsStringed));
-            if (track.IsPercussion || staff == null || !chosen || !hasTabNotes)
+            bool hasTabNotes = staves.Count > 0 && Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsStringed));
+            if (track.IsPercussion || !chosen || !hasTabNotes)
             {
                 continue;
             }
 
             bool isBass = Tunings.IsBass(track);
-            int[]? target = isShifted
-                ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
-                : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
-            if (target == null)
+            foreach (var (staff, staffIndex) in staves)
             {
-                warnings.Add($"{track.Name} {UnchangedNote.LeftAsItIs}: {Tunings.WhyNoTuningFor(settings.Retune, custom, staff.Tuning.Count)}");
-                continue;
-            }
+                // Only a track with two tab staves has to say which one is meant.
+                string name = staves.Count > 1 ? $"{track.Name}, staff {staffIndex + 1}" : track.Name;
+                int[]? target = isShifted
+                    ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
+                    : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
+                if (target == null)
+                {
+                    warnings.Add($"{name} {UnchangedNote.LeftAsItIs}: {Tunings.WhyNoTuningFor(settings.Retune, custom, staff.Tuning.Count)}");
+                    continue;
+                }
 
-            if (!isShifted && target.SequenceEqual(Tunings.LowToHigh(staff)))
-            {
-                string name = Tunings.RetuneName(target, isBass);
-                warnings.Add($"Already in {(name == "Standard" ? "standard" : name)} tuning ({track.Name})");
-            }
+                if (!isShifted && target.SequenceEqual(Tunings.LowToHigh(staff)))
+                {
+                    AddAlreadyTuned(warnings, Tunings.RetuneName(target, isBass), name);
+                }
 
-            tunings[trackIndex] = new NewTuning(target, Tunings.NameOf(target, isBass)) { GoesWithSong = goesWithSong };
+                tunings[(trackIndex, staffIndex)] = new NewTuning(target, Tunings.NameOf(target, isBass)) { GoesWithSong = goesWithSong };
+            }
         }
 
         return tunings;
     }
+
+    private static void AddAlreadyTuned(List<string> warnings, string tuningName, string trackName) =>
+        warnings.Add($"Already in {(tuningName == "Standard" ? "standard" : tuningName)} tuning ({trackName})");
 }
