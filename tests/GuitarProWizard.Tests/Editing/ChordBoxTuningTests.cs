@@ -161,4 +161,69 @@ public class ChordBoxTuningTests
         Assert.Equal(second, FretsOf(BeatOf(score, 0, 1)));
         Assert.NotEqual(second, FretsOf(BeatOf(score, 0, 0)));
     }
+
+    private static readonly int[] Standard = [40, 45, 50, 55, 59, 64];
+
+    private static Score SongWithADrawnBox()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand([Item(score, 0, 0)], ChordBox.FromName(score.Tracks[0].Staves[0], "Am")).Apply(score).Success);
+        return score;
+    }
+
+    private static void Retune(Score score, int[] strings) => Assert.True(new SetTuningCommand(0, strings, 0, TuningKeep.Sound).Apply(score).Success);
+
+    private static bool SaysTuningChanged(Score score) => new ChordBoxWindowState(BeatOf(score, 0, 0)).TuningChanged;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheOldStringsBack_TakeTheSentenceAway_AlsoAfterSaveAndOpen_AndUndoBringsItAgain(bool isReopened)
+    {
+        var score = SongWithADrawnBox();
+        Retune(score, DropD);
+        score = isReopened ? TestSongs.RoundTrip(score) : score;
+        Assert.True(SaysTuningChanged(score));
+        var back = new SetTuningCommand(0, Standard, 0, TuningKeep.Sound);
+
+        Assert.True(back.Apply(score).Success);
+
+        Assert.False(SaysTuningChanged(score));
+        back.Undo(score);
+        Assert.True(SaysTuningChanged(score));
+    }
+
+    [Fact]
+    public void ACapoPutOnAndTakenOff_TakesTheSentenceAway()
+    {
+        var score = SongWithADrawnBox();
+        Assert.True(new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score).Success);
+        Assert.True(SaysTuningChanged(score));
+
+        Assert.True(new SetCapoCommand(0, 0, TuningKeep.Frets).Apply(score).Success);
+
+        Assert.False(SaysTuningChanged(score));
+    }
+
+    [Fact]
+    public void TwoDifferentChanges_KeepTheSentence_AndTheFirstStringsStillCount()
+    {
+        var score = SongWithADrawnBox();
+        Retune(score, DropD);
+
+        Retune(score, [38, 45, 50, 55, 59, 62]);
+
+        Assert.True(SaysTuningChanged(score));
+        Retune(score, Standard);
+        Assert.False(SaysTuningChanged(score));
+    }
+
+    [Fact]
+    public void AnOlderEndingWithoutStrings_GoesOnCountingAsChanged()
+    {
+        var score = SongWithADrawnBox();
+        BeatOf(score, 0, 0).ChordId += ":tuning";
+
+        Assert.True(ChordBoxTuning.IsDrawnForOtherStrings(BeatOf(score, 0, 0).ChordId, score.Tracks[0].Staves[0]));
+    }
 }

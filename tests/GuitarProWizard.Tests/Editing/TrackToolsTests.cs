@@ -198,4 +198,22 @@ public class TrackToolsTests
         screen.PartTarget = null;
         Assert.False(line.Run!().Success);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NewPart_InTheDemo_SaysFirstThatItCannotSave(bool isDemo)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoBars), "", SongPlace.New, [], []));
+        screen.PartTarget = new NewPartTarget(() => "", new SongSaver(isDemo: isDemo), _ => { });
+
+        // Without a songs folder, and then with nothing selected: both are refused for another reason in the full version.
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        string noFolder = TrackTools.RunNewPart(screen, new ToolValues()).Message;
+        screen.Selection.Clear();
+        string noSelection = TrackTools.RunNewPart(screen, new ToolValues()).Message;
+
+        Assert.Equal(isDemo, noFolder == SongSaver.DemoMessage);
+        Assert.Equal(isDemo, noSelection == SongSaver.DemoMessage);
+    }
 }

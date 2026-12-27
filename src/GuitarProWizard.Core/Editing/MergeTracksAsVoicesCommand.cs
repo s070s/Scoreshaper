@@ -29,6 +29,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private NoteRefretter? refretter;
     private MovedChordNames chordNames = new();
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
+    private List<(Bar Bar, SustainPedalMarker Mark)> addedPedals = [];
 
     public string Description => "Merge tracks as voices";
 
@@ -43,6 +44,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         snapshot = null;
         chordNames = new MovedChordNames();
         writtenOut = [];
+        addedPedals = [];
         string problem = Check(score);
         if (problem.Length > 0)
         {
@@ -90,7 +92,12 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             return EditResult.Refused(wrongSound.Message);
         }
 
-        return EditResult.Done([.. targetStaff.Bars.Select(bar => (int)bar.Index)]) with { Message = string.Join(" ", refretter.Sentences()) };
+        // A pedal and a clash hang on the staff, not on a voice: both are looked at once the voices stand on it.
+        var pedals = MovedPedals.Copy(targetStaff, [.. sources.SelectMany(track => track.Staves)]);
+        addedPedals = pedals.Added;
+        var joinedVoices = movedVoices.Select(moved => moved.Voice).ToHashSet();
+        var sentences = refretter.Sentences().Concat(pedals.Sentences).Concat(SharedStrings.MergeSentences(targetStaff, joinedVoices));
+        return EditResult.Done([.. targetStaff.Bars.Select(bar => (int)bar.Index)]) with { Message = string.Join(" ", sentences) };
     }
 
     public void Undo(Score score)
@@ -116,6 +123,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         chordNames.Restore();
         VoiceSlots.RestoreAutomations(automations);
         SimileWriter.PutBack(writtenOut);
+        addedPedals.ForEach(added => added.Bar.SustainPedals.Remove(added.Mark));
         AddVoiceCommand.Finish(touchedBars);
     }
 
@@ -197,7 +205,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             foreach (var lane in lanes)
             {
                 var joined = lane.Staff.Bars[(int)targetBar.Index].Voices.ElementAtOrDefault(lane.VoiceIndex);
-                if (joined is null || joined.Beats.All(beat => beat.Notes.Count == 0))
+                if (joined is null || joined.Beats.All(LengthenIntoGapsCommand.HasNothingToPlay))
                 {
                     AddEmptyVoice(targetBar, nextVoiceId++, ids);
                     continue;

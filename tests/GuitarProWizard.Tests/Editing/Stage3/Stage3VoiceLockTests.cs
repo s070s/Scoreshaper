@@ -496,4 +496,52 @@ public class Stage3VoiceLockTests
         Assert.True(screen.Undo().Success);
         Assert.Equal([0], screen.Selection.Items.Select(item => item.Position.Voice).Distinct());
     }
+
+    private static Score VoiceTwoOfRests(int bars)
+    {
+        string voiceOne = string.Concat(Enumerable.Repeat(":1 5.6 | ", bars));
+        string voiceTwo = string.Concat(Enumerable.Repeat(":1 r | ", bars));
+        return Song($"\\title \"T\" . \\track \"G\" {voiceOne}\\voice {voiceTwo}");
+    }
+
+    private static Beat SecondVoiceRest(Score score, int bar) => score.Tracks[0].Staves[0].Bars[bar].Voices[SecondVoice].Beats[0];
+
+    private static DeleteEmptyRestsCommand DeleteIn(int bars) => new([.. Enumerable.Range(0, bars).Select(bar => new SelectedItem(Start(bar), null))]);
+
+    private static bool HasSecondVoice(Score score, int bar) =>
+        score.Tracks[0].Staves[0].Bars[bar].Voices.Count > SecondVoice && !score.Tracks[0].Staves[0].Bars[bar].Voices[SecondVoice].IsEmpty;
+
+    [Fact]
+    public void DeleteEmptyRests_KeepsAVoiceWithATextASoundChangeOrADeadSlap_NamesTheBars_AndTakesThePlainOne()
+    {
+        var score = VoiceTwoOfRests(4);
+        SecondVoiceRest(score, 0).Text = "Hold";
+        SecondVoiceRest(score, 1).Automations.Add(new Automation { Type = AutomationType.Volume, Value = 9 });
+        SecondVoiceRest(score, 2).DeadSlapped = true;
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = history.Do(DeleteIn(4));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Voice 2 stays in bars 1, 2, 3: texts, chord names or sound changes stand on its rests.", result.Message);
+        Assert.Equal([true, true, true, false], Enumerable.Range(0, 4).Select(bar => HasSecondVoice(score, bar)));
+        Assert.False(VoiceRests.IsRestOnly(score.Tracks[0].Staves[0].Bars[2].Voices[SecondVoice]));
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void DeleteEmptyRests_WhenEveryVoiceOfRestsSaysSomething_IsRefusedWithFiveBarsNamed()
+    {
+        var score = VoiceTwoOfRests(7);
+        Enumerable.Range(0, 7).ToList().ForEach(bar => SecondVoiceRest(score, bar).Text = "Hold");
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = DeleteIn(7).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("Voice 2 stays in bars 1, 2, 3, 4, 5 and 2 more: texts, chord names or sound changes stand on its rests.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

@@ -25,7 +25,7 @@ public class Stage3BarTests
         var result = new InsertBarsCommand(0, 1).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("The first bar is a pickup bar, so no bar can go before it: take the pickup off first, or insert after it.", result.Message);
+        Assert.Equal("The first bar is a pickup bar, so no bar can go before it: take the pickup off first (Bar menu, Pickup bar…, 0); its notes keep their place before bar 2.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.True(TestSongs.RoundTrip(score).MasterBars[0].IsAnacrusis);
         Assert.True(new InsertBarsCommand(1, 1).Apply(score).Success);

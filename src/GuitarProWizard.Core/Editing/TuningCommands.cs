@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -246,14 +247,14 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 
     private static void SetStaff(Staff staff, Tuning tuning, double newCapo)
     {
-        // A staff written as played at the capo (SetNotationAtCapoCommand) follows the new capo, so it keeps showing the hand's shapes.
-        double soundingShift = TrackLayout.DisplayShift((int)staff.Track.PlaybackInfo.Program);
-        bool writtenAtCapo = staff.Capo > 0 && staff.DisplayTranspositionPitch == soundingShift - staff.Capo;
+        // A staff that shows the shapes of the hand follows the new capo and keeps its own octave.
+        bool showsShapes = TrackLayout.ShowsShapes(staff);
+        double capoMove = newCapo - staff.Capo;
         staff.StringTuning = tuning;
         staff.Capo = newCapo;
-        if (writtenAtCapo)
+        if (showsShapes)
         {
-            staff.DisplayTranspositionPitch = soundingShift - newCapo;
+            staff.DisplayTranspositionPitch += capoMove;
         }
     }
 
@@ -269,7 +270,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
 /// <summary>
 /// What a change of tuning does to the chord boxes of the track. A box that was drawn from the beat's notes (its frets are the notes' frets, with no barre) follows the notes:
 /// it is drawn again from them on the new strings ("Keep the sound" moves the dots with the notes). Any other box is kept as a drawing and flagged
-/// (<see cref="ChordNaming.BoxTuningFlag"/>): its window says "Tuning changed" until the box is edited. Boxes are written after the notes moved; an undo puts every box back.
+/// (<see cref="ChordNaming.BoxTuningFlag"/> and the strings it was drawn for): its window says "Tuning changed" until the box is edited or those strings are back.
+/// Boxes are written after the notes moved; an undo puts every box back.
 /// </summary>
 internal sealed class ChordBoxTuning
 {
@@ -277,12 +279,38 @@ internal sealed class ChordBoxTuning
     private readonly List<Beat> keptAsDrawing = [];
     private readonly List<(Beat Beat, string? ChordId)> before = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
+    private string stringsBefore = "";
+
+    /// <summary>True when the id is that of a box drawn for other strings than the staff has now. An id of an older save names no strings: it always counts.</summary>
+    public static bool IsDrawnForOtherStrings(string? chordId, Staff staff)
+    {
+        var (isFlagged, strings) = FlagOf(chordId);
+        return isFlagged && strings != StringsOf(staff);
+    }
+
+    /// <summary>The open strings with the capo, lowest first, as the ending of a flagged box holds them ("40.45.50.55.59.64").</summary>
+    private static string StringsOf(Staff staff) =>
+        string.Join(".", Tunings.LowToHigh(staff).Select(open => (open + (int)staff.Capo).ToString(CultureInfo.InvariantCulture)));
+
+    private static (bool IsFlagged, string Strings) FlagOf(string? chordId)
+    {
+        int at = chordId?.LastIndexOf(ChordNaming.BoxTuningFlag, StringComparison.Ordinal) ?? -1;
+        if (at < 0)
+        {
+            return (false, "");
+        }
+
+        // The chord list may have put ":2" behind the ending.
+        string rest = chordId![(at + ChordNaming.BoxTuningFlag.Length)..].Split(':')[0];
+        return (true, rest.TrimStart('='));
+    }
 
     /// <summary>Sorts the beats with a chord box by how the box was made; call before the tuning changes.</summary>
     public void Plan(Staff staff)
     {
         followingNotes.Clear();
         keptAsDrawing.Clear();
+        stringsBefore = StringsOf(staff);
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
         foreach (var beat in beats.Where(beat => ChordBox.Of(beat.Chord) is not null))
         {
@@ -311,14 +339,26 @@ internal sealed class ChordBoxTuning
         }
 
         var flaggedIds = new Dictionary<string, string>();
-        // A box flagged before stays as it is, unless its strings have to move.
-        foreach (var beat in keptAsDrawing.Where(beat => shift != 0 || !beat.ChordId!.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal)))
+        string stringsNow = StringsOf(staff);
+        foreach (var beat in keptAsDrawing)
         {
+            // A box flagged before keeps the strings it was first drawn for.
+            var (isFlagged, drawnFor) = FlagOf(beat.ChordId);
+            drawnFor = isFlagged ? drawnFor : stringsBefore;
+            bool isBack = drawnFor == stringsNow;
+            // It stays as it is when its strings do not move and its flag is right already.
+            if (shift == 0 && isFlagged != isBack)
+            {
+                continue;
+            }
+
             if (!flaggedIds.TryGetValue(beat.ChordId!, out string? flaggedId))
             {
                 var drawing = ChordNaming.Renamed(beat.Chord!, beat.Chord!.Name);
                 ShiftStrings(drawing, shift);
-                flaggedId = ChordNaming.AddBoxChord(staff, drawing, addedChords, ChordNaming.BoxTuningFlag);
+                string strings = drawnFor.Length > 0 ? $"={drawnFor}" : "";
+                string ending = isBack ? "" : ChordNaming.BoxTuningFlag + strings;
+                flaggedId = ChordNaming.AddBoxChord(staff, drawing, addedChords, ending);
                 flaggedIds[beat.ChordId!] = flaggedId;
             }
 
@@ -384,31 +424,4 @@ public sealed class SetCapoCommand(int trackIndex, int capo, TuningKeep keep) : 
     }
 
     public void Undo(Score score) => inner!.Undo(score);
-}
-
-/// <summary>
-/// Song-wide choice for the standard staff of every stringed track: written as played at the capo (the notes shown are
-/// the shapes the hand plays, so the staff is shifted down by the capo fret) or as it sounds. alphaTab's
-/// Staff.DisplayTranspositionPitch shifts only the drawing, so playback and the saved sounding pitches never change.
-/// </summary>
-public sealed class SetNotationAtCapoCommand(bool writtenAtCapo) : IEditCommand
-{
-    private List<(Staff Staff, double Shift)> before = [];
-
-    public string Description => writtenAtCapo ? "Write the staff as played at the capo" : "Write the staff as it sounds";
-
-    public EditResult Apply(Score score)
-    {
-        var staves = score.Tracks.Where(track => !track.IsPercussion).SelectMany(track => track.Staves).Where(staff => staff.IsStringed).ToList();
-        if (writtenAtCapo && staves.All(staff => staff.Capo == 0))
-        {
-            return EditResult.Refused("No track has a capo.");
-        }
-
-        before = staves.Select(staff => (staff, staff.DisplayTranspositionPitch)).ToList();
-        staves.ForEach(staff => staff.DisplayTranspositionPitch = TrackLayout.DisplayShift((int)staff.Track.PlaybackInfo.Program) - (writtenAtCapo ? staff.Capo : 0));
-        return EditResult.Done([]);
-    }
-
-    public void Undo(Score score) => before.ForEach(entry => entry.Staff.DisplayTranspositionPitch = entry.Shift);
 }

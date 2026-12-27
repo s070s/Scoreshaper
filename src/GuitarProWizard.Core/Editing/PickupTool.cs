@@ -1,13 +1,15 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Makes the first bar a pickup bar of the given length in sixteenths (shorter than the time signature), for every track, or (0) takes the pickup away and completes the bar
-/// with rests. Notes of the bar that reach past the new end are cut off (the Pickup bar window asks first, naming them); the rest of the bar is filled with rests. Only the
-/// first bar can be a pickup: a Guitar Pro file keeps the flag of that bar only. One undo step.
+/// with rests in front of its notes, so they stay as far from bar 2 as they were. Notes of the bar that reach past the new end of a shorter bar are cut off (the Pickup bar
+/// window asks first, naming them) and the rest of it is filled with rests; a cut inside a tuplet is refused. Only the first bar can be a pickup: a Guitar Pro file keeps
+/// the flag of that bar only. One undo step.
 /// </summary>
 public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMarks
 {
@@ -40,7 +42,8 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         }
 
         int newTicks = sixteenths * TicksPerSixteenth;
-        if (TakesFromFront(score, newTicks))
+        // A pickup that is refused cuts nothing off, so the window has nothing to ask about.
+        if (TakesFromFront(score, newTicks) || CutTuplet(score, newTicks) is not null)
         {
             return [];
         }
@@ -79,7 +82,19 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             return EditResult.Refused(sixteenths == 0 ? "The first bar is not a pickup bar." : $"The first bar is a pickup of {sixteenths} sixteenths already.");
         }
 
+        string tupletProblem = sixteenths > 0 ? TupletProblem(score, fullTicks) : "";
+        if (tupletProblem.Length > 0)
+        {
+            return EditResult.Refused(tupletProblem);
+        }
+
         var voices = UsedVoices(score);
+        // No track gives the bar a length: the stand-in of every staff is made into rests of the new length.
+        if (voices.Count == 0 && sixteenths > 0)
+        {
+            voices = StandInVoices(score);
+        }
+
         bool takesFront = TakesFromFront(score, newTicks);
         var cut = takesFront ? [] : voices.SelectMany(voice => voice.Beats.Skip(KeptBeats(voice, newTicks))).SelectMany(beat => beat.Notes).ToList();
         if (cut.Any(note => note.TieDestination is { } destination && destination.Beat.Voice.Bar.Index > 0))
@@ -102,14 +117,22 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         cut.ForEach(TieRelease.Release);
         var ids = new IdSource(score);
         double removedInFront = takesFront ? oldTicks - newTicks : 0;
+        // A pickup is the end of its bar, so what a longer one gains goes in front of the notes.
+        int addedInFront = Math.Max(0, (int)Math.Round(newTicks - oldTicks));
         foreach (var voice in voices)
         {
             CutBefore(voice, removedInFront, oldTicks, ids);
             CutAfter(voice, newTicks);
-            TimeSignatureCommand.FitVoice(voice, newTicks, ids);
+            bool movesLater = addedInFront > 0 && !voice.Beats.All(LengthenIntoGapsCommand.HasNothingToPlay);
+            // The new rests go in last: they have no length before the bar is finished, so the filling step would add their time again.
+            TimeSignatureCommand.FitVoice(voice, movesLater ? newTicks - addedInFront : newTicks, ids);
+            if (movesLater)
+            {
+                PutRestsInFront(voice, addedInFront, ids);
+            }
         }
 
-        BarMarks.Move(score, oldTicks, newTicks, removedInFront);
+        BarMarks.Move(score, oldTicks, newTicks, removedInFront - addedInFront);
         BarLayout.Settle(score, 0, 1);
         var saidOfMarks = restMarks.PlaceInPickup(newTicks, removedInFront);
         string struck = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination));
@@ -139,6 +162,76 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
 
     private static List<Voice> UsedVoices(Score score) =>
         [.. BarLayout.StavesOf(score).SelectMany(staff => staff.Bars[0].Voices).Where(voice => !voice.IsEmpty)];
+
+    private static List<Voice> StandInVoices(Score score) => [.. BarLayout.StavesOf(score).Select(staff => staff.Bars[0].Voices[0])];
+
+    /// <summary>"" when the new end cuts no tuplet, else the sentence that says so and names the next longer pickup that cuts none.</summary>
+    private string TupletProblem(Score score, int fullTicks)
+    {
+        if (CutTuplet(score, sixteenths * TicksPerSixteenth) is not { } beat)
+        {
+            return "";
+        }
+
+        string unit = sixteenths == 1 ? "sixteenth" : "sixteenths";
+        string kind = beat.TupletNumerator == 3 && beat.TupletDenominator == 2 ? "triplet" : "tuplet";
+        string problem = $"A pickup of {sixteenths} {unit} ends inside a {kind} of track {beat.Voice.Bar.Staff.Track.Name}";
+        for (int longer = sixteenths + 1; longer * TicksPerSixteenth < fullTicks; longer++)
+        {
+            if (CutTuplet(score, longer * TicksPerSixteenth) is null)
+            {
+                return $"{problem}: choose {longer}.";
+            }
+        }
+
+        return $"{problem}.";
+    }
+
+    /// <summary>The first tuplet beat that a cut at the end would go through, in a voice that has notes (a voice of rests is written new); null when there is none.</summary>
+    private static Beat? CutTuplet(Score score, int newTicks) =>
+        TakesFromFront(score, newTicks)
+            ? null
+            : UsedVoices(score).Where(voice => voice.Beats.Any(beat => beat.Notes.Count > 0)).SelectMany(voice => voice.Beats)
+                .FirstOrDefault(beat => beat.HasTuplet && LiesInside(beat, newTicks));
+
+    private static bool LiesInside(Beat beat, int tick)
+    {
+        var (start, end) = TupletTime.WrittenSpan(beat);
+        return tick - start > 1 && end - tick > 1;
+    }
+
+    /// <summary>
+    /// Puts rests of <paramref name="ticks"/> before the first beat. The volume, pan and sound changes of the old first beat go to the first rest, so that
+    /// they still count from the start of the song.
+    /// </summary>
+    private static void PutRestsInFront(Voice voice, int ticks, IdSource ids)
+    {
+        var first = voice.Beats[0];
+        var pieces = BeatChunker.RestPieces(ticks);
+        for (int index = 0; index < pieces.Count; index++)
+        {
+            RhythmCommand.InsertRest(voice, index, pieces[index].Duration, pieces[index].Dots, ids);
+        }
+
+        if (pieces.Count == 0)
+        {
+            return;
+        }
+
+        var rest = voice.Beats[0];
+        foreach (var mark in first.Automations.ToList())
+        {
+            // The name of a sound stands above the beat that changes to it.
+            if (SoundChangeSpot.IsNamed(first, mark))
+            {
+                rest.Text = first.Text;
+                first.Text = null;
+            }
+
+            first.Automations.Remove(mark);
+            rest.Automations.Add(mark);
+        }
+    }
 
     /// <summary>
     /// True when a cut at the end would lose a note and every used voice begins with rests for the time that has to go: the bar is a lead-in typed at the
@@ -189,7 +282,13 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             if (end > gone + TickTolerance)
             {
                 var pieces = SplitBarCommand.Pieces(rest, (int)Math.Round(end - gone), ids);
-                pieces.ForEach(piece => piece.Voice = voice);
+                foreach (var piece in pieces)
+                {
+                    piece.Voice = voice;
+                    // The voice is measured before the bar is finished, and a new beat has no length until then.
+                    piece.UpdateDurations();
+                }
+
                 for (int index = 0; index < pieces.Count; index++)
                 {
                     voice.Beats.Insert(index, pieces[index]);
@@ -257,7 +356,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             };
         }
 
-        /// <param name="removedInFront">By how many ticks the music of the first bar moved earlier.</param>
+        /// <param name="removedInFront">By how many ticks the music of the first bar moved earlier; less than 0 when it moved later.</param>
         public static void Move(Score score, double oldTicks, int newTicks, double removedInFront)
         {
             MoveTempos(score, oldTicks, newTicks, removedInFront);
@@ -268,7 +367,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             }
 
             var first = score.MasterBars[0];
-            if (removedInFront > 0)
+            if (removedInFront != 0)
             {
                 MoveFermatas(first, removedInFront);
                 return;
@@ -314,6 +413,12 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             var second = score.MasterBars.Count > 1 ? score.MasterBars[1] : null;
             foreach (var tempo in first.TempoAutomations.OrderByDescending(mark => mark.RatioPosition).ToList())
             {
+                // The tempo at the very start is the song's from its first tick: it stays there when the music moves later.
+                if (removedInFront < 0 && tempo.RatioPosition <= 0)
+                {
+                    continue;
+                }
+
                 double tick = Math.Max(0, (tempo.RatioPosition * oldTicks) - removedInFront);
                 if (tick < newTicks - TickTolerance)
                 {

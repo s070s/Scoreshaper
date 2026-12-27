@@ -15,6 +15,7 @@ public enum SongCheckKind
     HighFret,
     OverlappingNotes,
     OutOfRange,
+    TwoFretsOnOneString,
 }
 
 /// <summary>
@@ -52,6 +53,7 @@ public static class SongCheck
         SongCheckKind.HammerOn => "Hammer-on",
         SongCheckKind.HighFret => "Fret too high",
         SongCheckKind.OverlappingNotes => "Overlapping notes",
+        SongCheckKind.TwoFretsOnOneString => "Two frets on one string",
         _ => "Out of range",
     };
 
@@ -64,6 +66,7 @@ public static class SongCheck
         .. HighFrets(score),
         .. OverlappingNotes(score),
         .. OutOfRange(score),
+        .. TwoFretsOnOneString(score),
     ];
 
     /// <summary>The voices that do not fill their bar and are not allowed to (pickup, repeat end, empty space).</summary>
@@ -202,6 +205,15 @@ public static class SongCheck
 
         return problems;
     }
+
+    // ----- Two frets of one string at the same time, from two voices -----
+
+    private static IEnumerable<SongCheckProblem> TwoFretsOnOneString(Score score) =>
+        score.Tracks.SelectMany(track => track.Staves).SelectMany(SharedStrings.Overlaps)
+            .Where(pair => pair.Earlier.Fret != pair.Later.Fret)
+            .DistinctBy(pair => pair.Later)
+            .Select(pair => At(SongCheckKind.TwoFretsOnOneString, pair.Later.Beat,
+                $"string {StringOf(pair.Later)} has fret {pair.Earlier.Fret} and fret {pair.Later.Fret} at the same time"));
 
     // ----- Notes of the same pitch that sound at once in one staff -----
 

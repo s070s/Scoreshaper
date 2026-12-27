@@ -95,8 +95,8 @@ public class Stage3PickupTests
 
         Assert.True(removed.Success, removed.Message);
         Assert.Equal("full 3840 3840 3840", Lengths(screen.Score));
-        // The three quarters after the note are one dotted half rest.
-        Assert.Equal(["5", "r"], Frets(FirstBar(screen.Score)));
+        // The three quarters before the note are one dotted half rest.
+        Assert.Equal(["r", "5"], Frets(FirstBar(screen.Score)));
         Assert.Equal(FullBar, FirstBar(screen.Score).Sum(beat => beat.PlaybackDuration));
         Assert.Equal("Undo Remove pickup bar", screen.History.UndoText);
         Assert.True(screen.Undo().Success);
@@ -109,7 +109,7 @@ public class Stage3PickupTests
     }
 
     [Fact]
-    public void ALongerPickup_GetsRestsAtItsEnd_AndAShorterOneCutsAgain()
+    public void ALongerPickup_GetsRestsInFront_AndAShorterOneCutsAgain()
     {
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 5.6 r r r | :4 5.6 6.6 7.6 8.6 |");
         Assert.True(new PickupBarCommand(4).Apply(score).Success);
@@ -490,7 +490,7 @@ public class Stage3PickupTests
 
         Assert.True(new PickupBarCommand(0).Apply(score).Success);
 
-        Assert.Equal("0:0.125", MarkPlaces(score));
+        Assert.Equal("0:0.875", MarkPlaces(score));
     }
 
     [Fact]
@@ -637,5 +637,195 @@ public class Stage3PickupTests
 
         Assert.Equal(tempoPlace, MarkPlaces(score));
         Assert.Equal([(double)fermataPlace], score.MasterBars[0].Fermata!.Keys().ToList());
+    }
+
+    /// <summary>Two tracks whose first bar holds one empty beat each, with a text on the first of them and a tempo mark on the bar.</summary>
+    private static Score EmptyFirstBar()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\track \"G\" :1 r | :4 5.6 6.6 7.6 8.6 | \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :1 r | :4 0.4 0.3 0.4 0.3 |");
+        foreach (var track in score.Tracks)
+        {
+            var bar = track.Staves[0].Bars[0];
+            bar.Voices[0].Beats[0].IsEmpty = true;
+            BarRules.Finish([bar]);
+            Assert.True(bar.Voices[0].IsEmpty);
+        }
+
+        FirstBar(score)[0].Text = "Wait";
+        score.MasterBars[0].TempoAutomations.Clear();
+        Assert.NotNull(BarLayout.KeepTempo(score.MasterBars[0], 90));
+        return score;
+    }
+
+    private static void AssertEmptyBarBecame(Score score, int ticks)
+    {
+        Assert.Equal($"pickup {ticks} 3840", Lengths(score));
+        Assert.All(score.Tracks, track => Assert.Equal(ticks, Ticks(score, (int)track.Index, 0)));
+        Assert.Equal("Wait", FirstBar(score)[0].Text);
+        Assert.Equal(90, Assert.Single(score.MasterBars[0].TempoAutomations).Value);
+    }
+
+    [Fact]
+    public void AnEmptyFirstBar_BecomesAPickupOfTheAskedLength_InEveryTrack_AndOneUndoGivesTheSongBack()
+    {
+        using var screen = new EditorScreen(new EditorSong(EmptyFirstBar(), "", SongPlace.New, [], []));
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new PickupBarCommand(8));
+
+        Assert.True(result.Success, result.Message);
+        AssertEmptyBarBecame(screen.Score, 1920);
+        Assert.Equal(8, PickupBarCommand.CurrentSixteenths(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void NotesTypedInAPickupMadeFromAnEmptyBar_FillItAndGoOnInBarTwo()
+    {
+        using var screen = new EditorScreen(new EditorSong(EmptyFirstBar(), "", SongPlace.New, [], []));
+        Assert.True(screen.Apply(new PickupBarCommand(8)).Success);
+
+        Assert.True(screen.Entry.TypeFret(5).Success);
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Entry.TypeFret(7).Success);
+        screen.Cursor.NextBeat();
+        Assert.True(screen.Entry.TypeFret(9).Success);
+
+        Assert.Equal(["5", "7"], Frets(FirstBar(screen.Score)));
+        Assert.Equal("9", Frets([.. screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats])[0]);
+    }
+
+    [Fact]
+    public void APickupMadeFromAnEmptyBar_CanBeMadeShorter_AndTakenOffAgain()
+    {
+        using var screen = new EditorScreen(new EditorSong(EmptyFirstBar(), "", SongPlace.New, [], []));
+        Assert.True(screen.Apply(new PickupBarCommand(8)).Success);
+
+        Assert.True(screen.Apply(new PickupBarCommand(4)).Success);
+        AssertEmptyBarBecame(screen.Score, 960);
+
+        Assert.True(screen.Apply(new PickupBarCommand(0)).Success);
+        Assert.Equal("full 3840 3840", Lengths(screen.Score));
+        Assert.All(screen.Score.Tracks, track => Assert.Equal(FullBar, Ticks(screen.Score, (int)track.Index, 0)));
+    }
+
+    private const string TripletSong = "\\title \"T\" . \\track \"Guitar 1\" :8 5.6{tu 3} 6.6{tu 3} 7.6{tu 3} :4 r r r | \\track \"Guitar 2\" :4 r r r r |";
+
+    [Theory]
+    [InlineData(2, "A pickup of 2 sixteenths ends inside a triplet of track Guitar 1: choose 4.")]
+    [InlineData(3, "A pickup of 3 sixteenths ends inside a triplet of track Guitar 1: choose 4.")]
+    [InlineData(1, "A pickup of 1 sixteenth ends inside a triplet of track Guitar 1: choose 4.")]
+    public void APickupThatEndsInsideATriplet_IsRefused_AndAsksNoQuestion(int sixteenths, string sentence)
+    {
+        var score = TestSongs.FromAlphaTex(TripletSong);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new PickupBarCommand(sixteenths).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.Empty(PickupBarCommand.Lost(score, sixteenths));
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+    }
+
+    [Theory]
+    [InlineData(":16 1.6{tu 6} 2.6{tu 6} 3.6{tu 6} 4.6{tu 6} 5.6{tu 6} 6.6{tu 6} :4 r r r", 2, 480)]
+    [InlineData(":16 1.6{tu 7} 2.6{tu 7} 3.6{tu 7} 4.6{tu 7} 5.6{tu 7} 6.6{tu 7} 7.6{tu 7} :4 r r r", 4, 960)]
+    public void APickupThatEndsBetweenTupletNotesOnASixteenth_IsMade_AndTheBarIsFull(string firstBar, int sixteenths, int ticks)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" " + firstBar + " | :1 r |");
+
+        var result = new PickupBarCommand(sixteenths).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        // Seven notes in the time of four last 959 ticks as alphaTab counts them: a tick less, and no rest to make it up.
+        Assert.InRange(score.MasterBars[0].CalculateDuration(), ticks - 1, ticks);
+        Assert.DoesNotContain(FirstBar(score), beat => beat.Notes.Count == 0);
+    }
+
+    [Fact]
+    public void ATripletInVoiceTwoOfTheSecondTrack_IsNamed()
+    {
+        var score = TestSongs.FromAlphaTex(
+            "\\title \"T\" . \\track \"A\" :4 1.6 2.6 3.6 4.6 | :1 r | \\track \"Bass 2\" :4 1.6 2.6 3.6 4.6 | :1 r | \\voice :8 5.5{tu 3} 6.5{tu 3} 7.5{tu 3} :4 r r r | :1 r |");
+
+        var result = new PickupBarCommand(2).Apply(score);
+
+        Assert.Equal("A pickup of 2 sixteenths ends inside a triplet of track Bass 2: choose 4.", result.Message);
+    }
+
+    [Fact]
+    public void ATripletOfRestsInATrackWithoutNotes_DoesNotRefuseAPickup()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 1.6 2.6 3.6 4.6 | \\track \"B\" :8 r{tu 3} r{tu 3} r{tu 3} :4 r r r |");
+
+        var result = new PickupBarCommand(2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(480, score.MasterBars[0].CalculateDuration());
+    }
+
+    private const string ThreeEighths = "\\title \"T\" . \\track \"A\" \\ac :8 5.6 6.6 7.6 | :1 5.6 | \\track \"B\" \\ac :8 5.5 6.5 7.5 | :1 5.5 | \\track \"C\" \\ac :8 r r r | :1 r |";
+
+    /// <summary>Where the beats with notes of bar 1 start, for the first voice of each track.</summary>
+    private static List<string> NoteStarts(Score score) =>
+        [.. score.Tracks.Select(track => string.Join(" ", track.Staves[0].Bars[0].Voices[0].Beats.Where(beat => beat.Notes.Count > 0).Select(beat => beat.DisplayStart)))];
+
+    [Fact]
+    public void ZeroPutsTheRestsInFrontOfTheNotes_SoTheyKeepTheirPlaceBeforeBarTwo_AlsoAfterSaveAndOpen()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeEighths);
+
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, new PickupBarCommand(0), changed => string.Join(" | ", NoteStarts(changed)));
+
+        Assert.Equal("2400 2880 3360 | 2400 2880 3360 | ", applied);
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+        Assert.All(score.Tracks, track => Assert.Equal(FullBar, Ticks(score, (int)track.Index, 0)));
+        Assert.True(new InsertBarsCommand(0, 2).Apply(score).Success);
+    }
+
+    [Fact]
+    public void ASecondVoiceShorterThanThePickup_MovesByTheSameTime()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" \\ac :8 5.6 6.6 7.6 | :1 5.6 | \\voice :8 5.5 | :1 r |");
+
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+
+        var voices = score.Tracks[0].Staves[0].Bars[0].Voices;
+        Assert.All(voices, voice => Assert.Equal(2400, voice.Beats.First(beat => beat.Notes.Count > 0).DisplayStart));
+    }
+
+    [Fact]
+    public void TheTempoAtTheStartStays_AndTheOtherMarksAndTheStartingVolumeKeepTheirPlace()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeEighths);
+        var first = score.MasterBars[0];
+        first.TempoAutomations.Clear();
+        first.TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 100, RatioPosition = 0, IsVisible = true });
+        first.TempoAutomations.Add(new Automation { Type = AutomationType.Tempo, Value = 140, RatioPosition = 1.0 / 3, IsVisible = true });
+        var pedalled = score.Tracks[0].Staves[0].Bars[0];
+        pedalled.SustainPedals.Add(new SustainPedalMarker { Bar = pedalled, PedalType = SustainPedalMarkerType.Down, RatioPosition = 0 });
+        FirstBar(score)[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 9 });
+
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+
+        Assert.Equal([0, 0.75], first.TempoAutomations.Select(mark => mark.RatioPosition));
+        Assert.Equal(0.625, Assert.Single(pedalled.SustainPedals).RatioPosition);
+        Assert.Contains(FirstBar(score)[0].Automations, mark => mark.Type == AutomationType.Volume);
+        Assert.DoesNotContain(FirstBar(score).Skip(1).SelectMany(beat => beat.Automations), mark => mark.Type == AutomationType.Volume);
+    }
+
+    [Fact]
+    public void APickupMadeFromRestsAndOneNote_GivesTheNoteItsOldPlaceBackWithZero()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 r r r 5.6 | :1 5.6 |");
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+
+        Assert.True(new PickupBarCommand(0).Apply(score).Success);
+
+        Assert.Equal(["2880"], NoteStarts(score));
     }
 }

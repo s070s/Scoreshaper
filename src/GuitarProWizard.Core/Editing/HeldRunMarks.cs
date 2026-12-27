@@ -166,7 +166,7 @@ internal sealed class HeldRunMarks
     /// <summary>The time the voice takes in its bar: an over-full voice takes more than the bar, as its music does when it is laid out again.</summary>
     private static double RoomOf(Voice voice) => Math.Max(BarRules.LengthOf(voice.Bar.MasterBar), BarRules.WrittenLength(voice));
 
-    private static bool IsKept(Automation mark) => mark.Type != AutomationType.Instrument || SoundChangeSpot.IsSoundChange(mark);
+    internal static bool IsKept(Automation mark) => mark.Type != AutomationType.Instrument || SoundChangeSpot.IsSoundChange(mark);
 
     /// <summary>The held rests that are no longer in their voices, in time order.</summary>
     private List<Held> Gone() => [.. held.Where(entry => !entry.Rest.Voice.Beats.Contains(entry.Rest)).OrderBy(entry => entry.Time)];

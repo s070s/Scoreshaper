@@ -344,7 +344,7 @@ public sealed class SongCheckTests
         var names = Enum.GetValues<SongCheckKind>().Select(SongCheck.NameOf).ToList();
 
         Assert.Equal(names.Count, names.Distinct().Count());
-        Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range"], names);
+        Assert.Equal(["Bar length", "Tuplet", "Hammer-on", "Fret too high", "Overlapping notes", "Out of range", "Two frets on one string"], names);
         Assert.Empty(KindsOf(TestSongs.FromAlphaTex(Clean)));
     }
 
@@ -441,5 +441,28 @@ public sealed class SongCheckTests
         var problem = Assert.Single(SongCheck.Run(score));
 
         Assert.EndsWith(" is written twice at the same time", problem.Detail, StringComparison.Ordinal);
+    }
+
+    private static List<SongCheckProblem> TwoFretLines(string voiceOne, string voiceTwo) =>
+        [.. SongCheck.Run(TestSongs.FromAlphaTex($"{Header}{voiceOne} | :1 r | \\voice {voiceTwo} | :1 r |")).Where(problem => problem.Kind == SongCheckKind.TwoFretsOnOneString)];
+
+    [Fact]
+    public void TwoVoicesOnTwoFretsOfOneStringAtOnce_GiveOneLineForTheLaterNote()
+    {
+        var problem = Assert.Single(TwoFretLines(":4 0.4 r r r", ":4 2.4 r r r"));
+
+        Assert.Equal("string 4 has fret 0 and fret 2 at the same time", problem.Detail);
+        Assert.Equal((0, 1), (problem.BarIndex, problem.VoiceIndex));
+        Assert.Equal("Two frets on one string", problem.KindName);
+    }
+
+    [Theory]
+    [InlineData(":4 0.4 r r r", ":4 0.4 r r r")]
+    [InlineData(":4 0.4 r r r", ":4 2.3 r r r")]
+    [InlineData(":4 0.4 r r r", ":4 r 2.4 r r")]
+    [InlineData(":4 0.4 r r r", ":4 2.4{gr} 2.3 r r r")]
+    public void TheSameFretAnotherStringNotesInARowAndGraceNotes_GiveNoLine(string voiceOne, string voiceTwo)
+    {
+        Assert.Empty(TwoFretLines(voiceOne, voiceTwo));
     }
 }

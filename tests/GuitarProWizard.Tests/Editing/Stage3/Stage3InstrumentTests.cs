@@ -349,4 +349,97 @@ public class Stage3InstrumentTests
         Assert.True(result.Success, result.Message);
         Assert.Equal(5, (int)StaffOf(screen.Score).Bars[0].Voices[0].Beats[0].Notes[0].Fret);
     }
+
+    [Fact]
+    public void EveryInstrument_TakesItsOwnWrittenOctave_AndUndoGivesTheOldOnesBack()
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+        (string Name, int Shift)[] changes = [("Bass", -12), ("Ukulele", 0), ("Banjo", -12), ("Mandolin", 0), ("Guitar", -12)];
+
+        foreach (var (name, shift) in changes)
+        {
+            Assert.True(history.Do(new ChangeInstrumentCommand(0, Setup(name), false)).Success);
+            Assert.Equal(shift, StaffOf(score).DisplayTranspositionPitch);
+        }
+
+        while (history.UndoText.Length > 0)
+        {
+            Assert.True(history.Undo().Success);
+        }
+
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void ABanjoThatGetsAGuitarSound_StaysOneOctaveUp()
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        Assert.True(new ChangeInstrumentCommand(0, Setup("Banjo"), false).Apply(score).Success);
+
+        Assert.True(new ChangeSoundCommand(0, 27).Apply(score).Success);
+
+        Assert.Equal(-12, StaffOf(score).DisplayTranspositionPitch);
+    }
+
+    [Theory]
+    [InlineData("Banjo", 0, 0)]
+    [InlineData("Ukulele", 33, -12)]
+    [InlineData("Ukulele", 25, 0)]
+    public void AnEmptyTrackUnderANewSound_KeepsItsOctaveOnlyWithItsStrings(string instrument, int sound, int shift)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" r.1 |");
+        Assert.True(new ChangeInstrumentCommand(0, Setup(instrument), false).Apply(score).Success);
+        double before = StaffOf(score).DisplayTranspositionPitch;
+        var command = new SetInstrumentCommand(0, sound);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal(shift, StaffOf(score).DisplayTranspositionPitch);
+        command.Undo(score);
+        Assert.Equal(before, StaffOf(score).DisplayTranspositionPitch);
+    }
+
+    [Fact]
+    public void AStaffThatShowsTheShapesAtTheCapo_GoesOnShowingThem()
+    {
+        var score = TestSongs.FromAlphaTex(PlayableEverywhere);
+        StaffOf(score).Capo = 3;
+        StaffOf(score).DisplayTranspositionPitch = -9;
+        var command = new ChangeInstrumentCommand(0, Setup("Mandolin"), false);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(3, StaffOf(score).DisplayTranspositionPitch);
+        command.Undo(score);
+        Assert.Equal(-9, StaffOf(score).DisplayTranspositionPitch);
+    }
+
+    private const string ThreeLowBars = "\\title \"T\" . \\track \"G\" :4 0.6 2.6 3.5 0.4 | 0.6 2.6 3.5 0.4 | 0.6 2.6 3.5 0.4 |";
+
+    private static List<(Clef, Ottavia)> Clefs(Score score) => [.. StaffOf(score).Bars.Select(bar => (bar.Clef, bar.ClefOttava))];
+
+    [Fact]
+    public void GuitarToBass_TakesTheBassClef_KeepsASpecialOne_AndUndoBringsTheOldOnesBack()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeLowBars);
+        StaffOf(score).Bars[1].ClefOttava = Ottavia._8vb;
+        StaffOf(score).Bars[2].Clef = Clef.C4;
+        var before = Clefs(score);
+        var command = new ChangeInstrumentCommand(0, Setup("Bass"), false);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(Clef.F4, Ottavia.Regular), (Clef.F4, Ottavia.Regular), (Clef.C4, Ottavia.Regular)], Clefs(score));
+        Assert.Contains(1, result.ChangedBars);
+        var guitarAgain = new ChangeInstrumentCommand(0, Setup("Guitar"), false);
+        Assert.True(guitarAgain.Apply(score).Success);
+        Assert.Equal([(Clef.G2, Ottavia.Regular), (Clef.G2, Ottavia.Regular), (Clef.C4, Ottavia.Regular)], Clefs(score));
+        guitarAgain.Undo(score);
+        command.Undo(score);
+        Assert.Equal(before, Clefs(score));
+    }
 }

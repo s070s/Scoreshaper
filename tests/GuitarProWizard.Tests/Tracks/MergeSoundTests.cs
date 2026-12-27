@@ -115,7 +115,9 @@ public sealed class MergeSoundTests
         var warnings = Merge(score);
 
         Assert.Single(score.Tracks);
-        Assert.Contains("bar 1", Assert.Single(warnings));
+        Assert.Equal(2, warnings.Count);
+        Assert.Contains("bar 1", warnings[0]);
+        Assert.Equal("Merge: 3 notes share a string with another voice (bar 1). Check song lists them.", warnings[1]);
     }
 
     [Fact]
@@ -128,5 +130,37 @@ public sealed class MergeSoundTests
         AssertOnlyTheFirstSound(score);
         AssertOnlyTheFirstSound(TrackSongs.RoundTrip(score));
         EditTestHelper.AssertUndoAndRedo(WithChangesOfTheSecondGuitar(), new MergeTracksAsVoicesCommand([0, 1]));
+    }
+
+    [Fact]
+    public void Merge_TakesThePedalOfTheJoinedTrack_WhenTheFirstHasNone()
+    {
+        var score = TrackSongs.TwoGuitars();
+        PutPedal(score, 1, 0);
+
+        var warnings = Merge(score);
+
+        Assert.Empty(warnings);
+        Assert.Equal(0, Assert.Single(score.Tracks[0].Staves[0].Bars[0].SustainPedals).RatioPosition);
+        Assert.Single(TrackSongs.RoundTrip(score).Tracks[0].Staves[0].Bars[0].SustainPedals);
+    }
+
+    [Fact]
+    public void Merge_KeepsThePedalOfTheFirstTrack_AndNamesTheOtherOne()
+    {
+        var score = TrackSongs.TwoGuitars();
+        PutPedal(score, 0, 0);
+        PutPedal(score, 1, 0.5);
+
+        var warnings = Merge(score);
+
+        Assert.Contains("The sustain pedal of Rhythm Guitar was left out, because a staff has only one pedal.", Assert.Single(warnings), StringComparison.Ordinal);
+        Assert.Equal(0, Assert.Single(score.Tracks[0].Staves[0].Bars[0].SustainPedals).RatioPosition);
+    }
+
+    private static void PutPedal(Score score, int track, double place)
+    {
+        var bar = score.Tracks[track].Staves[0].Bars[0];
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Down, RatioPosition = place });
     }
 }

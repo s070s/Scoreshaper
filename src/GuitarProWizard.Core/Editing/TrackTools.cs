@@ -24,6 +24,12 @@ public static class TrackTools
             return EditResult.Refused("This window cannot save a new song.");
         }
 
+        // Said first: the Demo must not ask for a songs folder or another selection and then refuse to save.
+        if (target.Saver.IsDemo)
+        {
+            return EditResult.Refused(SongSaver.DemoMessage);
+        }
+
         string problem = NewPart.Write(screen.Score, screen.Selection.Items, target.SongsFolder(), target.Saver, out string path, out string warning,
             screen.Review?.Check);
         if (problem.Length > 0)

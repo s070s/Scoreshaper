@@ -179,7 +179,6 @@ public class UndoTests(ITestOutputHelper output)
         OnThreeTracks(() => new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, false)),
         OnThreeTracks(() => new SetWrittenPitchCommand(1, 2)),
         OnThreeTracks(() => new SetCapoCommand(0, 2, TuningKeep.Frets)),
-        OnThreeTracks(() => new SetNotationAtCapoCommand(true), score => new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(score)),
         OnThreeTracks(() => new DeleteSelectionCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("0.6 2.6 3.6 5.6 |"), () => new SlurStepCommand(DeleteBeatsCommand.LeaveRests([Beat(0, 3)])),
             score => score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsLegatoOrigin = true),

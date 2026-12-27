@@ -47,14 +47,18 @@ internal sealed class MergeOperation : ITrackOperation
         var equalVoiceSentences = EqualVoices.LeaveOut(sourceStaves, score.MasterBars.Count);
         var refretter = new NoteRefretter(sourceStaves, sourceTracks[0].Staves[0]);
         var barsWithoutRoom = new List<int>();
+        var targetStaff = sourceTracks[0].Staves[0];
+        var joinedVoices = sourceStaves.Where(staff => staff.Track != sourceTracks[0]).SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).ToHashSet();
         var mergedTrack = BuildMergedTrack(sourceTracks, score.MasterBars.Count, refretter, barsWithoutRoom);
+        var pedals = MovedPedals.Copy(targetStaff, [.. sourceStaves.Where(staff => staff != targetStaff)]);
         CheckSound(copiedScore, mergedTrack, sourceTracks, refretter, settings.Kind);
         if (barsWithoutRoom.Count > 0)
         {
             warnings.Add($"{TrackOperationNames.Of(TrackOperationKind.Merge)}: a text, chord name or lyrics on a rest found no free voice and was left out in {BarRanges.Describe(barsWithoutRoom)}.");
         }
 
-        warnings.AddRange(equalVoiceSentences.Concat(refretter.Sentences()).Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
+        var sentences = equalVoiceSentences.Concat(refretter.Sentences()).Concat(pedals.Sentences).Concat(SharedStrings.MergeSentences(targetStaff, joinedVoices));
+        warnings.AddRange(sentences.Select(sentence => $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: {sentence}"));
         if (selectedInOrder.Any(index => KeptTracks.IsKept(score.Tracks[index])))
         {
             KeptTracks.MarkTrack(mergedTrack);

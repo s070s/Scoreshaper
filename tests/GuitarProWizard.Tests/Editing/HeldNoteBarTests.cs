@@ -81,15 +81,16 @@ public class HeldNoteBarTests
     [Theory]
     [InlineData(0)]
     [InlineData(8)]
-    public void PickupTakenAwayOrMadeLonger_SaysTheHeldNoteIsStruck_AndUndoTiesItAgain(int sixteenths)
+    public void PickupTakenAwayOrMadeLonger_KeepsTheHeldNoteTied_AndUndoGivesTheSongBack(int sixteenths)
     {
         const string song = Guitar + "\\ac :4 3.6 | 3.6 2.6 1.6 1.6 |";
         var score = Held(song, 1);
 
         var result = new PickupBarCommand(sixteenths).Apply(score);
 
-        Assert.Equal("1 held note is struck again after the new rests.", result.Message);
-        Assert.Null(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].TieDestination);
+        // The new rests go in front, so the tied note is still the last one before bar 2.
+        Assert.Equal("", result.Message);
+        Assert.NotNull(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[^1].Notes[0].TieDestination);
         EditTestHelper.AssertUndoAndRedo(Held(song, 1), new PickupBarCommand(sixteenths));
     }
 

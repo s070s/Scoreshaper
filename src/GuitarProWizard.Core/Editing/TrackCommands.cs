@@ -74,6 +74,25 @@ internal static class TrackLayout
         InstrumentFamilies.OfProgram(program) is InstrumentFamily.Guitars or InstrumentFamily.Bass ? -OctaveSemitones : 0;
 
     /// <summary>
+    /// True when the staff is written as the hand's shapes at the capo: the capo is on fret 1 to 11 and the written shift is that fret and whole octaves (Written
+    /// pitch 9 on a guitar with the capo on fret 3).
+    /// </summary>
+    public static bool ShowsShapes(Staff staff) =>
+        staff.Capo > 0 && staff.Capo < OctaveSemitones && (staff.DisplayTranspositionPitch - staff.Capo) % OctaveSemitones == 0;
+
+    /// <summary>
+    /// The written shift of the staff under another sound. It follows the sound only while it is the usual one of the old sound (also with the capo on top, for a
+    /// staff that shows the shapes of the hand); an octave chosen for the instrument or with Written pitch stays.
+    /// </summary>
+    public static double ShiftUnder(Staff staff, int oldProgram, int newProgram)
+    {
+        double overUsual = staff.DisplayTranspositionPitch - DisplayShift(oldProgram);
+        // Without a capo only the first case can be true: capo 0 is the usual writing, not shapes.
+        bool isUsual = overUsual == 0 || (ShowsShapes(staff) && overUsual == staff.Capo);
+        return isUsual ? DisplayShift(newProgram) + overUsual : staff.DisplayTranspositionPitch;
+    }
+
+    /// <summary>
     /// A tuning's name depends on the instrument ("Standard" for a guitar is another set of strings than for a bass) and is stored with the strings. Call after a
     /// change of sound: a name the app itself gives these strings for the old sound is worked out again, any other name stays. Returns the old tunings, for Undo.
     /// </summary>
@@ -429,9 +448,11 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         var track = score.Tracks[trackIndex];
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
         oldOwnSounds = OwnSoundMarks(track, StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
-        signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)TrackLayout.DisplayShift(program));
+        // A staff that keeps its strings keeps an octave of its own; one that gets other strings, or none, takes that of the new sound.
+        double shift = KeepsStrings(track, program) ? TrackLayout.ShiftUnder(track.Staves[0], (int)oldProgram, program) : TrackLayout.DisplayShift(program);
+        signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)shift);
         bool wasBass = Tunings.IsBass(track);
-        Set(track, program, TrackLayout.DisplayShift(program));
+        Set(track, program, shift);
         oldOwnSounds.ForEach(old => old.Automation.Value = program);
         // A piano's two staves stay as they are under another keyboard sound.
         bool keepsStaves = track.Staves.Count > 1 && SetStavesCommand.IsKeyboard(track);
@@ -461,6 +482,19 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         {
             SetLook(track.Staves[0], oldLook);
         }
+    }
+
+    /// <summary>True when the strings of the track stay under the new sound: it has notes, or it is empty and the sound is of the same kind of strings.</summary>
+    private static bool KeepsStrings(Track track, int newProgram)
+    {
+        if (HasNotes(track))
+        {
+            return true;
+        }
+
+        var family = InstrumentFamilies.OfProgram(newProgram);
+        bool isSameKind = family is InstrumentFamily.Guitars or InstrumentFamily.Bass && family == InstrumentFamilies.OfProgram((int)track.PlaybackInfo.Program);
+        return isSameKind && track.Staves[0].IsStringed;
     }
 
     /// <summary>The track has a note somewhere: then only its sound changes, the strings and staves stay.</summary>
@@ -575,7 +609,7 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
         bool hasFirstSound = SetInstrumentCommand.FirstSounds(track).Any();
         oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, SetInstrumentCommand.StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
         // Guitar and bass are written an octave above they sound: a track that changes between those and the other sounds moves its staff by that octave.
-        double shift = oldShift + TrackLayout.DisplayShift(program) - TrackLayout.DisplayShift((int)oldProgram);
+        double shift = TrackLayout.ShiftUnder(track.Staves[0], (int)oldProgram, program);
         bool wasBass = Tunings.IsBass(track);
         SetInstrumentCommand.Set(track, program, shift);
         renamed = TrackLayout.RenameTunings(track, wasBass);

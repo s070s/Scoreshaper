@@ -255,12 +255,12 @@ public class TuningCommandTests
         double before = score.Tracks[0].Staves[0].DisplayTranspositionPitch;
         var pitches = Pitches(score);
 
-        Assert.True(new SetNotationAtCapoCommand(true).Apply(score).Success);
+        // Written pitch 10: an octave less the two frets of the capo.
+        Assert.True(new SetWrittenPitchCommand(0, 10).Apply(score).Success);
 
-        Assert.Equal(before - 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
-        Assert.Equal(before - 2, ScoreReader.Load(GuitarProWriter.ToBytes(score)).Tracks[0].Staves[0].DisplayTranspositionPitch);
+        Assert.Equal(before + 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+        Assert.Equal(before + 2, ScoreReader.Load(GuitarProWriter.ToBytes(score)).Tracks[0].Staves[0].DisplayTranspositionPitch);
         Assert.Equal(pitches, Pitches(score));
-        AssertRefused(Song, new SetNotationAtCapoCommand(true), "No track has a capo.");
     }
 
     [Fact]
@@ -268,14 +268,46 @@ public class TuningCommandTests
     {
         var score = TestSongs.FromAlphaTex(Header + "\\capo 2 :4 3.6 0.5 0.1 r |");
         double soundingShift = score.Tracks[0].Staves[0].DisplayTranspositionPitch;
-        Assert.True(new SetNotationAtCapoCommand(true).Apply(score).Success);
+        Assert.True(new SetWrittenPitchCommand(0, 10).Apply(score).Success);
         var moveCapo = new SetCapoCommand(0, 4, TuningKeep.Frets);
 
         Assert.True(moveCapo.Apply(score).Success);
-        Assert.Equal(soundingShift - 4, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+        Assert.Equal(soundingShift + 4, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
 
         moveCapo.Undo(score);
-        Assert.Equal(soundingShift - 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+        Assert.Equal(soundingShift + 2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
+    }
+
+    [Fact]
+    public void TheShapesAtTheCapo_AreDrawnTheSameWhereverTheCapoGoes_AndUndoneStepByStep()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\capo 3 :4 0.1 r r r |");
+        var staff = score.Tracks[0].Staves[0];
+        var openHighE = staff.Bars[0].Voices[0].Beats[0].Notes[0];
+        Assert.True(new SetWrittenPitchCommand(0, 9).Apply(score).Success);
+        Assert.Equal(76, openHighE.DisplayValue);
+        var toFive = new SetCapoCommand(0, 5, TuningKeep.Frets);
+        var off = new SetCapoCommand(0, 0, TuningKeep.Frets);
+
+        Assert.True(toFive.Apply(score).Success);
+        Assert.Equal((76, 7), ((int)openHighE.DisplayValue, SetWrittenPitchCommand.Of(score.Tracks[0])));
+        Assert.True(off.Apply(score).Success);
+        Assert.Equal((76, 12), ((int)openHighE.DisplayValue, SetWrittenPitchCommand.Of(score.Tracks[0])));
+
+        off.Undo(score);
+        Assert.Equal(7, SetWrittenPitchCommand.Of(score.Tracks[0]));
+        toFive.Undo(score);
+        Assert.Equal(9, SetWrittenPitchCommand.Of(score.Tracks[0]));
+    }
+
+    [Fact]
+    public void AStaffAnOctaveUp_StaysThereWhenTheCapoMoves()
+    {
+        var score = TestSongs.FromAlphaTex(Header + "\\capo 3 :4 0.1 r r r |");
+
+        Assert.True(new SetCapoCommand(0, 5, TuningKeep.Frets).Apply(score).Success);
+
+        Assert.Equal(12, SetWrittenPitchCommand.Of(score.Tracks[0]));
     }
 
     [Fact]

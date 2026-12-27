@@ -519,7 +519,10 @@ public class TrackOperationTests
 
         Assert.Equal(3, VoicesWithNotes(Assert.Single(score.Tracks).Staves[0].Bars[0]));
         Assert.Equal(
-            ["Merge: G2 plays the same as G1 in 1 bar, which is written once.", "Merge: G3 plays the same as G1 in 1 bar, which is written once."],
+            [
+                "Merge: G2 plays the same as G1 in 1 bar, which is written once.", "Merge: G3 plays the same as G1 in 1 bar, which is written once.",
+                "Merge: 2 notes share a string with another voice (bar 1). Check song lists them.",
+            ],
             warnings);
     }
 
@@ -530,7 +533,7 @@ public class TrackOperationTests
 
         var warnings = Merge(score);
 
-        Assert.Empty(warnings);
+        Assert.Equal(["Merge: 1 note is played by both tracks."], warnings);
         Assert.Equal(2, VoicesWithNotes(Assert.Single(score.Tracks).Staves[0].Bars[0]));
     }
 
@@ -545,7 +548,7 @@ public class TrackOperationTests
 
         var warnings = Merge(score);
 
-        Assert.Empty(warnings);
+        Assert.Equal(["Merge: 2 notes are played by both tracks."], warnings);
         Assert.Equal(expected, Links(Assert.Single(score.Tracks)).Order());
         Assert.Equal(expected, Links(TrackSongs.RoundTrip(score).Tracks[0]).Order());
     }

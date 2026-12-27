@@ -39,7 +39,7 @@ public sealed class ChordBoxWindowState
         marks = new NutMark[StringCount];
         Name = beat.Chord?.Name ?? "";
         var drawn = ChordBox.Of(beat.Chord);
-        TuningChanged = beat.ChordId?.EndsWith(ChordNaming.BoxTuningFlag, StringComparison.Ordinal) == true || (drawn is not null && drawn.Frets.Count != StringCount);
+        TuningChanged = ChordBoxTuning.IsDrawnForOtherStrings(beat.ChordId, staff) || (drawn is not null && drawn.Frets.Count != StringCount);
         Show(drawn ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
     }
 

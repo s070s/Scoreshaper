@@ -746,4 +746,91 @@ public class Stage3VoiceTrackTests
         Assert.Equal(mergedList, DrumLists(score));
         Assert.Equal(merged, EditTestHelper.SavedContent(score));
     }
+
+    private static void Pedal(Score score, int track, double down, double up)
+    {
+        var bar = score.Tracks[track].Staves[0].Bars[0];
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Down, RatioPosition = down });
+        bar.SustainPedals.Add(new SustainPedalMarker { Bar = bar, PedalType = SustainPedalMarkerType.Up, RatioPosition = up });
+    }
+
+    private static string Pedals(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars.SelectMany(bar =>
+        bar.SustainPedals.Select(mark => FormattableString.Invariant($"{bar.Index}:{mark.PedalType}@{mark.RatioPosition}"))));
+
+    [Fact]
+    public void MergeTracks_TheSecondTracksPedalComesAlong_KeptByASave_AndUndoneByUndo()
+    {
+        var score = Song(TwoTracks);
+        Pedal(score, 1, 0, 0.5);
+
+        string applied = Stage2.Stage2MarkHelper.AssertKeptByASaveAndUndoneByUndo(score, new MergeTracksAsVoicesCommand([0, 1]), Pedals);
+
+        Assert.Equal("0:Down@0 0:Up@0.5", applied);
+    }
+
+    [Theory]
+    [InlineData(0.25, "The sustain pedal of B was left out, because a staff has only one pedal.")]
+    [InlineData(0, "")]
+    public void MergeTracks_TheFirstTracksPedalStays_AndAnotherOneIsNamed(double secondDown, string sentence)
+    {
+        var score = Song(TwoTracks);
+        Pedal(score, 0, 0, 0.5);
+        Pedal(score, 1, secondDown, 0.5);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new MergeTracksAsVoicesCommand([0, 1]);
+
+        var result = command.Apply(score);
+
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal("0:Down@0 0:Up@0.5", Pedals(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    private static string Frets(Score score) => string.Join(" ", score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => staff.Bars)
+        .SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(note => $"{note.String}.{note.Fret}").Order());
+
+    [Theory]
+    [InlineData(":4 2.4 r r r |", "1 note shares a string with another voice (bar 1). Check song lists it.")]
+    [InlineData(":4 0.4 5.6 r r |", "2 notes are played by both tracks.")]
+    [InlineData(":4 r 2.4 r r |", "")]
+    public void MergeTracks_NamesNotesThatShareAString_AndKeepsEveryStringAndFret(string second, string sentence)
+    {
+        var score = Song(Header + "\\track \"A\" :4 0.4 5.6 r r | \\track \"B\" " + second);
+        string frets = Frets(score);
+        var before = EditTestHelper.SavedContent(score);
+        var command = new MergeTracksAsVoicesCommand([0, 1]);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(frets, Frets(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void MergeTracks_NamesAtMostEightBarsOfSharedStrings()
+    {
+        string first = string.Concat(Enumerable.Repeat(":4 0.4 r r r | ", 9));
+        string second = string.Concat(Enumerable.Repeat(":4 2.4 r r r | ", 9));
+        var score = Song(Header + "\\track \"A\" " + first + "\\track \"B\" " + second);
+
+        var result = new MergeTracksAsVoicesCommand([0, 1]).Apply(score);
+
+        Assert.Equal("9 notes share a string with another voice (bars 1, 2, 3, 4, 5, 6, 7, 8 …). Check song lists them.", result.Message);
+    }
+
+    [Fact]
+    public void MergeTracks_KeepsAJoinedBarThatHoldsOnlyADeadSlap()
+    {
+        var score = Song(Header + "\\track \"A\" :4 5.6 r r r | 5.6 r r r | \\track \"B\" :4 5.5 r r r | r r r r |");
+        score.Tracks[1].Staves[0].Bars[1].Voices[0].Beats[0].DeadSlapped = true;
+
+        var result = new MergeTracksAsVoicesCommand([0, 1]).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[1].Beats[0].DeadSlapped);
+    }
 }
