@@ -594,6 +594,7 @@ Editing
 - Song check and the tip on a note outside the range write flats in flat keys.
 - Two drums with the same name can be told apart in Details and when pasting a rhythm.
 - A name typed into a list of saved names is no longer completed to another saved name.
+- Chord to arpeggio has Gate (%) and Octaves, and starts with 1/8 notes. Saved arpeggio patterns sound as before.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -808,6 +809,14 @@ Piano roll
 - Chop notes in 3, 6 or 12 parts writes triplets wherever the note starts.
 - Dragging a point of a pitch curve up or down no longer moves it in time or makes it jump.
 - Dragging drum hits with Alt keeps them on the grid.
+- A bar with a percent sign shows the notes it repeats, faintly.
+- A note held over a bar line stays selected as a whole after a tool, so the next tool works on all of it.
+- When a moved note is hidden by Fold, the status line says so; hidden notes have no bars in the velocity lane.
+- With notes of one pitch the selection box has handles at its sides only, so you can drag the note in the middle.
+- With Hide empty rows on, a drum row stays when you take its last hit off.
+- Dead notes and the tails of ringing notes take the colour of their track, voice or string.
+- A recording says how many notes it wrote, without the keys it left out.
+- A double click on a key or the ruler says when the notes are in another voice.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
