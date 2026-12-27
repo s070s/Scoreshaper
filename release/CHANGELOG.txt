@@ -296,6 +296,7 @@ Editing
 - Reset of a key names every action that went back with it.
 - Ending refuses a bar that is in no repeat.
 - Drum roll at another speed changes the roll.
+- Notes you write into a bar that repeats the previous bar are now heard: the bar is written out first, and you are told.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
