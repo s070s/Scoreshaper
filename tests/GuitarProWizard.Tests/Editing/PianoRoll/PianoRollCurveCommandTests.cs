@@ -443,6 +443,8 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         Assert.StartsWith("1 note gets a slow-start glide into the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("shape", "Slow start")), StringComparison.Ordinal);
         Assert.StartsWith("1 note gets a straight glide out of the note. ", ramp.Preview!(screen, ToolValues.Defaults(ramp.Fields).With("where", "End of the note")), StringComparison.Ordinal);
         Assert.Equal("1 note gets a quarter-tone sine vibrato, 4 swings in a beat.", vibrato.Preview!(screen, ToolValues.Defaults(vibrato.Fields)));
+        // Only a note with a curve can be copied.
+        SetWheel(Notes(screen)[0], (0, 0), (Quarter, Semitone));
         Assert.Equal("The curve of this note is copied.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
         Assert.Equal("Leave out bends", RollMidiExportTool.Fields.Single(field => field.Kind == ToolFieldKind.Toggle).Label);
     }
@@ -466,7 +468,7 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         var screen = OpenSelected(Both, 0, 1);
         var copy = Tool(EditorAction.CopyCurve);
 
-        Assert.Equal("Select just one note to copy its curve.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
+        Assert.Equal("Select one note to copy its curve.", copy.Preview!(screen, ToolValues.Defaults(copy.Fields)));
     }
 
     [Fact]
@@ -1277,5 +1279,24 @@ public sealed class PianoRollCurveCommandTests : IDisposable
 
         Assert.Equal(TooShort, second.Message);
         Assert.Equal(written, Wheel(Notes(screen)[0]));
+    }
+
+    [Theory]
+    [InlineData(Mixed, 1, 1, false, "That note has no pitch curve to copy.")]
+    [InlineData(Both, 0, 2, false, "Select one note to copy its curve.")]
+    [InlineData(OneNote, 0, 1, true, "Copy the curve of a note first.")]
+    [InlineData(Drums, 0, 1, false, "")]
+    public void CopyAndPasteCurve_SayUnderTheSettingsWhatOkRefuses(string song, int firstNote, int count, bool isPaste, string sentence)
+    {
+        var screen = OpenSelected(song, Enumerable.Range(firstNote, count).ToArray());
+        var tool = Tool(EditorAction.CopyCurve);
+        string action = isPaste ? "Paste the curve onto the selected notes" : "Copy the curve of the selected note";
+
+        string preview = tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("action", action));
+        var result = Run(screen, EditorAction.CopyCurve, ("action", action));
+
+        Assert.False(result.Success);
+        Assert.Equal(result.Message, preview);
+        Assert.Equal(sentence.Length > 0 ? sentence : result.Message, preview);
     }
 }

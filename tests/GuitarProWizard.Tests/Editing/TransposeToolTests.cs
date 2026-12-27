@@ -136,7 +136,7 @@ public class TransposeToolTests
         var result = Tool().Run(screen, ToolValues.Defaults(Tool().Fields).With("semitones", "-5"));
 
         Assert.True(result.Success, result.Message);
-        Assert.Equal("Skipped 3 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 3; bar 1, beat 4. Choose a smaller step or another octave, or a track whose strings reach that pitch. "
+        Assert.Equal("Skipped 3 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 3; bar 1, beat 4. Choose another setting or another note, or a track whose strings reach that pitch. "
             + "These beats keep their old notes and now sound in the old key. To play a whole track lower or higher, change its tuning in Details and choose Keep the frets.", result.Message);
         Assert.Equal([40, 40, 40, 40], PitchesOfBar(screen, 0));
     }

@@ -82,7 +82,7 @@ public class SmallEditFixTests
         Assert.False(result.Success);
         Assert.Equal(
             "Skipped 2 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 2. "
-            + "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
+            + "Choose another setting or another note, or a track whose strings reach that pitch.",
             result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }

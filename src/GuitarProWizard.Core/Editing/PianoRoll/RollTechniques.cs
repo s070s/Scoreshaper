@@ -164,6 +164,7 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
                 }
 
                 note.HammerPullDestination = null;
+                BendSlideExclusion.ClearSlideOut(note, isHammerOnSet: isOn);
                 // Only the last part of a tie carries the mark.
                 note.IsHammerPullOrigin = isOn && note.TieDestination is null;
                 break;

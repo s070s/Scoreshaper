@@ -79,7 +79,9 @@ public sealed record BendSettings(
             return $"The delay is 0 to {LongestDelayPercent} percent of the note.";
         }
 
-        bool envelopeFits = AttackPercent is >= 0 and <= Whole && ReleasePercent is >= 0 and <= Whole && AttackPercent + ReleasePercent <= Whole;
+        // Only the envelope uses the two numbers; the other shapes keep whatever was typed for it.
+        bool envelopeFits = Shape != BendShape.Envelope
+            || (AttackPercent is >= 0 and <= Whole && ReleasePercent is >= 0 and <= Whole && AttackPercent + ReleasePercent <= Whole);
         return envelopeFits ? "" : "The attack and the release together are at most 100% of the cycle.";
     }
 }

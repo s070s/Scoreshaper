@@ -26,6 +26,8 @@ public sealed class ChordBoxWindowState
 
     private readonly Beat beat;
     private readonly Staff staff;
+    // 24, or more when the box of the beat already goes higher: its dots can be seen, moved and written again.
+    private readonly int highestFret;
     private int[] frets;
     private NutMark[] marks;
 
@@ -39,7 +41,8 @@ public sealed class ChordBoxWindowState
         marks = new NutMark[StringCount];
         Name = beat.Chord?.Name ?? "";
         // A box that is switched off was never filled in (Guitar Pro keeps one standard shape in it), so it counts as a name only.
-        var drawn = beat.Chord is { ShowDiagram: true } shown ? ChordBox.Of(shown) : null;
+        var drawn = ChordBox.ShownOn(beat);
+        highestFret = ChordBox.HighestFretFor(drawn);
         TuningChanged = ChordBoxTuning.IsDrawnForOtherStrings(beat.ChordId, staff) || (drawn is not null && drawn.Frets.Count != StringCount);
         Show(drawn ?? (Name.Length > 0 ? ChordBox.FromName(staff, Name) : ChordBox.Empty(Name, StringCount)));
     }
@@ -86,7 +89,7 @@ public sealed class ChordBoxWindowState
         bool isPlayed = box.Frets.Any(fret => fret >= 0);
         frets = [.. Enumerable.Range(0, StringCount).Select(index => index < box.Frets.Count ? box.Frets[index] : ChordBox.NotPlayed)];
         marks = [.. frets.Select(fret => fret == 0 ? NutMark.Open : fret < 0 && isPlayed ? NutMark.Muted : NutMark.None)];
-        FirstFret = Math.Clamp(box.FirstFret, ChordBox.LowestFirstFret, ChordBox.MostFirstFret);
+        FirstFret = Math.Clamp(box.FirstFret, ChordBox.LowestFirstFret, highestFret);
         Barre = box.Barre;
         CursorString = Math.Min(CursorString, StringCount - 1);
     }
@@ -143,9 +146,9 @@ public sealed class ChordBoxWindowState
     /// <summary>Sets the fret the grid starts at; refused with a plain sentence outside 1 to 24.</summary>
     public EditResult SetFirstFret(int fret)
     {
-        if (fret < ChordBox.LowestFirstFret || fret > ChordBox.MostFirstFret)
+        if (fret < ChordBox.LowestFirstFret || fret > highestFret)
         {
-            return EditResult.Refused($"The first fret of a chord box is from {ChordBox.LowestFirstFret} to {ChordBox.MostFirstFret}.");
+            return EditResult.Refused($"The first fret of a chord box is from {ChordBox.LowestFirstFret} to {highestFret}.");
         }
 
         FirstFret = fret;
@@ -155,7 +158,7 @@ public sealed class ChordBoxWindowState
     /// <summary>The same for the typed text: refused when it is no whole number from 1 to 24.</summary>
     public EditResult SetFirstFretText(string text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out int fret)
         ? SetFirstFret(fret)
-        : EditResult.Refused($"Type the first fret as a whole number from {ChordBox.LowestFirstFret} to {ChordBox.MostFirstFret}.");
+        : EditResult.Refused($"Type the first fret as a whole number from {ChordBox.LowestFirstFret} to {highestFret}.");
 
     /// <summary>
     /// The lines of the barre list: the frets the grid shows, and the present barre when the first fret has left it outside, so the list says
@@ -165,7 +168,7 @@ public sealed class ChordBoxWindowState
     {
         get
         {
-            var shown = Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= ChordBox.MostFirstFret);
+            var shown = Enumerable.Range(1, ChordBox.ShownFrets).Select(FretOfRow).Where(fret => fret <= highestFret);
             return Barre is { } barre ? [.. shown.Append(barre).Distinct().Order()] : [.. shown];
         }
     }
@@ -200,7 +203,7 @@ public sealed class ChordBoxWindowState
     public string Problem()
     {
         var box = ToBox();
-        string problem = box.Problem(StringCount);
+        string problem = box.Problem(StringCount, highestFret);
         if (problem.Length > 0)
         {
             return problem;

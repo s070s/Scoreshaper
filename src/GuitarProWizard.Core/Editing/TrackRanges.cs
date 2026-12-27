@@ -132,8 +132,11 @@ public static class TrackRanges
         return range;
     }
 
-    /// <summary>Every note outside the range of its track, as a key (track, bar, voice, beat, pitch) that stays the same when a command makes the note again.</summary>
-    public static HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> OutsideKeys(Score score) =>
+    /// <summary>
+    /// Every note outside the range of its track, as a key (track, bar, voice, beat, pitch) that stays the same when a command makes the note again.
+    /// The track is the object, so a track that was only moved is still the same one.
+    /// </summary>
+    public static HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> OutsideKeys(Score score) =>
         [.. OutsideNotes(score).Select(note => KeyOf(note))];
 
     /// <summary>Every sounding note of the score outside the range of its track.</summary>
@@ -199,7 +202,7 @@ public static class TrackRanges
     }
 
     /// <summary>The keys of the notes outside the range now, from the keys before the edit and the notes outside in the bars it changed (every other bar is as it was).</summary>
-    public static HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> KeysAfter(HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> before, IReadOnlyList<int> changedBars, IEnumerable<Note> outsideInChangedBars)
+    public static HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> KeysAfter(HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> before, IReadOnlyList<int> changedBars, IEnumerable<Note> outsideInChangedBars)
     {
         var changed = changedBars.ToHashSet();
         var after = before.Where(key => !changed.Contains(key.Bar)).ToHashSet();
@@ -226,12 +229,27 @@ public static class TrackRanges
     /// The warning for an edit that has just been made: the notes that are outside their range now and were not before (<paramref name="before"/>
     /// is <see cref="OutsideKeys"/> taken before the edit), by track with their bars and beats; "" when there are none.
     /// </summary>
-    public static string Warning(Score score, HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> before) => Warning(OutsideNotes(score), before);
+    public static string Warning(Score score, HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> before) => Warning(OutsideNotes(score), before, OutsideKeys(score));
 
-    /// <summary>The same warning from the notes that are outside the range now (all of them, or those of the bars an edit changed).</summary>
-    public static string Warning(IEnumerable<Note> outsideNow, HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)> before)
+    /// <summary>
+    /// The same warning from the notes that are outside the range now (all of them, or those of the bars an edit changed) and the keys of all of them
+    /// after the edit. An inserted bar or beat gives notes new places, so the notes of a track and pitch are counted: only as many are new as there
+    /// are more of them than before, and they are taken from the places that were not there.
+    /// </summary>
+    public static string Warning(IEnumerable<Note> outsideNow, HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> before, HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> after)
     {
-        var added = outsideNow.Where(note => !before.Contains(KeyOf(note))).ToList();
+        var more = MoreThanBefore(before, after);
+        var added = new List<Note>();
+        foreach (var note in outsideNow.Where(note => !before.Contains(KeyOf(note))))
+        {
+            var kind = (note.Beat.Voice.Bar.Staff.Track, (int)note.RealValue);
+            if (more.GetValueOrDefault(kind) > 0)
+            {
+                more[kind]--;
+                added.Add(note);
+            }
+        }
+
         if (added.Count == 0)
         {
             return "";
@@ -246,8 +264,25 @@ public static class TrackRanges
         return $"Warning: {string.Join(" ", sentences)}";
     }
 
-    public static (int Track, int Bar, int Voice, int Beat, int Pitch) KeyOf(Note note) =>
-        ((int)note.Beat.Voice.Bar.Staff.Track.Index, (int)note.Beat.Voice.Bar.Index, (int)note.Beat.Voice.Index, (int)note.Beat.Index, (int)note.RealValue);
+    /// <summary>For each track and pitch: how many more places hold such a note outside the range after the edit than before.</summary>
+    private static Dictionary<(Track Track, int Pitch), int> MoreThanBefore(HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> before, HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)> after)
+    {
+        var more = new Dictionary<(Track Track, int Pitch), int>();
+        foreach (var key in after)
+        {
+            more[(key.Track, key.Pitch)] = more.GetValueOrDefault((key.Track, key.Pitch)) + 1;
+        }
+
+        foreach (var key in before)
+        {
+            more[(key.Track, key.Pitch)] = more.GetValueOrDefault((key.Track, key.Pitch)) - 1;
+        }
+
+        return more;
+    }
+
+    public static (Track Track, int Bar, int Voice, int Beat, int Pitch) KeyOf(Note note) =>
+        (note.Beat.Voice.Bar.Staff.Track, (int)note.Beat.Voice.Bar.Index, (int)note.Beat.Voice.Index, (int)note.Beat.Index, (int)note.RealValue);
 
     /// <summary>The custom ranges as text for a test or a log ("0:36-88;1:-"); every track in order, "-" for the default.</summary>
     public static string Describe(Score score) =>

@@ -348,4 +348,51 @@ public class ChordBoxTests
         Assert.Equal("", written.LostSentence(reopened));
         Assert.Equal(["A barre with fewer than two dots on its fret is left out (bar 1)"], written.RoundedParts(reopened));
     }
+
+    // A box high up the neck, as a file can have it: first fret 29, dots on 29, 29, 31 and 29 (the highest string first).
+    private static Score HighBox() => WithBox("5.6", 29, 29, 29, 31, 29, -1, -1);
+
+    [Fact]
+    public void ABoxAboveFret24_OpensWithItsDots_IsWrittenAgainUnderANewName_AndKeptByASave()
+    {
+        var score = HighBox();
+        var state = new ChordBoxWindowState(BeatOf(score, 0, 0)) { Name = "G5" };
+
+        Assert.Equal(29, state.FirstFret);
+        Assert.Equal((int?)3, state.DotRow(3));
+        Assert.Equal((int?)1, state.DotRow(2));
+        Assert.True(state.SetFirstFret(29).Success);
+        state.SetBarre(29);
+        Assert.Contains(31, state.BarreChoices);
+        Assert.Equal("", state.Problem());
+
+        var command = new SetChordBoxCommand([Item(score, 0, 0)], state.ToBox());
+        string applied = AssertKeptByASaveAndUndoneByUndo(score, command, Boxes);
+
+        Assert.Contains("G5", applied);
+        Assert.Contains("31", applied);
+    }
+
+    [Fact]
+    public void ABoxAboveFret24_RefusesAFretAboveItsOwnHighest_AndANewBoxStillStopsAt24()
+    {
+        var score = HighBox();
+        var higher = new ChordBox("G5", [-1, -1, 29, 32, 29, 29], 29, null);
+        var ordinary = new ChordBox("Am", [-1, -1, -1, -1, -1, 25], 21, null);
+
+        Assert.Equal("A fret of a chord box is from 0 (open) to 31.", new SetChordBoxCommand([Item(score, 0, 0)], higher).Apply(score).Message);
+        Assert.Equal("A fret of a chord box is from 0 (open) to 24.", new SetChordBoxCommand([Item(score, 0, 1)], ordinary).Apply(score).Message);
+    }
+
+    [Fact]
+    public void ABoxThatIsSwitchedOff_DoesNotRaiseTheLimit()
+    {
+        var score = HighBox();
+        BeatOf(score, 0, 0).Chord!.ShowDiagram = false;
+        var high = new ChordBox("G5", [-1, -1, 29, 31, 29, 29], 29, null);
+
+        var result = new SetChordBoxCommand([Item(score, 0, 0)], high).Apply(score);
+
+        Assert.Equal("A fret of a chord box is from 0 (open) to 24.", result.Message);
+    }
 }

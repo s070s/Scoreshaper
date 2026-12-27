@@ -291,7 +291,7 @@ public static class SkipRules
         SkipReason.Tuplet => "Make its notes plain first (the tuplet button again).",
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
         SkipReason.Drum => "Drum notes are drum sounds, so this tool leaves them: choose the notes of a pitched track (to change which drums play, select only drum notes and use Remap pitches).",
-        SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
+        SkipReason.NoStrings => "This tool needs a guitar or bass track.",
         SkipReason.Harmonic => "Take the harmonic off the note first, then use the tool again.",
         SkipReason.NoEvenSplit => "Choose another grid or number of pieces, or a note whose length divides by it.",
         SkipReason.LengthDoesNotFit => "Choose a faster speed: the note must last longer than one stroke.",
@@ -299,7 +299,7 @@ public static class SkipRules
         SkipReason.NoNoteToHammerTo => "Write the note it goes to after it on the same string.",
         SkipReason.NoWrittenLength => "Notes are written from 1/64 to 1/1, plain or dotted: change the selection or the setting so the new lengths fit.",
         SkipReason.NoHarmonicPlace => "A natural harmonic rings only on a fret where the string has a harmonic (such as the 3rd, 4th, 5th, 7th, 9th, 12th, 16th, 19th or 24th), not on an open string; an artificial, pinch or tapped harmonic needs a touch fret that rings (such as 12) and a fret that exists on the string.",
-        SkipReason.NotDrum => "Rolls and flams are for drum hits: select hits of a drum track.",
+        SkipReason.NotDrum => "Select hits of a drum track.",
         SkipReason.MarkNotOnDrums => "This mark does not apply to drum hits; select notes of a pitched track.",
         SkipReason.NoWhammyBefore => "Give the beat before it a dive, rise or slack first, then continue it.",
         SkipReason.BendOnTiedNote => "Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.",
@@ -313,6 +313,6 @@ public static class SkipRules
         SkipReason.HammerTooFar => "A Guitar Pro file keeps a hammer-on or pull-off only to a note in the same bar or on the first beat of the next bar: put the note it goes to there.",
         SkipReason.PlaceTaken => "Choose a finer grid, or delete one of the two notes first.",
         SkipReason.TooShortToBend => "Make the note 1/16 or longer.",
-        _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
+        _ => "Choose another setting or another note, or a track whose strings reach that pitch.",
     };
 }

@@ -25,7 +25,7 @@ public sealed class EditHistory(Score score)
     /// <summary>The selection from before each step, kept beside its cursor place (<see cref="EditorScreen"/> fills and reads it).</summary>
     internal StepSelections StepSelections { get; } = new();
     // The notes outside their track's range as the song is now (null when not known: after an undo or redo); an edit needs it twice and the song has 64,000 notes.
-    private HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
+    private HashSet<(Track Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
     private IEditCommand? savedLastCommand;
 
     /// <summary>Held by a pool thread that reads the song; every change of the song waits for it.</summary>
@@ -151,7 +151,7 @@ public sealed class EditHistory(Score score)
         bool isLocal = result.ChangedBars.Count > 0 && score.Tracks.Count == tracksBefore && score.MasterBars.Count == barsBefore;
         var outsideNow = (isLocal ? TrackRanges.OutsideNotes(score, result.ChangedBars) : TrackRanges.OutsideNotes(score)).ToList();
         outsideKeys = isLocal ? TrackRanges.KeysAfter(outsideBefore, result.ChangedBars, outsideNow) : [.. outsideNow.Select(TrackRanges.KeyOf)];
-        string warning = TrackRanges.Warning(outsideNow, outsideBefore);
+        string warning = TrackRanges.Warning(outsideNow, outsideBefore, outsideKeys);
         result = warning.Length == 0 ? result : result with { Message = $"{result.Message} {warning}".Trim() };
 
         Remember(recorded, place, result);

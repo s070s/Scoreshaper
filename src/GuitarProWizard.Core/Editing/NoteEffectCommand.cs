@@ -97,11 +97,16 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(skipped.IsEmpty ? NothingChangesSentence : skipped.Sentence());
         }
 
+        // A hammer-on set from the roll takes the slide out of its note off, and that is said (a slide says what it replaces itself).
+        var slid = writing.SelectMany(entry => entry.Notes).Select(SkipRules.FirstOfTie).Distinct()
+            .Where(note => BendSlideExclusion.SlidesOut(note) && !BendSlideExclusion.HasHammerOn(note)).ToList();
         var touched = writing.SelectMany(entry => AlsoTouched(entry.Beat, entry.Notes).Prepend(entry.Beat)).Distinct();
         snapshot = BeatSnapshot.Take(touched);
         writing.ForEach(entry => Write(entry.Beat, entry.Notes));
         var result = BarRules.FinishAndCheck(snapshot);
-        return result.Success && !skipped.IsEmpty ? result with { Message = skipped.Sentence() } : result;
+        result = result.Success && !skipped.IsEmpty ? result with { Message = skipped.Sentence() } : result;
+        int replaced = slid.Count(note => !BendSlideExclusion.SlidesOut(note) && BendSlideExclusion.HasHammerOn(note));
+        return BendSlideExclusion.Say(result, replaced, "hammer-on or pull-off", "slide");
     }
 
     private static List<KeyValuePair<Beat, List<Note>>> InSongOrder(Dictionary<Beat, List<Note>> notesByBeat) =>

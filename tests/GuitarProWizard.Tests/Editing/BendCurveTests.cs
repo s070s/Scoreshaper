@@ -245,7 +245,7 @@ public class BendCurveTests
         Assert.Equal("A cycle is 60 to 15360 ticks long (960 = one beat).", new BendSettings(CycleTicks: 10).Problem());
         Assert.Equal("Repeats are 0 (until the note ends) to 64.", new BendSettings(Repeats: 65).Problem());
         Assert.Equal("The delay is 0 to 90 percent of the note.", new BendSettings(DelayPercent: 95).Problem());
-        Assert.Equal("The attack and the release together are at most 100% of the cycle.", new BendSettings(AttackPercent: 60, ReleasePercent: 60).Problem());
+        Assert.Equal("The attack and the release together are at most 100% of the cycle.", new BendSettings(Shape: BendShape.Envelope, AttackPercent: 60, ReleasePercent: 60).Problem());
     }
 
     // The last point stands at the end of the note (a Saw ends one tick before its jump back) and has the height the shape has there.
@@ -303,5 +303,15 @@ public class BendCurveTests
         var curve = Curve(new BendSettings(direction, 2, 100, shape, 400, 1), 2000);
 
         Assert.Equal((400, 0), curve[^1]);
+    }
+
+    [Fact]
+    public void AttackAndRelease_AreCheckedForTheEnvelopeOnly()
+    {
+        var sine = new BendSettings(BendDirection.Up, 2, 100, BendShape.Sine, 960, 0, 0, 70, 50);
+
+        Assert.Equal("", sine.Problem());
+        Assert.Contains(BendCurve.Points(sine, 960), point => point.Value > 0);
+        Assert.Equal("The attack and the release together are at most 100% of the cycle.", (sine with { Shape = BendShape.Envelope }).Problem());
     }
 }

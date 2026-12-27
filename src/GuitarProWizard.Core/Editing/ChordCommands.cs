@@ -364,8 +364,18 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
         return empty with { Frets = frets, FirstFret = FirstFretFor(frets) };
     }
 
-    /// <summary>"" when the box can be written on a track with this many strings, else the plain sentence that says why not.</summary>
-    public string Problem(int stringCount)
+    /// <summary>The box a beat shows; a box that is switched off was never filled in, so it counts as none.</summary>
+    internal static ChordBox? ShownOn(Beat beat) => beat.Chord is { ShowDiagram: true } shown ? Of(shown) : null;
+
+    /// <summary>The highest fret a box may use where this one is kept: 24, or the highest number the box of the song already has.</summary>
+    internal static int HighestFretFor(ChordBox? kept) =>
+        kept is null ? MostFirstFret : Math.Max(MostFirstFret, kept.Frets.Append(kept.FirstFret).Append(kept.Barre ?? 0).Max());
+
+    /// <summary>
+    /// "" when the box can be written on a track with this many strings, else the plain sentence that says why not.
+    /// <paramref name="highestFret"/> is above 24 only for a box of the song that goes higher (<see cref="HighestFretFor"/>).
+    /// </summary>
+    public string Problem(int stringCount, int highestFret = MostFirstFret)
     {
         string nameProblem = Name.Trim().Length == 0 ? "A chord box needs a chord name: type the name first." : ChordName.Problem(Name);
         if (nameProblem.Length > 0)
@@ -378,24 +388,24 @@ public sealed record ChordBox(string Name, IReadOnlyList<int> Frets, int FirstFr
             return $"This track has {stringCount} strings, so the chord box needs {stringCount} frets.";
         }
 
-        if (Frets.Any(fret => fret < NotPlayed || fret > MusicLimits.HighestFret))
+        if (Frets.Any(fret => fret < NotPlayed || fret > highestFret))
         {
-            return $"A fret of a chord box is from 0 (open) to {MusicLimits.HighestFret}.";
+            return $"A fret of a chord box is from 0 (open) to {highestFret}.";
         }
 
-        if (FirstFret < LowestFirstFret || FirstFret > MostFirstFret)
+        if (FirstFret < LowestFirstFret || FirstFret > highestFret)
         {
-            return $"The first fret of a chord box is from {LowestFirstFret} to {MostFirstFret}.";
+            return $"The first fret of a chord box is from {LowestFirstFret} to {highestFret}.";
         }
 
-        return Barre is { } barre ? BarreProblem(barre) : "";
+        return Barre is { } barre ? BarreProblem(barre, highestFret) : "";
     }
 
-    private string BarreProblem(int barre)
+    private string BarreProblem(int barre, int highestFret)
     {
-        if (barre < LowestFirstFret || barre > MostFirstFret)
+        if (barre < LowestFirstFret || barre > highestFret)
         {
-            return $"The barre of a chord box is on a fret from {LowestFirstFret} to {MostFirstFret}.";
+            return $"The barre of a chord box is on a fret from {LowestFirstFret} to {highestFret}.";
         }
 
         return Frets.Count(fret => fret == barre) < FewestBarreDots ? $"The barre on fret {barre} needs a dot on fret {barre} on at least two strings." : "";
@@ -490,6 +500,8 @@ public sealed class SetChordBoxCommand(IReadOnlyList<SelectedItem> items, ChordB
             return "A chord box needs a track with strings.";
         }
 
-        return written.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
+        // A box of the song that goes above fret 24 can be written again with the same frets.
+        int highestFret = written.Max(beat => ChordBox.HighestFretFor(ChordBox.ShownOn(beat)));
+        return written.Select(beat => box.Problem(beat.Voice.Bar.Staff.Tuning.Count, highestFret)).FirstOrDefault(sentence => sentence.Length > 0) ?? "";
     }
 }

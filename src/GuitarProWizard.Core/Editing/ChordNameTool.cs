@@ -88,6 +88,8 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         }
 
         name = Named(changing, chordName);
+        // Counted before the write: an empty name takes the box off with it.
+        int boxes = chordName.Length == 0 ? changing.Count(HasShownBox) : 0;
         before.Clear();
         addedChords.Clear();
         foreach (var beat in changing)
@@ -96,7 +98,9 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             beat.ChordId = chordName.Length == 0 ? null : ChordIdFor(beat, chordName); // the chord box goes with the name
         }
 
-        return new EditResult(true, MessageFor(chordName, beats.Count - written.Count), changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
+        string removed = boxes == 0 ? "" : $"Took the chord name off {RemovedWords(changing.Count, boxes)}.";
+        string message = string.Join(" ", new[] { removed, MessageFor(chordName, beats.Count - written.Count) }.Where(sentence => sentence.Length > 0));
+        return new EditResult(true, message, changing.Select(beat => (int)beat.Voice.Bar.Index).Distinct().ToList());
     }
 
     public void Undo(Score score)
@@ -124,6 +128,16 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
         string chordName = ChordName.Normalised(typedName);
         var written = beats.Where(beat => !beat.IsEmpty).ToList();
         return written.Count > 0 && !written.Any(beat => WouldChange(beat, chordName));
+    }
+
+    internal static bool HasShownBox(Beat beat) => ChordBox.ShownOn(beat) is not null;
+
+    /// <summary>"3 beats, with 2 chord boxes"; without the second part when no box goes.</summary>
+    internal static string RemovedWords(int beats, int boxes)
+    {
+        string where = beats == 1 ? "1 beat" : $"{beats} beats";
+        string with = boxes == 1 ? "1 chord box" : $"{boxes} chord boxes";
+        return boxes == 0 ? where : $"{where}, with {with}";
     }
 
     // An empty name also takes off a diagram that has no name.
@@ -312,7 +326,8 @@ public static class ChordNameTool
         string where = beats == 1 ? "1 beat" : $"{beats} beats";
         if (name.Length == 0)
         {
-            return $"Takes the chord name off {where}.";
+            int boxes = chosenBeats.Count(SetChordNameCommand.HasShownBox);
+            return $"Takes the chord name off {SetChordNameCommand.RemovedWords(beats, boxes)}.";
         }
 
         string reading = name == ChordName.NoChord ? "no chord" : ChordName.IsReadByTools(name) ? "a chord the tools read" : $"not a chord the tools read: they will ignore it{ChordName.TransposeWords(name)}";

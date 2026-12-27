@@ -153,4 +153,28 @@ public class LyricsWindowTests
         Assert.Equal("1 syllable has no note left to go on, so it was left out: \"c\".", result.Message);
         Assert.NotEqual("", tool.Fields.First(field => field.Key == "text1").Problem("a\u0001"));
     }
+
+    [Theory]
+    [InlineData("a - - b", "Writes 2 syllables of verse 1 in bar 1.")]
+    [InlineData("a - - - -", "Writes 1 syllable of verse 1 in bar 1.")]
+    [InlineData("- -", "These words change nothing.")]
+    public void TheSentence_CountsSyllables_NotSkips(string typed, string sentence)
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
+
+        Assert.Equal(sentence, tool.Preview!(screen, Values(screen, tool).With("text1", typed)));
+    }
+
+    [Fact]
+    public void ASkipWithNoNoteLeft_IsNotLeftOver_AndSkipsOverOldWordsTakeThemOff()
+    {
+        using var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Lyrics)!;
+        var values = Values(screen, tool).With("bar", "3").With("text1", "a b -");
+
+        Assert.Equal("Writes 2 syllables of verse 1 in bar 3.", tool.Preview!(screen, values));
+        Assert.Equal("", new SetLyricsCommand(0, 0, 2, "a b -").Apply(screen.Score).Message);
+        Assert.Equal("Takes verse 1 off from bar 3 to the end of the song.", tool.Preview!(screen, Values(screen, tool).With("bar", "3").With("text1", "- -")));
+    }
 }

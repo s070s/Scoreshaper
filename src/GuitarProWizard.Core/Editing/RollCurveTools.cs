@@ -142,17 +142,19 @@ public static class RollCurveTools
     /// <summary>The sentence under the Copy and paste settings: what copying or pasting does with the selection.</summary>
     public static string PreviewCopyPaste(EditorScreen screen, ToolValues values)
     {
+        bool isPaste = values.Text(ActionKey) == PasteChoice;
+        string refusal = CopyPasteRefusal(screen, isPaste);
+        if (refusal.Length > 0)
+        {
+            return refusal;
+        }
+
+        if (!isPaste)
+        {
+            return "The curve of this note is copied.";
+        }
+
         int count = SelectedCount(screen);
-        if (count == 0)
-        {
-            return RollOperationSupport.NoneSelected;
-        }
-
-        if (values.Text(ActionKey) != PasteChoice)
-        {
-            return count == 1 ? "The curve of this note is copied." : "Select just one note to copy its curve.";
-        }
-
         string problem = RollCurveClipboard.Held is { } copied ? RollCurvePasteCommand.LimitProblem(copied, RollBendLimits.OfActiveTrack(screen)) : "";
         return problem.Length > 0 ? problem : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the copied curve.";
     }
@@ -189,42 +191,62 @@ public static class RollCurveTools
         return settings.DepthCents > mostCents ? $" The swing is cut at the bend limit of this track ({RollCurves.Semitones(limit.UpSemitones)} up, {RollCurves.Semitones(limit.DownSemitones)} down)." : "";
     }
 
-    private static EditResult CopyCurve(EditorScreen screen)
+    /// <summary>Why Copy or Paste cannot run ("" when it can): the sentence under the settings and the run ask the same.</summary>
+    private static string CopyPasteRefusal(EditorScreen screen, bool isPaste)
     {
-        var marked = Pick(screen);
-        if (marked.Refusal.Length > 0)
+        if (isPaste && RollCurveClipboard.Held is null)
         {
-            return EditResult.Refused(marked.Refusal);
+            return "Copy the curve of a note first.";
+        }
+
+        var marked = Pick(screen);
+        if (marked.Refusal.Length > 0 || isPaste)
+        {
+            return marked.Refusal;
         }
 
         string problem = VelocityNotes.Collect(screen.Score, MarkedNotes.ItemsOf(marked.Notes), out var notes);
         if (problem.Length > 0)
         {
-            return EditResult.Refused(problem);
+            return problem;
         }
 
         if (notes.Count != 1)
         {
-            return EditResult.Refused("Select one note to copy its curve.");
+            return "Select one note to copy its curve.";
         }
 
-        var curve = RollCurves.Of(notes[0]);
-        if (curve is null)
+        if (RollCurves.Of(notes[0]) is not null)
         {
-            return EditResult.Refused(notes[0].Beat.Voice.Bar.Staff.IsPercussion ? RollCurveCommand.DrumRefusal : "That note has no pitch curve to copy.");
+            return "";
         }
 
+        return notes[0].Beat.Voice.Bar.Staff.IsPercussion ? RollCurveCommand.DrumRefusal : "That note has no pitch curve to copy.";
+    }
+
+    private static EditResult CopyCurve(EditorScreen screen)
+    {
+        string refusal = CopyPasteRefusal(screen, isPaste: false);
+        if (refusal.Length > 0)
+        {
+            return EditResult.Refused(refusal);
+        }
+
+        VelocityNotes.Collect(screen.Score, SelectedItems(screen), out var notes);
+        var curve = RollCurves.Of(notes[0])!;
         RollCurveClipboard.Hold(curve.Points, RollCurves.CurveTicks(notes[0], NotePerformances.Get(notes[0])));
         return EditResult.Done([]) with { Message = "The curve is copied." };
     }
 
     private static EditResult PasteCurve(EditorScreen screen)
     {
-        if (RollCurveClipboard.Held is not { } copied)
+        string refusal = CopyPasteRefusal(screen, isPaste: true);
+        if (refusal.Length > 0)
         {
-            return EditResult.Refused("Copy the curve of a note first.");
+            return EditResult.Refused(refusal);
         }
 
+        var copied = RollCurveClipboard.Held!;
         return Apply(screen, items => new RollCurvePasteCommand(items, copied, RollBendLimits.OfActiveTrack(screen)));
     }
 

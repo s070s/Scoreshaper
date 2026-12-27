@@ -44,7 +44,9 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
             return EffectPlan.Skip;
         }
 
-        return notes.All(HasSlideOnTie) ? EffectPlan.Already : EffectPlan.Write;
+        // A note that also has a hammer-on (from an older version) is written again, so choosing the slide repairs it.
+        bool isAlready = notes.All(HasSlideOnTie) && !(ReplacesHammerOn && notes.Any(BendSlideExclusion.HasHammerOn));
+        return isAlready ? EffectPlan.Already : EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
@@ -65,6 +67,11 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
             if (kind != SlideKind.None)
             {
                 ReplaceBend(StruckFrom(note));
+            }
+
+            if (ReplacesHammerOn)
+            {
+                SkipRules.TieOf(note).ForEach(BendSlideExclusion.ClearHammerOn);
             }
         }
     }
@@ -115,6 +122,7 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
     public override EditResult Apply(Score score)
     {
         var bent = BendSlideExclusion.Selected(score, SelectedItems).Where(BendSlideExclusion.HasBend).ToList();
+        var hammered = BendSlideExclusion.Selected(score, SelectedItems).Select(SkipRules.FirstOfTie).Distinct().Where(BendSlideExclusion.HasHammerOn).ToList();
         changedHeldPart = false;
         var result = base.Apply(score);
         if (kind == SlideKind.None)
@@ -123,6 +131,7 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         }
 
         var said = BendSlideExclusion.Say(result, bent.Count(note => !BendSlideExclusion.HasBend(note)), "slide", "bend");
+        said = BendSlideExclusion.Say(said, hammered.Count(note => !BendSlideExclusion.HasHammerOn(note)), "slide", "hammer-on or pull-off");
         return BendSlideExclusion.SayHeld(said, changedHeldPart);
     }
 
@@ -132,12 +141,15 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         // The exact curve a slide takes off is on the first note of a tie.
         // Every part of a tie can be written or lose its mark.
         var linked = notes.SelectMany(note => SkipRules.TieOf(note)
-            .SelectMany(part => new[] { part, part.SlideTarget })
+            .SelectMany(part => new[] { part, part.SlideTarget, part.HammerPullDestination })
             .Append(NeedsTarget ? Note.NextNoteOnSameLine(StruckFrom(note)) : null));
         return linked.OfType<Note>().Select(target => target.Beat);
     }
 
     private bool NeedsTarget => kind is SlideKind.Shift or SlideKind.Legato;
+
+    /// <summary>A slide out of the note takes its hammer-on off; a slide into the note goes together with one.</summary>
+    private bool ReplacesHammerOn => kind is SlideKind.Shift or SlideKind.Legato or SlideKind.OutDown or SlideKind.OutUp;
 
     /// <summary>A slide to the next note counts on any part of a tie; "no slide" needs every part without one.</summary>
     private bool HasSlideOnTie(Note note) => kind switch

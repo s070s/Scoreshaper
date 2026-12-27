@@ -201,7 +201,8 @@ internal sealed record LyricsPlan(IReadOnlyList<Beat> Targets, IReadOnlyList<(Be
     {
         var beats = LyricsText.Targets(staff, fromBar, verse);
         var placed = syllables.Take(beats.Count).Select((syllable, index) => (beats[index], syllable)).ToList();
-        var leftOver = syllables.Skip(beats.Count).Select(syllable => syllable ?? "-").ToList();
+        // A skip that finds no note loses nothing, so it is not left over.
+        var leftOver = syllables.Skip(beats.Count).OfType<string>().ToList();
         return new LyricsPlan(beats, placed, leftOver);
     }
 
@@ -223,7 +224,7 @@ internal sealed record LyricsPlan(IReadOnlyList<Beat> Targets, IReadOnlyList<(Be
     /// <summary>Why typed words change nothing, with the words that found no note.</summary>
     public string NothingSentence(int fromBar)
     {
-        bool hasOnlySkips = Placed.All(place => place.Syllable is null) && LeftOver.All(word => word == LyricsText.SkipWord);
+        bool hasOnlySkips = Placed.All(place => place.Syllable is null) && LeftOver.Count == 0;
         if (hasOnlySkips)
         {
             return ChangeNothing;

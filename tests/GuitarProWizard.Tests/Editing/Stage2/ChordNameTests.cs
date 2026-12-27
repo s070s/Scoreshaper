@@ -427,4 +427,38 @@ public class ChordNameTests
         Assert.Equal("C F A E", NamesNow());
         Assert.Equal("The selection has no notes.", new TransposeNotesCommand([ItemAt(0, 1)], 2).Apply(score).Message);
     }
+
+    private static ChordBox Box() => new("Am", [-1, 0, 2, 2, 1, 0], 1, null);
+
+    [Fact]
+    public void AnEmptyName_OnBeatsWithBoxes_SaysInTheLineAndAfterOkThatTheBoxesGo_AndUndoBringsThemBack()
+    {
+        using var screen = Open();
+        var score = screen.Score;
+        Assert.True(screen.Apply(new SetChordBoxCommand(Items(score, (0, 0), (0, 1)), Box())).Success);
+        Assert.True(screen.Apply(new SetChordNameCommand(Items(score, (0, 2)), "C")).Success);
+        screen.Selection.SelectBars(score, 0, 0, 0, 0);
+        var tool = EditorTools.Registry.ForAction(EditorAction.ChordName)!;
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text)).With("name", "");
+
+        Assert.Equal("Takes the chord name off 3 beats, with 2 chord boxes.", tool.Preview!(screen, values));
+        var result = tool.Run(screen, values);
+
+        Assert.Equal("Took the chord name off 3 beats, with 2 chord boxes.", result.Message);
+        Assert.Equal("", Names(score));
+        screen.Undo();
+        Assert.Equal("1.1=Am;1.2=Am;1.3=C", Names(score));
+        Assert.True(BeatOf(score, 0, 0).Chord!.ShowDiagram);
+    }
+
+    [Fact]
+    public void AnEmptyName_SaysOneBoxForOne_AndNothingAboutBoxesForANameAlone()
+    {
+        var score = Song();
+        Assert.True(new SetChordBoxCommand(Items(score, (0, 0)), Box()).Apply(score).Success);
+        Assert.True(new SetChordNameCommand(Items(score, (0, 1)), "C").Apply(score).Success);
+
+        Assert.Equal("", new SetChordNameCommand(Items(score, (0, 1)), "").Apply(score).Message);
+        Assert.Equal("Took the chord name off 1 beat, with 1 chord box.", new SetChordNameCommand(Items(score, (0, 0)), "").Apply(score).Message);
+    }
 }

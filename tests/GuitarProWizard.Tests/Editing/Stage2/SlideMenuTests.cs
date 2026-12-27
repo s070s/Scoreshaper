@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
@@ -122,5 +123,98 @@ public class SlideMenuTests
         var score = Song();
         AssertKeptByASaveAndUndoneByUndo(score, new SlideCommand(Beats(GuitarTrack, 0), SlideKind.OutUp), Slides);
         AssertKeptByASaveAndUndoneByUndo(score, new SlideCommand(Beats(GuitarTrack, 0), SlideKind.OutDown), Slides);
+    }
+
+    // Fret 7 and fret 12 on the same string.
+    private const string TwoFrets = "\\title \"T\" . \\track \"G\" :4 7.6 12.6 r r |";
+
+    private static RollTechniqueCommand HammerOn() => new(Beats(GuitarTrack, 0), RollTechnique.HammerOnPullOff, true);
+
+    private static SlideCommand Slide(SlideKind kind) => new(Beats(GuitarTrack, 0), kind);
+
+    private static string Marks(Score score)
+    {
+        var first = NoteAt(score, GuitarTrack, 0);
+        var second = NoteAt(score, GuitarTrack, 1);
+        return $"{first.IsHammerPullOrigin}/{first.SlideInType}/{first.SlideOutType}/{second.HammerPullOrigin is not null}/{second.SlideOrigin is not null}";
+    }
+
+    private static int[] Loudness(Score score)
+    {
+        using var stream = new MemoryStream(GuitarProWizard.Core.Export.MidiWriter.ToBytes(score));
+        return [.. Melanchall.DryWetMidi.Core.MidiFile.Read(stream).Chunks.OfType<Melanchall.DryWetMidi.Core.TrackChunk>().SelectMany(chunk => chunk.Events)
+            .OfType<Melanchall.DryWetMidi.Core.NoteOnEvent>().Where(on => on.Velocity > 0).Select(on => (int)on.Velocity)];
+    }
+
+    [Fact]
+    public void AShiftSlideOnAHammerOn_ReplacesIt_SaysTheCount_AndOneUndoBringsBackOnlyTheHammerOn()
+    {
+        var screen = Open(TwoFrets);
+        Assert.True(screen.Apply(HammerOn()).Success);
+
+        var result = screen.Apply(Slide(SlideKind.Shift));
+
+        Assert.Equal("The slide replaced the hammer-on or pull-off on 1 note.", result.Message);
+        Assert.Equal("False/None/Shift/False/True", Marks(screen.Score));
+        Assert.Equal("False/None/Shift/False/True", Marks(TestSongs.RoundTrip(screen.Score)));
+        int[] loudness = Loudness(screen.Score);
+        Assert.Equal(2, loudness.Length);
+        Assert.Equal(loudness[0], loudness[1]);
+        screen.Undo();
+        Assert.Equal("True/None/None/True/False", Marks(screen.Score));
+    }
+
+    [Fact]
+    public void AHammerOnOnALegatoSlide_ReplacesIt_SaysSo_AndUndoBringsTheSlideBack()
+    {
+        var screen = Open(TwoFrets);
+        Assert.True(screen.Apply(Slide(SlideKind.Legato)).Success);
+
+        var result = screen.Apply(HammerOn());
+
+        Assert.Equal("The hammer-on or pull-off replaced the slide on 1 note.", result.Message);
+        Assert.Equal("True/None/None/True/False", Marks(screen.Score));
+        screen.Undo();
+        Assert.Equal("False/None/Legato/False/True", Marks(screen.Score));
+    }
+
+    [Fact]
+    public void ASlideIntoTheNote_GoesTogetherWithAHammerOn_SetBeforeOrAfter()
+    {
+        var screen = Open(TwoFrets);
+        Assert.True(screen.Apply(HammerOn()).Success);
+        Assert.Equal("", screen.Apply(Slide(SlideKind.InFromBelow)).Message);
+        Assert.Equal("True/IntoFromBelow/None/True/False", Marks(screen.Score));
+
+        var other = Open(TwoFrets);
+        Assert.True(other.Apply(Slide(SlideKind.InFromBelow)).Success);
+        Assert.Equal("", other.Apply(HammerOn()).Message);
+        Assert.Equal("True/IntoFromBelow/None/True/False", Marks(other.Score));
+    }
+
+    [Fact]
+    public void ANoteWithBothMarks_IsRepairedByChoosingTheSlideAgain_AndASecondChoiceStillSaysItIsThere()
+    {
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 7.6{h ss} 12.6 r r |");
+
+        Assert.True(screen.Apply(Slide(SlideKind.Shift)).Success);
+
+        Assert.Equal("False/None/Shift/False/True", Marks(screen.Score));
+        Assert.Equal("The selected notes have this slide already.", screen.Apply(Slide(SlideKind.Shift)).Message);
+        Assert.True(screen.Apply(HammerOn()).Success);
+        Assert.Equal("The selected notes have hammer-on or pull-off already.", screen.Apply(HammerOn()).Message);
+    }
+
+    [Fact]
+    public void ASlideOnATiedNote_TakesTheHammerOnOffEveryPart()
+    {
+        var screen = Open("\\title \"T\" . \\track \"G\" :4 7.6 -.6 12.6 r |");
+        Assert.True(screen.Apply(HammerOn()).Success);
+        Assert.True(NoteAt(screen.Score, GuitarTrack, 1).IsHammerPullOrigin);
+
+        Assert.True(screen.Apply(Slide(SlideKind.OutDown)).Success);
+
+        Assert.False(NoteAt(screen.Score, GuitarTrack, 0).IsHammerPullOrigin);
+        Assert.False(NoteAt(screen.Score, GuitarTrack, 1).IsHammerPullOrigin);
     }
 }

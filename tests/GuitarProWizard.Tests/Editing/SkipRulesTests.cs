@@ -42,7 +42,7 @@ public class SkipRulesTests
         Assert.Equal(
             "Skipped 1 beat with a tied note: bar 1, beat 9. Untie them first (L). "
             + "Skipped 7 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 2; bar 1, beat 3; bar 1, beat 4; bar 1, beat 5 and 2 more. "
-            + "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
+            + "Choose another setting or another note, or a track whose strings reach that pitch.",
             report.Sentence());
         Assert.Equal("", new SkipReport().Sentence());
     }
@@ -90,5 +90,19 @@ public class SkipRulesTests
         var beats = Beats(":16 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} :4 3.6 3.6 3.6 |");
 
         Assert.Contains("bar 1, beat 2. Untie", SentenceFor(beats[7]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoAdvice_NamesASettingThatOnlyThePitchToolsHave()
+    {
+        foreach (var reason in Enum.GetValues<SkipReason>())
+        {
+            string advice = SkipRules.FixFor(reason);
+
+            Assert.DoesNotContain("octave", advice, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("smaller step", advice, StringComparison.Ordinal);
+            Assert.DoesNotContain("Details", advice, StringComparison.Ordinal);
+            Assert.DoesNotContain("Rolls and flams", advice, StringComparison.Ordinal);
+        }
     }
 }

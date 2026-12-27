@@ -4,8 +4,8 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// A bend and a slide cannot be on the same note: the one set second replaces the first, and the status line says so. What the Bend dialog (<see cref="GuitarBendCommand"/>)
-/// and the slide lines (<see cref="SlideCommand"/>) share to do that.
+/// A bend and a slide cannot be on the same note, nor a hammer-on and a slide out of it: the one set second replaces the first, and the status line says so.
+/// What the Bend dialog (<see cref="GuitarBendCommand"/>), the slide lines (<see cref="SlideCommand"/>) and the hammer-on of the roll share to do that.
 /// </summary>
 internal static class BendSlideExclusion
 {
@@ -123,6 +123,41 @@ internal static class BendSlideExclusion
     public static void ClearSlides(Note note)
     {
         note.SlideInType = SlideInType.None;
+        note.SlideOutType = SlideOutType.None;
+        if (note.SlideTarget is { } target)
+        {
+            target.SlideOrigin = null;
+        }
+
+        note.SlideTarget = null;
+    }
+
+    /// <summary>A hammer-on or pull-off on any written part of the note.</summary>
+    public static bool HasHammerOn(Note note) => SkipRules.TieOf(note).Any(part => part.IsHammerPullOrigin);
+
+    /// <summary>A slide out of any written part of the note.</summary>
+    public static bool SlidesOut(Note note) => SkipRules.TieOf(note).Any(part => part.SlideOutType != SlideOutType.None);
+
+    /// <summary>Takes the hammer-on or pull-off off this written note and unlinks the note it led to.</summary>
+    public static void ClearHammerOn(Note note)
+    {
+        if (note.HammerPullDestination is { } destination)
+        {
+            destination.HammerPullOrigin = null;
+        }
+
+        note.HammerPullDestination = null;
+        note.IsHammerPullOrigin = false;
+    }
+
+    /// <summary>Takes the slide out of this written note off and unlinks the note it slid to; a slide into the note stays.</summary>
+    public static void ClearSlideOut(Note note, bool isHammerOnSet)
+    {
+        if (!isHammerOnSet)
+        {
+            return;
+        }
+
         note.SlideOutType = SlideOutType.None;
         if (note.SlideTarget is { } target)
         {

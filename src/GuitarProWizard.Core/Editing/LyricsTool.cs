@@ -94,9 +94,11 @@ public static class LyricsTool
                 continue;
             }
 
-            parts.Add(plan.Placed.Count == 0
+            // A skip writes nothing, so only the real syllables are counted.
+            var words = plan.Placed.Where(place => place.Syllable is not null).ToList();
+            parts.Add(words.Count == 0
                 ? $"Takes verse {verse + 1} off from bar {bar + 1} to the end of the song."
-                : WritesSentence(plan.Placed.Count, verse, bar, (int)plan.Placed[^1].Beat.Voice.Bar.Index));
+                : WritesSentence(words.Count, verse, bar, (int)words[^1].Beat.Voice.Bar.Index));
             parts.Add(LeftOverCount(plan));
         }
 

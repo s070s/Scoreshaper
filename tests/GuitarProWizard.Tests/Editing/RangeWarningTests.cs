@@ -179,4 +179,42 @@ public sealed class RangeWarningTests
         Assert.Contains("Warning: ", result.Message);
         Assert.Contains("outside the range of Guitar (C-1 to C#-1)", result.Message);
     }
+
+    // Range E2 to A2: beats 3 and 4 of bar 1 and beats 1 and 2 of bar 2 are outside it.
+    private static EditorScreen Narrow(string song)
+    {
+        var screen = Open(song);
+        Assert.True(screen.Apply(new SetPitchRangeCommand(0, new PitchRange(40, 45))).Success);
+        return screen;
+    }
+
+    private const string TwoGuitars = "\\title \"R\" . \\track \"Guitar\" \\instrument 25 :4 3.6 5.6 7.6 8.6 | \\track \"Two\" \\instrument 25 :4 3.6 r r r |";
+
+    [Fact]
+    public void AnEditThatOnlyMovesTheNotesOutside_HasNoWarning()
+    {
+        var inserted = Narrow(InC).Apply(new InsertBarsCommand(0, 1));
+        var deleted = Narrow(InC).Apply(new DeleteBarsCommand(0, 1));
+        var beat = Narrow(InC).Apply(new InsertBeatCommand(new BeatPosition(0, 0, 0, 0, 0), AlphaTab.Model.Duration.Quarter));
+        var moved = Narrow(TwoGuitars).Apply(new MoveTrackCommand(1, -1));
+
+        foreach (var result in new[] { inserted, deleted, beat, moved })
+        {
+            Assert.True(result.Success, result.Message);
+            Assert.DoesNotContain("Warning", result.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void DuplicatingASectionWithNotesOutside_NamesTheNewOnesOnly()
+    {
+        var screen = Narrow(InC);
+        Assert.True(screen.Apply(new SetSectionCommand(0, new SectionMarker("A", "Verse"))).Success);
+        Assert.True(screen.Apply(new SetSectionCommand(1, new SectionMarker("B", "Chorus"))).Success);
+
+        var result = screen.Apply(new DuplicateSectionCommand(0));
+
+        Assert.True(result.Success, result.Message);
+        Assert.EndsWith("Warning: 2 notes are outside the range of Guitar (E2 to A2): bar 2, beat 3; bar 2, beat 4.", result.Message, StringComparison.Ordinal);
+    }
 }

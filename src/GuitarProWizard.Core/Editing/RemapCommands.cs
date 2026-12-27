@@ -21,6 +21,7 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
+    private readonly RenewedChordNames renewedNames = new();
 
     private BeatSnapshot? snapshot;
     private SecondVoiceWrite? secondVoice;
@@ -88,6 +89,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped, notesByBeat) : NothingChangesSentence);
         }
 
+        // Asked before the first write: which names say exactly the notes their beat has now.
+        renewedNames.Remember(wholeBeats);
         var ids = new IdSource(score);
         var deadBeats = wholeBeats.Where(beat => beat.Notes.All(MovePlanner.IsDeadNote)).ToList();
         var result = MovePlanner.Write(plan, out var before, () =>
@@ -118,6 +121,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             var rests = SelectedRests(score);
             WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats, .. rests]);
             result = result with { ChangedBars = [.. result.ChangedBars.Union(rests.Select(beat => (int)beat.Voice.Bar.Index)).Order()] };
+            result = result with { Message = string.Join(" ", new[] { result.Message, renewedNames.Sentence }.Where(sentence => sentence.Length > 0)) };
         }
 
         if (result.Success && overflow.LostSentence.Length > 0)
@@ -339,15 +343,14 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         }
     }
 
-    /// <summary>Called after the notes were written, with the beats whose sounding notes were all selected and moved, and the selected beats of dead notes only and the selected rests, for a command that moves more with them (the chord names).</summary>
-    private protected virtual void WrittenBeats(IReadOnlyList<Beat> beats)
-    {
-    }
+    /// <summary>
+    /// Called after the notes were written, with the beats whose sounding notes were all selected and moved, and the selected beats of dead notes only
+    /// and the selected rests. A name that said exactly the old notes of a beat says the new ones; a command that moves every name overrides this.
+    /// </summary>
+    private protected virtual void WrittenBeats(IReadOnlyList<Beat> beats) => renewedNames.Renew(beats);
 
     /// <summary>Called by an undo, before the notes are put back.</summary>
-    private protected virtual void UndoWrittenBeats()
-    {
-    }
+    private protected virtual void UndoWrittenBeats() => renewedNames.Undo();
 
     public void Undo(Score score)
     {

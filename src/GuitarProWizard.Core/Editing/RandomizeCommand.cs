@@ -47,7 +47,11 @@ public sealed class RandomizePitchCommand(IReadOnlyList<SelectedItem> items, Ran
         notes.Select(note => Moved((int)note.RealValue, AmountFor(note))).ToList();
 
     // The draws are needed only while the run is planned, so the Undo list does not keep them.
-    private protected override void WrittenBeats(IReadOnlyList<Beat> beats) => tieAmounts.Clear();
+    private protected override void WrittenBeats(IReadOnlyList<Beat> beats)
+    {
+        tieAmounts.Clear();
+        base.WrittenBeats(beats);
+    }
 
     private int AmountFor(Note note)
     {
