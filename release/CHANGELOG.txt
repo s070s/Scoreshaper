@@ -424,6 +424,7 @@ Editing
 - Undo of Merge tracks as voices takes the drums it added out of the first kit again.
 - The name of a tuning follows a change between a bass and a guitar; a name from the file stays.
 - The hover tips of octave lines and loudness marks say 8va and pp.
+- Every N beats can cut before a note that has its own grace note, and no longer cuts through a slur that passes over beats.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -833,6 +834,10 @@ Files
 - An older file with too many bars, tracks or beats says so, and is no longer called damaged.
 - The key signature of Guitar Pro 3 songs is kept.
 - Third and fourth endings of .gp3 and .gp4 songs have the right number.
+- A MIDI song no longer loses a short last note right before a bar line, or gets an empty bar from a note that rings a little past one.
+- MIDI files with very large chords open faster.
+- Old Guitar Pro songs keep the bend of a grace note that bends into its main note.
+- Drum notes that name no drum no longer sound as snare hits; opening the song says how many were left out.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1035,6 +1040,7 @@ Results
 - A part whose music files were there already can be played after you add sheets.
 - A song without section names is no longer cut every 4 bars where the music gives no sign: such a stretch stays together for up to 16 bars.
 - Names in report.csv can no longer run as spreadsheet formulas.
+- A Preview no longer points to a log.txt that it does not write.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1084,6 +1090,7 @@ Windows
 - Compare links now show the Editor from any page.
 - Track names has Keep as it is, so hiding the tunings no longer changes the names.
 - The Jump window shows what the typed bar holds, so OK no longer takes away a sign that was never shown.
+- The message for a song that cannot be opened in the Editor says what to do there.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
