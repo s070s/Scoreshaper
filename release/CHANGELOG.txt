@@ -522,6 +522,11 @@ Editing
 - A note written on a dead slap is heard, and a rest or Delete there is silent.
 - Undo, paste, split and piano roll edits keep x, diamond and slash note heads.
 - The advice about skipped tuplets and ties fits what the tool can do.
+- A line of the Song check names its beat, and a click goes to the note itself, in its own voice.
+- The Song check says what follows a hammer-on without a goal: a rest, another string or the same fret.
+- Notes marked red no longer change with the words under the notes.
+- A natural harmonic comes back when the tuning or the pitch is taken back.
+- The Chord library shows only guitar shapes that one hand can play.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1253,6 +1258,8 @@ Results
 - With little free space Process asks instead of refusing; it refuses only below 10 MB.
 - The catalogue lists left-hand tapping.
 - Printed and exported sheets of a song without a title show its file name.
+- A change of tuning or pitch names the chords that one hand cannot reach any more, with the first bar.
+- A share of notes says 100% only when every note is inside.
 
 Windows
 - Windows contrast themes keep their colours in the app.
