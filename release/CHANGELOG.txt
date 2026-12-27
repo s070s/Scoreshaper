@@ -328,6 +328,9 @@ Editing
 - Song check finds overlaps with held notes and leaves out two strings struck together on one pitch; long song texts of a file may stay or get shorter.
 - Selecting whole bars, also in the overview strip, follows New, Add and Subtract of the Select switch.
 - Refret of several beats chooses the strings of the whole run together.
+- Adding, duplicating or deleting a track, and undoing it, keeps your hidden tracks hidden.
+- Tempo ramp takes out the tempo changes inside its bars and says how many, and Song check accepts a hammer-on to a left-hand tap on another string.
+- Tempo changes… lists every tempo mark with its beat, and the faint note stands where a click puts the cursor.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -907,6 +910,7 @@ Windows
 - Repeat last tool is on when the last tool needs no selection.
 - The Text and Section windows no longer refuse OK because of a long text that came with the song.
 - The MIDI keyboard messages say why no keyboard can be used, and the check of bar lengths says that it looked only at those.
+- Song key in the Fretboard pane follows changes of the song, and a cancelled Save mine first keeps Custom chosen.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
