@@ -314,11 +314,8 @@ public class Stage3PickupTests
         using var screen = PickupScreen(song, sixteenths);
         if (sixteenths == 4)
         {
-            // The rest under the cursor takes the length too when it has room; only the typed note is looked at.
-            if (screen.Entry.SetLength(Duration.Half).Success)
-            {
-                Assert.True(screen.Undo().Success);
-            }
+            // The rest has no room for a longer length, so it is only chosen for the next note and leaves no undo step.
+            Assert.True(screen.Entry.SetLength(Duration.Half).Success);
         }
 
         AssertPickupKept(screen, sixteenths, () => screen.Entry.TypeFret(5));
