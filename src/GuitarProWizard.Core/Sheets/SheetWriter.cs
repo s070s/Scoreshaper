@@ -44,6 +44,10 @@ public static class SheetWriter
         IReadOnlyList<Music.InstrumentFamily>? families = null, IReadOnlyList<int>? songBars = null, AlphaTab.Model.BarNumberDisplay? barNumbers = null) =>
         TimeLimit.Run(() => MakeNow(new PartSource(partGuitarProBytes, families, songBars, barNumbers), heading, sheet, readPart), "The sheet writer did not finish for this part");
 
+    /// <summary>What the Notation page adds to its Result line while the Editor's Concert pitch is on, which the sheets of a run follow too; "" without sheets.</summary>
+    public static string ConcertPitchSentence(SheetSettings sheet, bool concertPitch, bool formatWritesSongs) =>
+        concertPitch && sheet.MakeSheets && formatWritesSongs ? " Sheets are written at concert pitch (Editor, View menu)." : "";
+
     /// <summary>Points per alphaTab drawing unit at the chosen note size (each piece's Size scales it further).</summary>
     public static double DrawingScale(SheetSettings sheet)
     {

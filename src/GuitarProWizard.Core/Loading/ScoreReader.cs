@@ -177,6 +177,8 @@ public static class ScoreReader
         (bytes, var pianoNames) = MusicXmlSoundNameFixer.Fix(bytes);
         // MusicXML: a tremolo between two notes is written out as short notes.
         bytes = MusicXmlTremoloFixer.Fix(bytes);
+        // MusicXML: a syllable that goes on gets the hyphen that alphaTab does not read from its own element.
+        bytes = MusicXmlLyricFixer.Fix(bytes);
         lock (ImportLock)
         {
             Score score;
@@ -291,6 +293,7 @@ public static class ScoreReader
                 MusicXmlJumpFixer.Fix(score, musicXml);
                 MusicXmlHarmonyFixer.ReplaceSigns(score);
                 MusicXmlSectionNameFixer.Fix(score);
+                MusicXmlCreditFixer.Fix(score, musicXml.Document);
                 // While every staff of the file is there.
                 MusicXmlClefFixer.Fix(score, musicXml);
             }

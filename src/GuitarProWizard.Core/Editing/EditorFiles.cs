@@ -34,16 +34,16 @@ public static class EditorFiles
         }
     }
 
-    /// <summary>The paths whose file name has the text in it (any case); an empty text keeps all.</summary>
+    /// <summary>The paths whose file name has the text in it (any case, accents or not); an empty text keeps all.</summary>
     public static List<string> Filter(IEnumerable<string> paths, string searchText)
     {
         string text = searchText.Trim();
-        return paths.Where(path => Path.GetFileName(path).Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        return paths.Where(path => Library.ShownText.Contains(Path.GetFileName(path), text)).ToList();
     }
 
     private static List<string> Find(string folder, string ignoredFolder)
     {
         var input = new InputSettings { InputFolder = folder, IncludeSubfolders = true };
-        return SourceScanner.Scan(input, ignoredFolder);
+        return [.. SourceScanner.Scan(input, ignoredFolder).Order(Library.ShownText.Order)];
     }
 }

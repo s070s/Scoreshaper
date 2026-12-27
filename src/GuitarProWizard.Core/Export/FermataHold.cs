@@ -29,7 +29,7 @@ internal static class FermataHold
             // A step of a gradual change can lie inside a long beat: it is slowed like the rest of the beat.
             SlowInside(tempoTrack, originals, span);
             // The tempo of the song is set again at the end of the beat, unless a change of the song is already there.
-            tempoTrack.AddEvent(new TempoChangeEvent(span.Start, 60000000.0 / (TempoAt(originals, span.Start) / span.Slowdown)));
+            tempoTrack.AddEvent(new TempoChangeEvent(span.Start, SlowedMicroseconds(TempoAt(originals, span.Start), span.Slowdown)));
             if (!originals.Any(tempo => tempo.Tick == span.End))
             {
                 tempoTrack.AddEvent(new TempoChangeEvent(span.End, 60000000.0 / TempoAt(originals, span.End)));
@@ -42,9 +42,13 @@ internal static class FermataHold
         foreach (var inside in originals.Where(tempo => tempo.Tick > span.Start && tempo.Tick < span.End))
         {
             tempoTrack.Events.Remove(inside);
-            tempoTrack.AddEvent(new TempoChangeEvent(inside.Tick, 60000000.0 / (inside.BeatsPerMinute / span.Slowdown)));
+            tempoTrack.AddEvent(new TempoChangeEvent(inside.Tick, SlowedMicroseconds(inside.BeatsPerMinute, span.Slowdown)));
         }
     }
+
+    /// <summary>The length of a quarter note at the slowed tempo, never longer than a MIDI file can hold.</summary>
+    private static double SlowedMicroseconds(double beatsPerMinute, double slowdown) =>
+        60000000.0 / Math.Max(Building.TempoScaler.LowestMidiTempo, beatsPerMinute / slowdown);
 
     /// <summary>The tempo of the song in force at a tick (before any slowing).</summary>
     private static double TempoAt(List<TempoChangeEvent> originals, double tick) =>

@@ -18,7 +18,7 @@ public static class MusicXmlNoteFixer
 
     /// <summary>What the file says about one note. Pitches are MIDI numbers: as written in the file, and as they sound after the part's transposition.</summary>
     private sealed record FileNote(
-        bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger, List<string> Articulations);
+        bool IsHeld, bool StartsTie, bool StartsHammerOrPull, int Written, int Sounding, int? Fret, HarmonicType Harmonic, string? Finger, List<string> Articulations, XElement Element);
 
     /// <summary>
     /// The semitones from written to sounding for one pitched note: what the file says where the note stands, and what alphaTab's reader applied, which looks
@@ -62,6 +62,7 @@ public static class MusicXmlNoteFixer
             // After the ties, which give a held note its fret.
             MarkHarmonics(facts);
             TakeOverArticulations(facts);
+            MoveWithTheBar(facts);
             fingers.AddRange(facts.Where(pair => pair.Value.Finger is not null).Select(pair => (pair.Key, pair.Value.Finger!)));
         }
 
@@ -102,6 +103,14 @@ public static class MusicXmlNoteFixer
             {
                 TakeOver(note, mark);
             }
+        }
+    }
+
+    private static void MoveWithTheBar(Dictionary<Note, FileNote> facts)
+    {
+        foreach (var (note, fact) in facts)
+        {
+            MusicXmlWhammyFixer.Fix(note, fact.Element);
         }
     }
 
@@ -417,7 +426,7 @@ public static class MusicXmlNoteFixer
         string? finger = technical.Find(mark => mark.Name.LocalName == "fingering")?.Value.Trim();
         var articulations = notations.SelectMany(notation => Named(notation.Elements(), "articulations")).SelectMany(element => element.Elements())
             .Select(element => element.Name.LocalName).ToList();
-        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind, finger, articulations);
+        return new FileNote(ties.Contains("stop"), ties.Contains("start"), startsHammerOrPull, written, sounding, fret, kind, finger, articulations, note);
     }
 
     private static int PitchNumber(XElement pitch, string stepName, string octaveName)

@@ -14,6 +14,7 @@ public static class MusicXmlLostMarks
     private const string QuarterTone = "quarter-tone";
     private const string CueNote = "cue";
     private const string SostenutoPedal = "sostenuto";
+    private const string BarOnBentString = "bar-on-bent-string";
 
     // The element of a mark and its words for one and for several; the sentence names the kinds in this order. The last two entries of the first line are no
     // element names: they are read from a note.
@@ -34,6 +35,7 @@ public static class MusicXmlLostMarks
         ("stress", "stress mark", "stress marks"),
         ("unstress", "unstress mark", "unstress marks"),
         (SostenutoPedal, "sostenuto pedal mark", "sostenuto pedal marks"),
+        (BarOnBentString, "whammy bar move of a bent note", "whammy bar moves of bent notes"),
     ];
 
     // What is said behind the count of a kind.
@@ -128,6 +130,11 @@ public static class MusicXmlLostMarks
         var alter = pitch is null ? null : Child(pitch, "alter");
         bool isBetweenTwoNotes = alter is not null
             && double.TryParse(alter.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double halfTones) && halfTones != Math.Floor(halfTones);
-        return isBetweenTwoNotes ? QuarterTone : null;
+        if (isBetweenTwoNotes)
+        {
+            return QuarterTone;
+        }
+
+        return MusicXmlWhammyFixer.HasBothKinds(note) ? BarOnBentString : null;
     }
 }

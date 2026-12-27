@@ -8,8 +8,11 @@ using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Export;
 
-/// <summary>The run the dragged rows come from: its settings (the whole song is made with them), its save folder and when it started.</summary>
-public sealed record DragJob(WizardSettings Settings, string SaveFolder, DateTime RunStartedUtc);
+/// <summary>
+/// The run the dragged rows come from: its settings (the whole song is made with them), its save folder, when it started and whether it was a
+/// Preview, which wrote nothing.
+/// </summary>
+public sealed record DragJob(WizardSettings Settings, string SaveFolder, DateTime RunStartedUtc, bool IsPreview = false);
 
 /// <summary>
 /// The MIDI files to drag for a selection of rows. A song row gives one file of the whole song with the run's changes; the part
@@ -198,7 +201,9 @@ public static class DragSelection
     public static bool TryGetWholeSong(DragRow song, DragJob job, out string? midiPath, out string problem)
     {
         midiPath = null;
-        problem = WhySongNotDraggable(song.Status);
+        // A Preview marks a song whose parts it planned as done, but it promises to write nothing.
+        bool isOnlyPlanned = job.IsPreview && song.Status == FileStatus.Success;
+        problem = WhySongNotDraggable(isOnlyPlanned ? FileStatus.Pending : song.Status);
         if (problem.Length == 0 && !Directory.Exists(job.SaveFolder))
         {
             problem = "the save folder is not there.";

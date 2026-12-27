@@ -1,3 +1,4 @@
+using System.Globalization;
 using GuitarProWizard.Core.Loading;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
@@ -13,8 +14,9 @@ public static class TrackOperationRunner
     /// The score must be finished (Score.Finish) before returning. Track copies come from
     /// Loading.ScoreCopier.DeepCopy. Returns warnings; throws TrackOperationException for a clear failure.
     /// </summary>
+    /// <param name="songBars">The song's own bar number (1-based) of each bar of the score, so a failure names the song's bar; null when they are the same.</param>
     public static IReadOnlyList<string> Apply(
-        Score score, IReadOnlyList<TrackOperationSettings> operations, OperationTiming timing)
+        Score score, IReadOnlyList<TrackOperationSettings> operations, OperationTiming timing, IReadOnlyList<int>? songBars = null)
     {
         var warnings = new List<string>();
         foreach (var settings in operations)
@@ -31,12 +33,27 @@ public static class TrackOperationRunner
             }
 
             // Each operation finishes the score itself after changing its track list.
-            Create(settings.Kind)!.Apply(score, settings, warnings);
+            try
+            {
+                Create(settings.Kind)!.Apply(score, settings, warnings);
+            }
+            catch (TrackOperationException error) when (songBars is not null && error.BarNumber > 0)
+            {
+                throw NamingSongBar(error, songBars[error.BarNumber - 1]);
+            }
+
             // The score no longer matches the bytes it was loaded from, so later copies must come from an export.
             ScoreCopier.ForgetSourceBytes(score);
         }
 
         return warnings;
+    }
+
+    private static TrackOperationException NamingSongBar(TrackOperationException error, int songBar)
+    {
+        string named = string.Create(CultureInfo.InvariantCulture, $"bar {error.BarNumber} ");
+        string wanted = string.Create(CultureInfo.InvariantCulture, $"bar {songBar} ");
+        return new TrackOperationException(error.Message.Replace(named, wanted, StringComparison.Ordinal), barNumber: songBar);
     }
 
     /// <summary>Checks one operation row's settings (rule, note, ranges, copies). Returns "" when fine.</summary>

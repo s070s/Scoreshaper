@@ -71,7 +71,7 @@ public static class ResultFilter
         _ => true,
     };
 
-    /// <summary>A part matches by its own name or its song's name; case does not matter.</summary>
+    /// <summary>A part matches by its own name or its song's name; case and accents do not matter.</summary>
     private static bool FitsSearch(string search, ResultLine line)
     {
         string text = search.Trim();
@@ -80,8 +80,7 @@ public static class ResultFilter
             return true;
         }
 
-        return line.SongName.Contains(text, StringComparison.OrdinalIgnoreCase)
-            || line.PartName.Contains(text, StringComparison.OrdinalIgnoreCase);
+        return Library.ShownText.Contains(line.SongName, text) || Library.ShownText.Contains(line.PartName, text);
     }
 
     /// <summary>The pill of a status: unchanged songs are grey like Skipped, a stopped song is amber.</summary>

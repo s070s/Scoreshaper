@@ -50,7 +50,7 @@ public static class ReportWriter
     {
         var csv = new StringBuilder();
         csv.AppendLine(string.Join(",", Header.Select(CatalogWriter.Quote)));
-        var sortedFiles = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
+        var sortedFiles = files.OrderBy(file => file.RelativePath, Library.ShownText.Order);
         foreach (var file in sortedFiles)
         {
             // The library's own error text, for support, is shown once, on the song's first row.

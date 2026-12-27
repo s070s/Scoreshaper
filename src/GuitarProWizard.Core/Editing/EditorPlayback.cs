@@ -581,7 +581,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             return [];
         }
 
-        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => TickOf(played, beat)).ToList();
+        return playedBars.Where(played => (int)played.Bar.Index == position.Bar).Select(played => SoundStartTickOf(played, beat)).ToList();
     }
 
     /// <summary>The beats of all voices that sound at the time in a staff of the track.</summary>
@@ -607,7 +607,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         }
 
         var voice = VoiceOf(BarOf(track, (int)played.Bar.Index, staffIndex), voiceIndex);
-        var beat = voice?.Beats.LastOrDefault(candidate => played.StartTick + candidate.PlaybackStart <= tick);
+        var beat = voice?.Beats.LastOrDefault(candidate => SoundStartTickOf(played, candidate) <= tick);
         return beat is null ? null : PlaceOf(beat);
     }
 

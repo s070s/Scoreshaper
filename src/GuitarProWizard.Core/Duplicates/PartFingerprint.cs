@@ -19,7 +19,10 @@ public static class PartFingerprint
 {
     /// <summary>The instrument families of the tracks, for example "Guitars" or "Bass+Drums".</summary>
     public static string InstrumentKey(Score score, IReadOnlyList<int> trackIndexes) =>
-        string.Join("+", trackIndexes.Select(index => InstrumentFamilies.Of(score.Tracks[index])).Distinct().Order());
+        InstrumentKey(trackIndexes.Select(index => InstrumentFamilies.Of(score.Tracks[index])));
+
+    /// <summary>The same words for families that are known already.</summary>
+    public static string InstrumentKey(IEnumerable<InstrumentFamily> families) => string.Join("+", families.Distinct().Order());
 
     /// <param name="music">The part's tracks, read with the run's Compare setting.</param>
     /// <param name="bars">The part's source bars, in order.</param>

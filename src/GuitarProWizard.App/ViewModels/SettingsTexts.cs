@@ -35,7 +35,8 @@ public sealed class SettingsTexts : ObservableObject
 
     public string ResultPitch => ResultSentences.Pitch(Current.Pitch, Current.Practice);
 
-    public string ResultNotation => ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format != OutputFormat.CatalogOnly);
+    public string ResultNotation => ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format != OutputFormat.CatalogOnly)
+        + Core.Sheets.SheetWriter.ConcertPitchSentence(Current.Sheets, Current.Editor.ConcertPitch, Current.Output.Format != OutputFormat.CatalogOnly);
 
     public string ResultOutput => ResultSentences.Output(Current.Output, Current.Sheets, Current.Tracks);
 

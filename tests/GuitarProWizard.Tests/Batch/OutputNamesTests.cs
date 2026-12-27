@@ -35,6 +35,27 @@ public sealed class OutputNamesTests : IDisposable
     private static Task<BatchResult> Run(WizardSettings settings) =>
         new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASingersPartsWithoutTheWords_StayInOneFamilyFolder(bool previewOnly)
+    {
+        // Sixteen different bars with a word under every note, so that the 4 parts take the words out one after another.
+        var bars = Enumerable.Range(1, 16).Select(bar => $"{bar}.1 {bar + 1}.1 {bar + 2}.1 {bar}.1");
+        string words = string.Join(" ", Enumerable.Repeat("la", 64));
+        string melody = $"\\track \"Melody\" \\instrument 65 \\tuning E4 B3 G3 D3 A2 E2 \\lyrics \"{words}\" :4 {string.Join(" | ", bars)} |";
+        File.WriteAllBytes(Path.Combine(input, "song.gp"), TestSongs.ToGuitarProBytes(TrackSongs.Build(melody)));
+        var settings = SettingsFor("Every 4 bars");
+        settings.Keep.Lyrics = false;
+        settings.Output.FolderPerInstrument = true;
+
+        var result = await new BatchProcessor().RunAsync(settings, previewOnly, null, CancellationToken.None);
+
+        var outputs = result.Files.Single().Parts.SelectMany(part => part.Outputs).ToList();
+        Assert.NotEmpty(outputs);
+        Assert.All(outputs, path => Assert.Contains("Vocals", Path.GetRelativePath(output, path)));
+    }
+
     [Fact]
     public async Task FolderPerInstrumentFirst_WithFilesPerFamily_HoldsTheInstrumentOnlyOnce()
     {

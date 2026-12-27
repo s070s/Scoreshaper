@@ -886,7 +886,7 @@ public sealed partial class MainViewModel
         resultsSaveFolder = FolderPaths.Clean(Settings.OutputFolder);
         resultsSettings = runSettings.Clone();
         resultsStartedUtc = DateTime.UtcNow;
-        DragJob runJob = NewDragJob();
+        DragJob runJob = NewDragJob() with { IsPreview = previewOnly };
         memoryBeforeRun = onlyFiles == null || isWatchBatch ? null : RowMemory.Note(Results, SelectedResult);
         PrepareForRun(previewOnly, isWatchBatch);
 

@@ -78,12 +78,22 @@ public static class ScoreBuilder
         to.Instructions = from.Instructions;
         to.Notices = from.Notices;
         to.Stylesheet = from.Stylesheet;
+        to.Style = from.Style;
+        // Not the list of bars per single line (SystemsLayout): it is wrong for a part.
+        to.DefaultSystemsLayout = TrackCopier.CarriedLayout(from.DefaultSystemsLayout);
     }
 }
 
 /// <summary>Creates a track with the same settings and staves but no bars.</summary>
 public static class TrackCopier
 {
+    /// <summary>
+    /// The bars per line of a new file: a 3 or 4 may be nobody's choice (see <see cref="Editing.BarsPerLineChoice"/>) and is left as a new song has it,
+    /// so the file of a song without its own number stays as it was.
+    /// </summary>
+    internal static double CarriedLayout(double bars) =>
+        Editing.BarsPerLineChoice.IsUnclear((int)bars) ? Editing.BarsPerLineChoice.ReaderDefault : bars;
+
     public static Track CreateEmptyCopy(Track source)
     {
         var track = new Track
@@ -94,6 +104,7 @@ public static class TrackCopier
             PlaybackInfo = source.PlaybackInfo,
             IsVisibleOnMultiTrack = source.IsVisibleOnMultiTrack,
             Style = source.Style,
+            DefaultSystemsLayout = CarriedLayout(source.DefaultSystemsLayout),
         };
         foreach (var articulation in source.PercussionArticulations)
         {

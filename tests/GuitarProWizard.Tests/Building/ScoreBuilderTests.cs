@@ -15,6 +15,24 @@ namespace GuitarProWizard.Tests.Building;
 
 public class ScoreBuilderTests
 {
+    [Theory]
+    [InlineData(6, 6)]
+    [InlineData(4, 3)]
+    public void APart_KeepsTheSongsBarsPerLineAndHeadLines(int chosen, int written)
+    {
+        var source = new ScoreSource(TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(0, 0)));
+        var song = source.LoadFresh();
+        song.DefaultSystemsLayout = chosen;
+        song.Style = new AlphaTab.Model.ScoreStyle();
+        var pool = new BarPool(source, song);
+
+        var built = ScoreBuilder.Build(pool, [0], [0], new KeepSettings()).Score;
+
+        Assert.Equal(written, built.DefaultSystemsLayout);
+        Assert.Same(song.Style, built.Style);
+        Assert.Empty(built.SystemsLayout);
+    }
+
     private static BarPool PoolFor(string alphaTex) =>
         new(new ScoreSource(TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(alphaTex))));
 

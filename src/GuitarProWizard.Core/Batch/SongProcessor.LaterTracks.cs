@@ -27,7 +27,8 @@ public sealed partial class SongProcessor
         SongFamilies.Remember(copy, job.TrackFamilies);
         try
         {
-            TrackOperationRunner.Apply(copy, settings.Tracks.Operations, OperationTiming.AfterSplit);
+            var songBars = song.OriginalBars.Select(bar => bar + 1).ToList();
+            TrackOperationRunner.Apply(copy, settings.Tracks.Operations, OperationTiming.AfterSplit, songBars);
         }
         catch (TrackOperationException error)
         {

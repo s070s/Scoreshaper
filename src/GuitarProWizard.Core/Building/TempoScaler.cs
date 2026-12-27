@@ -12,6 +12,9 @@ public static class TempoScaler
     private const double FullSpeed = 100;
     private const int TempoDecimals = 2;
 
+    /// <summary>A MIDI file holds the length of a quarter note in three bytes of microseconds, so no tempo below this can be written.</summary>
+    public const double LowestMidiTempo = 3.58;
+
     /// <summary>Runs the action with every tempo at the given percent, then puts the exact old tempos back.</summary>
     public static void WithSpeed(Score score, int percent, Action action)
     {
@@ -76,7 +79,32 @@ public static class TempoScaler
     }
 
     /// <summary>A tempo at a percent of its speed, rounded the same way for every file kind (also used for the practice MIDI).</summary>
-    internal static double Scaled(double tempo, int percent) => Math.Round(tempo * percent / FullSpeed, TempoDecimals);
+    internal static double Scaled(double tempo, int percent) => Math.Max(LowestMidiTempo, Unlimited(tempo, percent));
+
+    private static double Unlimited(double tempo, int percent) => Math.Round(tempo * percent / FullSpeed, TempoDecimals);
+
+    /// <summary>True when a tempo of the part at this percent, also one slowed by a fermata, is held at <see cref="LowestMidiTempo"/>.</summary>
+    public static bool IsHeldAtLimit(Score score, int percent)
+    {
+        double tempo = score.Tempo;
+        foreach (var masterBar in score.MasterBars)
+        {
+            double inForce = BarInfoReader.TempoSetAtStart(masterBar) ?? tempo;
+            var marks = masterBar.TempoAutomations.Select(mark => (double)mark.Value).ToList();
+            double slowest = marks.Append(inForce).Min();
+            if (Unlimited(slowest, percent) / (1 + LongestFermata(masterBar)) < LowestMidiTempo)
+            {
+                return true;
+            }
+
+            tempo = marks.Count > 0 ? marks[^1] : inForce;
+        }
+
+        return false;
+    }
+
+    private static double LongestFermata(MasterBar masterBar) =>
+        masterBar.Fermata is { } fermatas ? fermatas.Keys().Select(offset => (double)fermatas.Get(offset)!.Length).DefaultIfEmpty(0).Max() : 0;
 
     /// <summary>Every tempo mark in the bars, each object once.</summary>
     private static List<Automation> TempoMarks(Score score, int firstBar, int barCount)

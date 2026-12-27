@@ -618,7 +618,8 @@ public sealed partial class SongProcessor
             KeptTracks.MarkForSearch(changed, TrackRule.Parse(settings.Tracks.AnalysisRule).Select(song.Score));
         }
 
-        report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit));
+        var songBars = song.OriginalBars.Select(bar => bar + 1).ToList();
+        report.Warnings.AddRange(TrackOperationRunner.Apply(changed, settings.Tracks.Operations, OperationTiming.BeforeSplit, songBars));
         // The snapshot (a slow export) is only made when a bar is used twice; see PrepareSourceIfBarsRepeat.
         var changedSource = ScoreSource.SnapshotOf(changed);
         return new LoadedSong(changedSource, changed, song.OriginalBars);
@@ -1178,7 +1179,9 @@ public sealed partial class SongProcessor
         var fileScore = job.ChangedLater ?? song.Score;
         IReadOnlyList<int> fileTracks = job.ChangedLater is { } changed ? AllTracks(changed) : job.Group.TrackIndexes;
         values.Tuning = string.Join(", ", SongFacts.TuningNamesOf(fileScore, fileTracks));
-        string instrument = PartFingerprint.InstrumentKey(fileScore, fileTracks);
+        // Decided on the whole song: the parts built before this one may have taken out the words a singer is known by.
+        var families = job.ChangedLater is { } copy ? copy.Tracks.Select(SongFamilies.Of) : job.TrackFamilies;
+        string instrument = PartFingerprint.InstrumentKey(families);
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";

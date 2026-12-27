@@ -139,7 +139,8 @@ internal sealed class MergeOperation : ITrackOperation
         if (noteVoices.Count > MusicLimits.MostVoicesPerBar)
         {
             throw new TrackOperationException(
-                $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.");
+                $"{TrackOperationNames.Of(TrackOperationKind.Merge)}: bar {barIndex + 1} would need {noteVoices.Count} voices, but a bar can hold at most {MusicLimits.MostVoicesPerBar}.",
+                barNumber: barIndex + 1);
         }
 
         AddMarkedRests(noteVoices, sourceStaves, barIndex, barsWithoutRoom);

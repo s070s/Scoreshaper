@@ -55,6 +55,20 @@ public sealed class DragSelectionTests : IDisposable
         return new DragRow(part.Status, part.Outputs, report.SourcePath, report.RelativePath, part.PartNumber);
     }
 
+    [Fact]
+    public void ASongRowOfAPreview_GivesNoFile()
+    {
+        var settings = Settings();
+        var report = RunSong(settings, "song.gp");
+
+        bool made = DragSelection.TryGetWholeSong(SongRow(report), JobOf(settings) with { IsPreview = true }, out string? midiPath, out string problem);
+
+        Assert.False(made);
+        Assert.Null(midiPath);
+        Assert.Contains("only planned", problem);
+        Assert.False(Directory.Exists(DragFolder));
+    }
+
     private static string MidiOfPart(FileReport report, int partIndex) =>
         report.Parts[partIndex].Outputs.Single(path => path.EndsWith(".mid", StringComparison.OrdinalIgnoreCase));
 

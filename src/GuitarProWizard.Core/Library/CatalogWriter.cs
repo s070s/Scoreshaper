@@ -26,10 +26,12 @@ public static class CatalogWriter
 
     private static readonly int LengthColumn = Array.IndexOf(Header, "Length");
     private static readonly int LengthSecondsColumn = Array.IndexOf(Header, "Length (s)");
+    private static readonly int KeyFitColumn = Array.IndexOf(Header, "Key fit");
+    private static readonly int TempoColumn = Array.IndexOf(Header, "Tempo (BPM)");
 
     public static void Write(string reportFolder, IEnumerable<FileReport> files)
     {
-        var rows = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase).Select(Cells).ToList();
+        var rows = files.OrderBy(file => file.RelativePath, ShownText.Order).Select(Cells).ToList();
         SafeFile.WriteAllText(Path.Combine(reportFolder, CsvFileName), BuildCsv(rows), new UTF8Encoding(true));
         SafeFile.WriteAllText(Path.Combine(reportFolder, HtmlFileName), BuildHtml(rows), new UTF8Encoding(false));
     }
@@ -124,8 +126,8 @@ public static class CatalogWriter
             html.Append("<th scope=\"row\">").Append(WebUtility.HtmlEncode(row[0])).Append("</th>");
             for (int column = 1; column < row.Length; column++)
             {
-                // Length shows m:ss, which sorts by its seconds; the sort script reads whole numbers from the other cells itself.
-                html.Append(column == LengthColumn ? $"<td data-sort=\"{row[LengthSecondsColumn]}\">" : "<td>");
+                string sortValue = SortValue(row, column);
+                html.Append(sortValue.Length > 0 ? $"<td data-sort=\"{WebUtility.HtmlEncode(sortValue)}\">" : "<td>");
                 html.Append(WebUtility.HtmlEncode(row[column])).Append("</td>");
             }
 
@@ -136,6 +138,25 @@ public static class CatalogWriter
         html.AppendLine(SortScript);
         html.AppendLine("</body></html>");
         return html.ToString();
+    }
+
+    /// <summary>
+    /// The value a cell sorts by when its text is no plain number: the seconds of m:ss, the percent of the key fit, the main tempo of
+    /// "120 (100-140)"; "" for every other cell, which the sort script reads itself.
+    /// </summary>
+    private static string SortValue(string[] row, int column)
+    {
+        if (column == LengthColumn)
+        {
+            return row[LengthSecondsColumn];
+        }
+
+        if (column == KeyFitColumn)
+        {
+            return row[column].TrimEnd('%');
+        }
+
+        return column == TempoColumn ? row[column].Split(' ')[0] : "";
     }
 
     /// <summary>The words for the number of songs; the search puts them behind "12 of".</summary>
@@ -173,7 +194,7 @@ public static class CatalogWriter
             const asNumber = text => text.trim() === "" ? NaN : Number(text);
             rows.sort((a, b) => {
               const first = asNumber(value(a)), second = asNumber(value(b));
-              const order = !isNaN(first) && !isNaN(second) ? first - second : value(a).localeCompare(value(b), undefined, { sensitivity: "base" });
+              const order = !isNaN(first) && !isNaN(second) ? first - second : value(a).localeCompare(value(b), undefined, { sensitivity: "base", numeric: true });
               return ascending ? order : -order;
             });
             ascending = !ascending;
@@ -182,11 +203,13 @@ public static class CatalogWriter
         });
         const count = document.getElementById("count");
         const allSongs = count.textContent;
+        // Without accents and with one Greek sigma, so "cafe" finds "Café" and a half-typed word finds its longer one.
+        const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ");
         document.getElementById("search").addEventListener("input", event => {
-          const words = event.target.value.toLowerCase().split(" ").filter(word => word.length > 0);
+          const words = plain(event.target.value).split(" ").filter(word => word.length > 0);
           let shown = 0;
           document.querySelectorAll("tbody tr").forEach(row => {
-            const text = row.textContent.toLowerCase();
+            const text = plain(row.textContent);
             row.hidden = !words.every(word => text.includes(word));
             shown += row.hidden ? 0 : 1;
           });

@@ -25,6 +25,9 @@ public sealed record SheetFile(byte[] Bytes, int PageCount)
     public string LetterNotice { get; init; } = "";
 }
 
+/// <summary>A text of the band above a line of music: its left end and width in points.</summary>
+internal sealed record BandMark(string Text, bool IsBoxed, float Left, float Width);
+
 /// <summary>Puts the drawn lines of music on PDF pages with a heading on page 1 and page numbers on every page.</summary>
 public static class SheetPdfWriter
 {
@@ -265,7 +268,7 @@ public static class SheetPdfWriter
     {
         using var letters = new SheetText(unprinted);
         float headingHeight = pageIndex == 0 ? DrawFirstHeading(canvas, letters, heading, size) : DrawOtherHeading(canvas, letters, heading, size);
-        DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale);
+        DrawPieces(canvas, letters, drawing.Pieces, pages[pageIndex], TopMargin + headingHeight, drawingScale, size.Width);
         DrawFooter(canvas, letters, footer, size);
     }
 
@@ -276,9 +279,11 @@ public static class SheetPdfWriter
         return title.Size * LineSpacing * title.Lines.Count + smallLines * LineSize * LineSpacing + GapBelowHeading;
     }
 
-    /// <summary>The lines below the title on the first page: the part line, the details line and the note.</summary>
+    /// <summary>The lines below the title on the first page: the part line, the details line and the note, each wrapped to the music width.</summary>
     private static List<string> SmallLinesOf(SheetHeading heading, float musicWidth) =>
-        new[] { heading.PartLine, heading.DetailsLine }.Where(text => text.Length > 0).Concat(NoteLines(heading.Note, musicWidth)).ToList();
+        [.. NoteLines(heading.PartLine, musicWidth), .. NoteLines(heading.DetailsLine, musicWidth), .. NoteLines(heading.Note, musicWidth)];
+
+    internal static List<string> SmallLines(SheetHeading heading, PaperSize paper) => SmallLinesOf(heading, MusicWidth(paper));
 
     /// <summary>Title in bold, centred; the part, details and note lines below it. Returns the height used.</summary>
     private static float DrawFirstHeading(SKCanvas canvas, SheetText letters, SheetHeading heading, SKSize size)
@@ -327,14 +332,14 @@ public static class SheetPdfWriter
         return SmallSize * LineSpacing + GapBelowHeading;
     }
 
-    private static void DrawPieces(SKCanvas canvas, SheetText letters, IReadOnlyList<SheetPiece> pieces, List<PiecePlacement> placements, float musicTop, double drawingScale)
+    private static void DrawPieces(SKCanvas canvas, SheetText letters, IReadOnlyList<SheetPiece> pieces, List<PiecePlacement> placements, float musicTop, double drawingScale, float pageWidth)
     {
         foreach (var placement in placements)
         {
             var piece = pieces[placement.Piece];
             float top = musicTop + (float)placement.Top;
             float scale = (float)(PieceScale(piece, drawingScale) * placement.Scale);
-            DrawBandText(canvas, letters, piece, top, scale);
+            DrawBandText(canvas, letters, piece, top, scale, pageWidth);
             canvas.Save();
             canvas.Translate(SideMargin, top + BandHeight(piece));
             canvas.Scale(scale);
@@ -354,7 +359,7 @@ public static class SheetPdfWriter
     /// The bar numbers, and the section names in bold in a thin box above their bars, like rehearsal marks in printed scores; a
     /// text never covers the one before it.
     /// </summary>
-    private static void DrawBandText(SKCanvas canvas, SheetText letters, SheetPiece piece, float bandTop, float scale)
+    private static void DrawBandText(SKCanvas canvas, SheetText letters, SheetPiece piece, float bandTop, float scale, float pageWidth)
     {
         if (piece.Labels.Count == 0 && piece.SongBar == 0)
         {
@@ -366,30 +371,83 @@ public static class SheetPdfWriter
         using var boxPaint = new SKPaint { IsAntialias = true, Color = SKColors.Black, StrokeWidth = 0.6f, Style = SKPaintStyle.Stroke };
         float boxTop = bandTop + 1;
         float baseline = boxTop + LabelBoxHeight - LabelPadding - 0.5f;
-        float firstFreeX = SideMargin;
         if (piece.SongBar > 0)
         {
             // The song's number of the line's first bar, at the line's left edge like a printed score's bar numbers.
-            string number = piece.SongBar.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            letters.Draw(canvas, number, SideMargin, baseline, SKTextAlign.Left, font, textPaint);
-            firstFreeX = SideMargin + SheetFonts.MeasureText(number, font, textPaint) + LabelGap;
+            letters.Draw(canvas, LineNumberOf(piece), SideMargin, baseline, SKTextAlign.Left, font, textPaint);
         }
 
-        // At one bar its number comes before its section name (the sort keeps the order of equal places).
-        var numbers = piece.BarNumbers.Select(mark => (mark.X, Text: mark.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), IsBoxed: false));
-        var names = piece.Labels.Select(label => (label.X, label.Text, label.IsBoxed));
-        foreach (var (x, text, isBoxed) in numbers.Concat(names).OrderBy(mark => mark.X))
+        foreach (var mark in PlaceBandMarks(piece, scale, pageWidth))
         {
-            float left = Math.Max(SideMargin + (float)x * scale, firstFreeX);
-            float padding = isBoxed ? LabelPadding : 0;
-            float width = SheetFonts.MeasureText(text, font, textPaint) + 2 * padding;
-            if (isBoxed)
+            if (mark.IsBoxed)
             {
-                canvas.DrawRect(left, boxTop, width, LabelBoxHeight, boxPaint);
+                canvas.DrawRect(mark.Left, boxTop, mark.Width, LabelBoxHeight, boxPaint);
             }
 
-            letters.Draw(canvas, text, left + padding, baseline, SKTextAlign.Left, font, textPaint);
-            firstFreeX = left + width + LabelGap;
+            letters.Draw(canvas, mark.Text, mark.Left + PaddingOf(mark.IsBoxed), baseline, SKTextAlign.Left, font, textPaint);
+        }
+    }
+
+    private static string LineNumberOf(SheetPiece piece) => piece.SongBar.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static float PaddingOf(bool isBoxed) => isBoxed ? LabelPadding : 0;
+
+    /// <summary>
+    /// Where the later bar numbers and the section names of a line stand: each at its bar or behind the one before it. When the last one would
+    /// pass the right margin they move left, and only when they cannot all stand side by side the longest names are cut.
+    /// </summary>
+    internal static List<BandMark> PlaceBandMarks(SheetPiece piece, float scale, float pageWidth)
+    {
+        using var font = new SKFont(SheetFonts.FindTypeface([TextFamily], bold: true, italic: false), LabelSize);
+        float firstFreeX = piece.SongBar > 0 ? SideMargin + SheetFonts.MeasureText(LineNumberOf(piece), font) + LabelGap : SideMargin;
+        float rightEnd = pageWidth - SideMargin;
+
+        // At one bar its number comes before its section name (the sort keeps the order of equal places).
+        var numbers = piece.BarNumbers.Select(mark => (mark.X, Text: mark.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), IsBoxed: false, IsName: false));
+        var names = piece.Labels.Select(label => (label.X, label.Text, label.IsBoxed, IsName: true));
+        var wanted = numbers.Concat(names).OrderBy(mark => mark.X).ToList();
+        var marks = wanted.Select(mark => new BandMark(mark.Text, mark.IsBoxed,
+            SideMargin + (float)mark.X * scale, SheetFonts.MeasureText(mark.Text, font) + 2 * PaddingOf(mark.IsBoxed))).ToList();
+
+        CutLongestNames(marks, wanted.Select(mark => mark.IsName).ToList(), rightEnd - firstFreeX, font);
+        for (int index = 0; index < marks.Count; index++)
+        {
+            float free = index == 0 ? firstFreeX : marks[index - 1].Left + marks[index - 1].Width + LabelGap;
+            marks[index] = marks[index] with { Left = Math.Max(marks[index].Left, free) };
+        }
+
+        float limit = rightEnd;
+        for (int index = marks.Count - 1; index >= 0; index--)
+        {
+            marks[index] = marks[index] with { Left = Math.Min(marks[index].Left, limit - marks[index].Width) };
+            limit = marks[index].Left - LabelGap;
+        }
+
+        return marks;
+    }
+
+    /// <summary>Shortens the widest name, again and again, until all fit into the room, so a short name is never cut while a longer one stands.</summary>
+    private static void CutLongestNames(List<BandMark> marks, List<bool> isName, float room, SKFont font)
+    {
+        while (marks.Sum(mark => mark.Width + LabelGap) - LabelGap > room)
+        {
+            var names = Enumerable.Range(0, marks.Count).Where(index => isName[index]).ToList();
+            if (names.Count == 0)
+            {
+                return;
+            }
+
+            int widest = names.MaxBy(index => marks[index].Width);
+            var mark = marks[widest];
+            string whole = mark.Text.EndsWith(Ellipsis, StringComparison.Ordinal) ? mark.Text : mark.Text + Ellipsis;
+            float padding = 2 * PaddingOf(mark.IsBoxed);
+            string cut = CutToWidth(whole, mark.Width - padding - 0.5f, font);
+            if (cut == mark.Text)
+            {
+                return;
+            }
+
+            marks[widest] = mark with { Text = cut, Width = SheetFonts.MeasureText(cut, font) + padding };
         }
     }
 

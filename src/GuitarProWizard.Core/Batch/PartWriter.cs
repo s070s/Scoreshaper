@@ -88,7 +88,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         if (hasAfterSplit)
         {
             SongFamilies.Remember(score, trackFamilies ?? []);
-            report.Warnings.AddRange(TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit));
+            report.Warnings.AddRange(TrackOperationRunner.Apply(score, settings.Tracks.Operations, OperationTiming.AfterSplit, songBars));
             report.Tracks = string.Join(", ", score.Tracks.Select(track => track.Name));
             // Track operations change the tracks and notes on purpose; the plan is now the changed score.
             expected = new ExpectedContent(part.Bars.Count, score.Tracks.Count, ScoreFacts.CountNotes(score));
@@ -170,6 +170,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         foreach (var variant in variants)
         {
             // The speed-up file already has its own speed in every round.
+            NoteTempoHeldAtLimit(score, variant, report);
             var variantScore = variant.IsSpeedUp ? BuildSpeedUp(score, report) : score;
             int speed = variant.IsSpeedUp ? PracticeSpeeds.FullSpeed : variant.Speed;
             string problem = "";
@@ -185,6 +186,21 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         return "";
+    }
+
+    /// <summary>Says that a very low practice speed could not be as slow as asked, because a MIDI file cannot hold such a tempo.</summary>
+    private void NoteTempoHeldAtLimit(Score part, OutputVariant variant, PartReport report)
+    {
+        IReadOnlyList<int> speeds = variant.IsSpeedUp ? PracticeSpeeds.Read(settings.Practice.Speeds) : [variant.Speed];
+        foreach (int speed in speeds.Where(speed => TempoScaler.IsHeldAtLimit(part, speed)))
+        {
+            string limit = TempoScaler.LowestMidiTempo.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string note = $"At {speed.ToString(System.Globalization.CultureInfo.InvariantCulture)}% the tempo would be lower than a MIDI file can hold, so it is {limit}.";
+            if (!report.Warnings.Contains(note))
+            {
+                report.Warnings.Add(note);
+            }
+        }
     }
 
     /// <summary>
