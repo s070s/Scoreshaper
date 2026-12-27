@@ -588,6 +588,12 @@ Editing
 - A held key no longer switches play, loop, metronome or the piano roll on and off again and again, and types a fret once.
 - A double click on a scroll bar runs no tool, and one in the Chord library writes the chord once.
 - When the scale of your own shown in the Fretboard pane was renamed or deleted, the pane says so and goes on with Song key.
+- A piano or strings part that a Guitar Pro file keeps on guitar strings says how to write notes those strings cannot play.
+- Details says it when a track is written in another key than the song sounds in.
+- ScoreShaper no longer asks whether to delete, replace or cut something and then says that it cannot be done.
+- Song check and the tip on a note outside the range write flats in flat keys.
+- Two drums with the same name can be told apart in Details and when pasting a rhythm.
+- A name typed into a list of saved names is no longer completed to another saved name.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1434,6 +1440,7 @@ Results
 - While the disk is nearly full, new songs in the watch folder wait and are made as soon as there is room.
 - Watching starts at once also after a very large run, and the memory clean-up waits until no song plays.
 - A run says how many Capella, Power Tab, TuxGuitar and MuseScore files it did not read, and that they can be exported as MusicXML or MIDI.
+- A clarinet, violin, ukulele or other named instrument that carries the words of a song is no longer taken for a singer.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1554,6 +1561,8 @@ Windows
 - An older ScoreShaper keeps a copy of settings and presets that a newer one saved.
 - Preset names that differ only in capitals count as the same name.
 - The last ticked track says why it stays ticked, a comma too many in Family order or Note ranges is named, and Verify files says what is checked.
+- The questions before deleting a preset or a part say that it cannot be undone.
+- Screen readers hear the right number of each chord in the chord lists of the tools.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
