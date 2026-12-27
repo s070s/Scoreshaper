@@ -569,6 +569,11 @@ Editing
 - Dot and Double dot on a rest choose the dots of the next note.
 - Shorten by never makes a very short note longer.
 - Song information closed without a change makes no undo step.
+- A new tempo or a tempo ramp takes off later marks that only repeat the old tempo, and the window says where the old tempo comes back.
+- Patterns and tool settings saved by version 2.5 and older keep their note values, and a loaded pattern names a setting it could not read.
+- Select by criteria, keyswitches and Show technique only find bends and vibratos drawn in the piano roll or made with Bend and vibrato.
+- Titles and lyrics that begin with Save, Move, Rename or Delete show their change in the music like any other.
+- A six-string guitar tuning can be saved under a name that is built in for a bass or for another number of strings, such as Drop A.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1351,6 +1356,8 @@ Results
 - Section marks without a name no longer name the parts of a song.
 - A song of which only some files failed is told apart from a song that was not made at all, and a missing song PDF is named.
 - In the Demo, the log points to the Skipped view for the songs over the limit.
+- When PDF sheets with lyrics are made, a verse with other words is not left out as a repeat.
+- Two quoted track names without a comma between them are refused with a sentence.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1443,6 +1450,8 @@ Windows
 - A preset of your own called Convert only keeps its settings under the name it has now.
 - The Editor's file list no longer shows the songs of a folder you left.
 - Screen readers say the state of each step while a sound file is read, and buttons have the names that stand on them.
+- The Chord box window shows all strings of a track with nine or ten.
+- The strip above the music grows when a track or the first section is added.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
