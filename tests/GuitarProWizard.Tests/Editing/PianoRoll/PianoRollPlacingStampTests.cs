@@ -625,12 +625,12 @@ public class PianoRollPlacingStampTests
     public void AChordInTheMiddleOfTheSong_AddsNoBar_AndOneThatCannotBePlayedIsNoEdit()
     {
         var rig = new Rig(Empty, RollTool.Stamp);
-        const int LowE = 40;
+        const int LowestF = 5;
 
         rig.Apply(StampAt(rig, 4 * Quarter, Quarter));
-        // No string lies an octave below the low E, so this chord with its bass below cannot be played.
+        // The bass an octave below would lie under the lowest MIDI note.
         var unplayable = RollChordStamp.StampEdit(
-            rig.Screen.Score.Tracks[0].Staves[0], rig.Model, FourBarsEnd, Quarter, LowE, RollChordStamp.DefaultType, 0, ChordVoicing.GuitarShape, 480, default,
+            null, rig.Model, FourBarsEnd, Quarter, LowestF, RollChordStamp.DefaultType, 0, ChordVoicing.Close, 480, default,
             RollStampBass.ChordWithBassBelow);
 
         Assert.Equal(4, rig.Screen.Score.MasterBars.Count);
