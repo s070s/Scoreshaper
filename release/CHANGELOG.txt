@@ -438,6 +438,9 @@ Editing
 - Lines that cannot work on a track are grey and give the reason, also in Find a tool.
 - A triplet at the end of the song is one undo step, and a refused one keeps Redo.
 - Undo and Redo go back to the voice in which the change was made, and to its beat.
+- The spoken cursor names quintuplets, sextuplets and every other group by its number, and says "grace note" for a grace note.
+- Tempo ramp opens with the tempo of the cursor's bar instead of 120 or the numbers of last time.
+- Select odd/even beats and Select with offset also find the beats behind a group of seven, nine, eleven or thirteen notes.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -599,6 +602,13 @@ Piano roll
 - The status line says how many notes are selected, and names the string, fret, length and velocity of the note under the mouse.
 - The wheel over the velocity lane no longer changes the chord of the Stamp.
 - After a click on the loop band, Esc takes the loop away only as the next key; later it clears the selection as usual.
+- A bend preset or a pasted curve that goes over the track's bend limit is refused, and the sentence names the limit.
+- A click, a paste or painting behind the last bar no longer lands inside that bar.
+- A note that sounds a little early or late can be moved to the first beat of the song.
+- A stretch of time that begins with the song has its start arrow.
+- L on a very short note no longer makes the vibrato deeper with every press.
+- The picture stays under the mouse when you drag it slowly with the middle button at a strong zoom.
+- Bars with a wrong length are tinted in the ruler; beats with rhythm slashes show / and notes with a keyswitch KS.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1131,6 +1141,7 @@ Windows
 - The keys page uses the names of the menus, lines that open a window first end in "…", and numbers of one read right.
 - Find a tool also finds a line by everyday words, such as PDF, WAV, add bar or drop D.
 - The list of keys says that Play slower and Play faster go to the next speed of the speed list.
+- The hint of the overview strip names Segno, Coda and Fine.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
