@@ -197,4 +197,20 @@ public class SectionTests
         Assert.Equal("Section…", line.Label);
         Assert.Equal("", line.KeyText);
     }
+
+    [Fact]
+    public void ANewMarkerForAnotherBarThatHasOne_IsRefused_AndAnEmptyBarTakesIt()
+    {
+        var screen = Open();
+        var tool = EditorTools.Registry.ForAction(EditorAction.Section)!;
+        Assert.True(screen.Apply(new SetSectionCommand(3, new SectionMarker("B", "Exercise 2"))).Success);
+
+        var refused = tool.Run(screen, Typed(screen, ("bar", "4"), ("name", "Exercise 3")));
+
+        Assert.False(refused.Success);
+        Assert.Equal("Bar 4 has a marker already: put the cursor in that bar to change it.", refused.Message);
+        Assert.Equal("bar 4: B/Exercise 2/", Markers(screen.Score));
+        Assert.True(tool.Run(screen, Typed(screen, ("bar", "2"), ("letter", "C"), ("name", "Exercise 3"))).Success);
+        Assert.Equal("bar 2: C/Exercise 3/;bar 4: B/Exercise 2/", Markers(screen.Score));
+    }
 }

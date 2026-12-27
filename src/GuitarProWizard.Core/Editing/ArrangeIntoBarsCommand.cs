@@ -24,6 +24,10 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     private MovedMarks? marks;
     private List<SimileWriter.WrittenOutBar> writtenOut = [];
     private SilentVoiceBars? shortBars;
+    private HeldRunMarks? runMarks;
+
+    /// <summary>A new time signature turns this off: it keeps the marks of the rests itself, over the whole run.</summary>
+    internal bool KeepsRestMarks { get; init; } = true;
 
     /// <summary>Over several tracks or voices a short bar gets rests at its end first. A new time signature turns this off: it has evened the bars itself.</summary>
     internal bool FillsShortBars { get; init; } = true;
@@ -56,6 +60,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         addedBars = 0;
         marks = null;
         CutsAGroup = false;
+        runMarks = null;
         HeldOverAddedBars.Clear();
         if (Items.Count == 0)
         {
@@ -94,6 +99,8 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             BarLayout.Settle(score, LastBar + 1, barsNeeded);
         }
 
+        int barCount = LastBar - FirstBar + 1;
+        var restMarks = KeepsRestMarks ? HeldRunMarks.Take(staves, FirstBar, barCount) : null;
         var result = base.Apply(score);
         if (!result.Success && insertedBars is not null)
         {
@@ -108,13 +115,17 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
             return result;
         }
 
+        runMarks = restMarks;
+        var saidOfMarks = restMarks?.Place(barCount + addedBars) ?? [];
         marks = MovedMarks.Move(score, FirstBar, oldLengths, oldLengths.Length + addedBars);
-        string message = string.Join(" ", new[] { result.Message, marks.Message }.Where(sentence => sentence.Length > 0));
+        string message = string.Join(" ", new[] { result.Message, marks.Message }.Concat(saidOfMarks).Where(sentence => sentence.Length > 0));
         return result with { Message = message };
     }
 
     public override void Undo(Score score)
     {
+        runMarks?.Undo();
+        runMarks = null;
         marks?.Undo(score);
         base.Undo(score);
         insertedBars?.Undo(score);

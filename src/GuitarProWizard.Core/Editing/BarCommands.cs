@@ -784,6 +784,7 @@ public sealed class TrimEmptyEndCommand : DeleteBarsCommand
 public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
 {
     private const int MostBeats = 32;
+    private HeldRunMarks? runMarks;
     private static readonly int[] Units = [1, 2, 4, 8, 16, 32];
 
     /// <summary>The ready choices of the editor; any other beats and unit (checked in Apply) is the custom choice.</summary>
@@ -873,6 +874,8 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         writtenOut = SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), barIndex, barIndex + run.Count - 1);
         // Silent and short bars get rests up to the length they have now, so this is measured before the signature changes.
         var barTicks = run.Select(masterBar => (int)BarRules.LengthOf(masterBar)).ToList();
+        runMarks = null;
+        var restMarks = HeldRunMarks.Take(BarLayout.StavesOf(score), barIndex, run.Count);
         silent = SilentVoiceBars.WithMusic(score, run);
         // Also filled before the change: a whole rest alone in its bar counts as long as the bar is when the bar is finished.
         string unevenProblem = silent.Fill(run, barTicks);
@@ -938,6 +941,10 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
 
         silent.RecountVoices();
 
+        runMarks = restMarks;
+        bool WasNotArranged(Staff staff, int voice) => !arranged.Any(laid => laid.Bar.Staff == staff && (int)laid.Index == voice);
+        var saidOfMarks = restMarks.Place(run.Count + (arrange?.AddedBars ?? 0), staysInItsBar: WasNotArranged);
+
         trim = null;
         // The reason of the layout speaks of a selection and of nothing being changed, and here there is neither.
         string message = arrangeResult.Success
@@ -957,6 +964,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
             message = $"{message} {sentence} A new time signature at bar {barIndex + 1} changes them all.".Trim();
         }
 
+        message = string.Join(" ", saidOfMarks.Prepend(message).Where(sentence => sentence.Length > 0));
         var result = EditResult.Done(changedBars.Where(index => index < score.MasterBars.Count).ToList());
         return result with { Message = message };
     }
@@ -976,6 +984,8 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
     {
         trim?.Undo(score);
         trim = null;
+        runMarks?.Undo();
+        runMarks = null;
         RestoreSignatures();
         silent?.UndoEmptying();
         arrange?.Undo(score);
@@ -1116,7 +1126,7 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
             return (EditResult.Done([]), false, []);
         }
 
-        var command = new ArrangeIntoBarsCommand(items) { FillsShortBars = false };
+        var command = new ArrangeIntoBarsCommand(items) { FillsShortBars = false, KeepsRestMarks = false };
         var result = command.Apply(score);
         arrange = result.Success ? command : null;
         var arranged = result.Success

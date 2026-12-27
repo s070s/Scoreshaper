@@ -758,7 +758,7 @@ If the last track of a part is deleted from the song, the part is deleted too, a
   made by **Process** also shows the bars and the key. Subtitle, artist, album, words, music, copyright, notice, instructions and transcriber are not printed. **OK** is one undo step. A field has a longest length, and a longer text is refused with a sentence. There is no **Arranger**: ScoreShaper cannot keep one
   in a Guitar Pro file. In **All settings** > **Songs and files**, **Transcriber** and **Copyright** are written into every new song you start in the Editor (songs you
   open keep their own). The name a track's tuning has in the **Tuning** window is printed above its tab.
-- **Section…** (**Bar** menu) opens the window of the **section marker** of a bar: the **Bar** (another number moves the marker there), the **Letter** (the rehearsal mark, up
+- **Section…** (**Bar** menu) opens the window of the **section marker** of a bar: the **Bar** (another number moves the marker there; when that bar already has a marker, nothing is changed and the message says so), the **Letter** (the rehearsal mark, up
   to 4 characters), the **Name** (such as Verse; **By sections** and **Each section once** read the names) and the signs **Segno**, **Coda**, **Fine** and **Double Coda** (one of each
   kind on a bar). **Delete marker** takes the marker off. A bar has one marker. Using a letter twice only gives a warning on a save. The marker of the bar under the cursor
   is shown in the **Details** panel, under **Bar**. A marker with a letter and a name is called by both (**A Verse**) on the sheet and in the parts.

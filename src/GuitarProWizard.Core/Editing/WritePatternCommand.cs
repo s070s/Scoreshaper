@@ -12,6 +12,8 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPosition start, bool newTrack) : IEditCommand
 {
+    internal const string NoNotes = "The settings give no notes in these bars, so nothing was changed.";
+
     private const int BassStringCount = 4;
     private const int SteelGuitarProgram = 25;
     private const int ElectricBassProgram = 33;
@@ -25,6 +27,12 @@ public sealed class WritePatternCommand(string name, PatternNotes notes, BeatPos
     {
         addTrack = null;
         insert = null;
+        // A pattern of rests alone would only take the music of the bars away.
+        if (notes.Steps.Count == 0)
+        {
+            return EditResult.Refused(NoNotes);
+        }
+
         var source = Selection.Find(score, start);
         if (source is null)
         {

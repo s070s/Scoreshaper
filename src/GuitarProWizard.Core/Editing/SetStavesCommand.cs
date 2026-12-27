@@ -29,6 +29,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     private readonly SortedSet<int> barsWithLostMarks = [];
     private readonly List<StringedStaff> unstrung = [];
     private readonly List<string> droppedMarks = [];
+    private List<(Bar Bar, Clef Clef, Ottavia Ottava)> clefsBefore = [];
 
     public string Description => isDouble ? "Make two staves" : "Make one staff";
 
@@ -45,6 +46,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         var track = score.Tracks[trackIndex];
+        bool hadOneStaff = track.Staves.Count == 1;
         TakeOffStrings(track);
         if (track.Staves.Count == 2)
         {
@@ -59,6 +61,12 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         if (isDouble)
         {
             Split(score, track);
+        }
+
+        // A track that had two staves keeps the clefs its user gave the upper one.
+        if (isDouble && hadOneStaff)
+        {
+            MakeBassClefsTreble(track.Staves[0]);
         }
 
         string made = isDouble
@@ -80,6 +88,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
     public void Undo(Score score)
     {
         var track = score.Tracks[trackIndex];
+        clefsBefore.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (old.Clef, old.Ottava));
         if (added is not null)
         {
             voiceBeats.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
@@ -118,6 +127,14 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         barsWithLostMarks.Clear();
         unstrung.Clear();
         droppedMarks.Clear();
+        clefsBefore = [];
+    }
+
+    private void MakeBassClefsTreble(Staff upper)
+    {
+        clefsBefore = [.. upper.Bars.Where(bar => bar.Clef == Clef.F4).Select(bar => (bar, bar.Clef, bar.ClefOttava))];
+        clefsBefore.ForEach(old => (old.Bar.Clef, old.Bar.ClefOttava) = (Clef.G2, Ottavia.Regular));
+        NoteCommand.RefreshBars([.. clefsBefore.Select(old => old.Bar)]);
     }
 
     /// <summary>A staff as it was before its strings came off.</summary>
@@ -214,6 +231,11 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         }
 
         var track = score.Tracks[trackIndex];
+        if (track.Staves.Count > 2)
+        {
+            return $"{ArrangeIntoBarsCommand.NameOf(track)} has {track.Staves.Count} staves. Double staff works on a track with one or two.";
+        }
+
         // One staff is for any pitched track with two: a sound changed since must not keep them apart.
         if (isDouble && !IsKeyboard(track))
         {

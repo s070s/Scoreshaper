@@ -81,6 +81,11 @@ public static class EuclidTool
             return problem;
         }
 
+        if (plan.Value.Pattern.Steps.Count == 0)
+        {
+            return WritePatternCommand.NoNotes;
+        }
+
         string drawn = string.Concat(Euclid.Pattern(values.Int(HitsKey), values.Int(StepsKey), values.Int(RotationKey)).Select(hit => hit ? 'x' : '.'));
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";

@@ -132,6 +132,11 @@ public static class ClefTool
     internal const string BarKey = "bar";
     internal const string SameAsBefore = "Same as before";
 
+    /// <summary>The first line of both windows: what they open on for a clef they do not offer.</summary>
+    private const string Keep = JumpTool.KeepChoice;
+
+    private const string KeepKey = "keep";
+
     private const int MostBars = 99999;
     private const string Treble = "Treble";
 
@@ -149,7 +154,7 @@ public static class ClefTool
     /// <summary>The settings of the Track clef window.</summary>
     public static IReadOnlyList<ToolField> TrackFields { get; } =
     [
-        ToolField.Choice(ClefKey, "Clef", Treble, [.. Choices.Select(choice => choice.Words)]).WithKeys([.. Choices.Select(choice => choice.Key)])
+        ToolField.Choice(ClefKey, "Clef", Treble, [Keep, .. Choices.Select(choice => choice.Words)]).WithKeys([KeepKey, .. Choices.Select(choice => choice.Key)])
             .Explained("The clef the track starts with, up to its first clef change. The notes keep their sound; only the staff is drawn differently."),
     ];
 
@@ -157,7 +162,7 @@ public static class ClefTool
     public static IReadOnlyList<ToolField> BarFields { get; } =
     [
         ToolField.Number(BarKey, "Bar", 1, 1, MostBars).Explained("The bar where the new clef starts."),
-        ToolField.Choice(ClefKey, "Clef", SameAsBefore, [SameAsBefore, .. Choices.Select(choice => choice.Words)]).WithKeys(["same", .. Choices.Select(choice => choice.Key)])
+        ToolField.Choice(ClefKey, "Clef", SameAsBefore, [Keep, SameAsBefore, .. Choices.Select(choice => choice.Words)]).WithKeys([KeepKey, "same", .. Choices.Select(choice => choice.Key)])
             .Explained("The clef from this bar to the next clef change. Same as before takes a clef change away. The notes keep their sound."),
     ];
 
@@ -177,6 +182,11 @@ public static class ClefTool
 
     public static EditResult RunTrack(EditorScreen screen, ToolValues values)
     {
+        if (values.Text(ClefKey) == Keep)
+        {
+            return Unchanged(0);
+        }
+
         var (clef, ottava) = Pick(values.Text(ClefKey));
         return screen.Apply(new SetClefCommand(screen.Cursor.Track, 0, clef, ottava, StaffOf(screen)));
     }
@@ -185,6 +195,11 @@ public static class ClefTool
     {
         int bar = values.Int(BarKey) - 1;
         string words = values.Text(ClefKey);
+        if (words == Keep)
+        {
+            return Unchanged(bar);
+        }
+
         if (words == SameAsBefore)
         {
             return screen.Apply(SetClefCommand.Remove(screen.Cursor.Track, bar, StaffOf(screen)));
@@ -193,6 +208,8 @@ public static class ClefTool
         var (clef, ottava) = Pick(words);
         return screen.Apply(new SetClefCommand(screen.Cursor.Track, bar, clef, ottava, StaffOf(screen)));
     }
+
+    private static EditResult Unchanged(int bar) => EditResult.Refused($"Bar {bar + 1} has this clef already.");
 
     private static (Clef Clef, Ottavia Ottava) Pick(string words)
     {
@@ -206,8 +223,8 @@ public static class ClefTool
     private static int StaffOf(EditorScreen screen) =>
         screen.Selection.Items.Select(item => item.Position).FirstOrDefault(position => position.Track == screen.Cursor.Track)?.Staff ?? screen.Cursor.StaffIndex;
 
-    /// <summary>The window's words for the bar's clef; a clef the window does not offer shows as Treble.</summary>
-    private static string ChoiceOf(Bar bar) => OfferedWords(bar.Clef, bar.ClefOttava) ?? Treble;
+    /// <summary>The window's words for the bar's clef; a clef the window does not offer is kept as it is.</summary>
+    private static string ChoiceOf(Bar bar) => OfferedWords(bar.Clef, bar.ClefOttava) ?? Keep;
 
     private static string? OfferedWords(Clef clef, Ottavia ottava) =>
         Choices.Where(choice => choice.Clef == clef && choice.Ottava == ottava).Select(choice => choice.Words).FirstOrDefault();

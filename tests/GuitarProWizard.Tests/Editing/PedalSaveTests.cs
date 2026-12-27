@@ -179,4 +179,24 @@ public class PedalSaveTests
 
         Assert.Equal("The Guitar Pro file would lose the sustain pedal in bar 1, so nothing was saved.", problem);
     }
+
+    // The first pedal is pressed two bars before the split one, or at the start of the split bar itself.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3840)]
+    public void SplitBarAtALift_KeepsTheNextPress_ThroughASaveAndAnOpen(long firstPress)
+    {
+        List<(long Start, long? End)> pedals = [(firstPress, 5760), (6720, 7680)];
+        using var folder = new TempFolder("pedalsplit");
+        var screen = Piano();
+        SetPedal(screen, firstPress, 5760);
+        SetPedal(screen, 6720, 7680);
+        Assert.True(screen.Apply(new SplitBarCommand(new BeatPosition(0, 0, 1, 0, 2))).Success);
+
+        var opened = SaveAndOpen(screen.Score, folder, "split.gp");
+
+        Assert.Equal(pedals, Spans(opened));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(pedals, Spans(screen.Score));
+    }
 }

@@ -22,6 +22,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
     private BeatSnapshot? beatsBefore;
     private NoteMarks? marks;
     private BarMarks? barMarks;
+    private HeldRunMarks? restMarks;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => sixteenths == 0 ? "Remove pickup bar" : "Set pickup bar";
@@ -86,6 +87,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         marks = NoteMarks.Take(BarLayout.Neighbourhood(score, 0, 1), keepsLinks: true);
         var held = HeldNotes.At(BarLayout.Neighbourhood(score, 0, 1).Where(bar => bar.Index == 1));
         barMarks = BarMarks.Take(score);
+        restMarks = HeldRunMarks.Take(BarLayout.StavesOf(score), 0, 1);
         // Read before the bar changes: a tempo and a pedal mark have their place as a share of this length.
         double oldTicks = first.CalculateDuration();
         first.IsAnacrusis = sixteenths > 0;
@@ -98,11 +100,14 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
 
         BarMarks.Move(score, oldTicks, newTicks);
         BarLayout.Settle(score, 0, 1);
-        return EditResult.Done([0]) with { Message = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination)) };
+        var saidOfMarks = restMarks.PlaceInPickup(newTicks);
+        string struck = HeldNotes.StruckSentence(held.Count(note => !note.IsTieDestination));
+        return EditResult.Done([0]) with { Message = string.Join(" ", saidOfMarks.Prepend(struck).Where(sentence => sentence.Length > 0)) };
     }
 
     public void Undo(Score score)
     {
+        restMarks?.Undo();
         score.MasterBars[0].IsAnacrusis = wasPickup;
         foreach (var (voice, beats) in oldVoices)
         {

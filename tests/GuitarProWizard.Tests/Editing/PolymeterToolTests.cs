@@ -175,4 +175,17 @@ public class PolymeterToolTests
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(0, screen.History.UndoSteps);
     }
+
+    [Fact]
+    public void FirstSelectedBar_ThatBeginsWithALongerRestThanTheCycle_IsRefused()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" :2 r 0.6 | 0.6 r |");
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = PolymeterTool.Run(screen, Values(("source", "First selected bar"), ("grid", "1/16"), ("cycle", "5")));
+
+        Assert.False(result.Success);
+        Assert.Equal("The first 5 steps of the bar have no notes: choose a longer cycle.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

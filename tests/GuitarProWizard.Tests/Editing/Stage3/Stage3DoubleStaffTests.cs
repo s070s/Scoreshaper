@@ -564,4 +564,52 @@ public class Stage3DoubleStaffTests
         Assert.Equal(ties, Ties(score));
         Assert.Contains("tC5", ties);
     }
+
+    private static string UpperAndLowerClefs(Score score) =>
+        string.Join(" / ", score.Tracks[0].Staves.Select(staff => string.Join(" ", staff.Bars.Select(bar => bar.Clef))));
+
+    [Fact]
+    public void APianoTrackInTheBassClef_GetsATrebleClefAbove_AndUndoGivesTheOldClefs()
+    {
+        var score = Song();
+        Assert.True(new SetClefCommand(0, 0, Clef.F4, Ottavia.Regular).Apply(score).Success);
+        var split = new SetStavesCommand(0, true);
+
+        Assert.True(split.Apply(score).Success);
+
+        Assert.Equal("G2 G2 / F4 F4", UpperAndLowerClefs(score));
+        split.Undo(score);
+        Assert.Equal("F4 F4", UpperAndLowerClefs(score));
+    }
+
+    [Fact]
+    public void ATrackWithTwoStaves_KeepsABassClefOfItsUpperStaff_WhenItIsSplitAgain()
+    {
+        var score = Song();
+        Assert.True(new SetStavesCommand(0, true).Apply(score).Success);
+        score.Tracks[0].Staves[0].Bars[0].Clef = Clef.F4;
+
+        Assert.True(new SetStavesCommand(0, true, 62).Apply(score).Success);
+
+        Assert.Equal("F4 G2 / F4 F4", UpperAndLowerClefs(score));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATrackWithThreeStaves_IsRefusedForBothChoices(bool isDouble)
+    {
+        const string staff = "\\staff{score} \\tuning piano :4 c4 r r r | ";
+        var score = Song("\\title \"P\" . \\track \"Organ\" \\instrument 16 " + staff + staff + staff);
+        Assert.Equal(3, score.Tracks[0].Staves.Count);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = history.Do(new SetStavesCommand(0, isDouble));
+
+        Assert.False(result.Success);
+        Assert.Equal("Organ has 3 staves. Double staff works on a track with one or two.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.False(history.Undo().Success);
+    }
 }

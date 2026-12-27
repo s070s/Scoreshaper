@@ -124,7 +124,14 @@ public static class PolymeterTool
         problem = "";
         if (source == SelectionSource)
         {
-            return SelectedCycle(screen, span, length, stepTicks, out problem);
+            var captured = SelectedCycle(screen, span, length, stepTicks, out problem);
+            if (captured is null || captured.Any(step => step is not null))
+            {
+                return captured;
+            }
+
+            problem = $"The first {length} steps of the bar have no notes: choose a longer cycle.";
+            return null;
         }
 
         int[] sound = [SoundOf(span.Staff, values, out problem)];

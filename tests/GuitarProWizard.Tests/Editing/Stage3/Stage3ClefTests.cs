@@ -176,8 +176,8 @@ public class Stage3ClefTests
     [Fact]
     public void TheWindowsOffer_TheFiveClefsAndTheTwoOctaveShiftsOfTheTrebleOnly_AndNothingForDrums()
     {
-        Assert.Equal(["Treble", "Treble 8vb", "Treble 8va", "Bass", "Alto", "Tenor"], ClefTool.TrackFields[0].Choices);
-        Assert.Equal(["Same as before", "Treble", "Treble 8vb", "Treble 8va", "Bass", "Alto", "Tenor"], ClefTool.BarFields[1].Choices);
+        Assert.Equal(["Keep as it is", "Treble", "Treble 8vb", "Treble 8va", "Bass", "Alto", "Tenor"], ClefTool.TrackFields[0].Choices);
+        Assert.Equal(["Keep as it is", "Same as before", "Treble", "Treble 8vb", "Treble 8va", "Bass", "Alto", "Tenor"], ClefTool.BarFields[1].Choices);
     }
 
     [Theory]
@@ -397,5 +397,24 @@ public class Stage3ClefTests
         Assert.Equal("Bars 16 to 50 are all in the treble clef now, because it stood at bar 20 already.", first.Message);
         Assert.Equal("F4 Regular@1 C3 Regular@41", Clefs(screen.Score));
         Assert.Equal(3, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void AClefTheWindowsDoNotOffer_IsKeptByOk_AndBassSetsThePlainBassClef()
+    {
+        using var screen = Open(FiftyBars);
+        BarsOf(screen.Score).ForEach(bar => (bar.Clef, bar.ClefOttava) = (Clef.F4, Ottavia._8vb));
+        var change = EditorTools.Registry.ForAction(EditorAction.ChangeClef)!;
+        var track = EditorTools.Registry.ForAction(EditorAction.TrackClef)!;
+        Assert.Equal("Keep as it is", Typed(screen, EditorAction.TrackClef).Text("clef"));
+        Assert.Equal("Keep as it is", Typed(screen, EditorAction.ChangeClef).Text("clef"));
+
+        var kept = track.Run(screen, Typed(screen, EditorAction.TrackClef));
+
+        Assert.Equal("Bar 1 has this clef already.", kept.Message);
+        Assert.Equal("Bar 1 has this clef already.", change.Run(screen, Typed(screen, EditorAction.ChangeClef)).Message);
+        Assert.Equal("F4 _8vb@1", Clefs(screen.Score));
+        Assert.True(track.Run(screen, Typed(screen, EditorAction.TrackClef, ("clef", "Bass"))).Success);
+        Assert.Equal("F4 Regular@1", Clefs(screen.Score));
     }
 }

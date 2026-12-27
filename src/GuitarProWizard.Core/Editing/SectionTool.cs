@@ -281,7 +281,15 @@ public static class SectionTool
             return screen.Apply(new SetSectionCommand(bar, null));
         }
 
-        bool isMove = bar != cursorBar && !SectionMarker.Of(screen.Score.MasterBars[cursorBar]).IsEmpty && !marker.IsEmpty;
+        bool cursorHasMarker = !SectionMarker.Of(screen.Score.MasterBars[cursorBar]).IsEmpty;
+        // The window showed the cursor's bar, so the marker of the other bar was never seen: it is not written over.
+        bool typedHasMarker = screen.Score.MasterBars.ElementAtOrDefault(bar) is { } typed && !SectionMarker.Of(typed).IsEmpty;
+        if (bar != cursorBar && !cursorHasMarker && typedHasMarker)
+        {
+            return EditResult.Refused($"Bar {bar + 1} has a marker already: put the cursor in that bar to change it.");
+        }
+
+        bool isMove = bar != cursorBar && cursorHasMarker && !marker.IsEmpty;
         return screen.Apply(new SetSectionCommand(bar, marker, isMove ? cursorBar : null));
     }
 }

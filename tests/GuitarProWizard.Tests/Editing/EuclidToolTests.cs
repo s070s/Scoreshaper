@@ -138,4 +138,20 @@ public class EuclidToolTests
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.Equal([(480, 40), (960, -1), (480, 40), (960, -1), (480, 40), (480, -1)], Bar(screen, 0, 1));
     }
+
+    [Fact]
+    public void HitsThatAllFallPastTheEndOfTheBars_AreRefused_AndThePreviewSaysWhy()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" \\ts 3 4 :4 0.6 2.6 3.6 | 0.6 2.6 3.6 |", 0, 0);
+        var values = Values(("hits", "1"), ("steps", "16"), ("rotation", "13"), ("grid", "1/16"));
+        var before = EditTestHelper.SavedContent(screen.Score);
+        const string sentence = "The settings give no notes in these bars, so nothing was changed.";
+
+        var result = EuclidTool.Run(screen, values);
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(sentence, EuclidTool.Preview(screen, values));
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
 }

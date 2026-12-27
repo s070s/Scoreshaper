@@ -31,6 +31,12 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
     private InsertBarsCommand? insertedBars;
     private BarsCopiedBehind? copiedBars;
     private int lastBar;
+    private HeldRunMarks? runMarks;
+
+    private int firstRunBar;
+
+    /// <summary>By how many ticks the later music of each selected voice moves on, and from which time in the run.</summary>
+    private readonly Dictionary<(Staff Staff, int Voice), (double Ticks, double From)> shifts = [];
 
     public override string Description => count == 1 ? "Repeat selection" : $"Repeat selection {count} times";
 
@@ -51,6 +57,8 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         }
 
         copiedBars = null;
+        runMarks = null;
+        shifts.Clear();
         if (WholeBarsOfTheBand(score) is { } whole)
         {
             return RepeatWholeBars(score, whole.First, whole.Last);
@@ -62,6 +70,9 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             return base.Apply(score);
         }
 
+        firstRunBar = Items.Min(item => item.Position.Bar);
+        var staves = Items.Select(item => score.Tracks[item.Position.Track].Staves[item.Position.Staff]).Distinct().ToList();
+        var restMarks = HeldRunMarks.Take(staves, firstRunBar, score.MasterBars.Count - firstRunBar);
         FillSilentBars(score);
         int barsNeeded = BarsNeeded(score);
         if (barsNeeded > 0)
@@ -87,7 +98,37 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             insertedBars = null;
         }
 
-        return result;
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        runMarks = restMarks;
+        var saidOfMarks = restMarks.Place(lastBar - firstRunBar + 1, shift: ShiftOf);
+        return result with { Message = string.Join(" ", saidOfMarks.Prepend(result.Message).Where(sentence => sentence.Length > 0)) };
+    }
+
+    /// <summary>
+    /// How far a mark at this time moves on: only one at or behind the end of the selection does. A voice that was not selected went along with the
+    /// lowest selected voice of its staff.
+    /// </summary>
+    private double ShiftOf(Staff staff, int voiceIndex, double time)
+    {
+        if (!shifts.TryGetValue((staff, voiceIndex), out var shift))
+        {
+            shift = shifts.Where(entry => entry.Key.Staff == staff).OrderBy(entry => entry.Key.Voice).Select(entry => entry.Value).FirstOrDefault();
+        }
+
+        return time >= shift.From - BarRules.TickTolerance ? shift.Ticks : 0;
+    }
+
+    /// <summary>When the beat ends, in ticks from the start of the run.</summary>
+    private double EndInRun(Beat beat)
+    {
+        var voice = beat.Voice;
+        var barsBefore = voice.Bar.Staff.Bars.Skip(firstRunBar).Take((int)voice.Bar.Index - firstRunBar);
+        double inBar = voice.Beats.TakeWhile(earlier => earlier != beat).Sum(earlier => BarRules.WrittenLength(earlier)) + BarRules.WrittenLength(beat);
+        return barsBefore.Sum(bar => BarRules.LengthOf(bar.MasterBar)) + inBar;
     }
 
     /// <summary>The first and last bar of the selection when it holds every beat of them in every track (unused voices do not count), else null.</summary>
@@ -147,6 +188,8 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
             return;
         }
 
+        runMarks?.Undo();
+        runMarks = null;
         base.Undo(score);
         insertedBars?.Undo(score);
         insertedBars = null;
@@ -197,6 +240,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         }
 
         MovedBy = count * selection.Sum(MovedBlocks.LengthOf);
+        shifts[(beats[0].Voice.Bar.Staff, (int)beats[0].Voice.Index)] = (MovedBy, EndInRun(beats[lastIndex]));
         AddRest(spans, start, total);
         return spans;
     }
