@@ -57,7 +57,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
         if (note.IsPercussion)
         {
-            WriteUnpitched(note);
+            // The drum of the first hit, so both ends of a tie stand on one line.
+            WriteUnpitched(sounding);
         }
         else
         {
@@ -71,7 +72,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         if (note.IsPercussion)
         {
             writer.WriteStartElement("instrument");
-            writer.WriteAttributeString("id", MusicXmlPart.InstrumentId(partNumber, MusicReader.SoundingPitch(note)));
+            writer.WriteAttributeString("id", MusicXmlPart.InstrumentId(partNumber, MusicReader.SoundingPitch(sounding)));
             writer.WriteEndElement();
         }
 
@@ -343,13 +344,14 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
     /// <summary>
     /// The bend as steps one after another: a bend that starts raised is a pre-bend, then each rise is a bend and each fall a release (the points are in quarter tones,
-    /// MusicXML counts semitones). Where in the note each step happens is not written.
+    /// MusicXML counts semitones). Where in the note each step happens is not written. A tied note goes on from where the bend before it ends.
     /// </summary>
     private static List<BendStep> BendStepsOf(Note note)
     {
         var steps = new List<BendStep>();
         var points = note.BendPoints?.OrderBy(point => point.Offset).ToList() ?? [];
-        double level = 0;
+        double? heldFrom = note.IsTieDestination ? Loading.MusicXmlHeldBendFixer.HeightBefore(note) : null;
+        double level = heldFrom ?? 0;
         for (int index = 0; index < points.Count; index++)
         {
             double change = points[index].Value - level;
@@ -359,7 +361,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
                 continue;
             }
 
-            bool isPreBend = index == 0 && change > 0;
+            bool isPreBend = index == 0 && change > 0 && heldFrom is null;
             // MusicXML gives the way down a negative number.
             steps.Add(new BendStep(change / 2, isPreBend, IsRelease: change < 0));
         }

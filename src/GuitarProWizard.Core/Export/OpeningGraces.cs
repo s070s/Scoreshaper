@@ -18,7 +18,9 @@ internal static class OpeningGraces
     }
 
     /// <summary>Where the beat is heard, in ticks from the start of its bar, for the pass of the bar that starts at <paramref name="passStart"/>.</summary>
-    public static double HeardStart(Beat beat, double passStart)
+    public static double HeardStart(Beat beat, double passStart) => OpenedStart(beat, passStart) + GraceSwing.ShiftOf(beat);
+
+    private static double OpenedStart(Beat beat, double passStart)
     {
         if (passStart > 0 || beat.Voice.Bar.Index != 0 || OpeningOf(beat.Voice) is not { } opening)
         {

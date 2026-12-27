@@ -270,12 +270,25 @@ public sealed class TextTabReaderTests : IDisposable
     [InlineData("-(5-", "Line 1 of the text cannot be read as a tab: a ghost note (5) is not closed with a ). Nothing was opened.")]
     [InlineData("-123", "Line 1 of the text cannot be read as a tab: the fret number \"123\" has more than 2 digits. Nothing was opened.")]
     [InlineData("-5/", "")]
+    [InlineData("-5//", "Line 1 of the text cannot be read as a tab: a note has two marks of one kind (the /). Nothing was opened.")]
     public void Read_AMarkWithoutANote_OrTwoOfAKind_IsRefusedWithTheLine(string line, string message)
     {
         var result = Read(Tab(Bar(line)));
 
         Assert.Equal(message, result.Message);
         Assert.Equal(message.Length == 0, result.Score is not null);
+    }
+
+    [Fact]
+    public void Read_ARowOfWaves_IsOneVibrato_AndTheNextNoteKeepsItsColumn()
+    {
+        var score = Open(Tab(Bar("-7~~~~-5")));
+
+        var beats = NoteBeats(score, 0);
+        Assert.Equal(["7", "5"], beats.Select(beat => beat.Notes[0].Fret.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.NotEqual(VibratoType.None, beats[0].Notes[0].Vibrato);
+        // The 5 stands in column 7, two eighths behind the 7.
+        Assert.Equal(2 * Eighth, (int)beats[1].PlaybackStart);
     }
 
     [Fact]

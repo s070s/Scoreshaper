@@ -42,6 +42,23 @@ public sealed class GuitarProFileLossesTests : IDisposable
         Assert.Equal(expected, SentenceFor(Track(Automation(type, bar, position))));
     }
 
+    private const string PartlyTapped = "Tapping on only some notes of a chord (the whole chord becomes tapped) in this file cannot be kept.";
+
+    [Theory]
+    [InlineData(true, false, PartlyTapped)]
+    [InlineData(false, true, PartlyTapped)]
+    [InlineData(true, true, "")]
+    [InlineData(false, false, "")]
+    public void AChordWithOnlySomeNotesTapped_IsNamed(bool isFirstTapped, bool isSecondTapped, string expected)
+    {
+        static string Note(int id, bool isTapped) =>
+            $"<Note id=\"{id}\"><Properties>{(isTapped ? "<Property name=\"Tapped\"><Enable /></Property>" : "")}</Properties></Note>";
+
+        string chord = "<Beats><Beat id=\"0\"><Notes>0 1</Notes></Beat></Beats>";
+
+        Assert.Equal(expected, SentenceFor($"{chord}<Notes>{Note(0, isFirstTapped)}{Note(1, isSecondTapped)}</Notes>"));
+    }
+
     [Theory]
     [InlineData("false", "The switched-off audio track in this file cannot be kept.")]
     [InlineData("true", "")]

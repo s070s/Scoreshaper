@@ -19,6 +19,20 @@ public sealed class OpeningGraceTests
     private static List<long> Starts(MidiFile midi) => [.. midi.GetNotes().OrderBy(note => note.Time).Select(note => note.Time)];
 
     [Fact]
+    public void BendsBehindAGraceNote_AreNotLate()
+    {
+        var score = TestSongs.FromAlphaTex("\\tempo 120 . :4 5.6{gr} 5.6 r r r | 5.5{ss} 7.5 7.4{tb (-4 -4)} r |");
+        const int centre = 8192;
+
+        var wheel = Midi(score).GetTimedEvents().Where(timed => timed.Event is PitchBendEvent)
+            .Select(timed => (timed.Time, Value: (int)((PitchBendEvent)timed.Event).PitchValue)).OrderBy(point => point.Time).ToList();
+
+        // The slide reaches its end where the second note starts, and the whammy bar move starts with its note.
+        Assert.Equal(Bar + Quarter, wheel.Last(point => point.Time < Bar + (2 * Quarter)).Time);
+        Assert.Equal(Bar + (2 * Quarter), wheel.First(point => point.Time >= Bar + (2 * Quarter) && point.Value != centre).Time);
+    }
+
+    [Fact]
     public void OneGraceNote_TakesItsTimeFromTheFirstNote_AndTheRestStaysOnTheGrid()
     {
         var score = TestSongs.FromAlphaTex("\\tempo 120 . :4 3.6{gr} 1.6 1.6 1.6 1.6 | \\ts 3 4 2.6 2.6 2.6 |");

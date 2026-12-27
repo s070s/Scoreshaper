@@ -419,7 +419,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     internal static bool FillsItsBar(Beat beat) =>
         (beat.IsEmpty && beat.Voice.Beats.Count == 1) || BarRebuild.IsUnused(beat.Voice) || beat.Voice.Bar.SimileMark != SimileMark.None;
 
-    private static double EndTickOf(PlayedMasterBar played, Beat beat) => FillsItsBar(beat) ? played.EndTick : TickOf(played, beat) + beat.PlaybackDuration;
+    private static double EndTickOf(PlayedMasterBar played, Beat beat) => FillsItsBar(beat) ? played.EndTick : TickOf(played, beat) + GraceSwing.HeardLength(beat);
 
     /// <summary>
     /// The written position (alphaTab ticks, a quarter note is 960, in written bar order) of the time heard (milliseconds from the start of the MIDI).

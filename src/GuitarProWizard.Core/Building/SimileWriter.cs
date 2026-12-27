@@ -404,6 +404,13 @@ public static class SimileWriter
             }
         }
 
+        // The two-bar sign is drawn at its second bar only, so a first bar without it would be an empty bar that still sounds.
+        if (mark == SimileMark.FirstOfDouble)
+        {
+            return position + 1 < sourceBars.Count && sourceBars[position + 1] == sourceBars[position] + 1
+                && staff.Bars[position + 1].SimileMark == SimileMark.SecondOfDouble;
+        }
+
         // The second bar of a two-bar mark is drawn together with the first, so the first must still carry its mark.
         return mark != SimileMark.SecondOfDouble || staff.Bars[position - 1].SimileMark == SimileMark.FirstOfDouble;
     }

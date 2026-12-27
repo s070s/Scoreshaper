@@ -3,13 +3,22 @@ using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.Core.Export;
 
+/// <summary>For each note a text tab could not take, the number of its bar.</summary>
+internal sealed class TextTabLostNotes
+{
+    /// <summary>Notes that found their line taken by another voice's fret.</summary>
+    public List<int> SecondVoice { get; } = [];
+
+    /// <summary>Notes with a fret below 0.</summary>
+    public List<int> BelowOpenString { get; } = [];
+}
+
 /// <summary>What a text tab cannot hold of the staves it is written from, counted for the sentences that tell the musician.</summary>
 internal static class TextTabNotices
 {
     private const string GraceNotesSentence = "Grace notes stand in the text like ordinary notes.";
 
-    /// <summary><paramref name="barsWithLostNotes"/> holds, for each note that found its line taken by another voice's fret, the number of its bar.</summary>
-    public static List<string> For(Score score, IReadOnlyList<Staff> staves, IReadOnlyList<int> barsWithLostNotes)
+    public static List<string> For(Score score, IReadOnlyList<Staff> staves, TextTabLostNotes lostNotes)
     {
         if (staves.Count == 0)
         {
@@ -36,19 +45,31 @@ internal static class TextTabNotices
             notices.Add(GraceNotesSentence);
         }
 
-        if (barsWithLostNotes.Count > 0)
+        if (lostNotes.SecondVoice.Count > 0)
         {
-            notices.Add(SecondVoiceSentence(barsWithLostNotes));
+            notices.Add(SecondVoiceSentence(lostNotes.SecondVoice));
+        }
+
+        if (lostNotes.BelowOpenString.Count > 0)
+        {
+            notices.Add(BelowOpenStringSentence(lostNotes.BelowOpenString));
         }
 
         return notices;
     }
 
-    private static string SecondVoiceSentence(IReadOnlyList<int> barsWithLostNotes)
+    private static string SecondVoiceSentence(List<int> barsWithLostNotes)
     {
         int count = barsWithLostNotes.Count;
         string notes = count == 1 ? "1 note of a second voice is" : $"{count} notes of a second voice are";
         return $"{notes} not in the text tab, because another note stands on the same string at the same time (first in bar {barsWithLostNotes.Min()}).";
+    }
+
+    private static string BelowOpenStringSentence(List<int> barsWithLostNotes)
+    {
+        int count = barsWithLostNotes.Count;
+        string notes = count == 1 ? "1 note lies" : $"{count} notes lie";
+        return $"{notes} below the open string and cannot be shown in a text tab (first in bar {barsWithLostNotes.Min()}).";
     }
 
     /// <summary>The repeat signs, endings and jump marks of one bar.</summary>

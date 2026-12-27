@@ -64,14 +64,14 @@ public static class TextTabWriter
     public static TextTabResult WriteAll(Score score)
     {
         var tracks = score.Tracks.Where(track => StringedStaff(track) is not null).ToList();
-        var barsWithLostNotes = new List<int>();
+        var lostNotes = new TextTabLostNotes();
         var written = new List<Staff>();
         var sections = new StringBuilder();
         foreach (var track in tracks)
         {
             var staves = WrittenStaves(track);
             written.AddRange(staves);
-            sections.Append(TabsOf(track, staves, HeadingOf(track) + LineEnd, barsWithLostNotes));
+            sections.Append(TabsOf(track, staves, HeadingOf(track) + LineEnd, lostNotes));
         }
 
         var notices = new List<string>();
@@ -81,7 +81,7 @@ public static class TextTabWriter
             notices.Add($"Tracks without strings are not in the text tab: {string.Join(", ", leftOut)}.");
         }
 
-        notices.AddRange(TextTabNotices.For(score, written, barsWithLostNotes));
+        notices.AddRange(TextTabNotices.For(score, written, lostNotes));
         return new TextTabResult(sections.ToString(), notices);
     }
 
@@ -100,27 +100,27 @@ public static class TextTabWriter
             throw new ArgumentException("The track has no strings.", nameof(track));
         }
 
-        var barsWithLostNotes = new List<int>();
-        string text = TabsOf(track, staves, "", barsWithLostNotes);
-        return new TextTabResult(text, TextTabNotices.For(track.Score, staves, barsWithLostNotes));
+        var lostNotes = new TextTabLostNotes();
+        string text = TabsOf(track, staves, "", lostNotes);
+        return new TextTabResult(text, TextTabNotices.For(track.Score, staves, lostNotes));
     }
 
     /// <summary>The track's tab under <paramref name="headingOfOneStaff"/>; with several staves each tab has a line with the track's name and its number.</summary>
-    private static string TabsOf(Track track, List<Staff> staves, string headingOfOneStaff, List<int> barsWithLostNotes)
+    private static string TabsOf(Track track, List<Staff> staves, string headingOfOneStaff, TextTabLostNotes lostNotes)
     {
         if (staves.Count == 1)
         {
-            return headingOfOneStaff + TextOf(staves[0], barsWithLostNotes);
+            return headingOfOneStaff + TextOf(staves[0], lostNotes);
         }
 
-        return string.Concat(staves.Select((staff, index) => $"{HeadingOf(track)}, staff {index + 1}{LineEnd}{TextOf(staff, barsWithLostNotes)}"));
+        return string.Concat(staves.Select((staff, index) => $"{HeadingOf(track)}, staff {index + 1}{LineEnd}{TextOf(staff, lostNotes)}"));
     }
 
-    private static string TextOf(Staff staff, List<int> barsWithLostNotes)
+    private static string TextOf(Staff staff, TextTabLostNotes lostNotes)
     {
         var labels = LabelsOf(staff);
         int labelWidth = labels.Max(label => label.Length);
-        var bars = staff.Bars.Select(bar => WriteBar(bar, barsWithLostNotes)).ToList();
+        var bars = staff.Bars.Select(bar => WriteBar(bar, lostNotes)).ToList();
         var text = new StringBuilder();
         int next = 0;
         while (next < bars.Count)
@@ -128,7 +128,9 @@ public static class TextTabWriter
             int first = next;
             int rowLength = labelWidth + 1 + bars[next].Width + 1;
             next++;
-            while (next < bars.Count && rowLength + bars[next].Width + 1 <= RowWidth)
+            // A chord name can reach past its bar, so the names count for the length of the row too.
+            while (next < bars.Count && rowLength + bars[next].Width + 1 <= RowWidth
+                && labelWidth + 1 + NamesLength(bars.GetRange(first, next + 1 - first)) <= RowWidth)
             {
                 rowLength += bars[next].Width + 1;
                 next++;
@@ -158,10 +160,11 @@ public static class TextTabWriter
         string chordLine = margin;
         string numberLine = margin;
         var stringLines = labels.Select(label => label.PadRight(labelWidth) + BarLine).ToList();
+        // All names of the row at once, so a name is not cut by one of the next bar.
+        chordLine = PutAt(chordLine, margin.Length, NamesOf(rowBars));
         for (int index = 0; index < rowBars.Count; index++)
         {
             var bar = rowBars[index];
-            chordLine = PutAt(chordLine, margin.Length + StartOf(rowBars, index), bar.ChordNames);
             numberLine = PutAt(numberLine, margin.Length + StartOf(rowBars, index), [(0, (firstBar + index + 1).ToString(CultureInfo.InvariantCulture))]);
             for (int line = 0; line < stringLines.Count; line++)
             {
@@ -181,6 +184,13 @@ public static class TextTabWriter
 
     /// <summary>The column of a bar's first character inside the row's bars (after the row's start and the bar lines before it).</summary>
     private static int StartOf(List<BarText> rowBars, int index) => rowBars.Take(index).Sum(bar => bar.Width + 1);
+
+    /// <summary>The chord names of the row's bars, with their columns counted from the start of the row's first bar.</summary>
+    private static IEnumerable<(int Column, string Text)> NamesOf(List<BarText> rowBars) =>
+        rowBars.SelectMany((bar, index) => bar.ChordNames.Select(name => (StartOf(rowBars, index) + name.Column, name.Text)));
+
+    /// <summary>How far the chord names of the row reach, from the start of its first bar.</summary>
+    private static int NamesLength(List<BarText> rowBars) => PutAt("", 0, NamesOf(rowBars)).Length;
 
     /// <summary>The line with each text written over it at its column (the line grows when a text reaches past its end; a name never runs into the one before it).</summary>
     private static string PutAt(string line, int start, IEnumerable<(int Column, string Text)> texts)
@@ -202,7 +212,7 @@ public static class TextTabWriter
     /// <summary>One bar: its width, the characters of each string line and the chord names with their columns.</summary>
     private sealed record BarText(int Width, char[][] Lines, List<(int Column, string Text)> ChordNames);
 
-    private static BarText WriteBar(Bar bar, List<int> barsWithLostNotes)
+    private static BarText WriteBar(Bar bar, TextTabLostNotes lostNotes)
     {
         int stringCount = bar.Staff.Tuning.Count;
         int nominalColumns = (int)Math.Round(bar.MasterBar.CalculateDuration() / TicksPerEighth * ColumnsPerEighth);
@@ -210,7 +220,7 @@ public static class TextTabWriter
         var played = SimileWriter.PlayedBar(bar);
         // A voice nobody plays in can hold a placeholder beat (Guitar Pro 7 and 8 files do), which is no empty space.
         var beats = played.Voices.Where(voice => !voice.IsEmpty).SelectMany(voice => voice.Beats).ToList();
-        var groups = NoteGroups(bar, beats, stringCount, barsWithLostNotes);
+        var groups = NoteGroups(bar, beats, stringCount, lostNotes);
         var placed = Place(groups);
         int width = LeadingFillers + Math.Max(nominalColumns, placed.Count == 0 ? 0 : placed[^1].Column + placed[^1].Width + NoteGap);
         var lines = Enumerable.Range(0, stringCount).Select(_ => Enumerable.Repeat(Filler, width).ToArray()).ToArray();
@@ -230,9 +240,9 @@ public static class TextTabWriter
 
     /// <summary>
     /// The notes that start in the bar, grouped by the tick they start at (the beats of all voices; a note tied from the one before has no text). A note whose line
-    /// another fret has taken is left out, and its bar's number is added to <paramref name="barsWithLostNotes"/>.
+    /// another fret has taken, or whose fret lies below the open string, is left out and its bar's number goes into <paramref name="lostNotes"/>.
     /// </summary>
-    private static SortedDictionary<long, List<(int Line, string Token, int Fret)>> NoteGroups(Bar bar, List<Beat> beats, int stringCount, List<int> barsWithLostNotes)
+    private static SortedDictionary<long, List<(int Line, string Token, int Fret)>> NoteGroups(Bar bar, List<Beat> beats, int stringCount, TextTabLostNotes lostNotes)
     {
         var groups = new SortedDictionary<long, List<(int Line, string Token, int Fret)>>();
         foreach (var beat in beats.Where(beat => !beat.IsEmpty))
@@ -249,13 +259,20 @@ public static class TextTabWriter
                 }
 
                 int fret = (int)note.Fret;
+                // A tab has no sign for such a fret; a dead note is an x whatever its fret.
+                if (fret < 0 && !note.IsDead)
+                {
+                    lostNotes.BelowOpenString.Add((int)bar.Index + 1);
+                    continue;
+                }
+
                 if (group.All(item => item.Line != line))
                 {
                     group.Add((line, TokenOf(bar, note), fret));
                 }
                 else if (group.Any(item => item.Line == line && item.Fret != fret))
                 {
-                    barsWithLostNotes.Add((int)bar.Index + 1);
+                    lostNotes.SecondVoice.Add((int)bar.Index + 1);
                 }
             }
         }

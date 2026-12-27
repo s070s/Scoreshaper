@@ -41,8 +41,7 @@ public static class SoundedTiming
             return (start, length);
         }
 
-        bool isEighthFeel = feel is TripletFeel.Triplet8th or TripletFeel.Dotted8th or TripletFeel.Scottish8th;
-        int noteTicks = isEighthFeel ? EighthTicks : SixteenthTicks;
+        int noteTicks = NoteTicksOf(feel);
         if (length != noteTicks || start % noteTicks != 0)
         {
             return (start, length);
@@ -60,7 +59,12 @@ public static class SoundedTiming
         return isFirst ? (start, firstTicks) : (start - noteTicks + firstTicks, pairTicks - firstTicks);
     }
 
-    private static int FirstNoteTicks(TripletFeel feel, int pairTicks) => feel switch
+    /// <summary>The note value the swing sign pairs up.</summary>
+    internal static int NoteTicksOf(TripletFeel feel) =>
+        feel is TripletFeel.Triplet8th or TripletFeel.Dotted8th or TripletFeel.Scottish8th ? EighthTicks : SixteenthTicks;
+
+    /// <summary>How long the first note of a swung pair lasts.</summary>
+    internal static int FirstNoteTicks(TripletFeel feel, int pairTicks) => feel switch
     {
         TripletFeel.Triplet8th or TripletFeel.Triplet16th => pairTicks * 2 / 3,
         TripletFeel.Dotted8th or TripletFeel.Dotted16th => pairTicks * 3 / 4,

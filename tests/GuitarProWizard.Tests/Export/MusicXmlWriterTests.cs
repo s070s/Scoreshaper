@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
@@ -770,6 +771,55 @@ public sealed class MusicXmlWriterTests : IDisposable
         var marks = Xml(score).Descendants("technical").Elements().Where(element => element.Attribute("type")?.Value == "start").Select(element => element.Name.LocalName);
 
         Assert.Equal(["hammer-on", "pull-off"], marks);
+    }
+
+    private static List<string> BendsOf(Score score) =>
+        [.. Xml(score).Descendants("bend").Select(bend => string.Join(" ", bend.Elements().Select(element => element.Name.LocalName + element.Value)))];
+
+    private static string PointsOf(Score score) => string.Join(" ", ScoreFacts.AllNotes(score)
+        .Where(note => note.BendPoints is { Count: > 0 })
+        .Select(note => string.Join(",", note.BendPoints!.Select(point => point.Value.ToString(CultureInfo.InvariantCulture)))));
+
+    [Theory]
+    [InlineData(":4 5.3{b (0 4)} -.3{b (4 4)} r r", "bend-alter2", "0,4 4,4")]
+    [InlineData(":4 5.3{b (0 4)} -.3{b (4 0)} r r", "bend-alter2|bend-alter-2 release", "0,4 4,0")]
+    [InlineData(":4 5.3{b (0 4)} -.3{b (4 4)} -.3{b (4 4)} r", "bend-alter2", "0,4 4,4 4,4")]
+    [InlineData(":4 5.3{b (0 4)} -.3{b (4 8)} r r", "bend-alter2|bend-alter2", "0,4 4,8")]
+    [InlineData(":4 5.3{b (4 4)} r r r", "bend-alter2 pre-bend", "4,4")]
+    public void Marks_AHeldBend_IsNoNewPreBend_AndReadsBackTheSame(string bars, string steps, string points)
+    {
+        var score = Song(bars);
+        Assert.Equal(points, PointsOf(score));
+
+        Assert.Equal(steps.Split('|'), BendsOf(score));
+        Assert.Equal(points, PointsOf(ThroughMusicXml(score)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RoundTrip_AHeldDrumHit_IsATieOfOneDrum(bool saysAnotherDrum)
+    {
+        var score = Song("\\track \"Drums\" \\instrument percussion :4 45 45 41 r |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        var first = beats[0].Notes[0];
+        var held = beats[1].Notes[0];
+        if (saysAnotherDrum)
+        {
+            held.PercussionArticulation = beats[2].Notes[0].PercussionArticulation;
+        }
+
+        held.IsTieDestination = true;
+        held.TieOrigin = first;
+        first.TieDestination = held;
+
+        var written = Xml(score).Descendants("note").Take(2).ToList();
+        var read = ThroughMusicXml(score).Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
+
+        Assert.Equal(written[0].Element("unpitched")!.ToString(), written[1].Element("unpitched")!.ToString());
+        Assert.Equal(written[0].Element("instrument")!.ToString(), written[1].Element("instrument")!.ToString());
+        Assert.True(read.IsTieDestination);
+        Assert.Equal(45, MusicReader.SoundingPitch(read));
     }
 
     [Fact]

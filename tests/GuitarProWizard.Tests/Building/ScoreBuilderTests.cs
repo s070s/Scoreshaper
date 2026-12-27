@@ -109,6 +109,28 @@ public class ScoreBuilderTests
         Assert.Equal(4 * BeatChunker.TicksPerQuarter, note.Length);
     }
 
+    [Theory]
+    // Bars 3 and 4 repeat bars 1 and 2. The third bar of each part is bar 3 of the song.
+    [InlineData(new[] { 0, 1, 2 }, SimileMark.None, 1)]
+    [InlineData(new[] { 0, 1, 2, 3 }, SimileMark.FirstOfDouble, 0)]
+    [InlineData(new[] { 0, 1, 2, 4 }, SimileMark.None, 1)]
+    public void Build_PartWithOnlyTheFirstBarOfATwoBarRepeatSign_WritesItOut(int[] bars, SimileMark mark, int writtenOut)
+    {
+        var score = TestSongs.FromAlphaTex(":1 0.6 | 3.6 | r | r | 5.6 |");
+        score.Tracks[0].Staves[0].Bars[2].SimileMark = SimileMark.FirstOfDouble;
+        score.Tracks[0].Staves[0].Bars[3].SimileMark = SimileMark.SecondOfDouble;
+
+        var built = ScoreBuilder.Build(PoolFor(score), bars, [0], new KeepSettings());
+
+        var third = built.Score.Tracks[0].Staves[0].Bars[2];
+        Assert.Equal(mark, third.SimileMark);
+        Assert.Equal(writtenOut, built.NotesWrittenOut);
+        if (mark == SimileMark.None)
+        {
+            Assert.Equal(40, third.Voices[0].Beats[0].Notes[0].RealValue);
+        }
+    }
+
     [Fact]
     public void Build_PartStartingOnRepeatBarMark_WritesTheRepeatedBarOut()
     {

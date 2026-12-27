@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Building;
+
 namespace GuitarProWizard.Core.Midi;
 
 /// <summary>One bar on the grid. Start and Length are in grid steps.</summary>
@@ -28,8 +30,8 @@ public static class BarLayout
         (int)Math.Min(int.MaxValue, Math.Ceiling(tick * (double)StepsPerQuarter / ticksPerQuarter));
 
     /// <summary>
-    /// Bars from the start to at least endStep, and <paramref name="spareBars"/> more after them. Time signature changes start at the next
-    /// bar line.
+    /// Bars from the start to at least endStep, and <paramref name="spareBars"/> more after them. A time signature change inside a bar ends
+    /// that bar there; a change less than a 32nd away from a bar line counts as on it.
     /// </summary>
     public static List<BarSlot> Build(MidiSong song, int endStep, List<string> warnings, int spareBars = 0)
     {
@@ -39,8 +41,7 @@ public static class BarLayout
         int start = 0;
         do
         {
-            long tick = ToTick(start, song.TicksPerQuarter);
-            var signature = song.TimeSignatures.Last(change => change.Tick <= tick);
+            var signature = song.TimeSignatures.Last(change => StepOf(change.Tick, song.TicksPerQuarter) < start + StepsPerThirtySecond);
             int thirtySeconds = ThirtySecondsPerWhole * signature.Numerator / signature.Denominator;
             bool fitsGrid = thirtySeconds * signature.Denominator == ThirtySecondsPerWhole * signature.Numerator && thirtySeconds > 0;
             if (!fitsGrid && !warnedAboutSignature)
@@ -55,7 +56,7 @@ public static class BarLayout
                 warnedAboutLength = true;
             }
 
-            start = AddBar(bars, start, endStep, signature);
+            start = AddBar(bars, start, endStep, EndedByAChange(song, start, signature));
         }
         while (start < endStep || spareBars-- > 0);
 
@@ -86,6 +87,27 @@ public static class BarLayout
         return start;
     }
 
-    private static long ToTick(int step, int ticksPerQuarter) =>
-        (long)Math.Round(step * (double)ticksPerQuarter / StepsPerQuarter);
+    /// <summary>
+    /// The signature of the bar that starts at <paramref name="start"/>. When another one begins inside it, the bar ends there and gets the
+    /// signature of its real length (an upbeat that the file does not name shifts every later change this way).
+    /// </summary>
+    private static MidiTimeSignature EndedByAChange(MidiSong song, int start, MidiTimeSignature signature)
+    {
+        int length = Math.Max(1, ThirtySecondsPerWhole * signature.Numerator / signature.Denominator) * StepsPerThirtySecond;
+        var change = song.TimeSignatures.FirstOrDefault(next =>
+            (next.Numerator, next.Denominator) != (signature.Numerator, signature.Denominator)
+            && StepOf(next.Tick, song.TicksPerQuarter) - start >= StepsPerThirtySecond
+            && start + length - StepOf(next.Tick, song.TicksPerQuarter) >= StepsPerThirtySecond);
+        if (change is null)
+        {
+            return signature;
+        }
+
+        int thirtySeconds = (int)Math.Round((StepOf(change.Tick, song.TicksPerQuarter) - start) / StepsPerThirtySecond);
+        var shorter = BeatChunker.TimeSignatureFor(thirtySeconds * (BeatChunker.TicksPerWhole / ThirtySecondsPerWhole), signature.Denominator);
+        // A length of whole 32nd notes always has a signature.
+        return shorter is { } real ? new MidiTimeSignature(signature.Tick, real.Numerator, real.Denominator) : signature;
+    }
+
+    private static double StepOf(long tick, int ticksPerQuarter) => tick * (double)StepsPerQuarter / ticksPerQuarter;
 }

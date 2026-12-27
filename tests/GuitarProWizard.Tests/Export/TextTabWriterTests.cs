@@ -235,6 +235,61 @@ public sealed class TextTabWriterTests : IDisposable
     }
 
     [Fact]
+    public void Write_AChordNameThatReachesIntoTheNextBar_IsNotCut()
+    {
+        var score = Song("\\chord \"Bsus4\" 0 1 2 2 0 0 \\chord \"B5\" 3 2 0 0 0 1 :8 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6{ch \"Bsus4\"} | 0.6{ch \"B5\"} r r r r r r r |");
+
+        Assert.Contains("Bsus4 B5", TabOf(score), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    // The name starts at column 73 of the row: seven letters end at 80, nine would end at 82.
+    [InlineData("Cmaj7su", 80)]
+    [InlineData("Cmaj7sus4", 54)]
+    public void Write_ARowWhoseLastNameWouldPass80_HasOneBarLess(string name, int rowLength)
+    {
+        var score = Song($"\\chord \"{name}\" 0 1 2 2 0 0 :4 5.6 5.6 5.6 5.6 | 5.6 5.6 5.6 5.6 | 5.6 5.6 5.6 5.6{{ch \"{name}\"}} |");
+
+        string[] lines = TabOf(score).Split("\r\n");
+
+        Assert.Equal(rowLength, lines.First(line => line.StartsWith('e')).Length);
+        Assert.All(lines, line => Assert.True(line.Length <= TextTabWriter.RowWidth, line));
+    }
+
+    [Theory]
+    [InlineData(1, "1 note lies below the open string and cannot be shown in a text tab (first in bar 1).")]
+    [InlineData(2, "2 notes lie below the open string and cannot be shown in a text tab (first in bar 1).")]
+    public void Write_AFretBelowTheOpenString_IsLeftOutAndCounted(int count, string notice)
+    {
+        var score = Song(":4 (3.6 5.5 5.4) r r r |");
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        foreach (var note in notes.Where(note => note.Fret == 5).Take(count))
+        {
+            note.Fret = -15;
+        }
+
+        var result = TextTabWriter.Write(score.Tracks[0]);
+
+        Assert.DoesNotContain("15", result.Text, StringComparison.Ordinal);
+        Assert.Contains("-3-", result.Text, StringComparison.Ordinal);
+        Assert.Equal([notice], result.Notices);
+    }
+
+    [Fact]
+    public void Write_ADeadNoteBelowTheOpenString_IsStillAnX()
+    {
+        var score = Song(":4 3.6 r r r |");
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.IsDead = true;
+        note.Fret = -1;
+
+        var result = TextTabWriter.Write(score.Tracks[0]);
+
+        Assert.Contains("-x-", result.Text, StringComparison.Ordinal);
+        Assert.Empty(result.Notices);
+    }
+
+    [Fact]
     public void Write_RowsAreAtMost80Characters_BarsAreNotSplit_AndTheBarNumbersCarryOn()
     {
         var score = Song(string.Concat(Enumerable.Repeat(":4 5.6 5.6 5.6 5.6 | ", 5)));

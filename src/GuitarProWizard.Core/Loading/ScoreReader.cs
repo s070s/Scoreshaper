@@ -27,7 +27,7 @@ public static class ScoreReader
     {
         // The same code the writers run, on this thread: a writer's time-limit thread would wait for this warm-up.
         var score = ImportAlphaTex(WarmUpSong);
-        Import(AlphaTabBytes.ExportGuitarPro(score), OldTextCodePage.Western);
+        Import(AlphaTabBytes.ExportGuitarPro(score), OldTextCodePage.Western, warnings: null);
         Export.MidiWriter.Generate(score);
     }
 
@@ -86,13 +86,16 @@ public static class ScoreReader
 
     public static Score Load(byte[] bytes) => Load(bytes, OldTextCodePage.OfThisPc);
 
+    /// <summary><paramref name="warnings"/> gets what the reading changed and the user has to hear about.</summary>
+    public static Score Load(byte[] bytes, List<string> warnings) => Load(bytes, OldTextCodePage.OfThisPc, warnings);
+
     /// <summary><paramref name="pcCodePage"/> is the Windows code page for the texts of old Guitar Pro files.</summary>
-    public static Score Load(byte[] bytes, int pcCodePage)
+    public static Score Load(byte[] bytes, int pcCodePage, List<string>? warnings = null)
     {
         ReadFailures.CheckHoldsContent(bytes);
         try
         {
-            return Import(bytes, pcCodePage);
+            return Import(bytes, pcCodePage, warnings);
         }
         catch (Exception firstError) when (FileSignatures.IsZip(bytes))
         {
@@ -111,7 +114,7 @@ public static class ScoreReader
 
             // The new archive has the names of the file list, which can differ from those the guard saw in front of the entries.
             NestingGuard.Check(repacked);
-            return Import(repacked, pcCodePage);
+            return Import(repacked, pcCodePage, warnings);
         }
     }
 
@@ -142,14 +145,16 @@ public static class ScoreReader
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
     //    OldKey, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
     //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
-    //    OldChordBox (no whole-song finish), OldGraceBend (the grace notes have their last frets).
+    //    OldChordBox (no whole-song finish), OldGraceBend (the grace notes have their last frets), then for every file but MusicXML
+    //    UnknownFinger (only the old reader gives that value; changes only finger numbers).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
     //    Harmony.ReplaceSigns, SectionName, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
     //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
     //    Muted (ties linked), BeatLength, Beam (written lengths done), LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
-    // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
+    //    HeldBend stands after Muted (ties linked).
+    // E  RepeatCount (changes only the repeat counts), VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
     // G  strings: Capo (first: the steps after it see the real strings), MissingStrings (drums known), Transposition (at the end: needs all strings).
     //    After F and G, MusicXML only: StemDirection (drum staves known).
@@ -160,7 +165,7 @@ public static class ScoreReader
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
     //    RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
-    private static Score Import(byte[] bytes, int pcCodePage)
+    private static Score Import(byte[] bytes, int pcCodePage, List<string>? warnings)
     {
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
         bytes = MusicXmlTextFixer.Fix(bytes);
@@ -248,6 +253,12 @@ public static class ScoreReader
                 OldGraceBendFixer.Fix(oldSong);
             }
 
+            // A fingering 0 of a MusicXML file is really written as 0.
+            if (!FileSignatures.IsMusicXml(bytes))
+            {
+                UnknownFingerFixer.Fix(score);
+            }
+
             // C. Guitar Pro 6 to 8: the song's text, read once for the repairs below; null for any other file.
             string? scoreText = ScoreText.Of(bytes);
             // Guitar Pro 6 to 8 only: the other formats hang their sound changes on the right beats already.
@@ -298,6 +309,8 @@ public static class ScoreReader
                 MusicXmlMutedFixer.Fix(score);
                 // After the note repair, which finishes the song and so links the slides.
                 MusicXmlLegatoSlideFixer.Fix(score);
+                // After the ties are linked: a held bend goes on from the note before.
+                MusicXmlHeldBendFixer.Fix(score);
             }
 
             BeatLengthFixer.Fix(score);
@@ -328,7 +341,9 @@ public static class ScoreReader
                 MusicXmlEndingFixer.Fix(score, musicXml);
             }
 
-            // E. Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
+            // E.
+            RepeatCountFixer.Fix(score, warnings);
+            // Before the drum and bend repairs: it finishes the song again, which would cut bends a second time.
             VoicelessBarFixer.Fix(score);
 
             // F and G.

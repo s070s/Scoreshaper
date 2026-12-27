@@ -217,12 +217,15 @@ public static class MidiWriter
         // First: the steps below read where each note starts and stops.
         ShortNotes.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NoteStrokes.StopAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
+        NoteStrokes.StrumsAtTies(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NoteStrokes.AtPickingSpeed(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         // While the wheel events still are where alphaTab wrote them; the marks it leaves out first, so a legato slide moves them with the rest.
         LeftOutMarks.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         LegatoSlideWheel.Apply(score, midiFile, generator.TickLookup, tickShift, handler.WheelKeys);
         // After the strokes and before the exact values, which look for the grace notes at their new times.
         OpeningGraces.Apply(score, midiFile, handler.Pairs);
+        // Before the exact values, which look for the notes at their new times.
+        GraceSwing.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         ArpeggioSpread.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         NotePerformanceMidi.Apply(score, midiFile, generator.TickLookup, tickShift, handler);
         // Before the fermatas, which slow the tempo the gradual change has reached.

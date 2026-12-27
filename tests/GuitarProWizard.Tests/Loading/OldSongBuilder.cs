@@ -20,6 +20,9 @@ internal sealed record TestNote(int Line, byte Fret)
     public bool HasAccent { get; init; }
     public bool IsGhost { get; init; }
 
+    /// <summary>The fingers of the two hands, as versions 4 and 5 store them: -1 for a hand without one.</summary>
+    public (sbyte Left, sbyte Right)? Fingers { get; init; }
+
     /// <summary>The note hammers on to the next one on its string.</summary>
     public bool IsHammerOn { get; init; }
     public TestGrace? Grace { get; init; }
@@ -513,7 +516,8 @@ internal sealed class OldSongBuilder
     {
         bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato || note.IsHammerOn;
         bool hasKindAndFret = !note.HasNoKindAndFret;
-        int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.IsGhost ? 0x04 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
+        int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.IsGhost ? 0x04 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0)
+            | (note.Fingers is not null ? 0x80 : 0);
         writer.Write((byte)flags);
         if (hasKindAndFret)
         {
@@ -528,6 +532,12 @@ internal sealed class OldSongBuilder
         if (hasKindAndFret)
         {
             writer.Write(note.Fret);
+        }
+
+        if (note.Fingers is { } fingers)
+        {
+            writer.Write(fingers.Left);
+            writer.Write(fingers.Right);
         }
 
         if (Version >= 500)

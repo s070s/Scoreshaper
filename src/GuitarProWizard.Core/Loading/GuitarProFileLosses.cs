@@ -39,6 +39,7 @@ public static class GuitarProFileLosses
         AudioTrackSound,
         PageSettings,
         PartialCapo,
+        PartlyTappedChords,
     }
 
     /// <summary>The style settings alphaTab reads (and writes back); any other one is lost.</summary>
@@ -219,6 +220,7 @@ public static class GuitarProFileLosses
                 score.End(reader.LocalName);
                 if (reader.Depth == 1 && reader.LocalName == "Notes")
                 {
+                    score.EndOfNotes();
                     return;
                 }
             }
@@ -252,7 +254,8 @@ public static class GuitarProFileLosses
         Loss.AudioTrackNotStored => "the song's audio track",
         Loss.AudioTrackSound => "the audio track's pitch change and volume",
         Loss.PageSettings => "page settings",
-        _ => "the partial capo",
+        Loss.PartialCapo => "the partial capo",
+        _ => "tapping on only some notes of a chord (the whole chord becomes tapped)",
     };
 
     /// <summary>"bar 3" or "bars 3, 7"; a long list ends with "and more".</summary>
@@ -279,6 +282,17 @@ public static class GuitarProFileLosses
         private string audioSource = "";
         private bool hasOwnAudioSound;
         private bool hasPartialCapoFret;
+        private readonly List<string[]> chords = [];
+        private readonly HashSet<string> tappedNotes = [];
+
+        /// <summary>alphaTab marks tapping on the whole beat, so a save taps every note of a chord that had only some of them tapped.</summary>
+        public void EndOfNotes()
+        {
+            if (chords.Exists(chord => chord.Any(tappedNotes.Contains) && !chord.All(tappedNotes.Contains)))
+            {
+                losses.Add(Loss.PartlyTappedChords);
+            }
+        }
 
         public void Start(XmlReader reader)
         {
@@ -312,6 +326,11 @@ public static class GuitarProFileLosses
                     break;
                 case "Property":
                     property = reader.GetAttribute("name") ?? "";
+                    if (property == "Tapped")
+                    {
+                        tappedNotes.Add(noteId);
+                    }
+
                     break;
                 case "Enable" when property == "HopoOrigin":
                     laterNotes.Mark(noteId);
@@ -421,6 +440,7 @@ public static class GuitarProFileLosses
             else
             {
                 laterNotes.SetNotes(beatId, ids);
+                chords.Add(ids);
             }
         }
 

@@ -405,7 +405,8 @@ public static class TextTabReader
                     bend = mark;
                     break;
                 case '~':
-                    isRepeated = isVibrato;
+                    // A row of waves is drawn as long as the note is held: any number of them is one vibrato.
+                    isRepeated = false;
                     isVibrato = true;
                     break;
                 default:

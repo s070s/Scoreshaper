@@ -95,6 +95,73 @@ internal static class NoteStrokes
         }
     }
 
+    /// <summary>
+    /// alphaTab writes the strokes of a rasgueado for their own beat only: a held part behind them is silent, and a note held into such a beat sounds under
+    /// its strokes. Here the last stroke lasts over the plain parts behind it, and a sound ends where the strokes of a held part begin.
+    /// </summary>
+    public static void StrumsAtTies(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
+    {
+        var passes = new PlayedPasses(lookup);
+        foreach (var track in score.Tracks.Where(track => track.Index < midiFile.Tracks.Count))
+        {
+            var ties = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(IsTieStart).Select(TieFrom)
+                .Where(tie => tie.Exists(part => part.Beat.HasRasgueado)).ToList();
+            if (ties.Count == 0)
+            {
+                continue;
+            }
+
+            var midiTrack = midiFile.Tracks[(int)track.Index];
+            var index = new NotePerformanceMidi.TrackIndex(midiTrack);
+            // Kept until all are found: the search needs the events in their old order.
+            var newEnds = new Dictionary<NoteOffEvent, double>();
+            foreach (var tie in ties)
+            {
+                foreach (var pass in passes.Of(tie[0].Beat.Voice.Bar))
+                {
+                    EndStrums(tie, pass.Start + tie[0].Beat.PlaybackStart + tickShift, index, pairs, newEnds);
+                }
+            }
+
+            foreach (var (off, tick) in newEnds)
+            {
+                off.Tick = tick;
+            }
+
+            NotePerformanceMidi.Rewrite(midiTrack, midiTrack.Events.ToList());
+        }
+    }
+
+    /// <summary>A sound begins with the first part and with every part that has the sign, and runs up to the next such part.</summary>
+    private static void EndStrums(List<Note> tie, double headStart, NotePerformanceMidi.TrackIndex index, Dictionary<NoteOnEvent, NoteOffEvent> pairs,
+        Dictionary<NoteOffEvent, double> newEnds)
+    {
+        var head = tie[0];
+        var onsOfKey = index.OnByKey.GetValueOrDefault(NotePerformanceMidi.KeyOf(head)) ?? [];
+        var starters = tie.Where((part, position) => position == 0 || part.Beat.HasRasgueado).ToList();
+        for (int position = 0; position < starters.Count; position++)
+        {
+            var starter = starters[position];
+            double from = StartOfPart(starter, head, headStart);
+            double end = position + 1 < starters.Count
+                ? StartOfPart(starters[position + 1], head, headStart)
+                : StartOfPart(tie[^1], head, headStart) + tie[^1].Beat.PlaybackDuration;
+            var last = onsOfKey.Skip(NotePerformanceMidi.FirstAtOrAfter(onsOfKey, from))
+                .TakeWhile(on => on.Tick < from + starter.Beat.PlaybackDuration)
+                .LastOrDefault();
+            if (last is null || !pairs.TryGetValue(last, out var off))
+            {
+                continue;
+            }
+
+            bool isHeldOn = starter.Beat.HasRasgueado && !IsCutShort(starter);
+            if (off.Tick > end || isHeldOn)
+            {
+                newEnds[off] = end;
+            }
+        }
+    }
+
     private static bool IsTieStart(Note note) => !note.IsTieDestination && note.TieDestination is not null;
 
     private static List<Note> TieFrom(Note first)

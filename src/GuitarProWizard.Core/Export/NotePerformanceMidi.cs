@@ -120,7 +120,7 @@ internal static class NotePerformanceMidi
             }
 
             var strokes = new List<Pair> { Claim(on, index, claimed, pairs) };
-            double end = expected + note.Beat.PlaybackDuration + PlainHeldPartSlack(note);
+            double end = expected + GraceSwing.HeardLength(note.Beat) + PlainHeldPartSlack(note);
             var later = NoteStrokes.After(note, on, index.AllOn, end, claimed);
             strokes.AddRange(later.Select(stroke => Claim(stroke, index, claimed, pairs)));
             found.Add(new Match(note, expected, strokes, values, KeyswitchMaps.LeadTicksOf(note.Beat.Voice.Bar.Staff.Track)));
