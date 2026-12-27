@@ -109,21 +109,22 @@ public sealed class SkipReport
 
     /// <summary>
     /// The same for a tool that writes pitches on tracks without strings too; <paramref name="withEqualNotes"/> are the beats of those where two notes
-    /// would get one pitch.
+    /// would get one pitch, <paramref name="withoutPlace"/> the beats of whole selected ties that no string can play.
     /// </summary>
-    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes)
+    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes, IReadOnlySet<Beat> withoutPlace)
     {
         var report = new SkipReport();
         foreach (var beat in beats)
         {
-            report.Add(beat, withEqualNotes.Contains(beat) ? SkipReason.EqualNotes : SkipRules.PitchReasonFor(beat, needsStrings: false));
+            var reason = withoutPlace.Contains(beat) ? SkipReason.NoPlayablePlace : SkipRules.PitchReasonFor(beat, needsStrings: false);
+            report.Add(beat, withEqualNotes.Contains(beat) ? SkipReason.EqualNotes : reason);
         }
 
         return report;
     }
 
     /// <summary>
-    /// "Skipped 1 beat with a tied note: bar 2 beat 3. Select both notes of the tie, or untie them first (L)." One such pair per reason,
+    /// "Skipped 1 beat with a tied note: bar 2 beat 3. Untie them first (L)." One such pair per reason,
     /// in the order of <see cref="SkipReason"/>; "" when nothing was skipped.
     /// </summary>
     public string Sentence() => string.Join(" ", skipped.GroupBy(entry => entry.Reason).OrderBy(group => group.Key)
@@ -246,7 +247,7 @@ public static class SkipRules
         SkipReason.HarmonyNeedsOtherBend => "The harmony needs another bend, so it needs a track of its own: copy the notes to a new track and use Transpose diatonically there.",
         SkipReason.AtLengthLimit => "A length goes from a 1/1 note to a 1/64 note.",
         SkipReason.TupletLength => "Take the tuplet off first to change these lengths (the tuplet button again).",
-        SkipReason.Tied => $"Select both notes of the tie, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
+        SkipReason.Tied => $"Untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
         SkipReason.Tuplet => "Select the whole tuplet, or make its notes plain first (the tuplet button again).",
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
         SkipReason.Drum => "Drum notes are drum sounds, so this tool leaves them: choose the notes of a pitched track (to change which drums play, select only drum notes and use Remap pitches).",

@@ -140,6 +140,9 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
 
     public string Description => "Apply swing";
 
+    /// <summary>After a refusal: true when no selected note could swing, false when they have this swing already.</summary>
+    internal bool FoundNoOffBeatNote { get; private set; }
+
     public EditResult Apply(Score score)
     {
         if (amount is < SwingMarks.Straight or > SwingMarks.Hardest)
@@ -158,6 +161,7 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         changes.Clear();
         clearedSigns.Clear();
         var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
+        FoundNoOffBeatNote = offBeat.Count == 0;
         var signedBars = offBeat.Select(note => note.Beat.Voice.Bar.MasterBar).Where(bar => bar.TripletFeel != TripletFeel.NoTripletFeel).Distinct().ToList();
         signedBars.ForEach(bar => TurnSignIntoDelays(score, bar));
         foreach (var beatNotes in offBeat.GroupBy(note => note.Beat))

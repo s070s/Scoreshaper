@@ -209,8 +209,22 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
             return GraceNotesBefore.FirstNoteHasOne;
         }
 
+        if (TearsTuplet(rangeBars, voiceIndex, beats))
+        {
+            return SkipRules.FixFor(SkipReason.Tuplet);
+        }
+
         ranges.Add(new VoiceRange(rangeBars, voiceIndex, beats));
         return "";
+    }
+
+    /// <summary>True when a tuplet group has beats inside and outside the selection: turning these round would break it.</summary>
+    private static bool TearsTuplet(List<Bar> rangeBars, int voiceIndex, List<Beat> beats)
+    {
+        var inside = beats.ToHashSet();
+        return rangeBars
+            .SelectMany(bar => TupletGroups.Of(bar.Voices[voiceIndex].Beats))
+            .Any(group => group.Any(inside.Contains) && !group.All(inside.Contains));
     }
 
     /// <summary>A tie to a note outside the range cannot be turned round.</summary>

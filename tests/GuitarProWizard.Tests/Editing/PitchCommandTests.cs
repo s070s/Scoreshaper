@@ -450,7 +450,7 @@ public class PitchCommandTests
     {
         // G2 held over two beats becomes A2 in D major: both notes of the tie move together, on the same string.
         AssertProven(Song("3.6 -.6 0.6 0.6 |"), () => Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "5.6 -.6 0.6 0.6 |");
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "Skipped 1 beat with a tied note: bar 1, beat 1. Select both notes of the tie, or untie them first (L).");
+        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "Skipped 1 beat with a tied note: bar 1, beat 1. Untie them first (L).");
     }
 
     [Fact]

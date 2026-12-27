@@ -40,7 +40,7 @@ public class SkipRulesTests
         report.Add(beats[8], SkipReason.Tied);
 
         Assert.Equal(
-            "Skipped 1 beat with a tied note: bar 1, beat 9. Select both notes of the tie, or untie them first (L). "
+            "Skipped 1 beat with a tied note: bar 1, beat 9. Untie them first (L). "
             + "Skipped 7 beats with a note that cannot be played there: bar 1, beat 1; bar 1, beat 2; bar 1, beat 3; bar 1, beat 4; bar 1, beat 5 and 2 more. "
             + "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
             report.Sentence());
@@ -63,8 +63,8 @@ public class SkipRulesTests
     {
         var eighths = Beats(":8 3.6 3.6 3.6 3.6 3.6 3.6 3.6 3.6 |");
 
-        Assert.Contains("tied note: bar 1, beat 3. Select", SentenceFor(eighths[4]), StringComparison.Ordinal);
-        Assert.Contains("Skipped 2 beats with a tied note: bar 1, beat 3. Select", SentenceFor(eighths[4], eighths[5]), StringComparison.Ordinal);
+        Assert.Contains("tied note: bar 1, beat 3. Untie", SentenceFor(eighths[4]), StringComparison.Ordinal);
+        Assert.Contains("Skipped 2 beats with a tied note: bar 1, beat 3. Untie", SentenceFor(eighths[4], eighths[5]), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class SkipRulesTests
     {
         var beats = Beats("\\ts 6 8 . :8 3.6 3.6 3.6 3.6 3.6 3.6 |");
 
-        Assert.Contains("bar 1, beat 2. Select", SentenceFor(beats[4]), StringComparison.Ordinal);
+        Assert.Contains("bar 1, beat 2. Untie", SentenceFor(beats[4]), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class SkipRulesTests
         var score = TestSongs.FromAlphaTex("\\track \"A\" \\voice :4 3.6 3.6 3.6 3.6 | \\voice :4 5.5 5.5 5.5 5.5 |");
         var beat = score.Tracks[0].Staves[0].Bars[0].Voices[1].Beats[2];
 
-        Assert.Contains("bar 1, beat 3, voice 2. Select", SentenceFor(beat), StringComparison.Ordinal);
+        Assert.Contains("bar 1, beat 3, voice 2. Untie", SentenceFor(beat), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -89,6 +89,6 @@ public class SkipRulesTests
     {
         var beats = Beats(":16 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} 3.6 {tu 7} :4 3.6 3.6 3.6 |");
 
-        Assert.Contains("bar 1, beat 2. Select", SentenceFor(beats[7]), StringComparison.Ordinal);
+        Assert.Contains("bar 1, beat 2. Untie", SentenceFor(beats[7]), StringComparison.Ordinal);
     }
 }

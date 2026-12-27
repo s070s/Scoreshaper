@@ -123,7 +123,7 @@ public class ChordPlacementTests
 
         Assert.True(result.Success, result.Message);
         // The tie joins beats 1 and 2: neither can be rebuilt without breaking it.
-        Assert.Equal("Skipped 2 beats with a tied note: bar 1, beat 1; bar 1, beat 2. Select both notes of the tie, or untie them first (L).", result.Message);
+        Assert.Equal("Skipped 2 beats with a tied note: bar 1, beat 1; bar 1, beat 2. Untie them first (L).", result.Message);
         Assert.Equal([1, 1, 5, 5], Enumerable.Range(0, 4).Select(beat => BeatOf(screen, 0, beat).Notes.Count));
     }
 

@@ -10,7 +10,8 @@ namespace GuitarProWizard.Core.Editing;
 /// What the commands that give the selected notes new pitches (a scale remap, a pitch remap) share. Every new pitch is worked out from
 /// the original pitches before anything moves, so one note never changes what another becomes; two notes that land on the same pitch at
 /// the same time stay two notes, each on a string of its own. A note whose pitch does not change is left alone. Tied notes change only
-/// together: every note of the tie selected, all getting the same pitch on the string they are on. On a track without strings (piano,
+/// together: every note of the tie selected, all getting the same pitch, on the string they are on, or where that has no fret for it, on one string
+/// that is free in all their beats. On a track without strings (piano,
 /// strings, flute) the note just gets the new pitch, and two notes of different pitch never get the same one. A beat where a changed note has no
 /// playable string or fret, is half of a tie, a harmonic or a drum hit, is skipped whole (nothing of it is written,
 /// nor of the other beats of its ties) and named with the fix in the result's message; the other beats are changed. Nothing is written
@@ -26,6 +27,12 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     /// <summary>Beats of a track without strings where two notes would get the same pitch.</summary>
     private protected HashSet<Beat> EqualNoteBeats { get; } = [];
+
+    /// <summary>Beats of ties that are selected whole and cannot be played with their new pitch.</summary>
+    private readonly HashSet<Beat> unplayableTieBeats = [];
+
+    /// <summary>The new string of each note of a tie whose own string has no fret for the new pitch.</summary>
+    private readonly Dictionary<Note, int> tieStrings = [];
 
     /// <summary>What a run does, worked out before anything changes.</summary>
     private sealed record PitchPlan(
@@ -127,11 +134,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         return new PitchPreview("", covered.Count, noteCount, changing, skipped);
     }
 
-    private string PitchSkipSentence(List<Beat> skipped) => SkipReport.ForWrittenPitches(skipped, EqualNoteBeats).Sentence();
+    private string PitchSkipSentence(List<Beat> skipped) => SkipReport.ForWrittenPitches(skipped, EqualNoteBeats, unplayableTieBeats).Sentence();
 
     private PitchPlan Plan(Dictionary<Beat, List<Note>> notesByBeat)
     {
         EqualNoteBeats.Clear();
+        unplayableTieBeats.Clear();
+        tieStrings.Clear();
         Prepare(notesByBeat);
         var skipped = new List<Beat>();
         resized = PlanResizedBeats(skipped);
@@ -157,11 +166,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             var moves = new List<NoteMove>();
             var trills = NewSecondNotes(beat, notes, pitches);
             var beatBends = NewBends(beat, notes, pitches);
+            changing.ForEach(entry => ChooseTieString(entry.Note, entry.Pitch, newPitches, placed));
             if (beatBends.Any(bend => bend.IsTooHigh())
                 || (changing.Count > 0 && !TryPlan(beat, changing, moves, overflow, newPitches, placed))
                 || !SecondNotesFit(beat, trills, newPitches, moves, overflow))
             {
                 skipped.Add(beat);
+                RememberUnplayableTies(changing, newPitches);
             }
             else if (changing.Count > 0 || beatBends.Count > 0 || trills.Any(trill => trill.Value != SecondPitch(trill.Key)))
             {
@@ -300,6 +311,63 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     private bool ResizedSoundRight() =>
         resized.All(change => change.Add.All(place => ChordWriting.Sounds(change.Beat, place)));
 
+    private static bool IsSelectedWhole(List<Note> tie, int pitch, Dictionary<Note, int> newPitches) =>
+        tie.All(tied => newPitches.TryGetValue(tied, out int tiedPitch) && tiedPitch == pitch);
+
+    /// <summary>A whole tie whose own string has no fret for the new pitch gets one string that is free in all its beats, when there is one.</summary>
+    private void ChooseTieString(Note note, int pitch, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed)
+    {
+        var staff = note.Beat.Voice.Bar.Staff;
+        bool isTiedOnStrings = staff.IsStringed && !staff.IsPercussion && !ChordWriting.IsRemovable(note) && StaffPitch.IsPlain(note);
+        if (!isTiedOnStrings || tieStrings.ContainsKey(note) || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)))
+        {
+            return;
+        }
+
+        var tie = SkipRules.TieOf(note);
+        if (!IsSelectedWhole(tie, pitch, newPitches))
+        {
+            return;
+        }
+
+        var taken = tie.SelectMany(part => StringsHeldBeside(part, newPitches, placed)).ToHashSet();
+        bool CanPlay(int number)
+        {
+            int fret = StaffPitch.FretFor(staff, number, pitch);
+            return !taken.Contains(number) && StaffPitch.FretFits(staff, fret) && tie.All(part => StaffPitch.TrillFits(part, staff, fret));
+        }
+
+        int? chosen = Enumerable.Range(1, staff.Tuning.Count).Where(CanPlay).OrderBy(number => Math.Abs(number - (int)note.String)).Cast<int?>().FirstOrDefault();
+        if (chosen is { } found)
+        {
+            tie.ForEach(part => tieStrings[part] = found);
+        }
+    }
+
+    /// <summary>The strings that stay taken beside this note: by the notes of its beat that do not move, and by the other voices.</summary>
+    private IEnumerable<int> StringsHeldBeside(Note part, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed)
+    {
+        bool Moves(Note other) => ChordWriting.IsRemovable(other) && newPitches.TryGetValue(other, out int pitch) && pitch != (int)other.RealValue;
+        return part.Beat.Notes
+            .Where(other => other != part && !Moves(other))
+            .Select(other => tieStrings.GetValueOrDefault(other, (int)other.String))
+            .Concat(MovePlanner.StringsOfOtherVoices(part.Beat, [part], placed));
+    }
+
+    /// <summary>A skipped tie that is selected whole has no place to go: it is named so, not as half a tie.</summary>
+    private void RememberUnplayableTies(List<(Note Note, int Pitch)> changing, Dictionary<Note, int> newPitches)
+    {
+        var tied = changing.Where(entry => !ChordWriting.IsRemovable(entry.Note) && entry.Note.Beat.Voice.Bar.Staff.IsStringed && StaffPitch.IsPlain(entry.Note));
+        foreach (var (note, pitch) in tied)
+        {
+            var tie = SkipRules.TieOf(note);
+            if (IsSelectedWhole(tie, pitch, newPitches))
+            {
+                unplayableTieBeats.UnionWith(tie.Select(part => part.Beat));
+            }
+        }
+    }
+
     private bool TryPlan(
         Beat beat, List<(Note Note, int Pitch)> changing, List<NoteMove> moves, SecondVoiceWrite overflow, Dictionary<Note, int> newPitches, Dictionary<Note, int> placed)
     {
@@ -316,8 +384,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         if (changing.Any(entry => !ChordWriting.IsRemovable(entry.Note)))
         {
-            // A tied note keeps its string, so every note of the tie gets the same fret; the beat cannot send notes to voice 2.
-            return MovePlanner.PlanBeat(beat, changing, moves, placed: placed).Length == 0;
+            // Every note of a tie gets the same string and fret; the beat cannot send notes to voice 2.
+            return MovePlanner.PlanBeat(beat, changing, moves, fixedStrings: tieStrings, placed: placed).Length == 0;
         }
 
         if (MovePlanner.PlanBeat(beat, changing, moves, placed: placed).Length == 0)
@@ -353,9 +421,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
     /// <summary>
     /// Whether the note can get the new pitch: a plain note that is no drum hit; a tied note only when every note of its tie is selected and gets the
-    /// same pitch, which its own string can play on a track with strings.
+    /// same pitch, which its own string or the string chosen for the tie can play on a track with strings.
     /// </summary>
-    private static bool IsMovable(Note note, int pitch, Dictionary<Note, int> newPitches)
+    private bool IsMovable(Note note, int pitch, Dictionary<Note, int> newPitches)
     {
         var staff = note.Beat.Voice.Bar.Staff;
         if (staff.IsPercussion || !StaffPitch.IsPlain(note))
@@ -368,8 +436,8 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return true;
         }
 
-        bool wholeTieMoves = SkipRules.TieOf(note).All(tied => newPitches.TryGetValue(tied, out int tiedPitch) && tiedPitch == pitch);
-        return wholeTieMoves && (!staff.IsStringed || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)));
+        return IsSelectedWhole(SkipRules.TieOf(note), pitch, newPitches)
+            && (!staff.IsStringed || tieStrings.ContainsKey(note) || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)));
     }
 
     /// <summary>A tie never changes in part: a planned beat with a note tied to a note of a skipped beat is skipped too.</summary>
@@ -466,7 +534,9 @@ public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int
 
         foreach (var beat in beats.Where(beat => !string.IsNullOrEmpty(beat.Chord?.Name)))
         {
-            string moved = ChordNames.Transpose(beat.Chord!.Name, semitones, null);
+            // In a key with sharps or flats the name is spelled like the key; in C major like the old name.
+            int signature = (int)beat.Voice.Bar.KeySignature;
+            string moved = ChordNames.Transpose(beat.Chord!.Name, semitones, signature == 0 ? null : signature < 0);
             if (moved != beat.Chord.Name)
             {
                 namesBefore.Add((beat, beat.ChordId));

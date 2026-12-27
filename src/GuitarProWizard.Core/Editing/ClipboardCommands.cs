@@ -382,6 +382,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private int boxesNotKept;
     private readonly List<int> plainedHarmonicBars = [];
     private readonly List<string> droppedMarks = [];
+    private readonly List<int> lostJoinBars = [];
     private HandLosses handLosses = new();
 
     /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
@@ -410,6 +411,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         boxesNotKept = 0;
         plainedHarmonicBars.Clear();
         droppedMarks.Clear();
+        lostJoinBars.Clear();
         handLosses = new HandLosses();
         standIns = new BarRebuild();
         standInBars.Clear();
@@ -484,13 +486,21 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
+        // The beats that get other strings: they are placed when all are written, so joined notes are seen over bar lines.
+        var unplaced = new List<(Beat Beat, int[] Pitches, ClipStaff Source)>();
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, cutBeats, ids, piece, addedChords, handLosses, ref boxesNotKept, plainedHarmonicBars, droppedMarks);
+            problem = Write(target, pasted, unplaced, cutBeats, ids, piece, addedChords, ref boxesNotKept, droppedMarks);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
             }
+        }
+
+        problem = PlaceVoices(unplaced);
+        if (problem.Length > 0)
+        {
+            return Fail(score, problem);
         }
 
         // The text, bend and slides of a note that was cut at a bar line stand once.
@@ -511,7 +521,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
         string repeatSigns = content.WholeBars.Values.Any(bar => bar.HasRepeatSigns) ? RepeatsNotPasted : "";
-        string message = string.Join(" ", new[] { boxes, harmonics, DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
+        string message = string.Join(" ", new[] { boxes, harmonics, PastedStrings.LostSentence(lostJoinBars), DroppedSentence(droppedMarks), handLosses.Sentence(), shorterBars, otherSwing, repeatSigns }.Where(part => part.Length > 0));
         return repeats.AddTo(new EditResult(true, message, barsChanged));
     }
 
@@ -1002,11 +1012,11 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         []);
 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
-    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, List<(Beat? Source, Beat Piece)> cutBeats, IdSource ids, DrumPiece? hitPiece,
-        List<(Staff Staff, string Id)> addedChords, HandLosses handLosses, ref int boxesNotKept, List<int> plainedHarmonicBars, List<string> droppedMarks)
+    private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, List<(Beat Beat, int[] Pitches, ClipStaff Source)> unplaced,
+        List<(Beat? Source, Beat Piece)> cutBeats, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept,
+        List<string> droppedMarks)
     {
         var (group, voice, start) = target;
-        int barNumber = (int)voice.Bar.Index + 1;
         double covered = 0;
         var removed = new List<(double Time, Beat Beat)>();
         foreach (var old in CoveredBeats(target))
@@ -1084,7 +1094,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
-        return PlaceOnStrings(written, barNumber, handLosses, plainedHarmonicBars);
+        unplaced.AddRange(written.Select(entry => (entry.Beat, entry.Pitches, group.Source)));
+        return "";
     }
 
     /// <summary>
@@ -1330,26 +1341,51 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return $"{what}: {(numbers.Count == 1 ? "bar" : "bars")} {string.Join(", ", numbers)}.";
     }
 
+    /// <summary>Gives the pasted beats of each voice their strings: the joined notes are planned together first. "" or the refusal sentence.</summary>
+    private string PlaceVoices(List<(Beat Beat, int[] Pitches, ClipStaff Source)> unplaced)
+    {
+        foreach (var voice in unplaced.GroupBy(entry => (entry.Beat.Voice.Bar.Staff, entry.Beat.Voice.Index)))
+        {
+            var source = voice.First().Source;
+            var written = voice.Select(entry => (entry.Beat, entry.Pitches)).ToList();
+            var beats = written.Select(entry => entry.Beat).ToList();
+            var pitches = written.SelectMany(entry => entry.Beat.Notes.Zip(entry.Pitches)).ToDictionary(pair => pair.First, pair => pair.Second);
+            var joins = PastedStrings.JoinsOf(beats);
+            var plan = PastedStrings.Plan(beats, joins, pitches, source);
+            string problem = PlaceOnStrings(written, source, plan, handLosses, plainedHarmonicBars);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+
+            lostJoinBars.AddRange(PastedStrings.TakeOffLost(beats, joins));
+        }
+
+        return "";
+    }
+
     /// <summary>
     /// Another tuning, capo or string count: every note goes on a free string that plays its pitch (and the second note of its trill). A harmonic stays one
     /// where a string can play it, else it is a plain note at the same pitch, noted in <paramref name="plainedHarmonicBars"/>.
     /// </summary>
-    private static string PlaceOnStrings(List<(Beat Beat, int[] Pitches)> written, int barNumber, HandLosses handLosses, List<int> plainedHarmonicBars)
+    private static string PlaceOnStrings(
+        List<(Beat Beat, int[] Pitches)> written, ClipStaff source, PastedPlan plan, HandLosses handLosses, List<int> plainedHarmonicBars)
     {
         foreach (var (beat, pitches) in written.Where(entry => entry.Beat.Notes.Count > 0))
         {
+            int barNumber = (int)beat.Voice.Bar.Index + 1;
             var staff = beat.Voice.Bar.Staff;
             bool HoldsTrill(int index, int stringNumber) =>
                 !beat.Notes[index].IsTrill || StaffPitch.FretFits(staff, (int)beat.Notes[index].TrillValue - StaffPitch.OpenPitch(staff, stringNumber));
             var harmonics = beat.Notes.Where(note => !note.IsTieDestination && !StaffPitch.IsPlain(note)).ToList();
             var harmonicFrets = new Dictionary<Note, int>();
-            var strings = ChooseStringsOf(beat, pitches, harmonicFrets, HoldsTrill);
+            var strings = ChooseStringsOf(beat, pitches, source, plan, harmonicFrets, HoldsTrill);
             if (strings.Contains(null) && harmonicFrets.Count > 0)
             {
                 // A harmonic can sit on the only string another note has; the harmonics give way then.
                 beat.Notes.ToList().ForEach(MakePlain);
                 harmonicFrets.Clear();
-                strings = ChooseStringsOf(beat, pitches, harmonicFrets, HoldsTrill);
+                strings = ChooseStringsOf(beat, pitches, source, plan, harmonicFrets, HoldsTrill);
             }
 
             for (int index = 0; index < pitches.Length; index++)
@@ -1375,20 +1411,25 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return "";
     }
 
-    /// <summary>A string for every note of the beat (null where none is left): held notes first, then the harmonics, then the plain notes.</summary>
-    private static int?[] ChooseStringsOf(Beat beat, int[] pitches, Dictionary<Note, int> harmonicFrets, Func<int, int, bool> holdsTrill)
+    /// <summary>
+    /// A string for every note of the beat (null where none is left): held notes first, then the harmonics, then the joined notes, then the other plain notes.
+    /// </summary>
+    private static int?[] ChooseStringsOf(
+        Beat beat, int[] pitches, ClipStaff source, PastedPlan plan, Dictionary<Note, int> harmonicFrets, Func<int, int, bool> holdsTrill)
     {
         var strings = HeldStrings(beat, pitches);
         FollowHeldHarmonics(beat, strings, harmonicFrets);
-        PlaceHarmonics(beat, pitches, strings, harmonicFrets, holdsTrill);
-        KeepStrings(beat, pitches, strings, holdsTrill);
-        ChooseFreeStrings(beat, pitches, strings, holdsTrill);
+        PlaceHarmonics(beat, pitches, strings, plan.Strings, harmonicFrets, holdsTrill);
+        TakePlannedStrings(beat, strings, plan.Strings);
+        var reserved = plan.Reserved.GetValueOrDefault(beat) ?? [];
+        KeepStrings(beat, pitches, source, strings, reserved, holdsTrill);
+        ChooseFreeStrings(beat, pitches, strings, reserved, holdsTrill);
         if (strings.Contains(null))
         {
             // A string kept for one note can be the only one left for another (a guitar chord on a ukulele): all are chosen anew then.
             strings = HeldStrings(beat, pitches);
-            PlaceHarmonics(beat, pitches, strings, harmonicFrets, holdsTrill);
-            ChooseFreeStrings(beat, pitches, strings, holdsTrill);
+            PlaceHarmonics(beat, pitches, strings, [], harmonicFrets, holdsTrill);
+            ChooseFreeStrings(beat, pitches, strings, [], holdsTrill);
         }
 
         return strings;
@@ -1419,14 +1460,17 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// A harmonic stays on its string and fret when it sounds the same pitch there, else it goes to the nearest free string that can play it as the same
     /// kind of harmonic; where none can, it becomes a plain note.
     /// </summary>
-    private static void PlaceHarmonics(Beat beat, int[] pitches, int?[] strings, Dictionary<Note, int> harmonicFrets, Func<int, int, bool> holdsTrill)
+    private static void PlaceHarmonics(
+        Beat beat, int[] pitches, int?[] strings, Dictionary<Note, int> planned, Dictionary<Note, int> harmonicFrets, Func<int, int, bool> holdsTrill)
     {
         var staff = beat.Voice.Bar.Staff;
         foreach (int index in Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null && !StaffPitch.IsPlain(beat.Notes[index])).ToList())
         {
             var note = beat.Notes[index];
             int own = (int)note.String;
-            bool IsFree(int number) => !strings.Contains(number) && holdsTrill(index, number);
+            // A joined harmonic takes the string of its group, as long as that one is free.
+            bool isBound = planned.TryGetValue(note, out int bound) && !strings.Contains(bound);
+            bool IsFree(int number) => !strings.Contains(number) && holdsTrill(index, number) && (!isBound || number == bound);
             // A note from a track without strings has no string of its own.
             if (own >= 1 && own <= staff.Tuning.Count && IsFree(own) && StaffPitch.FretFits(staff, (int)note.Fret) && (int)note.RealValue == pitches[index])
             {
@@ -1462,7 +1506,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     }
 
     /// <summary>Gives every note without a string one that is still free; a note stays without one when none is left.</summary>
-    private static void ChooseFreeStrings(Beat beat, int[] pitches, int?[] strings, Func<int, int, bool> holdsTrill)
+    private static void ChooseFreeStrings(Beat beat, int[] pitches, int?[] strings, HashSet<int> reserved, Func<int, int, bool> holdsTrill)
     {
         var free = Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList();
         if (free.Count == 0)
@@ -1471,7 +1515,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
 
         var freePitches = free.Select(index => pitches[index]).ToList();
-        var taken = strings.OfType<int>().ToHashSet();
+        var taken = strings.OfType<int>().Concat(reserved).ToHashSet();
         var chosen = StaffPitch.ChooseStrings(
             beat.Voice.Bar.Staff, freePitches, taken, StaffPitch.HandPositionBefore(beat), (place, number) => holdsTrill(free[place], number));
         for (int place = 0; place < free.Count; place++)
@@ -1480,14 +1524,25 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
     }
 
-    // A string that sounds the pitch from the same fret comes first, so bass and guitar lines keep their strings.
-    private static void KeepStrings(Beat beat, int[] pitches, int?[] strings, Func<int, int, bool> holdsTrill)
+    private static void TakePlannedStrings(Beat beat, int?[] strings, Dictionary<Note, int> planned)
+    {
+        for (int index = 0; index < strings.Length; index++)
+        {
+            if (strings[index] is null && planned.TryGetValue(beat.Notes[index], out int chosen) && !strings.Contains(chosen))
+            {
+                strings[index] = chosen;
+            }
+        }
+    }
+
+    // A note's own string comes before a free choice, so bass and guitar lines keep their strings.
+    private static void KeepStrings(Beat beat, int[] pitches, ClipStaff source, int?[] strings, HashSet<int> reserved, Func<int, int, bool> holdsTrill)
     {
         foreach (int index in Enumerable.Range(0, pitches.Length).Where(index => strings[index] is null).ToList())
         {
-            var note = beat.Notes[index];
-            var same = StaffPitch.StringWithFret(beat.Voice.Bar.Staff, (int)note.String, pitches[index], (int)note.Fret, strings.OfType<int>().ToHashSet());
-            strings[index] = same is { } found && holdsTrill(index, found) ? found : null;
+            var taken = strings.OfType<int>().Concat(reserved).ToHashSet();
+            var kept = PastedStrings.KeptString(beat.Notes[index], pitches[index], source, taken);
+            strings[index] = kept is { } found && holdsTrill(index, found) ? found : null;
         }
     }
 

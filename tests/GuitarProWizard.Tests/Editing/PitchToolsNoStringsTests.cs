@@ -141,7 +141,7 @@ public class PitchToolsNoStringsTests
         EditTestHelper.AssertUndoAndRedo(score, new TransposeNotesCommand(FourBeats(), 2));
         var half = new TransposeNotesCommand([FourBeats()[0], FourBeats()[2]], 2).Apply(score);
 
-        Assert.Equal("Skipped 1 beat with a tied note: bar 1, beat 1. Select both notes of the tie, or untie them first (L).", half.Message);
+        Assert.Equal("Skipped 1 beat with a tied note: bar 1, beat 1. Untie them first (L).", half.Message);
         Assert.Equal("60 60 66 67", Pitches(score));
     }
 

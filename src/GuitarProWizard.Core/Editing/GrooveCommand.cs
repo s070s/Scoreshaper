@@ -29,6 +29,7 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
     private const int WholeNoteTicks = 3840;
     private const int DottedQuarterTicks = 1440;
     private const double OnGridTolerance = 0.5;
+    private const string SwingNotApplied = "The swing was not applied: no selected note is an off-beat note.";
 
     private readonly PerformanceChanges changes = new();
     private SwingCommand? swing;
@@ -49,15 +50,21 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
         }
 
         var bars = new List<int>();
+        string message = "";
         swing = null;
         changes.Clear();
         if (swingAmount > SwingMarks.Straight)
         {
             var swung = new SwingCommand(items, unit, swingAmount);
-            if (swung.Apply(score) is { Success: true } swingResult)
+            var swingResult = swung.Apply(score);
+            if (swingResult.Success)
             {
                 swing = swung;
                 bars.AddRange(swingResult.ChangedBars);
+            }
+            else if (swung.FoundNoOffBeatNote)
+            {
+                message = SwingNotApplied;
             }
         }
 
@@ -80,7 +87,7 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
         bars.AddRange(changes.Bars);
         return swing is null && !changes.Any
             ? EditResult.Refused("Nothing changes: the swing, accent and feel are all off, or no selected note is an off-beat note.")
-            : EditResult.Done([.. bars.Distinct().Order()]);
+            : EditResult.Done([.. bars.Distinct().Order()]) with { Message = message };
     }
 
     public void Undo(Score score)
