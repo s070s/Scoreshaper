@@ -138,6 +138,23 @@ public class ChordBoxWindowTests
         Assert.Equal("The dot on fret 2 is outside the 5 frets that start at fret 5: change the first fret.", state.Problem());
     }
 
+    [Theory]
+    [InlineData("(2.5 7.2)", 0, "The dots on fret 2 and fret 7 are too far apart: a chord box shows 5 frets. Take one of them off. The dot on fret 7 is on string 2.")]
+    [InlineData("(3.5 7.2)", 0, "")]
+    [InlineData("(3.5 7.2)", 5, "The dot on fret 3 is outside the 5 frets that start at fret 5: change the first fret.")]
+    public void DotsThatNoFirstFretShows_SayThatTheyAreTooFarApart(string chord, int firstFret, string expected)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"G\" :4 {chord} r r r |"), "", SongPlace.New, [], []));
+        var state = new ChordBoxWindowState(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0]) { Name = "X" };
+        state.FillFromNotes();
+        if (firstFret > 0)
+        {
+            state.SetFirstFret(firstFret);
+        }
+
+        Assert.Equal(expected, state.Problem());
+    }
+
     [Fact]
     public void TheBarre_IsOneOfTheShownFrets()
     {

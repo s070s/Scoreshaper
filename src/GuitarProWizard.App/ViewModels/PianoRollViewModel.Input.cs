@@ -136,17 +136,17 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The Chord library writes a chord here: the pitches are entered as one chord at the play line, as a chord played on the computer keyboard is.</summary>
-    public void EnterChordAtPlayLine(IReadOnlyList<int> chord) => EnterChord(chord, RollKeySource.ChordLibrary);
+    public EditResult EnterChordAtPlayLine(IReadOnlyList<int> chord) => EnterChord(chord, RollKeySource.ChordLibrary);
 
-    private void EnterChord(IReadOnlyList<int> chord, RollKeySource source) =>
+    private EditResult EnterChord(IReadOnlyList<int> chord, RollKeySource source) =>
         EnterKeys([.. chord.Select(pitch => new PlayedKey(pitch, computerKeyboard.Velocity))], source);
 
     /// <summary>Enters the keys as one chord at the step place, one undo step: the end of both the computer keyboard's chord and the MIDI keyboard's (FR-N03, N05).</summary>
-    private void EnterKeys(IReadOnlyList<PlayedKey> keys, RollKeySource source)
+    private EditResult EnterKeys(IReadOnlyList<PlayedKey> keys, RollKeySource source)
     {
         if (Model is null || screen is null)
         {
-            return;
+            return EditResult.Done([]);
         }
 
         var context = KeyContext();
@@ -155,13 +155,17 @@ public sealed partial class PianoRollViewModel
         if (edit.Command is not { } command)
         {
             host.ShowMessage(edit.Message);
-            return;
+            return EditResult.Refused(edit.Message);
         }
 
-        ApplyToEditor(command);
+        if (!ApplyToEditor(command))
+        {
+            return EditResult.Refused(host.RollEditSentence);
+        }
+
         if (command.Placed.Count == 0)
         {
-            return;
+            return EditResult.Done([]);
         }
 
         // The cursor goes to the next step, so the score shows where the next chord lands; the roll keeps the exact place itself when the cursor cannot stand there.
@@ -173,6 +177,8 @@ public sealed partial class PianoRollViewModel
             RollFollow.Reveal(View, area);
             Repaint();
         }
+
+        return EditResult.Done([]);
     }
 
     // ----- The tools (IRollViewHost) -----

@@ -1,3 +1,6 @@
+using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -13,6 +16,10 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
 
     private readonly List<SelectedItem> selection = [.. screen.Selection.Items];
     private readonly BeatPosition? anchor = screen.Selection.Anchor;
+    // A shown change that adds or takes out bars or tracks moves or drops these; taking it back puts them back.
+    private readonly RollTimeRange? loop = screen.Loop;
+    private readonly RollTimeRange? timeSelection = screen.RollView?.TimeSelection;
+    private readonly List<Track> shownTracks = [.. screen.ShownTracks.Select(index => screen.Score.Tracks[index])];
     private IReadOnlyList<IEditCommand>? heldRedo;
     private int shownSteps;
     private IEditCommand? lastBeforeShown;
@@ -94,7 +101,8 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     private void TakeBack()
     {
         // Only while the shown change is still the last step: a step made after it (a recorded take) is never taken away.
-        if (shownSteps > 0 && ReferenceEquals(screen.History.LastCommand, shownCommand))
+        bool isWithdrawn = shownSteps > 0 && ReferenceEquals(screen.History.LastCommand, shownCommand);
+        if (isWithdrawn)
         {
             screen.Withdraw(shownSteps);
         }
@@ -104,6 +112,21 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
         Shown = null;
         screen.TrialOriginal = null;
         screen.Selection.Restore(selection, anchor);
+        if (isWithdrawn)
+        {
+            RestoreView();
+        }
+    }
+
+    private void RestoreView()
+    {
+        screen.SetLoop(loop);
+        screen.RollView?.RestoreTimeSelection(timeSelection);
+        var indexes = shownTracks.Select(screen.Score.Tracks.IndexOf).Where(index => index >= 0).Order().ToList();
+        if (!indexes.SequenceEqual(screen.ShownTracks))
+        {
+            screen.SetTracks(indexes);
+        }
     }
 
     private bool SameValues(ToolValues first, ToolValues second) => tool.Fields.All(field => first.Text(field.Key) == second.Text(field.Key));

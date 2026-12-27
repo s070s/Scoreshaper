@@ -90,7 +90,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         backupTimer.Tick += (_, _) => OnBackupTick();
         Files = new EditorFilesViewModel(folders, editorSettings, OpenPath, saveSettings);
         SidePanel = new EditorSidePanelViewModel(RunPanel, question => Dialogs.Ask(question, "Keep the frets"), AskTuningWithCursorHeld,
-            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"), Dialogs.AskCapo);
+            () => HearEntry(EditorAction.Fret, screen?.Cursor.Position), question => Dialogs.Ask(question, "Change the sound"), Dialogs.AskCapo,
+            toolId => toolRunner.Run(EditorTools.Registry.ForId(toolId)!, screen!));
         FretboardPane = new FretboardPaneViewModel(RunPaneEdit, StepPane, HearPaneSound);
         PercussionPane = new PercussionPaneViewModel(RunPaneEdit, StepPane, AddPaneHitInRoll, HearPad);
         PianoRoll = new PianoRollViewModel(this, editorSettings, saveSettings, saveQuickly);

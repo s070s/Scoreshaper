@@ -219,6 +219,7 @@ public class UndoTests(ITestOutputHelper output)
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new GolpeCommand([new SelectedItem(Beat(0, 0), null)], GolpeType.Thumb)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new RasgueadoCommand([new SelectedItem(Beat(0, 0), null)], Rasgueado.Mi)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new WahPedalCommand([new SelectedItem(Beat(0, 0), null)], WahPedal.Open)),
+        On(NoteCommandTests.Song("5.6{f} 7.6 r.2 |"), () => new FadeOffCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new BarreCommand([new SelectedItem(Beat(0, 0), null)], BarreShape.Full, 5)),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new StringNumberCommand([new SelectedItem(Beat(0, 0), null)])),
         On(NoteCommandTests.Song("5.6 7.6 r.2 |"), () => new ArticulationCommand([new SelectedItem(Beat(0, 0), null)], NoteFlag.Accent)),

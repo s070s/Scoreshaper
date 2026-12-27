@@ -221,12 +221,29 @@ public class ChordFitLibraryTests
     }
 
     [Fact]
+    public void WithTheRoll_TheSentenceSaysThePlayLine_AndARefusalOfTheRollComesBack()
+    {
+        var state = ChordLibraryTool.Open(Open(Standard), out _)!;
+        state.WriteInRoll = _ => EditResult.Refused("These notes are there already.");
+
+        var result = state.Write(state.Rows[0]);
+
+        Assert.EndsWith("Click one to write it at the play line.", state.Sentence);
+        Assert.False(result.Success);
+        Assert.Equal("These notes are there already.", result.Message);
+    }
+
+    [Fact]
     public void AtThePianoRoll_TheSameClickWritesThePitchesAtThePlayLine_AndNothingAtTheCursor()
     {
         var screen = Open(Standard);
         var state = ChordLibraryTool.Open(screen, out _)!;
         var written = new List<int>();
-        state.WriteInRoll = pitches => written.AddRange(pitches);
+        state.WriteInRoll = pitches =>
+        {
+            written.AddRange(pitches);
+            return EditResult.Done([]);
+        };
         var fingering = new ChordFingering([-1, 3, 2, 0, 1, 0], [48, 52, 55, 60, 64], 2, 1);
 
         var result = state.Write(fingering);

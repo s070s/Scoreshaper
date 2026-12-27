@@ -38,7 +38,10 @@ public class EditorSidePanelTests
     {
         var (screen, panel) = Open();
 
-        Assert.Equal(NoteFlag.All.Select(mark => mark.Name), panel.TechniqueMarks().Select(mark => mark.Name));
+        Assert.Equal(
+            ["Palm mute", "Let ring", "Dead note", "Ghost note", "Hammer-on or pull-off", "Slide", "Bend", "Vibrato", "Whammy bar", "Harmonic", "Trill",
+                "Tremolo picking", "Tapping", "Slap", "Pop", "Pick stroke", "Strum", "Wah-wah", "Golpe", "Rasgueado"],
+            panel.TechniqueMarks().Select(mark => mark.Name));
         Assert.Equal("None", panel.TechniqueSummary());
 
         Assert.True(panel.ToggleTechnique("Palm mute").Success);

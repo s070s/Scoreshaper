@@ -648,10 +648,11 @@ public class PianoRollKeyEditTests
     [Fact]
     public void APressRefusedOnATakenPlace_LeavesThePressBefore_AndTheRunGoesOn()
     {
-        var score = TestSongs.FromAlphaTex(SameString);
-        var rig = new RunRig(UnsureSongs.Open(score, UnsureSongs.NoteAt(score, 0, 1)));
+        var score = TestSongs.FromAlphaTex(Header + ":4 3.5 5.5 r r | r r r r |");
+        var rig = new RunRig(UnsureSongs.Open(score, UnsureSongs.NoteAt(score, 0, 0)));
         var before = EditTestHelper.SavedContent(rig.Screen.Score);
-        rig.Select(2 * Quarter);
+        // The place before the note that stays is the edge of the song, so there is nothing to pass it for.
+        rig.Select(Quarter);
         rig.Done(Back);
         string afterOnePress = rig.Notes();
 
@@ -660,7 +661,7 @@ public class PianoRollKeyEditTests
         Assert.False(refused.Success);
         Assert.Equal(afterOnePress, rig.Notes());
         Assert.Equal(1, rig.Screen.History.UndoSteps);
-        UnsureSongs.AssertMarked(rig.Screen, UnsureSongs.NoteAt(rig.Screen.Score, 0, 1));
+        UnsureSongs.AssertMarked(rig.Screen, UnsureSongs.NoteAt(rig.Screen.Score, 0, 0));
         var cursorBeats = rig.Screen.Score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats);
         Assert.Contains(rig.Screen.Cursor.CurrentBeat, cursorBeats);
         rig.Done(Forward);
@@ -815,6 +816,60 @@ public class PianoRollKeyEditTests
             rig.Redo();
             Assert.Equal(counts[press], rig.Screen.Review!.Left);
         }
+    }
+
+    [Fact]
+    public void Left_PassesANeighbourOnTheSameString_AndBothKeepTheirLength()
+    {
+        var rig = new RunRig(Header + ":8 r 3.5 5.5 r r r r r |");
+        rig.Select(Quarter);
+
+        rig.Done(Back);
+
+        Assert.Equal($"0+{Eighth}:{FretThreeOnA + 2} {Eighth}+{Eighth}:{FretThreeOnA}", rig.Notes());
+        Assert.Equal(1, rig.Screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Left_WithTheFirstBeatTaken_IsRefused_AndChangesNothing()
+    {
+        var rig = new RunRig(Header + ":8 3.5 5.5 r r r r r r |");
+        var before = EditTestHelper.SavedContent(rig.Screen.Score);
+        rig.Select(Eighth);
+
+        var edit = rig.Time(Back);
+
+        Assert.False(edit.Command is not null && rig.Press(edit).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(rig.Screen.Score));
+        Assert.Equal(0, rig.Screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void TwoSelectedNotes_OfWhichOneMeetsATakenPlace_GoOnTogether()
+    {
+        var rig = new RunRig(Header + ":8 r 3.5 5.5 5.4 r r r r |");
+        rig.Select(Quarter, Quarter + Eighth);
+
+        rig.Done(Back);
+
+        Assert.Equal(
+            [0L, Eighth, Eighth],
+            RollKeyEdits.EditedNotes(rig.Model).Select(note => note.Start));
+    }
+
+    [Theory]
+    [InlineData(":4 (36 38) 42 r r |", true, 36, 42)]
+    [InlineData("\\track \"P\" \\tuning piano :4 (c4 c#4) r r r |", false, 60, 62)]
+    public void Up_PassesATakenDrumOrPitchOfTheSameBeat(string bars, bool isDrumStaff, int from, int to)
+    {
+        var rig = new RunRig(Header + (isDrumStaff ? "\\track \"D\" \\instrument percussion " : "") + bars, isDrumStaff);
+        var item = RollKeyEdits.EditedNotes(rig.Model).Single(note => note.Start == 0 && note.Pitch == from).Item;
+        rig.SelectItem(item);
+
+        rig.Done(rig.Pitch(Semitone));
+
+        Assert.Contains(RollKeyEdits.EditedNotes(rig.Model), note => note.Start == 0 && note.Pitch == to);
+        Assert.Equal(2, RollKeyEdits.EditedNotes(rig.Model).Count(note => note.Start == 0));
     }
 
     [Theory]

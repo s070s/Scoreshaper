@@ -300,8 +300,8 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         IsSongSkipped = row.File.Status == FileStatus.Skipped,
         NeedsAttention = NeedsAttentionOf(row.DoneKind),
         Notes = JoinNotes(part.LeftOutSummary, row.Reason, WarningsWithNameNote(row, part)),
-        OutputPaths = [.. part.Outputs],
-        WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, part.Outputs),
+        OutputPaths = PartPlayback.FilesOf(part),
+        WhyNotPlayable = PartPlayback.WhyNotPlayable(part.Status, PartPlayback.FilesOf(part)),
     };
 
     /// <summary>The song's one tempo, or 0 when it changes (a speed file's BPM would then only be right for part of it).</summary>

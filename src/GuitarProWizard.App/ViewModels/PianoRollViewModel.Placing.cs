@@ -43,6 +43,8 @@ public sealed partial class PianoRollViewModel
 
     // ----- The wheel -----
 
+    private readonly WheelNotches stampWheel = new();
+
     /// <summary>
     /// With the Stamp tool the wheel over the grid changes the chord instead of scrolling (FR-B17): wheel the type, Shift the inversion, Ctrl the family; Alt keeps
     /// zooming the pitch. The song is not changed. True when the wheel was used.
@@ -55,10 +57,20 @@ public sealed partial class PianoRollViewModel
             return false;
         }
 
-        // Wheel up goes to the chord before, wheel down to the chord after, like a list.
-        int steps = delta > 0 ? -1 : 1;
+        // Wheel up goes to the chord before, wheel down to the chord after, like a list; the wheel is used also before a full notch.
+        int steps = -stampWheel.Add(delta, (shift, ctrl));
+        if (steps == 0)
+        {
+            return true;
+        }
+
         var settings = editorSettings();
         var (type, inversion) = RollStampChoices.Wheel(RollStampChoices.TypeNamed(settings.RollStampChord), settings.RollStampInversion, steps, shift, ctrl);
+        if (type.Name == settings.RollStampChord && inversion == settings.RollStampInversion)
+        {
+            return true;
+        }
+
         settings.RollStampChord = type.Name;
         settings.RollStampInversion = inversion;
         saveQuickly();

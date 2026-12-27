@@ -187,6 +187,7 @@ public sealed partial class PianoRollViewModel
     {
         if (isOn)
         {
+            stampWheel.Reset();
             heldTool = null;
             editorSettings().RollTool = tool;
             saveSettings();

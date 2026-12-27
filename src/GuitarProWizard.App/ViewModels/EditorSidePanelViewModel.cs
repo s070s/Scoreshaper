@@ -16,6 +16,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     private readonly Func<TuningWindowState, bool> showTuningWindow;
     private readonly Action hearNote;
     private readonly Func<string, bool> confirm;
+    private readonly Func<string, EditResult> runTool;
 
     /// <param name="run">Runs a change on the song and shows the result (a refusal as a plain sentence).</param>
     /// <param name="askKeepFrets">Asks the capo or tuning question (the sound cannot be kept) and says whether to keep the frets instead.</param>
@@ -23,9 +24,11 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
     /// <param name="confirm">Asks a yes or no question before a change (a new instrument for a track with notes).</param>
     /// <param name="askCapo">Asks whether a new capo keeps the sound or the frets; null means cancel.</param>
     /// <param name="hearNote">Plays the note under the cursor after a change of its string, fret or length (when the "Hear notes while entering them" switch is on).</param>
+    /// <param name="runTool">Opens the tool with this id of the Technique menu, for a mark that has a choice.</param>
     public EditorSidePanelViewModel(Action<Func<EditorSidePanel, EditResult>> run, Func<string, bool> askKeepFrets, Func<TuningWindowState, bool> showTuningWindow,
-        Action hearNote, Func<string, bool> confirm, Func<string, TuningKeep?> askCapo)
+        Action hearNote, Func<string, bool> confirm, Func<string, TuningKeep?> askCapo, Func<string, EditResult> runTool)
     {
+        this.runTool = runTool;
         this.askCapo = askCapo;
         this.confirm = confirm;
         this.run = run;
@@ -84,7 +87,7 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
         TechniqueMarks = [.. source.TechniqueMarks().Select(mark => new TechniqueMarkViewModel(mark.Name, mark.IsOn, ToggleTechnique))];
     }
 
-    private void ToggleTechnique(string markName) => run(current => current.ToggleTechnique(markName));
+    private void ToggleTechnique(string markName) => run(current => current.ToggleTechnique(markName, runTool));
 
     public void Focus(PanelField field) => FocusRequested?.Invoke(field);
 

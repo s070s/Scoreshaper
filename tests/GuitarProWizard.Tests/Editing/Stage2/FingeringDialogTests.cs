@@ -68,7 +68,39 @@ public class FingeringDialogTests
     }
 
     [Fact]
-    public void AMinusTakesBothFingersOff_AndACharacterForOneHandLeavesTheOtherHand()
+    public void AMinus_TakesOffOnlyTheHandOfTheOtherCharacters_AndTheSentenceSaysHowManyLoseOne()
+    {
+        var screen = Open(Chord);
+        screen.Selection.SelectNotes([.. Notes(screen.Score)]);
+        Assert.True(Run(screen, "1 2 3 4").Success);
+        var values = ToolValues.Defaults(FingeringTool.Fields).With(FingeringTool.Fields[0].Key, "p - i -");
+
+        Assert.Equal("2 notes get a finger and 0 lose one.", FingeringTool.Preview(screen, values));
+        Assert.True(Run(screen, "p - i -").Success);
+
+        Assert.Equal("IndexFinger/Thumb,MiddleFinger/-,AnnularFinger/IndexFinger,LittleFinger/-", Fingers(screen.Score));
+    }
+
+    [Fact]
+    public void ALineOfOnlyMinusSigns_ClearsBothHands_InOneUndoStep()
+    {
+        var screen = Open(Chord);
+        screen.Selection.SelectNotes([.. Notes(screen.Score)]);
+        Assert.True(Run(screen, "1 2 3 4").Success);
+        Assert.True(Run(screen, "p i m a").Success);
+        var both = Fingers(screen.Score);
+        var values = ToolValues.Defaults(FingeringTool.Fields).With(FingeringTool.Fields[0].Key, "- - - -");
+
+        Assert.Equal("0 notes get a finger and 4 lose one.", FingeringTool.Preview(screen, values));
+        Assert.True(Run(screen, "- - - -").Success);
+
+        Assert.Equal("-/-,-/-,-/-,-/-", Fingers(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(both, Fingers(screen.Score));
+    }
+
+    [Fact]
+    public void AMinusTakesTheFingerOfThatHand_AndACharacterForOneHandLeavesTheOtherHand()
     {
         var screen = Open();
         screen.Selection.SelectNotes([NoteAt(screen.Score, GuitarTrack, 0), NoteAt(screen.Score, GuitarTrack, 1)]);

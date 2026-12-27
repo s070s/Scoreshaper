@@ -16,8 +16,6 @@ namespace GuitarProWizard.App;
 /// <summary>The Editor area of the window (see EditorView.xaml): passes the music area's size, wheel, clicks, drags and keys to the view model.</summary>
 public partial class EditorView : UserControl
 {
-    private const int WheelNotch = 120;
-
     private const int FloatingPanelLayer = 10;
     // The menu bar and the toolbar rows (file row, play row) stay in view; a floating panel covers the notices and the music only.
     private const int ToolbarRows = 3;
@@ -29,7 +27,7 @@ public partial class EditorView : UserControl
     private ButtonBase? pressedButton;
     private bool keyPressedButton;
     private bool menuLineTakesKeyboard;
-    private int wheelRemainder;
+    private readonly WheelNotches musicWheel = new();
     private LayoutMode? waitingMode;
     private bool filesFloat;
     private bool filesWereShown = true;
@@ -1103,14 +1101,13 @@ public partial class EditorView : UserControl
     /// <summary>The wheel scrolls one line a notch (a touchpad sends small steps, which add up); with Ctrl it zooms.</summary>
     private void OnMusicWheel(object sender, MouseWheelEventArgs eventArgs)
     {
-        wheelRemainder -= eventArgs.Delta;
-        int notches = wheelRemainder / WheelNotch;
+        // Wheel down counts forward, down the music.
+        int notches = musicWheel.Add(-eventArgs.Delta);
         if (notches == 0)
         {
             return;
         }
 
-        wheelRemainder -= notches * WheelNotch;
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
             Model?.ChangeZoom(-Math.Sign(notches));

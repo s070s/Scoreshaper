@@ -237,9 +237,12 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
     }
 
-    /// <summary>The Technique drop-down: every mark of <see cref="NoteFlag.All"/> and whether the note under the cursor has it (off for all when there is no note).</summary>
-    public IReadOnlyList<(string Name, bool IsOn)> TechniqueMarks() =>
-        [.. NoteFlag.All.Select(mark => (mark.Name, CurrentNote is { } note && mark.Has(note)))];
+    /// <summary>The Technique drop-down: every mark that suits the track and whether the note under the cursor has it (off for all when there is no note).</summary>
+    public IReadOnlyList<(string Name, bool IsOn)> TechniqueMarks()
+    {
+        var note = CurrentNote;
+        return [.. TechniqueList.Lines.Where(line => line.Suits(CurrentStaff, note)).Select(line => (line.NameFor(note), line.IsOn(note)))];
+    }
 
     /// <summary>The words of the Technique row: the marks the note has, or "None".</summary>
     public string TechniqueSummary()
@@ -248,8 +251,11 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return present.Count == 0 ? NoTechnique : string.Join(", ", present);
     }
 
-    /// <summary>Turns one mark of the note under the cursor on, or off when it has it: one undo step.</summary>
-    public EditResult ToggleTechnique(string markName)
+    /// <summary>
+    /// Turns one mark of the note under the cursor on, or off when it has it: one undo step. A mark with a choice is turned on in its window:
+    /// <paramref name="runTool"/> opens the Technique menu's tool with this id (without it such a mark is refused).
+    /// </summary>
+    public EditResult ToggleTechnique(string markName, Func<string, EditResult>? runTool = null)
     {
         var note = CurrentNote;
         if (note is null)
@@ -257,9 +263,25 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused(NoNote);
         }
 
-        var mark = NoteFlag.All.First(flag => flag.Name == markName);
-        var items = new List<SelectedItem> { new(BeatPosition.Of(note.Beat), Selection.NoteKey(note)) };
-        return screen.Apply(NoteMarkCommands.For(mark, items, !mark.Has(note)));
+        var line = TechniqueList.Lines.First(candidate => candidate.NameFor(note) == markName);
+        bool isOn = line.IsOn(note);
+        if (isOn || line.ToolId.Length == 0)
+        {
+            return screen.Apply(line.Command(note, !isOn));
+        }
+
+        return runTool is null ? EditResult.Refused("Choose it in the Technique menu.") : RunOnNote(note, () => runTool(line.ToolId));
+    }
+
+    /// <summary>A tool works on the selection, so the note under the cursor is selected while its window is open.</summary>
+    private EditResult RunOnNote(Note note, Func<EditResult> run)
+    {
+        var kept = screen.Selection.Items.ToList();
+        var anchor = screen.Selection.Anchor;
+        screen.Selection.SelectNote(note);
+        var result = run();
+        screen.Selection.Restore(kept, anchor);
+        return result;
     }
 
     private EditResult SetString(string text)

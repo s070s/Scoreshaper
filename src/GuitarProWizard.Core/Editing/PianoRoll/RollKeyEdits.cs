@@ -70,12 +70,79 @@ public static class RollKeyEdits
             return RollKeyEdit.Nothing;
         }
 
-        long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].WrittenStart)) : GridMove(model.Time, notes[0], context, direction);
+        long ticks = byBeat ? direction * (long)model.Time.BeatTicks(model.Time.BarAt(notes[0].WrittenStart)) : GridStepPast(model, notes, context, direction);
         return run is null ? Move(model, notes, context, ticks, 0) : run.Press(model, notes, context, ticks, 0);
     }
 
-    /// <summary>One grid step left or right. On a tuplet grid it is counted from the first note's place to the next grid line, so seven steps of 7:4 are a quarter.</summary>
-    private static long GridMove(RollTimeMap time, RollNote first, RollKeyContext context, int direction)
+    /// <summary>The distance of one Left or Right press: a place that a note that stays has taken is passed over, one more grid step at a time.</summary>
+    private static long GridStepPast(RollModel model, List<RollNote> notes, RollKeyContext context, int direction)
+    {
+        long firstStart = notes[0].WrittenStart;
+        long oneStep = GridMove(model.Time, firstStart, context, direction);
+        var staying = StayingNotes(model, notes);
+        for (long distance = oneStep; Clamp(model, notes, context, distance, 0).Ticks == distance; distance += GridMove(model.Time, firstStart + distance, context, direction))
+        {
+            if (!LandsOnAStayingNote(model, notes, context, staying, distance, 0))
+            {
+                return distance;
+            }
+        }
+
+        // No free place up to the edge of the song: the one step is tried, and refused as it is.
+        return oneStep;
+    }
+
+    /// <summary>The distance of one Up or Down press, passing over taken places the same way; a longer jump (an octave) is taken as it is.</summary>
+    private static int PitchStepPast(RollModel model, List<RollNote> notes, RollKeyContext context, int semitones)
+    {
+        if (Math.Abs(semitones) != 1)
+        {
+            return semitones;
+        }
+
+        var staying = StayingNotes(model, notes);
+        for (int distance = semitones; Clamp(model, notes, context, 0, distance).Semitones == distance; distance += semitones)
+        {
+            if (!LandsOnAStayingNote(model, notes, context, staying, 0, distance))
+            {
+                return distance;
+            }
+        }
+
+        return semitones;
+    }
+
+    /// <summary>The notes that do not move, by their start; read once for a key press, not for every step it passes.</summary>
+    private static ILookup<long, RollNote> StayingNotes(RollModel model, List<RollNote> notes)
+    {
+        var selected = notes.Select(note => note.Item).ToHashSet();
+        return EditedNotes(model).Where(note => !selected.Contains(note.Item)).ToLookup(note => note.WrittenStart);
+    }
+
+    /// <summary>Whether a moved note would start where a note that does not move starts, on the same string (on piano and drums: with the same pitch).</summary>
+    private static bool LandsOnAStayingNote(
+        RollModel model, List<RollNote> notes, RollKeyContext context, ILookup<long, RollNote> staying, long ticks, int semitones)
+    {
+        if (context.IsDrumStaff && context.DrumRows is null)
+        {
+            return false;
+        }
+
+        var moved = MovedNotes(model, notes, context, ticks, semitones);
+        return moved.Any(change => staying[change.WrittenStart ?? change.Start].Any(other =>
+            context.IsDrumStaff || change.StringNumber is null ? other.Pitch == change.Pitch : other.StringNumber == change.StringNumber));
+    }
+
+    /// <summary>The notes moved, each on the string it keeps.</summary>
+    private static List<RollNoteChange> MovedNotes(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
+    {
+        var additions = notes.Select(note => MovedNote(note, ticks, semitones, context.DrumRows)).ToList();
+        var strings = RollGestures.KeptStrings([.. notes.Zip(additions, (note, moved) => (note, moved.Pitch))], model.HighestFret);
+        return additions.Select((moved, index) => moved with { StringNumber = strings[index] }).ToList();
+    }
+
+    /// <summary>One grid step left or right. On a tuplet grid it is counted from the place to the next grid line, so seven steps of 7:4 are a quarter.</summary>
+    private static long GridMove(RollTimeMap time, long start, RollKeyContext context, int direction)
     {
         if (context.TripletGrid.IsNone || context.GridStepTicks <= 0)
         {
@@ -83,7 +150,7 @@ public static class RollKeyEdits
         }
 
         double step = context.TripletGrid.ExactStepTicks(context.GridStepTicks);
-        return RollGrid.StepFrom(time, first.WrittenStart, step, direction) - first.WrittenStart;
+        return RollGrid.StepFrom(time, start, step, direction) - start;
     }
 
     /// <summary>Up or Down by <paramref name="semitones"/> (1, -1, or 12 and -12 for an octave): FR-E01, FR-E02.</summary>
@@ -96,7 +163,8 @@ public static class RollKeyEdits
             return RollKeyEdit.Nothing;
         }
 
-        return run is null ? Move(model, notes, context, 0, semitones) : run.Press(model, notes, context, 0, semitones);
+        int distance = PitchStepPast(model, notes, context, semitones);
+        return run is null ? Move(model, notes, context, 0, distance) : run.Press(model, notes, context, 0, distance);
     }
 
     /// <summary>Delete takes the selected notes out (FR-E16); with nothing selected it does nothing (BR-GE18). A cut gives its own name for the undo text.</summary>
@@ -187,9 +255,7 @@ public static class RollKeyEdits
             return RollKeyEdit.Refused(WhyNotMoved(notes, ticks, semitones, context.IsDrumStaff));
         }
 
-        var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones, context.DrumRows)).ToList();
-        var strings = RollGestures.KeptStrings([.. notes.Zip(additions, (note, moved) => (note, moved.Pitch))], model.HighestFret);
-        additions = additions.Select((moved, index) => moved with { StringNumber = strings[index] }).ToList();
+        var additions = MovedNotes(model, notes, context, movedTicks, movedSemitones);
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
         // A muted note is not heard at a pitch, so a sounding one is played when there is one.
         var heard = additions.Where((_, index) => !notes[index].IsMuted).FirstOrDefault() ?? additions[0];

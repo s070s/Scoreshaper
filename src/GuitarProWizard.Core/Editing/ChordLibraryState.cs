@@ -41,8 +41,11 @@ public sealed class ChordLibraryState
     /// <summary>The fingerings of the chosen chord, the easiest first (at most <see cref="ChordLibrary.MostFingerings"/>).</summary>
     public IReadOnlyList<ChordFingering> Rows { get; private set; } = [];
 
-    /// <summary>The sentence above the list: how many fingerings there are, or why there are none.</summary>
-    public string Sentence { get; private set; } = "";
+    // How many fingerings there are, or why there are none.
+    private string found = "";
+
+    /// <summary>The sentence above the list; where a click writes is added as it is read, because the window's owner sets the roll after the list is made.</summary>
+    public string Sentence => Rows.Count == 0 ? found : $"{found} Click one to write it {(WriteInRoll is null ? "at the cursor" : "at the play line")}.";
 
     /// <summary>The chord's name as the Chord builder writes it, by the song's key ("Am7", "Bb", "C/E").</summary>
     public string ChordName => ChordLabel.Name(Spec, useFlats);
@@ -51,7 +54,7 @@ public sealed class ChordLibraryState
     public Func<Func<EditorScreen, EditResult>, EditResult> RunEdit { get; set; }
 
     /// <summary>With the piano roll on screen: writes the pitches as one chord at the roll's play line (the owner sets it); null writes at the score's cursor.</summary>
-    public Action<IReadOnlyList<int>>? WriteInRoll { get; set; }
+    public Func<IReadOnlyList<int>, EditResult>? WriteInRoll { get; set; }
 
     /// <summary>The chord the boxes name, as the Chord builder builds it in its guitar shape.</summary>
     public ChordSpec Spec => new(PaneHighlight.RootOf(RootName), ChordQualities.Find(QualityName) ?? ChordQualities.All[0])
@@ -67,14 +70,14 @@ public sealed class ChordLibraryState
         if (problem.Length > 0)
         {
             Rows = [];
-            Sentence = problem;
+            found = problem;
             return;
         }
 
         Rows = ChordLibrary.Fingerings(board, Spec, out int total);
-        Sentence = Rows.Count == 0
+        found = Rows.Count == 0
             ? $"{ChordName} has no fingering on these strings within {ChordShapes.MostHandSpan} frets."
-            : $"{(total > Rows.Count ? $"The easiest {Rows.Count} of {total} fingerings" : $"{total} {(total == 1 ? "fingering" : "fingerings")}")} of {ChordName}. Click one to write it at the cursor.";
+            : $"{(total > Rows.Count ? $"The easiest {Rows.Count} of {total} fingerings" : $"{total} {(total == 1 ? "fingering" : "fingerings")}")} of {ChordName}.";
     }
 
     /// <summary>Writes the fingering: at the roll's play line when the roll is on screen, else at the cursor. The result says why not in a plain sentence.</summary>
@@ -82,8 +85,7 @@ public sealed class ChordLibraryState
     {
         if (WriteInRoll is { } writeInRoll)
         {
-            writeInRoll(fingering.Pitches);
-            return EditResult.Done([]);
+            return writeInRoll(fingering.Pitches);
         }
 
         return RunEdit(song => ChordLibrary.WriteAtCursor(song, Spec, fingering));

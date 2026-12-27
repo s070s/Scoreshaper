@@ -35,6 +35,26 @@ public enum NoteTechnique
     Dead = 512,
     Harmonic = 1024,
     Tie = 2048,
+
+    // The later values are added at the end: a keyswitch map stores names, but the numbers of the old ones stay as they were.
+    HeavyAccent = 1 << 12,
+    Tenuto = 1 << 13,
+    Trill = 1 << 14,
+    LeftHandTap = 1 << 15,
+    Ornament = 1 << 16,
+
+    // These are marks of the whole beat.
+    Tapping = 1 << 17,
+    Slap = 1 << 18,
+    Pop = 1 << 19,
+    PickStroke = 1 << 20,
+    Strum = 1 << 21,
+    TremoloPicking = 1 << 22,
+    Fade = 1 << 23,
+    WahPedal = 1 << 24,
+    Golpe = 1 << 25,
+    Rasgueado = 1 << 26,
+    WhammyBar = 1 << 27,
 }
 
 /// <summary>
@@ -293,9 +313,29 @@ public sealed record NoteFilter
     public static int VelocityOf(Note note) =>
         NotePerformances.Get(note)?.Velocity ?? PppVelocity + ((int)note.Dynamics * VelocityStep);
 
-    private bool MatchesTechnique(Note note) => Techniques == NoteTechnique.None || (TechniquesOf(note) & Techniques) != NoteTechnique.None;
+    private bool MatchesTechnique(Note note) => Techniques == NoteTechnique.None || (AllTechniquesOf(note) & Techniques) != NoteTechnique.None;
 
-    /// <summary>Every playing technique and articulation the note has, as flags.</summary>
+    /// <summary>Every technique the note can be picked by: its own marks and those of its beat.</summary>
+    public static NoteTechnique AllTechniquesOf(Note note) => TechniquesOf(note) | BeatTechniquesOf(note.Beat);
+
+    private static NoteTechnique BeatTechniquesOf(Beat beat)
+    {
+        var has = NoteTechnique.None;
+        has |= beat.Tap ? NoteTechnique.Tapping : NoteTechnique.None;
+        has |= beat.Slap ? NoteTechnique.Slap : NoteTechnique.None;
+        has |= beat.Pop ? NoteTechnique.Pop : NoteTechnique.None;
+        has |= beat.PickStroke != PickStroke.None ? NoteTechnique.PickStroke : NoteTechnique.None;
+        has |= beat.BrushType != BrushType.None ? NoteTechnique.Strum : NoteTechnique.None;
+        has |= beat.TremoloPicking is not null ? NoteTechnique.TremoloPicking : NoteTechnique.None;
+        has |= beat.Fade != FadeType.None ? NoteTechnique.Fade : NoteTechnique.None;
+        has |= beat.WahPedal != WahPedal.None ? NoteTechnique.WahPedal : NoteTechnique.None;
+        has |= beat.Golpe != GolpeType.None ? NoteTechnique.Golpe : NoteTechnique.None;
+        has |= beat.Rasgueado != Rasgueado.None ? NoteTechnique.Rasgueado : NoteTechnique.None;
+        has |= beat.WhammyBarType != WhammyType.None || beat.WhammyBarPoints is { Count: > 0 } ? NoteTechnique.WhammyBar : NoteTechnique.None;
+        return has;
+    }
+
+    /// <summary>Every playing technique and articulation of the note itself, as flags (the marks of its beat are in <see cref="AllTechniquesOf"/>).</summary>
     public static NoteTechnique TechniquesOf(Note note)
     {
         var has = NoteTechnique.None;
@@ -311,6 +351,12 @@ public sealed record NoteFilter
         has |= note.IsDead ? NoteTechnique.Dead : NoteTechnique.None;
         has |= note.HarmonicType != HarmonicType.None ? NoteTechnique.Harmonic : NoteTechnique.None;
         has |= note.IsTieDestination ? NoteTechnique.Tie : NoteTechnique.None;
+        // Accent covers all three kinds; a heavy accent and a tenuto also have a value of their own.
+        has |= note.Accentuated == AccentuationType.Heavy ? NoteTechnique.HeavyAccent : NoteTechnique.None;
+        has |= note.Accentuated == AccentuationType.Tenuto ? NoteTechnique.Tenuto : NoteTechnique.None;
+        has |= note.IsTrill ? NoteTechnique.Trill : NoteTechnique.None;
+        has |= note.IsLeftHandTapped ? NoteTechnique.LeftHandTap : NoteTechnique.None;
+        has |= note.Ornament != NoteOrnament.None ? NoteTechnique.Ornament : NoteTechnique.None;
         return has;
     }
 

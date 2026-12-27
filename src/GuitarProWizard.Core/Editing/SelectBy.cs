@@ -175,6 +175,11 @@ public static class SelectBy
         ("Vibrato", NoteTechnique.Vibrato), ("Palm mute", NoteTechnique.PalmMute), ("Let ring", NoteTechnique.LetRing),
         ("Staccato", NoteTechnique.Staccato), ("Accent", NoteTechnique.Accent), ("Ghost", NoteTechnique.Ghost),
         ("Dead", NoteTechnique.Dead), ("Harmonic", NoteTechnique.Harmonic), ("Tie", NoteTechnique.Tie),
+        ("Heavy accent", NoteTechnique.HeavyAccent), ("Tenuto", NoteTechnique.Tenuto), ("Trill", NoteTechnique.Trill),
+        ("Left-hand tap", NoteTechnique.LeftHandTap), ("Ornament", NoteTechnique.Ornament), ("Tapping", NoteTechnique.Tapping),
+        ("Slap", NoteTechnique.Slap), ("Pop", NoteTechnique.Pop), ("Pick stroke", NoteTechnique.PickStroke), ("Strum", NoteTechnique.Strum),
+        ("Tremolo picking", NoteTechnique.TremoloPicking), ("Whammy bar", NoteTechnique.WhammyBar), ("Fade", NoteTechnique.Fade),
+        ("Wah-wah", NoteTechnique.WahPedal), ("Golpe", NoteTechnique.Golpe), ("Rasgueado", NoteTechnique.Rasgueado),
     ];
 
     // A black key is one entry under both spellings; its key (below) is the sharp name the settings files kept before.

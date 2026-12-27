@@ -207,7 +207,12 @@ public sealed class BendGraphControl : FrameworkElement
     {
         base.OnMouseRightButtonDown(e);
         var (x, y) = UnitOf(e.GetPosition(this));
-        editor.Delete(x, y, GrabReach / PlotWidth, GrabReach / PlotHeight);
+        // A point deleted while it is dragged ends the drag.
+        if (editor.Delete(x, y, GrabReach / PlotWidth, GrabReach / PlotHeight) && IsMouseCaptured)
+        {
+            ReleaseMouseCapture();
+        }
+
         e.Handled = true;
     }
 }

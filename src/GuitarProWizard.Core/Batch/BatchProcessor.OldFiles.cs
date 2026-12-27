@@ -27,6 +27,7 @@ public sealed partial class BatchProcessor
                 var earlier = earlierResults.EarlierFiles(settings.Input.InputFolder, file.RelativePath);
                 var notPlanned = earlier.Where(old => !plannedNow.Contains(SavedResults.WithoutEnding(old.FullPath)) && !IsUnwantedSongSheet(old)).ToList();
                 var otherBars = earlier.Where(old => HasOtherBars(file, old)).ToList();
+                NoteOtherBars(file, otherBars);
                 if (notPlanned.Count == 0 && otherBars.Count == 0)
                 {
                     continue;
@@ -67,7 +68,18 @@ public sealed partial class BatchProcessor
         /// <summary>A file left alone because it exists, which was written with other bars than this run's part has.</summary>
         private static bool HasOtherBars(FileReport file, SavedFile old) =>
             old.Bars.Length > 0 && file.Parts.Any(part => old.Bars != ReportWriter.BarsText(part.OriginalBars)
-                && part.ExistingFiles.Any(path => Path.GetFullPath(path).Equals(old.FullPath, StringComparison.OrdinalIgnoreCase)));
+                && part.ExistingFiles.Any(path => IsSameFile(path, old)));
+
+        private static bool IsSameFile(string path, SavedFile old) => Path.GetFullPath(path).Equals(old.FullPath, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A part's row does not hand over a file that holds other bars than the part.</summary>
+        private static void NoteOtherBars(FileReport file, List<SavedFile> otherBars)
+        {
+            foreach (var part in file.Parts)
+            {
+                part.ExistingFilesWithOtherBars.AddRange(part.ExistingFiles.Where(path => otherBars.Any(old => IsSameFile(path, old))));
+            }
+        }
 
         private static void NameOldFiles(FileReport file, string start, List<SavedFile> oldFiles)
         {

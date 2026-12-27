@@ -238,6 +238,8 @@ public sealed partial class PianoRollViewModel
         return area.IsEmpty ? null : area;
     }
 
+    void IRollViewHost.RestoreTimeSelection(RollTimeRange? range) => SetTimeSelection(range);
+
     /// <summary>The time selection is this range (or none); the roll paints again because its arrows and x are part of the picture.</summary>
     private void SetTimeSelection(RollTimeRange? range)
     {

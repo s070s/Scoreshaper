@@ -75,6 +75,19 @@ public class BendGraphEditorTests
     }
 
     [Fact]
+    public void DeletingTheGrabbedPoint_EndsTheDrag_SoTheEndKeepsItsHeight()
+    {
+        var editor = Editor();
+        Assert.True(editor.Press(At(30, 6).X, At(30, 6).Y, Reach, Reach, Reach));
+
+        Assert.True(editor.Delete(At(30, 6).X, At(30, 6).Y, Reach, Reach));
+        editor.Drag(At(45, 10).X, At(45, 10).Y);
+
+        Assert.Equal(-1, editor.Grabbed);
+        Assert.Equal("0:0 60:0", editor.Graph.ToText());
+    }
+
+    [Fact]
     public void ARightPressOnAPoint_DeletesIt_ButNeverTheStartTheEndOrTheLastTwoPoints()
     {
         var editor = Editor("0:0 15:6 30:6 60:0");

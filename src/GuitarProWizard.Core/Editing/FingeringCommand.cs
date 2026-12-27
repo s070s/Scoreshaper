@@ -37,6 +37,13 @@ public static class FingerMarks
     /// <summary>The typed characters without the spaces and commas between them.</summary>
     public static string Letters(string text) => new([.. text.Where(letter => letter != ' ' && letter != ',')]);
 
+    /// <summary>The hands a minus sign takes off: the one the other characters are for; both when there is none, or they are for both.</summary>
+    public static (bool Left, bool Right) HandsOfMinus(string letters)
+    {
+        var isLeft = letters.Select(letter => Read(letter, countsThumbAsOne: true)).OfType<FingerMark>().Select(mark => mark.IsLeftHand).Distinct().ToList();
+        return isLeft.Count == 1 ? (isLeft[0], !isLeft[0]) : (true, true);
+    }
+
     /// <summary>"" when every typed character is a finger mark (or the minus sign), else one plain sentence.</summary>
     public static string Check(string text)
     {
@@ -53,8 +60,8 @@ public static class FingerMarks
 
 /// <summary>
 /// Fingering (TXT-026, TXT-027): the selected notes, in time order (a chord low to high), get one typed character each as their left-hand or right-hand
-/// finger, kept in the song as Guitar Pro's fingering and drawn by alphaTab. A minus sign takes both fingers off a note; a character for one hand leaves the
-/// other hand of the note as it is. A drum track has no fingering. The characters must be as many as the selected notes. One undo step.
+/// finger, kept in the song as Guitar Pro's fingering and drawn by alphaTab. A minus sign takes off the finger of the hand the other characters are for
+/// (both when the line has no other character, or characters for both hands); a character for one hand leaves the other hand of the note as it is. A drum track has no fingering. The characters must be as many as the selected notes. One undo step.
 /// </summary>
 public sealed class FingeringCommand(IReadOnlyList<SelectedItem> items, string typed) : IEditCommand
 {
@@ -102,10 +109,11 @@ public sealed class FingeringCommand(IReadOnlyList<SelectedItem> items, string t
             marks.Add(mark);
         }
 
+        var minusHands = FingerMarks.HandsOfMinus(letters);
         var changed = new List<int>();
         for (int index = 0; index < notes.Count; index++)
         {
-            if (Write(notes[index], marks[index]))
+            if (Write(notes[index], marks[index], minusHands))
             {
                 changed.Add((int)notes[index].Beat.Voice.Bar.Index);
             }
@@ -128,11 +136,25 @@ public sealed class FingeringCommand(IReadOnlyList<SelectedItem> items, string t
         }
     }
 
-    /// <summary>Sets the note's finger (or takes both off for none); true when the note changed, with its earlier fingers kept for undo.</summary>
-    private bool Write(Note note, FingerMark? mark)
+    /// <summary>Sets the note's finger (or takes off the hands of a minus sign for none); true when the note changed, with its earlier fingers kept for undo.</summary>
+    private bool Write(Note note, FingerMark? mark, (bool Left, bool Right) minusHands)
     {
-        var left = mark is null ? Fingers.Unknown : mark.Value.IsLeftHand ? mark.Value.Finger : note.LeftHandFinger;
-        var right = mark is null ? Fingers.Unknown : mark.Value.IsLeftHand ? note.RightHandFinger : mark.Value.Finger;
+        var left = note.LeftHandFinger;
+        var right = note.RightHandFinger;
+        if (mark is null)
+        {
+            left = minusHands.Left ? Fingers.Unknown : left;
+            right = minusHands.Right ? Fingers.Unknown : right;
+        }
+        else if (mark.Value.IsLeftHand)
+        {
+            left = mark.Value.Finger;
+        }
+        else
+        {
+            right = mark.Value.Finger;
+        }
+
         if (left == note.LeftHandFinger && right == note.RightHandFinger)
         {
             return false;
@@ -154,7 +176,8 @@ public static class FingeringTool
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
         ToolField.Text(FingersKey, "Fingers", "1", FingerMarks.Check)
-            .Explained("One character for each selected note, in order (a chord low to high): 1 to 4 and T for the left hand (1 to 5 on a piano or organ sound), p i m a c for the right hand, - for none."),
+            .Explained("One character for each selected note, in order (a chord low to high): 1 to 4 and T for the left hand (1 to 5 on a piano or organ sound), p i m a c for the right hand, - for none "
+                + "(it takes off only the hand the other characters are for; alone or with both hands, both)."),
     ];
 
     /// <summary>Gives the selected notes their fingers with the dialog settings, as one undo step.</summary>
@@ -175,9 +198,29 @@ public static class FingeringTool
             return noteProblem;
         }
 
-        int typed = FingerMarks.Letters(values.Text(FingersKey)).Length;
-        return typed == notes.Count
-            ? $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} a finger each."
-            : $"{notes.Count} {(notes.Count == 1 ? "note is" : "notes are")} selected and {typed} {(typed == 1 ? "character is" : "characters are")} typed.";
+        string letters = FingerMarks.Letters(values.Text(FingersKey));
+        int typed = letters.Length;
+        if (typed != notes.Count)
+        {
+            return $"{notes.Count} {(notes.Count == 1 ? "note is" : "notes are")} selected and {typed} {(typed == 1 ? "character is" : "characters are")} typed.";
+        }
+
+        return WhatChanges(notes, letters);
     }
+
+    private static string WhatChanges(List<Note> notes, string letters)
+    {
+        if (!letters.Contains(FingerMarks.NoFinger))
+        {
+            return $"{notes.Count} {(notes.Count == 1 ? "note gets" : "notes get")} a finger each.";
+        }
+
+        var hands = FingerMarks.HandsOfMinus(letters);
+        int getting = letters.Count(letter => letter != FingerMarks.NoFinger);
+        int losing = notes.Where((note, index) => letters[index] == FingerMarks.NoFinger
+            && ((hands.Left && HasAFinger(note.LeftHandFinger)) || (hands.Right && HasAFinger(note.RightHandFinger)))).Count();
+        return $"{getting} {(getting == 1 ? "note gets" : "notes get")} a finger and {losing} {(losing == 1 ? "loses" : "lose")} one.";
+    }
+
+    private static bool HasAFinger(Fingers finger) => finger is not (Fingers.Unknown or Fingers.NoOrDead);
 }

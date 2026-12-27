@@ -477,6 +477,8 @@ public sealed class BendGraphEditor(BendGraph graph)
         bool isRemoved = graph.Remove(PointNear(x, y, radiusX, radiusY));
         if (isRemoved)
         {
+            // A drag that runs would go on with the point that now has the number of the deleted one.
+            Grabbed = -1;
             Changed?.Invoke();
         }
 

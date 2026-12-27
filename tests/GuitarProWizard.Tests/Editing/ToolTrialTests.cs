@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -24,6 +25,40 @@ public class ToolTrialTests
 
     private static ToolValues Bar(int bar, string action = "Insert") =>
         new(new Dictionary<string, string> { ["bar"] = bar.ToString(System.Globalization.CultureInfo.InvariantCulture), ["do"] = action });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Cancel_PutsTheLoopBack_AlsoWhenTheShownChangeMovedOrTookOutItsBars(bool withRoll, bool deletes)
+    {
+        var screen = OpenSelected();
+        using var sync = withRoll ? new RollSync(screen) : null;
+        screen.RollSync = sync;
+        var loop = new RollTimeRange(0, 7680);
+        screen.SetLoop(loop);
+        var tool = deletes ? Sample with { Run = (song, _) => song.Apply(new DeleteBarsCommand(0, 0)) } : Sample;
+        var trial = new ToolTrial(screen, tool);
+        Assert.True(trial.Try(Bar(1)).Success);
+
+        trial.Cancel();
+
+        Assert.Equal(loop, screen.Loop);
+    }
+
+    [Fact]
+    public void Cancel_ShowsTheTracksThatWereShown_WhenTheShownChangeTookATrackOut()
+    {
+        const string fiveTracks = "\\title \"T\" . \\track \"A\" 1.1 | \\track \"B\" 1.1 | \\track \"C\" 1.1 | \\track \"D\" 1.1 | \\track \"E\" 1.1 |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(fiveTracks), "", SongPlace.New, [], []));
+        screen.SetTracks([1, 4]);
+        var trial = new ToolTrial(screen, Sample with { Run = (song, _) => song.Apply(new DeleteTrackCommand(2)) });
+        Assert.True(trial.Try(Bar(1)).Success);
+
+        trial.Cancel();
+
+        Assert.Equal([1, 4], screen.ShownTracks);
+    }
 
     [Fact]
     public void Try_ShowsTheChange_AndAnotherTryReplacesIt_SoOnlyOneChangeIsEverInTheSong()

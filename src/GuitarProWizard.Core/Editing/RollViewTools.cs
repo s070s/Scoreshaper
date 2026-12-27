@@ -101,6 +101,9 @@ public interface IRollViewHost
 
     /// <summary>The stretch of time chosen on the roll's ruler (FR-M02), or null when none is; a host without a ruler has none.</summary>
     RollTimeRange? TimeSelection => null;
+
+    /// <summary>Puts back the stretch of time that was chosen before a change that was only shown (<see cref="ToolTrial"/>).</summary>
+    void RestoreTimeSelection(RollTimeRange? range) { }
 }
 
 /// <summary>

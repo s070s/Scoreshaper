@@ -32,6 +32,14 @@ public static partial class PartPlayback
     };
 
     /// <summary>
+    /// The files a part's row can play, drag and open: those the run wrote and, for a finished part, those that were there already and hold
+    /// the same bars. Only for reading: what the run may delete stays <see cref="PartReport.Outputs"/>.
+    /// </summary>
+    public static IReadOnlyList<string> FilesOf(PartReport part) => part.Status == FileStatus.Success
+        ? [.. part.Outputs, .. part.ExistingFiles.Except(part.ExistingFilesWithOtherBars)]
+        : [.. part.Outputs];
+
+    /// <summary>
     /// The existing file to play: the one at full speed before practice-speed files and the speed-up file, and MIDI
     /// before Guitar Pro, unless the Guitar Pro file is newer than its MIDI (it was corrected since); null when no such
     /// file exists.

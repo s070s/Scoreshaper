@@ -33,6 +33,8 @@ public sealed class PartReport
     public Dictionary<string, int> OutputSpeeds { get; } = [];
     /// <summary>Full paths of the files that were there already, so this part left them alone.</summary>
     public List<string> ExistingFiles { get; } = [];
+    /// <summary>Those of <see cref="ExistingFiles"/> that an earlier run wrote with other bars than this part has.</summary>
+    public List<string> ExistingFilesWithOtherBars { get; } = [];
     /// <summary>Full paths the run planned for this part, written or not, so files of earlier runs can be told apart.</summary>
     public List<string> PlannedFiles { get; } = [];
     /// <summary>The names this part took in the run, written or skipped; a song processed a second time gives them back.</summary>

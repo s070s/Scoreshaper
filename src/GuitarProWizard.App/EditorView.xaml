@@ -491,7 +491,7 @@
                        SmallChange="40" LargeChange="{Binding SideScrollPage}" ViewportSize="{Binding SideScrollPage}" AutomationProperties.Name="Scroll the page sideways"
                        Visibility="{Binding ShowsSideScroll, Converter={StaticResource ShowWhenTrue}}" />
           </Grid>
-          <GridSplitter x:Name="RollSplitter" Grid.Row="1" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+          <GridSplitter x:Name="RollSplitter" Grid.Row="1" Height="6" Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Center" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
                         Background="Transparent" Visibility="Collapsed" DragCompleted="OnRollSplitterDragCompleted" AutomationProperties.Name="Resize the piano roll"
                         ToolTip="Drag to make the piano roll taller or shorter." />
           <local:PianoRollView x:Name="RollView" Grid.Row="2" DataContext="{Binding PianoRoll}" Visibility="Collapsed" />

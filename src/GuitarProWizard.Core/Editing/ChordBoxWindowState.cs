@@ -170,6 +170,21 @@ public sealed class ChordBoxWindowState
     /// <summary>The box the grid shows now.</summary>
     public ChordBox ToBox() => new(Name, [.. frets], FirstFret, Barre);
 
+    /// <summary>Why a fretted dot is not shown: no first fret shows dots that are too far apart, else another one does.</summary>
+    private string OutsideSentence(IReadOnlyList<int> boxFrets, int stringIndex)
+    {
+        var fretted = boxFrets.Where(fret => fret > 0).ToList();
+        int lowest = fretted.Min();
+        int highest = fretted.Max();
+        if (highest - lowest < ChordBox.ShownFrets)
+        {
+            return $"The dot on fret {boxFrets[stringIndex]} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}: change the first fret.";
+        }
+
+        return $"The dots on fret {lowest} and fret {highest} are too far apart: a chord box shows {ChordBox.ShownFrets} frets. Take one of them off. "
+            + $"The dot on fret {boxFrets[stringIndex]} is on string {StringCount - stringIndex}.";
+    }
+
     /// <summary>"" when OK can write the box, else the plain sentence that says what to fix (the name first).</summary>
     public string Problem()
     {
@@ -180,10 +195,13 @@ public sealed class ChordBoxWindowState
             return problem;
         }
 
-        int? outside = box.Frets.Where(fret => fret > 0 && (fret < FirstFret || fret >= FirstFret + ChordBox.ShownFrets)).Cast<int?>().FirstOrDefault();
-        if (outside is { } fretOutside)
+        for (int stringIndex = 0; stringIndex < box.Frets.Count; stringIndex++)
         {
-            return $"The dot on fret {fretOutside} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}: change the first fret.";
+            int fret = box.Frets[stringIndex];
+            if (fret > 0 && (fret < FirstFret || fret >= FirstFret + ChordBox.ShownFrets))
+            {
+                return OutsideSentence(box.Frets, stringIndex);
+            }
         }
 
         return Barre is { } barre && !BarreChoices.Contains(barre) ? $"The barre on fret {barre} is outside the {ChordBox.ShownFrets} frets that start at fret {FirstFret}." : "";
