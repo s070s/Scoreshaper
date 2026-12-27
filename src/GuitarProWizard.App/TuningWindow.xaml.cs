@@ -197,7 +197,7 @@ public partial class TuningWindow : Window, IDisposable
         }
 
         string name = SaveNameBox.Text.Trim();
-        if (TuningWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the tuning {name}?\n\nA saved tuning with this name already exists.", "Replace"))
+        if (TuningWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the tuning {name}?\n\n{DeleteQuestions.SavedAlready("tuning")}", "Replace"))
         {
             return;
         }

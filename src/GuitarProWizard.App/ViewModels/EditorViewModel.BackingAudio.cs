@@ -107,7 +107,7 @@ public sealed partial class EditorViewModel
     {
         if (screen is null)
         {
-            Message = EditorMenuBar.NeedsSongReason;
+            Message = BackingAudioText.NeedsSong;
             return;
         }
 

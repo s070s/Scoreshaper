@@ -645,9 +645,10 @@ public sealed class PianoRollTechniqueTests
     [Fact]
     public void Ruler_TintsTheCellOfABarThatIsTooShort_AndNoOther()
     {
-        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 r r | 3.5 r r r |"), "", SongPlace.New, [], []));
-        var wrong = RollPaintInput.WrongBarsOf(screen.LengthProblems, 0, 0);
-        Assert.Equal([0], wrong);
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 r r r | 3.5 r r |"), "", SongPlace.New, [], []));
+        var wrong = RollPaintInput.WrongBarsOf(screen.BarLengthMarks, 0, 0);
+        // The short bar is the second one: a short first bar is a pickup, which neither the score nor the roll marks.
+        Assert.Equal([1], wrong);
 
         var model = RollModel.Build(screen.Score, 0, 0);
         var view = new RollViewport { Width = 848, Height = 424 };
@@ -656,14 +657,22 @@ public sealed class PianoRollTechniqueTests
         using var plain = RollPainter.Render(input);
         using var tinted = RollPainter.Render(input with { WrongBars = wrong });
         int y = (int)RollViewport.SectionRowHeight + 4;
-        int inShortBar = (int)view.XOf(1440);
-        int inFullBar = (int)view.XOf(model.Time.BarStart(1) + 1440);
+        int inShortBar = (int)view.XOf(model.Time.BarStart(1) + 1440);
+        int inFullBar = (int)view.XOf(1440);
 
         Assert.NotEqual(plain.GetPixel(inShortBar, y), tinted.GetPixel(inShortBar, y));
         Assert.Equal(plain.GetPixel(inFullBar, y), tinted.GetPixel(inFullBar, y));
         Assert.Contains(
-            "WrongBars = RollPaintInput.WrongBarsOf(screen.LengthProblems, ModelTrack, Model!.StaffIndex)",
+            "WrongBars = RollPaintInput.WrongBarsOf(screen.BarLengthMarks, ModelTrack, Model!.StaffIndex)",
             AppSource.File("ViewModels", "PianoRollViewModel.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Ruler_DoesNotTintAShortBarThatEndsARepeat()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\ro :4 3.5 r r r | \\rc 2 3.5 r |"), "", SongPlace.New, [], []));
+
+        Assert.Empty(RollPaintInput.WrongBarsOf(screen.BarLengthMarks, 0, 0));
     }
 
     // ----- Signs on the held part of a note (R17-VW20-001) -----

@@ -151,7 +151,7 @@ public partial class KitMapWindow : Window
             return;
         }
 
-        if (KitMapWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the kit {name}?\n\nA saved kit with this name already exists.", "Replace"))
+        if (KitMapWindowState.IsSaved(name) && !Dialogs.Ask($"Replace the kit {name}?\n\n{DeleteQuestions.SavedAlready("kit")}", "Replace"))
         {
             return;
         }

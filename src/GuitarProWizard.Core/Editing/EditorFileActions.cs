@@ -12,8 +12,8 @@ public interface IFileQuestions
     /// <summary>A question with the action's button and Cancel; true when the musician chose the action.</summary>
     bool Confirm(string question, string actionText);
 
-    /// <summary>The song open in the Editor is about to be renamed, replaced or deleted: asks about its unsaved changes. True when it may go on.</summary>
-    bool LeaveOpenSong();
+    /// <summary>The song open in the Editor is about to be replaced or deleted: true when it has changes that are not saved (a running take counts).</summary>
+    bool OpenSongHasChanges();
 }
 
 /// <summary>What a rename or delete did.</summary>
@@ -40,22 +40,24 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         $"Rename {Path.GetFileName(path)}?\n\nType the new name. The ending {Path.GetExtension(path)} stays.";
 
     /// <summary>"Replace Test Track 05.gp?": a song has the new name already; its fate depends on the drive.</summary>
-    public static string ReplaceQuestion(string newPath, bool hasBin, bool hasWaitingCopy = false)
+    public static string ReplaceQuestion(string newPath, bool hasBin, bool hasWaitingCopy = false, bool losesChanges = false)
     {
         string fate = hasBin
             ? "The old song goes to the Recycle Bin, so you can get it back from there."
             : "This drive has no Recycle Bin, so the old song is deleted for good.";
-        return $"Replace {Path.GetFileName(newPath)}?\n\nA song with this name is already there. {fate}{WaitingCopyWarning(hasWaitingCopy)}";
+        return $"Replace {Path.GetFileName(newPath)}?\n\nA song with this name is already there. {fate}{LostChangesWarning(losesChanges)}{WaitingCopyWarning(hasWaitingCopy)}";
     }
 
     /// <summary>"Move Test Track 04.gp to the Recycle Bin?"; on a drive without one it says "for good".</summary>
-    public static string DeleteQuestion(string path, bool hasBin, bool hasWaitingCopy = false)
+    public static string DeleteQuestion(string path, bool hasBin, bool hasWaitingCopy = false, bool losesChanges = false)
     {
         string question = hasBin
             ? $"Move {Path.GetFileName(path)} to the Recycle Bin?\n\nYou can get it back from there."
             : $"Delete {Path.GetFileName(path)} for good?\n\nThis drive has no Recycle Bin, so the song cannot be got back.";
-        return question + WaitingCopyWarning(hasWaitingCopy);
+        return question + LostChangesWarning(losesChanges) + WaitingCopyWarning(hasWaitingCopy);
     }
+
+    private static string LostChangesWarning(bool losesChanges) => losesChanges ? " Your unsaved changes to it are lost." : "";
 
     /// <summary>The extra paragraph when unsaved changes that nobody answered for go with the song.</summary>
     private static string WaitingCopyWarning(bool hasWaitingCopy) => hasWaitingCopy
@@ -68,7 +70,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
     /// <summary>The text of the button that does the delete.</summary>
     public static string DeleteButtonText(bool hasBin) => hasBin ? "Move to Recycle Bin" : "Delete for good";
 
-    /// <summary>Rename: asks for the name, asks to replace a song that has it, asks about unsaved changes only when it replaces the open song, then renames.</summary>
+    /// <summary>Rename: asks for the name, asks to replace a song that has it (the question names the unsaved changes of the open song), then renames.</summary>
     /// <param name="openSongPath">Asked after the questions: a song that was still being read may have arrived under one of them.</param>
     public FileOutcome Rename(string path, Func<string> openSongPath)
     {
@@ -96,19 +98,16 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
 
         bool replaces = !SongFiles.SamePath(path, newPath) && File.Exists(newPath);
         bool hasBin = !replaces || driveHasRecycleBin(newPath);
-        if (replaces && !questions.Confirm(ReplaceQuestion(newPath, hasBin, HasWaitingCopy(newPath)), "Replace"))
+        bool losesChanges = replaces && IsOpenSong(openSongPath(), newPath) && questions.OpenSongHasChanges();
+        if (replaces && !questions.Confirm(ReplaceQuestion(newPath, hasBin, HasWaitingCopy(newPath), losesChanges), "Replace"))
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
 
         string openPath = openSongPath();
         bool affectsOpenSong = IsOpenSong(openPath, path) || (replaces && IsOpenSong(openPath, newPath));
-        // The renamed song itself stays open with its changes, so only a song that gets replaced closes and needs the question.
+        // The renamed song itself stays open with its changes.
         bool openSongRenamed = IsOpenSong(openPath, path);
-        if (affectsOpenSong && !openSongRenamed && !questions.LeaveOpenSong())
-        {
-            return new FileOutcome(FileOutcomeKind.Unchanged);
-        }
 
         // The question said "for good" on a drive without a Recycle Bin, so the Replace answer is that agreement.
         var change = files.Rename(path, typedName, new FileAnswers(ReplaceExisting: replaces, ConfirmedForGood: !hasBin));
@@ -127,7 +126,7 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         return new FileOutcome(FileOutcomeKind.Renamed, $"Renamed to {Path.GetFileName(change.Path)}.", change.Path, affectsOpenSong, OpenSongRenamed: openSongRenamed);
     }
 
-    /// <summary>Delete: asks, asks about unsaved changes of the open song, then moves the file to the Recycle Bin (for good only on a drive without one).</summary>
+    /// <summary>Delete: asks once (the question names the unsaved changes of the open song), then moves the file to the Recycle Bin (for good only on a drive without one).</summary>
     public FileOutcome Delete(string path, Func<string> openSongPath)
     {
         if (demo)
@@ -141,16 +140,14 @@ public sealed class EditorFileActions(IFileQuestions questions, SongFiles? songF
         }
 
         bool hasBin = driveHasRecycleBin(path);
-        if (!questions.Confirm(DeleteQuestion(path, hasBin, HasWaitingCopy(path)), DeleteButtonText(hasBin)))
+        bool losesChanges = IsOpenSong(openSongPath(), path) && questions.OpenSongHasChanges();
+        if (!questions.Confirm(DeleteQuestion(path, hasBin, HasWaitingCopy(path), losesChanges), DeleteButtonText(hasBin)))
         {
             return new FileOutcome(FileOutcomeKind.Unchanged);
         }
 
+        // Asked again: a song that was still being read may have arrived under the question.
         bool affectsOpenSong = IsOpenSong(openSongPath(), path);
-        if (affectsOpenSong && !questions.LeaveOpenSong())
-        {
-            return new FileOutcome(FileOutcomeKind.Unchanged);
-        }
 
         string problem = files.Delete(path, new FileAnswers(ConfirmedForGood: !hasBin));
         if (problem.Length > 0)

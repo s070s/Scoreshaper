@@ -851,6 +851,26 @@ public sealed class EditorScreen : IDisposable
         LoopChanged?.Invoke();
     }
 
+    /// <summary>Set by the window: puts its switch Loop on or off; true when that changed it.</summary>
+    public Func<bool, bool> SwitchLoop { get; set; } = _ => false;
+
+    /// <summary>
+    /// "Loop these bars", "Loop selection" and "Clear the loop": the loop and the switch Loop change together. The switch goes first, so a play
+    /// starts again once; a switch that moved is told even when the loop is the same.
+    /// </summary>
+    public void SetLoopAndSwitch(RollTimeRange? range, bool isOn)
+    {
+        bool isSwitched = SwitchLoop(isOn);
+        var normal = range?.Normalized();
+        if (normal == Loop && !isSwitched)
+        {
+            return;
+        }
+
+        Loop = normal;
+        LoopChanged?.Invoke();
+    }
+
     /// <summary>Bars were put in or taken out, or got another length: the loop stays on the same music.</summary>
     private void KeepLoop(RollBarChange change) => SetLoop(RollSync.KeepTimeRange(Loop, change));
 
@@ -886,7 +906,7 @@ public sealed class EditorScreen : IDisposable
             return EditResult.Refused("There are no bars to loop.");
         }
 
-        SetLoop(range);
+        SetLoopAndSwitch(range, isOn: true);
         return EditResult.Done([]);
     }
 
@@ -898,7 +918,7 @@ public sealed class EditorScreen : IDisposable
             return EditResult.Refused(NoLoopToClear);
         }
 
-        SetLoop(null);
+        SetLoopAndSwitch(null, isOn: false);
         return EditResult.Done([]);
     }
 

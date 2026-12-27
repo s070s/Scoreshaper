@@ -39,8 +39,11 @@ public sealed class EditorSaveFlowTests : IDisposable
             return Answers.Dequeue();
         }
 
-        public string? PickSavePath(bool isCopy)
+        public string RefusedPath { get; private set; } = "";
+
+        public string? PickSavePath(bool isCopy, string refusedPath)
         {
+            RefusedPath = refusedPath;
             Done.Add("file box");
             WhileOpen();
             return PickedPath;
@@ -324,4 +327,30 @@ public sealed class EditorSaveFlowTests : IDisposable
         Assert.Equal(["file box", "write Gone.gp", "write Gone.gp"], steps.Done);
         Assert.Empty(steps.Questions);
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_IntoAFolderThatIsGone_OffersAnotherPlace(bool choosesAnother)
+    {
+        var steps = new Steps(temp.Path) { DoesLose = choosesAnother, PickedPath = NewFile() };
+
+        bool isSaved = Flow(steps).SaveTo(Path.Combine(temp.Path, "missing", "Song.gp"), isCopy: false);
+
+        Assert.Equal(choosesAnother, isSaved);
+        string[] expected = choosesAnother ? ["ask Choose another place", "file box", "write New.gp"] : ["ask Choose another place"];
+        Assert.Equal(expected, steps.Done);
+    }
+
+    [Fact]
+    public void SaveAsANewSong_HandsTheRefusedFileToTheFileBox()
+    {
+        var steps = new Steps(temp.Path) { PickedPath = NewFile() };
+        steps.Answers.Enqueue(ThreeWayChoice.Second);
+        string path = SongFile();
+
+        Assert.True(Flow(steps).SaveTo(path, isCopy: false));
+
+        Assert.Equal(path, steps.RefusedPath);
+    }
+
 }

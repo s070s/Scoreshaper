@@ -75,7 +75,7 @@ public static class PatternLibraryTool
         }
 
         bool replaces = action == SaveAction && Store.Find(PatternKinds.Notes, name) is not null;
-        return replaces ? ($"Replace the pattern {name}?\n\nA saved pattern with this name already exists.", "Replace", false) : null;
+        return replaces ? ($"Replace the pattern {name}?\n\n{DeleteQuestions.SavedAlready("pattern")}", "Replace", false) : null;
     }
 
     /// <summary>

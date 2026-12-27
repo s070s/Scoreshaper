@@ -173,10 +173,17 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // The line about a finished save is read in the Editor.
+        if (Editor.CutSaveLine.Length > 0)
+        {
+            ShowArea(AppArea.Editor);
+        }
+
         string? lastSong = RecentSongs.SongToReopen(Settings.CurrentSettings.Editor);
         if (lastSong is not null)
         {
-            OpenSongInEditorArea(lastSong);
+            ShowArea(AppArea.Editor);
+            Editor.OpenLastSong(lastSong);
         }
     }
 

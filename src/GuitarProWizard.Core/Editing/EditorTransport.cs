@@ -344,7 +344,16 @@ public sealed class EditorTransport : IDisposable
             return (null, problem);
         }
 
-        var range = selectionOnly ? playback.RangeOf(screen.Selection.Items.Select(item => item.Position), isLoop: Loops) : null;
+        bool loops = Loops;
+        var positions = screen.Selection.Items.Select(item => item.Position);
+        var range = selectionOnly ? playback.RangeOf(positions, isLoop: loops) : null;
+        // A selection too short to go round plays once, to the end it has without Loop.
+        if (selectionOnly && loops && !IsLongEnoughToLoop(range))
+        {
+            loops = false;
+            range = playback.RangeOf(positions, isLoop: false);
+        }
+
         var (track, place) = StartPlace(fromFirstNote && !continues);
         var starts = selectionOnly ? [] : playback.StartsInMilliseconds(track, place);
         if (range is null && starts.Count == 0)
@@ -353,7 +362,7 @@ public sealed class EditorTransport : IDisposable
         }
 
         double from = range?.Start ?? StartAfterPause(starts);
-        var loop = Loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
+        var loop = loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
         KeepStart(continues);
         IsPlaying = true;
         // A play that only goes on after an edit or a changed setting leaves the view where the person scrolled it.
@@ -364,10 +373,14 @@ public sealed class EditorTransport : IDisposable
         playingStretch = StretchOf(from, loop, range?.End);
         int countedTrack = selectionOnly ? screen.Selection.Items[0].Position.Track : track;
         var countIn = HasCountIn ? CountInAt(from, countedTrack, MetronomeVolumePercent) : null;
-        var start = new PlayStart(SoundNow(), from, SilentChunks(), Loops ? null : range?.End, loop, countIn, SongEndMilliseconds(sound!));
+        var start = new PlayStart(SoundNow(), from, SilentChunks(), loops ? null : range?.End, loop, countIn, SongEndMilliseconds(sound!));
         RememberStart(start, countedTrack);
         return (start, "");
     }
+
+    // The engine throws a shorter loop away and would then play on to the end of the song.
+    private static bool IsLongEnoughToLoop((double Start, double End)? span) =>
+        span is { } found && found.End - found.Start >= PlaybackEngine.ShortestLoopMilliseconds;
 
     /// <summary>True when bars are selected, so Export as audio can offer them.</summary>
     public bool HasBarSelection => !screen.Selection.IsEmpty;
@@ -490,6 +503,12 @@ public sealed class EditorTransport : IDisposable
 
         // A loop plays the repeats inside it as written (SS-ED4-LOOP-CORE); a range played once stops before a repeat.
         var ticks = range.Normalized();
+        // A stretch too short to go round plays once.
+        if (loops && playback.RangeOfLoopTicks(ticks.Start, ticks.End) is { } round && !IsLongEnoughToLoop(round))
+        {
+            loops = false;
+        }
+
         var found = loops ? playback.RangeOfLoopTicks(ticks.Start, ticks.End) : playback.RangeOfTicks(ticks.Start, ticks.End);
         if (found is not { } span)
         {

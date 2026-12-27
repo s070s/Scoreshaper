@@ -89,7 +89,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        var outcome = change(new EditorFileActions(new WindowQuestions(ConfirmLeave), backups: backups));
+        var outcome = change(new EditorFileActions(new WindowQuestions(OpenSongHasChanges), backups: backups));
         if (outcome.Kind == FileOutcomeKind.Unchanged)
         {
             return;
@@ -122,14 +122,22 @@ public sealed partial class EditorViewModel
         ShowSaveNotice(outcome.Message, NoticeKind.Success);
     }
 
-    /// <summary>The questions of EditorFileActions as the app's dialogs; the open song's unsaved changes are asked about by ConfirmLeave.</summary>
-    private sealed class WindowQuestions(Func<bool> leaveOpenSong) : IFileQuestions
+    /// <summary>Whether the open song has changes that are not saved; a running take and a value still being typed are taken into it first.</summary>
+    private bool OpenSongHasChanges()
+    {
+        PianoRoll.FinishRecordingNow();
+        FinishScoreTakeNow();
+        return SongReadyToWrite() is not null && toolbar?.HasUnsavedChanges == true;
+    }
+
+    /// <summary>The questions of EditorFileActions as the app's dialogs.</summary>
+    private sealed class WindowQuestions(Func<bool> openSongHasChanges) : IFileQuestions
     {
         public string? AskName(string question, string currentName, Func<string, string> check) => Dialogs.AskName(question, currentName, check);
 
         // Both a replace and a delete remove a file, so the button is the red one.
         public bool Confirm(string question, string actionText) => Dialogs.Ask(question, actionText, removesFiles: true);
 
-        public bool LeaveOpenSong() => leaveOpenSong();
+        public bool OpenSongHasChanges() => openSongHasChanges();
     }
 }

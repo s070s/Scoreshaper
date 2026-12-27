@@ -14,8 +14,11 @@ public interface ISaveSteps
 
     ThreeWayChoice AskThreeWay(string question, string firstText, string secondText);
 
-    /// <summary>The file box. Null when it was cancelled or the open song cannot be saved.</summary>
-    string? PickSavePath(bool isCopy);
+    /// <summary>
+    /// The file box. Null when it was cancelled or the open song cannot be saved. <paramref name="refusedPath"/> is the file "Save as a new
+    /// song" turned down ("" otherwise).
+    /// </summary>
+    string? PickSavePath(bool isCopy, string refusedPath);
 
     /// <summary>Takes a value still being typed into the song. False when there is no song to save.</summary>
     bool SongIsReady();
@@ -84,9 +87,9 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
     /// <summary>Asks for a file, then saves to it.</summary>
     public bool ChooseFileAndSave(bool isCopy) => songOpenings.WhileAsking(() => PickAndSave(isCopy));
 
-    private bool PickAndSave(bool isCopy)
+    private bool PickAndSave(bool isCopy, string refusedPath = "")
     {
-        string? path = steps.PickSavePath(isCopy);
+        string? path = steps.PickSavePath(isCopy, refusedPath);
         return path is not null && Save(path, isCopy, isPicked: true);
     }
 
@@ -123,6 +126,8 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
                 return AskAndSaveOver(path, isCopy, isPicked);
             case SaveStep.AskSaveAgain:
                 return AskAndSaveAgain(path, isCopy);
+            case SaveStep.FolderMissing:
+                return steps.Ask(EditorSaving.FolderMissingQuestion(path), "Choose another place") && PickAndSave(isCopy);
             default:
                 return steps.Write(path, isCopy, isPicked);
         }
@@ -136,7 +141,7 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
             return false;
         }
 
-        return answer == ThreeWayChoice.Second ? PickAndSave(isCopy) : steps.Write(path, isCopy, isPicked: false);
+        return answer == ThreeWayChoice.Second ? PickAndSave(isCopy, path) : steps.Write(path, isCopy, isPicked: false);
     }
 
     /// <summary>When another program saved the open song's own file since it was read: the time of that change, else null.</summary>
@@ -162,7 +167,7 @@ public sealed class EditorSaveFlow(ISaveSteps steps, bool isDemo, Func<string, b
         }
 
         var newSongAnswer = answers.IsNewSongFirst ? ThreeWayChoice.First : ThreeWayChoice.Second;
-        return answer == newSongAnswer ? PickAndSave(isCopy) : steps.Write(path, isCopy, isPicked);
+        return answer == newSongAnswer ? PickAndSave(isCopy, path) : steps.Write(path, isCopy, isPicked);
     }
 }
 

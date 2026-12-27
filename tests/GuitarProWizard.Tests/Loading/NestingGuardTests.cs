@@ -213,11 +213,9 @@ public class NestingGuardTests
     }
 
     [Theory]
-    [InlineData("song.mxl", "score.musicxml", true)]
-    [InlineData("song.gp", "Content/score.gpif", true)]
-    [InlineData("song.mscz", "score.xml", false)]
-    [InlineData("song.zip", "score.musicxml", false)]
-    public void Describe_CallsADamagedZipASongOnlyByItsScoreAndEnding(string fileName, string entryName, bool isSong)
+    [InlineData("song.mxl", "score.musicxml")]
+    [InlineData("song.gp", "Content/score.gpif")]
+    public void Describe_CallsADamagedZipASongByItsScoreAndEnding(string fileName, string entryName)
     {
         using var temp = new TempFolder("zipkind");
         string path = Path.Combine(temp.Path, fileName);
@@ -225,7 +223,7 @@ public class NestingGuardTests
 
         string sentence = ReadFailures.Describe(new InvalidOperationException("unreadable"), path);
 
-        Assert.Equal(isSong ? ReadFailures.Damaged : ReadFailures.NotASong(""), sentence);
+        Assert.Equal(ReadFailures.Damaged, sentence);
     }
 
     [Fact]

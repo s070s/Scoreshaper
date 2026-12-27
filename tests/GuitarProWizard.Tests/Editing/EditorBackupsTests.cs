@@ -334,7 +334,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void LeftOver_WhenEveryCopyOfASongIsDamagedOffersNoneAndRemovesThem()
+    public void LeftOver_WhenEveryCopyOfASongIsDamagedOffersNoneAndSetsThemAside()
     {
         using var folder = new TempFolder("backup");
         var backups = new EditorBackups(folder.Path, isDemo: false);
@@ -351,7 +351,8 @@ public class EditorBackupsTests(ITestOutputHelper output)
 
         Assert.Equal("Other.gp", Assert.Single(offers).Info.Name);
         Assert.Equal("Test Track 03.gp", Assert.Single(unreadable));
-        Assert.Empty(Directory.GetFiles(folder.Path, "Test Track*"));
+        Assert.All(Directory.GetFiles(folder.Path, "Test Track*"), file => Assert.EndsWith(".unreadable", file));
+        Assert.Equal(2, SetAside(folder.Path).Length);
         Assert.Single(backups.LeftOver(out var again));
         Assert.Empty(again);
     }
@@ -418,7 +419,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
 
         public bool Confirm(string question, string actionText) => true;
 
-        public bool LeaveOpenSong() => true;
+        public bool OpenSongHasChanges() => false;
     }
 
     [Fact]
@@ -548,4 +549,82 @@ public class EditorBackupsTests(ITestOutputHelper output)
         Assert.EndsWith(".000001.gp", offer.FilePath);
         Assert.Empty(unreadable);
     }
+    private static string[] SetAside(string backupFolder) => Directory.GetFiles(backupFolder, "*.unreadable");
+
+    private static void Damage(string backupFolder)
+    {
+        foreach (string copy in Copies(backupFolder))
+        {
+            File.WriteAllText(copy, "damaged");
+        }
+    }
+
+    [Fact]
+    public void SetAsideCopies_StayWhenTheSongsCopiesAreRemoved()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+        backups.Write(saved, Song());
+        backups.Write(saved, Song());
+        Damage(folder.Path);
+        Assert.Empty(backups.LeftOver());
+        backups.Write(saved, Song());
+
+        backups.Remove(saved);
+
+        Assert.Empty(Copies(folder.Path));
+        Assert.Equal(2, SetAside(folder.Path).Length);
+    }
+
+    [Fact]
+    public void ACopyOfTheSameName_SetAsideTwice_IsKeptBothTimes_AndTheMessageNamesTheFolder()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        var saved = Saved(folder.Path);
+
+        for (int round = 0; round < 2; round++)
+        {
+            backups.Write(saved, Song());
+            Damage(folder.Path);
+            Assert.Empty(backups.LeftOver());
+        }
+
+        Assert.Equal(2, SetAside(folder.Path).Length);
+        Assert.Equal($"The backup copy of Old.gp could not be read. It was set aside in {folder.Path}.", backups.UnreadableMessage("Old.gp"));
+    }
+
+    [Fact]
+    public void TrimSetAside_KeepsTheTwentySetAsideLast_WhateverTheirDatesSay()
+    {
+        using var folder = new TempFolder("backup");
+        var backups = new EditorBackups(folder.Path, isDemo: false);
+        for (int number = 1; number <= 25; number++)
+        {
+            string file = Path.Combine(folder.Path, FormattableString.Invariant($"Song-1A2B3C4D.000001.{number:D4}.unreadable"));
+            File.WriteAllText(file, "damaged");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(number == 6 ? -365 : 365));
+        }
+
+        backups.LeftOver();
+        Assert.Equal(25, SetAside(folder.Path).Length);
+        backups.TrimSetAside();
+
+        var numbers = SetAside(folder.Path).Select(file => Path.GetFileNameWithoutExtension(file)[^4..]).Order().ToList();
+        Assert.Equal(20, numbers.Count);
+        Assert.Equal("0006", numbers[0]);
+    }
+
+    [Fact]
+    public void TheApp_TrimsTheSetAsideCopies_BeforeItLooksForCopies()
+    {
+        string method = AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.Backups.cs"), "public bool OfferLeftOverBackups(");
+
+        Assert.Contains("backups.TrimSetAside();", method, StringComparison.Ordinal);
+        Assert.Contains("CutSaves.Finish(", method, StringComparison.Ordinal);
+        Assert.True(method.IndexOf("backups.TrimSetAside();", StringComparison.Ordinal) < method.IndexOf("backups.LeftOver(", StringComparison.Ordinal));
+        Assert.True(method.IndexOf("CutSaves.Finish(", StringComparison.Ordinal) < method.IndexOf("backups.LeftOver(", StringComparison.Ordinal));
+    }
+
 }

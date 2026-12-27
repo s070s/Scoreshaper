@@ -22,7 +22,6 @@ public sealed partial class PianoRollViewModel
     private double tappedTempo;
 
     private long? playTick;
-    private bool isSettingLoop;
     private (long Quarter, int MarksPassed)? tempoPlace;
     private IReadOnlySet<int> selectedBars = new HashSet<int>();
     private IReadOnlyList<SelectedItem> unsureNotes = [];
@@ -55,7 +54,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The Editor's loop is being switched on (F9, the menu): the time selection becomes the loop, else the flags stay, else the whole song (FR-M26).</summary>
     public void PrepareLoop()
     {
-        if (Model is null || isSettingLoop)
+        if (Model is null)
         {
             return;
         }
@@ -256,17 +255,13 @@ public sealed partial class PianoRollViewModel
         }
 
         // The loop is the Editor's one (the score shows it as a band): setting it restarts the sound when it loops.
-        screen!.SetLoop(range);
-        isSettingLoop = true;
-        host.SetLooping(true);
-        isSettingLoop = false;
+        screen!.SetLoopAndSwitch(range, isOn: true);
         ShowPlayMarks();
     }
 
     private void ClearLoop()
     {
-        screen!.SetLoop(null);
-        host.SetLooping(false);
+        screen!.SetLoopAndSwitch(null, isOn: false);
         ShowPlayMarks();
     }
 

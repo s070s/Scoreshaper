@@ -230,7 +230,7 @@ public sealed record RollPaintInput(
     public IReadOnlySet<int>? WrongBars { get; init; }
 
     /// <summary>The bars of one staff that the score marks as too short or too long.</summary>
-    public static IReadOnlySet<int> WrongBarsOf(IEnumerable<BarLengthProblem> problems, int track, int staff) =>
+    public static IReadOnlySet<int> WrongBarsOf(IEnumerable<SongCheckProblem> problems, int track, int staff) =>
         problems.Where(problem => problem.TrackIndex == track && problem.StaffIndex == staff).Select(problem => problem.BarIndex).ToHashSet();
 
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>

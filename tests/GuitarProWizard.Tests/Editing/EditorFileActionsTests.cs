@@ -6,7 +6,7 @@ namespace GuitarProWizard.Tests.Editing;
 public class EditorFileActionsTests
 {
     // Answers for the questions, and a list of what was asked.
-    private sealed class FakeQuestions(string? name = null, bool confirms = true, bool leaves = true) : IFileQuestions
+    private sealed class FakeQuestions(string? name = null, bool confirms = true, bool hasChanges = false) : IFileQuestions
     {
         public List<string> Asked { get; } = [];
 
@@ -27,10 +27,10 @@ public class EditorFileActionsTests
             return confirms;
         }
 
-        public bool LeaveOpenSong()
+        public bool OpenSongHasChanges()
         {
-            Asked.Add("leave");
-            return leaves;
+            Asked.Add("changes");
+            return hasChanges;
         }
     }
 
@@ -148,23 +148,23 @@ public class EditorFileActionsTests
     {
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
-        var questions = new FakeQuestions(name: "b", leaves: false);
+        var questions = new FakeQuestions(name: "b", hasChanges: true);
 
         var renamed = Actions(questions, []).Rename(path, () => path);
 
         Assert.Equal((FileOutcomeKind.Renamed, true), (renamed.Kind, renamed.OpenSongAffected));
         Assert.True(renamed.OpenSongRenamed);
-        Assert.DoesNotContain("leave", questions.Asked);
+        Assert.DoesNotContain("changes", questions.Asked);
     }
 
     [Fact]
-    public void Rename_OverTheOpenSongAsksAboutItsChangesAndCancelChangesNothing()
+    public void Rename_OverTheOpenSong_CancelChangesNothing()
     {
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
         string open = SongFile(folder, "b.gp");
 
-        var kept = Actions(new FakeQuestions(name: "b", leaves: false), []).Rename(path, () => open);
+        var kept = Actions(new FakeQuestions(name: "b", confirms: false, hasChanges: true), []).Rename(path, () => open);
 
         Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
         Assert.True(File.Exists(path));
@@ -269,18 +269,16 @@ public class EditorFileActionsTests
     }
 
     [Fact]
-    public void Delete_CancelChangesNothingAndAnOpenSongIsAskedAbout()
+    public void Delete_CancelChangesNothing_AndTheOpenSongIsNamedAsAffected()
     {
         using var folder = new TempFolder("actions");
         string path = SongFile(folder, "a.gp");
         var moved = new List<string>();
 
         var cancelled = Actions(new FakeQuestions(confirms: false), moved).Delete(path, () => path);
-        var kept = Actions(new FakeQuestions(leaves: false), moved).Delete(path, () => path);
         var opened = Actions(new FakeQuestions(), moved).Delete(path, () => path);
 
         Assert.Equal(FileOutcomeKind.Unchanged, cancelled.Kind);
-        Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
         Assert.Equal((FileOutcomeKind.Deleted, true), (opened.Kind, opened.OpenSongAffected));
         Assert.Equal([path], moved);
     }
@@ -356,7 +354,6 @@ public class EditorFileActionsTests
         var outcome = Actions(questions, []).Delete(path, () => open);
 
         Assert.True(outcome.OpenSongAffected);
-        Assert.Contains("leave", questions.Asked);
     }
 
     [Fact]
@@ -371,4 +368,62 @@ public class EditorFileActionsTests
         Assert.Contains("Model?.CanChangeFilesNow == true", AppSource.File("EditorView.xaml.cs"));
         Assert.Contains("Tag=\"ChangesFile\"", AppSource.File("EditorView.xaml"));
     }
+    [Fact]
+    public void Delete_OfTheOpenSongWithChanges_AsksOneQuestionThatNamesThem()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        var moved = new List<string>();
+        var no = new FakeQuestions(confirms: false, hasChanges: true);
+        var yes = new FakeQuestions(hasChanges: true);
+
+        var kept = Actions(no, moved).Delete(path, () => path);
+        Assert.Equal(FileOutcomeKind.Unchanged, kept.Kind);
+        Assert.True(File.Exists(path));
+        var deleted = Actions(yes, moved).Delete(path, () => path);
+
+        Assert.Equal((FileOutcomeKind.Deleted, true), (deleted.Kind, deleted.OpenSongAffected));
+        Assert.Equal(["changes", "Move a.gp to the Recycle Bin?\n\nYou can get it back from there. Your unsaved changes to it are lost."], yes.Asked);
+    }
+
+    [Fact]
+    public void Rename_OverTheOpenSongWithChanges_NamesThemInTheReplaceQuestion()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        string open = SongFile(folder, "b.gp");
+        var questions = new FakeQuestions(name: "b", confirms: false, hasChanges: true);
+
+        Actions(questions, []).Rename(path, () => open);
+
+        Assert.EndsWith("so you can get it back from there. Your unsaved changes to it are lost.", questions.Asked[^1]);
+    }
+
+    [Fact]
+    public void Delete_OfAnotherSong_AsksNothingAboutChanges()
+    {
+        using var folder = new TempFolder("actions");
+        string path = SongFile(folder, "a.gp");
+        var questions = new FakeQuestions(hasChanges: true);
+
+        Actions(questions, []).Delete(path, () => SongFile(folder, "b.gp"));
+
+        Assert.Equal(["Move a.gp to the Recycle Bin?\n\nYou can get it back from there."], questions.Asked);
+    }
+
+    [Theory]
+    [InlineData("riff.gp", "Riff.gp", true)]
+    [InlineData("plain.gp", "Riff.gp", false)]
+    public void ARememberedView_SurvivesAChangeOfCapitals_AndAReplacedSongsViewGoes(string oldName, string newName, bool hasView)
+    {
+        var editor = new EditorSettings();
+        RollSongViews.Remember(editor, @"C:\s\riff.gp", MusicViewKind.Split);
+
+        RollSongViews.Rename(editor, Path.Combine(@"C:\s", oldName), Path.Combine(@"C:\s", newName));
+
+        Assert.Equal(hasView ? MusicViewKind.Split : null, RollSongViews.ViewOf(editor, Path.Combine(@"C:\s", newName)));
+        Assert.Equal(hasView ? 1 : 0, editor.SongViews.Count);
+        Assert.DoesNotContain(editor.SongViews, entry => Path.GetFileName(entry.Path) != newName);
+    }
+
 }

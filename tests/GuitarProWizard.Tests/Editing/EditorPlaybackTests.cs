@@ -784,4 +784,41 @@ public class EditorPlaybackTests
         Assert.Equal(4000, start!.EndOfMusic, 1.0);
         Assert.StartsWith("Bar 2 beat 4", transport.CounterAt(4000, 100).Text);
     }
+    [Fact]
+    public void LoopTheseBarsAndClearTheLoop_SetTheSwitchLoopWithTheLoop()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(":4 3.5 r r r | 3.5 r r r |"), "", SongPlace.New, [], []));
+        bool isLooping = false;
+        var told = new List<bool>();
+        screen.SwitchLoop = isOn =>
+        {
+            bool moved = isLooping != isOn;
+            isLooping = isOn;
+            return moved;
+        };
+        screen.LoopChanged += () => told.Add(isLooping);
+
+        Assert.True(screen.LoopTheseBars().Success);
+        Assert.True(isLooping);
+        isLooping = false;
+        Assert.True(screen.LoopTheseBars().Success);
+        Assert.True(isLooping);
+        Assert.True(screen.ClearTheLoop().Success);
+
+        Assert.False(isLooping);
+        Assert.Equal([true, true, false], told);
+    }
+
+    [Fact]
+    public void TheApp_SwitchesLoopForTheScoreAndTheRollAlike()
+    {
+        string editor = AppSource.File("ViewModels", "EditorViewModel.cs");
+        string roll = AppSource.File("ViewModels", "PianoRollViewModel.Play.cs");
+
+        Assert.Contains("screen.SwitchLoop = SwitchLoop;", editor, StringComparison.Ordinal);
+        Assert.Contains("restarts: !isOn", AppSource.Method(editor, "private bool SwitchLoop("), StringComparison.Ordinal);
+        Assert.Contains("screen!.SetLoopAndSwitch(range, isOn: true);", roll, StringComparison.Ordinal);
+        Assert.Contains("screen!.SetLoopAndSwitch(null, isOn: false);", roll, StringComparison.Ordinal);
+    }
+
 }

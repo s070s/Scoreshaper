@@ -43,12 +43,13 @@ public static class RollSongViews
     public static void Rename(EditorSettings editor, string oldPath, string newPath)
     {
         var remembered = editor.SongViews.FirstOrDefault(entry => IsSame(entry.Path, oldPath));
+        // The renamed entry itself stays: a rename that changes only capital letters has the same path.
+        editor.SongViews.RemoveAll(entry => entry != remembered && IsSame(entry.Path, newPath));
         if (remembered is null)
         {
             return;
         }
 
-        editor.SongViews.RemoveAll(entry => IsSame(entry.Path, newPath));
         remembered.Path = Path.GetFullPath(newPath);
     }
 

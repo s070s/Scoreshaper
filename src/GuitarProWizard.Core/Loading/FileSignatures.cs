@@ -107,6 +107,16 @@ public static class FileSignatures
         }
     }
 
+    /// <summary>Whether the first bytes are those of a kind of song file that is told by them: a dropped file is then opened, whatever its name.</summary>
+    public static bool IsSongStart(byte[] bytes) =>
+        IsZip(bytes) || IsPackedGpx(bytes) || StartsWith(bytes, "BCFS") || IsOldGuitarPro(bytes) || IsMidi(bytes) || IsRiffMidi(bytes) || StartsWithTag(bytes);
+
+    private static bool StartsWithTag(byte[] bytes)
+    {
+        using var reader = new StreamReader(new MemoryStream(bytes), detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd().TrimStart().StartsWith('<');
+    }
+
     public static bool StartsWith(byte[] bytes, string start)
     {
         byte[] startBytes = Encoding.UTF8.GetBytes(start);

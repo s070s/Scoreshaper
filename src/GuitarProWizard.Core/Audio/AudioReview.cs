@@ -264,7 +264,7 @@ public abstract class ReviewCommand(AudioReview review) : IEditCommand
 }
 
 /// <summary>The unsure note is right: it is sure now. The song itself does not change.</summary>
-public sealed class KeepUnsureNoteCommand(AudioReview review, NoteMark mark) : ReviewCommand(review)
+public sealed class KeepUnsureNoteCommand(AudioReview review, NoteMark mark) : ReviewCommand(review), IKeepsPlaying
 {
     public override string Description => "Keep unsure note";
 
@@ -281,7 +281,7 @@ public sealed class KeepUnsureNoteCommand(AudioReview review, NoteMark mark) : R
 }
 
 /// <summary>Every unsure note is sure. The song itself does not change.</summary>
-public sealed class AcceptAllUnsureNotesCommand(AudioReview review) : ReviewCommand(review)
+public sealed class AcceptAllUnsureNotesCommand(AudioReview review) : ReviewCommand(review), IKeepsPlaying
 {
     public override string Description => "Accept all unsure notes";
 

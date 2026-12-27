@@ -26,6 +26,11 @@ public static class ReadFailures
 
     public const string Capella = "ScoreShaper cannot read Capella files. In Capella export the song as MusicXML and open that file.";
 
+    public const string ZipOfSongs =
+        "This is a zip file with songs in it. Unzip it first (right-click the zip, Extract All), then open the songs.";
+
+    private const string MusicXmlPackageEnding = ".mxl";
+    private const int BytesOfAnEntryToLookAt = 65536;
     private const string CapellaEnding = ".capx";
     private const string CapellaScoreEntry = "score.xml";
     private const int SharingViolation = 32;
@@ -96,6 +101,44 @@ public static class ReadFailures
 
     public static string NotASong(string looksLike) =>
         $"This is not a Guitar Pro, MIDI or MusicXML file{looksLike}. Check that it is a song file.";
+
+    public static string CannotReadKind(string ending) =>
+        $"ScoreShaper cannot read {ending} files. Open the file in the program it was made with and export it as MusicXML or MIDI.";
+
+    /// <summary>
+    /// For a file dropped on the Editor: "" when its first bytes are those of a song (opening it then says what is wrong, if anything), else
+    /// the sentence why it is not opened.
+    /// </summary>
+    public static string DroppedRefusal(string path)
+    {
+        byte[] head = new byte[BytesToLookAt];
+        try
+        {
+            using var stream = File.OpenRead(path);
+            int count = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            head = head[..count];
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return Describe(error, path);
+        }
+
+        if (FileSignatures.IsSongStart(head))
+        {
+            return "";
+        }
+
+        try
+        {
+            CheckHoldsContent(TryReadBytes(path) ?? head);
+        }
+        catch (InvalidDataException content)
+        {
+            return content.Message;
+        }
+
+        return Describe(new InvalidDataException(), path);
+    }
 
     /// <param name="logFile">The problem log that was saved, or "" when it could not be saved.</param>
     public static string Unexpected(string logFile) => logFile.Length == 0
@@ -212,6 +255,12 @@ public static class ReadFailures
             return Empty;
         }
 
+        string ending = Path.GetExtension(path).ToLowerInvariant();
+        if (SkippedFiles.UnreadableMusicTypes.Contains(ending))
+        {
+            return CannotReadKind(ending);
+        }
+
         bool endOfData = error is EndOfStreamException || error.Message.Contains("end of data", StringComparison.OrdinalIgnoreCase);
         if (FileSignatures.IsZip(bytes))
         {
@@ -259,7 +308,7 @@ public static class ReadFailures
         try
         {
             using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-            return HoldsAScore(archive, path) ? Damaged : NotASong("");
+            return ClassifyArchive(archive, path);
         }
         catch (InvalidDataException)
         {
@@ -267,13 +316,39 @@ public static class ReadFailures
         }
     }
 
-    /// <summary>Other zips hold .xml files too (MuseScore files are built the same way), so only these endings count them.</summary>
-    private static bool HoldsAScore(ZipArchive archive, string path)
+    /// <summary>A damaged song, a zip that songs were packed into, or some other zip.</summary>
+    private static string ClassifyArchive(ZipArchive archive, string path)
     {
         string ending = Path.GetExtension(path).ToLowerInvariant();
-        return ending is ".mxl"
-            ? FileSignatures.ScoreEntries(archive).Count > 0
-            : archive.Entries.Any(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase));
+        if (ending is MusicXmlPackageEnding or CapellaEnding
+            || archive.Entries.Any(entry => entry.FullName.EndsWith(".gpif", StringComparison.OrdinalIgnoreCase)))
+        {
+            return Damaged;
+        }
+
+        // A list of contents makes the zip one song of its own, not a pack of songs.
+        bool isPackedSong = archive.GetEntry(FileSignatures.ContainerEntry) != null;
+        return !isPackedSong && archive.Entries.Any(IsSongEntry) ? ZipOfSongs : NotASong("");
+    }
+
+    private static bool IsSongEntry(ZipArchiveEntry entry)
+    {
+        string ending = Path.GetExtension(entry.FullName).ToLowerInvariant();
+        if (!InputFileTypes.All.Contains(ending))
+        {
+            return false;
+        }
+
+        // Many programs keep .xml files in a zip (Word does), so only a score counts.
+        return ending != InputFileTypes.MusicXmlPlain || BeginsAsScore(entry);
+    }
+
+    private static bool BeginsAsScore(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        byte[] head = new byte[BytesOfAnEntryToLookAt];
+        int count = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+        return FileSignatures.IsMusicXml(head[..count]);
     }
 
     /// <summary>True when a zip marks one of its files as encrypted (the first flag of each entry in the central directory).</summary>

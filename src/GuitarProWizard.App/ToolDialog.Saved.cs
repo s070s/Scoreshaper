@@ -81,7 +81,7 @@ public partial class ToolDialog
         }
 
         bool replaces = saved.Names.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
-        if (replaces && !Dialogs.Ask($"Replace the {saved.Word} {name.Trim()}?\n\nA saved {saved.Word} with this name already exists.", "Replace"))
+        if (replaces && !Dialogs.Ask($"Replace the {saved.Word} {name.Trim()}?\n\n{DeleteQuestions.SavedAlready(saved.Word)}", "Replace"))
         {
             return;
         }

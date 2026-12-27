@@ -110,12 +110,15 @@ public static class EditorExport
     /// The name to give a set of files: <paramref name="baseName"/> as it is, or with " (2)", " (3)" ... after it while any file of the set exists. A set of
     /// <paramref name="pageCount"/> pages is "Name - 1.ending", "Name - 2.ending" ...; a pageCount of 0 is the one file "Name.ending".
     /// </summary>
-    public static string FreeName(string folder, string baseName, string ending, int pageCount)
+    public static string FreeName(string folder, string baseName, string ending, int pageCount, IEnumerable<string>? takenPaths = null)
     {
+        // Files this export has made but not written yet count as there.
+        var taken = new HashSet<string>(takenPaths ?? [], StringComparer.OrdinalIgnoreCase);
         for (int number = 1; ; number++)
         {
             string name = number == 1 ? baseName : $"{baseName} ({number})";
-            if (!Enumerable.Range(1, Math.Max(pageCount, 1)).Any(page => Exists(Path.Combine(folder, FileName(name, ending, pageCount == 0 ? 0 : page)))))
+            var paths = Enumerable.Range(1, Math.Max(pageCount, 1)).Select(page => Path.Combine(folder, FileName(name, ending, pageCount == 0 ? 0 : page)));
+            if (!paths.Any(path => taken.Contains(path) || Exists(path)))
             {
                 return name;
             }
@@ -228,7 +231,7 @@ public static class EditorExport
 
         foreach (var part in request.Parts)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0);
+            string name = FreeName(request.Folder, BaseName(request.SongName, part?.Name ?? SongParts.AllTracksName), SheetWriter.Extension, 0, files.Select(file => file.Path));
             var printed = Printed(part);
             notices.Add(printed.LetterNotice);
             files.Add((Path.Combine(request.Folder, name + SheetWriter.Extension), printed.Bytes));
@@ -255,7 +258,7 @@ public static class EditorExport
         int total = sheets.Sum(entry => entry.Printed.PageCount);
         foreach (var (heading, printed) in sheets)
         {
-            string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount);
+            string name = FreeName(request.Folder, BaseName(request.SongName, heading.PartLine), PngEnding, printed.PageCount, files.Select(file => file.Path));
             for (int page = 1; page <= printed.PageCount; page++)
             {
                 show?.Invoke(ProgressLine("page", files.Count + 1, total));

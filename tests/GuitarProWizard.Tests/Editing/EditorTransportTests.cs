@@ -1729,4 +1729,89 @@ public class EditorTransportTests : IDisposable
 
         Assert.Equal((0, 0), (screen.Cursor.Bar, screen.Cursor.Beat));
     }
+    private const string ShortNotes = "\\tempo 200 . :32 3.5 3.5 :16 r :8 r :4 r r r |";
+
+    [Fact]
+    public void Loop_OverANoteTooShortToGoRound_PlaysItOnce()
+    {
+        var (screen, transport) = Open(ShortNotes);
+        transport.Loops = true;
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 0));
+
+        var (selected, _) = transport.Begin(selectionOnly: true);
+        transport.Stop();
+        var (stretch, _) = transport.BeginTicks(new RollTimeRange(0, 120), loops: true, fromRangeStart: true);
+
+        Assert.Null(selected!.Loop);
+        Assert.InRange(selected.Until!.Value, 37, 38);
+        Assert.Null(stretch!.Loop);
+        Assert.InRange(stretch.Until!.Value, 37, 38);
+    }
+
+    [Fact]
+    public void Loop_OverANoteOfSixtyMilliseconds_StillGoesRound()
+    {
+        var (screen, transport) = Open("\\tempo 250 . :16 3.5 r :8 r :4 r r r |");
+        transport.Loops = true;
+        screen.Selection.SelectRange(BeatAt(screen, 0, 0), BeatAt(screen, 0, 0));
+
+        var (selected, _) = transport.Begin(selectionOnly: true);
+        transport.Stop();
+        var (stretch, _) = transport.BeginTicks(new RollTimeRange(0, 240), loops: true, fromRangeStart: true);
+
+        Assert.NotNull(selected!.Loop);
+        Assert.NotNull(stretch!.Loop);
+    }
+
+    [Fact]
+    public void Loop_OverOneGraceNote_PlaysItOnce()
+    {
+        // The grace note stands in bar 2: at the start of a song it takes time from its note instead. Its note alone is picked.
+        var (screen, transport) = Open(":4 5.5 r r r | 3.5{gr} 5.5 r r r |");
+        transport.Loops = true;
+        screen.Selection.SelectNotes([BeatAt(screen, 1, 0).Notes[0]]);
+
+        var (start, problem) = transport.Begin(selectionOnly: true);
+
+        Assert.Equal("", problem);
+        Assert.Null(start!.Loop);
+        Assert.True(start.Until > start.Milliseconds);
+    }
+
+    [Theory]
+    [InlineData("keep", true)]
+    [InlineData("acceptAll", true)]
+    [InlineData("delete", false)]
+    public void CheckingUnsureNotes_StopsTheMusicOnlyWhenANoteIsTakenOut(string answer, bool playsOn)
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        var mark = new GuitarProWizard.Core.Audio.NoteMark(0, 0, 0, (int)note.RealValue, (int)note.String, Sure: false, HeardAsPitch: (int)note.RealValue, AfterBend: false);
+        var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], [], new GuitarProWizard.Core.Audio.AudioCheck(Checked: false, [mark])));
+        using var transport = new EditorTransport(screen);
+        int stops = 0;
+        transport.SongChanged += () => stops++;
+        transport.Begin();
+        var review = screen.Review!;
+
+        var result = answer switch
+        {
+            "keep" => review.Keep(review.UnsureNotes[0]),
+            "delete" => review.Delete(review.UnsureNotes[0]),
+            _ => review.AcceptAll(),
+        };
+
+        Assert.True(result.Success);
+        Assert.Equal(playsOn, transport.IsPlaying);
+        Assert.Equal(playsOn ? 0 : 1, stops);
+    }
+
+    [Fact]
+    public void TheApp_TakesTheMusicToTheNextUnsureNote()
+    {
+        string method = AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.Review.cs"), "private void RunReview(");
+
+        Assert.Contains("PlayFromNewPlace();", method, StringComparison.Ordinal);
+    }
+
 }

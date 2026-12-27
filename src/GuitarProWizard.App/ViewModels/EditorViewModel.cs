@@ -32,7 +32,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     /// <summary>How long after the last edit or key the song's sound is made ahead, so typing never waits for it.</summary>
     private const int PrepareAfterMilliseconds = 1000;
-    private const string NotASong = "That file is not a song ScoreShaper can read.";
     private static readonly (string Label, string Name)[] LengthWords =
         [("1", "Whole"), ("1/2", "1/2"), ("1/4", "1/4"), ("1/8", "1/8"), ("1/16", "1/16"), ("1/32", "1/32")];
 
@@ -1487,23 +1486,27 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         // A Capella file is opened too: the opening says why it cannot be read and what to do instead.
         string ending = Path.GetExtension(path);
         bool isSong = InputFileTypes.All.Contains(ending, StringComparer.OrdinalIgnoreCase) || ReadFailures.IsCapellaEnding(ending);
-        if (isSong || TextTabReader.HasTextEnding(path))
+        if (!isSong && !TextTabReader.HasTextEnding(path))
         {
-            // Said when the song is there: showing it clears the lines above the music.
-            OpenPath(path, () => ShowDropSentence(moreSentence));
-            return;
+            if (BackingAudioFile.IsAudioFile(path))
+            {
+                AddBackingAudioFile(path);
+                ShowDropSentence(moreSentence);
+                return;
+            }
+
+            // Any other name is told by the file's first bytes. A file that is no song is refused before the question about unsaved changes.
+            string refusal = ReadFailures.DroppedRefusal(path);
+            if (refusal.Length > 0)
+            {
+                Message = refusal;
+                ShowDropSentence(moreSentence);
+                return;
+            }
         }
 
-        if (BackingAudioFile.IsAudioFile(path))
-        {
-            AddBackingAudioFile(path);
-        }
-        else
-        {
-            Message = NotASong;
-        }
-
-        ShowDropSentence(moreSentence);
+        // Said when the song is there: showing it clears the lines above the music.
+        OpenPath(path, () => ShowDropSentence(moreSentence));
     }
 
     /// <summary>Puts the sentence in front of the notice that stays while the song is worked on.</summary>
@@ -1742,6 +1745,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         transport = new EditorTransport(screen);
         transport.SongChanged += StopSound;
         screen.LoopChanged += OnLoopChanged;
+        screen.SwitchLoop = SwitchLoop;
         isLoopBandFocused = false;
         screen.History.Changed += prepareTimer.Stop;
         screen.History.Changed += prepareTimer.Start;
@@ -2210,6 +2214,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>The switch Loop goes with "Loop these bars", "Loop selection" and "Clear the loop"; true when it moved.</summary>
+    private bool SwitchLoop(bool isOn)
+    {
+        if (PlayLoops == isOn)
+        {
+            return false;
+        }
+
+        // Not through PlayLoops, which would put the roll's time selection in place of the chosen loop. Going on, the loop that is set
+        // next starts the sound again; going off, this does.
+        ChangePlaySetting(nameof(PlayLoops), settings => settings.PlayLoops = isOn, restarts: !isOn);
+        return true;
+    }
+
     /// <summary>A click on the loop band above the music focuses it (Esc then clears the loop); true when the click was on the band, so it does nothing else.</summary>
     private bool FocusLoopBandAt(double x, double y)
     {
@@ -2496,7 +2514,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         public ThreeWayChoice AskThreeWay(string question, string firstText, string secondText) => Dialogs.AskThreeWay(question, firstText, secondText);
 
-        public string? PickSavePath(bool isCopy)
+        public string? PickSavePath(bool isCopy, string refusedPath)
         {
             if (editor.screen is null || editor.openSong is not { } song || !editor.CanSave)
             {
@@ -2504,7 +2522,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             }
 
             string suggestedName = EditorSaving.SuggestedName(song.FilePath, editor.SongTitle, isCopy);
-            return Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, editor.ExportFolder());
+            string startFolder = editor.ExportFolder();
+            // "Save as a new song" must not suggest the file that was just turned down.
+            if (refusedPath.Length > 0)
+            {
+                suggestedName = EditorSaving.NextFreeName(refusedPath, File.Exists);
+                startFolder = Path.GetDirectoryName(refusedPath) ?? "";
+            }
+
+            return Dialogs.PickSavePath(isCopy ? SaveCopyTitle : SaveAsTitle, suggestedName, startFolder);
         }
 
         public bool SongIsReady() => editor.screen is not null && editor.openSong is not null && editor.SongReadyToWrite() is not null;

@@ -28,7 +28,7 @@ public sealed record SaveOptions(bool ConfirmedForGood = false, bool LeaveOutHid
 public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Func<string, bool>? hasRecycleBin = null,
     Func<Score, bool, byte[]>? makeBytes = null, bool? isDemo = null)
 {
-    private const string CheckingEnding = ".checking";
+    internal const string CheckingEnding = ".checking";
     private const string KeptCopyEnding = " (saved copy)";
     private const int MoveAttempts = 4;
     private static readonly TimeSpan MoveWait = TimeSpan.FromMilliseconds(100);
@@ -47,6 +47,56 @@ public sealed class SongSaver(Func<string, string>? moveToRecycleBin = null, Fun
 
     /// <summary>Whether the old file at this path can go to the Recycle Bin when it is replaced.</summary>
     public bool HasRecycleBin(string targetPath) => driveHasRecycleBin(targetPath);
+
+    /// <summary>
+    /// A save over a song that was cut off after the old file went leaves only "Song.gp.checking": when that holds a good song it gets the song's
+    /// name. Never over a file that is there. True when it did.
+    /// </summary>
+    public bool FinishCutSave(string path)
+    {
+        string checkedPath = path + CheckingEnding;
+        if (demo || File.Exists(path) || !File.Exists(checkedPath) || !IsGoodSong(checkedPath, path))
+        {
+            return false;
+        }
+
+        try
+        {
+            File.Move(checkedPath, path);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    // The ending ".checking" says nothing, so the song's own ending tells how the bytes are tried.
+    private static bool IsGoodSong(string checkedPath, string songPath)
+    {
+        bool isGuitarPro = Path.GetExtension(songPath).Equals(GuitarProWriter.Extension, StringComparison.OrdinalIgnoreCase);
+        if (!isGuitarPro && !IsMidiPath(songPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(checkedPath);
+            if (!isGuitarPro)
+            {
+                return OutputValidator.CheckMidi(bytes).Length == 0;
+            }
+
+            ScoreReader.Load(bytes);
+            return FileSignatures.IsZip(bytes);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // A half written file can fail to read in many ways; it then stays as it is.
+            return false;
+        }
+    }
 
     /// <summary>"" when the song is saved as the file, otherwise why not (the target and any old file are then unchanged).</summary>
     public string Save(Score score, string targetPath, SaveOptions? options = null) => Save(score, targetPath, options, out _);

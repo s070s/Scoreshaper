@@ -6,6 +6,9 @@ public static class BackingAudioText
     /// <summary>The tooltip of the speed list and the sentence of a key that changes the speed while an audio file is on (E4-0229).</summary>
     public const string SpeedOff = "The speed stays at 100% while an audio file is on, so the recording keeps its pitch. Remove the audio file to change the speed.";
 
+    /// <summary>A recording dropped on the Editor while no song is open.</summary>
+    public const string NeedsSong = "Open a song first to play this recording with it. To turn a recording into a song, use the Audio area.";
+
     public const string StillReading = "The audio file is still being read, so the song plays without it this time.";
 
     public const string SpeakersLost = "The speakers were lost, so the audio file stopped. The song goes on without it.";

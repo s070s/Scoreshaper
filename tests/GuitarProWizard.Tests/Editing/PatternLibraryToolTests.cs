@@ -80,7 +80,7 @@ public class PatternLibraryToolTests
             answer = false;
             isFilled = false;
             runner.Run(Tool(), screen);
-            Assert.Equal([("Replace the pattern Mine?\n\nA saved pattern with this name already exists.", "Replace", false)], asked);
+            Assert.Equal([("Replace the pattern Mine?\n\nA saved pattern with this name already exists. Replacing it cannot be undone.", "Replace", false)], asked);
 
             answer = true;
             Assert.True(runner.Run(Tool(), screen).Success);

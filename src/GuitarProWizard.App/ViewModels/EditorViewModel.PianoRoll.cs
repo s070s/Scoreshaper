@@ -407,14 +407,6 @@ public sealed partial class EditorViewModel : IPianoRollHost
 
     public bool IsLooping => PlayLoops;
 
-    public void SetLooping(bool isOn)
-    {
-        if (PlayLoops != isOn)
-        {
-            PlayLoops = isOn;
-        }
-    }
-
 
     public void MovePlayPosition(BeatPosition position)
     {

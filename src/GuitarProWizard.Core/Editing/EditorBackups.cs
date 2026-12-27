@@ -90,6 +90,8 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
 
     private const string CopyEnding = ".gp";
     private const string InfoEnding = ".song";
+    private const string SetAsideEnding = ".unreadable";
+    private const int MostSetAside = 20;
     private const string UnnamedSong = "Untitled";
     private const int HashLetters = 8;
     private const int LongestNameLetters = 40;
@@ -212,7 +214,8 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             return;
         }
 
-        foreach (string file in Directory.GetFiles(folder, baseName + ".*").Where(file => IsPartOf(file, baseName)))
+        // A copy that was set aside stays: only TrimSetAside takes one away.
+        foreach (string file in Directory.GetFiles(folder, baseName + ".*").Where(file => IsPartOf(file, baseName) && !file.EndsWith(SetAsideEnding, StringComparison.OrdinalIgnoreCase)))
         {
             DeleteCopy(file);
         }
@@ -323,14 +326,54 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>Deletes every backup copy of the song with this file.</summary>
     public void RemoveFor(string songPath) => Remove(new BackupInfo(songPath, "", ""));
 
-    /// <summary>"The backup copy of Test Track 03.gp could not be read, so it was removed."</summary>
-    public static string UnreadableMessage(string name) => $"The backup copy of {name} could not be read, so it was removed.";
+    /// <summary>"The backup copy of Test Track 03.gp could not be read. It was set aside in ..." with the folder.</summary>
+    public string UnreadableMessage(string name) => $"The backup copy of {name} could not be read. It was set aside in {folder}.";
+
+    /// <summary>
+    /// Once at the start, before the copies are looked at: of the copies that were set aside, the 20 set aside last stay. A running number in the
+    /// name says which those are, as dates can be old or wrong.
+    /// </summary>
+    public void TrimSetAside()
+    {
+        if (!demo)
+        {
+            SetAsideFiles().OrderByDescending(NumberOf).Skip(MostSetAside).ToList().ForEach(TryDelete);
+        }
+    }
+
+    /// <summary>A save that was cut off is finished: the copies written before the saved file was are older than the song and go.</summary>
+    public void RemoveOlderThan(string songPath, DateTime writtenUtc)
+    {
+        var info = new BackupInfo(songPath, "", "");
+        string baseName = BaseNameOf(info);
+        if (demo || IsInfoDamaged(baseName))
+        {
+            return;
+        }
+
+        CopiesOf(baseName).Where(copy => File.GetLastWriteTimeUtc(copy) < writtenUtc).ToList().ForEach(DeleteCopy);
+        if (CopiesOf(baseName).Count == 0)
+        {
+            Remove(info);
+        }
+    }
+
+    private string[] SetAsideFiles() => Directory.Exists(folder) ? Directory.GetFiles(folder, "*" + SetAsideEnding) : [];
+
+    /// <summary>A copy that did not open may be fine another time, so it is renamed, never deleted. No name is taken twice.</summary>
+    private void SetAside(string copy)
+    {
+        int next = SetAsideFiles().Select(NumberOf).DefaultIfEmpty(0).Max() + 1;
+        string name = $"{Path.GetFileNameWithoutExtension(copy)}.{next:D4}{SetAsideEnding}";
+        ownCopies.Remove(copy);
+        TryMove(copy, Path.Combine(folder, name));
+    }
 
     /// <summary>The newest copy of every song that has one, the newest song first: at the start of the app these are the songs of a crash.</summary>
     public List<Backup> LeftOver() => LeftOver(out _);
 
     /// <summary>
-    /// Like <see cref="LeftOver()"/>, and the names of the songs whose copies could all not be read: those copies are removed here.
+    /// Like <see cref="LeftOver()"/>, and the names of the songs whose copies could all not be read: those copies are set aside here.
     /// </summary>
     public List<Backup> LeftOver(out List<string> unreadableNames) => LeftOver(out unreadableNames, out _);
 
@@ -386,7 +429,7 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
     /// <summary>The song's name in a base name, which ends in "-" and the short code of its path.</summary>
     private static string NameOfBase(string baseName) => baseName.Length > HashLetters + 1 ? baseName[..^(HashLetters + 1)] : baseName;
 
-    /// <summary>The newest copy of the song that can be read (an older one when the newest is damaged). When none can be read, all copies of the song are removed and the result is null.</summary>
+    /// <summary>The newest copy of the song that can be read (an older one when the newest is damaged). A copy that cannot be read is set aside; when none can be read the result is null.</summary>
     public Backup? Newest(BackupInfo info)
     {
         foreach (string copy in Enumerable.Reverse(CopiesOf(BaseNameOf(info))))
@@ -395,9 +438,17 @@ public sealed class EditorBackups(string folder, bool? isDemo = null)
             {
                 return new Backup(info, copy);
             }
+
+            SetAside(copy);
         }
 
-        Remove(info);
+        // Every copy is set aside, so nothing is left that needs the file naming the song.
+        string baseName = BaseNameOf(info);
+        if (CopiesOf(baseName).Count == 0)
+        {
+            TryDelete(Path.Combine(folder, baseName + InfoEnding));
+        }
+
         return null;
     }
 

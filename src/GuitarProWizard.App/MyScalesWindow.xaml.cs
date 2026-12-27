@@ -96,7 +96,7 @@ public partial class MyScalesWindow : Window
 
         // Saving over a name that exists asks first, as deleting does (one rule for every saved item).
         bool replaces = store.Find(NameBox.Text) is not null;
-        if (replaces && !Dialogs.Ask($"Replace the scale {NameBox.Text.Trim()}?\n\nA saved scale with this name already exists.", "Replace"))
+        if (replaces && !Dialogs.Ask($"Replace the scale {NameBox.Text.Trim()}?\n\n{DeleteQuestions.SavedAlready("scale")}", "Replace"))
         {
             return;
         }

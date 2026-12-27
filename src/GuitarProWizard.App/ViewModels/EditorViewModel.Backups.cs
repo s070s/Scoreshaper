@@ -193,8 +193,12 @@ public sealed partial class EditorViewModel
     /// </summary>
     public bool OfferLeftOverBackups()
     {
+        backups.TrimSetAside();
+        // Before the copies are offered: a save that was cut off is finished, and the copies it makes old go.
+        CutSaveLine = CutSaves.Finish(editorSettings(), new SongSaver(), backups);
+        SayCutSaves();
         var offers = backups.LeftOver(out var unreadableNames, out var damagedMessages);
-        string unreadableNotice = string.Join(" ", unreadableNames.Select(EditorBackups.UnreadableMessage).Concat(damagedMessages));
+        string unreadableNotice = string.Join(" ", unreadableNames.Select(backups.UnreadableMessage).Concat(damagedMessages));
         Message = unreadableNotice;
         foreach (var backup in offers)
         {
@@ -214,12 +218,22 @@ public sealed partial class EditorViewModel
             {
                 // The restored song may have said something itself, such as an audio file that is not found.
                 Message = StatusLines.WithNotice(Message, unreadableNotice);
+                SayCutSaves();
                 return true;
             }
         }
 
         return false;
     }
+
+    /// <summary>What was done about saves that were cut off before the start, or "".</summary>
+    public string CutSaveLine { get; private set; } = "";
+
+    /// <summary>Shows that line; opening a song clears the lines above the music, so it is said again after one.</summary>
+    public void SayCutSaves() => ShowDropSentence(CutSaveLine);
+
+    /// <summary>"Reopen last song" at the start: the line about cut off saves stays above the song.</summary>
+    public void OpenLastSong(string path) => OpenPath(path, SayCutSaves);
 
     /// <summary>A song that cannot be read: when it has a backup copy, asks to restore it. True when the question was answered with Restore and the copy opened.</summary>
     private bool OfferBackupFor(string path)
@@ -256,7 +270,7 @@ public sealed partial class EditorViewModel
                 return Restore(older);
             }
 
-            Show(older is null ? new EditorSongResult(null, EditorBackups.UnreadableMessage(backup.Info.Name)) : result);
+            Show(older is null ? new EditorSongResult(null, backups.UnreadableMessage(backup.Info.Name)) : result);
             return false;
         }
 

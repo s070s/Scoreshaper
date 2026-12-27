@@ -22,6 +22,9 @@ public enum SaveStep
 
     /// <summary>The open song's own file is not in its folder any more: ask before a new one is made.</summary>
     AskSaveAgain,
+
+    /// <summary>The folder of the file is not there: offer another place.</summary>
+    FolderMissing,
 }
 
 /// <summary>Why the Editor is left: another page of the window keeps the song open, the rest close it.</summary>
@@ -64,6 +67,11 @@ public static class EditorSaving
             return SaveStep.ChooseFile;
         }
 
+        if (!Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(targetPath))))
+        {
+            return SaveStep.FolderMissing;
+        }
+
         if (File.Exists(targetPath))
         {
             return SaveStep.AskSaveOver;
@@ -82,21 +90,44 @@ public static class EditorSaving
     /// <summary>The path a plain Save writes to. A temporary copy has none, so the musician picks a file.</summary>
     public static string PlainSavePath(EditorSong? song) => song is null || song.Place == SongPlace.TemporaryCopy ? "" : song.FilePath;
 
-    /// <summary>Where the Save as and export windows start: the folder of the open song's file; for a new song or a temporary copy the songs folder, else Documents.</summary>
+    /// <summary>"The folder of this song is not there: D:\Songs." with what to do about it.</summary>
+    public static string FolderMissingQuestion(string targetPath) =>
+        $"The folder of this song is not there: {Path.GetDirectoryName(Path.GetFullPath(targetPath))}\n\nIf it is on a drive, connect the drive and save again. Or choose another place for the song.";
+
+    /// <summary>
+    /// The name to suggest after "Save as a new song" turned the file <paramref name="refusedPath"/> down: "Song 2.gp", "Song 3.gp" ...
+    /// The refused name counts as taken also when no file is there.
+    /// </summary>
+    public static string NextFreeName(string refusedPath, Func<string, bool> isThere)
+    {
+        string folder = Path.GetDirectoryName(refusedPath) ?? "";
+        string name = Path.GetFileNameWithoutExtension(refusedPath);
+        string ending = Path.GetExtension(refusedPath);
+        for (int number = 2; ; number++)
+        {
+            string fileName = string.Create(CultureInfo.InvariantCulture, $"{name} {number}{ending}");
+            if (!isThere(Path.Combine(folder, fileName)))
+            {
+                return fileName;
+            }
+        }
+    }
+
+    /// <summary>Where the Save as and export windows start: the folder of the open song's file; for a new song, a temporary copy or a folder that is gone the songs folder, else Documents.</summary>
     public static string StartFolder(EditorSong? song, string songsFolder, string documentsFolder)
     {
         string songPath = PlainSavePath(song);
-        if (songPath.Length > 0)
+        string songFolder = Path.GetDirectoryName(songPath) ?? "";
+        if (Directory.Exists(songFolder))
         {
-            return Path.GetDirectoryName(songPath) ?? "";
+            return songFolder;
         }
 
         return Directory.Exists(songsFolder) ? songsFolder : documentsFolder;
     }
 
-    /// <summary>A missing folder or drive is not asked about: the save says that the folder is not there.</summary>
     private static bool IsGoneFromItsFolder(string targetPath, string openSongPath) =>
-        openSongPath.Length > 0 && SongFiles.SamePath(openSongPath, targetPath) && Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(targetPath)));
+        openSongPath.Length > 0 && SongFiles.SamePath(openSongPath, targetPath);
 
     /// <summary>"Idea.gp is not in its folder any more." with what saving it here again does.</summary>
     public static string GoneQuestion(string targetPath)

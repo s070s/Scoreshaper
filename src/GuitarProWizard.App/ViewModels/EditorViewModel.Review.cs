@@ -134,5 +134,10 @@ public sealed partial class EditorViewModel
         }
 
         ShowCursorMove();
+        // Keep note changes no note, so the music goes on, from the next unsure note.
+        if (review.Left > 0)
+        {
+            PlayFromNewPlace();
+        }
     }
 }

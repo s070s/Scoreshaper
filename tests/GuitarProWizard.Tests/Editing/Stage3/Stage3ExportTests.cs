@@ -318,4 +318,19 @@ public sealed class Stage3ExportTests : IDisposable
 
         Assert.Equal(expected, EditorExport.FreeName(output, baseName, ".pdf", pageCount));
     }
+    [Fact]
+    public void Export_TwoPartsWithOneCleanedName_MakeTwoFiles()
+    {
+        var score = Song();
+        Assert.Equal("", SongParts.Add(score, "Lead/1", out var first));
+        Assert.Equal("", SongParts.SetTrack(first!, score.Tracks[0], false));
+        Assert.Equal("", SongParts.Add(score, "Lead?1", out var second));
+        Assert.Equal("", SongParts.SetTrack(second!, score.Tracks[0], false));
+
+        var result = Run(score, Request(ExportFormat.Pdf, first, second));
+
+        Assert.Equal("", result.Problem);
+        Assert.Equal(["Band - Lead_1 (2).pdf", "Band - Lead_1.pdf"], OutputNames());
+    }
+
 }

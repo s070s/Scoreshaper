@@ -94,8 +94,8 @@ public static class EditorAudioExport
     /// <summary>The question when files are taken: the names, and the two answers the window offers.</summary>
     public static string TakenQuestion(IReadOnlyList<string> taken) =>
         taken.Count == 1
-            ? $"Replace {Path.GetFileName(taken[0])}?\n\nA file with this name already exists. Replace it, or keep both and save the new one under another name."
-            : $"Replace {taken.Count} files?\n\nFiles with these names already exist. Replace them, or keep both and save the new ones under other names.";
+            ? $"Replace {Path.GetFileName(taken[0])}?\n\nA file with this name already exists. The old file is replaced for good. Replace it, or keep both and save the new one under another name."
+            : $"Replace {taken.Count} files?\n\nFiles with these names already exist. The old files are replaced for good. Replace them, or keep both and save the new ones under other names.";
 
     private static string NameOf(string name) => FileNamer.SafeName(string.IsNullOrWhiteSpace(name) ? UnnamedSong : name.Trim());
 }

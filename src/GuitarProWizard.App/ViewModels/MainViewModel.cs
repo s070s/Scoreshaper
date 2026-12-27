@@ -318,7 +318,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         // Capitals do not count, as in the other lists of saved things; the typed spelling is the one that stays.
         string? replaced = PresetNameRules.SavedNameLike(userPresets.Keys, presetName);
-        if (replaced != null && !Dialogs.Ask($"Replace the saved preset \"{replaced}\"?\n\nA saved preset with this name already exists.", "Replace"))
+        if (replaced != null && !Dialogs.Ask($"Replace the saved preset \"{replaced}\"?\n\n{Core.Editing.DeleteQuestions.SavedAlready("preset")}", "Replace"))
         {
             return false;
         }

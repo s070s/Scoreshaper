@@ -377,7 +377,7 @@ public class EditorSavingTests
         Assert.Equal(SaveStep.AskSaveOver, EditorSaving.StepFor(there, false, there));
         Assert.Equal(SaveStep.AskSaveAgain, EditorSaving.StepFor(gone, false, gone));
         Assert.Equal(SaveStep.Write, EditorSaving.StepFor(gone, false, there));
-        Assert.Equal(SaveStep.Write, EditorSaving.StepFor(noFolder, false, noFolder));
+        Assert.Equal(SaveStep.FolderMissing, EditorSaving.StepFor(noFolder, false, noFolder));
         Assert.Equal(SaveStep.ChooseFile, EditorSaving.StepFor("", false, ""));
         Assert.Equal(SaveStep.Blocked, EditorSaving.StepFor(gone, true, gone));
     }
@@ -424,7 +424,8 @@ public class EditorSavingTests
 
         Assert.Equal(songs.Path, EditorSaving.StartFolder(copy, songs.Path, @"C:\Documents"));
         Assert.Equal(@"C:\Documents", EditorSaving.StartFolder(copy, "", @"C:\Documents"));
-        Assert.Equal(SaveFolder, EditorSaving.StartFolder(SongAt(SaveFolder + @"\Song.gp", SongPlace.SaveFolder), songs.Path, @"C:\Documents"));
+        using var made = new TempFolder("made");
+        Assert.Equal(made.Path, EditorSaving.StartFolder(SongAt(Path.Combine(made.Path, "Song.gp"), SongPlace.SaveFolder), songs.Path, @"C:\Documents"));
     }
 
     [Fact]
@@ -447,4 +448,46 @@ public class EditorSavingTests
         Assert.Contains("result.Song.Place != SongPlace.TemporaryCopy", editor);
         Assert.Contains("EditorSongs.OpeningNotice(result.Song)", editor);
     }
+    [Theory]
+    [InlineData("Song.gp", SaveStep.FolderMissing)]
+    [InlineData("Song.mid", SaveStep.FolderMissing)]
+    [InlineData("Song.gp5", SaveStep.ChooseFile)]
+    public void StepFor_AFolderThatIsNotThere(string name, SaveStep expected)
+    {
+        using var folder = new TempFolder("gone-folder");
+
+        Assert.Equal(expected, EditorSaving.StepFor(Path.Combine(folder.Path, "missing", name), isDemo: false));
+    }
+
+    [Fact]
+    public void AFolderThatIsNotThere_IsNamed_AndTheFileWindowStartsInTheSongsFolder()
+    {
+        using var songs = new TempFolder("songs");
+        string gone = Path.Combine(songs.Path, "missing");
+        var song = SongAt(Path.Combine(gone, "Song.gp"), SongPlace.Elsewhere);
+
+        Assert.Equal($"The folder of this song is not there: {gone}\n\nIf it is on a drive, connect the drive and save again. Or choose another place for the song.",
+            EditorSaving.FolderMissingQuestion(song.FilePath));
+        Assert.Equal(songs.Path, EditorSaving.StartFolder(song, songs.Path, @"C:\Documents"));
+    }
+
+    [Theory]
+    [InlineData("Song.gp", "", "Song 2.gp")]
+    [InlineData("Song.gp", "Song 2.gp", "Song 3.gp")]
+    [InlineData("Song copy.gp", "", "Song copy 2.gp")]
+    [InlineData("Song.mid", "", "Song 2.mid")]
+    public void NextFreeName_NeverSuggestsTheRefusedName(string refused, string there, string expected)
+    {
+        string path = Path.Combine(@"C:\Songs", refused);
+
+        Assert.Equal(expected, EditorSaving.NextFreeName(path, file => Path.GetFileName(file) == there));
+    }
+
+    [Fact]
+    public void TheApp_SuggestsAFreeName_AndTheSaveWindowFollowsTheChosenType()
+    {
+        Assert.Contains("EditorSaving.NextFreeName(refusedPath, File.Exists)", AppSource.File("ViewModels", "EditorViewModel.cs"), StringComparison.Ordinal);
+        Assert.Contains("DefaultExt = Path.GetExtension(suggestedName),", AppSource.Method(AppSource.File("Dialogs.cs"), "public static string? PickSavePath("), StringComparison.Ordinal);
+    }
+
 }

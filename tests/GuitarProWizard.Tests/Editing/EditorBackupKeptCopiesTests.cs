@@ -214,7 +214,7 @@ public class EditorBackupKeptCopiesTests
             return true;
         }
 
-        public bool LeaveOpenSong() => true;
+        public bool OpenSongHasChanges() => false;
     }
 
     private static string AppFile(params string[] names)

@@ -487,6 +487,8 @@ public static class Dialogs
             FileName = suggestedName,
             Filter = $"Guitar Pro (*{guitarPro})|*{guitarPro}|MIDI (*{midi})|*{midi}",
             FilterIndex = suggestedName.EndsWith(midi, StringComparison.OrdinalIgnoreCase) ? 2 : 1,
+            // With a default ending Windows changes the ending in the name box when another type is chosen.
+            DefaultExt = Path.GetExtension(suggestedName),
             OverwritePrompt = false,
         };
         if (Directory.Exists(folder))

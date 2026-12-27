@@ -455,4 +455,86 @@ public class SongSaverTests
         Assert.Equal(8, ScoreFacts.CountNotes(ScoreReader.LoadFile(Path.Combine(folder.Path, "song (saved copy).gp"))));
         Assert.Equal(OldText, File.ReadAllText(bin));
     }
+    private static string CutOffSave(TempFolder folder, string name)
+    {
+        string path = Path.Combine(folder.Path, name);
+        Assert.Equal("", Saver([]).Save(Song(), path));
+        File.Move(path, path + ".checking");
+        return path;
+    }
+
+    [Theory]
+    [InlineData("Egypt.gp")]
+    [InlineData("Egypt.mid")]
+    public void FinishCutSave_GivesTheCheckedFileTheSongsName(string name)
+    {
+        using var folder = new TempFolder("cut");
+        string path = CutOffSave(folder, name);
+
+        Assert.True(Saver([]).FinishCutSave(path));
+
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(path + ".checking"));
+    }
+
+    [Fact]
+    public void FinishCutSave_ASongThatIsThere_AndAFileThatIsNoSong_StayAsTheyAre()
+    {
+        using var folder = new TempFolder("cut");
+        string there = OldFile(folder, "there.gp");
+        File.WriteAllText(there + ".checking", "other");
+        string broken = Path.Combine(folder.Path, "broken.gp");
+        File.WriteAllBytes(broken + ".checking", [0x50, 0x4B, 1, 2, 3]);
+
+        Assert.False(Saver([]).FinishCutSave(there));
+        Assert.False(Saver([]).FinishCutSave(broken));
+
+        Assert.Equal(OldText, File.ReadAllText(there));
+        Assert.True(File.Exists(there + ".checking"));
+        Assert.True(File.Exists(broken + ".checking"));
+        Assert.False(File.Exists(broken));
+    }
+
+    [Fact]
+    public void CutSaves_LeaveASongOutsideThePcAlone()
+    {
+        using var folder = new TempFolder("cut");
+        string path = CutOffSave(folder, "Egypt.gp");
+        var editor = new GuitarProWizard.Core.Settings.EditorSettings();
+        RecentSongs.Add(editor, path);
+        var backups = new EditorBackups(Path.Combine(folder.Path, "backups"), isDemo: false);
+
+        string line = CutSaves.Finish(editor, Saver([]), backups, _ => false);
+
+        Assert.Equal("", line);
+        Assert.False(File.Exists(path));
+        Assert.True(File.Exists(path + ".checking"));
+        Assert.False(CutSaves.IsOnFixedDrive(@"\\server\songs\a.gp"));
+    }
+
+    [Fact]
+    public void CutSaves_RemovesOnlyTheCopiesOlderThanTheSavedFile_AndSaysWhichSongCameBack()
+    {
+        using var folder = new TempFolder("cut");
+        string path = CutOffSave(folder, "Egypt.gp");
+        var written = DateTime.UtcNow.AddHours(-1);
+        File.SetLastWriteTimeUtc(path + ".checking", written);
+        string backupFolder = Path.Combine(folder.Path, "backups");
+        var backups = new EditorBackups(backupFolder, isDemo: false);
+        var info = new BackupInfo(path, "", "Egypt.gp");
+        backups.Write(info, Song());
+        backups.Write(info, Song());
+        var copies = Directory.GetFiles(backupFolder, "*.gp").Order().ToList();
+        File.SetLastWriteTimeUtc(copies[0], written.AddMinutes(-5));
+        File.SetLastWriteTimeUtc(copies[1], written.AddMinutes(5));
+        var editor = new GuitarProWizard.Core.Settings.EditorSettings();
+        RecentSongs.Add(editor, path);
+
+        string line = CutSaves.Finish(editor, Saver([]), backups);
+
+        Assert.Equal("The last save of Egypt.gp was cut off; the saved song was put back in its place.", line);
+        Assert.Equal([copies[1]], Directory.GetFiles(backupFolder, "*.gp"));
+        Assert.Equal("", CutSaves.Finish(editor, Saver([]), backups));
+    }
+
 }
