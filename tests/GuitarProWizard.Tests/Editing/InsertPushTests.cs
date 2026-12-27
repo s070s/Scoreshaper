@@ -226,7 +226,8 @@ public class InsertPushTests
         var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
         Assert.Equal(typesFret, beats[2].Notes.Count > 0 && beats[2].GraceType == GraceType.None);
         Assert.NotEqual(GraceType.None, beats[3].GraceType);
-        Assert.Equal(3, cursor.Beat);
+        // The cursor passes the grace note and stands on its main note; the next entry goes before both again.
+        Assert.Equal(4, cursor.Beat);
         history.Undo();
         Assert.Equal(saved, EditTestHelper.SavedContent(score));
     }
