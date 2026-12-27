@@ -154,4 +154,22 @@ public class TrackRuleTests
         Assert.Equal(new RollCurveLimit(4, 3), RollBendLimits.For(editor, "Café"));
         Assert.Equal(RollCurveLimit.Guitar, RollBendLimits.For(editor, "Cafés"));
     }
+
+    [Theory]
+    [InlineData("\"Lead\" \"Bass\"")]
+    [InlineData("\"Lead\"\"Bass\"")]
+    public void TwoNamesWithoutAComma_AreRefusedWithASentenceThatSaysSo(string text)
+    {
+        Assert.False(TrackRule.TryParse(text, out _, out string error));
+
+        Assert.Equal("Put a comma between two names, like \"Lead\", \"Bass\".", error);
+    }
+
+    [Theory]
+    [InlineData("\"Phil Rudd | Gretsch \"Phonics\" Custom Kit | Drums\"")]
+    [InlineData("\"SG Special \"Monkey\"\"")]
+    public void AQuotedWordInsideAName_StaysAllowed(string text)
+    {
+        Assert.True(TrackRule.TryParse(text, out _, out string error), error);
+    }
 }

@@ -10,8 +10,9 @@
         Style="{StaticResource WindowStyle}">
   <!-- The one small-window frame: content with 24-px padding, a footer band with the buttons at the right. -->
   <app:WindowFrame>
-    <StackPanel Margin="24" Width="360">
-      <TextBlock x:Name="TrackText" Margin="0,0,0,6" />
+    <!-- A grid of nine or ten strings is wider than the usual 360, so the window grows with it; the texts wrap at 360 and do not widen it. -->
+    <StackPanel Margin="24" MinWidth="360">
+      <TextBlock x:Name="TrackText" Margin="0,0,0,6" MaxWidth="360" HorizontalAlignment="Left" TextWrapping="Wrap" />
       <TextBlock Text="Chord name" Margin="0,6,0,6" />
       <TextBox x:Name="NameBox" AutomationProperties.Name="Chord name" TextChanged="OnNameChanged"
                ToolTip="Such as Am7 or C/G. A chord box needs a name." />
@@ -28,8 +29,8 @@
                           ToolTip="Click a cell to set a dot, and again to remove it. Click above the nut for an open or a muted string. Arrow keys move, Space clicks." />
       </Border>
       <!-- The cell of the grid the keyboard is on, said by a screen reader after each key and click. -->
-      <TextBlock x:Name="CellText" Style="{StaticResource Caption}" Margin="0,8,0,0" app:LiveText.Announces="True" />
-      <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Looks like: {0}'}" />
+      <TextBlock x:Name="CellText" Style="{StaticResource Caption}" Margin="0,8,0,0" MaxWidth="360" HorizontalAlignment="Left" TextWrapping="Wrap" app:LiveText.Announces="True" />
+      <TextBlock x:Name="LooksLikeText" Style="{StaticResource Caption}" Margin="0,8,0,0" MaxWidth="360" HorizontalAlignment="Left" TextWrapping="Wrap" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Looks like: {0}'}" />
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button Content="From notes" MinWidth="90" Click="OnFromNotesClick" AutomationProperties.Name="From notes"
                 ToolTip="Fill the dots from the strings and frets of the beat's notes." />
@@ -38,9 +39,9 @@
         <Button Content="Hear" MinWidth="64" Margin="8,0,0,0" Click="OnHearClick" AutomationProperties.Name="Hear"
                 ToolTip="Play the shape with the track's sound." />
       </StackPanel>
-      <TextBlock x:Name="TuningText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"
+      <TextBlock x:Name="TuningText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" MaxWidth="360" HorizontalAlignment="Left" Visibility="Collapsed"
                  Text="Tuning changed: this box was drawn for other strings. It is kept as a drawing until you edit it." />
-      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,12,0,0" MaxWidth="360" HorizontalAlignment="Left" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

@@ -20,8 +20,8 @@ public sealed class CustomScaleStore
     private const int RootBit = 1;
     private const int AllTwelveNotes = (1 << MusicLimits.SemitonesPerOctave) - 1;
 
-    /// <summary>Words the scale lists use for choices of their own ("Custom", "Song key", "Off").</summary>
-    private static readonly string[] ListWords = [ScaleTable.CustomName, "Song key", "Off"];
+    /// <summary>Words the scale lists use for choices of their own ("Custom", "Song key", "Selected notes", "Off").</summary>
+    private static readonly string[] ListWords = [ScaleTable.CustomName, ScaleCatalog.SongKeyWord, ScaleCatalog.SelectedNotesWord, ScaleCatalog.OffWord];
 
     private readonly KeptFile<SortedDictionary<string, int>> file;
     private SortedDictionary<string, int> scales;
@@ -130,13 +130,21 @@ public sealed class CustomScaleStore
         var read = NoScales();
         foreach (var (name, text) in file.Scales)
         {
-            if (TryParseNotes(text, out int mask) && CheckName(name).Length == 0 && CheckNotes(mask).Length == 0)
+            string readName = ReadName(name);
+            if (TryParseNotes(text, out int mask) && CheckName(readName).Length == 0 && CheckNotes(mask).Length == 0)
             {
-                read.AddUnderFreeName(name.Trim(), mask, LongestName);
+                read.AddUnderFreeName(readName, mask, LongestName);
             }
         }
 
         return read;
+    }
+
+    /// <summary>An older version let a scale be saved as "Selected notes", which the pane now uses itself: it is kept, under a name that says it is the saved one.</summary>
+    private static string ReadName(string name)
+    {
+        string trimmed = name.Trim();
+        return string.Equals(trimmed, ScaleCatalog.SelectedNotesWord, StringComparison.OrdinalIgnoreCase) ? $"{trimmed} (saved)" : trimmed;
     }
 
     private static string Format(SortedDictionary<string, int> saved)

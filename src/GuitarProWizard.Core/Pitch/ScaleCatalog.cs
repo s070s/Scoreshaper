@@ -9,6 +9,12 @@ namespace GuitarProWizard.Core.Pitch;
 /// </summary>
 public static class ScaleCatalog
 {
+    /// <summary>The words some scale lists offer beside the scales; no saved scale may take one of them as its name.</summary>
+    public const string OffWord = "Off";
+
+    public const string SongKeyWord = "Song key";
+    public const string SelectedNotesWord = "Selected notes";
+
     private static CustomScaleStore? customScales;
 
     public static IReadOnlyList<string> BuiltInNames { get; } = [.. ScaleTable.All.Select(scale => scale.Name)];

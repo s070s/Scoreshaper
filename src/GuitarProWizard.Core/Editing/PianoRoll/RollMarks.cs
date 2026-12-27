@@ -165,7 +165,10 @@ public static class RollMarks
             _ => RollMark.None,
         };
         marks |= note.HasBend ? RollMark.Bend : RollMark.None;
-        marks |= note.Vibrato != VibratoType.None ? RollMark.Vibrato : RollMark.None;
+        marks |= note.Vibrato != VibratoType.None || beat.Vibrato != VibratoType.None ? RollMark.Vibrato : RollMark.None;
+        var curve = NoteFilter.TechniquesOfExactCurve(note);
+        marks |= (curve & NoteTechnique.Bend) != NoteTechnique.None ? RollMark.Bend : RollMark.None;
+        marks |= (curve & NoteTechnique.Vibrato) != NoteTechnique.None ? RollMark.Vibrato : RollMark.None;
         marks |= beat.Slashed ? RollMark.Slash : RollMark.None;
         marks |= NotePerformances.Get(note)?.Keyswitch is not null ? RollMark.Keyswitch : RollMark.None;
         return marks;

@@ -22,7 +22,9 @@ public static class TempoAlready
             return Refusal(bar);
         }
 
+        // A tap changes its own bar only, so the message says where the old tempo returns.
+        string comesBack = TempoRepeats.ComeBackSentence(score, bar, tempo);
         apply(new TempoCommand(bar, tempo));
-        return EditResult.Done([]);
+        return EditResult.Done([]) with { Message = comesBack };
     }
 }

@@ -51,7 +51,7 @@ public partial class ToolDialog
         }
 
         OnChanged();
-        DoneText.Text = $"Loaded the {saved.Word} {name}.";
+        DoneText.Text = saved.LoadedSentence(name);
     }
 
     /// <summary>Shows why an item cannot be changed, before anything is asked about it.</summary>

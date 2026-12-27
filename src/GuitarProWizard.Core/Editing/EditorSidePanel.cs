@@ -614,7 +614,15 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         !TryReadTempo(text, out double tempo) ? EditResult.Refused(NoTempo)
         : TempoTool.IsShownInGradualChange(screen.Score, Bar, tempo) ? EditResult.Done([])
         : TempoAlready.IsThere(screen.Score, Bar, tempo) ? screen.Finish(TempoAlready.Refusal(Bar))
-        : screen.Apply(new TempoCommand(Bar, tempo));
+        : SetBarTempo(tempo);
+
+    /// <summary>The box changes its own bar only, so the message says where the old tempo returns.</summary>
+    private EditResult SetBarTempo(double tempo)
+    {
+        string comesBack = TempoRepeats.ComeBackSentence(screen.Score, Bar, tempo);
+        var result = screen.Apply(new TempoCommand(Bar, tempo));
+        return result.Success && comesBack.Length > 0 ? result with { Message = comesBack } : result;
+    }
 
     /// <summary>Reads a typed tempo (a comma or a point for the decimals); false when the text is not a number.</summary>
     internal static bool TryReadTempo(string text, out double tempo) =>

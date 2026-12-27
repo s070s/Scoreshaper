@@ -22,7 +22,7 @@ internal static class TrackLayout
 
     public static string CheckTrack(Score score, int index) => index >= 0 && index < score.Tracks.Count ? "" : NoSuchTrack;
 
-    /// <summary>"" for a track that can be changed; drum tracks are only shown.</summary>
+    /// <summary>"" for a track whose pitches and strings can be changed; a drum track has none, though its hits can be edited.</summary>
     public static string CheckPitched(Score score, int index)
     {
         string problem = CheckTrack(score, index);
@@ -371,7 +371,7 @@ public sealed class MoveTrackCommand(int trackIndex, int steps) : IEditCommand, 
     }
 }
 
-/// <summary>Sets the full and the short name of a track; an empty short name becomes the first 10 letters of the name.</summary>
+/// <summary>Sets the full and the short name of a track; an empty short name is made from the name as <c>TrackLayout.ShortNameOf</c> makes it.</summary>
 public sealed class SetTrackNameCommand(int trackIndex, string name, string shortName) : IEditCommand
 {
     private string oldName = "";

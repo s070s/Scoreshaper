@@ -4,7 +4,7 @@ using GuitarProWizard.Core.Editing.PianoRoll;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The settings and the run of the Bend dialog: a kind (bend, bend and release, pre-bend, pre-bend and release, release, hold) and a height in tones (<see cref="GuitarBendCommand"/>), or "No bend" to take the bends off the selected notes (<see cref="NoBendCommand"/>).
+/// The settings and the run of the Bend dialog: a kind (<see cref="GuitarBendKind.All"/>) and a height in tones (<see cref="GuitarBendCommand"/>), or "No bend" to take the bends off the selected notes (<see cref="NoBendCommand"/>).
 /// The dialog's graph (<see cref="BendGraph"/>) draws the curve and shows it in the Bend curve setting: a curve that is one of the first four kinds at a listed height shows as that kind and height, any other as "Custom curve", which writes the curve as it is.
 /// </summary>
 public static class GuitarBendTool

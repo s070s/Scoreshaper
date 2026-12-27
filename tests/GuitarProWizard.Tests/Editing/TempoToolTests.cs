@@ -699,4 +699,149 @@ public class TempoToolTests
         Assert.NotEqual("", problem);
         Assert.Equal(problem, Tool("tempo-ramp").Preview!(screen, values));
     }
+
+    // ----- Songs that write the same tempo in every bar (SS-QB16-C06-C01) -----
+
+    private static EditorScreen Repeating(int barCount, params int[] barsWithMark)
+    {
+        var screen = Open($"\\title \"T\" \\tempo 210 . :4 {string.Join(" | ", Enumerable.Repeat(Bar, barCount))} |");
+        foreach (int bar in barsWithMark)
+        {
+            screen.Score.MasterBars[bar].TempoAutomations.Clear();
+            screen.Score.MasterBars[bar].TempoAutomations.Add(Mark(210, 0));
+        }
+
+        screen.Cursor.GoToBar(2);
+        return screen;
+    }
+
+    private static EditorScreen EveryBar() => Repeating(8, 0, 1, 2, 3, 4, 5, 6, 7);
+
+    [Fact]
+    public void ANewTempo_HoldsOverTheBarsThatOnlyRepeatTheOldOne_AndOneUndoBringsThemBack()
+    {
+        var screen = EveryBar();
+        var before = StartTempos(screen.Score);
+
+        Assert.Equal(
+            "Bar 3: 150 beats per minute until the next tempo change. Bars 4 to 8 only repeat 210. They will follow bar 3.",
+            Tool("tempo").Preview!(screen, Values("tempo", ("tempo", "150"))));
+        var result = Tool("tempo").Run(screen, Values("tempo", ("tempo", "150")));
+
+        Assert.Equal("Bars 4 to 8 only repeat 210. They will follow bar 3.", result.Message);
+        Assert.Equal([210, 210, 150, null, null, null, null, null], StartTempos(screen.Score));
+        screen.Undo();
+        Assert.Equal(before, StartTempos(screen.Score));
+    }
+
+    [Fact]
+    public void ARealChangeFurtherOn_StaysAndEndsTheNewTempo()
+    {
+        var screen = EveryBar();
+        screen.Score.MasterBars[5].TempoAutomations[0].Value = 180;
+
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "150"))).Success);
+
+        Assert.Equal([210, 210, 150, null, null, 180, 210, 210], StartTempos(screen.Score));
+    }
+
+    [Theory]
+    [InlineData("repeat")]
+    [InlineData("ending")]
+    [InlineData("segno")]
+    [InlineData("coda")]
+    [InlineData("word")]
+    [InlineData("inside")]
+    public void TheBarWithASignAWordOrAChangeInside_KeepsItsMark(string what)
+    {
+        var screen = EveryBar();
+        var sixth = screen.Score.MasterBars[5];
+        sixth.IsRepeatStart = what == "repeat";
+        sixth.AlternateEndings = what == "ending" ? 1 : 0;
+        if (what is "segno" or "coda")
+        {
+            sixth.AddDirection(what == "segno" ? Direction.TargetSegno : Direction.TargetCoda);
+        }
+
+        if (what == "word")
+        {
+            sixth.TempoAutomations[0].Text = "Allegro";
+        }
+
+        if (what == "inside")
+        {
+            sixth.TempoAutomations.Add(Mark(90, 0.5));
+        }
+
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "150"))).Success);
+
+        Assert.Equal([210, 210, 150, null, null, 210, 210, 210], StartTempos(screen.Score));
+    }
+
+    [Fact]
+    public void OneRepeatedMarkStays_AndTheWindowNamesItsBar()
+    {
+        var screen = Repeating(6, 3);
+
+        Assert.Equal(
+            "Bar 3: 150 beats per minute until bar 4, which sets 210 again.",
+            Tool("tempo").Preview!(screen, Values("tempo", ("tempo", "150"))));
+        var result = Tool("tempo").Run(screen, Values("tempo", ("tempo", "150")));
+
+        Assert.Equal("The new tempo lasts until bar 4, which sets 210 again.", result.Message);
+        Assert.Equal(210, StartTempos(screen.Score)[3]);
+    }
+
+    [Fact]
+    public void ATempoSetAndSetBack_LeavesALaterRealChange()
+    {
+        var screen = Open($"\\title \"T\" \\tempo 120 . :4 {string.Join(" | ", Enumerable.Repeat(Bar, 10))} |");
+        screen.Score.MasterBars[8].TempoAutomations.Add(Mark(150, 0));
+        screen.Cursor.GoToBar(4);
+
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "150"))).Success);
+        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "120"))).Success);
+
+        Assert.Equal(150, StartTempos(screen.Score)[8]);
+    }
+
+    [Fact]
+    public void ARamp_GoesOnAtItsEndTempo_OverTheRepeatedMarks()
+    {
+        var screen = EveryBar();
+        var values = Values("tempo-ramp", ("start", "200"), ("end", "140"), ("bars", "2"), ("direction", "Slow down (rit.)"));
+
+        Assert.EndsWith("Bars 5 to 8 only repeat 210. They will follow bar 4.", Tool("tempo-ramp").Preview!(screen, values), StringComparison.Ordinal);
+        var result = Tool("tempo-ramp").Run(screen, values);
+
+        Assert.Equal("Bars 5 to 8 only repeat 210. They will follow bar 4.", result.Message);
+        Assert.Equal([210, 210, 200, 140, null, null, null, null], StartTempos(screen.Score));
+        screen.Undo();
+        Assert.Equal([210, 210, 210, 210, 210, 210, 210, 210], StartTempos(screen.Score));
+    }
+
+    [Fact]
+    public void TheDetailsBoxAndTheTap_ChangeOneBar_AndSayWhereTheOldTempoReturns()
+    {
+        var typed = EveryBar();
+        var tapped = EveryBar();
+
+        var box = new EditorSidePanel(typed, new EditorToolbar(typed)).Set(PanelField.Tempo, "150");
+        var tap = TempoAlready.Unless(tapped.Score, 2, 150, command => tapped.Apply(command));
+
+        Assert.Equal("The old tempo, 210, comes back in bar 4.", box.Message);
+        Assert.Equal("The old tempo, 210, comes back in bar 4.", tap.Message);
+        Assert.Equal([210, 210, 150, 210, 210, 210, 210, 210], StartTempos(typed.Score));
+        Assert.Equal([210, 210, 150, 210, 210, 210, 210, 210], StartTempos(tapped.Score));
+    }
+
+    [Fact]
+    public void TheTempoChangesWindow_ChangesItsRowOnly()
+    {
+        var screen = EveryBar();
+
+        Assert.True(new TempoChangesWindowState(screen).Edit(3, "150").Success);
+
+        Assert.Equal([210, 210, 150, 210, 210, 210, 210, 210], StartTempos(screen.Score));
+    }
 }

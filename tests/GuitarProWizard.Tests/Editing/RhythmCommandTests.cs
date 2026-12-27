@@ -729,4 +729,10 @@ public class RhythmCommandTests
     {
         AssertProven(Song(song), () => new SetLengthCommand(At(beats), Duration.Half), expected);
     }
+
+    [Fact]
+    public void Tuplet_TheRefusalOfElevenSaysAn()
+    {
+        AssertRefused(Song(FullBar), new TupletCommand(At(0, 1), 11, 8), "Select whole groups of 11 notes in a row with the same length for an 11 in 8 tuplet.");
+    }
 }

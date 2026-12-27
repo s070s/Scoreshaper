@@ -188,6 +188,12 @@ public sealed class TrackRule
             return "The quotes are empty. Put part of a track name between them, like \"Lead\".";
         }
 
+        // "Lead" "Bass" is two names without their comma; one quoted word inside a name is part of the name.
+        if (nameText.Replace(" ", "", StringComparison.Ordinal).Contains("\"\"", StringComparison.Ordinal))
+        {
+            return "Put a comma between two names, like \"Lead\", \"Bass\".";
+        }
+
         nameTexts.Add(nameText);
         return "";
     }

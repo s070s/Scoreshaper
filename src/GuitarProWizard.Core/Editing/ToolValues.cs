@@ -22,7 +22,7 @@ public sealed class ToolValues
         var merged = new Dictionary<string, string>();
         foreach (var field in fields)
         {
-            // A saved choice key becomes the shown text; a text from before the keys already is the shown text.
+            // A saved choice key becomes the shown text, and so does a word that an older version showed for the choice.
             string shown = saved is not null && saved.TryGetValue(field.Key, out string? text) ? field.ShownTextOf(text) : "";
             bool isSavedGood = saved is not null && saved.ContainsKey(field.Key) && field.Problem(shown).Length == 0;
             merged[field.Key] = isSavedGood ? shown : field.Default;

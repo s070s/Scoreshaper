@@ -63,4 +63,23 @@ public sealed class TuningStoreTests : IDisposable
 
         Assert.Empty(new TuningStore(folder.Path).Names);
     }
+
+    // A1 E2 A2 D3 F#3 B3: a name the program has for seven strings, not for six.
+    private static readonly int[] SixStringDropA = [33, 40, 45, 50, 54, 59];
+
+    [Fact]
+    public void ABuiltInNameOfAnotherNumberOfStrings_CanBeSavedKeptRenamedAndDeleted()
+    {
+        Assert.Equal("", new TuningStore(folder.Path).Save("Drop A", SixStringDropA));
+
+        var reopened = new TuningStore(folder.Path);
+
+        Assert.Equal(["Drop A"], reopened.Names);
+        Assert.Equal("", reopened.Rename("Drop A", "Drop E"));
+        Assert.Equal(["Drop E"], new TuningStore(folder.Path).Names);
+        Assert.Equal("", reopened.Delete("Drop E"));
+        Assert.Empty(reopened.Names);
+        Assert.Equal("Drop A is a built-in tuning: it cannot be changed or deleted.", reopened.Save("Drop A", SevenString));
+        Assert.Equal("Drop A is a built-in tuning: it cannot be changed or deleted.", reopened.Save("Drop A", [23, 28, 33, 38, 43, 48]));
+    }
 }

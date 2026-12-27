@@ -48,6 +48,7 @@ public static class SongPlanner
         SongMusic? comparingMusic = null, List<Analysis.Section>? sharedSections = null)
     {
         var analysis = Analyze(score, pool, group, settings, comparingMusic, sharedSections);
+        PrintedWords.CountWhenPrinted(analysis, score, group.TrackIndexes, settings);
         var families = group.TrackIndexes.Select(index => InstrumentFamilies.Of(score.Tracks[index])).ToList();
         var job = new SongJob { Group = group, Analysis = analysis, TrackFamilies = families };
         var removedOnPurpose = new HashSet<int>();

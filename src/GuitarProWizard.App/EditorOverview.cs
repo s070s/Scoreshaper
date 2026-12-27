@@ -21,7 +21,8 @@ public sealed class EditorOverview : FrameworkElement
 
     /// <summary>Changes after every edit, cursor move or selection change: the model is the same object, so this makes the strip draw again.</summary>
     public static readonly DependencyProperty VersionProperty = DependencyProperty.Register(
-        nameof(Version), typeof(int), typeof(EditorOverview), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(Version), typeof(int), typeof(EditorOverview),
+        new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender, OnVersionChanged));
 
     private const double EmptyCellOpacity = 0.12;
     private const double FilledCellOpacity = 0.6;
@@ -29,6 +30,8 @@ public sealed class EditorOverview : FrameworkElement
     private const double CursorThickness = 1.5;
     private const int MarkLanes = 5;
     private const double LabelFontSize = 8;
+
+    private double measuredHeight;
 
     public SongOverview? Model
     {
@@ -42,8 +45,21 @@ public sealed class EditorOverview : FrameworkElement
         set => SetValue(VersionProperty, value);
     }
 
-    protected override Size MeasureOverride(Size availableSize) =>
-        new(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, Model?.Height ?? 0);
+    /// <summary>An added track or section makes the strip taller. A cursor move changes no height, so it measures nothing.</summary>
+    private static void OnVersionChanged(DependencyObject sender, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        var strip = (EditorOverview)sender;
+        if ((strip.Model?.Height ?? 0) != strip.measuredHeight)
+        {
+            strip.InvalidateMeasure();
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        measuredHeight = Model?.Height ?? 0;
+        return new(double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width, measuredHeight);
+    }
 
     protected override void OnRender(DrawingContext drawingContext)
     {

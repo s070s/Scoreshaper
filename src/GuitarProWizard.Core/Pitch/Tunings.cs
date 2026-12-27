@@ -20,7 +20,7 @@ public static class Tunings
     private const string DropPrefix = "Drop ";
     private const int OneOctave = 12;
     /// <summary>D3: four or five strings that go no higher than this are a bass.</summary>
-    private const int HighestBassString = 50;
+    internal const int HighestBassString = 50;
 
     private static readonly Dictionary<int, int[]> GuitarStandards = new()
     {

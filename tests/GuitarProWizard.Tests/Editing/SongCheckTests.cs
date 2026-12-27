@@ -538,4 +538,14 @@ public sealed class SongCheckTests
 
         Assert.Empty(SongCheck.BarLengths(score));
     }
+
+    [Fact]
+    public void IncompleteTupletOfEleven_SaysAn()
+    {
+        var score = TestSongs.FromAlphaTex(Header + ":8 3.6 {tu 11} :4 3.6 3.6 3.6 |");
+
+        var problem = Assert.Single(SongCheck.Run(score), item => item.Kind == SongCheckKind.Tuplet);
+
+        Assert.Equal("1 beat of an 11:8 tuplet does not fill it", problem.Detail);
+    }
 }

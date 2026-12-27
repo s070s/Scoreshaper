@@ -13,8 +13,16 @@ public static class Counts
     public static string Listed(IReadOnlyList<string> items) =>
         items.Count <= 1 ? string.Join("", items) : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
-    /// <summary>The word with "a" or "an" before it, by its first letter.</summary>
-    public static string WithArticle(string word) => word.Length > 0 && "AEIOUaeiou".Contains(word[0]) ? $"an {word}" : $"a {word}";
+    /// <summary>The word with "a" or "an" before it, by its first letter; a number at the start goes by how it is read ("an 11:8", "an 80").</summary>
+    public static string WithArticle(string word)
+    {
+        string number = string.Concat(word.TakeWhile(char.IsAsciiDigit));
+        bool startsWithVowelSound = number.Length > 0 ? IsReadWithAVowel(number) : word.Length > 0 && "AEIOUaeiou".Contains(word[0]);
+        return startsWithVowelSound ? $"an {word}" : $"a {word}";
+    }
+
+    // Eight, eleven, eighteen and eighty to eighty-nine.
+    private static bool IsReadWithAVowel(string number) => number is "8" or "11" or "18" || (number.Length == 2 && number[0] == '8');
 
     /// <summary>
     /// A drum's name inside a sentence, with "a" or "an": the usual name of the drum in small letters ("an open hi-hat"); another name, such as one the

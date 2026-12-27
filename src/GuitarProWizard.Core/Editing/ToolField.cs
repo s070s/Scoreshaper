@@ -245,12 +245,63 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
         return index < 0 ? shownText : ChoiceKeys![index];
     }
 
-    /// <summary>The shown text of a text read from the settings file: the choice with that key; any other text (a file saved before the keys, which holds the shown word) stays as it is.</summary>
+    /// <summary>
+    /// The shown text of a text read from the settings file or the pattern library: the choice with that key, or the choice that an older version's word
+    /// stands for (<see cref="OldWords"/>); any other text (a file saved before the keys, which holds the shown word) stays as it is.
+    /// </summary>
     public string ShownTextOf(string savedText)
     {
-        int index = ChoiceKeys is null || Choices is null ? -1 : IndexOf(ChoiceKeys, savedText);
-        return index < 0 ? EuclidTool.NewWordsOf(savedText) : Choices![index];
+        string words = EuclidTool.NewWordsOf(savedText);
+        if (ChoiceKeys is null || Choices is null)
+        {
+            return words;
+        }
+
+        int index = IndexOf(ChoiceKeys, savedText);
+        if (index < 0 && IndexOf(Choices, words) < 0)
+        {
+            index = IndexOfOldWord(words);
+        }
+
+        return index < 0 ? words : Choices[index];
     }
+
+    private int IndexOfOldWord(string words) =>
+        OldWords.TryGetValue(words, out string[]? keys) ? keys.Select(key => IndexOf(ChoiceKeys!, key)).FirstOrDefault(found => found >= 0, -1) : -1;
+
+    /// <summary>
+    /// The words that drop-downs showed in version 2.5 and older, with the keys they can stand for: files of that time hold the words. One word
+    /// has another key in another field, so the field takes the key that it has.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> OldWords = new(StringComparer.Ordinal)
+    {
+        ["Quarter"] = ["quarter"],
+        ["Eighth"] = ["eighth"],
+        ["Sixteenth"] = ["sixteenth"],
+        ["Thirty-second"] = ["thirty-second"],
+        ["Sixty-fourth"] = ["sixty-fourth"],
+        ["Eighth triplet"] = ["eighth-triplet"],
+        ["Sixteenth triplet"] = ["sixteenth-triplet"],
+        ["Eighths"] = ["eighths"],
+        ["Sixteenths"] = ["sixteenths"],
+        ["Eighth triplets"] = ["eighth-triplets"],
+        ["Sixteenth triplets"] = ["sixteenth-triplets"],
+        ["Eighth notes"] = ["eighths", "eighth"],
+        ["Sixteenth notes"] = ["sixteenths", "sixteenth"],
+        ["Thirty-second notes"] = ["thirty-second"],
+        ["Whole note"] = ["whole"],
+        ["Half note"] = ["half"],
+        ["Quarter note"] = ["quarter"],
+        ["Eighth note"] = ["eighth"],
+        ["Sixteenth note"] = ["sixteenth"],
+        ["Thirty-second note"] = ["thirty-second"],
+        ["Attack again"] = ["attack"],
+        ["C#"] = ["pitch-class-1"],
+        ["D#"] = ["pitch-class-3"],
+        ["F#"] = ["pitch-class-6"],
+        ["G#"] = ["pitch-class-8"],
+        ["A#"] = ["pitch-class-10"],
+    };
 
     private static int IndexOf(IReadOnlyList<string> texts, string text)
     {

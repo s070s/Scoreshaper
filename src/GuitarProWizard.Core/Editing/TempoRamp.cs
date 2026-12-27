@@ -1,6 +1,7 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -8,7 +9,7 @@ namespace GuitarProWizard.Core.Editing;
 /// A gradual tempo change: one tempo for each bar from the first bar on, from the start tempo to the end tempo (the last bar gets the end tempo exactly, and nothing
 /// says "a tempo" after it, so the music goes on at the end tempo). The words "rit." (slowing down) or "accel." (speeding up) are written above the first bar, as the
 /// text of that bar's first beat in the active track, unless the beat has a text of the musician's own. Every tempo is set by <see cref="TempoCommand"/>, and tempo marks
-/// inside the bars of the ramp are taken out; one undo step.
+/// inside the bars of the ramp are taken out; later bars that only write the tempo of before the ramp again lose those marks (<see cref="TempoRepeats"/>); one undo step.
 /// </summary>
 public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount, int startTempo, int endTempo, bool slowsDown) : IEditCommand
 {
@@ -73,9 +74,13 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
         steps.Clear();
         var tempos = TemposOf(barCount, startTempo, endTempo);
         int insideMarks = 0;
+        int lastBar = firstBar + barCount - 1;
+        double tempoBefore = RollPlayLine.TempoAtStartOf(score, firstBar);
+        string repeats = TempoRepeats.Reach(score, lastBar, tempoBefore, endTempo).Sentence;
         for (int index = 0; index < barCount; index++)
         {
-            var step = new TempoCommand(firstBar + index, tempos[index], keepsWord: index == 0);
+            double? repeatedTempo = firstBar + index == lastBar ? tempoBefore : null;
+            var step = new TempoCommand(firstBar + index, tempos[index], keepsWord: index == 0, repeatedTempo: repeatedTempo);
             var result = step.Apply(score);
             if (!result.Success)
             {
@@ -91,7 +96,8 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
 
         WriteText(score);
         var done = EditResult.Done([.. Enumerable.Range(firstBar, barCount)]);
-        return insideMarks == 0 ? done : done with { Message = TakenOutSentence(insideMarks) };
+        string message = string.Join(" ", new[] { insideMarks == 0 ? "" : TakenOutSentence(insideMarks), repeats }.Where(part => part.Length > 0));
+        return message.Length == 0 ? done : done with { Message = message };
     }
 
     public void Undo(Score score)
@@ -148,7 +154,7 @@ public static class TempoRampTool
         ToolField.Number(StartKey, "Start tempo", DefaultStart, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)
             .Explained("The tempo of the first bar of the ramp, in beats per minute."),
         ToolField.Number(EndKey, "End tempo", DefaultEnd, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo)
-            .Explained("The tempo of the last bar of the ramp. The music goes on at this tempo after it."),
+            .Explained("The tempo of the last bar of the ramp. The music goes on at this tempo after it, until the next tempo change."),
         ToolField.Number(BarsKey, "Bars", DefaultBars, TempoRampCommand.FewestBars, TempoRampCommand.MostBars)
             .Explained("How many bars the ramp takes, counted from the cursor's bar. Each bar gets one tempo."),
         ToolField.Choice(DirectionKey, "Direction", SlowDown, [SlowDown, SpeedUp]).WithKeys(["slow-down", "speed-up"])
@@ -183,8 +189,11 @@ public static class TempoRampTool
         }
 
         string word = settings.SlowsDown ? TempoRampCommand.SlowDownText : TempoRampCommand.SpeedUpText;
-        return string.Create(CultureInfo.InvariantCulture,
+        string ramp = string.Create(CultureInfo.InvariantCulture,
             $"Bars {settings.FirstBar + 1} to {settings.FirstBar + settings.Bars} go from {settings.Start} to {settings.End} beats per minute, one tempo for each bar; {word} is written above bar {settings.FirstBar + 1}.");
+        double tempoBefore = RollPlayLine.TempoAtStartOf(screen.Score, settings.FirstBar);
+        string repeats = TempoRepeats.Reach(screen.Score, settings.FirstBar + settings.Bars - 1, tempoBefore, settings.End).Sentence;
+        return repeats.Length == 0 ? ramp : $"{ramp} {repeats}";
     }
 
     private static TempoRampCommand CommandFor(EditorScreen screen, ToolValues values)

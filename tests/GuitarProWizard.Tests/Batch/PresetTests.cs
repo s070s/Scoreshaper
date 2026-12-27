@@ -318,4 +318,12 @@ public sealed class PresetTests : IDisposable
 
         Assert.False(new SettingsStore(temp.Path).LoadLast().Split.LeaveOutSilentParts);
     }
+
+    [Fact]
+    public void TheMergedGuitarsPreset_SaysThatASlideMovesTheOtherGuitarToo()
+    {
+        string description = PresetGuide.Describe("Guitar tracks merged into one track").Description;
+
+        Assert.Contains("a slide or bend of one guitar then also moves the notes of the other guitars", description, StringComparison.Ordinal);
+    }
 }

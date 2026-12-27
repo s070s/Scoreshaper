@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -293,4 +294,27 @@ public class ChordAndPatternFixTests
 
         Assert.Contains(SongCheck.Run(score), problem => problem.Detail.Contains("1 beat of a 3:2 tuplet does not fill it", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void VibratoPreview_OfAnEighthTone_SaysAn()
+    {
+        var screen = Open(Song("3.6 r r r |"));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var sentence = RollCurveTools.PreviewVibrato(screen, ToolValues.Defaults(RollCurveTools.VibratoFields).With("depth", "Eighth tone"));
+
+        Assert.Equal("1 note gets an eighth-tone sine vibrato, 4 swings in a beat.", sentence);
+    }
+
+    [Theory]
+    [InlineData("eighth tone", "an eighth tone")]
+    [InlineData("quarter tone", "a quarter tone")]
+    [InlineData("3", "a 3")]
+    [InlineData("8", "an 8")]
+    [InlineData("11:8", "an 11:8")]
+    [InlineData("12", "a 12")]
+    [InlineData("18", "an 18")]
+    [InlineData("80", "an 80")]
+    [InlineData("110", "a 110")]
+    public void WithArticle_GoesByHowANumberIsRead(string word, string expected) => Assert.Equal(expected, Counts.WithArticle(word));
 }

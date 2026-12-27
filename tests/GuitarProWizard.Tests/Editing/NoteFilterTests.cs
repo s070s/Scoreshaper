@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing.PianoRoll;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 
@@ -224,5 +225,35 @@ public class NoteFilterTests
 
         Assert.Empty(new NoteFilter { HasKeyswitch = false }.Find(score));
         Assert.Equal(["0.0", "1.0"], Places(new NoteFilter { Keyswitch = 24 }.Find(score)));
+    }
+
+    [Fact]
+    public void Technique_CountsTheExactCurveOfANote_BendOrVibrato_AndAFlatOneIsNothing()
+    {
+        var score = NewScore();
+        Note At(int beat) => BeatAt(score, 1, beat).Notes[0];
+        NotePerformances.Set(At(0), new NotePerformance(PitchWheel: [new(0, 0), new(240, 1024)]));
+        NotePerformances.Set(At(1), new NotePerformance(PitchWheel: BendCurve.Points(new BendSettings(BendDirection.Both, 4, 200, BendShape.Sine, 240), 480)));
+        NotePerformances.Set(At(2), new NotePerformance(PitchWheel: [new(0, 0), new(240, 0)]));
+
+        Assert.Equal(["1.0"], Places(new NoteFilter { Techniques = NoteTechnique.Bend }.Find(score)));
+        Assert.Equal(["1.1"], Places(new NoteFilter { Techniques = NoteTechnique.Vibrato }.Find(score)));
+        Assert.Equal(RollMark.Bend, RollMarks.Of(At(0)) & (RollMark.Bend | RollMark.Vibrato));
+        Assert.Equal(RollMark.Vibrato, RollMarks.Of(At(1)) & (RollMark.Bend | RollMark.Vibrato));
+        Assert.Equal(RollMark.None, RollMarks.Of(At(2)) & (RollMark.Bend | RollMark.Vibrato));
+    }
+
+    [Fact]
+    public void Technique_KeepsTheMarks_ABendWithVibratoIsBoth_AndAVibratoOfTheBeatIsLit()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 {b (0 4)} 5.6 2.6 r |");
+        var bent = BeatAt(score, 0, 0).Notes[0];
+        bent.Vibrato = VibratoType.Slight;
+        BeatAt(score, 0, 1).Vibrato = VibratoType.Slight;
+
+        Assert.Equal(["0.0"], Places(new NoteFilter { Techniques = NoteTechnique.Bend }.Find(score)));
+        Assert.Equal(["0.0", "0.1"], Places(new NoteFilter { Techniques = NoteTechnique.Vibrato }.Find(score)));
+        Assert.Equal(RollMark.Bend | RollMark.Vibrato, RollMarks.Of(bent) & (RollMark.Bend | RollMark.Vibrato));
+        Assert.Equal(RollMark.Vibrato, RollMarks.Of(BeatAt(score, 0, 1).Notes[0]) & RollMark.Vibrato);
     }
 }

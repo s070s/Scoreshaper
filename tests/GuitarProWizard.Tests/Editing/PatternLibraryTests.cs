@@ -181,7 +181,7 @@ public class PatternLibraryTests
         WithLibrary(folder.Path, () =>
         {
             var saved = PatternLibraryTool.Store.Find(PatternKinds.Arpeggio, "my arp")!;
-            Assert.Equal(("Custom", "1/8", "1 3 2"), (saved.Settings["pattern"], saved.Settings["subdivision"], saved.Settings["custom"]));
+            Assert.Equal(("custom", "eighth", "1 3 2"), (saved.Settings["pattern"], saved.Settings["subdivision"], saved.Settings["custom"]));
             Assert.DoesNotContain("seed", saved.Settings.Keys);
 
             var loaded = OpenChord();

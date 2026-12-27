@@ -1338,15 +1338,18 @@ public sealed class KeySignatureCommand : IStretchCommand
 /// Sets the tempo a bar starts with, in beats per minute (a quarter note), replacing the tempo that bar started with; <see cref="Remove"/> takes it off, so the bar plays
 /// the tempo of the bar before ("Same as the bar before"). The first bar always has a tempo, so it can be changed but not removed. The score, the piano roll, the Tempo
 /// window, the ramp and the list of tempo changes all set tempos through this one command. With a <paramref name="ratioPosition"/> above 0 (the list of
-/// tempo changes) it changes or takes off the tempo that stands at that place inside the bar; it never puts a new one there.
+/// tempo changes) it changes or takes off the tempo that stands at that place inside the bar; it never puts a new one there. With a
+/// <paramref name="repeatedTempo"/> (the Tempo window and the ramp) the later marks that only write that old tempo again are taken off too
+/// (<see cref="TempoRepeats"/>).
 /// </summary>
-public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ratioPosition = 0, bool keepsWord = true) : IEditCommand
+public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ratioPosition = 0, bool keepsWord = true, double? repeatedTempo = null) : IEditCommand
 {
     public const double LowestTempo = 20;
     public const double HighestTempo = 400;
     private const int Decimals = 2;
 
     private List<Automation> oldMarks = [];
+    private readonly List<(MasterBar MasterBar, List<Automation> Marks)> followedMarks = [];
 
     private const double SamePlace = 1e-9;
 
@@ -1393,7 +1396,27 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ra
             masterBar.TempoAutomations.Insert(turn, mark);
         }
 
-        return EditResult.Done([barIndex]);
+        return EditResult.Done([barIndex, .. TakeOffRepeats(score)]);
+    }
+
+    /// <summary>Takes the marks that only write the old tempo again off the later bars, so these follow the new one. Returns their bars.</summary>
+    private List<int> TakeOffRepeats(Score score)
+    {
+        followedMarks.Clear();
+        if (repeatedTempo is not { } oldTempo || beatsPerMinute is not { } newTempo)
+        {
+            return [];
+        }
+
+        var followed = TempoRepeats.Followed(score, barIndex, oldTempo, newTempo);
+        foreach (int index in followed)
+        {
+            var masterBar = score.MasterBars[index];
+            followedMarks.Add((masterBar, masterBar.TempoAutomations.ToList()));
+            masterBar.TempoAutomations.Where(TempoRepeats.IsAtStart).ToList().ForEach(mark => masterBar.TempoAutomations.Remove(mark));
+        }
+
+        return followed;
     }
 
     private static string CheckTempo(double tempo)
@@ -1441,6 +1464,11 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ra
         var masterBar = score.MasterBars[barIndex];
         masterBar.TempoAutomations.Clear();
         oldMarks.ForEach(mark => masterBar.TempoAutomations.Add(mark));
+        foreach (var (followed, marks) in followedMarks)
+        {
+            followed.TempoAutomations.Clear();
+            marks.ForEach(mark => followed.TempoAutomations.Add(mark));
+        }
     }
 }
 

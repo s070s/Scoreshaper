@@ -20,13 +20,13 @@ public enum PaneMark
 public sealed class PaneHighlight
 {
     /// <summary>The "scale" choice that shows no scale (and the "chord" choice that shows no chord).</summary>
-    public const string Off = "Off";
+    public const string Off = ScaleCatalog.OffWord;
 
     /// <summary>The scale choice for the song's key: the major scale of the key the notes suggest.</summary>
-    public const string SongKey = "Song key";
+    public const string SongKey = ScaleCatalog.SongKeyWord;
 
     /// <summary>The scale choice for the selected notes: the notes themselves, as a scale on the lowest of them (none while no note is selected).</summary>
-    public const string SelectedNotes = "Selected notes";
+    public const string SelectedNotes = ScaleCatalog.SelectedNotesWord;
 
     /// <summary>Nothing marked.</summary>
     public static readonly PaneHighlight None = new(null, null);

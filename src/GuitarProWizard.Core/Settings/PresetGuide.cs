@@ -71,7 +71,7 @@ public static class PresetGuide
         ["MIDI backing track without drums"] = (BackingTracks, "A MIDI file of the song without the drums, to play along with."),
         ["Tracks split into low and high at middle C"] = (TrackChanges, "Splits guitar and keyboard tracks into a low and a high track at middle C."),
         ["Guitar tracks merged into one track"] = (TrackChanges,
-            "Joins all guitar tracks into one track. A song whose guitars need more than four voices in a bar, or do not fit on the first guitar's strings, fails."),
+            "Joins all guitar tracks into one track. A song whose guitars need more than four voices in a bar, or do not fit on the first guitar's strings, fails. In playback and MIDI files a slide or bend of one guitar then also moves the notes of the other guitars that sound at the same moment, because a track has one pitch control. The Guitar Pro file and the sheet are right."),
         ["Tracks in standard order"] = (TrackChanges, "Puts the tracks in the order vocals, guitars, keys, bass, drums."),
         ["Songs moved to C Major"] = (KeyAndTuning,
             "Moves every song to C major / A minor. The key is found from the notes; songs that fit several keys wait for you to pick one. A song with a guitar or bass note that cannot be played after the move fails."),

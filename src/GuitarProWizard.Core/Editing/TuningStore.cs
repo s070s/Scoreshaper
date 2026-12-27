@@ -9,7 +9,8 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// The tunings the person saved under a name (3 to 10 notes, lowest string first), kept as tunings.json next to settings.json:
 /// <c>{"version":1,"tunings":{"My drop":"C2 G2 C3 F3 A3 D4"}}</c>. It is a file of its own so that settings.json and every older version reading it
-/// stay as they are. The built-in tunings of <see cref="Tunings"/> ("Drop D", "DADGAD") are always there and cannot be saved over, renamed or deleted.
+/// stay as they are. The built-in tunings of <see cref="Tunings"/> ("Drop D", "DADGAD") are always there and cannot be saved over, renamed or deleted;
+/// their names are taken for their own number of strings only.
 /// A file that cannot be read means no saved tunings (a tuning that does not parse is left out). Every change follows <see cref="KeptFile{TList}"/>.
 /// </summary>
 public sealed class TuningStore
@@ -17,6 +18,7 @@ public sealed class TuningStore
     private const string FileName = "tunings.json";
     private const int FileVersion = 1;
     private const int LongestName = 40;
+    private const int GuitarAndBassStrings = 6;
 
     private readonly KeptFile<SortedDictionary<string, int[]>> file;
     private SortedDictionary<string, int[]> tunings;
@@ -34,7 +36,11 @@ public sealed class TuningStore
     public int[]? Find(string name) => tunings.GetValueOrDefault(name.Trim());
 
     /// <summary>True when the name is one of the built-in tunings of any string count (guitar or bass), or "Standard".</summary>
-    public static bool IsBuiltIn(string name) => BuiltInNames().Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
+    public static bool IsBuiltIn(string name) =>
+        Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1).Any(count => IsBuiltIn(name, count, withBass: true));
+
+    private static bool IsBuiltIn(string name, int stringCount, bool withBass) =>
+        BuiltInNames(stringCount, withBass).Contains(name.Trim(), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The tuning as text, "C2 G2 C3 F3 A3 D4".</summary>
     public static string TextOf(IEnumerable<int> lowToHigh) => string.Join(" ", lowToHigh.Select(NoteNames.ToName));
@@ -42,7 +48,7 @@ public sealed class TuningStore
     /// <summary>Saves the pitches under the name, replacing a saved tuning of that name. "" or the sentence that says why not.</summary>
     public string Save(string name, IReadOnlyList<int> lowToHigh)
     {
-        string problem = CheckName(name);
+        string problem = CheckName(name, lowToHigh);
         if (problem.Length == 0 && (lowToHigh.Count < Tunings.MinimumStrings || lowToHigh.Count > Tunings.MostStrings))
         {
             problem = $"A tuning has {Tunings.MinimumStrings} to {Tunings.MostStrings} strings.";
@@ -70,7 +76,7 @@ public sealed class TuningStore
             return IsBuiltIn(name) ? BuiltInSentence(name) : $"There is no saved tuning called {name.Trim()}.";
         }
 
-        string problem = CheckName(newName);
+        string problem = CheckName(newName, pitches);
         if (problem.Length == 0 && saved.ContainsKey(newName.Trim()) && !string.Equals(name.Trim(), newName.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             problem = $"A tuning called {newName.Trim()} is already saved.";
@@ -87,33 +93,36 @@ public sealed class TuningStore
     }
 
     /// <summary>Deletes a saved tuning; a built-in one stays. "" or the sentence that says why not.</summary>
-    public string Delete(string name)
+    public string Delete(string name) => Change(saved => DeleteIn(saved, name));
+
+    private static string DeleteIn(SortedDictionary<string, int[]> saved, string name)
     {
-        if (IsBuiltIn(name))
+        if (saved.Remove(name.Trim()))
         {
-            return BuiltInSentence(name);
+            return "";
         }
 
-        return Change(saved => saved.Remove(name.Trim()) ? "" : $"There is no saved tuning called {name.Trim()}.");
+        return IsBuiltIn(name) ? BuiltInSentence(name) : $"There is no saved tuning called {name.Trim()}.";
     }
 
     private string Change(Func<SortedDictionary<string, int[]>, string> change) => file.Change(change, saved => tunings = saved);
 
     private static string BuiltInSentence(string name) => $"{name.Trim()} is a built-in tuning: it cannot be changed or deleted.";
 
-    private static string CheckName(string name)
+    private static string CheckName(string name, IReadOnlyList<int> lowToHigh)
     {
         if (name.Trim().Length is 0 or > LongestName)
         {
             return $"Give the tuning a name of 1 to {LongestName} letters.";
         }
 
-        return IsBuiltIn(name) ? BuiltInSentence(name) : "";
+        // Six strings are a guitar or a bass: the bass names are taken only for pitches a bass has, so a guitarist can save a "Drop A".
+        bool withBass = lowToHigh.Count != GuitarAndBassStrings || lowToHigh.All(pitch => pitch <= Tunings.HighestBassString);
+        return IsBuiltIn(name, lowToHigh.Count, withBass) ? BuiltInSentence(name) : "";
     }
 
-    private static IEnumerable<string> BuiltInNames() =>
-        Enumerable.Range(Tunings.MinimumStrings, Tunings.MostStrings - Tunings.MinimumStrings + 1)
-            .SelectMany(count => Tunings.NamedFor(count, isBass: false).Concat(Tunings.NamedFor(count, isBass: true)))
+    private static IEnumerable<string> BuiltInNames(int stringCount, bool withBass) =>
+        Tunings.NamedFor(stringCount, isBass: false).Concat(withBass ? Tunings.NamedFor(stringCount, isBass: true) : [])
             .Select(tuning => tuning.Name)
             .Append("Standard");
 
@@ -129,7 +138,7 @@ public sealed class TuningStore
         var read = NoTunings();
         foreach (var (name, text) in file.Tunings)
         {
-            if (CheckName(name).Length == 0 && text is not null && Tunings.TryParseCustom(text, out int[] pitches, out _))
+            if (text is not null && Tunings.TryParseCustom(text, out int[] pitches, out _) && CheckName(name, pitches).Length == 0)
             {
                 read.AddUnderFreeName(name, pitches, LongestName);
             }

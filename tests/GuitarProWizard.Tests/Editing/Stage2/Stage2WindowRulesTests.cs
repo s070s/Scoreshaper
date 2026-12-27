@@ -321,4 +321,27 @@ public partial class Stage2WindowRulesTests
         Assert.Contains("FinishScoreTakeNow();", finish);
         Assert.Contains("PianoRoll.SetPendingTapsNow();", finish);
     }
+
+    // ----- Windows that cut off a choice or a string, and the song strip that kept its height (SS-QB-C14-C04) -----
+
+    [Fact]
+    public void TheTuningAndChordBoxWindows_GrowWithWhatTheyHold()
+    {
+        string tuning = AppSource.File("TuningWindow.xaml");
+        string chordBox = AppSource.File("ChordBoxWindow.xaml");
+
+        Assert.Contains("DockPanel.Dock=\"Right\" MinWidth=\"170\"", tuning, StringComparison.Ordinal);
+        Assert.Contains("<StackPanel Margin=\"24\" MinWidth=\"360\">", chordBox, StringComparison.Ordinal);
+        Assert.Equal(5, chordBox.Split("MaxWidth=\"360\"").Length - 1);
+    }
+
+    [Fact]
+    public void TheSongStrip_IsMeasuredAgainOnlyWhenItsHeightChanged()
+    {
+        string strip = AppSource.File("EditorOverview.cs");
+
+        Assert.Contains("FrameworkPropertyMetadataOptions.AffectsRender, OnVersionChanged", strip, StringComparison.Ordinal);
+        Assert.Contains("(strip.Model?.Height ?? 0) != strip.measuredHeight", strip, StringComparison.Ordinal);
+        Assert.Contains("strip.InvalidateMeasure();", strip, StringComparison.Ordinal);
+    }
 }

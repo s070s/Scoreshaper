@@ -296,4 +296,12 @@ public class PolyrhythmToolTests
         Assert.Equal(12, Bar(screen, 0, 0).Count);
         Assert.Equal(8, Bar(screen, 0, 0, 1).Count);
     }
+
+    [Fact]
+    public void ABarOfElevenEighths_IsNamedWithAn()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" \\ts 11 8 :8 0.6 2.6 3.6 5.6 0.6 2.6 3.6 0.6 2.6 3.6 5.6 |");
+
+        Assert.Equal("An 11/8 bar is not a whole number of beats: choose one bar as the span.", PolyrhythmTool.Preview(screen, Values(("span", "One beat"))));
+    }
 }

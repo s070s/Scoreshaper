@@ -39,7 +39,8 @@ public sealed class ToolTrial(EditorScreen screen, EditorTool tool)
     public static bool CanTry(EditorTool tool, ToolValues values) =>
         !NeverTried.Contains(tool.Id)
         && !tool.NoTrial
-        && !tool.Fields.Any(field => SavingWords.Any(word => values.Text(field.Key).StartsWith(word, StringComparison.Ordinal)));
+        // Only a drop-down holds a saving action: a title or a lyric may begin with the same word.
+        && !tool.Fields.Any(field => field.Choices is not null && SavingWords.Any(word => values.Text(field.Key).StartsWith(word, StringComparison.Ordinal)));
 
     /// <summary>Shows the change of these settings instead of the one shown before. The tool's result; nothing is shown when it is refused.</summary>
     public EditResult Try(ToolValues values)

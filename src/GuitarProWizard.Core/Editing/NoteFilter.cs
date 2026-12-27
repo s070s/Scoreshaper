@@ -346,6 +346,7 @@ public sealed record NoteFilter
         has |= note.SlideInType != SlideInType.None || note.SlideOutType != SlideOutType.None ? NoteTechnique.Slide : NoteTechnique.None;
         has |= note.BendType != BendType.None ? NoteTechnique.Bend : NoteTechnique.None;
         has |= note.Vibrato != VibratoType.None || note.Beat.Vibrato != VibratoType.None ? NoteTechnique.Vibrato : NoteTechnique.None;
+        has |= TechniquesOfExactCurve(note);
         has |= note.IsPalmMute ? NoteTechnique.PalmMute : NoteTechnique.None;
         has |= note.IsLetRing ? NoteTechnique.LetRing : NoteTechnique.None;
         has |= note.IsStaccato ? NoteTechnique.Staccato : NoteTechnique.None;
@@ -361,6 +362,20 @@ public sealed record NoteFilter
         has |= note.IsLeftHandTapped ? NoteTechnique.LeftHandTap : NoteTechnique.None;
         has |= note.Ornament != NoteOrnament.None ? NoteTechnique.Ornament : NoteTechnique.None;
         return has;
+    }
+
+    /// <summary>
+    /// What the note's exact pitch curve is (Bend and vibrato, or a curve drawn in the roll): a curve that swings is Vibrato and any other is Bend,
+    /// as a Guitar Pro save writes it; a flat one is nothing. The marks are asked beside it.
+    /// </summary>
+    internal static NoteTechnique TechniquesOfExactCurve(Note note)
+    {
+        if (RollCurves.Of(note) is not { Source: RollCurveSource.Wheel } curve || curve.Kind == RollCurveKind.Flat)
+        {
+            return NoteTechnique.None;
+        }
+
+        return curve.Kind == RollCurveKind.Vibrato ? NoteTechnique.Vibrato : NoteTechnique.Bend;
     }
 
     private bool MatchesKeyswitch(Note note)

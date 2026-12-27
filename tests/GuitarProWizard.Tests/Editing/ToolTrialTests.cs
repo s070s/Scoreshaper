@@ -328,4 +328,16 @@ public class ToolTrialTests
         Assert.Equal(1, screen.History.RedoSteps);
     }
 
+
+    [Fact]
+    public void ATextThatBeginsWithASavingWord_IsStillShown_AndASavingChoiceIsNot()
+    {
+        var titled = Sample with { Fields = [ToolField.Text("title", "Title", "")] };
+        var library = EditorTools.Registry.ForId("pattern-library")!;
+
+        Assert.True(ToolTrial.CanTry(titled, new ToolValues().With("title", "Move Over")));
+        Assert.True(ToolTrial.CanTry(titled, new ToolValues().With("title", "Save me")));
+        Assert.False(ToolTrial.CanTry(Sample, Bar(1, "Save the bar")));
+        Assert.False(ToolTrial.CanTry(library, ToolValues.Defaults(library.Fields).With("action", "Delete the pattern")));
+    }
 }

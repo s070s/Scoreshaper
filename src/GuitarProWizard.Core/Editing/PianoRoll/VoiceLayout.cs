@@ -10,7 +10,7 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// so a strummed chord keeps its timing offsets; a note ends where the next beat starts, so there is never a second voice; each beat
 /// starts on the nearest 64th, keeping the exact start as a timing offset; its length runs to the next beat or its longest note, is cut at bar
 /// lines into tied notes and into plain or dotted values (<see cref="LayoutPieces"/>), and the gaps become rests grouped by the bar's meter
-/// (<see cref="RestGrouping"/>). On a triplet grid, a stretch of three grid steps filled exactly is written as a 3:2 tuplet instead. Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
+/// (<see cref="RestGrouping"/>). On a tuplet grid, a group of its steps is written as that tuplet, with rests in its empty places. Only the bars whose notes changed are written; the beats of the other bars stay as they are, so reading and
 /// writing without a change changes nothing. No undo here: the command that uses this takes the <see cref="BeatSnapshot"/>.
 /// </summary>
 public sealed class VoiceLayout

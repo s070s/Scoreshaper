@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -181,7 +182,7 @@ public static class RollCurveTools
         int count = SelectedCount(screen);
         return count == 0
             ? RollOperationSupport.NoneSelected
-            : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} a {Hyphenated(values.Text(DepthKey))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} {(settings.CyclesPerBeat == 1 ? "swing" : "swings")} in a beat.{CapSentence(settings, RollBendLimits.OfActiveTrack(screen))}";
+            : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} {Counts.WithArticle(Hyphenated(values.Text(DepthKey)))} {values.Text(ShapeKey).ToLowerInvariant()} vibrato, {settings.CyclesPerBeat} {(settings.CyclesPerBeat == 1 ? "swing" : "swings")} in a beat.{CapSentence(settings, RollBendLimits.OfActiveTrack(screen))}";
     }
 
     /// <summary>The sentence that says the swing is cut by the track's bend limit (a swing goes as far down as up), or "" when the limit does not reach it.</summary>

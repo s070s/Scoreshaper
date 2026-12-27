@@ -508,4 +508,53 @@ public class PatternLibraryToolTests
             Assert.Equal(("D-U-", "Slow"), (loaded.Text("rhythm"), loaded.Text("speed")));
         });
     }
+
+    // ----- Words of an older version (SS-QB-C08-C05) -----
+
+    [Fact]
+    public void APatternOfVersion250_LoadsItsNoteLength_AndSaysSo()
+    {
+        WithLibrary(store =>
+        {
+            var settings = new Dictionary<string, string> { ["pattern"] = "Up", ["subdivision"] = "Sixteenth" };
+            Assert.Equal("", store.Save(new LibraryPattern("Old", "Arpeggios", PatternKinds.Arpeggio, settings)));
+
+            var loaded = ArpeggioTool.Saved.Load("Old", ToolValues.Defaults(ArpeggioTool.Fields).With("subdivision", "1/8")).Values;
+
+            Assert.Equal("1/16", loaded.Text("subdivision"));
+            Assert.Equal("Loaded the pattern Old.", ArpeggioTool.Saved.LoadedSentence("Old"));
+        });
+    }
+
+    [Fact]
+    public void APatternWithAWordNobodyKnows_LeavesTheSetting_AndNamesIt()
+    {
+        WithLibrary(store =>
+        {
+            var settings = new Dictionary<string, string> { ["pattern"] = "Up", ["subdivision"] = "Semiquaver" };
+            Assert.Equal("", store.Save(new LibraryPattern("Odd", "Arpeggios", PatternKinds.Arpeggio, settings)));
+
+            var loaded = ArpeggioTool.Saved.Load("Odd", ToolValues.Defaults(ArpeggioTool.Fields).With("subdivision", "1/8")).Values;
+
+            Assert.Equal("1/8", loaded.Text("subdivision"));
+            Assert.Equal("Loaded the pattern Odd. Its note length is not known any more and was left as it is.", ArpeggioTool.Saved.LoadedSentence("Odd"));
+            Assert.Contains("saved.LoadedSentence(name)", AppSource.File("ToolDialog.Saved.cs"), StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void APatternSavedNow_HoldsTheFixedKeys_AndLoadsThemAsTheWords()
+    {
+        WithLibrary(store =>
+        {
+            var values = ToolValues.Defaults(ArpeggioTool.Fields).With("subdivision", "1/32");
+            Assert.Equal("", ArpeggioTool.Saved.Save("New", values));
+
+            var saved = store.Find(PatternKinds.Arpeggio, "New")!;
+            var loaded = ArpeggioTool.Saved.Load("New", ToolValues.Defaults(ArpeggioTool.Fields)).Values;
+
+            Assert.Equal("thirty-second", saved.Settings["subdivision"]);
+            Assert.Equal("1/32", loaded.Text("subdivision"));
+        });
+    }
 }

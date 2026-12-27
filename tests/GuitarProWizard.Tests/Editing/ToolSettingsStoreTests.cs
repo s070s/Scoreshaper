@@ -156,4 +156,46 @@ public class ToolSettingsStoreTests
 
         Assert.Equal(isGood, field.Problem(text).Length == 0);
     }
+
+    [Theory]
+    [InlineData("arpeggio", "subdivision", "Thirty-second", "thirty-second")]
+    [InlineData("arpeggio", "subdivision", "Eighth triplet", "eighth-triplet")]
+    [InlineData("random-pattern", "grid", "Quarter", "quarter")]
+    [InlineData("euclid-pattern", "grid", "Thirty-second", "thirty-second")]
+    [InlineData("polymeter", "grid", "Quarter", "quarter")]
+    [InlineData("select-odd-even", "grid", "Sixteenth triplet", "sixteenth-triplet")]
+    [InlineData("select-with-offset", "grid", "Eighth triplet", "eighth-triplet")]
+    [InlineData("select-with-offset", "offsetBy", "Eighth triplets", "eighth-triplets")]
+    [InlineData("swing", "unit", "Sixteenth notes", "sixteenths")]
+    [InlineData("groove-and-swing", "unit", "Sixteenth notes", "sixteenths")]
+    [InlineData("tremolo", "speed", "Thirty-second", "thirty-second")]
+    [InlineData("roll-tremolo-picking", "speed", "Thirty-second notes", "thirty-second")]
+    [InlineData("trill", "speed", "Sixty-fourth", "sixty-fourth")]
+    [InlineData("roll-trill", "speed", "Sixty-fourth", "sixty-fourth")]
+    [InlineData("bend-vibrato", "cycle", "Whole note", "whole")]
+    [InlineData("split-notes", "pieces", "Attack again", "attack")]
+    public void Load_AWordOfVersion250_GivesTheChoiceItStoodFor(string toolId, string key, string oldWord, string savedKey)
+    {
+        using var folder = new TempFolder("tools");
+        File.WriteAllText(Path.Combine(folder.Path, "tool-settings.json"), $"{{\"{toolId}\":{{\"{key}\":\"{oldWord}\"}}}}");
+        var tool = EditorTools.Registry.ForId(toolId)!;
+
+        var loaded = new ToolSettingsStore(folder.Path).Load(tool);
+
+        Assert.Equal(savedKey, tool.Fields.Single(field => field.Key == key).SavedTextOf(loaded.Text(key)));
+    }
+
+    [Theory]
+    [InlineData("C#", "pitch-class-1")]
+    [InlineData("D#", "pitch-class-3")]
+    [InlineData("F#", "pitch-class-6")]
+    [InlineData("G#", "pitch-class-8")]
+    [InlineData("A#", "pitch-class-10")]
+    public void EveryRootNoteOfToday_ReadsTheOldSingleName(string oldWord, string savedKey)
+    {
+        var roots = AllChoiceFields().Where(field => field.ChoiceKeys?.Contains(savedKey) == true).ToList();
+
+        Assert.NotEmpty(roots);
+        Assert.All(roots, field => Assert.Equal(savedKey, field.SavedTextOf(field.ShownTextOf(oldWord))));
+    }
 }

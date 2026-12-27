@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -199,7 +200,8 @@ public static class PolyrhythmTool
             int unit = perBeat ? BeatChunker.BeatTicksFor((int)masterBar.TimeSignatureNumerator, (int)masterBar.TimeSignatureDenominator) : ticks;
             if (perBeat && ticks % unit != 0)
             {
-                problem = $"A {masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator} bar is not a whole number of beats: choose one bar as the span.";
+                string bar = Counts.WithArticle($"{masterBar.TimeSignatureNumerator}/{masterBar.TimeSignatureDenominator} bar");
+                problem = $"{char.ToUpperInvariant(bar[0])}{bar[1..]} is not a whole number of beats: choose one bar as the span.";
                 return null;
             }
 

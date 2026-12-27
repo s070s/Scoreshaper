@@ -110,7 +110,7 @@ internal sealed class RepeatScanner
                 continue;
             }
 
-            if (matcher.SameMusic(Slice(start, length), block))
+            if (matcher.SameMusic(Slice(start, length), block) && PrintedWords.MayStandFor(analysis, block, Slice(start, length)))
             {
                 return start;
             }

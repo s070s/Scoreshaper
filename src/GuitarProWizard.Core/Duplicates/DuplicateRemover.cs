@@ -278,7 +278,9 @@ public static class DuplicateRemover
                 continue;
             }
 
-            var group = groups.FirstOrDefault(existing => matcher.SameMusic(existing[0].Bars, part.Bars));
+            // The first of a group is one that stays, so a part that is left out is looked at against it.
+            var group = groups.FirstOrDefault(existing =>
+                matcher.SameMusic(existing[0].Bars, part.Bars) && PrintedWords.MayStandFor(analysis, part.Bars, existing[0].Bars));
             if (group == null)
             {
                 groups.Add([part]);

@@ -118,4 +118,18 @@ public sealed class CustomScaleStoreTests : IDisposable
         Assert.Contains("int ticked = TickedMask;\n        Report(result, newName);", window, StringComparison.Ordinal);
         Assert.Contains("TickNotes(ticked);", window, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void SelectedNotes_IsRefused_AndAScaleSavedUnderItBeforeIsKeptAsSaved()
+    {
+        Assert.Equal(
+            "Selected notes is already a name in the scale lists: choose another name.",
+            new CustomScaleStore(folder.Path).Save("Selected notes", MinorPentatonicMask));
+        File.WriteAllText(Path.Combine(folder.Path, "custom-scales.json"), """{"version":1,"scales":{"Selected notes":"0 3 5 7 10"}}""");
+
+        var store = new CustomScaleStore(folder.Path);
+
+        Assert.Equal(["Selected notes (saved)"], store.Names);
+        Assert.Equal([0, 3, 5, 7, 10], store.Find("Selected notes (saved)")!.Intervals);
+    }
 }

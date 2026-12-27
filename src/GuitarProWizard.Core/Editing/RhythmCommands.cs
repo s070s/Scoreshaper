@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -1785,7 +1786,7 @@ public sealed class TupletCommand(IReadOnlyList<BeatPosition> positions, int not
             return problem;
         }
 
-        return $"Select whole groups of {notes} notes in a row with the same length for a {notes} in {inTimeOf} tuplet.";
+        return $"Select whole groups of {notes} notes in a row with the same length for {Counts.WithArticle($"{notes} in {inTimeOf} tuplet")}.";
     }
 
     protected override void Prepare(List<Beat> beats)
