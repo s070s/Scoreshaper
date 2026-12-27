@@ -500,6 +500,12 @@ Editing
 - Selected rests that get a longer length and push the music on are divided as one stretch.
 - New part, Export selection and prints take bars that were emptied with Delete.
 - A refused drum paste says how to add a drum that the Kit map does not list.
+- A key that is refused twice for the same reason is spoken again, and an old message goes away when you move on.
+- F6 also reaches the notices, the status line and the backing audio.
+- The active track is bold and named as active, and the pan is read in words.
+- Tab leaves the tables of Kit map, Song check and Tempo changes.
+- Remove in Tempo changes keeps your place in the list, and a barre outside the shown frets can be taken off.
+- Compare says when unsaved changes are not in its list.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -683,6 +689,11 @@ Piano roll
 - A click below the lowest row writes no note.
 - Open string marks on black keys and the capo text are easy to read.
 - Copied lane values can be pasted in the next song.
+- A pickup counts as the end of its bar: beat lines, grid, beat numbers, Fill and typed places follow the beats of the song.
+- Play in the piano roll and the split view starts at the first note that is heard when the chosen track is silent at the cursor, and goes on from the cursor after an edit or a click.
+- Chord names over the roll stay clear in songs with repeat signs.
+- A changed scale of your own is read again at once.
+- The width of a beat stays as you set it when a short song was open before.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1205,6 +1216,7 @@ Results
 - A part inside a longer repeat gets its {pattern} name.
 - Equal parts keeps the number you asked for, and the note about empty bars names only those at the start or the end.
 - The command line ends with 5 when songs, folders, the report or PDF sheets are missing, and the --key line can be copied into PowerShell.
+- A playing row shows Pause, because a click pauses it.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1264,6 +1276,7 @@ Windows
 - OK with settings that a tool refuses keeps the steps for Redo.
 - A screen reader also says a new key, signs such as Segno and Coda, and jumps such as D.S. al Coda.
 - Special note heads stay when the voices are drawn in colours.
+- When several files are dropped, a sentence names the one that was taken.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
