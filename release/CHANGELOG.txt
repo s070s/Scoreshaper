@@ -389,6 +389,7 @@ Editing
 - Saved patterns, Ostinato and Polymeter keep your strings and frets, and both notes of one pitch played on two strings.
 - Split bar works behind groups of 7, 9, 11 and 13 notes, and puts no rests into a silent voice.
 - Undo of Join bars and Split bar puts the pedal marks back as they were.
+- While the song plays, the keys for the previous and next section and a click in the Song check take the music along.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -538,6 +539,7 @@ Piano roll
 - Nudge with End only and an exact place puts the end of the note there.
 - Up, Down, Left and Right pass over places that are taken.
 - A touchpad no longer races through the chords of the Stamp.
+- Exact timing nudge moves a whole track by a few milliseconds, at the tempo of each note; the page stays as it is up to half a sixteenth.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -918,6 +920,7 @@ Sound
 - A MIDI file opens with the volume and pan of each track.
 - A tremolo between two notes of a MusicXML song goes to and fro.
 - A fermata holds only its own note, also when another track rests or holds a long note.
+- The guide and the Loop tooltip say what Loop does with recording and with a selection.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1019,6 +1022,9 @@ Windows
 - Select by criteria, Polyrhythm, Chord progression, Pattern library and the section marker window hide the rows that have no effect.
 - Change instrument and Refret say before OK when a piano, flute or drum track cannot be changed.
 - Cancel in a tool window keeps the loop, the chosen time on the ruler and the shown tracks.
+- Cancel in a tool window or the Kit map leaves the cursor where it was.
+- The song name and the unsaved dot are right after Save as, Rename and Close, and messages name your own keys.
+- A second click closes Go to, Tracks, Keys and Off scale, and these boxes have clean corners.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
