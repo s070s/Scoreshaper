@@ -465,6 +465,9 @@ Editing
 - Text, Chord box, Whammy bar, Bend and the length buttons start at the earliest selected beat, whatever was clicked first.
 - Repeat last tool refuses a saved scale that was renamed or deleted instead of taking Major.
 - Two saved scales, tunings, kits or tables whose names differ only in capitals are both kept.
+- Hammer-on/pull-off is no longer set on a note whose next note on the string is on the same fret; the status line names it.
+- Ctrl+click on a note of a selected chord never leaves a note selected twice.
+- The overview strip shows bars with the percent sign as bars with notes, and marks a tempo that changes and comes back inside one bar.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -639,6 +642,9 @@ Piano roll
 - Menu lines that never work on drum hits are greyed out on a drum track, and Tie to next says that drum hits do not tie.
 - A slightly shaky click no longer makes a 1/64 note or changes the length of a note.
 - The lines behind let-ring and tied notes follow at once when a later note changes.
+- Paste from the right-click menu puts a copy from the score at the clicked place.
+- The list of notes outside the scale says which of several notes in a beat a line means.
+- Tap tempo, time selection and keyboard lines show their message whichever way they are started.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1075,6 +1081,7 @@ Sound
 - A rasgueado chord that is tied on keeps sounding, and a held note in it is no longer struck again.
 - A crescendo or diminuendo over one long tied note is heard, as long as no other voice of the track sounds under it.
 - Play selection of a swung note before a grace note no longer stops early.
+- When every track with notes is muted or hidden, playing says so.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1201,6 +1208,7 @@ Windows
 - The hint of the overview strip names Segno, Coda and Fine.
 - The Chord box window drops "Tuning changed" when the strings are back at the old tuning.
 - OK with settings that a tool refuses keeps the steps for Redo.
+- A screen reader also says a new key, signs such as Segno and Coda, and jumps such as D.S. al Coda.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
