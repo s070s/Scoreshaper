@@ -108,8 +108,8 @@ public static partial class RollOperations
     /// Paste (FR-E11): the copied notes placed by time from the tick on, every pitch moved by <paramref name="pitchShift"/> (null = none). A note over a
     /// bar line becomes tied notes (GL42, <see cref="VoiceLayout"/>), so a paste from a 4/4 bar into a 3/4 bar keeps every note's time. Refused when the
     /// notes would run past the end of the song, with the number of bars that are needed (GL17). Every note keeps the techniques and exact values of its
-    /// copy, on this song or another; on a track of another kind it is written anew for that kind. On a track without strings a note whose pitch is
-    /// there already at the same start is not written again (<see cref="JoinEqualNotes"/>).
+    /// copy, on this song or another; on a track of another kind it is written anew for that kind. A note that is there already at the same start (the
+    /// same pitch, on strings also the same string) is not written again (<see cref="JoinEqualNotes"/>).
     /// </summary>
     public static RollOperationResult PasteAt(
         RollModel model, IReadOnlyList<RollClipboardNote> clipboardNotes, long tick, int? pitchShift = null, int stepTicks = 0, GridTuplet tripletGrid = default)
@@ -147,7 +147,7 @@ public static partial class RollOperations
         var pasted = clipboardNotes.Select(note => PastedNote(note, tick, shift)).ToList();
         var removals = new List<SelectedItem>();
         var lengthened = new List<RollNoteChange>();
-        int joined = model.Writing == NoteWriting.Strings ? 0 : JoinEqualNotes(model, pasted, removals, lengthened, VelocityOf);
+        int joined = JoinEqualNotes(model, pasted, removals, lengthened, VelocityOf, FretOf);
         if (pasted.Count == 0 && lengthened.Count == 0)
         {
             return RollOperationResult.Refused(NotesThereAlready) with { Joined = joined, IsAllThere = true };
@@ -165,16 +165,20 @@ public static partial class RollOperations
         : $"{count} {(count == 1 ? "note was" : "notes were")} not written twice, because the same note was there already.";
 
     /// <summary>
-    /// The rule for a track without strings, where one pitch can sound only once at a start: a note that is there already, in the track or among the
-    /// pasted notes, is not written again. The note that stays gets the longer length and the louder velocity. A note of the track that changes for this is
+    /// A note that is there already, in the track or among the pasted notes, is not written again: the same pitch at the same start, and on a track
+    /// with strings on the same string. The note that stays gets the longer length and the louder velocity. A note of the track that changes for this is
     /// put in <paramref name="removals"/> and <paramref name="lengthened"/>. Gives back how many notes were there already.
     /// </summary>
     private static int JoinEqualNotes(
-        RollModel model, List<RollNoteChange> pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened, Func<RollNoteChange, int> velocityOf)
+        RollModel model, List<RollNoteChange> pasted, List<SelectedItem> removals, List<RollNoteChange> lengthened,
+        Func<RollNoteChange, int> velocityOf, Func<RollNoteChange, int> fretOf)
     {
         int countBefore = pasted.Count;
-        var standing = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace).ToLookup(note => (note.WrittenStart, note.Pitch));
-        var different = pasted.GroupBy(change => (WrittenStart: change.WrittenStart!.Value, change.Pitch)).ToList();
+        // With one pitch, the same fret is the same string.
+        bool isStringed = model.Writing == NoteWriting.Strings;
+        var standing = RollOperationSupport.EditedNotes(model).Where(note => !note.IsGrace)
+            .ToLookup(note => (note.WrittenStart, note.Pitch, Fret: isStringed ? note.Fret ?? -1 : 0));
+        var different = pasted.GroupBy(change => (WrittenStart: change.WrittenStart!.Value, change.Pitch, Fret: isStringed ? fretOf(change) : 0)).ToList();
         pasted.Clear();
         foreach (var equal in different)
         {
@@ -192,6 +196,9 @@ public static partial class RollOperations
     }
 
     private static int VelocityOf(RollNoteChange change) => change.Velocity ?? VelocityNotes.Of(change.Template!);
+
+    /// <summary>The fret a pasted note would have on the string it was copied from.</summary>
+    private static int FretOf(RollNoteChange change) => (int)change.Template!.Fret + change.Pitch - change.TemplatePitch!.Value;
 
     /// <summary>Equal pasted notes as one: the first, with the longest length and the loudest velocity.</summary>
     private static RollNoteChange JoinedOf(List<RollNoteChange> equal, Func<RollNoteChange, int> velocityOf)

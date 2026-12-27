@@ -579,7 +579,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
     private long CursorTick() => sync?.CursorTick() ?? 0;
 
     /// <summary>The Editor's selection as the roll's notes (a whole beat stands for each of its notes, a tie chain for its first note); the keeper maps it.</summary>
-    private HashSet<SelectedItem> SelectedNotes() => sync is null ? [] : [.. sync.RollItems()];
+    private HashSet<SelectedItem> SelectedNotes() => sync is null ? [] : [.. sync.OwnRollItems()];
 
     private void Paint(HashSet<SelectedItem> selection)
     {

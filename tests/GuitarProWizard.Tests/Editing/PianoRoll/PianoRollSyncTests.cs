@@ -546,6 +546,20 @@ public class PianoRollSyncTests
     }
 
     [Fact]
+    public void ASelectedNoteOfAnotherVoice_IsNotOneOfTheRollsOwnSelectedNotes()
+    {
+        using var rig = new Rig("\\track \"A\" :4 0.6 r r r | r.1 | \\voice :4 r 2.6 r r | r.1 |");
+        rig.Sync.FollowsActiveVoice = true;
+        rig.Screen.Selection.SelectNote(rig.NoteAt(0, 0));
+        Assert.Single(rig.Sync.OwnRollItems());
+
+        rig.Screen.Cursor.SetVoice(2);
+
+        Assert.Single(rig.Sync.RollItems());
+        Assert.Empty(rig.Sync.OwnRollItems());
+    }
+
+    [Fact]
     public void BarsSelectedInTheScore_ShowSelectedInTheRoll()
     {
         using var rig = new Rig();

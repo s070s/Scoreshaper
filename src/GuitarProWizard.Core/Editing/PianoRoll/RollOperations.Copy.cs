@@ -154,7 +154,7 @@ public static partial class RollOperations
     private const string NotesThereAlready = "These notes are there already.";
 
     /// <summary>
-    /// The command for the copies. On a track without strings a copy of a note that stands at its place already is left out as in a paste
+    /// The command for the copies. A copy of a note that stands at its place already (on strings: on its string) is left out as in a paste
     /// (<see cref="JoinEqualNotes"/>), and the result says how many.
     /// </summary>
     private static RollOperationResult MakeCopies(
@@ -162,13 +162,10 @@ public static partial class RollOperations
     {
         var removals = new List<SelectedItem>();
         var lengthened = new List<RollNoteChange>();
-        int joined = 0;
-        if (model.Writing != NoteWriting.Strings)
-        {
-            // A copy carries no velocity of its own: it has that of the note it comes from. Two equal notes of one beat (a pad that fired twice) are one item.
-            var velocities = chosen.Notes.GroupBy(note => note.Item).ToDictionary(same => same.Key, same => same.Max(note => note.Velocity));
-            joined = JoinEqualNotes(model, copies, removals, lengthened, copy => velocities[copy.From!]);
-        }
+        // A copy carries no velocity or fret of its own: it has those of the note it comes from. Two equal notes of one beat (a pad that fired twice)
+        // are one item.
+        var sources = chosen.Notes.GroupBy(note => note.Item).ToDictionary(same => same.Key, same => same.MaxBy(note => note.Velocity)!);
+        int joined = JoinEqualNotes(model, copies, removals, lengthened, copy => sources[copy.From!].Velocity, copy => sources[copy.From!].Fret ?? -1);
 
         if (copies.Count == 0 && lengthened.Count == 0)
         {

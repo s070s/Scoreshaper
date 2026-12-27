@@ -1,4 +1,3 @@
-using System.IO;
 using GuitarProWizard.App.Sound;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
@@ -83,16 +82,49 @@ public sealed partial class EditorViewModel : IPianoRollHost
     /// </summary>
     public void OpenPathInRoll(string path, (int Track, int Bar)? place = null)
     {
+        // A place in the open song is only a jump: opening it again would ask to save and forget what Undo could take back.
+        if (place is not null && IsOpenSong(path))
+        {
+            JumpInOpenSong(place);
+            return;
+        }
+
         // The song is read in the background, so the roll is chosen when the song has shown.
         OpenPath(path, () =>
         {
-            bool hasOpened = openSong is { FilePath.Length: > 0 } song && Path.GetFullPath(song.FilePath).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
-            if (hasOpened)
+            if (IsOpenSong(path))
             {
                 MusicView = MusicViewKind.Roll;
                 MoveCursorTo(place);
             }
         });
+    }
+
+    private bool IsOpenSong(string path) => EditorSongs.IsSameSong(openSong?.FilePath ?? "", path);
+
+    private void JumpInOpenSong((int Track, int Bar)? place)
+    {
+        // A song still being read would replace this one when it arrives.
+        openings.DropAll();
+        IsOpening = false;
+        MusicView = MusicViewKind.Roll;
+        MoveCursorTo(place);
+        ShowCursorTrackAgain();
+    }
+
+    /// <summary>A song that opens shows all its tracks; in the open one the track the cursor went to may be hidden.</summary>
+    private void ShowCursorTrackAgain()
+    {
+        if (screen is null || screen.ShownTracks.Contains(screen.Cursor.Track))
+        {
+            return;
+        }
+
+        screen.ShowCursorTrack();
+        ShowTrackStates();
+        UpdateSilentTracks();
+        Redraw();
+        ScrollRollToCursor();
     }
 
     private void MoveCursorTo((int Track, int Bar)? place)

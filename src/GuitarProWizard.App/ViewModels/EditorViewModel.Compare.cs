@@ -7,6 +7,9 @@ namespace GuitarProWizard.App.ViewModels;
 /// <summary>Compare… of the files panel: a second song is chosen, and a window lists the bars that differ (SongCompare); a link opens a song in the piano roll at that bar.</summary>
 public sealed partial class EditorViewModel
 {
+    /// <summary>Shows the Editor area and brings the main window to the front; the main view model sets it.</summary>
+    public Action ShowEditorInFront { get; set; } = () => { };
+
     /// <summary>Asks for the second song, reads both (neither is changed) and shows the list of differing bars; a song that cannot be read gets its plain sentence in the status line.</summary>
     public async Task CompareAsync(string firstPath)
     {
@@ -37,10 +40,17 @@ public sealed partial class EditorViewModel
         {
             string words = $"{difference.TrackName}, bar {difference.BarNumber}: {difference.What}";
             int bar = difference.BarNumber - 1;
-            links.Add(new PageLink($"{words} - {firstName}", () => OpenPathInRoll(firstPath, (difference.FirstTrack, bar))));
-            links.Add(new PageLink($"{words} - {secondName}", () => OpenPathInRoll(secondPath, (difference.SecondTrack, bar))));
+            links.Add(new PageLink($"{words} - {firstName}", () => FollowLink(firstPath, (difference.FirstTrack, bar))));
+            links.Add(new PageLink($"{words} - {secondName}", () => FollowLink(secondPath, (difference.SecondTrack, bar))));
         }
 
         return links;
+    }
+
+    /// <summary>The list stays open beside the app, which may show another area by now.</summary>
+    private void FollowLink(string path, (int Track, int Bar) place)
+    {
+        ShowEditorInFront();
+        OpenPathInRoll(path, place);
     }
 }

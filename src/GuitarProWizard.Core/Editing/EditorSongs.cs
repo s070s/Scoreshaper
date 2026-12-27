@@ -28,6 +28,9 @@ public sealed record EditorSongResult(EditorSong? Song, string Message);
 /// <summary>Starts an empty song or opens a song file for editing, and adds the tracks of a MIDI file to the open song.</summary>
 public static class EditorSongs
 {
+    /// <summary>Whether the path names the open song's own file; never for a song that has no file yet.</summary>
+    public static bool IsSameSong(string openPath, string path) => openPath.Length > 0 && SongFiles.SamePath(openPath, path);
+
     private const int AcousticGuitar = 25;
     private const int DefaultBeats = 4;
     private const int DefaultUnit = 4;

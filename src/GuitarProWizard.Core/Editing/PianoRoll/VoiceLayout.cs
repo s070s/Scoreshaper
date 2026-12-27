@@ -160,7 +160,7 @@ public sealed class VoiceLayout
 
         var staff = score.Tracks[trackIndex].Staves[staffIndex];
         var bars = Enumerable.Range(FirstBar, LastBar - FirstBar + 1).Select(index => SpanOf(staff.Bars[index])).ToList();
-        var planner = new LayoutPlanner(staff, bars) { GridStepTicks = GridStepTicks, GridTuplet = TripletGrid, SlapCells = SlapCellsOfRange(staff) };
+        var planner = new LayoutPlanner(staff, bars) { VoiceIndex = voiceIndex, GridStepTicks = GridStepTicks, GridTuplet = TripletGrid, SlapCells = SlapCellsOfRange(staff) };
         // Music past the end of a long bar stays where it is written, so it is no part of the bars after it.
         var before = notesAsRead.Where(note => !notesPastTheEnd.Contains(note)).ToList();
         var now = Notes.Where(note => !notesPastTheEnd.Contains(note)).ToList();

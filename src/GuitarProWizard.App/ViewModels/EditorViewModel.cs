@@ -2285,6 +2285,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         string lost = EditorSaving.LostFromOpenedFile(openedPath, path);
         var (songsFolder, saveFolder) = folders();
         var saved = EditorSaving.Saved(openedPath, path, isCopy, isPicked, FolderPaths.Clean(songsFolder), FolderPaths.Clean(saveFolder));
+        KeepBackingAudioFor(openedPath, path);
         if (!isCopy)
         {
             // The copies made here (a new song's are named by its id) and all of the file saved over go; the saved file has everything.
@@ -2294,7 +2295,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             FileLocation = PlaceName(openSong.Place);
             RefreshFileCommands();
             screen.History.MarkSaved();
-            KeepBackingAudioFor(path);
             RecentSongs.Add(editorSettings(), path);
             saveSettings();
             Files.ShowRecent();

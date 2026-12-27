@@ -290,7 +290,8 @@ public sealed partial class PianoRollViewModel
     private bool ClearSelectionByKey()
     {
         bool hadTimeSelection = ClearTimeSelection();
-        if (SelectedNotes().Count == 0)
+        // The Editor's own selection: a selected note of another voice shows as not selected, but Esc still lets it go.
+        if (screen is null || screen.Selection.IsEmpty)
         {
             return hadTimeSelection;
         }

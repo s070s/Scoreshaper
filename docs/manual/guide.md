@@ -1914,6 +1914,7 @@ More ways to work:
 - **Delete** removes the selected notes; **Insert** adds a note of the current length at the cursor.
 - A note drawn on a guitar or bass track is put on the string and fret that the player's hand reaches most easily. A note
   that no string can play is refused and the status line says why. A chord never puts two notes on one string.
+  A moved or pasted note goes to another string when its own is taken.
 - A change that does not fit (a bar that would become too full, a note outside the 0 to 127 range, a bar with a tuplet that is not whole groups) is
   refused and the song is left as it was; the status line names the reason.
 - A bar that holds more music than its time signature cannot be changed in the piano roll, so that nothing past its end is

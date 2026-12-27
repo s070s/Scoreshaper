@@ -23,6 +23,49 @@ public sealed class BackingAudioStoreTests : IDisposable
         Assert.Null(store.Load(SongPath("b.gp")));
     }
 
+    private BackingAudioStore WithAudioFor(string songName)
+    {
+        var store = new BackingAudioStore(folder);
+        store.Save(SongPath(songName), @"C:\Music\band.mp3", 2);
+        return store;
+    }
+
+    [Theory]
+    [InlineData("a.gp")]
+    [InlineData("")]
+    public void ASongWithoutAudio_SavedOverAFileWithAudio_TakesThatAudioAway(string openedName)
+    {
+        var store = WithAudioFor("b.gp");
+
+        store.SongSaved(openedName.Length == 0 ? "" : SongPath(openedName), SongPath("b.gp"), inUse: null);
+
+        Assert.Null(store.Load(SongPath("b.gp")));
+    }
+
+    [Fact]
+    public void TheSongsOwnFile_SavedWhileItsAudioIsMissing_KeepsTheEntry()
+    {
+        var store = WithAudioFor("a.gp");
+
+        store.SongSaved(SongPath("a.gp"), SongPath("A.GP"), inUse: null);
+
+        Assert.Equal(new BackingAudioEntry(@"C:\Music\band.mp3", 2), store.Load(SongPath("a.gp")));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnotherFile_GetsTheAudioOfTheSong(bool isInUse)
+    {
+        var store = WithAudioFor("a.gp");
+        var entry = new BackingAudioEntry(@"C:\Music\band.mp3", 2);
+
+        store.SongSaved(SongPath("a.gp"), SongPath("copy.gp"), isInUse ? entry : null);
+
+        Assert.Equal(entry, store.Load(SongPath("copy.gp")));
+        Assert.Equal(entry, store.Load(SongPath("a.gp")));
+    }
+
     [Fact]
     public void TheSongsPath_IsTheKey_WhateverTheLetterCase()
     {

@@ -386,6 +386,12 @@ public sealed class RollSync : IDisposable
         return mappedItems;
     }
 
+    /// <summary>
+    /// The selected notes the roll's keys and menus work on: <see cref="RollItems()"/> without the faint notes of other voices, which the roll shows
+    /// as not selected and its edits leave alone.
+    /// </summary>
+    public IReadOnlyList<SelectedItem> OwnRollItems() => [.. RollItems().Where(item => model?.Find(item) is { IsFaint: false })];
+
     /// <summary>The roll's notes that these Editor items stand for (see <see cref="RollItems()"/>).</summary>
     public IReadOnlyList<SelectedItem> RollItems(IEnumerable<SelectedItem> items)
     {

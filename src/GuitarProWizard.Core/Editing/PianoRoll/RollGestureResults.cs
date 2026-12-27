@@ -188,7 +188,10 @@ public sealed partial class RollGestures
     private RollNoteChange MovedNote(RollNote note, int? keptString, long writtenStart)
     {
         int pitch = MovedPitch(note, movePitch);
-        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, keptString, WrittenStart: writtenStart);
+        return new RollNoteChange(note.Start + moveTicks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, keptString, WrittenStart: writtenStart)
+        {
+            IsStringKept = keptString is not null,
+        };
     }
 
     /// <summary>

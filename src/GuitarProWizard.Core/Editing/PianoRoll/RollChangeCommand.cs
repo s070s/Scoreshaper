@@ -28,6 +28,12 @@ public sealed record RollNoteChange(
     long Start, int WrittenTicks, int SoundTicks, int Pitch, SelectedItem? From = null, int? StringNumber = null, int? Velocity = null,
     Note? Template = null, int? TemplatePitch = null, long? WrittenStart = null, NotePiece? Piece = null)
 {
+    /// <summary>
+    /// True when nobody asked for <see cref="StringNumber"/>: a moved note only kept its own, and gets another one when another note of its beat has
+    /// it. False is a string that was chosen (or a note that stays on its place), which is refused when it is taken.
+    /// </summary>
+    public bool IsStringKept { get; init; }
+
     /// <summary>True for a joined note: it reaches no further than the notes it replaces, so it may stay held over the notes between them.</summary>
     public bool MayStayHeld { get; init; }
 
@@ -498,6 +504,8 @@ public sealed class RollChangeCommand(
                 SoundTicks = change.SoundTicks,
                 Pitch = change.Pitch,
                 StringNumber = stringNumber,
+                // A copy that names no string keeps that of the note it comes from, which nobody chose for the new place.
+                IsStringKept = change.StringNumber is null ? stringNumber is not null : change.IsStringKept,
                 OffsetTicks = OffsetOf(change),
                 Pieces = change.Piece is null ? source.Pieces : null,
                 Template = NoteCopies.Clone(source.Template),

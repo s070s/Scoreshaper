@@ -137,6 +137,23 @@ public sealed partial class MainViewModel
         Editor.OpenSongCommand.Execute(null);
     }
 
+    /// <summary>A link of the Compare list: the Editor shows, in front of the list it was clicked in.</summary>
+    private void ShowEditorInFront()
+    {
+        ShowArea(AppArea.Editor);
+        if (Application.Current.MainWindow is not { } window)
+        {
+            return;
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            SystemCommands.RestoreWindow(window);
+        }
+
+        window.Activate();
+    }
+
     /// <summary>Shows the Editor with this song open (the Audio area's Check the notes).</summary>
     private void OpenSongInEditorArea(string path)
     {

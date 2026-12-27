@@ -103,6 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
         Settings = new SettingsViewModel(startSettings);
         Editor = new EditorViewModel(() => (Settings.InputFolder, Settings.OutputFolder), () => Settings.CurrentSettings.Editor, SaveLastSettings,
             () => Settings.CurrentSettings.Output.BackupMinutes, SaveLastSettingsQuickly, () => Settings.CurrentSettings.Sheets);
+        Editor.ShowEditorInFront = ShowEditorInFront;
         Midi = new MidiInputViewModel(() => Settings.CurrentSettings.MidiInput, SaveLastSettings, SaveLastSettingsQuickly);
         SoundDevice.ChoiceOf = () => Settings.CurrentSettings.Sound;
         SoundPage = new SoundViewModel(() => Settings.CurrentSettings.Sound, SaveLastSettings);

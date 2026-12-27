@@ -82,6 +82,26 @@ public sealed class BackingAudioStore
         SongEntries.Remove(file, songPath);
     }
 
+    /// <summary>
+    /// A song was saved: <paramref name="savedPath"/> gets the audio that is in use. Without one, the song's own file keeps its entry (the audio file
+    /// may only be missing or still being read), and another file gets the entry of the file the song was opened from, or loses its own.
+    /// </summary>
+    public void SongSaved(string openedPath, string savedPath, BackingAudioEntry? inUse)
+    {
+        bool isOwnFile = EditorSongs.IsSameSong(openedPath, savedPath);
+        var entry = inUse ?? (isOwnFile ? null : Load(openedPath));
+        if (entry is not null)
+        {
+            Save(savedPath, entry.Path, entry.OffsetSeconds);
+            return;
+        }
+
+        if (!isOwnFile)
+        {
+            Remove(savedPath);
+        }
+    }
+
     /// <summary>The paths of the songs that have audio.</summary>
     public IEnumerable<string> Paths => file.Read().Keys;
 

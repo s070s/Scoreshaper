@@ -285,14 +285,9 @@ public sealed partial class EditorViewModel
         OnPropertyChanged(nameof(PlaySpeedPercent));
     }
 
-    /// <summary>A song saved under a new name keeps its audio file there too.</summary>
-    private void KeepBackingAudioFor(string songPath)
-    {
-        if (BackingAudioRead.EntryToKeep(backingEntry, backingRead) is { } entry)
-        {
-            backingAudioStore.Save(songPath, entry.Path, entry.OffsetSeconds);
-        }
-    }
+    /// <summary>A song or a copy saved to a file takes its audio file there too, and a file that is saved over loses the audio of the old song.</summary>
+    private void KeepBackingAudioFor(string openedPath, string savedPath) =>
+        backingAudioStore.SongSaved(openedPath, savedPath, BackingAudioRead.EntryToKeep(backingEntry, backingRead));
 
     /// <summary>Asks for the times of the bars (the song's sound is made ahead if it is not); the strip is drawn when they are there. Checks a few times a second, then gives up.</summary>
     private void RequestWaveformBars()

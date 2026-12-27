@@ -115,6 +115,9 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
     public GridTuplet GridTuplet { get; init; }
 
+    /// <summary>The voice the notes are written into: the notes of the other voices stay in the song as they are.</summary>
+    public int VoiceIndex { get; init; }
+
     public List<PlacedNote> CutNotes { get; private set; } = [];
 
     public List<LayoutBeat> Beats { get; private set; } = [];
@@ -947,6 +950,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             return problem;
         }
 
+        LeaveTakenStrings(beat, strings);
         string clash = FindSharedString(beat, strings);
         problem = clash.Length > 0 ? "" : UseGivenStrings(beat, strings, frets, muted: true);
         if (problem.Length > 0)
@@ -986,6 +990,36 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         return "";
     }
+
+    /// <summary>
+    /// A moved, copied or pasted note keeps its own string when no other note of the beat has it; else it lets it go, and the fret choice gives it
+    /// another one. A harmonic stays, because its sign depends on the string, and so does a note that lands on the same note (that pitch on that
+    /// string): both are refused as a shared string.
+    /// </summary>
+    private static void LeaveTakenStrings(LayoutBeat beat, int?[] strings)
+    {
+        var mayLeave = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && MayLeaveString(beat.Placed[index])).ToList();
+        var taken = Enumerable.Range(0, strings.Length).Except(mayLeave)
+            .Where(index => strings[index] is not null)
+            .Select(index => (String: strings[index]!.Value, beat.Placed[index].Pitch))
+            .ToList();
+        // A muted note that stays where it was has its string too, though it is only given out after the sounding notes.
+        taken.AddRange(beat.Placed.Where(note => IsMuted(note) && !note.IsStringKept).Select(note => (note.StringNumber!.Value, -1)));
+
+        foreach (int index in mayLeave)
+        {
+            var place = (String: strings[index]!.Value, beat.Placed[index].Pitch);
+            if (taken.Contains(place) || taken.All(other => other.String != place.String))
+            {
+                taken.Add(place);
+                continue;
+            }
+
+            strings[index] = null;
+        }
+    }
+
+    private static bool MayLeaveString(PlacedNote note) => note.IsStringKept && note.Template.HarmonicType == HarmonicType.None;
 
     /// <summary>A muted note that lost its string goes to the nearest free one, on the open string.</summary>
     private string PlaceMutedNotes(LayoutBeat beat, int?[] strings, int[] frets)
@@ -1081,7 +1115,11 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
 
         var taken = strings.OfType<int>().Concat(HeldStrings(beat)).ToHashSet();
         var pitches = freeIndexes.Select(index => beat.Placed[index].Pitch).ToList();
-        var chosen = StaffPitch.ChooseStrings(staff, pitches, taken, hand, (position, number) => SecondNoteFits(beat.Placed[freeIndexes[position]], number));
+        // First without the strings the other voices sound on; when a note then finds none, as if this voice were alone.
+        var takenByAll = taken.Concat(OtherVoiceStrings(beat)).ToHashSet();
+        bool CanTake(int position, int number) => SecondNoteFits(beat.Placed[freeIndexes[position]], number);
+        var chosen = StaffPitch.ChooseStrings(staff, pitches, takenByAll, hand, CanTake);
+        chosen = chosen.Contains(null) ? StaffPitch.ChooseStrings(staff, pitches, taken, hand, CanTake) : chosen;
         if (chosen.Contains(null) && GiveUpKeptStrings(beat, strings))
         {
             return ChooseFreeStrings(beat, strings, frets, hand);
@@ -1103,15 +1141,42 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         return "";
     }
 
+    /// <summary>The strings the other voices of the staff sound on while the notes of the beat do.</summary>
+    private IEnumerable<int> OtherVoiceStrings(LayoutBeat beat)
+    {
+        long end = Math.Max(beat.End, beat.Placed.Max(note => note.WrittenStart + note.WrittenTicks));
+        return bars.Where(bar => bar.Start < end && beat.Start < bar.End).SelectMany(bar => OtherVoiceStrings(bar, beat.Start, end));
+    }
+
+    private IEnumerable<int> OtherVoiceStrings(BarSpan bar, long start, long end)
+    {
+        var otherVoices = staff.Bars[bar.Index].Voices.Where(voice => (int)voice.Index != VoiceIndex && !voice.IsEmpty);
+        var soundingBeats = otherVoices.SelectMany(voice => voice.Beats)
+            .Where(other => bar.Start + other.PlaybackStart < end && start < bar.Start + other.PlaybackStart + other.PlaybackDuration);
+        return soundingBeats.SelectMany(other => other.Notes).Where(note => !note.IsDead).Select(note => (int)note.String);
+    }
+
     /// <summary>
     /// Frees the strings that copied notes only kept from their old track, and those of muted notes: one of them can be the only one left for another
     /// note (a guitar chord on a ukulele). False when there is none.
     /// </summary>
-    private static bool GiveUpKeptStrings(LayoutBeat beat, int?[] strings)
+    private bool GiveUpKeptStrings(LayoutBeat beat, int?[] strings)
     {
-        var kept = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && (beat.Placed[index].IsStringKept || IsMuted(beat.Placed[index]))).ToList();
+        var kept = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && MayGiveUpString(beat.Placed[index])).ToList();
         kept.ForEach(index => strings[index] = null);
         return kept.Count > 0;
+    }
+
+    /// <summary>A harmonic that stays on its own track keeps its string, because its sign depends on it; on another track the chord comes first.</summary>
+    private bool MayGiveUpString(PlacedNote note)
+    {
+        if (IsMuted(note))
+        {
+            return true;
+        }
+
+        bool isFromAnotherTrack = note.IsPasted && !ReferenceEquals(note.CopiedFrom?.Source?.Beat.Voice.Bar.Staff, staff);
+        return note.IsStringKept && (isFromAnotherTrack || note.Template.HarmonicType == HarmonicType.None);
     }
 
     /// <summary>The second note of a trill is a pitch of its own that moves with the note: it needs a fret on the note's string too.</summary>
