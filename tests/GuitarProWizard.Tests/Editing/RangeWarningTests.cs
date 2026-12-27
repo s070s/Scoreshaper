@@ -101,7 +101,11 @@ public sealed class RangeWarningTests
         Assert.Equal("Warning: 3 notes are outside the range of Guitar (E2 to G#3): bar 1, beat 2; bar 1, beat 3; bar 1, beat 4.", narrowed.Message);
 
         screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
-        Assert.Equal("", Transpose().Run(screen, ToolValues.Defaults(Transpose().Fields).With("octaves", "0").With("semitones", "1")).Message);
+        var again = Transpose().Run(screen, ToolValues.Defaults(Transpose().Fields).With("octaves", "0").With("semitones", "1"));
+        Assert.True(again.Success, again.Message);
+        // The sentence about the key is there, but no warning.
+        Assert.StartsWith("The key signature is still C/Am;", again.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Warning", again.Message, StringComparison.Ordinal);
     }
 
     [Fact]

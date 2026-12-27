@@ -19,12 +19,12 @@ internal sealed class KeptSwing
     /// </summary>
     private sealed record BarSwing(int[] Delays, bool IsStraight, bool IsEmpty);
 
-    private readonly Dictionary<(Staff Staff, int Voice, int Bar), BarSwing> swings = [];
-    private readonly Dictionary<(Staff Staff, int Voice, int Bar, int Unit), int> answers = [];
-    private readonly Dictionary<Note, int> unitsOfNotes = [];
+    private Dictionary<(Staff Staff, int Voice, int Bar), BarSwing> swings = [];
+    private Dictionary<(Staff Staff, int Voice, int Bar, int Unit), int> answers = [];
+    private Dictionary<Note, int> unitsOfNotes = [];
 
     // Swung notes that were off the off-beats already (moved by hand in the piano roll): they keep their delay while they stay where they are.
-    private readonly Dictionary<Note, (int Bar, int Start)> offPlace = [];
+    private Dictionary<Note, (int Bar, int Start)> offPlace = [];
     private readonly PerformanceChanges changes = new();
 
     /// <summary>Notes the swing of these bars. Call it before the bars change.</summary>
@@ -48,7 +48,7 @@ internal sealed class KeptSwing
 
     /// <summary>
     /// Puts the swing of these finished bars right. A note of <paramref name="leftAlone"/> keeps what it has. <paramref name="pasted"/> holds the beats
-    /// that were put in as they were copied, each with the unit it swung with (0 = not known).
+    /// that were put in as they were copied, each with the unit it swung with (0 = not known). Call it once: what was noted before is dropped at the end.
     /// </summary>
     public void Settle(IEnumerable<Bar> bars, IReadOnlySet<Note>? leftAlone = null, IReadOnlyDictionary<Beat, int>? pasted = null)
     {
@@ -60,6 +60,17 @@ internal sealed class KeptSwing
                 SettleVoice(voice, swing, leftAlone, pasted);
             }
         }
+
+        ForgetWhatWasTaken();
+    }
+
+    /// <summary>Undo needs only the changes. A command stays in the undo list, so what was noted of the bars before would fill the memory in a long session.</summary>
+    private void ForgetWhatWasTaken()
+    {
+        swings = [];
+        answers = [];
+        unitsOfNotes = [];
+        offPlace = [];
     }
 
     public void Undo() => changes.Undo();

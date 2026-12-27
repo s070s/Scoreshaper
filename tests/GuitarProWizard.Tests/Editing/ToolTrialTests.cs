@@ -245,13 +245,30 @@ public class ToolTrialTests
     }
 
     [Fact]
-    public void TheNextTry_StartsFromTheCursorOfTheOpening_SoTheMarkerOfTheBarTriedBeforeStays()
+    public void TheNextTry_StartsFromTheCursorOfTheOpening_SoTheMarkerOfThatBarMoves()
+    {
+        var screen = OpenFourBars();
+        Assert.True(screen.Apply(new SetSectionCommand(0, new SectionMarker("A", "Verse"))).Success);
+        screen.Cursor.GoToBar(0);
+        var trial = new ToolTrial(screen, Section);
+        Assert.True(trial.Try(SectionOn(2)).Success);
+
+        Assert.True(trial.Try(SectionOn(3)).Success);
+        Assert.True(trial.Keep(SectionOn(3)));
+
+        Assert.True(SectionMarker.Of(screen.Score.MasterBars[0]).IsEmpty);
+        Assert.True(SectionMarker.Of(screen.Score.MasterBars[1]).IsEmpty);
+        Assert.Equal("Bridge", SectionMarker.Of(screen.Score.MasterBars[2]).Name);
+    }
+
+    [Fact]
+    public void ATryOnABarThatHasAMarker_IsRefused_AndTheMarkerStaysUnderTheNextTry()
     {
         var screen = OpenFourBars();
         Assert.True(screen.Apply(new SetSectionCommand(1, new SectionMarker("B", "Chorus"))).Success);
         screen.Cursor.GoToBar(0);
         var trial = new ToolTrial(screen, Section);
-        Assert.True(trial.Try(SectionOn(2)).Success);
+        Assert.Equal("Bar 2 has a marker already: put the cursor in that bar to change it.", trial.Try(SectionOn(2)).Message);
 
         Assert.True(trial.Try(SectionOn(3)).Success);
         Assert.True(trial.Keep(SectionOn(3)));
