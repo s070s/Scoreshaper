@@ -47,8 +47,7 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
 
         ScreenArea? savedScreen = HasUsablePlace(saved) ? FindScreen(saved!, screens) : null;
         ScreenArea screen = savedScreen ?? screens[0];
-        double effectiveMinimumWidth = Math.Min(minimumWidth, screen.Width / screen.Scale);
-        double effectiveMinimumHeight = Math.Min(minimumHeight, screen.Height / screen.Scale);
+        var (effectiveMinimumWidth, effectiveMinimumHeight) = SmallestOn(screen, minimumWidth, minimumHeight);
 
         if (savedScreen == null)
         {
@@ -66,6 +65,10 @@ public sealed record WindowPlacement(double Left, double Top, double Width, doub
         var place = new WindowPlacement(left, top, savedWidth, savedHeight, StartsMaximised, CurrentVersion);
         return new Start(place, effectiveMinimumWidth, effectiveMinimumHeight);
     }
+
+    /// <summary>The smallest size a window may be given on a screen: the wished one, lowered to what the screen offers (window units).</summary>
+    public static (double Width, double Height) SmallestOn(ScreenArea screen, double minimumWidth, double minimumHeight) =>
+        (Math.Min(minimumWidth, screen.Width / screen.Scale), Math.Min(minimumHeight, screen.Height / screen.Scale));
 
     /// <summary>True when a screen shows enough of the saved place; a dialog opens at a place that is not on a screen any more where its owner is.</summary>
     public static bool IsOnAScreen(WindowPlacement? saved, IReadOnlyList<ScreenArea> screens) =>

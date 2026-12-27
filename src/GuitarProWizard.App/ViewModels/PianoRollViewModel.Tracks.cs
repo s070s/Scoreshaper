@@ -39,7 +39,7 @@ public sealed partial class PianoRollViewModel
 
     private SolidColorBrush SwatchOf(int track)
     {
-        var colour = RollTrackColours.Of(track, colours);
+        var colour = RollTrackColours.Of(track, RollTrackColours.ChosenIn(screen!.Score), colours);
         var brush = new SolidColorBrush(Color.FromRgb(colour.Red, colour.Green, colour.Blue));
         brush.Freeze();
         return brush;

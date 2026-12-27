@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
@@ -16,6 +17,10 @@ public static class DrumKit
 {
     /// <summary>Snare, kick, closed hi-hat, crash and ride: the drums of nearly every beat, in the order a click prefers them.</summary>
     private static readonly int[] MainDrumIds = [38, 40, 36, 35, 42, 49, 51];
+
+    // The names of the two lists the Remap pitches window gets the kit in.
+    private const string KitNamesKey = "drumNames";
+    private const string KitSoundsKey = "drumSounds";
 
     /// <summary>
     /// The kit pieces of the staff that a click can enter: the standard kit's pieces the track has, in the order of the standard kit (Kick first), then the pieces
@@ -157,7 +162,45 @@ public static class DrumKit
         return rank < 0 ? MainDrumIds.Length : rank;
     }
 
-    /// <summary>The words of a drum sound ("Snare"), or "Drum 31" for a sound outside the common kit.</summary>
+    /// <summary>The words of a drum sound: the common kit's ("Snare"), else the General MIDI name, else "Drum 31".</summary>
     public static string NameOf(int sound) =>
-        EuclidTool.DrumSounds.Where(entry => entry.Sound == sound).Select(entry => entry.Words).FirstOrDefault() ?? $"Drum {sound}";
+        EuclidTool.DrumSounds.Where(entry => entry.Sound == sound).Select(entry => entry.Words).FirstOrDefault()
+            ?? RollDrumRows.GeneralMidiNames.GetValueOrDefault(sound) ?? $"Drum {sound}";
+
+    /// <summary>The words of the drum choices of a tool: each drum's name, with its number behind a name that two of the drums share.</summary>
+    public static IReadOnlyList<string> ChoiceWords(IReadOnlyList<DrumPiece> pieces) =>
+        [.. pieces.Select(piece => pieces.Count(other => other.Name.Equals(piece.Name, StringComparison.OrdinalIgnoreCase)) > 1 ? $"{piece.Name} ({piece.Sound})" : piece.Name)];
+
+    /// <summary>
+    /// The drums a "becomes" box of Remap pitches offers for the drum <paramref name="sound"/>: the kit's (the common kit's when none is given), and the
+    /// drum itself when they lack its number. Their names are the unique words of <see cref="ChoiceWords"/>, so a chosen word names one drum.
+    /// </summary>
+    public static List<DrumPiece> BecomesChoices(IReadOnlyList<DrumPiece> kit, int sound)
+    {
+        var offered = kit.Count > 0 ? kit.ToList() : [.. EuclidTool.DrumSounds.Select(entry => new DrumPiece(entry.Words, entry.Sound))];
+        if (offered.TrueForAll(piece => piece.Sound != sound))
+        {
+            offered.Add(new DrumPiece(NameOf(sound), sound));
+        }
+
+        var words = ChoiceWords(offered);
+        return [.. offered.Select((piece, place) => piece with { Name = words[place] })];
+    }
+
+    /// <summary>The kit of the cursor's track, handed to the Remap pitches window as texts (<see cref="PiecesIn"/> reads them).</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> RemapChoices(EditorScreen screen)
+    {
+        var pieces = PiecesOf(screen.Cursor.CurrentStaff);
+        return new Dictionary<string, IReadOnlyList<string>>
+        {
+            [KitNamesKey] = [.. pieces.Select(piece => piece.Name)],
+            [KitSoundsKey] = [.. pieces.Select(piece => piece.Sound.ToString(CultureInfo.InvariantCulture))],
+        };
+    }
+
+    /// <summary>The kit <see cref="RemapChoices"/> handed over; none when the window got none.</summary>
+    public static List<DrumPiece> PiecesIn(IReadOnlyDictionary<string, IReadOnlyList<string>> choices) =>
+        choices.TryGetValue(KitNamesKey, out var names) && choices.TryGetValue(KitSoundsKey, out var sounds)
+            ? [.. names.Zip(sounds, (name, sound) => new DrumPiece(name, int.Parse(sound, CultureInfo.InvariantCulture)))]
+            : [];
 }

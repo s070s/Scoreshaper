@@ -51,7 +51,7 @@ internal static class RollOtherTracksPainter
         float width = (float)Math.Max(RollHitTest.MinNoteWidth, note.SoundTicks * view.PixelsPerTick);
         float top = (float)view.YOf(note.Pitch) + (hasGap ? 0.5f : 0);
         var box = new SKRect(left, top, left + width, top + (float)view.RowHeight - (hasGap ? 1 : 0));
-        var colour = RollTrackColours.Of(note.Position.Track, input.Colours);
+        var colour = RollTrackColours.Of(note.Position.Track, input.ChosenColours, input.Colours);
 
         fill.Color = RollDrawing.WithOpacity(colour, FaintOpacity);
         canvas.DrawRoundRect(box, CornerRadius, CornerRadius, fill);
@@ -70,7 +70,7 @@ internal static class RollOtherTracksPainter
         float radius = Math.Max(MinHitRadius, (float)Math.Min(RollHitTest.DrumHitWidth(view), view.RowHeight) / 2);
         float centerX = (float)view.XOf(note.Start);
         float centerY = (float)(view.YOf(note.Pitch) + (view.RowHeight / 2));
-        var colour = RollTrackColours.Of(note.Position.Track, input.Colours);
+        var colour = RollTrackColours.Of(note.Position.Track, input.ChosenColours, input.Colours);
 
         using var diamond = RollNotePainter.DiamondPath(centerX, centerY, radius);
         fill.Color = RollDrawing.WithOpacity(colour, FaintOpacity);

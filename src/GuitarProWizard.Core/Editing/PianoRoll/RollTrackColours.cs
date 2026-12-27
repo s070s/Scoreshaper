@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using SkiaSharp;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -45,6 +46,16 @@ public static class RollTrackColours
         var palette = IsDark(colours.Sheet) ? OnDarkSheet : OnLightSheet;
         return palette[Math.Abs(trackIndex % palette.Length)];
     }
+
+    /// <summary>The colour of a track in the roll: the one the person gave it (<paramref name="chosen"/>, see <see cref="ChosenIn"/>), else the automatic one by its place.</summary>
+    public static SKColor Of(int trackIndex, IReadOnlyList<int?>? chosen, RollColours colours)
+    {
+        int? given = chosen is not null && trackIndex >= 0 && trackIndex < chosen.Count ? chosen[trackIndex] : null;
+        return Of(given ?? trackIndex, colours);
+    }
+
+    /// <summary>The colour number each track of the song was given (<see cref="TrackColours"/>), in song order; null for a track without one.</summary>
+    public static int?[] ChosenIn(Score score) => [.. score.Tracks.Select(TrackColours.Of)];
 
     private static bool IsDark(SKColor sheet) => (sheet.Red + sheet.Green + sheet.Blue) / 3 < LightestDarkSheet;
 }

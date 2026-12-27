@@ -1,7 +1,14 @@
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>One line of the Editor keys list in the settings: an action, where it works, what it does and its key now.</summary>
-public sealed record KeyBindingRow(EditorAction Action, string Name, string Group, string Words, string Key, bool IsChanged, bool CanChange);
+public sealed record KeyBindingRow(EditorAction Action, string Name, string Group, string Words, string Key, bool IsChanged, bool CanChange)
+{
+    /// <summary>The words of an action without a key, as the list shows them.</summary>
+    public const string NoKeyText = "No key";
+
+    /// <summary>What a screen reader says for the Change button of the row ("Change the key of Undo, now Ctrl+Z").</summary>
+    public string ChangeName => $"Change the key of {Name}, {(Key == NoKeyText ? "no key" : $"now {Key}")}";
+}
 
 /// <summary>
 /// The logic of the Editor keys list on the settings page: the list with its search, changing a key (the next key pressed becomes it,
@@ -241,7 +248,7 @@ public sealed class EditorKeyBindings(Dictionary<string, string> overrides, Acti
 
     private KeyBindingRow RowOf(EditorKey row)
     {
-        string key = EditorKeys.HasKey(row) ? EditorKeys.ShortcutOf(row) : "No key";
+        string key = EditorKeys.HasKey(row) ? EditorKeys.ShortcutOf(row) : KeyBindingRow.NoKeyText;
         bool isChanged = overrides.ContainsKey(row.Action.ToString()) && EditorKeys.Defaults.First(candidate => candidate.Action == row.Action) != row;
         return new KeyBindingRow(row.Action, ActionName(row.Action), row.Group, EditorKeys.LineWords(row), key, isChanged, EditorKeyOverrides.CanChange(row));
     }

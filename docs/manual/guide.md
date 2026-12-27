@@ -380,7 +380,7 @@ Nothing changes in a song file until you save.
 - The main window always opens maximized, on the screen it was last on. The size you had is kept for when you make it smaller.
 - The **menu bar** above the toolbars has **File**, **Edit**, **Note**, **Bar**, **Track**, **View**, **Play** and **Check**, and
   **Tools** for the score tools (see **Score tools** below).
-  Every action of the Editor is in one of them, with its key beside it; a line that cannot work now is greyed. **Play** also
+  Every action of the Editor is in one of them, with its key beside it; a line that cannot work now is greyed, and its tooltip says why (keys skip such a line; **Find a tool**, **Ctrl+Q**, says the reason). **Play** also
   holds the three switches that are under **More** (a tick shows what is on), and **Check** has the Song check (below) and the lines for songs made from audio.
   After a menu closes the keys go back to the music.
 - **Song check** (the **Check** menu) finds the faults of the open song and only reads it until you press **Fix all**. **Check bar lengths** (**F4**, Guitar Pro's key) puts a **+** (too long) or a **-**

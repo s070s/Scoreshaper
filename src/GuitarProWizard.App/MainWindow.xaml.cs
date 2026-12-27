@@ -84,7 +84,7 @@ public partial class MainWindow : Window
         viewModel.Editor.PropertyChanged += OnEditorChanged;
         viewModel.Settings.PropertyChanged += OnBackupMinutesChanged;
         viewModel.ToastRequested += ResultsToast.Show;
-        viewModel.ToastDismissRequested += ResultsToast.Dismiss;
+        viewModel.ToastDismissRequested += ResultsToast.EndNote;
         ResultsToast.UndoClicked += (_, _) => viewModel.UndoDeleteCommand.Execute(null);
         // The narrow page is as tall as the window needs, so the parts that size themselves (steps, notices) are measured again when they change.
         ContentScroll.SizeChanged += (_, _) => QueueFitCompactPage();
@@ -136,6 +136,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Normal first: a window that stays "maximised" is not sized for the work area again, so it would go on covering the taskbar.
+        WindowState = WindowState.Normal;
         WindowStyle = styleBeforeFullScreen;
         ResizeMode = resizeBeforeFullScreen;
         WindowState = stateBeforeFullScreen;
@@ -188,6 +190,9 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         WindowPlacementKeeper.Restore(this, windowStore);
+        // Another screen, or another scaling of this one, allows another smallest size.
+        DpiChanged += (_, _) => WindowPlacementKeeper.FitMinimum(this);
+        LocationChanged += (_, _) => WindowPlacementKeeper.FitMinimum(this);
         ApplyLayout(Width, Height);
         SizeChanged += (_, sizeEvent) => ApplyLayout(sizeEvent.NewSize.Width, sizeEvent.NewSize.Height);
     }
@@ -591,6 +596,30 @@ public partial class MainWindow : Window
         if (command.CanExecute(null))
         {
             command.Execute(null);
+            return;
+        }
+
+        SayWhyNotReady();
+    }
+
+    // A key that cannot run says why, as the greyed button's tooltip does, and goes to the folder that is missing.
+    private void SayWhyNotReady()
+    {
+        string reason = viewModel.NotReadyText;
+        if (reason.Length == 0)
+        {
+            return;
+        }
+
+        ResultsToast.Show(reason, canUndo: false);
+        if (viewModel.IsSongsFolderWrong)
+        {
+            UIElement songs = ChooseSongsFolderButton.IsVisible ? ChooseSongsFolderButton : SongsFolderBox;
+            songs.Focus();
+        }
+        else if (viewModel.IsSaveFolderWrong)
+        {
+            SaveFolderBox.Focus();
         }
     }
 
@@ -616,10 +645,10 @@ public partial class MainWindow : Window
         }
 
         ShowSongsFolderDrop(false);
-        string folder = Directory.Exists(paths[0]) ? paths[0] : Path.GetDirectoryName(paths[0]) ?? "";
+        var (folder, note) = DroppedSongsFolder.Take(paths, Directory.Exists);
         if (folder.Length > 0)
         {
-            viewModel.UseDroppedFolder(folder, paths.Length);
+            viewModel.UseDroppedFolder(folder, note);
         }
     }
 
@@ -660,6 +689,34 @@ public partial class MainWindow : Window
         });
     }
 
+    // The button the last run was started with; F5 starts it without one, so Process stands for it.
+    private Button? runStarter;
+
+    private void OnRunStarterClick(object sender, RoutedEventArgs eventArgs) => runStarter = sender as Button;
+
+    // The cross hides the list it sits in: a keyboard on it goes to the search box, or to Process before there are results.
+    private void OnGetStartedCloseClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is Button { IsKeyboardFocused: true })
+        {
+            Control next = ResultSearchBox.IsVisible ? ResultSearchBox : ProcessButton;
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => next.Focus());
+        }
+    }
+
+    // A preset list that closed under the keyboard gives it back to the button that opens the list.
+    private void ChoosePresetAndReturn(PresetInfo preset)
+    {
+        viewModel.ChoosePreset(preset);
+        PresetButton.Focus();
+    }
+
+    private void ClosePresetListAndReturn()
+    {
+        viewModel.IsPresetListOpen = false;
+        PresetButton.Focus();
+    }
+
     /// <summary>In the search box: Enter picks the first preset in the list, Down moves into the list, Esc closes it.</summary>
     private void OnPresetSearchKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
     {
@@ -669,7 +726,7 @@ public partial class MainWindow : Window
                 eventArgs.Handled = true;
                 if (viewModel.PresetView.Cast<PresetInfo>().FirstOrDefault() is { } first)
                 {
-                    viewModel.ChoosePreset(first);
+                    ChoosePresetAndReturn(first);
                 }
 
                 break;
@@ -679,7 +736,7 @@ public partial class MainWindow : Window
                 break;
             case System.Windows.Input.Key.Escape:
                 eventArgs.Handled = true;
-                viewModel.IsPresetListOpen = false;
+                ClosePresetListAndReturn();
                 break;
         }
     }
@@ -719,21 +776,20 @@ public partial class MainWindow : Window
         return null;
     }
 
-    /// <summary>In the list: Enter or Space picks the preset the arrow keys stopped on, Esc closes the list.</summary>
+    /// <summary>In the list: Enter picks the preset the arrow keys stopped on, Esc closes the list. Space stays with the list, where it belongs to a typed name.</summary>
     private void OnPresetListKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
     {
         if (eventArgs.Key == System.Windows.Input.Key.Escape)
         {
             eventArgs.Handled = true;
-            viewModel.IsPresetListOpen = false;
+            ClosePresetListAndReturn();
             return;
         }
 
-        bool isPickKey = eventArgs.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space;
-        if (isPickKey && PresetList.SelectedItem is PresetInfo preset)
+        if (eventArgs.Key == System.Windows.Input.Key.Enter && PresetList.SelectedItem is PresetInfo preset)
         {
             eventArgs.Handled = true;
-            viewModel.ChoosePreset(preset);
+            ChoosePresetAndReturn(preset);
         }
     }
 
@@ -743,7 +799,7 @@ public partial class MainWindow : Window
         if (sender is ListBoxItem { DataContext: PresetInfo preset })
         {
             eventArgs.Handled = true;
-            viewModel.ChoosePreset(preset);
+            ChoosePresetAndReturn(preset);
         }
     }
 
@@ -755,7 +811,8 @@ public partial class MainWindow : Window
     {
         // Tab puts the keyboard on a cell of the first row without choosing the row; the keys then work on that row.
         if (viewModel.SelectedResult == null && System.Windows.Input.Keyboard.FocusedElement is FrameworkElement { DataContext: ResultRow focusedRow }
-            && eventArgs.Key is System.Windows.Input.Key.Space or System.Windows.Input.Key.Right or System.Windows.Input.Key.Left)
+            && eventArgs.Key is System.Windows.Input.Key.Space or System.Windows.Input.Key.Right or System.Windows.Input.Key.Left
+                or System.Windows.Input.Key.Enter or System.Windows.Input.Key.Apps)
         {
             viewModel.SelectedResult = focusedRow;
         }
@@ -1167,6 +1224,13 @@ public partial class MainWindow : Window
         if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && viewModel.IsRunning)
         {
             ResultsToast.Dismiss();
+        }
+
+        // Stop run hides when the run ends; a keyboard on it goes back to the button that started the run.
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning && StopRunButton.IsKeyboardFocused)
+        {
+            var starter = runStarter ?? ProcessButton;
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => starter.Focus());
         }
 
         if (eventArgs.PropertyName is nameof(MainViewModel.ShowSteps) or nameof(MainViewModel.ShowEditorArea))

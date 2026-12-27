@@ -22,8 +22,17 @@ public sealed class TeachingTip : ContentControl
     public static readonly DependencyProperty ArrowMarginProperty = DependencyProperty.Register(
         nameof(ArrowMargin), typeof(Thickness), typeof(TeachingTip), new PropertyMetadata(new Thickness(20, 0, 0, 0)));
 
+    private readonly ReturnPlace keyboard = new(() => Application.Current.MainWindow);
+
     public TeachingTip()
     {
+        PreviewGotKeyboardFocus += (_, _) =>
+        {
+            if (!IsKeyboardFocusWithin)
+            {
+                keyboard.Remember();
+            }
+        };
         SetResourceReference(StyleProperty, "TeachingTipStyle");
         Loaded += (_, _) => Motion.FadeIn(this, Motion.EnterTime);
     }
@@ -55,6 +64,11 @@ public sealed class TeachingTip : ContentControl
         {
             gotIt.Click += (_, _) =>
             {
+                if (IsKeyboardFocusWithin)
+                {
+                    keyboard.GiveBack(closedForArea: false);
+                }
+
                 Visibility = Visibility.Collapsed;
                 GotIt?.Invoke(this, EventArgs.Empty);
             };

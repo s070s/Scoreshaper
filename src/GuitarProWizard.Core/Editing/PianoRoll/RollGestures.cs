@@ -795,7 +795,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     }
 
     private string StatusText(int pitch, long tick) =>
-        $"{(pressedRows is null ? NoteNames.ToName(pitch + PitchLabelShift) : RollDrumRows.NameOf(pitch))} {Model.Time.BarBeatText(tick)}";
+        $"{(pressedRows is null ? NoteNames.ToName(pitch + PitchLabelShift) : pressedRows.RowOf(pitch)?.Name ?? RollDrumRows.NameOf(pitch))} {Model.Time.BarBeatText(tick)}";
 
     /// <summary>True when the pointer is within a few pixels of an edge of the grid, or beyond it (BR-GE25).</summary>
     private bool IsNearEdge(double x, double y) =>

@@ -191,6 +191,7 @@ public static class EditorTools
             SavedItems = PitchRemapTool.Saved,
             Found = screen => RemapRows.FoundPitches(screen.Score, screen.Selection.Items),
             FoundDrums = screen => RemapDrumsCommand.FoundSounds(screen.Score, screen.Selection.Items),
+            SongChoices = DrumKit.RemapChoices,
             Preview = PitchRemapTool.Preview,
         })
         // Transpose diatonically: the selected notes move by scale steps (two steps are a third) in the song key or a chosen scale; a note outside the scale first moves up or down to a scale note; a beat with no playable place is skipped and named in the message. One undo step.
@@ -1272,6 +1273,7 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = RollDrumTools.FillFields,
+            SongChoices = RollDrumTools.SongChoices,
             Preview = RollDrumTools.PreviewFill,
         })
         // Flam: a short grace hit on the same drum before each selected hit, or taken away when every selected hit has one.

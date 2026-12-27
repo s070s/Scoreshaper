@@ -28,11 +28,12 @@ public partial class ToolDialog
         }
 
         // Drums have rows of their own, also when a note of the selection has the same number.
+        var kit = DrumKit.PiecesIn(request.SongChoices);
         foreach (int sound in request.FoundDrums)
         {
-            string from = DrumKit.NameOf(sound);
-            var names = EuclidTool.DrumSounds.Select(entry => entry.Words).Append(from).Distinct().ToList();
-            var box = new ComboBox { ItemsSource = names, SelectedItem = from };
+            var choices = DrumKit.BecomesChoices(kit, sound);
+            string from = choices.First(piece => piece.Sound == sound).Name;
+            var box = new ComboBox { ItemsSource = choices.Select(piece => piece.Name).ToList(), SelectedItem = from };
             System.Windows.Automation.AutomationProperties.SetName(box, $"{from} becomes");
             box.SelectionChanged += (sender, eventArgs) => OnChanged();
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
@@ -41,7 +42,9 @@ public partial class ToolDialog
             row.Children.Add(label);
             row.Children.Add(box);
             panel.Children.Add(row);
-            pickers.Add((sound, true, box, () => NoteNames.ToName(SoundOf(box.SelectedItem as string, sound)), text => box.SelectedItem = NoteNames.TryParse(text, out int to) ? DrumKit.NameOf(to) : from));
+            pickers.Add((sound, true, box,
+                () => NoteNames.ToName(choices.Where(piece => piece.Name == box.SelectedItem as string).Select(piece => piece.Sound).DefaultIfEmpty(sound).First()),
+                text => box.SelectedItem = NoteNames.TryParse(text, out int to) ? choices.Find(piece => piece.Sound == to)?.Name ?? from : from));
         }
 
         panel.Children.Add(keptText);
@@ -96,8 +99,4 @@ public partial class ToolDialog
         Write(text);
         return (panel, rows[0].Box, () => string.Join(", ", rows.Where(row => row.Box.IsChecked == true).Select(row => $"{row.Name}={row.Read()}")), Write);
     }
-
-    /// <summary>The sound number of a drum name of the list; the sound itself when the name is not in the common kit.</summary>
-    private static int SoundOf(string? name, int sound) =>
-        EuclidTool.DrumSounds.Where(entry => entry.Words == name).Select(entry => entry.Sound).DefaultIfEmpty(sound).First();
 }

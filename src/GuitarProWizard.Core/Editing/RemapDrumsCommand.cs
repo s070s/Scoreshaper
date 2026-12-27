@@ -86,7 +86,7 @@ public sealed class RemapDrumsCommand(IReadOnlyList<SelectedItem> items, PitchRe
         }
     }
 
-    private static string NameOf(Hit hit, Note part) => $"bar {part.Beat.Voice.Bar.Index + 1} ({DrumKit.NameOf(MusicReader.SoundingPitch(hit.Parts[0]))})";
+    private static string NameOf(Hit hit, Note part) => $"bar {part.Beat.Voice.Bar.Index + 1} ({DrumKit.NameOf(part.Beat.Voice.Bar.Staff, MusicReader.SoundingPitch(hit.Parts[0]))})";
 
     /// <summary>The kit place each part of a changing drum hit gets, how many hits change, and the hits that stay.</summary>
     private (List<(Note Note, int Index)> Planned, int Hits, Skips Skipped) Plan(Score score)

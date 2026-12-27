@@ -15,7 +15,7 @@ public sealed record DialogButton(
     string Text, DialogButtonKind Kind = DialogButtonKind.Normal, bool IsCancel = false, bool IsEnabled = true, Action<Button>? OnClick = null);
 
 /// <summary>A name field in the dialog: the text it starts with, and the check that gives "" or why a name does not do (the dialog then stays open).</summary>
-public sealed record DialogInput(string Text, Func<string, string> Check);
+public sealed record DialogInput(string Text, Func<string, string> Check, string Label = "New name");
 
 /// <summary>The one dialog: a title, a text and verb buttons ("Move 20 files", "Cancel"). Esc always closes it.</summary>
 public partial class DialogWindow : Window
@@ -30,6 +30,12 @@ public partial class DialogWindow : Window
         this.input = input;
         InitializeComponent();
         Title = ProductInfo.Name;
+        if (heading.Length > 0)
+        {
+            // A screen reader says the question, not the product's name, when the window opens.
+            System.Windows.Automation.AutomationProperties.SetName(this, heading);
+        }
+
         HeadingText.Text = heading;
         HeadingText.Visibility = heading.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         BodyText.Text = body;
@@ -40,6 +46,7 @@ public partial class DialogWindow : Window
         if (input is not null)
         {
             InputBox.Text = input.Text;
+            System.Windows.Automation.AutomationProperties.SetName(InputBox, input.Label);
             InputBox.Visibility = Visibility.Visible;
             Loaded += (sender, eventArgs) => FocusInput();
         }

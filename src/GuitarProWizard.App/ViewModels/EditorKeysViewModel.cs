@@ -165,6 +165,9 @@ public sealed class KeyListRow : ObservableObject
     /// <summary>A range of keys (the digits) cannot be changed.</summary>
     public bool CanChange => row.CanChange;
 
+    /// <summary>What a screen reader says for the Change button: the action and the key it has now.</summary>
+    public string ChangeName => row.ChangeName;
+
     /// <summary>A screen reader reads a list entry by this text, not by the class name.</summary>
     public override string ToString() => $"{Name}, {row.Key}";
 

@@ -321,16 +321,7 @@
               </app:SettingRow>
 
               <!-- Closed at first: rules that most songs never need. -->
-              <Expander Margin="0,16,0,0" AutomationProperties.Name="Fine tuning">
-                <Expander.Style>
-                  <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding HasFineTuningProblem}" Value="True">
-                        <Setter Property="IsExpanded" Value="True" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </Expander.Style>
+              <Expander Margin="0,16,0,0" IsExpanded="{Binding IsFineTuningOpen, Mode=TwoWay}" AutomationProperties.Name="Fine tuning">
                 <Expander.Header>
                   <StackPanel>
                     <TextBlock Text="Fine tuning" FontWeight="SemiBold" />
@@ -1005,7 +996,7 @@
                         <TextBlock Width="150" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,12,0" Text="{Binding KeyText}" />
                         <Button Content="Change" MinWidth="72" Margin="0,0,6,0" IsEnabled="{Binding CanChange}" LostKeyboardFocus="OnChangeButtonLostFocus"
                                 Command="{Binding DataContext.EditorKeyList.ChangeCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Name, StringFormat=Change the key of {0}}" />
+                                AutomationProperties.Name="{Binding ChangeName}" />
                         <Button Content="Reset" MinWidth="64" IsEnabled="{Binding CanReset}"
                                 Command="{Binding DataContext.EditorKeyList.ResetCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}" CommandParameter="{Binding}"
                                 AutomationProperties.Name="{Binding Name, StringFormat=Reset the key of {0}}" />

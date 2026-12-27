@@ -19,9 +19,24 @@ public static class RollDrumTools
     /// <summary>The settings of Fill a drum row: which drum (the row of the selected hit to begin with) and how many grid steps between the hits.</summary>
     public static IReadOnlyList<ToolField> FillFields { get; } =
     [
-        ToolField.Choice(DrumKey, "Drum", SelectedRowChoice, [SelectedRowChoice, .. EuclidTool.DrumSounds.Select(drum => drum.Words)]).WithKeys(["selected-row", .. EuclidTool.DrumKeys]),
+        // The window lists the drums of the song's kit (SongChoices); these words are what a saved choice is read with.
+        ToolField.Choice(DrumKey, "Drum", SelectedRowChoice, [SelectedRowChoice, .. EuclidTool.DrumSounds.Select(drum => drum.Words)]).WithKeys(["selected-row", .. EuclidTool.DrumKeys])
+            with { ChoicesFromSong = true },
         ToolField.Number(EveryKey, "Every (grid steps)", DefaultEvery, RollOperations.FewestFillSteps, RollOperations.MostFillSteps),
     ];
+
+    /// <summary>The drums Fill a drum row offers: those of the kit on the cursor's drum track, two of one name told apart by their number.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
+    {
+        var pieces = DrumKit.PiecesOf(StaffOf(screen));
+        var choices = new Dictionary<string, IReadOnlyList<string>>();
+        if (pieces.Count > 0)
+        {
+            choices[DrumKey] = [SelectedRowChoice, .. DrumKit.ChoiceWords(pieces)];
+        }
+
+        return choices;
+    }
 
     /// <summary>The settings of Drum roll: the speed of the strokes, the same choice as Convert to tremolo.</summary>
     public static IReadOnlyList<ToolField> RollFields => TremoloTool.Fields;
@@ -55,7 +70,7 @@ public static class RollDrumTools
         }
 
         string where = range is not null ? "in the time selection" : "in the whole song";
-        string hit = RollOperationSupport.WithArticle(RollDrumRows.NameOf(sound.Value).ToLowerInvariant());
+        string hit = RollOperationSupport.WithArticle(DrumKit.NameOf(StaffOf(screen), sound.Value).ToLowerInvariant());
         return $"{char.ToUpperInvariant(hit[0])}{hit[1..]} hit on {RollOperations.EveryGridSteps(values.Int(EveryKey))} {where}.";
     }
 
@@ -212,11 +227,22 @@ public static class RollDrumTools
         string chosen = values.Text(DrumKey);
         if (chosen != SelectedRowChoice)
         {
-            return Array.Find(EuclidTool.DrumSounds, drum => drum.Words == chosen).Sound;
+            return SoundOfWords(StaffOf(screen), chosen);
         }
 
         var model = RollNoteTools.ModelOf(screen);
         var selected = RollOperationSupport.SelectedNotes(screen.Score, model, RollNoteTools.SelectedItems(screen, model));
         return selected.Count == 0 ? null : selected[0].Pitch;
     }
+
+    /// <summary>The drum behind the words of a choice: by its place in the kit's list, else (a saved word of the common kit) by that word.</summary>
+    private static int? SoundOfWords(Staff staff, string words)
+    {
+        var pieces = DrumKit.PiecesOf(staff);
+        var listed = DrumKit.ChoiceWords(pieces).ToList();
+        int place = listed.IndexOf(words);
+        return place >= 0 ? pieces[place].Sound : EuclidTool.DrumSounds.Where(drum => drum.Words == words).Select(drum => (int?)drum.Sound).FirstOrDefault();
+    }
+
+    private static Staff StaffOf(EditorScreen screen) => screen.Score.Tracks[screen.ActiveTrack].Staves[screen.Cursor.StaffIndex];
 }

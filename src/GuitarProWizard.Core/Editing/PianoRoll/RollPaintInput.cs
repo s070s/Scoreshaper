@@ -214,6 +214,9 @@ public sealed record RollPaintInput(
     /// <summary>The colour the person gave the track shown (<see cref="TrackColours"/>): its notes take it unless a colouring by pitch, string or bend, or the red of out of range, decides; null = the usual note colour.</summary>
     public SKColor? TrackColour { get; init; }
 
+    /// <summary>The colour numbers the person gave the tracks of the song (<see cref="RollTrackColours.ChosenIn"/>), for the faint notes of the other tracks; null = none.</summary>
+    public IReadOnlyList<int?>? ChosenColours { get; init; }
+
     /// <summary>What the lane panel shows (FR-K06).</summary>
     public RollLaneKind LaneKind { get; init; } = RollLaneKind.Velocity;
 

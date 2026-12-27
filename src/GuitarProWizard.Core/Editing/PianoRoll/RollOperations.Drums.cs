@@ -46,7 +46,7 @@ public static partial class RollOperations
 
         if (staff.IsPercussion && DrumKit.IndexOf(staff, sound) < 0)
         {
-            return RollOperationResult.Refused($"The drum kit of this track has no {RollDrumRows.NameOf(sound).ToLowerInvariant()}.");
+            return RollOperationResult.Refused($"The drum kit of this track has no {DrumKit.NameOf(staff, sound).ToLowerInvariant()}.");
         }
 
         var range = timeSelection is { IsEmpty: false } ? timeSelection.Normalized() : null;
@@ -61,7 +61,7 @@ public static partial class RollOperations
         {
             string where = range is null ? "in the song" : "in the time selection";
             string every = EveryGridSteps(everySteps);
-            return RollOperationResult.Refused($"Nothing to fill. {char.ToUpperInvariant(every[0])}{every[1..]} {where} already has {RollOperationSupport.WithArticle(RollDrumRows.NameOf(sound).ToLowerInvariant())}.");
+            return RollOperationResult.Refused($"Nothing to fill. {char.ToUpperInvariant(every[0])}{every[1..]} {where} already has {RollOperationSupport.WithArticle(DrumKit.NameOf(staff, sound).ToLowerInvariant())}.");
         }
 
         var nothingChosen = new ChosenNotes([], new SkipReport(), "");

@@ -47,6 +47,21 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool hasFineTuningProblem;
 
+    /// <summary>The "Fine tuning" group is open: by hand, or for a wrong value.</summary>
+    [ObservableProperty]
+    private bool isFineTuningOpen;
+
+    partial void OnHasFineTuningProblemChanged(bool value)
+    {
+        if (value)
+        {
+            IsFineTuningOpen = true;
+        }
+    }
+
+    // A closed group hides its red lines, so the list at the top has to say them.
+    partial void OnIsFineTuningOpenChanged(bool value) => CheckSettings();
+
     /// <summary>Problems that are in the list in the run area (the red settings notice); false while there is nothing to list.</summary>
     [ObservableProperty]
     private bool hasListedProblems;
@@ -68,6 +83,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The first thing that keeps Preview and Process greyed, also when the window does not show it as a problem yet; "" when nothing does.</summary>
     private string firstProblemMessage = "";
+    private string firstProblemField = "";
+
+    /// <summary>What F5 and Ctrl+Enter say when they cannot run; "" when they can.</summary>
+    public string NotReadyText => NotReadyReason() ?? "";
+
+    public bool IsSongsFolderWrong => firstProblemField == InputFolderField;
+
+    public bool IsSaveFolderWrong => firstProblemField == OutputFolderField;
 
     private const string RunIsGoingText = "Not ready yet: a run is going.";
 
@@ -566,7 +589,7 @@ public sealed partial class MainViewModel : ObservableObject
         // An empty folder box nobody has touched is a to-do, not a mistake: no red text, though Preview and Process still wait.
         List<SettingsProblem> shownProblems = problems.Where(problem => !IsStillToDo(problem)).ToList();
         Errors = new FieldErrors(shownProblems);
-        HasFineTuningProblem = shownProblems.Any(problem => problem.Field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart");
+        HasFineTuningProblem = shownProblems.Any(problem => IsFineTuningField(problem.Field));
         Settings.ShowOperationErrors(shownProblems);
         // Each problem is shown once: next to its field, or in the list when its field is not on screen.
         List<SettingsProblem> listedProblems = shownProblems.Where(problem => !IsOnScreen(problem.Field)).ToList();
@@ -588,6 +611,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         HasProblems = stoppingProblems.Count > 0;
         firstProblemMessage = stoppingProblems.Count > 0 ? stoppingProblems[0].Message : "";
+        firstProblemField = stoppingProblems.Count > 0 ? stoppingProblems[0].Field : "";
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
         OnPropertyChanged(nameof(WatchButtonHint));
@@ -608,7 +632,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool IsOnScreen(string field) =>
         FrontPageFields.Contains(field)
             ? !IsSettingsOpen || SelectedSettingsTab == SettingsPages.SongsAndFiles
-            : IsSettingsOpen && TabOf(field) == SelectedSettingsTab;
+            : IsSettingsOpen && TabOf(field) == SelectedSettingsTab && (IsFineTuningOpen || !IsFineTuningField(field));
+
+    private static bool IsFineTuningField(string field) => field is "Split.MinimumBarsPerPart" or "Split.MaximumBarsPerPart";
 
     private bool IsStillToDo(SettingsProblem problem) => problem.IsMissingInput && !IsTouched(problem.Field);
 

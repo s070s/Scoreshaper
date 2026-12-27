@@ -7,7 +7,10 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>Puts a hit of a drum sound on a beat of a drum track; the beat keeps its length and its other hits, and a rest becomes a hit of the same length.</summary>
 public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCommand(position)
 {
-    public override string Description => $"Add {DrumKit.NameOf(sound)} hit";
+    // The kit's own word for the drum, known once the beat was checked.
+    private string name = DrumKit.NameOf(sound);
+
+    public override string Description => $"Add {name} hit";
 
     protected override bool NeedsStrings => false;
 
@@ -24,9 +27,10 @@ public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCo
             return "This drum track has no such drum.";
         }
 
+        name = DrumKit.NameOf(staff, sound);
         if (DrumHits.Find(beat, sound) is not null)
         {
-            return $"This beat has a {DrumKit.NameOf(sound)} hit already.";
+            return $"This beat has a {name} hit already.";
         }
 
         return beat.Notes.Count >= DrumHits.MostHitsPerBeat ? DrumHits.TooManyHits : "";
@@ -45,7 +49,9 @@ public sealed class AddDrumHitCommand(BeatPosition position, int sound) : NoteCo
 /// <summary>Takes the hit of a drum sound off a beat; a beat left without notes is a rest of the same length.</summary>
 public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : NoteCommand(position)
 {
-    public override string Description => $"Remove {DrumKit.NameOf(sound)} hit";
+    private string name = DrumKit.NameOf(sound);
+
+    public override string Description => $"Remove {name} hit";
 
     protected override bool NeedsStrings => false;
 
@@ -58,7 +64,8 @@ public sealed class RemoveDrumHitCommand(BeatPosition position, int sound) : Not
             return DrumHits.NotADrumTrack;
         }
 
-        return DrumHits.Find(beat, sound) is null ? $"This beat has no {DrumKit.NameOf(sound)} hit." : "";
+        name = DrumKit.NameOf(beat.Voice.Bar.Staff, sound);
+        return DrumHits.Find(beat, sound) is null ? $"This beat has no {name} hit." : "";
     }
 
     protected override void Change(Beat beat)
@@ -80,7 +87,9 @@ public sealed class SetDrumCommand(IReadOnlyList<SelectedItem> items, int sound)
 {
     private readonly List<(Note Note, double OldPlace)> changed = [];
 
-    public string Description => $"Change drum to {DrumKit.NameOf(sound)}";
+    private string name = DrumKit.NameOf(sound);
+
+    public string Description => $"Change drum to {name}";
 
     public EditResult Apply(Score score)
     {
@@ -91,6 +100,8 @@ public sealed class SetDrumCommand(IReadOnlyList<SelectedItem> items, int sound)
             return EditResult.Refused(problem);
         }
 
+        name = notesByBeat.Keys.Where(beat => beat.Voice.Bar.Staff.IsPercussion)
+            .Select(beat => DrumKit.NameOf(beat.Voice.Bar.Staff, sound)).FirstOrDefault() ?? DrumKit.NameOf(sound);
         var parts = notesByBeat.Values.SelectMany(notes => notes).Where(note => note.Beat.Voice.Bar.Staff.IsPercussion)
             .SelectMany(DrumVariantCommand.PartsOf).Distinct().Where(part => MusicReader.SoundingPitch(part) != sound).ToList();
         problem = Check(parts);
@@ -119,7 +130,7 @@ public sealed class SetDrumCommand(IReadOnlyList<SelectedItem> items, int sound)
 
     private string Check(List<Note> parts)
     {
-        string taken = $"This beat has a {DrumKit.NameOf(sound)} hit already.";
+        string taken = $"This beat has a {name} hit already.";
         if (parts.Count == 0)
         {
             return taken;

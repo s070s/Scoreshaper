@@ -381,13 +381,13 @@ public sealed partial class MainViewModel
     /// <summary>Said first in the song count line after several folders were dropped on the songs card; empty after any other change of the songs folder.</summary>
     private string droppedFoldersNote = "";
 
-    /// <summary>The first of the dropped folders (or the folder of a dropped song) becomes the songs folder; several drops are said in the count line.</summary>
-    public void UseDroppedFolder(string folder, int droppedCount)
+    /// <summary>The folder a drop stands for becomes the songs folder; <paramref name="note"/> (<see cref="DroppedSongsFolder"/>) is said in the count line.</summary>
+    public void UseDroppedFolder(string folder, string note)
     {
         bool isSameFolder = string.Equals(Settings.InputFolder, folder, StringComparison.OrdinalIgnoreCase);
         Settings.InputFolder = folder;
         _ = FollowMovedSongs();
-        droppedFoldersNote = droppedCount > 1 ? $"Several folders were dropped; using {folder}. " : "";
+        droppedFoldersNote = note;
         if (isSameFolder)
         {
             CountSongsAgain();

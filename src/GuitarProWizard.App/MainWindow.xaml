@@ -153,7 +153,7 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ContentControl Style="{StaticResource StepBadge}" Content="1" Margin="0,0,12,0" Tag="{Binding SongsStep}"
+                <app:StepBadge Style="{StaticResource StepBadge}" Content="1" Margin="0,0,12,0" Tag="{Binding SongsStep}"
                                 AutomationProperties.Name="Step 1" AutomationProperties.ItemStatus="{Binding SongsStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="Your songs" FontWeight="SemiBold" />
@@ -242,7 +242,7 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ContentControl Style="{StaticResource StepBadge}" Content="2" Margin="0,0,12,0" Tag="{Binding PresetStep}"
+                <app:StepBadge Style="{StaticResource StepBadge}" Content="2" Margin="0,0,12,0" Tag="{Binding PresetStep}"
                                 AutomationProperties.Name="Step 2" AutomationProperties.ItemStatus="{Binding PresetStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="What to do" FontWeight="SemiBold" />
@@ -372,7 +372,7 @@
                   <RowDefinition Height="Auto" />
                   <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ContentControl Style="{StaticResource StepBadge}" Content="3" Margin="0,0,12,0" Tag="{Binding SaveStep}"
+                <app:StepBadge Style="{StaticResource StepBadge}" Content="3" Margin="0,0,12,0" Tag="{Binding SaveStep}"
                                 AutomationProperties.Name="Step 3" AutomationProperties.ItemStatus="{Binding SaveStep, Converter={StaticResource StepStateText}}" />
                 <StackPanel Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" Tag="Title">
                   <TextBlock Text="Where to save" FontWeight="SemiBold" />
@@ -385,7 +385,7 @@
                     <Button DockPanel.Dock="Right" Content="Change…" Margin="6,0,0,0" Command="{Binding BrowseOutputFolderCommand}"
                             KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Browse for the save folder" />
                     <Grid>
-                      <TextBox Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
+                      <TextBox x:Name="SaveFolderBox" Text="{Binding Settings.OutputFolder, UpdateSourceTrigger=PropertyChanged}"
                                KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Save folder" ToolTip="{Binding Settings.OutputFolder}"
                                TextChanged="OnFolderBoxChanged" LostKeyboardFocus="OnSaveFolderBoxLostFocus" SizeChanged="OnFolderBoxChanged" Loaded="OnFolderBoxChanged" />
                       <!-- A plain text box has no placeholder; this text shows only while it is empty. -->
@@ -436,11 +436,11 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <StackPanel Orientation="Horizontal">
-                <Button Content="Preview" MinWidth="84" Margin="0,0,8,0" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
+                <Button x:Name="PreviewButton" Content="Preview" MinWidth="84" Margin="0,0,8,0" Click="OnRunStarterClick" Command="{Binding PreviewCommand}" KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Preview"
                         ToolTip="{Binding PreviewButtonHint}" ToolTipService.ShowOnDisabled="True" />
-                <Button Content="Process" MinWidth="96" Margin="0,0,8,0" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
+                <Button x:Name="ProcessButton" Content="Process" MinWidth="96" Margin="0,0,8,0" Click="OnRunStarterClick" Style="{StaticResource AccentButtonStyle}" KeyboardNavigation.TabIndex="1" AutomationProperties.Name="Process"
                         Command="{Binding ProcessCommand}" ToolTip="{Binding ProcessButtonHint}" ToolTipService.ShowOnDisabled="True" />
-                <Button Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
+                <Button x:Name="StopRunButton" Content="Stop run" MinWidth="72" Command="{Binding CancelCommand}" KeyboardNavigation.TabIndex="2" AutomationProperties.Name="Stop run"
                         Visibility="{Binding IsRunning, Converter={StaticResource ShowWhenTrue}}"
                         ToolTip="{Binding StopRunHint}" />
               </StackPanel>
@@ -734,18 +734,12 @@
                       <MenuItem Icon="&#xE8A7;" Header="{Binding OpenWithDefaultText}" Command="{Binding OpenWithDefaultProgramCommand}" />
                     </ContextMenu>
                   </DataGrid.ContextMenu>
-                  <DataGrid.Style>
-                    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
-                      <Style.Triggers>
-                        <DataTrigger Binding="{Binding ResultsAreStale}" Value="True">
-                          <Setter Property="Opacity" Value="0.45" />
-                        </DataTrigger>
-                      </Style.Triggers>
-                    </Style>
-                  </DataGrid.Style>
                   <DataGrid.Resources>
                     <Style TargetType="TextBlock" x:Key="CellText">
                       <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                    <Style TargetType="TextBlock" x:Key="SpacedCellText" BasedOn="{StaticResource CellText}">
+                      <Setter Property="Margin" Value="0,0,12,0" />
                     </Style>
                   </DataGrid.Resources>
                   <DataGrid.CellStyle>
@@ -842,7 +836,7 @@
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <!-- A song's name (the whole path, folders included, is in the tooltip), or the number of a part. -->
-                    <DataGridTextColumn Header="Song / part" Binding="{Binding PartText}" Width="230">
+                    <DataGridTextColumn Header="Song / part" Binding="{Binding PartText}" Width="2*" MinWidth="230">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding File}" />
@@ -853,7 +847,7 @@
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Bars" Binding="{Binding OriginalBars}" Width="Auto" ElementStyle="{StaticResource CellText}" />
                     <!-- "5 parts" on a song row, the section on a part row; the plain reason on a song that has no parts. Failed reasons show in full. -->
-                    <DataGridTextColumn Header="Section" Binding="{Binding SectionText}" Width="*">
+                    <DataGridTextColumn Header="Section" Binding="{Binding SectionText}" Width="3*">
                       <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
                           <Setter Property="ToolTip" Value="{Binding SectionText}" />
@@ -899,15 +893,15 @@
                         </DataTemplate>
                       </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="Auto" ElementStyle="{StaticResource CellText}" />
-                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="Auto" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="Auto" ElementStyle="{StaticResource SpacedCellText}" />
+                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="Auto" ElementStyle="{StaticResource SpacedCellText}" />
                   </DataGrid.Columns>
                 </DataGrid>
               </DockPanel>
               <TextBlock Text="{x:Static viewModels:MainViewModel.StaleResultsText}" HorizontalAlignment="Center" VerticalAlignment="Top"
                          Margin="0,32,0,0" Padding="12,6" FontWeight="SemiBold" IsHitTestVisible="False"
                          Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                         Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" />
+                         Visibility="{Binding ResultsAreStale, Converter={StaticResource ShowWhenTrue}}" app:LiveText.Announces="True" />
               <!-- Says what to do before the first run, what happened after a run or a delete, or that no song failed -->
               <Grid x:Name="GettingStartedPanel" Visibility="{Binding ShowGettingStarted, Converter={StaticResource ShowWhenTrue}}">
                 <Grid.RowDefinitions>
@@ -919,9 +913,9 @@
                       Visibility="{Binding EmptyTableText, Converter={StaticResource Paragraph}, ConverterParameter=HasHeadline}">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="56" />
-                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="2*" MinWidth="230" />
                     <ColumnDefinition Width="50" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="3*" />
                     <ColumnDefinition Width="149" />
                     <ColumnDefinition Width="90" />
                   </Grid.ColumnDefinitions>
@@ -933,7 +927,7 @@
                           Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}">
                     <TextBlock Text="Done" />
                   </Border>
-                  <TextBlock Grid.Column="5" Text="C/Am" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="5" Text="C/Am" VerticalAlignment="Center" Margin="0,0,12,0" />
                 </Grid>
                 <!-- A text with a blank line (the first run) gets an icon and a headline; a single sentence stays plain. -->
                 <StackPanel x:Name="GettingStartedBody" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420" Margin="16">
@@ -955,7 +949,7 @@
                       <StackPanel>
                         <DockPanel Margin="0,0,0,4">
                           <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" Width="28" Height="28"
-                                  AutomationProperties.Name="Close the list" Command="{Binding CloseGetStartedCommand}" ToolTip="Close the list. Help brings it back." />
+                                  AutomationProperties.Name="Close the list" Command="{Binding CloseGetStartedCommand}" Click="OnGetStartedCloseClick" ToolTip="Close the list. Help brings it back." />
                           <TextBlock DockPanel.Dock="Right" Text="{Binding GetStartedCountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,8,0" />
                           <TextBlock Text="Get started" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </DockPanel>

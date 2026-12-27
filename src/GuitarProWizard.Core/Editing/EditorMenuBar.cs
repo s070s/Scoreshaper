@@ -693,11 +693,18 @@ public static class EditorMenuBar
     public const string NotOnDrumTrackReason = "This does not work on a drum track.";
     public const string OnDrumTrackOnlyReason = "This works on a drum track only.";
 
-    /// <summary>Why a line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), the fact that switches a menu line off (<see cref="LineOffReason"/>), no song open, or no music selected.</summary>
+    /// <summary>Why a line is off now, in one sentence: nothing to use yet (<see cref="DisabledTip"/>), the fact that switches a menu line off (<see cref="LineOffReason"/>), no song open, or no music selected. A group line says the reason its lines share, "" when they differ.</summary>
     public static string OffReason(MenuBarItem item, EditorMenuState state) =>
-        DisabledTip(item, state) is { Length: > 0 } tip ? tip
+        item.IsGroup ? SharedOffReason(item, state)
+        : DisabledTip(item, state) is { Length: > 0 } tip ? tip
         : LineOffReason(item, state) is { Length: > 0 } reason ? reason
         : state.HasSong ? NeedsSelectionReason : NeedsSongReason;
+
+    private static string SharedOffReason(MenuBarItem group, EditorMenuState state)
+    {
+        var reasons = group.Children!.Where(child => !child.IsSeparator).Select(child => OffReason(child, state)).Distinct().ToList();
+        return reasons.Count == 1 ? reasons[0] : "";
+    }
 
     /// <summary>The reason of a line that is not a tool, with a song open ("Nothing to undo."); "" for a tool line and when no song is open (<see cref="NeedsSongReason"/> says that).</summary>
     private static string LineOffReason(MenuBarItem item, EditorMenuState state)

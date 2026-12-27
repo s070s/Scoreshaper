@@ -108,7 +108,6 @@ public sealed class RunWordsTests : IDisposable
 
     [Theory]
     [InlineData("ViewModels/ResultRow.cs", "BarRanges.InWords(OriginalBars)")]
-    [InlineData("ViewModels/SongLookups.cs", "\"1 song\"")]
     [InlineData("EditorOverview.cs", "\"cell\")")]
     [InlineData("ViewModels/MainViewModel.Run.cs", "\"stays\" : \"stay\"")]
     [InlineData("Dialogs.cs", "*.kar")]

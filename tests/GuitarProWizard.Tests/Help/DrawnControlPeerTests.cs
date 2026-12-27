@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace GuitarProWizard.Tests.Help;
 
@@ -41,6 +42,19 @@ public partial class DrawnControlPeerTests
 
         Assert.Contains("EditorWaveform", named);
         Assert.Contains("FretboardControl", named);
+    }
+
+    [Fact]
+    public void AnItemStatus_IsOnlyOnAControlTheScreenReaderCanFind()
+    {
+        string[] unheard = ["ContentControl", "Border", "Grid", "StackPanel", "DockPanel", "WrapPanel", "Canvas", "Rectangle", "Ellipse", "Path"];
+        foreach (string file in SourceFiles("*.xaml"))
+        {
+            foreach (var element in XDocument.Load(file).Descendants().Where(element => element.Attribute("AutomationProperties.ItemStatus") is not null))
+            {
+                Assert.False(unheard.Contains(element.Name.LocalName), $"{Path.GetFileName(file)}: a plain {element.Name.LocalName} has no automation peer, so its item status is never heard.");
+            }
+        }
     }
 
     private static string ClassBody(string code, int start)

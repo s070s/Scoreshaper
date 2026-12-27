@@ -17,8 +17,9 @@ namespace GuitarProWizard.App.ViewModels;
 
 /// <summary>
 /// What the settings pages learn from the songs: the tracks of the first song (tick boxes of the Tracks page) and the tunings
-/// and keys of all songs (drop-downs of the Library page). Both are read in the background, when their page is open and the
-/// songs folder, subfolders or file types changed, and kept for the session. The ticks and the typed text stay in step.
+/// and keys of all songs (drop-downs of the Library page). Both are read in the background when their page is opened or the
+/// songs folder, subfolders or file types changed, and kept for the session: only new, changed and unread songs are opened
+/// again. The ticks and the typed text stay in step.
 /// </summary>
 public sealed partial class SongLookups : ObservableObject
 {
@@ -28,7 +29,7 @@ public sealed partial class SongLookups : ObservableObject
     private static readonly TimeSpan ProgressStep = TimeSpan.FromMilliseconds(300);
 
     private readonly SettingsViewModel settings;
-    private readonly Dictionary<string, (FoundValues Found, string Text)> finishedReadings = [];
+    private readonly Dictionary<string, SongFolderReading> readings = [];
 
     private int shownPage = -1;
     private string foldersKey = "";
@@ -38,6 +39,7 @@ public sealed partial class SongLookups : ObservableObject
     private readonly ReadingMark tracksMark = new();
     private CancellationTokenSource? tracksReading;
     private Score? firstSong;
+    private SongStamp? firstSongStamp;
     private bool isSyncingTracks;
     private bool isWritingRule;
 
@@ -81,10 +83,19 @@ public sealed partial class SongLookups : ObservableObject
     public void ShowPage(int page)
     {
         shownPage = page;
+        // Opening a page looks at the folder again, for songs added or changed meanwhile (and reads the rest after a Stop).
+        if (page == SettingsPages.Tracks)
+        {
+            tracksMark.Forget();
+        }
+
         if (page == SettingsPages.Library)
         {
-            // Opening the page again reads the rest after a Stop.
             stoppedKey = "";
+            if (!IsReadingSongs)
+            {
+                foundMark.Forget();
+            }
         }
 
         if (page < 0)
@@ -149,6 +160,7 @@ public sealed partial class SongLookups : ObservableObject
         foundMark.Forget();
         stoppedKey = "";
         firstSong = null;
+        firstSongStamp = null;
         SongTracks.Clear();
         SongTracksText = Directory.Exists(FolderPaths.Clean(settings.CurrentSettings.Input.InputFolder)) ? "" : NoFolderText;
         ReadingSongsText = "";
@@ -198,14 +210,30 @@ public sealed partial class SongLookups : ObservableObject
         WizardSettings current = settings.ToSettings();
         if (!Directory.Exists(current.Input.InputFolder))
         {
+            firstSong = null;
+            firstSongStamp = null;
+            SongTracks.Clear();
             SongTracksText = NoFolderText;
             return;
         }
 
-        SongTracksText = "Reading the tracks…";
         try
         {
-            (string? file, Score? score) = await Task.Run(() => LoadFirstSong(current, stop.Token), stop.Token);
+            (string? file, SongStamp? stamp) = await Task.Run(() => FindFirstSong(current, stop.Token), stop.Token);
+            if (stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            // The same file as before, unchanged: its tracks are on the page already.
+            if (stamp is not null && stamp == firstSongStamp)
+            {
+                tracksMark.Finish();
+                return;
+            }
+
+            SongTracksText = "Reading the tracks…";
+            Score? score = file is null ? null : await Task.Run(() => OpenFirstSong(file), stop.Token);
             if (stop.IsCancellationRequested)
             {
                 return;
@@ -213,6 +241,7 @@ public sealed partial class SongLookups : ObservableObject
 
             tracksMark.Finish();
             firstSong = score;
+            firstSongStamp = score is null ? null : stamp;
             SongTracks.Clear();
             if (file is null || score is null)
             {
@@ -236,22 +265,22 @@ public sealed partial class SongLookups : ObservableObject
         }
     }
 
-    private static (string? File, Score? Score) LoadFirstSong(WizardSettings current, CancellationToken stop)
+    private static (string? File, SongStamp? Stamp) FindFirstSong(WizardSettings current, CancellationToken stop)
     {
         List<string> files = SourceScanner.Scan(current.Input, current.Output.OutputFolder, null, null, 1, stop);
-        if (files.Count == 0)
-        {
-            return (null, null);
-        }
+        return files.Count == 0 ? (null, null) : (files[0], SongStamp.Of(files[0]));
+    }
 
+    private static Score? OpenFirstSong(string file)
+    {
         try
         {
-            return (files[0], FoundValuesReader.OpenSong(files[0]));
+            return FoundValuesReader.OpenSong(file);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             // The library's own errors are of many kinds; a song that cannot be read just shows no tracks (the run says why).
-            return (files[0], null);
+            return null;
         }
     }
 
@@ -308,15 +337,6 @@ public sealed partial class SongLookups : ObservableObject
     private async Task ReadFoundValuesAsync()
     {
         string key = SongsKey();
-        if (finishedReadings.TryGetValue(key, out var kept))
-        {
-            foundMark.Start(key);
-            foundMark.Finish();
-            ShowFoundValues(kept.Found);
-            ReadingSongsText = kept.Text;
-            return;
-        }
-
         foundMark.Start(key);
         foundReading?.Cancel();
         var stop = new CancellationTokenSource();
@@ -328,35 +348,49 @@ public sealed partial class SongLookups : ObservableObject
             return;
         }
 
-        IsReadingSongs = true;
-        ReadingSongsText = "Reading songs…";
+        if (!readings.TryGetValue(key, out SongFolderReading? reading))
+        {
+            reading = new SongFolderReading();
+            readings[key] = reading;
+            ShowReadingStarted();
+        }
+
+        ShowFoundValues(reading);
         Dispatcher dispatcher = Application.Current.Dispatcher;
         try
         {
             List<string> files = await Task.Run(() => SourceScanner.Scan(current.Input, current.Output.OutputFolder, null, null, MostSongsRead, stop.Token), stop.Token);
-            string cloudNote = "";
             // Reading a song that is only in the cloud would download it, so the whole folder could end up on the disk.
-            List<string> onThisPc = await Task.Run(() => SourceScanner.LeaveOutCloudOnly(files, out cloudNote), stop.Token);
-            var found = await Task.Run(() => ReadSongs(onThisPc, dispatcher, stop.Token), stop.Token);
+            List<string> onThisPc = await Task.Run(() => SourceScanner.LeaveOutCloudOnly(files, out _), stop.Token);
+            List<SongStamp> songs = await Task.Run(() => onThisPc.Select(SongStamp.Of).ToList(), stop.Token);
+            if (reading.ToRead(songs).Count > 0)
+            {
+                ShowReadingStarted();
+            }
+
+            int notRead = await Task.Run(() => ReadSongs(reading, songs, dispatcher, stop.Token), stop.Token);
             // A stop that comes just after the reading ended counts as a stop too.
             stop.Token.ThrowIfCancellationRequested();
 
-            string doneText = files.Count == MostSongsRead ? $"Tunings and keys of the first {MostSongsRead:N0} songs." : $"Tunings and keys found in {(onThisPc.Count == 1 ? "1 song" : $"{onThisPc.Count:N0} songs")}.";
-            doneText = cloudNote.Length == 0 ? doneText : $"{doneText} {cloudNote}";
-            finishedReadings[key] = (found, doneText);
             foundMark.Finish();
-            ShowFoundValues(found);
-            ReadingSongsText = doneText;
+            ShowFoundValues(reading);
+            ReadingSongsText = SongFolderReading.Sentence(files.Count, files.Count - onThisPc.Count, notRead, files.Count == MostSongsRead);
             IsReadingSongs = false;
         }
         catch (OperationCanceledException)
         {
-            if (foundReading == stop)
+            if (foundReading == stop && IsReadingSongs)
             {
                 // Stopped by the buyer (a newer reading would have replaced this token): what was found stays in the lists.
                 ShowReadingStopped(key);
             }
         }
+    }
+
+    private void ShowReadingStarted()
+    {
+        IsReadingSongs = true;
+        ReadingSongsText = "Reading songs…";
     }
 
     private void ShowReadingStopped(string key)
@@ -367,12 +401,12 @@ public sealed partial class SongLookups : ObservableObject
         IsReadingSongs = false;
     }
 
-    private FoundValues ReadSongs(List<string> files, Dispatcher dispatcher, CancellationToken stop)
+    private int ReadSongs(SongFolderReading reading, List<SongStamp> songs, Dispatcher dispatcher, CancellationToken stop)
     {
         var clock = Stopwatch.StartNew();
         var lastShown = TimeSpan.Zero;
         object gate = new();
-        return FoundValuesReader.Read(files, (found, done, all) =>
+        return reading.Read(songs, SongFolderReading.ReadSong, (done, all) =>
         {
             lock (gate)
             {
@@ -393,15 +427,15 @@ public sealed partial class SongLookups : ObservableObject
                 }
 
                 ReadingSongsText = $"Reading songs… {done:N0} of {all:N0}";
-                ShowFoundValues(found);
+                ShowFoundValues(reading);
             });
         }, stop);
     }
 
-    private void ShowFoundValues(FoundValues found)
+    private void ShowFoundValues(SongFolderReading reading)
     {
-        Refill(FoundTunings, found.Tunings);
-        Refill(FoundKeys, found.Keys);
+        Refill(FoundTunings, reading.Tunings);
+        Refill(FoundKeys, reading.Keys);
         TickFoundValues();
     }
 

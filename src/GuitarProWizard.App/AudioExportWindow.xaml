@@ -30,8 +30,8 @@
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button x:Name="CancelButton" Content="Cancel" MinWidth="90" IsCancel="True" AutomationProperties.Name="Cancel" />
-          <Button x:Name="ExportButton" Content="Export…" MinWidth="90" Margin="8,0,0,0" IsDefault="True" Click="OnExportClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Export" />
+          <Button x:Name="ExportButton" Content="Export…" MinWidth="90" IsDefault="True" Click="OnExportClick" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Export" />
+          <Button x:Name="CancelButton" Content="Cancel" MinWidth="90" Margin="8,0,0,0" IsCancel="True" AutomationProperties.Name="Cancel" />
         </StackPanel>
       </Border>
     </app:WindowFrame.Footer>

@@ -42,6 +42,7 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.Activity += LightMidi;
         MidiInputHub.DevicesChanged += ShowIdleMidiTip;
         MidiInputHub.Notice += host.ShowMessage;
+        MidiInputHub.DeviceLost += OnMidiDeviceLost;
         ShowIdleMidiTip();
     }
 
@@ -53,6 +54,7 @@ public sealed partial class PianoRollViewModel
         MidiInputHub.Activity -= LightMidi;
         MidiInputHub.DevicesChanged -= ShowIdleMidiTip;
         MidiInputHub.Notice -= host.ShowMessage;
+        MidiInputHub.DeviceLost -= OnMidiDeviceLost;
         MidiInputHub.SetVoice(null);
     }
 
@@ -118,6 +120,7 @@ public sealed partial class PianoRollViewModel
         recording.Feed(played);
         if (!isShown || Model is null || screen is null)
         {
+            ForgetHeldMidiKeys();
             return;
         }
 
@@ -158,6 +161,23 @@ public sealed partial class PianoRollViewModel
         if (played.Kind != MidiInputKind.Sustain)
         {
             ShowHeldChord();
+        }
+    }
+
+    /// <summary>A key let go while the roll does not listen, or on a keyboard that went away, would count as held for ever.</summary>
+    private void ForgetHeldMidiKeys()
+    {
+        midiEntry.Reset();
+        chordTimer.Stop();
+        isHeldChordShown = false;
+    }
+
+    private void OnMidiDeviceLost(string sentence)
+    {
+        ForgetHeldMidiKeys();
+        if (Model is not null && screen is not null)
+        {
+            ShowIdleStatus();
         }
     }
 

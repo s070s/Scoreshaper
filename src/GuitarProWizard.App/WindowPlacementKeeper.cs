@@ -115,6 +115,17 @@ public static class WindowPlacementKeeper
     }
 
     /// <summary>
+    /// The main window's smallest size follows the screen it is on now, worked out from the full size each time, so it grows back on a big screen.
+    /// </summary>
+    public static void FitMinimum(Window window)
+    {
+        if (ReadScreenOf(window) is { } screen)
+        {
+            (window.MinWidth, window.MinHeight) = WindowPlacement.SmallestOn(screen, WindowLayout.MinimumWidth, WindowLayout.MinimumHeight);
+        }
+    }
+
+    /// <summary>
     /// For a dialog, call from OnSourceInitialized: opens it where it was closed last time, kept inside the screen; with <paramref name="restoreSize"/> the size
     /// comes back too (a window the musician can resize). Nothing saved, or a place on no screen any more: the window stays where its owner puts it.
     /// </summary>

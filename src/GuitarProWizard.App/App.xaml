@@ -338,6 +338,7 @@
 
       <!-- A button with only an icon: 32 x 32. Each one gets a tooltip and an accessible name where it is used. -->
       <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <!-- The icon font is set on the icon only: set on the button it would reach the tooltip text too. -->
         <Setter Property="ContentTemplate">
           <Setter.Value>
@@ -417,6 +418,7 @@
 
       <!-- Toggle button for the editor toolbar: 32 x 32, Content = the icon code. On = accent tint with a 1-px accent outline. Put the shortcut in the tooltip where it is used. -->
       <Style x:Key="ToolbarToggle" TargetType="ToggleButton">
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource ListFocus}" />
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
@@ -688,6 +690,8 @@
 
       <!-- Right-click menu: use Style="{StaticResource IconContextMenu}" on a ContextMenu. Each MenuItem: Icon = the icon code, Header = the word, InputGestureText = the shortcut at the right. -->
       <Style x:Key="IconMenuItem" TargetType="MenuItem">
+        <!-- A greyed line says why (EditorMenuBar.OffReason). -->
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Template">
           <Setter.Value>

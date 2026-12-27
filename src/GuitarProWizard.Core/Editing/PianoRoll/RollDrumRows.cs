@@ -20,7 +20,7 @@ public sealed record RollDrumRow(int Sound, string Name, int ArticulationIndex)
     };
 
     /// <summary>The name the key column shows: a short one for the kit pieces whose name would be cut, else the name.</summary>
-    public string ColumnName => ColumnNames.GetValueOrDefault(Sound) ?? Name;
+    public string ColumnName => Name == DrumKit.NameOf(Sound) && ColumnNames.TryGetValue(Sound, out string? shorter) ? shorter : Name;
 }
 
 /// <summary>
@@ -130,7 +130,7 @@ public sealed class RollDrumRows
         var unlisted = usedSounds.Except(kit).Order();
         var allSounds = GroupHiHats([.. kit.Concat(unlisted)]);
         var shownSounds = hideEmptyRows && usedSounds.Count > 0 ? allSounds.Where(usedSounds.Contains).ToList() : allSounds;
-        var rows = shownSounds.Select(sound => new RollDrumRow(sound, NameOf(sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1));
+        var rows = shownSounds.Select(sound => new RollDrumRow(sound, DrumKit.NameOf(staff, sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1));
         return new RollDrumRows([.. rows]);
     }
 

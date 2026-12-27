@@ -167,7 +167,7 @@ public static class Dialogs
         var accept = new DialogButton(buttonText, DialogButtonKind.Main);
         string question = $"Seconds after the start of bar 1 at which {fileName} begins. Type 0 when the recording starts together with the song. " +
             "A minus number leaves out the first seconds of the recording, for example -2 when it has two seconds of talk before the music.";
-        var input = new DialogInput(BackingAudioStore.OffsetText(current), BackingAudioStore.CheckOffset);
+        var input = new DialogInput(BackingAudioStore.OffsetText(current), BackingAudioStore.CheckOffset, "Audio start in seconds");
         var window = new DialogWindow("Audio start", question, [accept, new DialogButton("Cancel", IsCancel: true)], input) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == accept && BackingAudioStore.TryParseOffset(window.InputText, out double seconds) ? seconds : null;
@@ -434,7 +434,7 @@ public static class Dialogs
     public static int? AskBarCount()
     {
         var insert = new DialogButton("Insert", DialogButtonKind.Main);
-        var window = new DialogWindow("Insert bars after this bar", "How many bars?", [insert, new DialogButton("Cancel", IsCancel: true)], new DialogInput("1", EditorMenu.CheckBarCount)) { Owner = CurrentOwner() };
+        var window = new DialogWindow("Insert bars after this bar", "How many bars?", [insert, new DialogButton("Cancel", IsCancel: true)], new DialogInput("1", EditorMenu.CheckBarCount, "Number of bars")) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == insert ? int.Parse(window.InputText, CultureInfo.InvariantCulture) : null;
     }
@@ -447,7 +447,7 @@ public static class Dialogs
     {
         var start = new DialogButton("Start", DialogButtonKind.Main);
         const string question = "Top speed in percent. The loop plays at the speed in the speed list, then gets 5% faster each time round, up to this speed, and goes on there.";
-        var input = new DialogInput(current.ToString(CultureInfo.InvariantCulture), SpeedTrainer.CheckTop);
+        var input = new DialogInput(current.ToString(CultureInfo.InvariantCulture), SpeedTrainer.CheckTop, "Top speed in percent");
         var window = new DialogWindow("Speed trainer", question, [start, new DialogButton("Cancel", IsCancel: true)], input) { Owner = CurrentOwner() };
         window.ShowDialog();
         return window.Clicked == start ? int.Parse(window.InputText.Trim(), CultureInfo.InvariantCulture) : null;

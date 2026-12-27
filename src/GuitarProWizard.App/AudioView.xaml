@@ -147,7 +147,7 @@
       <!-- Screen 08: choose the sound file and what is in it. A sound file can be dropped anywhere on it. -->
       <DockPanel Visibility="{Binding Audio.ShowChoose, Converter={StaticResource ShowWhenTrue}}" AllowDrop="True" Background="Transparent" DragOver="OnSoundDragOver" DragEnter="OnSoundDragEnter" DragLeave="OnSoundDragLeave" Drop="OnSoundDrop">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Style="{StaticResource AccentButtonStyle}" Content="Find the notes" Command="{Binding Audio.FindNotesCommand}" />
+          <Button x:Name="FindNotesButton" Style="{StaticResource AccentButtonStyle}" Content="Find the notes" Command="{Binding Audio.FindNotesCommand}" />
         </StackPanel>
         <StackPanel>
           <TextBlock Style="{StaticResource Caption}" Text="Sound file" Margin="0,0,0,6" />
@@ -233,7 +233,7 @@
 
       <!-- Screen 09: the job at work. -->
       <DockPanel Visibility="{Binding Audio.ShowWorking, Converter={StaticResource ShowWhenTrue}}">
-        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
+        <Button x:Name="StopJobButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="Stop" Command="{Binding Audio.StopCommand}" AutomationProperties.Name="Stop" />
         <Grid DockPanel.Dock="Top">
           <TextBlock Text="{Binding Audio.WorkingTitle}" app:LiveText.Announces="True" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock Text="{Binding Audio.TimeLeftText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -255,7 +255,7 @@
           <Button DockPanel.Dock="Left" Content="Start over" Command="{Binding Audio.StartOverCommand}" AutomationProperties.Name="Start over" ToolTip="Nothing is saved" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Later" Command="{Binding Audio.LaterCommand}" Margin="0,0,8,0" AutomationProperties.Name="Later" />
-            <Button Style="{StaticResource AccentButtonStyle}" Content="{Binding Audio.OpenButtonText}" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="{Binding Audio.OpenButtonText}" />
+            <Button x:Name="CheckNotesButton" Style="{StaticResource AccentButtonStyle}" Content="{Binding Audio.OpenButtonText}" Command="{Binding Audio.CheckNotesCommand}" AutomationProperties.Name="{Binding Audio.OpenButtonText}" />
           </StackPanel>
         </DockPanel>
         <Grid DockPanel.Dock="Top">

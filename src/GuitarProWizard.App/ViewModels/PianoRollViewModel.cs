@@ -615,6 +615,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             ColourMode = NoteColourMode,
             ColourVoices = editorSettings().ColourVoices,
             TrackColour = TrackColours.Of(track) is { } trackColour ? RollTrackColours.Of(trackColour, colours) : null,
+            ChosenColours = RollTrackColours.ChosenIn(screen.Score),
             LaneKind = LaneKind,
             DynamicsBeats = dynamicsBeats,
             Original = OriginalToShow(),
@@ -753,7 +754,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             return NoDrumRow;
         }
 
-        return View.DrumRows is null ? NoteNames.ToName(pitch + PitchLabelShift()) : RollDrumRows.NameOf(pitch);
+        return View.DrumRows is null ? NoteNames.ToName(pitch + PitchLabelShift()) : View.DrumRows.RowOf(pitch)?.Name ?? RollDrumRows.NameOf(pitch);
     }
 
     /// <summary>The roll's own zoom is saved a moment after the last change, so a wheel burst writes the settings file once.</summary>
