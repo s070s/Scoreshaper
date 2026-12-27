@@ -70,7 +70,7 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
 
         if (droppedMarks.Count > 0)
         {
-            made += DroppedSentence();
+            made += $" {PasteCommand.DroppedSentence(droppedMarks)}";
         }
 
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
@@ -176,12 +176,6 @@ public sealed class SetStavesCommand(int trackIndex, bool isDouble, int splitPit
         {
             yield return "circled string number";
         }
-    }
-
-    private string DroppedSentence()
-    {
-        var counts = droppedMarks.GroupBy(mark => mark).Select(same => $"{same.Count()} {same.Key}{(same.Count() == 1 ? "" : "s")}");
-        return $" A track without strings cannot hold them, so these marks were left out: {string.Join(", ", counts)}.";
     }
 
     /// <summary>Two notes of one beat that sound the same on two strings become one: a tied one first, then the louder.</summary>

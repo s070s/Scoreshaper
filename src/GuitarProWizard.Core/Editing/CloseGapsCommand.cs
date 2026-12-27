@@ -7,8 +7,9 @@ namespace GuitarProWizard.Core.Editing;
 /// Close gaps: the rests from the first selected beat to the last selected beat of each voice are deleted, and the music after them moves earlier, so
 /// the passage gets shorter. The music after the selection goes on moving up to the next empty bar or the end of the song; the bars are laid out
 /// again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces) and the space that opens at the end is filled with
-/// rests. Each voice is changed on its own. Refused: a voice with a tuplet or a grace note in the changed range, a tie that reaches out of it, and a
-/// selection with no rest in any voice (a voice without one stays as it is). When the voices close different amounts, the result message says how far each one moved. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// rests. Each voice is changed on its own. A tuplet group moves as one piece (a bar line exactly in its middle writes it as two groups), a rest inside
+/// it stays, and a grace note goes with the start of its note. Refused: a selection with only part of a tuplet, a tuplet that is not complete, a bar
+/// line anywhere else in one, a tie that reaches out of the changed range, and a selection with no rest in any voice (a voice without one stays as it is). When the voices close different amounts, the result message says how far each one moved. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
@@ -71,17 +72,20 @@ public sealed class CloseGapsCommand(IReadOnlyList<SelectedItem> selected) : Dis
         var spans = new List<Span>();
         int start = 0;
         int removed = 0;
-        for (int index = 0; index < beats.Count; index++)
+        int index = 0;
+        foreach (var block in MovedBlocks.Of(beats))
         {
-            int length = (int)Math.Round(beats[index].DisplayDuration);
-            if (index <= lastSelected && LengthenIntoGapsCommand.IsPlainRest(beats[index]))
+            // Only a plain rest on its own goes: a rest inside a group belongs to the group.
+            if (index <= lastSelected && block is [var only] && LengthenIntoGapsCommand.IsPlainRest(only))
             {
-                removed += length;
-                continue;
+                removed += MovedBlocks.LengthOf(block);
+            }
+            else
+            {
+                start = AddBlock(spans, block, start);
             }
 
-            spans.Add(new Span(beats[index], start, length));
-            start += length;
+            index += block.Count;
         }
 
         var voice = beats[0].Voice;

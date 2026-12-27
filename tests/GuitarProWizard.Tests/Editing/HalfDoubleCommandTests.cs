@@ -68,9 +68,9 @@ public class HalfDoubleCommandTests
     }
 
     [Fact]
-    public void HalfTime_RefusesATupletInTheChangedRange()
+    public void HalfTime_RefusesASelectedTuplet()
     {
-        AssertRefused("\\title \"T\" . :4 1.6 :8 2.6 {tu 3} 3.6 {tu 3} 4.6 {tu 3} r.2 |", HalfTime(0, 0), "A tuplet in bar 1 cannot be changed, so nothing was changed: leave it out of the selection, or make its notes plain first.");
+        AssertRefused("\\title \"T\" . :4 1.6 :8 2.6 {tu 3} 3.6 {tu 3} 4.6 {tu 3} r.2 |", HalfTime(0, 1), "A tuplet in bar 1 cannot be changed, so nothing was changed: leave it out of the selection, or make its notes plain first.");
     }
 
     private static AlphaTab.Model.Note FirstNote(AlphaTab.Model.Score score, int bar, int beat) => score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats[beat].Notes[0];

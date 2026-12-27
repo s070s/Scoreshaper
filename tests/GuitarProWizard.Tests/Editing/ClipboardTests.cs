@@ -751,6 +751,14 @@ public class ClipboardTests
     }
 
     [Fact]
+    public void Paste_IntoATrackWithoutStrings_CountsTwoHammerOnsInThePlural()
+    {
+        var (_, result) = PasteFirstBar(OnSixStrings + ":4 5.3{h} 7.3 5.3{h} 7.3 |", EmptyNoStrings);
+
+        Assert.Equal("A track without strings cannot hold them, so these marks were left out: 2 hammer-ons or pull-offs.", result.Message);
+    }
+
+    [Fact]
     public void Paste_IntoATrackWithoutStrings_NamesWhatOnlyAStringCanDo()
     {
         var (piano, result) = PasteFirstBar(OnSixStrings + ":4 12.1{nh} 5.3{h} 7.3{ss} 9.3 |", EmptyNoStrings);

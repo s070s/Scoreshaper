@@ -18,7 +18,9 @@ public enum DisplaceEdge
 /// of each staff is moved on its own, from its first to its last selected beat (the beats between them move too); music outside the range, and the bar lines,
 /// stay. The space that opens (the start for a later shift, the end for an earlier one) is filled with rests. What passes the edge wraps round to the
 /// other side (a note that crosses the edge is split there into two notes) or is cut off, as the edge choice says. A beat that crosses a bar line is cut
-/// at it into tied pieces. Pitch, string and fret never change, so no beat can be skipped. Refused: a range with a tuplet or a grace note (Arrange into bars moves them whole), a tie that
+/// at it into tied pieces. Pitch, string and fret never change, so no beat can be skipped. A tuplet group moves as one piece and a grace note goes with
+/// the start of its note; a bar line or edge exactly in the middle of a group writes it as two groups of half the note value. Refused: a selection with
+/// only part of a tuplet, a tuplet that is not complete, a bar line or edge anywhere else in one, a tie that
 /// reaches out of the range, a shift that leaves nothing (cut) or turns the range all the way round (wrap), a length that cannot be written.
 /// A slide, hammer-on or pull-off whose next note is no longer the next note is dropped and counted in the message. Undo puts every beat back.
 /// </summary>
@@ -37,13 +39,14 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
 
     /// <summary>
     /// A stretch of the new music: the beat it comes from (null = a new rest), where it starts in the range and how long it is, in ticks. <paramref name="Whole"/>
-    /// holds the beats that move as one piece, each with the length it has. <paramref name="IsRemainder"/> marks the second part of a note
+    /// holds the pieces that are written as they are (a tuplet group, grace notes). <paramref name="IsRemainder"/> marks the second part of a note
     /// that wraps round: the tail of the note, not its start. <paramref name="GoesOn"/> marks a further piece of the note before, tied to it.
+    /// <paramref name="StaysInOneBar"/> marks a stretch that no bar line may cut.
     /// </summary>
-    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Beat>? Whole = null, bool IsRemainder = false, bool GoesOn = false);
+    protected sealed record Span(Beat? Source, int Start, int Length, IReadOnlyList<Piece>? Whole = null, bool IsRemainder = false, bool GoesOn = false, bool StaysInOneBar = false);
 
     /// <summary>A beat of the new order: the beat it comes from (null = a new rest), its written length, and whether it continues a beat cut at a bar line (tied to the piece before).</summary>
-    private sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation, bool IsRemainder = false);
+    protected sealed record Piece(Beat? Source, Duration Duration, int Dots, bool IsContinuation, bool IsRemainder = false);
 
     private BeatSnapshot? snapshot;
     private List<(Voice Voice, int BeatCount)> voiceSizes = [];
@@ -68,7 +71,10 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     protected virtual string Verb => "displaced";
 
     /// <summary>True for a command that lays a tuplet group, and a grace note with its main note, as one piece; the others refuse them.</summary>
-    protected virtual bool MovesGroupsWhole => false;
+    protected virtual bool MovesGroupsWhole => true;
+
+    /// <summary>True for a command that may write a group as two when a bar line or an edge lies exactly in its middle (and cut a note after a grace note).</summary>
+    protected virtual bool SplitsGroups => true;
 
     /// <summary>True for a command that uses up rests: their text, chord name and lyrics are handed on.</summary>
     protected virtual bool HandsOverRestMarks => false;
@@ -300,7 +306,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     protected virtual Beat FirstBeatOf(Beat firstSelected) => firstSelected;
 
     /// <summary>How many ticks a bar of the range holds: the music of the range in it here; a command that fills the bars to their time signature says that.</summary>
-    protected virtual int CapacityOf(Bar bar, IEnumerable<Beat> rangeBeatsInBar) => rangeBeatsInBar.Sum(beat => (int)Math.Round(beat.DisplayDuration));
+    protected virtual int CapacityOf(Bar bar, IEnumerable<Beat> rangeBeatsInBar) => (int)Math.Round(rangeBeatsInBar.Sum(beat => BarRules.WrittenLength(beat)));
 
     /// <summary>The last beat of the range for the last selected beat: itself here; a command that moves the music after the selection too reaches further.</summary>
     protected virtual Beat LastBeatOf(Beat lastSelected) => lastSelected;
@@ -352,7 +358,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             return GraceNotesBefore.FirstNoteHasOne;
         }
 
-        string groupProblem = MovesGroupsWhole ? "" : PlainBeatsProblem(range);
+        string groupProblem = MovesGroupsWhole ? CutGroupProblem(range.Beats) : PlainBeatsProblem(range);
         if (groupProblem.Length > 0)
         {
             return groupProblem;
@@ -364,6 +370,56 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return reaching is null
             ? ""
             : $"A tied note in bar {reaching.Beat.Voice.Bar.Index + 1} reaches out of the selection, so nothing was changed: select the note it is tied to as well, or untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).";
+    }
+
+    /// <summary>The beats of the range that are selected, in their order.</summary>
+    protected List<Beat> SelectedIn(List<Beat> rangeBeats)
+    {
+        var positions = Items.Select(item => item.Position).ToHashSet();
+        return rangeBeats.Where(beat => positions.Contains(BeatPosition.Of(beat))).ToList();
+    }
+
+    /// <summary>"" or why a group of the range cannot move whole: the selection has only part of it, or it is not complete.</summary>
+    protected virtual string CutGroupProblem(List<Beat> rangeBeats)
+    {
+        var selected = SelectedIn(rangeBeats);
+        string selectionProblem = selected.Count == 0 ? "" : SelectionEndsProblem(selected[0], selected[^1]);
+        if (selectionProblem.Length > 0)
+        {
+            return selectionProblem;
+        }
+
+        var incomplete = MovedBlocks.Of(rangeBeats).FirstOrDefault(MovedBlocks.IsIncompleteTuplet);
+        return incomplete is null ? "" : $"A tuplet {PlaceOf(incomplete[0])} is incomplete, so nothing was changed: complete it or make its notes plain first.";
+    }
+
+    /// <summary>"" or why the selection begins or ends inside a tuplet, or between a grace note and its note.</summary>
+    private string SelectionEndsProblem(Beat first, Beat last)
+    {
+        var cut = IsInsideTuplet(first, isStart: true) ? first : IsInsideTuplet(last, isStart: false) ? last : null;
+        if (cut is not null)
+        {
+            return $"The selection has only part of a tuplet {PlaceOf(cut)}, so nothing was changed: select the whole tuplet.";
+        }
+
+        // A copy made from the note on would lack its grace note.
+        bool leavesGraceBehind = RepeatsMusic && GraceNotesBefore.BeatsBefore(first).Any();
+        var alone = last.GraceType != GraceType.None ? last : leavesGraceBehind ? first : null;
+        return alone is null ? "" : $"The selection has only one of a grace note and its note {PlaceOf(alone)}, so nothing was changed: select both.";
+    }
+
+    private static bool IsInsideTuplet(Beat beat, bool isStart)
+    {
+        var group = TupletGroups.Of(beat.Voice.Beats).FirstOrDefault(members => members.Contains(beat));
+        return group is not null && (isStart ? group[0] : group[^1]) != beat;
+    }
+
+    private static string PlaceOf(Beat beat) => $"in bar {beat.Voice.Bar.Index + 1} of {ArrangeIntoBarsCommand.NameOf(beat.Voice.Bar.Staff.Track)}";
+
+    private static string CutByBarLine(Beat beat)
+    {
+        string what = VoiceFlow.IsTuplet(beat) ? "A tuplet" : "A grace note";
+        return $"{what} {PlaceOf(beat)} would be cut by a new bar line, so nothing was changed: move or delete it first.";
     }
 
     /// <summary>"" or the refusal of the first tuplet or grace note of the range.</summary>
@@ -406,17 +462,38 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         int left = capacities[0];
         foreach (var span in allSpans)
         {
-            if (span.Whole is not null)
+            while (left == 0 && barIndex < capacities.Count - 1)
             {
-                // No bar line falls inside it (GroupProblem), so it goes into the bar that has room.
-                while (left == 0 && barIndex < capacities.Count - 1)
-                {
-                    left = capacities[++barIndex];
-                }
+                left = capacities[++barIndex];
+            }
 
-                perBar[barIndex].AddRange(span.Whole.Select(beat => new Piece(beat, beat.Duration, (int)beat.Dots, false)));
+            if (span.Whole is not null && span.Length <= left)
+            {
+                perBar[barIndex].AddRange(span.Whole);
                 left -= span.Length;
                 continue;
+            }
+
+            if (span.Whole is not null)
+            {
+                bool isLineInTheMiddle = left * 2 == span.Length && barIndex < capacities.Count - 1 && left <= capacities[barIndex + 1];
+                var halves = SplitsGroups && !span.StaysInOneBar && isLineInTheMiddle ? Halves(span.Whole, isTied: true) : null;
+                if (halves is null)
+                {
+                    return CutByBarLine(span.Source!);
+                }
+
+                var (firstHalf, secondHalf) = halves.Value;
+
+                perBar[barIndex].AddRange(firstHalf);
+                left = capacities[++barIndex] - span.Length / 2;
+                perBar[barIndex].AddRange(secondHalf);
+                continue;
+            }
+
+            if (span.StaysInOneBar && span.Length > left)
+            {
+                return CutByBarLine(span.Source!);
             }
 
             bool isFirst = !span.GoesOn;
@@ -451,13 +528,17 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>The moved music in time order with rests in every gap, from 0 to <paramref name="total"/> ticks.</summary>
     protected virtual List<Span> Spans(List<Beat> beats, int total)
     {
-        var moved = new List<Span>();
+        var unmoved = new List<Span>();
         int start = 0;
-        foreach (var beat in beats)
+        foreach (var block in MovedBlocks.Of(beats))
         {
-            int length = (int)Math.Round(beat.DisplayDuration);
-            AddMoved(moved, beat, start + shiftTicks, length, total);
-            start += length;
+            start = AddBlock(unmoved, block, start);
+        }
+
+        var moved = new List<Span>();
+        foreach (var span in unmoved)
+        {
+            AddMoved(moved, span with { Start = span.Start + shiftTicks }, total);
         }
 
         var filled = new List<Span>();
@@ -473,28 +554,170 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         return filled;
     }
 
-    /// <summary>Adds the beat at its new place: wrapped round (split at the end of the range when it crosses it) or cut off at the edges.</summary>
-    private void AddMoved(List<Span> moved, Beat beat, int position, int length, int total)
+    /// <summary>
+    /// Adds the spans of one block from <paramref name="start"/> on and gives where the next block begins: a tuplet group as one piece; grace notes, which
+    /// take no time, before their note. <paramref name="lengthOf"/> gives a plain note or rest another length.
+    /// </summary>
+    protected int AddBlock(List<Span> spans, List<Beat> block, int start, Func<Beat, int>? lengthOf = null)
+    {
+        if (MovedBlocks.IsTupletGroup(block))
+        {
+            int groupLength = MovedBlocks.LengthOf(block);
+            spans.Add(new Span(block.First(beat => beat.GraceType == GraceType.None), start, groupLength, AsPieces(block)));
+            return start + groupLength;
+        }
+
+        var graces = block.Where(beat => beat.GraceType != GraceType.None).ToList();
+        if (graces.Count > 0)
+        {
+            spans.Add(new Span(graces[0], start, 0, AsPieces(graces)));
+        }
+
+        foreach (var beat in block.Where(beat => beat.GraceType == GraceType.None))
+        {
+            int length = lengthOf?.Invoke(beat) ?? (int)Math.Round(beat.DisplayDuration);
+            spans.Add(new Span(beat, start, length, StaysInOneBar: graces.Count > 0 && !SplitsGroups));
+            start += length;
+        }
+
+        return start;
+    }
+
+    protected static List<Piece> AsPieces(IEnumerable<Beat> beats) => [.. beats.Select(beat => new Piece(beat, beat.Duration, (int)beat.Dots, false))];
+
+    /// <summary>Adds the span at its new place: wrapped round (split at the end of the range when it crosses it) or cut off at the edges.</summary>
+    private void AddMoved(List<Span> moved, Span span, int total)
     {
         if (edge == DisplaceEdge.Cut)
         {
-            int from = Math.Max(position, 0);
-            int to = Math.Min(position + length, total);
-            if (to > from)
+            AddCut(moved, span, total);
+            return;
+        }
+
+        int wrapped = ((span.Start % total) + total) % total;
+        int firstPart = Math.Min(span.Length, total - wrapped);
+        if (firstPart == span.Length)
+        {
+            moved.Add(span with { Start = wrapped });
+            return;
+        }
+
+        var first = span with { Start = wrapped, Length = firstPart };
+        var rest = span with { Start = 0, Length = span.Length - firstPart, IsRemainder = true };
+        if (span.Whole is not null)
+        {
+            // The two parts of the middle note are struck again, as a plain note that wraps is.
+            var halves = firstPart * 2 == span.Length ? Halves(span.Whole, isTied: false) : null;
+            if (halves is null)
             {
-                moved.Add(new Span(beat, from, to - from));
+                SpanProblem = CutAtTheEdge(span.Source!);
+                return;
+            }
+
+            first = first with { Whole = halves.Value.First, StaysInOneBar = true };
+            rest = rest with { Whole = halves.Value.Second, StaysInOneBar = true };
+        }
+
+        moved.Add(first);
+        moved.Add(rest);
+    }
+
+    /// <summary>Keeps what lies inside the range: a grace note goes with the start of its note, a group goes, stays or is halved.</summary>
+    private void AddCut(List<Span> moved, Span span, int total)
+    {
+        int from = Math.Max(span.Start, 0);
+        int to = Math.Min(span.Start + span.Length, total);
+        if (span.Length == 0)
+        {
+            if (span.Start >= 0 && span.Start < total)
+            {
+                moved.Add(span);
             }
 
             return;
         }
 
-        int wrapped = ((position % total) + total) % total;
-        int firstPart = Math.Min(length, total - wrapped);
-        moved.Add(new Span(beat, wrapped, firstPart));
-        if (firstPart < length)
+        if (to <= from)
         {
-            moved.Add(new Span(beat, 0, length - firstPart, IsRemainder: true));
+            return;
         }
+
+        var kept = span with { Start = from, Length = to - from };
+        if (span.Whole is not null && to - from < span.Length)
+        {
+            var halves = (to - from) * 2 == span.Length ? Halves(span.Whole, isTied: false) : null;
+            if (halves is null)
+            {
+                SpanProblem = CutAtTheEdge(span.Source!);
+                return;
+            }
+
+            var keptHalf = span.Start < 0 ? halves.Value.Second : halves.Value.First;
+            kept = kept with { Whole = keptHalf, StaysInOneBar = true };
+        }
+
+        moved.Add(kept);
+    }
+
+    private static string CutAtTheEdge(Beat beat) =>
+        $"A tuplet {PlaceOf(beat)} would be cut at the edge of the selection, so nothing was changed: use another shift, or select more music.";
+
+    /// <summary>
+    /// The group as two groups of half its length, the note in the middle in two parts (<paramref name="isTied"/>: the second is tied to the first);
+    /// null when the parts cannot be written or do not make two complete groups.
+    /// </summary>
+    private static (List<Piece> First, List<Piece> Second)? Halves(IReadOnlyList<Piece> group, bool isTied)
+    {
+        double middle = group.Sum(piece => BarRules.WrittenLength(piece.Source!)) / 2;
+        var first = new List<Piece>();
+        var second = new List<Piece>();
+        double start = 0;
+        foreach (var piece in group)
+        {
+            double length = BarRules.WrittenLength(piece.Source!);
+            // Lengths in a tuplet are fractions of a tick, so the middle is met within one tick.
+            if (start >= middle - 1)
+            {
+                second.Add(piece);
+            }
+            else if (start + length <= middle + 1)
+            {
+                first.Add(piece);
+            }
+            else
+            {
+                var head = PartOf(piece, (middle - start) / length);
+                var tail = PartOf(piece, (start + length - middle) / length);
+                if (head is null || tail is null)
+                {
+                    return null;
+                }
+
+                first.Add(head);
+                second.Add(tail with { IsContinuation = isTied, IsRemainder = true });
+            }
+
+            start += length;
+        }
+
+        return IsCompleteGroup(first) && IsCompleteGroup(second) ? (first, second) : null;
+    }
+
+    /// <summary>The piece with this share of its written value; null when that is not one written value.</summary>
+    private static Piece? PartOf(Piece piece, double share)
+    {
+        double written = RhythmCommand.Ticks(piece.Duration, piece.Dots) * share;
+        int ticks = (int)Math.Round(written);
+        var lengths = BeatChunker.RestPieces(ticks);
+        bool isOneValue = Math.Abs(written - ticks) < 0.01 && lengths.Count == 1 && lengths[0].Ticks == ticks && lengths[0].Duration <= Duration.SixtyFourth;
+        return isOneValue ? piece with { Duration = lengths[0].Duration, Dots = lengths[0].Dots } : null;
+    }
+
+    private static bool IsCompleteGroup(List<Piece> pieces)
+    {
+        var notes = pieces.Where(piece => piece.Source!.GraceType == GraceType.None).ToList();
+        int written = notes.Sum(piece => RhythmCommand.Ticks(piece.Duration, piece.Dots));
+        return notes.Count > 0 && TupletGroups.IsPlainPlaces(written, (int)notes[0].Source!.TupletNumerator);
     }
 
     protected static void AddRest(List<Span> spans, int from, int to)

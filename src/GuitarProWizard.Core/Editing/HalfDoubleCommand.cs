@@ -9,12 +9,15 @@ namespace GuitarProWizard.Core.Editing;
 /// beat, up to the next empty bar or the end of the song, is pushed later (half time) or pulled earlier (double time) by the difference, and the
 /// bars are laid out again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces; the space that opens at the end is
 /// filled with rests). Pushed music may only run out of the song's end as rests: music that would not fit refuses the change. A selected beat whose new
-/// length cannot be written stays as long as it was and is named after the run. Pitch, string and fret never change. Refused: a tuplet or a grace
-/// note in the changed range, a tie that reaches out of it. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
+/// length cannot be written stays as long as it was and is named after the run. Pitch, string and fret never change. A tuplet group, and a grace note
+/// with its note, after the selection move as one piece. Refused: a selected tuplet, a bar line inside such a piece, a tuplet that is not complete, a tie
+/// that reaches out of the range. Built on <see cref="DisplaceCommand"/>; undo puts every beat back.
 /// </summary>
 public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool halfTime) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
     protected override bool KeepsChangesAtTheirTime => false;
+
+    protected override bool SplitsGroups => false;
 
     // Over all voices: one report names every beat that stayed as it was.
     private readonly List<Beat> skipped = [];
@@ -49,29 +52,21 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         return bars[barIndex].Voices[voiceIndex].Beats[^1];
     }
 
+    /// <summary>A selected tuplet is not made longer or shorter; the tuplets after the selection only move.</summary>
+    protected override string CutGroupProblem(List<Beat> rangeBeats) => SelectedIn(rangeBeats).FirstOrDefault(VoiceFlow.IsTuplet) is { } tuplet
+        ? $"A tuplet in bar {tuplet.Voice.Bar.Index + 1} cannot be {Verb}, so nothing was changed: leave it out of the selection, or make its notes plain first."
+        : base.CutGroupProblem(rangeBeats);
+
     protected override List<Span> Spans(List<Beat> beats, int total)
     {
         var score = beats[0].Voice.Bar.Staff.Track.Score;
-        var selectedBeats = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToHashSet();
+        // A grace note has no length of its own: it goes with its note.
+        var selectedBeats = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().Where(beat => beat.GraceType == GraceType.None).ToHashSet();
         var stretched = new List<Span>();
         int start = 0;
-        foreach (var beat in beats)
+        foreach (var block in MovedBlocks.Of(beats))
         {
-            int length = (int)Math.Round(beat.DisplayDuration);
-            bool canChange = selectedBeats.Contains(beat) && CanWrite(length);
-            if (selectedBeats.Contains(beat) && !canChange)
-            {
-                skipped.Add(beat);
-            }
-
-            if (canChange)
-            {
-                resized.Add(beat);
-            }
-
-            int newLength = canChange ? NewLength(length) : length;
-            stretched.Add(new Span(beat, start, newLength));
-            start += newLength;
+            start = AddBlock(stretched, block, start, beat => Resized(beat, selectedBeats.Contains(beat)));
         }
 
         Note = SkippedSentence(skipped);
@@ -84,30 +79,54 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             return [];
         }
 
-        return FitToRange(stretched, start, total);
+        return FitToRange(stretched, total);
+    }
+
+    /// <summary>The beat's new length: changed when it is selected and the new length can be written, else as it was (and named when selected).</summary>
+    private int Resized(Beat beat, bool isSelected)
+    {
+        int length = (int)Math.Round(beat.DisplayDuration);
+        if (!isSelected)
+        {
+            return length;
+        }
+
+        if (!CanWrite(length))
+        {
+            skipped.Add(beat);
+            return length;
+        }
+
+        resized.Add(beat);
+        return NewLength(length);
     }
 
     /// <summary>Cuts what runs past the end of the range (only rests may go) and fills the space that opened at the end with a rest.</summary>
-    private List<Span> FitToRange(List<Span> stretched, int end, int total)
+    private List<Span> FitToRange(List<Span> stretched, int total)
     {
         var fitted = new List<Span>();
+        int filledTo = 0;
         foreach (var span in stretched)
         {
             int spanEnd = Math.Min(span.Start + span.Length, total);
             bool isCut = spanEnd < span.Start + span.Length;
-            if (isCut && span.Source?.Notes.Count > 0)
+            bool hasNotes = span.Whole?.Any(piece => piece.Source!.Notes.Count > 0) ?? span.Source?.Notes.Count > 0;
+            if (isCut && hasNotes)
             {
                 SpanProblem = $"The longer notes need more room than the bars after the selection have, so nothing was changed: select fewer notes, or add empty bars after them first ({EditorKeys.ShortcutOf(EditorAction.InsertBar)}).";
                 return [];
             }
 
-            if (spanEnd > span.Start)
+            // A group of rests that runs past the end goes as a whole; a grace note has no length.
+            bool isGone = isCut && span.Whole is not null;
+            if (!isGone && (span.Length == 0 || spanEnd > span.Start))
             {
                 fitted.Add(span with { Length = spanEnd - span.Start });
+                filledTo = spanEnd;
             }
         }
 
-        AddRest(fitted, Math.Min(end, total), total);
+        AddRest(fitted, filledTo, total);
         return fitted;
     }
 

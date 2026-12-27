@@ -1323,16 +1323,19 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         }
     }
 
-    private static string DroppedSentence(List<string> marks)
+    /// <summary>"" or what was left out of a track without strings, each kind of mark counted.</summary>
+    internal static string DroppedSentence(List<string> marks)
     {
         if (marks.Count == 0)
         {
             return "";
         }
 
-        var counts = marks.GroupBy(mark => mark).Select(same => $"{same.Count()} {same.Key}{(same.Count() == 1 ? "" : "s")}");
+        var counts = marks.GroupBy(mark => mark).Select(same => $"{same.Count()} {(same.Count() == 1 ? same.Key : PluralOf(same.Key))}");
         return $"A track without strings cannot hold them, so these marks were left out: {string.Join(", ", counts)}.";
     }
+
+    private static string PluralOf(string mark) => mark == "hammer-on or pull-off" ? "hammer-ons or pull-offs" : $"{mark}s";
 
     private static string PlainedSentence(List<int> bars)
     {

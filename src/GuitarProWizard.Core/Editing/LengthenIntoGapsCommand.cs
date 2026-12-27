@@ -19,6 +19,9 @@ public sealed class LengthenIntoGapsCommand(IReadOnlyList<SelectedItem> selected
 
     protected override bool IsBehindLongNotes => true;
 
+    // It makes notes longer beat by beat, so it takes plain beats only.
+    protected override bool MovesGroupsWhole => false;
+
     public override string Description => "Lengthen into gaps";
 
     protected override string Verb => "lengthened";

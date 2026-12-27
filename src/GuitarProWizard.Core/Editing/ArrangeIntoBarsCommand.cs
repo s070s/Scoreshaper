@@ -37,7 +37,10 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
     public override string Description => "Arrange into bars";
 
-    protected override bool MovesGroupsWhole => true;
+    protected override bool SplitsGroups => false;
+
+    // Its ranges are whole bars, and GroupProblem says what is wrong with a group.
+    protected override string CutGroupProblem(List<Beat> rangeBeats) => "";
 
     protected override string Verb => "arranged";
 
@@ -159,9 +162,9 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         int start = 0;
         foreach (var block in MusicBlocks(beats))
         {
-            int length = LengthOfBlock(block);
+            int length = MovedBlocks.LengthOf(block);
             bool isCut = barEnds.Any(end => end > start && end < start + length);
-            string problem = IsWhole(block) ? BlockProblem(block, isCut) : "";
+            string problem = MovedBlocks.IsWhole(block) ? BlockProblem(block, isCut) : "";
             if (problem.Length > 0)
             {
                 CutsAGroup = true;
@@ -193,49 +196,13 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         return isCut ? $"{what} {place} would be cut by a new bar line, so nothing was changed: move or delete it first." : "";
     }
 
-    /// <summary>
-    /// The beats in order as the pieces that stay together: a tuplet group, grace notes with the note after them, or one plain beat. Only a plain beat
-    /// may be cut at a bar line.
-    /// </summary>
-    private static List<List<Beat>> Blocks(IEnumerable<Beat> beats)
-    {
-        var blocks = new List<List<Beat>>();
-        foreach (var barBeats in beats.GroupBy(beat => beat.Voice.Bar))
-        {
-            var groups = TupletGroups.Of(barBeats);
-            var block = new List<Beat>();
-            foreach (var beat in barBeats)
-            {
-                block.Add(beat);
-                bool goesOn = beat.GraceType != GraceType.None || groups.Any(group => group.Contains(beat) && group[^1] != beat);
-                if (!goesOn)
-                {
-                    blocks.Add(block);
-                    block = [];
-                }
-            }
-
-            if (block.Count > 0)
-            {
-                blocks.Add(block);
-            }
-        }
-
-        return blocks;
-    }
-
     /// <summary>The blocks from the first beat to the last block with a note or a tuplet: the plain rests after it are made again.</summary>
     private static List<List<Beat>> MusicBlocks(IEnumerable<Beat> beats)
     {
-        var blocks = Blocks(beats);
+        var blocks = MovedBlocks.Of(beats);
         int lastMusic = blocks.FindLastIndex(block => !block.All(LengthenIntoGapsCommand.IsPlainRest));
         return blocks.GetRange(0, lastMusic + 1);
     }
-
-    private static bool IsWhole(List<Beat> block) => block.Count > 1 || VoiceFlow.IsTuplet(block[0]) || block[0].GraceType != GraceType.None;
-
-    /// <summary>A grace note counts nothing; a tuplet group is rounded once, so its cut ticks do not add up to a gap.</summary>
-    private static int LengthOfBlock(List<Beat> block) => (int)Math.Round(block.Sum(beat => BarRules.WrittenLength(beat)));
 
     /// <summary>The first or last beat of the bar's voice, in the same voice as the beat; null when that bar has no music in the voice.</summary>
     private static Beat? BarEdge(Beat beat, int barIndex, bool isLast)
@@ -256,8 +223,8 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
         int start = 0;
         foreach (var block in MusicBlocks(beats))
         {
-            int length = LengthOfBlock(block);
-            spans.Add(new Span(block[0], start, length, IsWhole(block) ? block : null));
+            int length = MovedBlocks.LengthOf(block);
+            spans.Add(new Span(block[0], start, length, MovedBlocks.IsWhole(block) ? AsPieces(block) : null));
             start += length;
         }
 
@@ -291,7 +258,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
                 continue;
             }
 
-            double music = MusicBlocks(voices.SelectMany(voice => voice!.Beats)).Sum(LengthOfBlock);
+            double music = MusicBlocks(voices.SelectMany(voice => voice!.Beats)).Sum(MovedBlocks.LengthOf);
             double room = voices.Sum(voice => CapacityOf(voice!.Bar, []));
             double lastBarLength = CapacityOf(voices[^1]!.Bar, []);
             needed = Math.Max(needed, music > room ? (int)Math.Ceiling((music - room) / lastBarLength) : 0);

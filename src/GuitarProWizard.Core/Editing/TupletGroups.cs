@@ -105,5 +105,6 @@ internal static class TupletGroups
         return isFirstDotted && IsPlainPlaces(lengths[0], notes) ? 1 : 0;
     }
 
-    private static bool IsPlainPlaces(int ticks, int notes) => notes > 1 && ticks % notes == 0 && MeterGrid.LengthOf(ticks / notes) is { Dots: 0 };
+    /// <summary>Whether beats of this written length together are the notes of the ratio times a plain note value.</summary>
+    internal static bool IsPlainPlaces(int ticks, int notes) => notes > 1 && ticks % notes == 0 && MeterGrid.LengthOf(ticks / notes) is { Dots: 0 };
 }

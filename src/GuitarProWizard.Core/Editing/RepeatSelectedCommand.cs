@@ -7,15 +7,17 @@ namespace GuitarProWizard.Core.Editing;
 /// each staff is done on its own, from its first to its last selected beat (the beats between them are copied too, with the same notes, strings, frets and
 /// MIDI values, so no note can be left out). The music from the selection on is laid out again in the bars as they are now, so bar lines fall where the time
 /// signatures say; a beat that crosses a bar line is cut there into tied pieces, and bars with the time signature of the last bar are added at the end of
-/// the song (in every track) when the music is longer. Only the selected tracks move; the others keep their bars. Refused: a count outside 1-64, a tuplet or
-/// a grace note from the selection to the end of the song, a tie into the selection from outside, a bar with no notes or rests in the voice, a length
-/// that cannot be written. Undo takes the added bars out and puts every beat back.
+/// the song (in every track) when the music is longer. Only the selected tracks move; the others keep their bars. A tuplet group, and a grace note with
+/// its note, move as one piece. Refused: a count outside 1-64, a selection with only part of such a piece, a bar line inside one, a tuplet that is not
+/// complete, a tie into the selection from outside, a bar with no notes or rests in the voice, a length that cannot be written. Undo takes the added bars out and puts every beat back.
 /// </summary>
 public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, int count) : DisplaceCommand(selected, 0, DisplaceEdge.Cut)
 {
     protected override bool KeepsChangesAtTheirTime => false;
 
     protected override bool RepeatsMusic => true;
+
+    protected override bool SplitsGroups => false;
 
     public const int MostCopies = 64;
 
@@ -92,7 +94,7 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
     protected override int CapacityOf(Bar bar, IEnumerable<Beat> rangeBeatsInBar)
     {
         var inRange = rangeBeatsInBar.ToList();
-        double before = inRange[0].Voice.Beats.Except(inRange).Sum(beat => beat.DisplayDuration);
+        double before = inRange[0].Voice.Beats.Except(inRange).Sum(beat => BarRules.WrittenLength(beat));
         return (int)Math.Round(bar.MasterBar.CalculateDuration() - before);
     }
 
@@ -103,17 +105,18 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         int lastMusic = LastMusicIndex(beats, lastIndex);
         var spans = new List<Span>();
         int start = 0;
+        var selection = MovedBlocks.Of(beats.GetRange(firstIndex, lastIndex - firstIndex + 1));
         for (int copy = 0; copy <= count; copy++)
         {
-            for (int index = firstIndex; index <= lastIndex; index++)
+            foreach (var block in selection)
             {
-                start = AddSpan(spans, beats[index], start);
+                start = AddBlock(spans, block, start);
             }
         }
 
-        for (int index = lastIndex + 1; index <= lastMusic; index++)
+        foreach (var block in MovedBlocks.Of(beats.GetRange(lastIndex + 1, lastMusic - lastIndex)))
         {
-            start = AddSpan(spans, beats[index], start);
+            start = AddBlock(spans, block, start);
         }
 
         if (start > total)
@@ -123,13 +126,6 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
 
         AddRest(spans, start, total);
         return spans;
-    }
-
-    private static int AddSpan(List<Span> spans, Beat beat, int start)
-    {
-        int length = (int)Math.Round(beat.DisplayDuration);
-        spans.Add(new Span(beat, start, length));
-        return start + length;
     }
 
     /// <summary>The first and last index of the selected beats in the voice's beats of the range.</summary>
@@ -172,10 +168,10 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
                 continue;
             }
 
-            double selectedTicks = beats.Skip(firstIndex).Take(lastIndex - firstIndex + 1).Sum(beat => beat.DisplayDuration);
-            double afterTicks = beats.Skip(lastIndex + 1).Take(LastMusicIndex(beats, lastIndex) - lastIndex).Sum(beat => beat.DisplayDuration);
-            double room = voices.Sum(voice => voice!.Bar.MasterBar.CalculateDuration()) - beats.Take(firstIndex).Sum(beat => beat.DisplayDuration);
-            double music = selectedTicks * (count + 1) + afterTicks;
+            double selectedTicks = beats.Skip(firstIndex).Take(lastIndex - firstIndex + 1).Sum(beat => BarRules.WrittenLength(beat));
+            double afterTicks = beats.Skip(lastIndex + 1).Take(LastMusicIndex(beats, lastIndex) - lastIndex).Sum(beat => BarRules.WrittenLength(beat));
+            double room = Math.Round(voices.Sum(voice => voice!.Bar.MasterBar.CalculateDuration()) - beats.Take(firstIndex).Sum(beat => BarRules.WrittenLength(beat)));
+            double music = Math.Round(selectedTicks * (count + 1) + afterTicks);
             double lastBarLength = voices[^1]!.Bar.MasterBar.CalculateDuration();
             needed = Math.Max(needed, music > room ? (int)Math.Ceiling((music - room) / lastBarLength) : 0);
         }

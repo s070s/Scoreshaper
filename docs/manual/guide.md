@@ -1156,10 +1156,13 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   Notes shorter than the swung value (tied notes count together) and notes in a triplet or another tuplet stay straight, as with a swing sign.
   A grace note moves with its note.
 - **Rhythmic displacement**: **Move the music** (**Later** or **Earlier**), **By this many steps**, **Step length** (1/4 to 1/64) and **What
-  passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. Tuplets,
-  grace notes and a tie out of the range are refused. A first selected note with a grace note before it is refused.
+  passes the edge** (**Wrap round** to the other side of the selection, or **Cut off**, with rests filling the gap). Music outside the selection is not touched. A tuplet
+  moves as one piece and a grace note goes with the start of its note; when a bar line or the edge lies exactly in the middle of a tuplet, it is written as two tuplets of
+  half the note value (at a bar line the note in the middle is tied over it). A bar line or edge anywhere else in a tuplet, a selection with only part of a tuplet, a tuplet
+  that is not complete and a tie out of the range are refused. A first selected note with a grace note before it is refused.
 - **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The swing delay of a note whose length changes grows or shrinks with it. The music after the selection is moved,
-  the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused.
+  the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused. Selected tuplets are
+  refused. After the selection a tuplet, and a grace note with its note, move as one piece; a bar line inside one and a tuplet that is not complete are refused.
 - **Map to subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
   becomes rests, so later music stays put. Example: a 1/4 note with 1/16 becomes a 1/16 note and three 1/16 rests. A beat the grid does not fit is left and named.
 
@@ -1189,7 +1192,7 @@ These tools change how long a note sounds or is written.
   no rest to fill is left as it is.
 - **Close gaps** has no dialog. The rests from the first to the last selected beat are deleted and the music after them comes
   earlier (up to the next empty bar), so the passage gets shorter and the end of it gets rests. It pulls music across bar lines. The text, chord name and lyrics of a deleted rest go to the beat that followed it, and the message says so.
-  Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"); a voice with no rest stays where it is and is named too. One undo takes it back.
+  A tuplet moves as one piece and its rests stay; a bar line exactly in its middle writes it as two tuplets of half the note value, a bar line anywhere else in it is refused, and so are a selection with only part of a tuplet and a tuplet that is not complete. Each selected voice closes its own rests, so voices with different rests move by different amounts; the message then says how far each one moved ("Lead Guitar moved 1 beat earlier, Bass moved 2 beats earlier"); a voice with no rest stays where it is and is named too. One undo takes it back.
 - When a tool cuts one note into several (at a bar line or into shorter notes), the chord name, text and lyrics stay on the first
   piece, a slide out or hammer-on goes to the last, and a tied piece is not struck or bent again.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
@@ -1222,7 +1225,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**).
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
-  and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. Tuplets and grace notes from the selection to the end of the song are refused. **Repeat last tool** is
+  and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a selection with only part of one and a tuplet that is not complete are refused. **Repeat last tool** is
   explained above.
 - **Join bars** makes the bars you selected (two or more) one longer bar in every track; the time signatures are added up (4/4 and 4/4 give 8/4) and every
   note, rest and empty space keeps its place and length. It is refused, with a sentence, when the bars have different time signatures, when a repeat start or end, a different

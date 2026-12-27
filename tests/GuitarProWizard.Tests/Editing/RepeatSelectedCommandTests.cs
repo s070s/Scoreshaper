@@ -122,15 +122,15 @@ public class RepeatSelectedCommandTests
     }
 
     [Fact]
-    public void ATupletAfterTheSelectionRefusesTheWholeChange_AndNothingChanges()
+    public void AnIncompleteTupletAfterTheSelectionRefusesTheWholeChange_AndNothingChanges()
     {
-        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 1.6 2.6 3.6 4.6 | :8 5.6 {tu 3} 6.6 {tu 3} 7.6 {tu 3} r.4 r.2 |");
+        var score = TestSongs.FromAlphaTex(Header + "\\track \"A\" :4 1.6 2.6 3.6 4.6 | :8 5.6 {tu 3} 6.6 {tu 3} r.4 r.2 |");
         var before = EditTestHelper.SavedContent(score);
 
         var result = Repeat(1, 0, 0, 0, 3).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("A tuplet in bar 2 cannot be repeated, so nothing was changed: leave it out of the selection, or make its notes plain first.", result.Message);
+        Assert.Equal("A tuplet in bar 2 of A is incomplete, so nothing was changed: complete it or make its notes plain first.", result.Message);
         Assert.Equal(2, score.MasterBars.Count);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
         Assert.False(new RepeatSelectedCommand([], 1).Apply(score).Success);
