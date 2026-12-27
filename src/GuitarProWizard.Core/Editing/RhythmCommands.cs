@@ -1406,7 +1406,8 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         return beat.Voice.Bar.Staff.IsStringed ? TieOnStrings(notes, before) : TiePitches(beat, notes, before);
     }
 
-    // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch).
+    // A tied note takes the string and fret of the note before it on its string (the same string and fret is the same pitch), and like them
+    // that note's harmonic and x, also when it had others.
     private string TieOnStrings(List<Note> notes, Beat before)
     {
         if (notes.Count == 0 || notes.Any(note => before.GetNoteOnString(note.String) is null))
@@ -1417,7 +1418,9 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         made.AddRange(notes.Where(note => !note.IsTieDestination));
         foreach (var note in notes)
         {
-            note.Fret = before.GetNoteOnString(note.String)!.Fret;
+            var origin = before.GetNoteOnString(note.String)!;
+            note.Fret = origin.Fret;
+            CopyHarmonicAndMute(origin, note);
             note.IsTieDestination = true;
         }
 
@@ -1438,10 +1441,18 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
             note.Octave = origin!.Octave;
             note.Tone = origin.Tone;
             note.AccidentalMode = origin.AccidentalMode;
+            CopyHarmonicAndMute(origin, note);
             note.IsTieDestination = true;
         }
 
         return "";
+    }
+
+    private static void CopyHarmonicAndMute(Note from, Note to)
+    {
+        to.HarmonicType = from.HarmonicType;
+        to.HarmonicValue = from.HarmonicValue;
+        to.IsDead = from.IsDead;
     }
 
     private static Note? OriginByPitch(Note note, Beat beat, Beat before)

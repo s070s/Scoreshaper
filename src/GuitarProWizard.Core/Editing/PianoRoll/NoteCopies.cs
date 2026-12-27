@@ -33,8 +33,8 @@ internal static class NoteCopies
     }
 
     /// <summary>
-    /// A copy for a tied piece that has no piece of its own to copy: the attack of the first note (bend, accent, staccato, harmonic, slide in) is
-    /// not repeated; what goes on through the tie (palm mute, let ring, ghost, dead) and the end (slide out, hammer-on) stays.
+    /// A copy for a tied piece that has no piece of its own to copy: the attack of the first note (bend, accent, staccato, slide in) is not
+    /// repeated; what goes on through the tie (harmonic, palm mute, let ring, ghost, dead) and the end (slide out, hammer-on) stays.
     /// </summary>
     internal static Note TiedPiece(Note template)
     {
@@ -46,8 +46,6 @@ internal static class NoteCopies
         copy.MaxBendPoint = null;
         copy.Accentuated = AccentuationType.None;
         copy.IsStaccato = false;
-        copy.HarmonicType = HarmonicType.None;
-        copy.HarmonicValue = 0;
         copy.SlideInType = SlideInType.None;
         return copy;
     }

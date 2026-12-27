@@ -132,7 +132,8 @@ internal sealed class SplitByPitchOperation : ITrackOperation
         // Copy the list first because removing notes changes beat.Notes.
         foreach (var note in beat.Notes.ToList())
         {
-            int pitch = DrumSounds.SoundingPitch(note);
+            // A held note goes where the first note of its tie goes, whatever kind of harmonic it has itself.
+            int pitch = DrumSounds.SoundingPitch(MusicReader.TieStart(note));
             int noteRange = PitchRanges.FindRange(ranges, pitch);
             if (noteRange < 0)
             {

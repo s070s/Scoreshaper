@@ -55,6 +55,7 @@ public static class ScoreReader
             BendSimplifier.Fix(score);
             TranspositionFixer.Fix(score);
             MixedDrumTrackSplitter.Fix(score);
+            HeldNoteFixer.Fix(score);
             return score;
         }
     }
@@ -143,6 +144,8 @@ public static class ScoreReader
             if (oldSong is not null)
             {
                 OldBeatMarkFixer.Fix(oldSong);
+                // Before any note is taken out: the mark of a beat is the loudness most of its struck notes have in the file.
+                OldLoudnessFixer.Fix(oldSong);
                 OldTempoFixer.Fix(score, oldSong);
                 // Before the drum repair, which would make a drum of the note.
                 OldMutedGraceFixer.Fix(oldSong);
@@ -252,6 +255,8 @@ public static class ScoreReader
             ChordBoxFixer.StartAtTheLowestDot(score);
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
+            // The last step, after the pitch repairs of old harmonics: a held note takes the harmonic and the x of the first note of its tie.
+            HeldNoteFixer.Fix(score);
             return score;
         }
     }

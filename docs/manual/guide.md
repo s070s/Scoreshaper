@@ -628,7 +628,7 @@ score takes it again when the roll is hidden.
 - Keys you hold together become one chord in the beat under the cursor. The beat is entered when every key is up, however far apart the keys went down; there is no time limit. The note or chord
   gets the length of the length buttons, as a typed note does, and the cursor moves on. Typing over a note keeps that note's length, as typing does. At the end of the song the next chord adds a bar in every track.
 - **R** enters a rest, as in the score. If keys are still held, the chord played so far is entered first.
-- Each note keeps the loudness you played it with (kept exactly in a **MIDI** save, and as the nearest dynamic in a Guitar Pro save), and the sustain pedal does nothing here.
+- Each note keeps the loudness you played it with (kept exactly in a **MIDI** save, and in a Guitar Pro save as the dynamic nearest to the loudest key of the beat), and the sustain pedal does nothing here.
 - On a guitar or bass track ScoreShaper chooses the strings together, so the notes sound exactly the keys you played and the hand stays near where it was. If one key cannot be played on a free string of the track,
   the whole chord is refused with a plain sentence that names the key, and the song stays as it was.
 - On a drum track the keys are General MIDI drum numbers: key 36 is the kick, 38 the snare, 42 the closed hi-hat. The **Percussion** pane (**Ctrl+0**) shows the key of each drum next to its button, for example **Kick 36 C2**.
@@ -1355,7 +1355,8 @@ Editor while the song is open. A MIDI file you open keeps the velocity, the timi
 pitch-wheel curve; a keyswitch in it is read as an ordinary low note, because a MIDI file does not mark it. **Guitar Pro** has no place for them, so a Guitar Pro save
 (**.gp**) rounds them to the nearest notation and shows **one warning** that says what was rounded and how many notes:
 
-- **Velocity** becomes the nearest dynamic (ppp to fff).
+- **Velocity** becomes the nearest dynamic (ppp to fff). A beat has one dynamic for all its notes, and the loudest note of the beat
+  decides it; when fewer than half of the notes have a velocity of their own, the written dynamic stays.
 - **Timing shifts** (Humanize, Quantize, Randomize, Swing) are dropped.
 - A **sound length** longer than the written note becomes Let ring; a shorter one is dropped.
 - A **pitch-wheel curve** becomes the nearest bend, or a vibrato when it swings both ways (a vibrato on a bent note keeps the bend too). A bend keeps its start, its highest point and its end, so a curve with more points becomes simpler. **A curve that only goes down (below the note) is dropped.**
@@ -1961,7 +1962,7 @@ one value. Drag the upper edge of the lane to change its height, or use **Taller
 - **Copy lane values** and **Paste lane values** (right-click menu or **Tools**, **Edit**) have no window. **Copy lane values** keeps the velocities of the
   selected notes. **Paste lane values** is greyed out until something was copied; it puts them onto the selected notes in time order (when
   there are more notes than values, the values start again) as one undo step. The velocities are
-  exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning; a MIDI file keeps them.
+  exact, so a Guitar Pro file rounds them to the nearest dynamics mark with one warning (the loudest note of a beat decides); a MIDI file keeps them.
 - **Colour notes by** (**Tools**, **Piano roll view**, or the roll's menu, **Colour notes by**) chooses what decides the colour of the
   notes: **Velocity** (the usual: the louder, the darker), **Pitch** (each note name has its own colour), **String** (each string of a guitar or
   bass has its own colour) or **Pitch bend** (the more a note bends, the more it takes the marker colour). Nothing is saved in the song;

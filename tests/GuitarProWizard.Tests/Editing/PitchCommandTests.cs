@@ -687,7 +687,7 @@ public class PitchCommandTests
     [Theory]
     [InlineData("x.6 5.6 x.6 5.6 |", "1:x 1:4 1:x 1:4")]
     [InlineData("(5.4 x.5) 5.4 (5.4 x.5 x.6) 5.4 |", "2:x+3:4 3:4 1:x+2:x+3:4 3:4")]
-    [InlineData("x.6 -.6 5.5 5.5 |", "1:x 1:0 2:4 2:4")]
+    [InlineData("x.6 -.6 5.5 5.5 |", "1:x 1:x 2:4 2:4")]
     public void OneDown_LeavesEveryDeadNoteOnItsString_AndSkipsNothing(string bar, string places)
     {
         AssertMoved(bar, new TransposeNotesCommand(AllBeats, -1), places);

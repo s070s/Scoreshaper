@@ -61,7 +61,7 @@ public sealed class EnterPlayedKeysCommand(BeatPosition position, IReadOnlyList<
             NotePerformances.Set(note, new NotePerformance { Velocity = Math.Clamp(key.Velocity, NotePerformance.MinVelocity, NotePerformance.MaxVelocity) });
         }
 
-        SetDynamics(beat, NotePerformanceRounding.NearestDynamics(chord.Average(key => key.Velocity)));
+        SetDynamics(beat, NotePerformanceRounding.NearestDynamics(chord.Max(key => key.Velocity)));
     }
 
     private string CheckDrums(Beat beat, Staff staff)

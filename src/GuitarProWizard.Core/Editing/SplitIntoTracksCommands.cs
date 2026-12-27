@@ -23,12 +23,15 @@ internal static class TrackSplitting
         return duplicate;
     }
 
+    /// <summary>A held note goes where the first note of its tie goes, whatever kind of harmonic it has itself.</summary>
+    public static int SoundingPitchOfTie(Note note) => (int)MusicReader.TieStart(note).RealValue;
+
     /// <summary>The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest.</summary>
     public static void KeepNotes(Staff staff, Func<int, bool> keeps)
     {
         foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
         {
-            var leaving = beat.Notes.Where(note => !keeps((int)note.RealValue)).ToList();
+            var leaving = beat.Notes.Where(note => !keeps(SoundingPitchOfTie(note))).ToList();
             leaving.ForEach(beat.RemoveNote);
             if (leaving.Count > 0 && beat.Notes.Count == 0)
             {
@@ -235,11 +238,11 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
         }
 
         string name = NoteNames.ToName(splitPitch);
-        if (notes.All(note => (int)note.RealValue >= splitPitch))
+        if (notes.All(note => TrackSplitting.SoundingPitchOfTie(note) >= splitPitch))
         {
             return $"Every note is {name} or higher, so there is nothing for a second track.";
         }
 
-        return notes.All(note => (int)note.RealValue < splitPitch) ? $"Every note is lower than {name}, so there is nothing for a second track." : "";
+        return notes.All(note => TrackSplitting.SoundingPitchOfTie(note) < splitPitch) ? $"Every note is lower than {name}, so there is nothing for a second track." : "";
     }
 }

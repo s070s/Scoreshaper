@@ -14,6 +14,10 @@ internal sealed record TestNote(int Line, byte Fret)
 {
     public byte? Loudness { get; init; }
     public bool HasAccent { get; init; }
+    public bool IsGhost { get; init; }
+
+    /// <summary>The note hammers on to the next one on its string.</summary>
+    public bool IsHammerOn { get; init; }
     public TestGrace? Grace { get; init; }
     public byte[]? Harmonic { get; init; }
     public (int Offset, int Value)[] Bend { get; init; } = [];
@@ -440,9 +444,9 @@ internal sealed class OldSongBuilder
 
     private void WriteNote(BinaryWriter writer, TestNote note)
     {
-        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato;
+        bool hasEffects = note.Grace is not null || note.Harmonic is not null || note.Bend.Length > 0 || note.HasOtherEffects || note.HasVibrato || note.IsHammerOn;
         bool hasKindAndFret = !note.HasNoKindAndFret;
-        int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
+        int flags = (hasKindAndFret ? 0x20 : 0) | (note.HasAccent ? 0x40 : 0) | (note.IsGhost ? 0x04 : 0) | (note.Loudness is not null ? 0x10 : 0) | (hasEffects ? 0x08 : 0);
         writer.Write((byte)flags);
         if (hasKindAndFret)
         {
@@ -472,7 +476,7 @@ internal sealed class OldSongBuilder
 
     private void WriteNoteEffects(BinaryWriter writer, TestNote note)
     {
-        writer.Write((byte)((note.Bend.Length > 0 ? 0x01 : 0) | (note.Grace is not null ? 0x10 : 0)));
+        writer.Write((byte)((note.Bend.Length > 0 ? 0x01 : 0) | (note.Grace is not null ? 0x10 : 0) | (note.IsHammerOn ? 0x02 : 0)));
         if (Version >= 400)
         {
             writer.Write((byte)((note.HasOtherEffects ? 0x2C : 0) | (note.Harmonic is not null ? 0x10 : 0) | (note.HasVibrato ? 0x40 : 0)));

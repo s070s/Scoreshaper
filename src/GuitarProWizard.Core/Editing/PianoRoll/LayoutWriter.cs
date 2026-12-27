@@ -610,7 +610,7 @@ internal sealed class LayoutWriter(Staff staff, IReadOnlyList<LayoutBeat> beats,
     /// <summary>
     /// A note of a changed note: no slide in on a tied piece, no slide or hammer out unless it closes the chain (a piece that goes on tied does not
     /// slide into the next beat). The first piece is a copy of the chain's first note; a tied piece is a copy of the original piece it stands for
-    /// (the last one keeps its own release), else of the first note without its attack (bend, accent, staccato, harmonic, slide in).
+    /// (the last one keeps its own release), else of the first note without its attack (bend, accent, staccato, slide in).
     /// </summary>
     private static Note CutChainNote(BeatNote planned, Piece piece)
     {

@@ -1,12 +1,14 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Clear techniques: takes every playing technique off the selected notes in one undo step (the marks Select by criteria lists as Technique, a tie
 /// excepted: it is rhythm, not a technique). Texts, lyrics, dynamics and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
-/// the note it goes to (and a bend its tied notes), so no half link is left. Let ring and palm mute come off the selected notes only; finishing the bar
+/// the note it goes to (and a bend its tied notes), so no half link is left. A harmonic and an x belong to the whole held note, so they come off every
+/// part of the tie, also the parts before the selected note. Let ring and palm mute come off the selected notes only; finishing the bar
 /// works the line of the beat out again. Marks of the whole beat (tapping, pick stroke, fade and the like) go only when all its notes are selected.
 /// </summary>
 public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
@@ -33,8 +35,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
             note.IsStaccato = false;
             note.Accentuated = AccentuationType.None;
             note.IsGhost = false;
-            note.IsDead = false;
-            note.HarmonicType = HarmonicType.None;
+            ClearHarmonicAndMute(note);
             note.TrillValue = NoTrill;
             note.IsLeftHandTapped = false;
             note.Ornament = NoteOrnament.None;
@@ -43,6 +44,23 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
         if (IsWholeBeat(beat, notes))
         {
             ClearBeatMarks(beat);
+        }
+    }
+
+    private static void ClearHarmonicAndMute(Note note)
+    {
+        foreach (var part in PartsOfTie(note))
+        {
+            part.IsDead = false;
+            part.HarmonicType = HarmonicType.None;
+        }
+    }
+
+    private static IEnumerable<Note> PartsOfTie(Note note)
+    {
+        for (var part = MusicReader.TieStart(note); part is not null; part = part.TieDestination)
+        {
+            yield return part;
         }
     }
 
@@ -84,9 +102,10 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
         yield return note.HammerPullOrigin;
         yield return note.SlideTarget;
         yield return note.SlideOrigin;
-        for (var tied = note.TieDestination; tied is not null; tied = tied.TieDestination)
+        // From the first note of the tie on: the harmonic and the x come off the parts before the note too.
+        foreach (var part in PartsOfTie(note))
         {
-            yield return tied;
+            yield return part;
         }
     }
 

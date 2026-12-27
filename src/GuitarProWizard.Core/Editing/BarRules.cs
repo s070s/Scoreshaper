@@ -294,6 +294,15 @@ public static class BarRules
             }
         }
 
+        // A tie that was just made or linked again also holds on the harmonic and the x of its first note.
+        foreach (var note in notes.Where(note => note.IsTieDestination))
+        {
+            if (HeldNoteFixer.HandOn(MusicReader.TieStart(note), note))
+            {
+                retied.Add(note.Beat.Voice.Bar);
+            }
+        }
+
         notes.ForEach(LinkBend);
         return [.. retied];
     }

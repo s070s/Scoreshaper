@@ -704,7 +704,8 @@ public class PianoRollGuitarTests
     [InlineData(RollTechnique.LetRing, 3, 0)]
     [InlineData(RollTechnique.LetRing, 3, 1)]
     [InlineData(RollTechnique.DeadNote, 2, 1)]
-    [InlineData(RollTechnique.DeadNote, 3, 0)]
+    // An x on the first part alone is no state a song can be in: its held parts take the x.
+    [InlineData(RollTechnique.DeadNote, 3, 1)]
     public void Technique_OnATiedNoteIsSetAndTakenOffOnEveryPart(RollTechnique technique, int length, int pressedPart)
     {
         var screen = Guitar(length == 2 ? ChainOfTwo : ChainOfThree);

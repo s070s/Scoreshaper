@@ -79,9 +79,10 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
             return EffectPlan.Skip;
         }
 
+        var parts = PartsToMark(notes);
         bool isDone = isOn
-            ? notes.All(note => mark.Has(note) && !ExcludedMarks().Any(excluded => excluded.Has(note)))
-            : !notes.Any(mark.Has);
+            ? parts.All(note => mark.Has(note) && !ExcludedMarks().Any(excluded => excluded.Has(note)))
+            : !parts.Any(mark.Has);
         return isDone ? EffectPlan.Already : EffectPlan.Write;
     }
 
@@ -89,7 +90,7 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        foreach (var note in notes)
+        foreach (var note in PartsToMark(notes))
         {
             mark.Set(note, isOn);
             if (!isOn)
@@ -109,7 +110,11 @@ public abstract class NoteMarkCommand(IReadOnlyList<SelectedItem> items, NoteFla
         }
     }
 
-    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => SkipRules.FirstOfTie(note).Beat);
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
+        notes.Select(SkipRules.FirstOfTie).Concat(PartsToMark(notes)).Select(note => note.Beat);
+
+    /// <summary>The x of a muted note belongs to the whole held note (see HeldNoteFixer), so it goes on and off on every part of the tie; other marks go on the selected parts.</summary>
+    private List<Note> PartsToMark(IReadOnlyList<Note> notes) => mark == NoteFlag.DeadNote ? [.. notes.SelectMany(SkipRules.TieOf).Distinct()] : [.. notes];
 
     private IEnumerable<NoteFlag> ExcludedMarks() => Known.Where(other => mark.Excludes.Contains(other.Name));
 }

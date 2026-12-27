@@ -12,7 +12,7 @@ namespace GuitarProWizard.Core.Editing;
 /// What a Guitar Pro save does with the per-note MIDI values (<see cref="NotePerformances"/>): Guitar Pro has no place for
 /// them, so each is rounded to the nearest notation, on the song itself for the moment of the write; <see cref="Restore"/>
 /// then puts every changed field back, so the editor's song (and its exact values) stays as it was.
-/// - velocity: the beat's dynamics, the nearest of ppp to fff (the mean velocity of its valued notes);
+/// - velocity: the beat's dynamics, the nearest of ppp to fff of its loudest struck note (kept as written when fewer than half have a value);
 /// - pitch wheel: a bend, or a vibrato when the curve swings up and down; a curve that never rises above the note is dropped;
 /// - timing offset: dropped; a keyswitch: dropped;
 /// - sound length: a sound longer than the written note becomes let ring; a shorter one is dropped;
@@ -156,17 +156,67 @@ internal sealed class NotePerformanceRounding
 
     private void RoundBeat(Beat beat, List<Note> valued)
     {
-        var velocities = valued.Select(note => NotePerformances.Get(note)!.Velocity).OfType<int>().ToList();
-        if (velocities.Count > 0 && keepsDynamics)
+        if (keepsDynamics)
         {
-            SetDynamics(beat, NearestDynamics(velocities.Average()));
-            counts.Velocity += velocities.Count;
+            RoundLoudness(beat);
         }
 
         foreach (var note in valued)
         {
             RoundNote(note, NotePerformances.Get(note)!);
         }
+    }
+
+    /// <summary>
+    /// The mark counts for every note of the beat, so every struck note counts: the loudest one decides. When fewer than half have a value of their own,
+    /// the written mark stays. Counted are the notes with a value, and any other whose loudness is not that of the saved mark.
+    /// </summary>
+    private void RoundLoudness(Beat beat)
+    {
+        // A held note is not struck; a beat of held notes only is rounded from those.
+        var notes = beat.Notes.Where(note => !note.IsTieDestination).ToList();
+        if (notes.Count == 0)
+        {
+            notes = [.. beat.Notes];
+        }
+
+        int exactCount = notes.Count(note => ExactVelocity(note) is not null);
+        if (exactCount == 0)
+        {
+            return;
+        }
+
+        // Read before the mark changes: a note without a value sounds as loud as its own mark.
+        var own = notes.Select(note => (Note: note, Exact: ExactVelocity(note), Marked: VelocityOf(note.Dynamics, note))).ToList();
+        if (exactCount * 2 >= notes.Count)
+        {
+            SetDynamics(beat, NearestDynamics(notes.Max(note => ExactVelocity(note) ?? VelocityOf(note.Dynamics))));
+        }
+
+        counts.Velocity += own.Count(entry => entry.Exact is not null || entry.Marked != VelocityOf(beat.Dynamics, entry.Note));
+    }
+
+    private static int? ExactVelocity(Note note) => NotePerformances.Get(note)?.Velocity;
+
+    private static int VelocityOf(DynamicValue dynamics)
+    {
+        // Marks beyond ppp to fff (sf, fp and the like) are taken as forte.
+        var onTheScale = dynamics <= DynamicValue.FFF ? dynamics : DynamicValue.F;
+        return PppVelocity + (VelocityStep * (int)onTheScale);
+    }
+
+    /// <summary>The velocity alphaTab gives this note under the mark: a step softer for a ghost note and a hammer-on, louder for an accent.</summary>
+    internal static int VelocityOf(DynamicValue dynamics, Note note)
+    {
+        int steps = note.IsGhost ? -1 : 0;
+        steps -= !note.Beat.Voice.Bar.Staff.IsPercussion && note.HammerPullOrigin is not null ? 1 : 0;
+        steps += note.Accentuated switch
+        {
+            AccentuationType.Normal => 1,
+            AccentuationType.Heavy => 2,
+            _ => 0,
+        };
+        return Math.Clamp(VelocityOf(dynamics) + (VelocityStep * steps), NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
     }
 
     private void RoundNote(Note note, NotePerformance values)

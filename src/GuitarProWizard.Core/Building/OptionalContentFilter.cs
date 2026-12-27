@@ -1,4 +1,6 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Building;
@@ -78,12 +80,22 @@ public static class OptionalContentFilter
             if (!keep.Dynamics)
             {
                 note.Dynamics = DynamicValue.F;
+                TakeOffFileLoudness(note);
             }
 
             if (!keep.PlayingTechniques)
             {
                 ClearNoteTechniques(note);
             }
+        }
+    }
+
+    // The loudness an old file gave the note is part of its dynamics; exact values from anywhere else stay.
+    private static void TakeOffFileLoudness(Note note)
+    {
+        if (OldLoudnessFixer.GaveLoudness(note))
+        {
+            NotePerformances.Set(note, null);
         }
     }
 

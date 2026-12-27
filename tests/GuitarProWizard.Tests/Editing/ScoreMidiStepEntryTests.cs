@@ -294,9 +294,9 @@ public class ScoreMidiStepEntryTests
         var high = beat.Notes.Single(note => (int)note.RealValue == E3);
         Assert.Equal(40, NotePerformances.Get(low)?.Velocity);
         Assert.Equal(120, NotePerformances.Get(high)?.Velocity);
-        // The keys' average loudness is 80: the nearest dynamic is mezzo forte, on the beat and on every note.
-        Assert.Equal(DynamicValue.MF, beat.Dynamics);
-        Assert.All(beat.Notes, note => Assert.Equal(DynamicValue.MF, note.Dynamics));
+        // The loudest key decides: the nearest dynamic of 120 is fff, on the beat and on every note.
+        Assert.Equal(DynamicValue.FFF, beat.Dynamics);
+        Assert.All(beat.Notes, note => Assert.Equal(DynamicValue.FFF, note.Dynamics));
     }
 
     // ----- Tracks without strings -----
