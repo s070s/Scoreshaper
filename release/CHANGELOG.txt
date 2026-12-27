@@ -553,6 +553,13 @@ Editing
 - Skipped notes get advice that fits the tool.
 - The pitch tools write a new chord name where the old one named exactly the notes of the beat.
 - Inserting a bar or moving a track no longer warns about notes that were outside the range before.
+- Ostinato and Polymeter take the whole first selected bar as the motif, so it keeps its place in the bar.
+- Polymeter replaces every selected voice, or says which one stays.
+- The song check and Fix all find a bar that is too short because of empty space.
+- From name in the Chord box window keeps your dots when it knows no shape.
+- A pattern that comes with ScoreShaper always loads with all its own settings.
+- The pattern library says what is still missing, and it does not ask before a Delete, Rename or Replace that is not possible.
+- Messages about a drum say "an open hi-hat".
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1321,6 +1328,7 @@ Results
 - A song row of a Preview no longer makes a file when it is dragged.
 - A failed track change names the bar of the song.
 - The Notation page says when sheets are written at concert pitch.
+- Compare says "pitch" when only a note of a chord is missing, and "length" when only the rhythm differs.
 
 Windows
 - Windows contrast themes keep their colours in the app.
@@ -1401,6 +1409,10 @@ Windows
 - The Log window keeps the keyboard while songs of the watch folder run.
 - Track names with a low line are shown whole.
 - The question when closing during a run says that the run stops after the part in work.
+- The Tuning window shows the name of the saved tuning you chose or saved.
+- Add track keeps the tuning when you try another sound.
+- Metronome volume in the piano roll opens with the volume in force.
+- My scales keeps your ticks when a scale is renamed and says that they are not saved yet.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
