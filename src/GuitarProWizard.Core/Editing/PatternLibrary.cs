@@ -40,6 +40,7 @@ public sealed record StepTuplet(int Numerator, int Denominator, int WrittenTicks
 
 /// <summary>
 /// The marks of one note of a step, found by its pitch: the drum's own id when it is not the number it plays (a rim shot), its exact velocity and how it is played.
+/// For a note on a string also the string, counted from the highest one (1), and that string's open pitch with the capo counted in.
 /// Only what a note has is written to the library file.
 /// </summary>
 public sealed record StepNote(
@@ -51,7 +52,9 @@ public sealed record StepNote(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Muted = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool PalmMute = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LetRing = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staccato = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Staccato = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? StringFromHighest = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? OpenPitch = null);
 
 /// <summary>
 /// One sounding step of a note pattern: where it starts and how long it sounds (ticks, a quarter note is 960), the sounding MIDI pitches (a drum sound number for drums),
@@ -65,6 +68,14 @@ public sealed record PatternStep(int Start, int Length, IReadOnlyList<int> Pitch
 {
     /// <summary>The marks of the note with this pitch, or null when the step keeps none for it.</summary>
     public StepNote? EntryFor(int pitch) => Entries?.FirstOrDefault(entry => entry.Pitch == pitch);
+
+    /// <summary>The marks of the note at this place of <see cref="Pitches"/>: of two notes with one pitch (two strings) the second has the second entry.</summary>
+    public StepNote? EntryAt(int index)
+    {
+        int pitch = Pitches[index];
+        int earlierSame = Pitches.Take(index).Count(earlier => earlier == pitch);
+        return Entries?.Where(entry => entry.Pitch == pitch).ElementAtOrDefault(earlierSame);
+    }
 
     /// <summary>The step with every pitch moved; the marks of a note move with its pitch.</summary>
     public PatternStep Moved(Func<int, int> move) => this with
@@ -168,7 +179,8 @@ public sealed record LibraryPattern(string Name, string Folder, string Kind, IRe
     {
         bool isLoudnessGood = step.Loudness is not { } loudness || Enum.IsDefined(loudness);
         bool areEntriesGood = step.Entries is null || step.Entries.All(entry => entry is not null && Enum.IsDefined(entry.Accent)
-            && entry.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity));
+            && entry.Velocity is null or (>= NotePerformance.MinVelocity and <= NotePerformance.MaxVelocity)
+            && entry.StringFromHighest is null or >= 1 && entry.OpenPitch is null or (>= 0 and <= 127));
         return isLoudnessGood && areEntriesGood;
     }
 }

@@ -242,6 +242,33 @@ public sealed class SongCheckTests
     }
 
     [Theory]
+    // Two and four dotted sixteenths, nine sixteenths in 6:4, a quarter with an eighth, a dotted and a plain quarter with eighths.
+    [InlineData(":16 5.6 {d tu 3} 7.6 {d tu 3} :4 3.6 3.6 3.6 |")]
+    [InlineData(":16 5.6 {d tu 3} 7.6 {d tu 3} 5.6 {d tu 3} 7.6 {d tu 3} :4 3.6 3.6 |")]
+    [InlineData(":16 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} 5.6 {tu 6} :4 3.6 3.6 |")]
+    [InlineData(":4 5.6 {tu 3} :8 7.6 {tu 3} :4 3.6 3.6 3.6 |")]
+    [InlineData(":4 5.6 {d tu 3} 7.6 {tu 3} :8 5.6 {tu 3} :4 3.6 |")]
+    public void CompleteTuplet_OfDottedOrMixedOrManyNotes_IsNotListed(string bar)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bar);
+
+        Assert.DoesNotContain(SongCheck.Run(score), problem => problem.Kind == SongCheckKind.Tuplet);
+    }
+
+    [Theory]
+    [InlineData(":8 5.6 {tu 3} 7.6 {tu 3} :4 3.6 3.6 3.6 |")]
+    // A whole triplet and two notes left over: only those two are counted.
+    [InlineData(":8 5.6 {tu 3} 7.6 {tu 3} 8.6 {tu 3} 5.6 {tu 3} 7.6 {tu 3} :4 3.6 3.6 |")]
+    public void TripletLeftover_IsListedOnce(string bar)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bar);
+
+        var problem = Assert.Single(SongCheck.Run(score), item => item.Kind == SongCheckKind.Tuplet);
+
+        Assert.Equal("2 beats of a 3:2 tuplet do not fill it", problem.Detail);
+    }
+
+    [Theory]
     [InlineData(":4 5.6 {h} 7.6 3.6 3.6 |", 0)]
     [InlineData(":4 7.6 {h} 5.6 3.6 3.6 |", 0)]
     [InlineData(":4 5.6 {h} 5.6 3.6 3.6 |", 1)]

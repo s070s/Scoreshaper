@@ -87,7 +87,16 @@ public class BarToolsJoinSplitTests
         string repeatEndBetween = Header + "\\track \"A\" :4 0.6 0.6 0.6 0.6 | \\rc 2 :4 0.6 0.6 0.6 0.6 | :4 0.6 0.6 0.6 0.6 |";
         string manyBars = Header + "\\track \"A\" " + string.Concat(Enumerable.Repeat(":4 0.6 0.6 0.6 0.6 | ", 5));
 
-        foreach (var (song, last, words) in new[] { (differentTime, 1, "time signature"), (repeatBetween, 2, "repeat"), (repeatEndBetween, 2, "repeat"), (manyBars, 4, "20 beats") })
+        string sectionLater = Header + "\\track \"A\" :4 0.6 0.6 0.6 0.6 | \\section \"Verse\" :4 0.6 0.6 0.6 0.6 |";
+        string otherKey = Header + "\\track \"A\" :4 0.6 0.6 0.6 0.6 | \\ks D :4 0.6 0.6 0.6 0.6 |";
+        string otherClef = Header + "\\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 | \\clef bass :4 0.6 0.6 0.6 0.6 |";
+        string pickupFirst = Header + "\\track \"A\" \\ac :4 0.6 0.6 | :4 0.6 0.6 0.6 0.6 |";
+
+        foreach (var (song, last, words) in new[]
+        {
+            (differentTime, 1, "time signature"), (repeatBetween, 2, "repeat"), (repeatEndBetween, 2, "repeat"), (manyBars, 4, "20 beats"),
+            (sectionLater, 1, "section marker"), (otherKey, 1, "another key"), (otherClef, 1, "clef or number of voices than bar 1 in B"), (pickupFirst, 1, "pickup"),
+        })
         {
             var screen = Open(song);
             var before = Content(screen);
@@ -207,7 +216,8 @@ public class BarToolsJoinSplitTests
         string noteAcross = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :2 2.6 3.6 | 1.6 1.6 |";
         string tupletAcross = Header + "\\track \"A\" :4 0.6 :8 2.6 {tu 3} 3.6 {tu 3} 0.6 {tu 3} :4 0.6 0.6 | \\track \"B\" :4 2.6 :8 3.6 {tu 3} 3.6 {tu 3} 3.6 {tu 3} :4 2.6 2.6 |";
         string endsBeforeTheCut = Header + "\\track \"A\" :4 0.6 2.6 3.6 0.6 | 1.6 1.6 1.6 1.6 | \\track \"B\" :4 0.6 2.6 | -.6 2.6 3.6 0.6 |";
-        foreach (var (song, beat, words) in new[] { (noteAcross, 1, "passes the place"), (tupletAcross, 2, "tuplet"), (TwoTracks, 0, "second or a later beat"), (endsBeforeTheCut, 2, "B, bar 1, is held into the next bar") })
+        string pickup = Header + "\\track \"A\" \\ac :4 0.6 0.6 | :4 0.6 0.6 0.6 0.6 |";
+        foreach (var (song, beat, words) in new[] { (noteAcross, 1, "passes the place"), (tupletAcross, 2, "tuplet"), (TwoTracks, 0, "second or a later beat"), (endsBeforeTheCut, 2, "B, bar 1, is held into the next bar"), (pickup, 1, "A pickup bar cannot be split.") })
         {
             var screen = Open(song);
             GoToBeat(screen, 0, beat);
@@ -220,6 +230,137 @@ public class BarToolsJoinSplitTests
             Assert.Equal(0, screen.History.UndoSteps);
             Assert.Equal(before, Content(screen));
         }
+    }
+
+    [Theory]
+    [InlineData("7 4", 7, 1)]
+    [InlineData("7 4", 7, 4)]
+    [InlineData("4 4", 4, 1)]
+    [InlineData("4 4", 4, 2)]
+    public void Split_AnUnusedFirstVoice_GetsNoRestInEitherHalf(string signature, int quarters, int cut)
+    {
+        string notes = string.Join(" ", Enumerable.Repeat("0.6", quarters));
+        var screen = Open($"{Header}\\track \"A\" \\ts {signature} :4 {notes} | \\track \"B\" r.4 |");
+        var silent = screen.Score.Tracks[1].Staves[0].Bars[0];
+        silent.Voices[0].Beats[0].IsEmpty = true;
+        BarRules.Finish([silent]);
+        var before = Content(screen);
+        GoToBeat(screen, 0, cut);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(Beats(screen, 1, 0).Concat(Beats(screen, 1, 1)), beat => Assert.True(beat.IsEmpty));
+        if (cut * 2 == quarters)
+        {
+            // Only halves of one time signature can be joined again.
+            SelectBars(screen, 0, 1);
+            var joined = Run(screen, "join-bars");
+            Assert.True(joined.Success, joined.Message);
+            Assert.All(Beats(screen, 1, 0), beat => Assert.True(beat.IsEmpty));
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, Content(screen));
+    }
+
+    /// <summary>A bar of one tuplet group (its note value, notes and beats of 4/4) and quarters, over a track of quarters.</summary>
+    private static string GroupOnBeatOne(int value, int notes, int groupBeats)
+    {
+        string group = string.Join(" ", Enumerable.Repeat($"1.6 {{tu {notes} {(notes == 7 ? 4 : 8)}}}", notes));
+        string quarters = string.Join(" ", Enumerable.Repeat("3.6", 4 - groupBeats));
+        return string.Create(CultureInfo.InvariantCulture, $"{Header}\\track \"A\" :{value} {group} :4 {quarters} | \\track \"B\" :4 3.5 3.5 3.5 3.5 |");
+    }
+
+    [Theory]
+    [InlineData(16, 7, 1, 2)]
+    [InlineData(16, 7, 1, 3)]
+    [InlineData(32, 9, 1, 2)]
+    [InlineData(32, 9, 1, 3)]
+    [InlineData(32, 11, 1, 2)]
+    [InlineData(32, 11, 1, 3)]
+    [InlineData(32, 13, 1, 2)]
+    [InlineData(32, 13, 1, 3)]
+    [InlineData(16, 9, 2, 3)]
+    [InlineData(16, 11, 2, 3)]
+    [InlineData(16, 13, 2, 3)]
+    public void Split_BehindAGroupWithCutLengths_PutsEveryNoteInItsPlace(int value, int notes, int groupBeats, int atBeat)
+    {
+        foreach (int track in new[] { 0, 1 })
+        {
+            var screen = Open(GroupOnBeatOne(value, notes, groupBeats));
+            var whole = new[] { Bars(screen, 0)[0], Bars(screen, 1)[0] };
+            var before = Content(screen);
+            screen.Cursor.GoToBar(0, track);
+            int steps = track == 0 ? notes + atBeat - 1 - groupBeats : atBeat - 1;
+            for (int step = 0; step < steps; step++)
+            {
+                screen.Cursor.NextBeat();
+            }
+
+            var result = Run(screen, "split-bar");
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal([(atBeat - 1, 4), (5 - atBeat, 4)], screen.Score.MasterBars.Select(bar => ((int)bar.TimeSignatureNumerator, (int)bar.TimeSignatureDenominator)));
+            Assert.Equal(whole, Enumerable.Range(0, 2).Select(part => string.Join(" ", Bars(screen, part))));
+            Assert.True(screen.Undo().Success);
+            Assert.Equal(before, Content(screen));
+        }
+    }
+
+    [Theory]
+    [InlineData(16, 7, 1)]
+    [InlineData(16, 13, 2)]
+    public void Split_InsideAGroupWithCutLengths_IsRefusedAsInsideATuplet(int value, int notes, int groupBeats)
+    {
+        var screen = Open(GroupOnBeatOne(value, notes, groupBeats));
+        var before = Content(screen);
+        GoToBeat(screen, 0, 4);
+
+        var result = Run(screen, "split-bar");
+
+        Assert.False(result.Success);
+        Assert.Contains("tuplet", result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, Content(screen));
+    }
+
+    /// <summary>A pedal pressed on beats 1 and 3 of the bar and let go a beat later each time.</summary>
+    private static void GivePedals(Bar bar)
+    {
+        foreach (var (type, ratio) in new[] { (SustainPedalMarkerType.Down, 0.0), (SustainPedalMarkerType.Up, 0.25), (SustainPedalMarkerType.Down, 0.5), (SustainPedalMarkerType.Up, 1.0) })
+        {
+            bar.SustainPedals.Add(new SustainPedalMarker { PedalType = type, RatioPosition = ratio, Bar = bar });
+        }
+    }
+
+    private static List<(SustainPedalMarkerType Type, double Ratio)> Pedals(Bar bar) => [.. bar.SustainPedals.Select(mark => (mark.PedalType, mark.RatioPosition))];
+
+    [Theory]
+    [InlineData("join-bars")]
+    [InlineData("split-bar")]
+    public void UndoOfMovedPedalMarks_PutsThemBackInTheirOrder(string tool)
+    {
+        var screen = Open(ThreeBars);
+        var bar = screen.Score.Tracks[0].Staves[0].Bars[1];
+        GivePedals(bar);
+        var marks = Pedals(bar);
+        var before = Content(screen);
+        if (tool == "join-bars")
+        {
+            SelectBars(screen, 0, 1);
+        }
+        else
+        {
+            GoToBeat(screen, 1, 1);
+        }
+
+        var result = Run(screen, tool);
+        Assert.True(result.Success, result.Message);
+        Assert.True(screen.Undo().Success);
+
+        Assert.Equal(marks, Pedals(screen.Score.Tracks[0].Staves[0].Bars[1]));
+        Assert.Equal(before, Content(screen));
     }
 
     [Fact]

@@ -154,13 +154,14 @@ public static class PatternCapture
         foreach (var chosen in beats.Where(chosen => chosen.Kept.Count > 0 || groups.ContainsKey(chosen.Beat)))
         {
             int start = chosen.Start - origin;
-            var pitches = chosen.Kept.Select(note => MusicReader.SoundingPitch(note)).Order().Distinct().ToList();
-            if (!ContinuesLast(steps, chosen, start, pitches))
+            var entries = EntriesOf(chosen.Kept);
+            var pitches = entries.Select(entry => entry.Pitch).ToList();
+            if (!ContinuesLast(steps, chosen, start, entries))
             {
                 var velocities = chosen.Kept.Select(note => NotePerformances.Get(note)?.Velocity).OfType<int>().ToList();
                 DynamicValue? loudness = keepsLoudness && pitches.Count > 0 ? chosen.Beat.Dynamics : null;
                 steps.Add(new PatternStep(start, chosen.End - chosen.Start, pitches, velocities.Count > 0 ? velocities.Max() : null, TupletOf(chosen.Beat),
-                    loudness, EntriesOf(chosen.Kept)));
+                    loudness, SaysMoreThanTheStep(entries) ? entries : null));
             }
             else if (!TryJoin(steps, chosen.End - origin, last!, chosen.Beat, groups))
             {
@@ -174,27 +175,34 @@ public static class PatternCapture
         return "";
     }
 
-    /// <summary>
-    /// One entry for each pitch of the beat (of two notes with one pitch the louder one), or null when the step's own velocity says all there is: no note has a mark
-    /// and all have the same velocity.
-    /// </summary>
-    private static List<StepNote>? EntriesOf(List<Note> notes)
+    /// <summary>One entry for each pitch of the beat on each string (of two notes with one pitch and no string of their own the louder one).</summary>
+    private static List<StepNote> EntriesOf(List<Note> notes) =>
+        [.. notes.GroupBy(note => (Pitch: MusicReader.SoundingPitch(note), Place: StringFromHighest(note)))
+            .OrderBy(same => same.Key.Pitch)
+            .ThenBy(same => same.Key.Place)
+            .Select(same => EntryOf(same.MaxBy(StrengthOf)!))];
+
+    /// <summary>False when the step's own pitches and velocity say all there is: no note has a string or a mark, and all have the same velocity.</summary>
+    private static bool SaysMoreThanTheStep(List<StepNote> entries)
     {
-        var entries = notes.GroupBy(note => MusicReader.SoundingPitch(note))
-            .OrderBy(samePitch => samePitch.Key)
-            .Select(samePitch => EntryOf(samePitch.MaxBy(StrengthOf)!))
-            .ToList();
-        bool hasMarks = entries.Any(entry => entry with { Velocity = null } != new StepNote(entry.Pitch));
+        bool hasStringsOrMarks = entries.Any(entry => entry with { Velocity = null } != new StepNote(entry.Pitch));
         bool hasOwnVelocities = entries.Select(entry => entry.Velocity).Distinct().Count() > 1;
-        return hasMarks || hasOwnVelocities ? entries : null;
+        return hasStringsOrMarks || hasOwnVelocities;
     }
+
+    /// <summary>The note's string counted from the highest one (1), or null in a track without strings.</summary>
+    private static int? StringFromHighest(Note note) =>
+        note.Beat.Voice.Bar.Staff.IsStringed && note.IsStringed ? StaffPitch.Label(note.Beat.Voice.Bar.Staff, (int)note.String) : null;
+
+    private static int? OpenPitchOf(Note note) =>
+        StringFromHighest(note) is null ? null : StaffPitch.OpenPitch(note.Beat.Voice.Bar.Staff, (int)note.String);
 
     // A higher exact velocity is louder; without one an accent is louder and a ghost note softer.
     private static (int Velocity, int Mark) StrengthOf(Note note) =>
         (NotePerformances.Get(note)?.Velocity ?? 0, (int)note.Accentuated - (note.IsGhost ? 1 : 0));
 
     private static StepNote EntryOf(Note note) => new(MusicReader.SoundingPitch(note), DrumIdOf(note), NotePerformances.Get(note)?.Velocity,
-        note.IsGhost, note.Accentuated, note.IsDead, note.IsPalmMute, note.IsLetRing, note.IsStaccato);
+        note.IsGhost, note.Accentuated, note.IsDead, note.IsPalmMute, note.IsLetRing, note.IsStaccato, StringFromHighest(note), OpenPitchOf(note));
 
     /// <summary>The id of the note's drum when it is not the number the drum plays (a half-open hi-hat, a rim shot), else null.</summary>
     private static int? DrumIdOf(Note note)
@@ -215,9 +223,13 @@ public static class PatternCapture
         return id == (int)drums[index].OutputMidiNumber ? null : id;
     }
 
-    private static bool ContinuesLast(List<PatternStep> steps, Chosen chosen, int start, List<int> pitches) =>
-        pitches.Count > 0 && chosen.Kept.All(note => note.IsTieDestination) && steps.Count > 0
-            && steps[^1].Start + steps[^1].Length == start && steps[^1].Pitches.SequenceEqual(pitches);
+    private static bool ContinuesLast(List<PatternStep> steps, Chosen chosen, int start, List<StepNote> entries) =>
+        entries.Count > 0 && chosen.Kept.All(note => note.IsTieDestination) && steps.Count > 0
+            && steps[^1].Start + steps[^1].Length == start && IsSameNotes(steps[^1], entries);
+
+    private static bool IsSameNotes(PatternStep step, List<StepNote> entries) =>
+        step.Pitches.Select((pitch, index) => (pitch, step.EntryAt(index)?.StringFromHighest))
+            .SequenceEqual(entries.Select(entry => (entry.Pitch, entry.StringFromHighest)));
 
     /// <summary>
     /// Makes the last step last until <paramref name="end"/>. With a tuplet that works only inside one group, when the two written lengths

@@ -84,6 +84,18 @@ public class PolymeterToolTests
     }
 
     [Fact]
+    public void FirstSelectedBar_KeepsItsStringsAndBothNotesOfOnePitch()
+    {
+        var screen = Open("\\title \"T\" . \\track \"A\" :4 5.2 (5.2 0.1) 8.2 r | r.1 |");
+
+        var result = PolymeterTool.Run(screen, Values(("source", "First selected bar"), ("grid", "1/4")));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([[(2, 5)], [(1, 0), (2, 5)], [(2, 8)], []], PatternInsertTests.Places(screen.Score, 0, 0));
+        Assert.Equal([[], [(2, 5)], [(1, 0), (2, 5)], [(2, 8)]], PatternInsertTests.Places(screen.Score, 0, 1));
+    }
+
+    [Fact]
     public void Drums_WriteTheChosenSoundAtTheHits()
     {
         var screen = Open(Drums, 0, 0);

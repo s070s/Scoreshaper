@@ -177,6 +177,112 @@ public class PatternInsertTests
         }
     }
 
+    /// <summary>The notes of each beat of a bar as (string counted from the highest one, fret).</summary>
+    internal static List<List<(int String, int Fret)>> Places(Score score, int track, int bar) =>
+        [.. score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat =>
+            beat.Notes.Select(note => (beat.Voice.Bar.Staff.Tuning.Count + 1 - (int)note.String, (int)note.Fret)).Order().ToList())];
+
+    /// <summary>Saves the first bar of the first track in a library and gives the pattern back as a new store reads it.</summary>
+    private static LibraryPattern SavedAndReloaded(Score score)
+    {
+        using var folder = new TempFolder("patternstrings");
+        var items = Enumerable.Range(0, Beats(score, 0).Count).Select(beat => new SelectedItem(new BeatPosition(0, 0, 0, 0, beat), null)).ToList();
+        var notes = PatternCapture.FromSelection(score, items, out string problem);
+        Assert.Equal("", problem);
+        var store = new PatternLibraryStore(folder.Path, false);
+        Assert.Equal("", store.Save(new LibraryPattern("Riff", "", PatternKinds.Notes, new Dictionary<string, string>(), notes)));
+        return new PatternLibraryStore(folder.Path, false).Find(PatternKinds.Notes, "Riff")!;
+    }
+
+    private static void Insert(Score score, LibraryPattern pattern, int track, int bar)
+    {
+        var result = new EditHistory(score).Do(new InsertPatternCommand(pattern, [new SelectedItem(new BeatPosition(track, 0, bar, 0, 0), null)], null));
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+    }
+
+    [Fact]
+    public void ASavedRiff_ComesBackOnItsOwnStringsAndFrets_AndUndoRestoresTheFile()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 5.2 0.2 8.2 0.2 | r.1 |");
+        var pattern = SavedAndReloaded(score);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(history.Do(new InsertPatternCommand(pattern, [new SelectedItem(new BeatPosition(0, 0, 1, 0, 0), null)], null)).Success);
+
+        Assert.Equal([[(2, 5)], [(2, 0)], [(2, 8)], [(2, 0)]], Places(score, 0, 1));
+        history.Undo();
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void AChordWithOnePitchOnTwoStrings_KeepsBothNotes_AlsoWhenItIsHeld()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :4 (5.2 0.1) (-.2 -.1) r r | r.1 |");
+
+        var pattern = SavedAndReloaded(score);
+        Insert(score, pattern, 0, 1);
+
+        Assert.Equal([(0, 1920)], pattern.Notes!.Steps.Select(step => (step.Start, step.Length)));
+        Assert.Equal([64, 64], pattern.Notes.Steps[0].Pitches);
+        Assert.Equal([(1, 0), (2, 5)], Places(score, 0, 1)[0]);
+    }
+
+    [Theory]
+    // String 2 of the other track is a half step higher, and no other string there has the open pitch of the B string.
+    [InlineData("\\tuning E4 C4 G3 D3 A2 E2")]
+    // The source has a capo, the other track none: the same pitches.
+    [InlineData("")]
+    public void OnATrackWithoutTheSameString_ANoteGoesToAFreeStringAtTheSamePitch(string tuning)
+    {
+        string capo = tuning.Length == 0 ? "\\capo 3" : "";
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" {capo} :4 5.2 0.2 8.2 0.2 | r.1 | \\track \"B\" {tuning} :1 r | r |");
+
+        Insert(score, SavedAndReloaded(score), 1, 1);
+
+        var source = Beats(score, 0).Select(beat => (int)beat.Notes[0].RealValue);
+        Assert.Equal(source, score.Tracks[1].Staves[0].Bars[1].Voices[0].Beats.Select(beat => (int)beat.Notes[0].RealValue));
+    }
+
+    [Theory]
+    // 25 frets above the B string: past the neck there, fret 20 on the highest string.
+    [InlineData(84, 1, 20)]
+    // Below the B string: the open G string.
+    [InlineData(55, 3, 0)]
+    public void ANoteThatItsOwnStringCannotPlay_GoesToAnotherString(int pitch, int place, int fret)
+    {
+        var score = TestSongs.FromAlphaTex(FourBars);
+        var step = new PatternStep(0, 960, [pitch], Entries: [new StepNote(pitch, StringFromHighest: 2, OpenPitch: 59)]);
+
+        Insert(score, Notes(false, 960, [step]), 0, 0);
+
+        Assert.Equal([(place, fret)], Places(score, 0, 0)[0]);
+    }
+
+    [Fact]
+    public void ADoubledNoteWithOnlyOnePlaceOnTheOtherTrack_IsWrittenOnce()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"A\" :1 (5.2 0.1) | r | \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :1 r | r |");
+
+        Insert(score, SavedAndReloaded(score), 1, 1);
+
+        Assert.Equal([64], score.Tracks[1].Staves[0].Bars[1].Voices[0].Beats[0].Notes.Select(note => (int)note.RealValue));
+    }
+
+    [Fact]
+    public void APatternFileWithoutStrings_OpensAndInsertsAsBefore()
+    {
+        using var folder = new TempFolder("patternold");
+        File.WriteAllText(Path.Combine(folder.Path, "pattern-library.json"),
+            """{"version":1,"patterns":[{"name":"Old","folder":"","kind":"notes","settings":{},"notes":{"lengthTicks":960,"isDrum":false,"root":0,"scale":"Major","steps":[{"start":0,"length":960,"pitches":[64]}]}}]}""");
+        var score = TestSongs.FromAlphaTex(FourBars);
+
+        Insert(score, new PatternLibraryStore(folder.Path, false).Find(PatternKinds.Notes, "Old")!, 0, 0);
+
+        Assert.Equal([(1, 0)], Places(score, 0, 0)[0]);
+    }
+
     [Fact]
     public void EveryBuiltInSettingsPattern_FitsTheFieldsOfItsTool()
     {

@@ -111,20 +111,23 @@ internal sealed class BarRebuild
 
     public void SetPedalRatio(SustainPedalMarker pedal, double ratio)
     {
-        double before = pedal.RatioPosition;
+        // alphaTab makes a Hold of a press in a bar that begins with the pedal down, so Undo gives the kind back too.
+        var (before, type) = (pedal.RatioPosition, pedal.PedalType);
         pedal.RatioPosition = ratio;
-        Remember(() => pedal.RatioPosition = before);
+        Remember(() => (pedal.RatioPosition, pedal.PedalType) = (before, type));
     }
 
     public void MovePedal(SustainPedalMarker pedal, Bar from, Bar to)
     {
-        from.SustainPedals.Remove(pedal);
+        // alphaTab needs the marks of a bar in time order, so Undo puts the mark back at its old place.
+        int place = from.SustainPedals.IndexOf(pedal);
+        from.SustainPedals.RemoveAt(place);
         to.SustainPedals.Add(pedal);
         pedal.Bar = to;
         Remember(() =>
         {
             to.SustainPedals.Remove(pedal);
-            from.SustainPedals.Add(pedal);
+            from.SustainPedals.Insert(place, pedal);
             pedal.Bar = from;
         });
     }
@@ -520,7 +523,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
 
         var masterBar = score.MasterBars[position.Bar];
         int barTicks = (int)masterBar.CalculateDuration();
-        int cut = (int)Math.Round(beat.DisplayStart);
+        int cut = TupletTime.WrittenSpan(beat).Start;
         string problem = CheckCut(masterBar, cut, barTicks);
         // A bar with the percent sign is cut in the music it plays.
         writtenOut = problem.Length > 0 ? [] : SimileWriter.WriteOutForLayout(BarLayout.StavesOf(score), position.Bar, position.Bar);
@@ -606,7 +609,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             {
                 bool isHeld = voice.Beats.FirstOrDefault()?.Notes.Any(note => note.IsTieDestination) == true;
                 var before = staff.Bars[position.Bar].Voices[(int)voice.Index];
-                bool goesOn = !BarRebuild.IsUnused(before) && before.Beats.Any(beat => beat.DisplayStart + beat.DisplayDuration > cut + TickTolerance);
+                bool goesOn = !BarRebuild.IsUnused(before) && before.Beats.Any(beat => TupletTime.WrittenSpan(beat).End > cut + TickTolerance);
                 if (isHeld && !goesOn)
                 {
                     return $"A note in {staff.Track.Name}, bar {position.Bar + 1}, is held into the next bar, but its voice ends before the place where the bar is split.";
@@ -654,15 +657,15 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
     {
         foreach (var beat in voice.Beats)
         {
-            double start = beat.DisplayStart;
-            double end = start + beat.DisplayDuration;
+            // The exact places: alphaTab cuts each note of a group of seven or nine down to whole ticks.
+            var (start, end) = TupletTime.WrittenSpan(beat);
             bool crossesCut = start < cut - TickTolerance && end > cut + TickTolerance;
             if (crossesCut && beat.Notes.Count > 0)
             {
                 return $"A note in {where} passes the place where the bar is split: shorten it or cut it in two first.";
             }
 
-            if (crossesCut && (beat.HasTuplet || !IsExactInRests(cut - (int)start) || !IsExactInRests((int)end - cut)))
+            if (crossesCut && (beat.HasTuplet || !IsExactInRests(cut - start) || !IsExactInRests(end - cut)))
             {
                 return $"A rest in {where} that passes the place where the bar is split is part of a tuplet or has a length that cannot be cut: change it first.";
             }
@@ -796,8 +799,7 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
         var goes = new List<Beat>();
         foreach (var beat in isUnused ? [] : first.Beats.ToList())
         {
-            double start = beat.DisplayStart;
-            double end = start + beat.DisplayDuration;
+            var (start, end) = TupletTime.WrittenSpan(beat);
             if (start >= cut - TickTolerance)
             {
                 goes.Add(beat);
@@ -808,23 +810,23 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             }
             else
             {
-                var front = Pieces(beat, cut - (int)start, ids);
+                var front = Pieces(beat, cut - start, ids);
                 // A sound, volume or pan change, and the text, chord name and lyrics, stay at the start of the rest.
                 BarRebuild.CarrySounds(beat, front[0]);
                 front[0].Text = beat.Text;
                 front[0].ChordId = beat.ChordId;
                 front[0].Lyrics = beat.Lyrics;
                 stays.AddRange(front);
-                goes.AddRange(Pieces(beat, (int)end - cut, ids));
+                goes.AddRange(Pieces(beat, end - cut, ids));
             }
         }
 
         if (isUnused)
         {
-            // Voice 1 is never unused in a song of this editor; if it is, the second bar still needs its rests.
+            // Songs from old files have bars where voice 1 is unused too; both halves stay unused.
             if (first.Index == 0)
             {
-                rebuild.SetBeats(second, BarChunkRests(barTicks - cut, ids, RestLoudness.At(first, 0)));
+                KeepSilent(first, second, cut, barTicks - cut, ids);
             }
 
             return;
@@ -841,6 +843,29 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             rebuild.SetBeats(second, goes);
         }
     }
+
+    /// <summary>
+    /// The second bar gets an empty beat as an unused voice has it, in place of the rests of the new bar. An empty beat that is just as long as its bar
+    /// would count as empty space there (<see cref="BarRebuild.IsUnused"/>); then both halves get empty space, so neither has a rest.
+    /// </summary>
+    private void KeepSilent(Voice first, Voice second, int firstTicks, int secondTicks, IdSource ids)
+    {
+        var loudness = RestLoudness.At(first, 0);
+        var empty = new Beat { IsEmpty = true, Duration = Duration.Quarter, Id = ids.TakeBeatId(), Dynamics = loudness };
+        if (TicksOf(first) != firstTicks && BeatChunker.TicksPerWhole / (int)empty.Duration != secondTicks)
+        {
+            rebuild.SetBeats(second, [empty]);
+            return;
+        }
+
+        var front = BarRebuild.EmptySpace(firstTicks, ids, loudness);
+        BarRebuild.CarrySounds(first.Beats[0], front[0]);
+        front[0].Text = first.Beats[0].Text;
+        rebuild.SetBeats(first, front);
+        rebuild.SetBeats(second, BarRebuild.EmptySpace(secondTicks, ids, loudness));
+    }
+
+    private static int TicksOf(Voice voice) => voice.Beats.Sum(beat => RhythmCommand.Ticks(beat.Duration, (int)beat.Dots));
 
     internal static List<Beat> Pieces(Beat model, int ticks, IdSource ids) =>
         [.. BeatChunker.RestPieces(ticks).Select(piece => new Beat { Duration = piece.Duration, Dots = piece.Dots, IsEmpty = model.IsEmpty, Id = ids.TakeBeatId(), Dynamics = model.Dynamics })];

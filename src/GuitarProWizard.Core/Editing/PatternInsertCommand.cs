@@ -121,11 +121,25 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             {
                 var step = notes.Steps[index];
                 int length = index + 1 < notes.Steps.Count ? Math.Min(step.Length, notes.Steps[index + 1].Start - step.Start) : step.Length;
-                var pitches = staff.IsPercussion ? DrumArticulations(staff, step) : Moved(staff, step);
-                result.Add((step, length, pitches));
+                var (written, pitches) = staff.IsPercussion ? (step, DrumArticulations(staff, step)) : Melodic(staff, step);
+                result.Add((written, length, pitches));
             }
 
             return result;
+        }
+
+        /// <summary>The step as this track takes it, with its pitches (null = it cannot be played).</summary>
+        private (PatternStep Step, List<int>? Pitches) Melodic(Staff staff, PatternStep step)
+        {
+            var pitches = Moved(staff, step);
+            if (pitches is not null || step.Pitches.Distinct().Count() == step.Pitches.Count)
+            {
+                return (step, pitches);
+            }
+
+            // A track with only one place for a note that is on two strings takes it once.
+            var single = step with { Pitches = [.. step.Pitches.Distinct()] };
+            return (single, Moved(staff, single));
         }
 
         private List<int>? Moved(Staff staff, PatternStep step)
@@ -134,7 +148,46 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
             bool moves = target is { } key && scale is not null && (key.Root != notes.Root || key.Scale.Name != scale.Name);
             var pitches = step.Pitches.Select(pitch => moves ? ScaleRemap.Map(pitch, new ScaleChoice(scale!, notes.Root), target!.Value, OutOfScaleRule.Keep) : pitch).ToList();
             bool inRange = pitches.All(pitch => pitch is >= 0 and <= 127);
-            return inRange && StaffPitch.ChooseStrings(staff, pitches, new HashSet<int>(), 0).All(stringNumber => stringNumber is not null) ? pitches : null;
+            return inRange && HasPlaces(staff, step, pitches) ? pitches : null;
+        }
+
+        /// <summary>True when every note finds a string: first the strings the pattern was saved from, then a free one for each of the others.</summary>
+        private static bool HasPlaces(Staff staff, PatternStep step, List<int> pitches)
+        {
+            var own = OwnStrings(staff, step, pitches);
+            var others = pitches.Where((pitch, index) => own[index] is null).ToList();
+            var taken = own.OfType<int>().ToHashSet();
+            return others.Count == 0 || StaffPitch.ChooseStrings(staff, others, taken, 0).All(stringNumber => stringNumber is not null);
+        }
+
+        /// <summary>The string each note keeps on this track, null for a note that has none here.</summary>
+        private static int?[] OwnStrings(Staff staff, PatternStep step, IReadOnlyList<int> pitches)
+        {
+            var strings = new int?[pitches.Count];
+            var taken = new HashSet<int>();
+            for (int index = 0; index < pitches.Count; index++)
+            {
+                strings[index] = OwnString(staff, step.EntryAt(index), pitches[index], taken);
+                taken.UnionWith(strings.OfType<int>());
+            }
+
+            return strings;
+        }
+
+        /// <summary>A free string with the same open pitch as the note's own that has the fret, the one at the same place first.</summary>
+        private static int? OwnString(Staff staff, StepNote? entry, int pitch, HashSet<int> taken)
+        {
+            if (entry?.OpenPitch is not { } openPitch)
+            {
+                return null;
+            }
+
+            return Enumerable.Range(1, staff.Tuning.Count)
+                .Where(number => !taken.Contains(number) && StaffPitch.OpenPitch(staff, number) == openPitch
+                    && StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, number, pitch)))
+                .OrderBy(number => StaffPitch.Label(staff, number) == entry.StringFromHighest ? 0 : 1)
+                .Cast<int?>()
+                .FirstOrDefault();
         }
 
         /// <summary>The drum track's list index of each drum sound of the step, or null when the track has no such sound. An empty list means the sound number itself is the index.</summary>
@@ -212,13 +265,18 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
         {
             var loudness = step.Loudness ?? cursor.Dynamics;
             var beat = new Beat { Duration = piece.Duration, Dots = piece.Dots, Dynamics = loudness };
-            for (int index = 0; index < pitches.Count; index++)
+            var staff = cursor.Voice.Bar.Staff;
+            var own = staff.IsPercussion ? new int?[pitches.Count] : OwnStrings(staff, step, pitches);
+            // The notes with a string of their own go first, so the paste gives no other note that string.
+            var order = Enumerable.Range(0, pitches.Count).OrderBy(index => own[index] is null ? 1 : 0).ToList();
+            var placeholders = new Queue<int>(Enumerable.Range(1, pitches.Count * 2).Where(number => !own.Contains(number)));
+            foreach (int index in order)
             {
-                var note = cursor.Voice.Bar.Staff.IsPercussion ? new Note { PercussionArticulation = pitches[index] } : new Note { String = index + 1, Fret = 0 };
+                var note = staff.IsPercussion ? new Note { PercussionArticulation = pitches[index] } : NewStringNote(staff, own[index], pitches[index], placeholders);
                 note.Dynamics = loudness;
                 beat.AddNote(note);
                 // The pitches written here are in the order of the step's own pitches, which the marks are found by.
-                var entry = step.EntryFor(step.Pitches[index]);
+                var entry = step.EntryAt(index);
                 GiveMarks(note, entry);
                 if ((entry is null ? step.Velocity : entry.Velocity) is { } velocity)
                 {
@@ -226,8 +284,14 @@ public sealed class InsertPatternCommand(LibraryPattern pattern, IReadOnlyList<S
                 }
             }
 
-            return new ClipBeat(beat, [.. pitches]);
+            return new ClipBeat(beat, [.. order.Select(index => pitches[index])]);
         }
+
+        /// <summary>A note with its own string and fret, which the paste keeps; without one the paste chooses the place.</summary>
+        private static Note NewStringNote(Staff staff, int? ownString, int pitch, Queue<int> placeholders) =>
+            ownString is { } number
+                ? new Note { String = number, Fret = StaffPitch.FretFor(staff, number, pitch) }
+                : new Note { String = placeholders.Dequeue(), Fret = 0 };
 
         private static void GiveMarks(Note note, StepNote? entry)
         {

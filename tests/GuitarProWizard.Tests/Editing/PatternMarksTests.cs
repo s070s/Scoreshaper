@@ -162,9 +162,10 @@ public class PatternMarksTests
         Assert.Equal("", store.Save(new LibraryPattern("Plain", "", PatternKinds.Notes, new Dictionary<string, string>(), Capture(score))));
 
         string file = File.ReadAllText(Path.Combine(folder.Path, "pattern-library.json"));
-        Assert.Contains("{\"start\":0,\"length\":960,\"pitches\":[40],\"velocity\":77,\"tuplet\":null}", file);
+        // A note on a string adds only its string and open pitch (and its own velocity) behind the step of before.
+        Assert.Contains("{\"start\":0,\"length\":960,\"pitches\":[40],\"velocity\":77,\"tuplet\":null,\"entries\":[{\"pitch\":40,\"velocity\":77,\"stringFromHighest\":6,\"openPitch\":40}]}", file);
         Assert.DoesNotContain("loudness", file);
-        Assert.DoesNotContain("entries", file);
+        Assert.DoesNotContain("ghost", file);
     }
 
     [Fact]

@@ -27,6 +27,20 @@ public class OstinatoToolTests
         [.. screen.Score.Tracks[track].Staves[0].Bars[bar].Voices[0].Beats.Select(beat => beat.Notes.Count > 0 ? (int)beat.Notes[0].RealValue : -1)];
 
     [Fact]
+    public void TheFirstBarsStringsStay_AlsoOneStepUp_AndAChordKeepsBothNotesOfOnePitch()
+    {
+        const string riff = "\\title \"T\" . \\track \"A\" :4 5.2 {ch \"C\"} (5.2 0.1) 8.2 r | r.1 {ch \"D\"} |";
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(riff), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 1);
+
+        var result = OstinatoTool.Run(screen, Values());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([[(2, 5)], [(1, 0), (2, 5)], [(2, 8)], []], PatternInsertTests.Places(screen.Score, 0, 0));
+        Assert.Equal([[(2, 6)], [(1, 1), (2, 6)], [(2, 10)], []], PatternInsertTests.Places(screen.Score, 0, 1));
+    }
+
+    [Fact]
     public void StepsTo_CountsTheScaleStepsFromTheKeyNoteToTheChordRoot_UpToHalfTheScaleAndDownBeyond()
     {
         Assert.Equal([0, 1, 2, 3, -3, -2, -1], MajorRoots.Select(root => OstinatoPattern.StepsTo(root, CMajor)));
