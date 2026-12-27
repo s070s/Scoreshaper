@@ -85,10 +85,18 @@ public static class CatalogWriter
         return csv.ToString();
     }
 
-    private static string Quote(string value)
+    /// <summary>A cell of a CSV file, for both writers of one.</summary>
+    internal static string Quote(string value)
     {
         string safe = value.Length > 0 && Array.IndexOf(FormulaStarts, value[0]) >= 0 ? "'" + value : value;
         return "\"" + safe.Replace("\"", "\"\"") + "\"";
+    }
+
+    /// <summary>The text of a cell without the apostrophe <see cref="Quote"/> put in front of a formula sign.</summary>
+    internal static string Unquote(string cell)
+    {
+        bool isGuarded = cell.Length > 1 && cell[0] == '\'' && Array.IndexOf(FormulaStarts, cell[1]) >= 0;
+        return isGuarded ? cell[1..] : cell;
     }
 
     private static string BuildHtml(List<string[]> rows)

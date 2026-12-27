@@ -11,6 +11,8 @@ public static class SectionFinder
     private const int StrongBoundaryPoints = 3;
     private const int MediumBoundaryPoints = 2;
     private const int GridPoints = 1;
+    // Without any sign a section is this long: the 4-bar count alone says nothing about where one ends.
+    private const int BarsWithoutASign = 16;
     private const string SectionNamePrefix = "Section ";
     private const int LettersInAlphabet = 26;
 
@@ -112,7 +114,18 @@ public static class SectionFinder
         int lastBoundary = stretchStart;
         while (stretchEnd - lastBoundary > minimum)
         {
-            var best = FindBestCandidate(analysis, match, lastBoundary, stretchEnd, minimum, maximum);
+            var (best, bestScore) = FindBestCandidate(analysis, match, lastBoundary, stretchEnd, minimum, maximum);
+            // A place that is only on the grid is no sign. A shortest part above the usual length leaves the grid in charge.
+            if (bestScore <= GridPoints && minimum <= BarsWithoutASign)
+            {
+                if (IsShortEnoughWithoutASign(analysis, lastBoundary, stretchEnd, maximum))
+                {
+                    return;
+                }
+
+                best = FindPlainCut(analysis, lastBoundary, stretchEnd, minimum, maximum) ?? best;
+            }
+
             bool mustCut = stretchEnd - lastBoundary > maximum;
             if (best == null && !mustCut)
             {
@@ -125,6 +138,33 @@ public static class SectionFinder
             AddWrittenSignStarts(analysis, match, lastBoundary, best.Bar, minimum, starts);
             lastBoundary = best.Bar;
         }
+    }
+
+    private static bool IsShortEnoughWithoutASign(SongAnalysis analysis, int lastBoundary, int stretchEnd, int maximum)
+    {
+        int pickup = CutRules.PickupOffset(analysis, lastBoundary);
+        return stretchEnd - lastBoundary <= Math.Min(BarsWithoutASign, maximum) + pickup;
+    }
+
+    /// <summary>
+    /// The cut where the music gives no sign: after the longest count of whole 4-bar groups, up to 16, that leaves a rest which can
+    /// still be cut. Null when no such count lies between the shortest and the longest part.
+    /// </summary>
+    private static SectionStart? FindPlainCut(SongAnalysis analysis, int lastBoundary, int stretchEnd, int minimum, int maximum)
+    {
+        int longest = Math.Min(BarsWithoutASign, maximum);
+        int gridStart = lastBoundary + CutRules.PickupOffset(analysis, lastBoundary);
+        bool canBeCut = CutRules.CanBeCut(stretchEnd - lastBoundary, minimum, maximum);
+        for (int bars = longest - longest % CutRules.GridBars; bars >= minimum; bars -= CutRules.GridBars)
+        {
+            int rest = stretchEnd - gridStart - bars;
+            if (rest >= minimum && (!canBeCut || CutRules.CanBeCut(rest, minimum, maximum)))
+            {
+                return new SectionStart(gridStart + bars, BoundaryReason.EveryN, null);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -173,7 +213,7 @@ public static class SectionFinder
     }
 
     /// <summary>Highest score between minimum and maximum length (tie → earliest); the rest keeps at least the minimum.</summary>
-    private static SectionStart? FindBestCandidate(
+    private static (SectionStart? Start, int Score) FindBestCandidate(
         SongAnalysis analysis, MatchSettings match, int lastBoundary, int stretchEnd, int minimum, int maximum)
     {
         int firstCandidate = lastBoundary + minimum;
@@ -195,7 +235,7 @@ public static class SectionFinder
             best = new SectionStart(candidate, ReasonFor(analysis, match, candidate), null);
         }
 
-        return best;
+        return (best, bestScore);
     }
 
     /// <summary>Points for a boundary before bar "candidate" (5.3 step 2).</summary>

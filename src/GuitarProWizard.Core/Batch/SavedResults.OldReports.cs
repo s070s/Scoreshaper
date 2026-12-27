@@ -1,4 +1,5 @@
 using System.Text;
+using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -36,7 +37,8 @@ public sealed partial class SavedResults
         };
         foreach (var row in rows.Skip(1).Where(row => row.Count == header.Count))
         {
-            AddOutputs(reportFacts with { Song = row[song], Bars = row[bars] }, row[newFiles]);
+            var rowFacts = reportFacts with { Song = CatalogWriter.Unquote(row[song]), Bars = row[bars] };
+            AddOutputs(rowFacts, CatalogWriter.Unquote(row[newFiles]));
         }
     }
 

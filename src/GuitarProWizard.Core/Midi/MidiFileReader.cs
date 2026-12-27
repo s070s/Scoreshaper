@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -46,6 +47,7 @@ public static class MidiFileReader
     private const int HeaderDataLength = 6;
     private const int LengthOffset = 4;
     private const int TrackCountOffset = 10;
+    private const int EndOfTrackLength = 3;
 
     public static MidiSong Read(byte[] bytes) => Read(bytes, []);
 
@@ -55,7 +57,7 @@ public static class MidiFileReader
     /// <param name="pcCodePage">The Windows code page for names that are not UTF-8.</param>
     public static MidiSong Read(byte[] bytes, List<string> warnings, int pcCodePage)
     {
-        bytes = WithoutRiffWrapper(bytes);
+        bytes = WithRightTrackLengths(WithoutRiffWrapper(bytes));
         var cutShort = FindCutShort(bytes);
         bool nothingToRead = cutShort?.BytesRead < HeaderLength;
         if (nothingToRead || (cutShort != null && OnCutShortFile == CutShortOutcome.FailTheSong))
@@ -129,7 +131,66 @@ public static class MidiFileReader
         [.. chunks.SelectMany(chunk => chunk.GetTimedEvents()).OrderBy(timed => timed.Time)];
 
     /// <summary>True when the file stops before the tracks it announces are complete.</summary>
-    public static bool EndsEarly(byte[] bytes) => FindCutShort(WithoutRiffWrapper(bytes)) != null;
+    public static bool EndsEarly(byte[] bytes) => FindCutShort(WithRightTrackLengths(WithoutRiffWrapper(bytes))) != null;
+
+    /// <summary>
+    /// A track whose stated length is too small would lose its last notes without a word. Such a length is put right in a copy of the
+    /// bytes, up to the track's end mark; a file with right lengths is given back as it is. Only the chunk heads are looked at, and the
+    /// bytes of a wrong track are walked once.
+    /// </summary>
+    private static byte[] WithRightTrackLengths(byte[] bytes)
+    {
+        if (bytes.Length < HeaderLength)
+        {
+            return bytes;
+        }
+
+        byte[] repaired = bytes;
+        long offset = ChunkHeaderLength + Math.Max(HeaderDataLength, ReadLength(bytes, LengthOffset));
+        while (offset + ChunkHeaderLength <= bytes.Length)
+        {
+            int start = (int)offset + ChunkHeaderLength;
+            long end = start + ReadLength(bytes, (int)offset + LengthOffset);
+            bool isTooSmall = IsTrackHead(bytes, (int)offset) && end < bytes.Length && !EndsATrack(bytes, start, (int)end) && !IsTrackHead(bytes, (int)end);
+            if (isTooSmall)
+            {
+                int rightEnd = FindEndOfTrack(bytes, start);
+                // No end mark, or one inside the stated length: nothing says where this track really ends.
+                if (rightEnd <= end)
+                {
+                    return repaired;
+                }
+
+                repaired = ReferenceEquals(repaired, bytes) ? [.. bytes] : repaired;
+                BinaryPrimitives.WriteInt32BigEndian(repaired.AsSpan((int)offset + LengthOffset), rightEnd - start);
+                end = rightEnd;
+            }
+
+            offset = end;
+        }
+
+        return repaired;
+    }
+
+    private static bool IsTrackHead(byte[] bytes, int offset) =>
+        offset + LengthOffset <= bytes.Length && bytes.AsSpan(offset, LengthOffset).SequenceEqual("MTrk"u8);
+
+    private static bool EndsATrack(byte[] bytes, int start, int end) =>
+        end - start >= EndOfTrackLength && bytes[end - 3] == 0xFF && bytes[end - 2] == 0x2F && bytes[end - 1] == 0x00;
+
+    /// <summary>The place behind the first end mark that another track or the end of the file follows; -1 when there is none.</summary>
+    private static int FindEndOfTrack(byte[] bytes, int start)
+    {
+        for (int end = start + EndOfTrackLength; end <= bytes.Length; end++)
+        {
+            if (EndsATrack(bytes, start, end) && (end == bytes.Length || IsTrackHead(bytes, end)))
+            {
+                return end;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>
     /// A .rmi file is a Standard MIDI File inside a RIFF wrapper: the music starts after the 20-byte header and ends

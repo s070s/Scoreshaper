@@ -17,9 +17,18 @@ public sealed class SharedSectionTests : IDisposable
 
     public void Dispose() => temp.Dispose();
 
-    /// <summary>24 bars with one long note each, all different; the bars numbered in "rests" (from 1) are silent.</summary>
+    /// <summary>
+    /// 24 bars with one long note each, all different; the bars numbered in "rests" (from 1) are silent. Every fourth bar ends with a
+    /// double line, so a section is 4 bars long.
+    /// </summary>
     private static string Track(string header, params int[] rests) =>
-        header + ":1 " + string.Join(" | ", Enumerable.Range(1, BarCount).Select(bar => rests.Contains(bar) ? "r" : $"{bar - 1}.3")) + " |";
+        header + ":1 " + string.Join(" | ", Enumerable.Range(1, BarCount).Select(bar => BarText(bar, rests))) + " |";
+
+    private static string BarText(int bar, int[] rests)
+    {
+        string doubleLine = bar % 4 == 0 ? "\\db " : "";
+        return doubleLine + (rests.Contains(bar) ? "r" : $"{bar - 1}.3");
+    }
 
     private async Task<List<PartReport>> Preview(string preset, params string[] tracks)
     {

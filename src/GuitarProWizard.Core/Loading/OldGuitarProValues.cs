@@ -9,7 +9,11 @@ namespace GuitarProWizard.Core.Loading;
 /// <param name="Version">100 times the first number of the version plus the second: 300, 406, 500, 510.</param>
 /// <param name="Beats">Every beat of the file in the order of the file: bar by bar, track by track, voice by voice.</param>
 internal sealed record OldFileSong(
-    int Version, int KeyNumber, int StartTempo, bool IsStartTempoHidden, IReadOnlyList<OldFileTrack> Tracks, IReadOnlyList<OldFileBeat> Beats);
+    int Version, int KeyNumber, int StartTempo, bool IsStartTempoHidden, IReadOnlyList<OldFileTrack> Tracks, IReadOnlyList<OldFileBeat> Beats)
+{
+    /// <summary>The first bar (from 0) that names a key of its own; the number of bars when none does.</summary>
+    public int FirstKeyBar { get; init; }
+}
 
 internal sealed record OldFileTrack(Track Track, bool IsMute, bool IsSolo);
 

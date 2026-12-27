@@ -187,11 +187,11 @@ public class SectionFinderTests
     }
 
     [Fact]
-    public void Music_GridTie_TakesEarliest()
+    public void Music_NoSign_CutsAfterTheLongestWholeGroups()
     {
         var sections = FindSections(Analysis(12), SectionSettings(false, true, 4, 8));
 
-        Assert.Equal([0, 4, 8], sections.Select(section => section.StartBar));
+        Assert.Equal([0, 8], sections.Select(section => section.StartBar));
         Assert.Equal(BoundaryReason.EveryN, sections[1].Reason);
         Assert.Equal(11, sections[^1].EndBar);
     }
@@ -300,7 +300,7 @@ public class SectionFinderTests
     [Fact]
     public void Music_MarkersAndMusicTogether_FindsBoundariesBeforeTheFirstMarker()
     {
-        var bars = PlainBars(12);
+        var bars = BarsWithDoubleLines(12, 4);
         bars[8] = Bar(8, marker: "Verse");
 
         var sections = FindSections(Analysis(bars), SectionSettings(true, true, 4, 8));
@@ -335,11 +335,41 @@ public class SectionFinderTests
     public void Names_SameMusicSharesLetterAndGetsNumber()
     {
         int[] musicIds = [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4];
-        var analysis = Analysis(PlainBars(12), musicIds);
+        var analysis = Analysis(BarsWithDoubleLines(12, 4, 8), musicIds);
 
         var sections = FindSections(analysis, SectionSettings(false, true, 4, 8));
 
         Assert.Equal(["Section A", "Section B", "Section A 2"], sections.Select(section => section.Name));
+    }
+
+    [Theory]
+    [InlineData(40, 4, 32, -1, "0 16 32")]
+    [InlineData(12, 4, 32, -1, "0")]
+    [InlineData(17, 4, 32, -1, "0 12")]
+    [InlineData(40, 4, 32, 6, "0 6 22 34")]
+    [InlineData(15, 4, 6, -1, "0 4 10")]
+    [InlineData(15, 5, 7, -1, "0 5 10")]
+    [InlineData(14, 5, 7, -1, "0 7")]
+    [InlineData(40, 20, 32, -1, "0 20")]
+    public void Music_NoSign_CutsOnlyWhereTheStretchIsLong(int count, int minimum, int maximum, int doubleLine, string expected)
+    {
+        var bars = doubleLine < 0 ? PlainBars(count) : BarsWithDoubleLines(count, doubleLine);
+
+        var sections = FindSections(Analysis(bars), SectionSettings(false, true, minimum, maximum));
+
+        Assert.Equal(expected, string.Join(' ', sections.Select(section => section.StartBar)));
+    }
+
+    [Fact]
+    public void Music_NoSign_CountsTheSixteenBarsAfterThePickup()
+    {
+        var bars = PlainBars(33);
+        bars[0] = bars[0] with { IsAnacrusis = true };
+
+        var sections = FindSections(Analysis(bars), SectionSettings(false, true, 4, 32));
+
+        Assert.Equal([0, 17], sections.Select(section => section.StartBar));
+        Assert.Equal(BoundaryReason.EveryN, sections[1].Reason);
     }
 
     private static int[] StartBarsFromMusic(List<BarInfo> bars, params PatternOccurrence[] patterns)
@@ -365,8 +395,8 @@ public class SectionFinderTests
     {
         var starts = StartBarsFromMusic(BarsWithDoubleLines(32, 8, 16, 24), new PatternOccurrence("P1", 24, 4, -1, 0));
 
-        // The last start is the 4-bar grid of the stretch after bar 25, as before.
-        Assert.Equal([0, 8, 16, 24, 28], starts);
+        // The 8 bars after bar 25 have no sign, so they stay one section.
+        Assert.Equal([0, 8, 16, 24], starts);
     }
 
     [Fact]

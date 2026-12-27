@@ -1199,4 +1199,130 @@ public sealed class LoadFixTests
         Assert.Contains("already", result.Message);
         Assert.Equal(kept, BendTextOf(NoteOfBeat(score, 1)));
     }
+
+    private static byte[] OldSongWithSigns(int version, int bars, int headKey, Dictionary<int, TestBarSigns> signs) =>
+        new OldSongBuilder { Version = version, Key = headKey, Tracks = [new TestTrack("A"), new TestTrack("B")], Signs = signs }.Build(
+            [.. Enumerable.Range(0, bars).Select(_ => new[] { new[] { new TestBeat() }, new[] { new TestBeat() } })]);
+
+    private static string EndingsOf(AlphaTab.Model.Score score) => string.Join(' ', score.MasterBars.Select(bar => (int)bar.AlternateEndings));
+
+    // The numbers of an ending are bits: 1 is "1.", 2 is "2.", 3 is "1. 2.", 4 is "3.".
+    [Theory]
+    [InlineData(300)]
+    [InlineData(406)]
+    public void AnOldSong_ThreeEndingsWithARepeatSignEach_AreNumberedOneTwoThree(int version)
+    {
+        var signs = new Dictionary<int, TestBarSigns>
+        {
+            [0] = new(IsRepeatStart: true),
+            [1] = new(IsRepeatEnd: true, Ending: 1),
+            [2] = new(IsRepeatEnd: true, Ending: 2),
+            [3] = new(Ending: 3),
+        };
+
+        var score = ScoreReader.Load(OldSongWithSigns(version, 4, 0, signs));
+
+        Assert.Equal("0 1 2 4", EndingsOf(score));
+    }
+
+    [Fact]
+    public void AnOldSong_AnEndingForTwoPasses_KeepsBothNumbers()
+    {
+        var signs = new Dictionary<int, TestBarSigns> { [0] = new(IsRepeatStart: true), [1] = new(IsRepeatEnd: true, Ending: 2), [2] = new(Ending: 3) };
+
+        var score = ScoreReader.Load(OldSongWithSigns(406, 3, 0, signs));
+
+        Assert.Equal("0 3 4", EndingsOf(score));
+    }
+
+    [Fact]
+    public void AnOldSong_TwoRepeatsInARow_NumberTheirEndingsEachForItself()
+    {
+        var signs = new Dictionary<int, TestBarSigns>
+        {
+            [0] = new(IsRepeatStart: true),
+            [1] = new(IsRepeatEnd: true, Ending: 1),
+            [2] = new(Ending: 2),
+            [3] = new(IsRepeatStart: true),
+            [4] = new(IsRepeatEnd: true, Ending: 1),
+            [5] = new(Ending: 2),
+        };
+
+        var score = ScoreReader.Load(OldSongWithSigns(406, 6, 0, signs));
+
+        Assert.Equal("0 1 2 0 1 2", EndingsOf(score));
+    }
+
+    private static List<string> KeysOfTracks(AlphaTab.Model.Score score) =>
+        [.. score.Tracks.Select(track => string.Join(' ', track.Staves[0].Bars.Select(bar => (int)bar.KeySignature)))];
+
+    [Theory]
+    [InlineData(300, 2, -1, "2 2 2")]
+    [InlineData(300, -1, -1, "-1 -1 -1")]
+    [InlineData(300, 2, 0, "0 0 0")]
+    [InlineData(300, 0, -1, "0 0 0")]
+    [InlineData(406, 2, -1, "0 0 0")]
+    public void AnOldSong_TheKeyOfTheHead_CountsOnlyInVersion3WithoutAKeyAtTheFirstBar(int version, int headKey, int barWithKey, string expected)
+    {
+        // The bar with a key of its own says C.
+        var signs = new Dictionary<int, TestBarSigns>();
+        if (barWithKey >= 0)
+        {
+            signs[barWithKey] = new(Key: 0);
+        }
+
+        var score = ScoreReader.Load(OldSongWithSigns(version, 3, headKey, signs));
+        var saved = ScoreReader.Load(TestSongs.ToGuitarProBytes(score));
+
+        Assert.Equal([expected, expected], KeysOfTracks(score));
+        Assert.Equal([expected, expected], KeysOfTracks(saved));
+    }
+
+    [Fact]
+    public void AnOldSong_TheKeyOfTheHead_EndsAtTheFirstKeyOfABar()
+    {
+        var signs = new Dictionary<int, TestBarSigns> { [2] = new(Key: -1) };
+
+        var score = ScoreReader.Load(OldSongWithSigns(300, 3, 2, signs));
+
+        Assert.Equal(["2 2 -1", "2 2 -1"], KeysOfTracks(score));
+    }
+
+    private static byte[] OldDrumSongWithGrace(byte fret)
+    {
+        var builder = new OldSongBuilder { Tracks = [new TestTrack("Drums", 0x01) { Channel = 10 }] };
+        return builder.Build([[new TestBeat { Notes = [new TestNote(1, fret) { Grace = new TestGrace(fret, 0) }] }]]);
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(36)]
+    public void AnOldSong_AGraceNoteOnADrum_IsTheSameDrumAsTheHitAfterIt(byte number)
+    {
+        var track = ScoreReader.Load(OldDrumSongWithGrace(number)).Tracks[0];
+
+        var sounds = SoundsInOrder(track);
+        Assert.Equal(2, sounds.Count);
+        Assert.Equal(sounds[1], sounds[0]);
+        Assert.DoesNotContain(track.PercussionArticulations, drum => (int)drum.Id == 32);
+    }
+
+    [Fact]
+    public void AMidiSong_ARealDrum32_IsStillLeftOutWithAWarning()
+    {
+        var channel = (FourBitNumber)9;
+        var chunk = new TrackChunk(
+            new NoteOnEvent((SevenBitNumber)32, (SevenBitNumber)90) { Channel = channel },
+            new NoteOffEvent((SevenBitNumber)32, (SevenBitNumber)0) { Channel = channel, DeltaTime = 480 },
+            new NoteOnEvent((SevenBitNumber)36, (SevenBitNumber)90) { Channel = channel },
+            new NoteOffEvent((SevenBitNumber)36, (SevenBitNumber)0) { Channel = channel, DeltaTime = 480 });
+        using var stream = new MemoryStream();
+        new MidiFile(chunk) { TimeDivision = new TicksPerQuarterNoteTimeDivision(480) }.Write(stream);
+
+        var warnings = new List<string>();
+        var score = MidiImporter.ToScore(stream.ToArray(), warnings);
+
+        Assert.Equal([36], SoundsInOrder(score.Tracks[0]));
+        Assert.NotEmpty(warnings);
+    }
 }

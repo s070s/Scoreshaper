@@ -89,6 +89,9 @@ internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
     public int Instrument { get; init; } = 25;
 }
 
+/// <summary>The signs of one bar. <see cref="Ending"/> is the highest number of an ending of versions 3 and 4; 0 for none.</summary>
+internal sealed record TestBarSigns(bool IsRepeatStart = false, bool IsRepeatEnd = false, byte Ending = 0, sbyte? Key = null);
+
 /// <summary>Writes small Guitar Pro 3, 4, 5.00 and 5.10 songs, byte by byte.</summary>
 internal sealed class OldSongBuilder
 {
@@ -113,6 +116,9 @@ internal sealed class OldSongBuilder
 
     public TestTrack[] Tracks { get; init; } = [new TestTrack()];
 
+    /// <summary>The signs of the bars that have some, by the number of the bar from 0.</summary>
+    public Dictionary<int, TestBarSigns> Signs { get; init; } = [];
+
     /// <summary>The beats of the second voice of every bar of every track; version 5 has one.</summary>
     public TestBeat[] SecondVoice { get; init; } = [];
 
@@ -126,7 +132,7 @@ internal sealed class OldSongBuilder
         writer.Write(Tracks.Length);
         for (int bar = 0; bar < bars.Length; bar++)
         {
-            WriteMasterBar(writer, isFirst: bar == 0);
+            WriteMasterBar(writer, isFirst: bar == 0, Signs.GetValueOrDefault(bar) ?? new TestBarSigns());
         }
 
         for (int track = 0; track < Tracks.Length; track++)
@@ -235,9 +241,28 @@ internal sealed class OldSongBuilder
         }
     }
 
-    private void WriteMasterBar(BinaryWriter writer, bool isFirst)
+    private void WriteMasterBar(BinaryWriter writer, bool isFirst, TestBarSigns signs)
     {
-        writer.Write(isFirst ? new byte[] { 0x03, 4, 4 } : [0]);
+        int flags = (isFirst ? 0x03 : 0) | (signs.IsRepeatStart ? 0x04 : 0) | (signs.IsRepeatEnd ? 0x08 : 0)
+            | (signs.Ending != 0 ? 0x10 : 0) | (signs.Key is not null ? 0x40 : 0);
+        writer.Write((byte)flags);
+        writer.Write(isFirst ? new byte[] { 4, 4 } : []);
+        if (signs.IsRepeatEnd)
+        {
+            writer.Write((byte)1); // one repeat
+        }
+
+        if (signs.Ending != 0)
+        {
+            writer.Write(signs.Ending);
+        }
+
+        if (signs.Key is { } key)
+        {
+            writer.Write(key);
+            writer.Write((byte)0); // major
+        }
+
         if (Version < 500)
         {
             return;

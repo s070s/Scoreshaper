@@ -1,3 +1,6 @@
+using System.IO.Compression;
+using System.Xml.Linq;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Tracks;
@@ -162,5 +165,46 @@ public sealed class GuitarProFileLossesTests : IDisposable
         Assert.Equal("", GuitarProFileLosses.Sentence(notAZip));
         Assert.Equal("", GuitarProFileLosses.Sentence(locked));
         Assert.Equal("", GuitarProFileLosses.Sentence(Path.Combine(folder.Path, "missing.gp")));
+    }
+
+    /// <summary>A song as alphaTab writes it, with these values for the partial capo of its first track.</summary>
+    private static byte[] SongWithPartialCapo(int fret, string strings)
+    {
+        var song = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Guitar 1\" \\capo 2 :1 0.1 | \\track \"Guitar 2\" :1 0.1 |");
+        using var stream = new MemoryStream();
+        stream.Write(TestSongs.ToGuitarProBytes(song));
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = zip.GetEntry("Content/score.gpif")!;
+            XDocument score;
+            using (var old = entry.Open())
+            {
+                score = XDocument.Load(old);
+            }
+
+            var properties = score.Descendants("Track").First().Descendants("Property").ToList();
+            properties.Single(property => (string?)property.Attribute("name") == "PartialCapoFret").Element("Fret")!.SetValue(fret);
+            properties.Single(property => (string?)property.Attribute("name") == "PartialCapoStringFlags").Element("Bitset")!.SetValue(strings);
+            entry.Delete();
+            using var written = zip.CreateEntry("Content/score.gpif").Open();
+            score.Save(written);
+        }
+
+        return stream.ToArray();
+    }
+
+    [Theory]
+    [InlineData(2, "000111", 1)]
+    [InlineData(2, "000000", 0)]
+    [InlineData(0, "000111", 0)]
+    public void OpeningASong_WarnsOfAPartialCapo_OncePerTrack(int fret, string strings, int expected)
+    {
+        var warnings = new List<string>();
+
+        SongProcessor.ReadScore(SongWithPartialCapo(fret, strings), warnings, out _);
+
+        string sentence = "Guitar 1: the partial capo is not supported, so some strings sound lower than in Guitar Pro.";
+        Assert.Equal(expected, warnings.Count(warning => warning == sentence));
+        Assert.Equal(expected, warnings.Count(warning => warning.Contains("partial capo", StringComparison.Ordinal)));
     }
 }

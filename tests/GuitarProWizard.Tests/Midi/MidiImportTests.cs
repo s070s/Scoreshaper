@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
@@ -1257,4 +1258,73 @@ public class MidiImportTests
         Assert.Equal(onlyOneStringHoldsThem ? 1 : 2, notes.Select(note => note.String).Distinct().Count());
     }
 
+
+    // Without the single track format the library would give one chunk a track of its own for the names and tempos.
+    private static byte[] SongOfTracks(params TrackChunk[] chunks)
+    {
+        var file = new MidiFile(chunks) { TimeDivision = new TicksPerQuarterNoteTimeDivision(Quarter) };
+        using var stream = new MemoryStream();
+        file.Write(stream, chunks.Length == 1 ? MidiFileFormat.SingleTrack : MidiFileFormat.MultiTrack);
+        return stream.ToArray();
+    }
+
+    // The stated length of a track stands in the four bytes behind "MTrk", high byte first.
+    private static byte[] WithTrackLength(byte[] file, int track, Func<int, int> change)
+    {
+        byte[] changed = [.. file];
+        int head = 0;
+        for (int found = 0; found <= track; found++)
+        {
+            head += 1 + changed.AsSpan(head + 1).IndexOf("MTrk"u8);
+        }
+
+        var length = changed.AsSpan(head + 4, 4);
+        BinaryPrimitives.WriteInt32BigEndian(length, change(BinaryPrimitives.ReadInt32BigEndian(length)));
+        return changed;
+    }
+
+    private static void AssertAllNotesAndNoWarning(byte[] whole, byte[] broken)
+    {
+        var warnings = new List<string>();
+
+        var song = MidiFileReader.Read(broken, warnings);
+
+        Assert.Equal(MidiFileReader.Read(whole).Parts.Select(part => part.Notes.Count), song.Parts.Select(part => part.Notes.Count));
+        Assert.DoesNotContain(warnings, warning => warning.Contains("ends early", StringComparison.Ordinal));
+        Assert.False(MidiFileReader.EndsEarly(broken));
+    }
+
+    private static TrackChunk LongTrack(string name, int channel, int program, int notes) =>
+        NoteChunk(name, channel, program, [.. Enumerable.Range(0, notes).Select(index => ((long)index * Quarter, ((long)index * Quarter) + 100, 40))]);
+
+    [Theory]
+    [InlineData(1, 0, false)]
+    [InlineData(1, 0, true)]
+    [InlineData(2, 0, false)]
+    [InlineData(2, 1, false)]
+    [InlineData(2, 0, true)]
+    [InlineData(2, 1, true)]
+    public void Import_TrackLengthStatedTooShort_KeepsEveryNote(int tracks, int shortTrack, bool isZero)
+    {
+        TrackChunk[] both = [LongTrack("Guitar", 0, 30, 40), LongTrack("Bass", 1, 33, 40)];
+        byte[] whole = SongOfTracks(both[..tracks]);
+
+        byte[] broken = WithTrackLength(whole, shortTrack, length => isZero ? 0 : length / 2);
+
+        AssertAllNotesAndNoWarning(whole, broken);
+    }
+
+    [Fact]
+    public void Import_TrackLengthWithOnlyItsLowBytes_KeepsEveryNote()
+    {
+        byte[] whole = SongOfTracks(LongTrack("Guitar", 0, 30, 14000));
+
+        byte[] broken = WithTrackLength(whole, 0, length =>
+        {
+            Assert.True(length > ushort.MaxValue);
+            return length & ushort.MaxValue;
+        });
+
+        AssertAllNotesAndNoWarning(whole, broken);
+    }
 }

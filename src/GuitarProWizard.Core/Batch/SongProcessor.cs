@@ -678,6 +678,7 @@ public sealed partial class SongProcessor
         warnings.AddRange(MusicXmlBarLengthFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));
         warnings.AddRange(MissingStringsFixer.WarningsFor(score));
+        warnings.AddRange(GuitarProFileLosses.PartialCapoWarnings(bytes));
         warnings.AddRange(HiddenNoteFixer.WarningsFor(score));
         warnings.AddRange(MusicXmlLostMarks.WarningsFor(bytes));
         warnings.AddRange(MusicXmlChordPlaceFixer.WarningsFor(score));

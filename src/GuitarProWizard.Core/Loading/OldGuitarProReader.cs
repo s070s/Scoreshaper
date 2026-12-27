@@ -95,9 +95,13 @@ internal sealed class OldGuitarProReader
         int barCount = cursor.Count(MostBars);
         int trackCount = cursor.Count(MostTracks);
         OldGuitarProCursor.Require(barCount == score.MasterBars.Count && trackCount == score.Tracks.Count);
+        int firstKeyBar = barCount;
         for (int bar = 0; bar < barCount; bar++)
         {
-            SkipMasterBar();
+            if (SkipMasterBar())
+            {
+                firstKeyBar = Math.Min(firstKeyBar, bar);
+            }
         }
 
         for (int track = 0; track < trackCount; track++)
@@ -111,7 +115,7 @@ internal sealed class OldGuitarProReader
             ReadBarsOfAllTracks(bar);
         }
 
-        return new OldFileSong(version, keyNumber, startTempo, isStartTempoHidden, tracks, beats);
+        return new OldFileSong(version, keyNumber, startTempo, isStartTempoHidden, tracks, beats) { FirstKeyBar = firstKeyBar };
     }
 
     /// <summary>The version, the texts of the song, its lyrics and the page setup: everything in front of the start tempo.</summary>
@@ -165,7 +169,8 @@ internal sealed class OldGuitarProReader
         }
     }
 
-    private void SkipMasterBar()
+    /// <returns>True when the bar names a key.</returns>
+    private bool SkipMasterBar()
     {
         int flags = cursor.Byte();
         cursor.Skip((flags & 0x01) != 0 ? 1 : 0); // beats of the bar
@@ -178,13 +183,16 @@ internal sealed class OldGuitarProReader
             cursor.Skip(4); // its colour
         }
 
-        cursor.Skip((flags & 0x40) != 0 ? 2 : 0); // key
+        bool namesKey = (flags & 0x40) != 0;
+        cursor.Skip(namesKey ? 2 : 0); // key
         if (version >= 500)
         {
             // The beams of a new time signature, the ending, the triplet feel and a blank.
             cursor.Skip((flags & 0x03) != 0 ? 4 : 0);
             cursor.Skip(3);
         }
+
+        return namesKey;
     }
 
     private void ReadTrack(Track track)

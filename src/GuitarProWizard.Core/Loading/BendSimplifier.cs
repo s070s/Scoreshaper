@@ -19,6 +19,7 @@ public static class BendSimplifier
     private const int MostPoints = 4;
     private const int FirstMiddle = 1;
     private const int SecondMiddle = 2;
+    private const double EndOfNote = BendPoint.MaxPosition;
 
     // An old file counts a quarter tone as 25; the places are alphaTab's own, 0 to 60.
     private const int FileQuarterTone = 25;
@@ -29,6 +30,13 @@ public static class BendSimplifier
     {
         foreach (var beat in Building.ScoreFacts.AllBeats(score))
         {
+            // First of all: every step below, the sound and the piano roll take the points to be in time order.
+            PutInTimeOrder(beat.WhammyBarPoints);
+            foreach (var note in beat.Notes)
+            {
+                PutInTimeOrder(note.BendPoints);
+            }
+
             // Newer Guitar Pro files hold curves that fit, with their own flat starts: those stay as they are.
             if (beat.WhammyBarPoints is { Count: > 0 } whammy && (isOldFile || !FitsGuitarPro7(whammy)))
             {
@@ -59,7 +67,30 @@ public static class BendSimplifier
         {
             // Whole quarter tones, as alphaTab reads them.
             entry.Note.BendPoints = [.. entry.BendPoints.Select(point => new BendPoint(point.Offset, point.Value / FileQuarterTone))];
+            PutInTimeOrder(entry.Note.BendPoints);
             Reduce(entry.Note);
+        }
+    }
+
+    /// <summary>
+    /// Some Guitar Pro 7 and 8 files end a curve before its middle. A point then moves to the place of the one before it, and such a last
+    /// point to the end of the note. No height changes and nothing is sorted, so the last point still says how the note ends.
+    /// </summary>
+    private static void PutInTimeOrder(IList<BendPoint>? points)
+    {
+        if (points is null || points.Count < 2)
+        {
+            return;
+        }
+
+        for (int index = 1; index < points.Count - 1; index++)
+        {
+            points[index].Offset = Math.Max(points[index].Offset, points[index - 1].Offset);
+        }
+
+        if (points[^1].Offset < points[^2].Offset)
+        {
+            points[^1].Offset = EndOfNote;
         }
     }
 

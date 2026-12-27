@@ -140,7 +140,7 @@ public static class ScoreReader
     //    MusicXmlTremolo (every later step sees its short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
-    //    TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
+    //    OldKey, OldEnding, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
     //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
     //    OldChordBox (no whole-song finish).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
@@ -210,6 +210,13 @@ public static class ScoreReader
                 // Before any note is taken out: the mark of a beat is the loudness most of its struck notes have in the file.
                 OldLoudnessFixer.Fix(oldSong);
                 OldTempoFixer.Fix(score, oldSong);
+                OldKeyFixer.Fix(score, oldSong);
+            }
+
+            // Only these versions leave the numbers of the endings to the reader.
+            if (FileSignatures.OldGuitarProVersion(bytes) is 3 or 4)
+            {
+                OldEndingFixer.Fix(score);
             }
 
             TempoFixer.MakeOldMarksJumps(score, bytes);

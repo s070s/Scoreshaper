@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using System.Xml.Linq;
 
 namespace GuitarProWizard.Core.Loading;
 
@@ -70,6 +71,76 @@ public static class GuitarProFileLosses
         });
         return SentenceOf(losses, laterNotes.BarNumbersOfLostMarks());
     }
+
+    /// <summary>
+    /// One sentence for each track with a partial capo: alphaTab has no place for it, so the song sounds without it from the moment it is opened.
+    /// </summary>
+    public static List<string> PartialCapoWarnings(byte[] bytes)
+    {
+        var warnings = new List<string>();
+        if (!FileSignatures.IsZip(bytes))
+        {
+            return warnings;
+        }
+
+        ReadAsFarAsPossible(() =>
+        {
+            using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+            var names = TracksWithPartialCapo(zip);
+            warnings.AddRange(names.Select(name => $"{name}: the partial capo is not supported, so some strings sound lower than in Guitar Pro."));
+        });
+        return warnings;
+    }
+
+    /// <summary>The tracks stand in front of the bars, so the look ends before the large part of the text.</summary>
+    private static List<string> TracksWithPartialCapo(ZipArchive zip)
+    {
+        var names = new List<string>();
+        var entry = zip.GetEntry(ScoreEntryName);
+        if (entry is null)
+        {
+            return names;
+        }
+
+        using var reader = XmlReader.Create(entry.Open(), new XmlReaderSettings { CloseInput = true });
+        int number = 0;
+        reader.MoveToContent();
+        while (!reader.EOF && reader.LocalName != "MasterBars")
+        {
+            if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "Track")
+            {
+                reader.Read();
+                continue;
+            }
+
+            // Reading the whole track moves the reader behind it.
+            var track = (XElement)XNode.ReadFrom(reader);
+            number++;
+            if (track.Descendants("Staff").Any(HasPartialCapo))
+            {
+                string name = track.Element("Name")?.Value.Trim() ?? "";
+                names.Add(name.Length > 0 ? name : string.Create(CultureInfo.InvariantCulture, $"Track {number}"));
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>A full capo is read by alphaTab; a partial one on fret 0 or on no string does nothing.</summary>
+    private static bool HasPartialCapo(XElement staff)
+    {
+        var properties = staff.Descendants("Property").ToList();
+        string fret = ValueOfProperty(properties, "PartialCapoFret", "Fret");
+        string strings = ValueOfProperty(properties, "PartialCapoStringFlags", "Bitset");
+        return IsAboveZero(fret) && HasAString(strings);
+    }
+
+    private static string ValueOfProperty(List<XElement> properties, string name, string element) =>
+        properties.FirstOrDefault(property => (string?)property.Attribute("name") == name)?.Element(element)?.Value ?? "";
+
+    private static bool IsAboveZero(string fret) => double.TryParse(fret, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && number > 0;
+
+    private static bool HasAString(string flags) => flags.Contains('1', StringComparison.Ordinal);
 
     private static void ReadAsFarAsPossible(Action read)
     {
@@ -291,9 +362,9 @@ public static class GuitarProFileLosses
                     isAfterTheStart = isAfterTheStart || NumberOf(value) > 0;
                     break;
                 case "Fret" when property == "PartialCapoFret":
-                    hasPartialCapoFret = NumberOf(value) > 0;
+                    hasPartialCapoFret = IsAboveZero(value);
                     break;
-                case "Bitset" when property == "PartialCapoStringFlags" && hasPartialCapoFret && value.Contains('1', StringComparison.Ordinal):
+                case "Bitset" when property == "PartialCapoStringFlags" && hasPartialCapoFret && HasAString(value):
                     losses.Add(Loss.PartialCapo);
                     break;
                 case "String" when property == "String":

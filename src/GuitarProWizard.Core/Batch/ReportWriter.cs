@@ -1,5 +1,6 @@
 using System.Text;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Library;
 
 namespace GuitarProWizard.Core.Batch;
 
@@ -47,7 +48,7 @@ public static class ReportWriter
     public static string BuildCsv(IEnumerable<FileReport> files, string outputFolder = "")
     {
         var csv = new StringBuilder();
-        csv.AppendLine(string.Join(",", Header.Select(Quote)));
+        csv.AppendLine(string.Join(",", Header.Select(CatalogWriter.Quote)));
         var sortedFiles = files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
         foreach (var file in sortedFiles)
         {
@@ -81,7 +82,7 @@ public static class ReportWriter
                 row.File.KeyText, row.File.LevelText, string.Join(" | ", row.File.Changes),
                 string.Join(" | ", row.Warnings), row.Reason, Seconds(part.TimeTaken), details,
             ];
-        csv.AppendLine(string.Join(",", cells.Select(Quote)));
+        csv.AppendLine(string.Join(",", cells.Select(CatalogWriter.Quote)));
     }
 
     /// <summary>A written file's path inside the save folder; a note like "name.gp (exists, skipped)" is not a path and stays as it is.</summary>
@@ -96,6 +97,4 @@ public static class ReportWriter
 
     private static string Seconds(TimeSpan time) =>
         time.TotalSeconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-
-    private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 }

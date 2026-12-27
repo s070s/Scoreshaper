@@ -17,6 +17,9 @@ public static class ReadFailures
     public const string OnlyBlanks = "This file is empty. Download or export it again.";
     public const string CutShort = "This file ends too early; it was probably not downloaded completely. Download or export it again.";
     public const string Damaged = "The file is damaged and cannot be read. If you can open it in Guitar Pro, save it again as .gp.";
+    public const string OldFileTooLong =
+        "This older Guitar Pro file has more than 1,000 bars, 100 tracks or 100 beats in one bar, which ScoreShaper cannot read, " +
+        "or it is damaged. Open it in Guitar Pro and save it as .gp.";
     public const string PasswordProtected = "This file is protected with a password. Remove the password and try again.";
     public const string NotEnoughMemory = "There is not enough memory to open this song. Close other programs, then try again.";
     public const string UnsupportedMidi = "This MIDI file counts time in video frames (SMPTE), which is not supported. Export it again as a standard MIDI file.";
@@ -31,6 +34,9 @@ public static class ReadFailures
     private const int BytesToLookAt = 512;
     private const int OldGuitarProNameStart = 1;
     private const string OldGuitarProName = "FICHIER GUITAR PRO";
+
+    // How alphaTab names the counts of an old Guitar Pro file that it refuses above its safety limit.
+    private static readonly string[] LimitedCounts = ["bar count", "track count", "beat count"];
 
     // The zip's "end of central directory" record sits at the very end of a complete file, after at most this much comment.
     private const int LongestZipEnd = 22 + 65535;
@@ -226,6 +232,11 @@ public static class ReadFailures
         if (IsXml(bytes))
         {
             return EndsLikeXml(bytes) ? Damaged : CutShort;
+        }
+
+        if (IsOldGuitarPro(bytes) && LimitedCounts.Any(count => error.Message.Contains(count, StringComparison.Ordinal)))
+        {
+            return OldFileTooLong;
         }
 
         if (FileSignatures.IsPackedGpx(bytes) || IsOldGuitarPro(bytes))
