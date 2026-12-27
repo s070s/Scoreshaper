@@ -560,6 +560,8 @@ Editing
 - A pattern that comes with ScoreShaper always loads with all its own settings.
 - The pattern library says what is still missing, and it does not ask before a Delete, Rename or Replace that is not possible.
 - Messages about a drum say "an open hi-hat".
+- The list of ready curves in the Bend and Whammy bar windows shows the name of the curve on the graph, and the arrow keys reach every line of it.
+- The Fingering window says that finger numbers are drawn on the standard staff only.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -757,6 +759,8 @@ Piano roll
 - The chord name no longer stays after the keyboard is unplugged or the roll is hidden.
 - The line under Copy curve and Paste curve says why it cannot run.
 - Attack and Release of a bend matter only for the shape Envelope.
+- Ctrl, Shift and Alt count at the moment you let go of the mouse button, also when the mouse stands still.
+- The Off scale list builds only the rows in view, for songs with many notes off the scale.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1413,6 +1417,14 @@ Windows
 - Add track keeps the tuning when you try another sound.
 - Metronome volume in the piano roll opens with the volume in force.
 - My scales keeps your ticks when a scale is renamed and says that they are not saved yet.
+- Tuning, Kit map, Song check, Find scale of selection, Chord library, Tuner, Export, Print, Export as audio and the log open with the keyboard on their first field or list.
+- The + and - buttons of a list are grey at its longest and shortest length, and their tooltips say why.
+- The explanations of tick boxes in the tool windows are shown.
+- A tool window never shows an old good message beside a new problem.
+- The Get started list shows whenever the results table is empty and nothing runs or is watched.
+- A preset of your own called Convert only keeps its settings under the name it has now.
+- The Editor's file list no longer shows the songs of a folder you left.
+- Screen readers say the state of each step while a sound file is read, and buttons have the names that stand on them.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
