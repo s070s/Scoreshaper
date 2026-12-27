@@ -123,6 +123,6 @@ public sealed class DrumMix
     private static bool IsController(SoundEvent message, int controller) => message.Kind == SoundEvent.ControllerKind && message.Data1 == controller;
 
     /// <summary>A channel volume scales the loudness as a velocity does, so the share of the full volume is taken off the velocity; never down to a note-off.</summary>
-    private static byte VelocityAt(int velocity, int volume) =>
+    public static byte VelocityAt(int velocity, int volume) =>
         (byte)Math.Max(1, (int)Math.Round(velocity * volume / (double)FullVolume, MidpointRounding.AwayFromZero));
 }

@@ -1,18 +1,24 @@
+using GuitarProWizard.Core.Editing;
+
 namespace GuitarProWizard.Core.Playback;
 
 /// <summary>
-/// The sound the active track has: the MIDI channel (9 for drums), its instrument number, whether the track is a drum kit, and which hi-hat edge
-/// numbers the kit takes as its hi-hat.
+/// The sound the active track has: the MIDI channel (9 for drums), its instrument number, whether the track is a drum kit, which hi-hat edge
+/// numbers the kit takes as its hi-hat, and the track's volume and pan as channel values (0 to 127).
 /// </summary>
-public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums, HiHatEdgeKeys EdgeKeys = default);
+public readonly record struct LiveVoice(int Channel, int Program, bool IsDrums, HiHatEdgeKeys EdgeKeys = default, int Volume = 127, int Pan = 64);
 
 /// <summary>
 /// Turns what is played on a MIDI keyboard into the messages that sound it on the Windows synth with the active track's instrument (FR-N17, BR-GH7, BR-GH8):
 /// the same note-on and note-off messages the computer-keyboard piano's preview makes, but sent live, so a key held sounds until it is let go.
-/// Velocity is as played. While a song plays the channel already has its instrument, so none is sent then. Safe to call from several driver threads.
+/// Velocity is as played, but on a drum track the track's volume is in it (the drum channel is at full). While a song plays the channel already has its
+/// instrument, volume and pan, so none is sent then. Safe to call from several driver threads.
 /// </summary>
 public sealed class MidiLiveSound
 {
+    private const int VolumeController = 7;
+    private const int PanController = 10;
+    private const int FullVolume = 127;
     private const int SustainController = 64;
     private const int SustainDownValue = 127;
     private const int AllNotesOffController = 123;
@@ -97,20 +103,36 @@ public sealed class MidiLiveSound
 
     private int[] NoteOn(MidiInputEvent played, LiveVoice voice, bool songPlays)
     {
+        // A silent track is heard while no song plays, so keys can be tried; beside the song it stays silent.
+        int volume = voice.Volume > 0 || songPlays ? voice.Volume : TrackLevels.StandardChannelVolume;
+        if (voice.IsDrums && volume == 0)
+        {
+            return NoMessages;
+        }
+
         lock (gate)
         {
             channelOfHeldKey[played.Key] = voice.Channel;
         }
 
-        int note = SoundEvent.Of(0, 0, SoundEvent.NoteOnKind, voice.Channel, played.Key, played.Velocity).Packed;
-        if (songPlays || voice.IsDrums)
+        int velocity = voice.IsDrums ? DrumMix.VelocityAt(played.Velocity, volume) : played.Velocity;
+        int note = SoundEvent.Of(0, 0, SoundEvent.NoteOnKind, voice.Channel, played.Key, velocity).Packed;
+        if (songPlays)
         {
             return [note];
         }
 
+        if (voice.IsDrums)
+        {
+            return [Controller(voice, VolumeController, FullVolume), Controller(voice, PanController, voice.Pan), note];
+        }
+
         int instrument = SoundEvent.Of(0, 0, SoundEvent.ProgramKind, voice.Channel, voice.Program, 0).Packed;
-        return [instrument, note];
+        return [instrument, Controller(voice, VolumeController, volume), Controller(voice, PanController, voice.Pan), note];
     }
+
+    private static int Controller(LiveVoice voice, int controller, int value) =>
+        SoundEvent.Of(0, 0, SoundEvent.ControllerKind, voice.Channel, controller, value).Packed;
 
     private int[] NoteOff(MidiInputEvent played)
     {

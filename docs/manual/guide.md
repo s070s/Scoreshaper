@@ -326,8 +326,8 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 
 When a song was made before with other settings (other part lengths, another tuning, other file types), files of the
 earlier run can stay beside the new ones. ScoreShaper does not remove them: a notice after the run says of how many songs
-such files are left, and the song's row in the report names them. A song that you rename counts as a new song; the files
-made under its old name stay until you delete them.
+such files are left, and the song's row in the report names them. A song that you rename or move to another folder counts as a new song.
+The files made under its old name or place stay until you delete them.
 
 ## Editor
 
@@ -347,8 +347,9 @@ Nothing changes in a song file until you save.
   and **Show in folder** (from the keyboard: the **Menu key** or **Shift+F10** on the song). Pinned songs stay at the top; **Clear recent** forgets the recent songs but keeps the pinned ones.
 - When you move your songs to another folder or drive and choose it as the songs folder (pick it, drop it, or leave its box),
   the parts, track colours, pitch ranges, added audio files and remembered views of the songs follow them to the songs that
-  are at the same place in the new folder. The old entries stay, so a copy you keep loses nothing. A pinned or recent song
-  changes to the new place when the old file is no longer there.
+  are at the same place in the new folder. The old entries stay while the old song file or its drive is there, so a copy you keep loses nothing. A pinned or recent song
+  changes to the new place when the old file is no longer there. Parts, track colours, pitch ranges and the recording also follow a
+  song that you move in Windows under the same name: they are taken over when you open it. For a new name, use **Rename file…** in the files panel.
   **Files** (above the music) shows or hides the panel.
 - **Compare…** (right-click a song in the files panel) asks for a second song, then lists the bars that differ, for every track name both songs
   have: **pitch differs**, **length or place differs**, or both. A copy that was transposed counts as different. A link beside each line opens the
@@ -748,7 +749,7 @@ A **part** is a named choice of whole tracks of a song, such as "Guitar and bass
 3. **Rename** gives the picked part the name in the box, **Duplicate** copies it (type a new name first, or the copy is named after it with "copy"), and **Delete** removes it after asking; the tracks stay in the song.
 4. Close the window, then choose the part in **View** > **Part**. The Editor shows only its tracks; choose **All tracks** to see every track again. One part is open at a time.
 
-If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **on this PC for the song's file**, not inside or beside it, when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Printing a part draws only its tracks, with the part's name on the first page under the song's title; **Print…** and **Export…** in the File menu let you choose the parts.
+If the last track of a part is deleted from the song, the part is deleted too, and the status line says so. A Guitar Pro file has no place for parts, so ScoreShaper keeps them **on this PC for the song's file**, not inside or beside it, when you save it (and at once when you close the **Parts…** window on a song that is already saved), and reads them again when you open the same file. Parts, track colours, pitch ranges and the recording follow a song that you move in Windows under the same name; for a new name, use **Rename file…** in the files panel. Printing a part draws only its tracks, with the part's name on the first page under the song's title; **Print…** and **Export…** in the File menu let you choose the parts.
 
 #### Song structure and information
 

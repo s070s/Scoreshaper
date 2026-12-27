@@ -162,6 +162,35 @@ public sealed class KeyChoice
         return sum.Length > 0 ? $"{info.Length}-{sum}" : "";
     }
 
+    /// <summary>
+    /// The choice for a song: the one of its path while it is current, else one picked for a file with the same content (the song was
+    /// moved or copied), or null. The file is read only when a choice has its size.
+    /// </summary>
+    public static KeyChoice? Find(IReadOnlyList<KeyChoice> choices, string relativePath, string sourcePath)
+    {
+        var ofPath = choices.FirstOrDefault(choice => choice.File.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
+        if (ofPath?.IsCurrentFor(sourcePath) == true)
+        {
+            return ofPath;
+        }
+
+        var info = new FileInfo(sourcePath);
+        if (!info.Exists)
+        {
+            return null;
+        }
+
+        string sizePart = $"{info.Length}-";
+        var sameSize = choices.Where(choice => choice.Stamp.StartsWith(sizePart, StringComparison.Ordinal)).ToList();
+        if (sameSize.Count == 0)
+        {
+            return null;
+        }
+
+        string stamp = StampOf(sourcePath);
+        return sameSize.FirstOrDefault(choice => choice.Stamp == stamp);
+    }
+
     /// <summary>False when the song file changed since the key was picked, so the pick is forgotten.</summary>
     public bool IsCurrentFor(string filePath) => string.IsNullOrEmpty(Stamp) || Stamp == StampOf(filePath) || Stamp == StampWithTimeOf(filePath);
 

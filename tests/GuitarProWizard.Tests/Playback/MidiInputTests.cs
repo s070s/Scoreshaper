@@ -67,7 +67,7 @@ public sealed class MidiInputTests
     {
         int[] messages = new MidiLiveSound().MessagesFor(NoteOn(64, 77), Piano, songPlays: false);
 
-        Assert.Equal([Pack(0xC2, 4, 0), Pack(0x92, 64, 77)], messages);
+        Assert.Equal([Pack(0xC2, 4, 0), Pack(0xB2, 7, 127), Pack(0xB2, 10, 64), Pack(0x92, 64, 77)], messages);
     }
 
     [Fact]
@@ -83,7 +83,41 @@ public sealed class MidiInputTests
     {
         int[] messages = new MidiLiveSound().MessagesFor(NoteOn(38, 100), Drums, songPlays: false);
 
-        Assert.Equal([Pack(0x99, 38, 100)], messages);
+        Assert.Equal([Pack(0xB9, 7, 127), Pack(0xB9, 10, 64), Pack(0x99, 38, 100)], messages);
+    }
+
+    [Fact]
+    public void MessagesFor_AKeyWithNoSongPlaying_SendsTheInstrumentVolumeAndPanOfTheTrackBeforeTheNote()
+    {
+        var quiet = new LiveVoice(Channel: 2, Program: 4, IsDrums: false, Volume: 16, Pan: 0);
+
+        int[] messages = new MidiLiveSound().MessagesFor(NoteOn(64, 77), quiet, songPlays: false);
+
+        Assert.Equal([Pack(0xC2, 4, 0), Pack(0xB2, 7, 16), Pack(0xB2, 10, 0), Pack(0x92, 64, 77)], messages);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MessagesFor_ADrumTrackAtHalfVolume_StrikesAtHalfTheVelocity(bool songPlays)
+    {
+        var half = new LiveVoice(Channel: 9, Program: 0, IsDrums: true, Volume: 64);
+
+        int[] messages = new MidiLiveSound().MessagesFor(NoteOn(38, 100), half, songPlays);
+
+        Assert.Equal(Pack(0x99, 38, 50), messages[^1]);
+    }
+
+    [Fact]
+    public void MessagesFor_ASilentTrack_IsHeardOnlyWhileNoSongPlays()
+    {
+        var drums = new LiveVoice(Channel: 9, Program: 0, IsDrums: true, Volume: 0);
+        var piano = new LiveVoice(Channel: 2, Program: 4, IsDrums: false, Volume: 0);
+
+        Assert.Empty(new MidiLiveSound().MessagesFor(NoteOn(38, 100), drums, songPlays: true));
+        Assert.Equal(Pack(0x99, 38, 79), new MidiLiveSound().MessagesFor(NoteOn(38, 100), drums, songPlays: false)[^1]);
+        Assert.Contains(Pack(0xB2, 7, 100), new MidiLiveSound().MessagesFor(NoteOn(64, 77), piano, songPlays: false));
+        Assert.Equal([Pack(0x92, 64, 77)], new MidiLiveSound().MessagesFor(NoteOn(64, 77), piano, songPlays: true));
     }
 
     [Fact]

@@ -18,6 +18,9 @@ public sealed class MovedSongs(PartStore parts, TrackColourStore colours, TrackR
             | audio.Carry(copyPath, keptPath);
     }
 
+    /// <summary>The paths of all songs any of the lists keeps something for.</summary>
+    public IEnumerable<string> Paths => parts.Paths.Concat(colours.Paths).Concat(ranges.Paths).Concat(audio.Paths);
+
     public void Follow(FolderMove move)
     {
         parts.Follow(move);

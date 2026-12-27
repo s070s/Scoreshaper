@@ -4,8 +4,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// The songs were moved from one songs folder to another. A song is followed when the file with the same path below the
-/// folder is there in the new one. What is kept for it is copied, not moved: the old folder can be a backup that is still
-/// used, or a drive that is only unplugged.
+/// folder is there in the new one. What is kept for it is copied while the old file or its drive is there to use it (a
+/// backup folder, a drive that is only unplugged), and moved when the old file is gone.
 /// </summary>
 /// <param name="IsOldDriveMissing">The drive of the old folder is not there at all: mostly the same stick under another letter.</param>
 public sealed record FolderMove(string OldFolder, string NewFolder, bool IsOldDriveMissing)
@@ -61,9 +61,15 @@ public sealed record MovedListEntries(
         var views = new List<(string OldPath, string NewPath)>();
         foreach (string path in viewed)
         {
-            if (move.NewPathFor(path) is { } newPath)
+            if (move.NewPathFor(path) is not { } newPath)
             {
-                views.Add((path, newPath));
+                continue;
+            }
+
+            views.Add((path, newPath));
+            if (!File.Exists(path))
+            {
+                goneSongs[path] = newPath;
             }
         }
 
@@ -76,7 +82,7 @@ public sealed record MovedListEntries(
         ChangePaths(editor.RecentSongs);
         foreach (var (oldPath, newPath) in Views)
         {
-            RollSongViews.Follow(editor, oldPath, newPath, IsOldDriveMissing);
+            RollSongViews.Follow(editor, oldPath, newPath, IsOldDriveMissing, GoneSongs.ContainsKey(oldPath));
         }
     }
 

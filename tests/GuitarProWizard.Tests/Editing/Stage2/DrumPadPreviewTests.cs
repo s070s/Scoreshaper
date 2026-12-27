@@ -15,10 +15,17 @@ public class DrumPadPreviewTests
     private const int Snare = 38;
     private const int DrumChannel = 9;
     private const int VolumeController = 7;
+    private const int FullChannelVolume = 127;
     private const int QuietTrackVolume = 4;
     private const int UsualLoudness = 90;
 
-    private static EditorScreen Open() => new(new EditorSong(TestSongs.FromAlphaTex(Song), "", SongPlace.New, [], []));
+    // At full volume a pad sounds the loudness of the hit; a lower track volume is taken off the velocity.
+    private static EditorScreen Open()
+    {
+        var score = TestSongs.FromAlphaTex(Song);
+        score.Tracks[0].PlaybackInfo.Volume = 16;
+        return new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+    }
 
     private static List<MidiEvent> EventsOf(byte[] bytes)
     {
@@ -54,17 +61,22 @@ public class DrumPadPreviewTests
     }
 
     [Fact]
-    public void ThePadVolume_IsTheTracksVolume_AsTheSongsMidiGivesIt()
+    public void ThePadVelocity_HoldsTheTracksVolume_AsTheSongsMidiGivesIt_AndTheChannelIsAtFull()
     {
         using var screen = Open();
         using var transport = new EditorTransport(screen);
         screen.Score.Tracks[0].PlaybackInfo.Volume = QuietTrackVolume;
+        // A beat without hits, so the pad has the usual loudness.
+        screen.Cursor.NextBeat();
 
-        int pad = EventsOf(transport.PadSound(Snare)!).OfType<ControlChangeEvent>().Single(change => change.ControlNumber == VolumeController).ControlValue;
+        var events = EventsOf(transport.PadSound(Snare)!);
+        int channelVolume = events.OfType<ControlChangeEvent>().Single(change => change.ControlNumber == VolumeController).ControlValue;
+        int velocity = events.OfType<NoteOnEvent>().Single().Velocity;
         int song = EventsOf(MidiWriter.ToBytes(screen.Score, out _)).OfType<ControlChangeEvent>()
             .First(change => change.ControlNumber == VolumeController && change.Channel == (FourBitNumber)DrumChannel).ControlValue;
 
-        Assert.Equal(song, pad);
+        Assert.Equal(FullChannelVolume, channelVolume);
+        Assert.Equal((int)Math.Round(UsualLoudness * song / (double)FullChannelVolume, MidpointRounding.AwayFromZero), velocity);
     }
 
     [Fact]

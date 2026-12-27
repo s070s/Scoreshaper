@@ -41,6 +41,9 @@ public sealed class TrackRangeStore
         });
     }
 
+    /// <summary>The paths ranges are kept for.</summary>
+    public IEnumerable<string> Paths => file.Read().Keys;
+
     /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
     public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 

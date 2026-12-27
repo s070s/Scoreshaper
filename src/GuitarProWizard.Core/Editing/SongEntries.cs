@@ -38,7 +38,8 @@ internal static class SongEntries
 
     /// <summary>
     /// The songs folder moved: an entry is copied to the song's new path. An entry the new path already has stays, except
-    /// when the old drive is gone, where the last songs folder has the newer work and the two entries change places.
+    /// when the old drive is gone, where the last songs folder has the newer work and the two entries change places. The old
+    /// entry goes once it is copied and the old song file is gone from a drive that is there.
     /// </summary>
     /// <param name="moved">The entry as it is at the new path.</param>
     public static void Follow<TValue>(KeptFile<Dictionary<string, TValue>> file, FolderMove move, Func<TValue, TValue>? moved = null) =>
@@ -73,6 +74,11 @@ internal static class SongEntries
         if (hasNewEntry)
         {
             songs[oldKey] = newEntry!;
+        }
+        else if (!isOldDriveMissing && !File.Exists(oldKey))
+        {
+            // Copied just above, and the file was moved: a second old place would only confuse a later search for the song.
+            songs.Remove(oldKey);
         }
 
         return true;

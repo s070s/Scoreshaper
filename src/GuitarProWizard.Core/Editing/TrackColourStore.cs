@@ -44,6 +44,12 @@ public sealed class TrackColourStore
         });
     }
 
+    /// <summary>The paths colours are kept for.</summary>
+    public IEnumerable<string> Paths => file.Read().Keys;
+
+    /// <summary>True when colours are kept for the song's path.</summary>
+    public bool Has(string path) => file.Read().ContainsKey(SongEntries.KeyOf(path));
+
     /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
     public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 

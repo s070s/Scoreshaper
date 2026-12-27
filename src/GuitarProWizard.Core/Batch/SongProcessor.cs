@@ -586,9 +586,7 @@ public sealed partial class SongProcessor
     /// <summary>The key picked for this song with Choose keys in the results, or "" (also when the song file changed since).</summary>
     private string KeyChoiceFor(FileReport report)
     {
-        var choice = settings.Input.KeyChoices.FirstOrDefault(
-            candidate => candidate.File.Equals(report.RelativePath, StringComparison.OrdinalIgnoreCase));
-        return choice != null && choice.IsCurrentFor(report.SourcePath) ? choice.Key : "";
+        return KeyChoice.Find(settings.Input.KeyChoices, report.RelativePath, report.SourcePath)?.Key ?? "";
     }
 
     private LoadedSong ApplyBeforeSplitOperations(FileReport report, LoadedSong song)

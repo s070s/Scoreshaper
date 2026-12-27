@@ -246,8 +246,8 @@ public class FretboardScaleTextTests
         Assert.Equal(pitches, starts.Select(note => (int)note.NoteNumber));
         Assert.Equal((int)track.PlaybackInfo.Program, events.OfType<ProgramChangeEvent>().Single().ProgramNumber);
         Assert.Equal(starts.Count, events.OfType<NoteOffEvent>().Count());
-        Assert.Null(EditorPlayback.PreviewRunMidi(track, [60, 128], 240, 240));
-        Assert.Null(EditorPlayback.PreviewRunMidi(track, [], 240, 240));
+        Assert.Null(EditorPlayback.PreviewRunMidi(track, [60, 128], 240, 240, TrackLevels.Of(track)));
+        Assert.Null(EditorPlayback.PreviewRunMidi(track, [], 240, 240, TrackLevels.Of(track)));
     }
 
     [Fact]

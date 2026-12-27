@@ -243,7 +243,24 @@ public sealed class TrackMixer
 }
 
 /// <summary>A track's volume and balance as the song holds them (Guitar Pro levels, 0 to 16; balance 8 is the centre).</summary>
-public readonly record struct TrackLevels(double Volume, double Balance);
+public readonly record struct TrackLevels(double Volume, double Balance)
+{
+    /// <summary>The loudness of a channel that was never given one: what a silent track is heard at while notes are entered and keys are tried.</summary>
+    public const int StandardChannelVolume = 100;
+
+    // The MIDI file gives a level of 0 to 16 as 8 times that, on the scale of 0 to 127.
+    private const int MidiStep = 8;
+    private const int MostMidi = 127;
+
+    /// <summary>The levels kept with the track now.</summary>
+    public static TrackLevels Of(Track track) => new(track.PlaybackInfo.Volume, track.PlaybackInfo.Balance);
+
+    /// <summary>The channel volume (controller 7) the song's MIDI gives these levels.</summary>
+    public int ChannelVolume => Math.Clamp((int)Volume * MidiStep, 0, MostMidi);
+
+    /// <summary>The channel pan (controller 10) the song's MIDI gives these levels.</summary>
+    public int ChannelPan => Math.Clamp((int)Balance * MidiStep, 0, MostMidi);
+}
 
 /// <summary>
 /// The own volume and balance of each track: what it had before the mixer first changed it. Kept beside the track, so the mixer and the MIDI writer

@@ -228,6 +228,8 @@ public sealed class HeardVelocityTests : IDisposable
         using var screen = Open("\\title \"T\" . \\track \"Drums\" \\instrument percussion :4 36 r r r |");
         using var transport = new EditorTransport(screen);
         screen.Cursor.CurrentBeat!.Notes[0].IsGhost = true;
+        // At full the pad sounds the hit's own loudness; a lower track volume is taken off it.
+        screen.Score.Tracks[0].PlaybackInfo.Volume = 16;
 
         using var stream = new MemoryStream(transport.PadSound(38)!);
         var on = MidiFile.Read(stream).GetTrackChunks().SelectMany(chunk => chunk.Events).OfType<NoteOnEvent>().Single();

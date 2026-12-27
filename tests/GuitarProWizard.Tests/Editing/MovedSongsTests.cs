@@ -71,8 +71,46 @@ public sealed class MovedSongsTests : IDisposable
         Lists().Follow(FolderMove.Between(oldFolder, Folder("new")));
 
         Assert.Contains("Bass", PartsOf(newSong));
-        Assert.Contains("Bass", PartsOf(oldSong));
+        // A file that was moved leaves no second old place behind; one that is still there keeps its own.
+        Assert.Equal(isOldFileStillThere, PartsOf(oldSong).Contains("Bass"));
         Assert.Equal(new BackingAudioEntry(newSong, 1.5), Audio().Load(newSong));
+    }
+
+    [Fact]
+    public void Follow_KeepsTheOldEntryOfAMovedFile_WhenTheNewPathHasItsOwn()
+    {
+        string oldFolder = Folder("old");
+        string oldSong = SongIn(oldFolder);
+        string newSong = SongIn(Folder("new"));
+        SavePart(oldSong, "Old");
+        SavePart(newSong, "New");
+        File.Delete(oldSong);
+
+        Lists().Follow(FolderMove.Between(oldFolder, Folder("new")));
+
+        Assert.Contains("Old", PartsOf(oldSong));
+        Assert.Contains("New", PartsOf(newSong));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ListEntries_TheOldViewGoesOnlyWithTheOldFile(bool isOldFileStillThere)
+    {
+        string oldFolder = Folder("old");
+        string oldSong = SongIn(oldFolder);
+        string newSong = SongIn(Folder("new"));
+        var editor = new EditorSettings();
+        editor.SongViews.Add(new SongViewEntry { Path = oldSong, View = MusicViewKind.Roll });
+        if (!isOldFileStillThere)
+        {
+            File.Delete(oldSong);
+        }
+
+        MovedListEntries.Find(FolderMove.Between(oldFolder, Folder("new")), [], [oldSong]).ApplyTo(editor);
+
+        Assert.Equal(MusicViewKind.Roll, RollSongViews.ViewOf(editor, newSong));
+        Assert.Equal(isOldFileStillThere, RollSongViews.ViewOf(editor, oldSong) is not null);
     }
 
     [Fact]

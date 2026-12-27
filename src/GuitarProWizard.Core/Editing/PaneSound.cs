@@ -32,5 +32,5 @@ public static class PaneSound
     }
 
     /// <summary>The short MIDI of the scale on the track's sound; null when a pitch is no MIDI key.</summary>
-    public static byte[]? ScaleMidi(Track track, IReadOnlyList<int> pitches) => EditorPlayback.PreviewRunMidi(track, pitches, NoteTicks, NoteTicks);
+    public static byte[]? ScaleMidi(Track track, IReadOnlyList<int> pitches) => EditorPlayback.PreviewRunMidi(track, pitches, NoteTicks, NoteTicks, TrackLevels.Of(track));
 }

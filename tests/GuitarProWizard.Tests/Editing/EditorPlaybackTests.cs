@@ -362,6 +362,8 @@ public class EditorPlaybackTests
     {
         var score = TestSongs.FromAlphaTex(Tempos);
 
+        score.Tracks[0].PlaybackInfo.Volume = 16;
+
         byte[]? hit = EditorPlayback.PreviewPitchesMidi(score.Tracks[0], [38], isDrums: true, velocity: 111);
 
         using var stream = new MemoryStream(hit!);
@@ -369,6 +371,60 @@ public class EditorPlaybackTests
         Assert.Equal(38, (int)note.NoteNumber);
         Assert.Equal(9, (int)note.Channel);
         Assert.Equal(111, (int)note.Velocity);
+    }
+
+    /// <summary>The controllers a preview sets before its first note, as (number, value).</summary>
+    private static List<(int Number, int Value)> LevelsBeforeTheNotes(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        return MidiFile.Read(stream).GetTrackChunks().Single().Events
+            .TakeWhile(midiEvent => midiEvent is not NoteOnEvent)
+            .OfType<ControlChangeEvent>()
+            .Select(change => ((int)change.ControlNumber, (int)change.ControlValue))
+            .ToList();
+    }
+
+    [Theory]
+    [InlineData(2, 0, 16, 0)]
+    [InlineData(13, 16, 104, 127)]
+    [InlineData(0, 8, 100, 64)]
+    public void EveryPreview_SetsTheVolumeAndPanOfItsTrackBeforeTheNotes(int volume, int balance, int sentVolume, int sentPan)
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        var track = score.Tracks[0];
+        track.PlaybackInfo.Volume = volume;
+        track.PlaybackInfo.Balance = balance;
+        var expected = new List<(int Number, int Value)> { (7, sentVolume), (10, sentPan) };
+
+        Assert.Equal(expected, LevelsBeforeTheNotes(EditorPlayback.PreviewMidi(track.Staves[0].Bars[0].Voices[0].Beats[0])!));
+        Assert.Equal(expected, LevelsBeforeTheNotes(EditorPlayback.PreviewPitchesMidi(track, [60])!));
+        Assert.Equal(expected, LevelsBeforeTheNotes(EditorPlayback.PreviewRunMidi(track, [60, 62], 480, 480, TrackLevels.Of(track))!));
+    }
+
+    [Theory]
+    [InlineData(8, 50)]
+    [InlineData(0, 79)]
+    public void ADrumPreview_KeepsTheChannelAtFull_AndPutsTheVolumeIntoTheVelocity(int volume, int velocity)
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        score.Tracks[0].PlaybackInfo.Volume = volume;
+
+        byte[] hit = EditorPlayback.PreviewPitchesMidi(score.Tracks[0], [38], isDrums: true, velocity: 100)!;
+
+        Assert.Contains((7, 127), LevelsBeforeTheNotes(hit));
+        using var stream = new MemoryStream(hit);
+        Assert.Equal(velocity, (int)MidiFile.Read(stream).GetNotes().Single().Velocity);
+    }
+
+    [Fact]
+    public void ADrumPad_WritesTheChannelAtFull_AndIsSilentAtVolumeZero()
+    {
+        var score = TestSongs.FromAlphaTex(Tempos);
+        score.Tracks[0].PlaybackInfo.Volume = 8;
+
+        Assert.Contains((7, 127), LevelsBeforeTheNotes(EditorPlayback.PadMidi(score.Tracks[0], 38, 100)!));
+        score.Tracks[0].PlaybackInfo.Volume = 0;
+        Assert.Null(EditorPlayback.PadMidi(score.Tracks[0], 38, 100));
     }
 
     [Fact]
@@ -395,7 +451,7 @@ public class EditorPlaybackTests
 
         Assert.NotEmpty(PreviewKeys(EditorPlayback.PreviewMidi(beat)!));
         Assert.Equal([45], PreviewKeys(new TunerState(track).ReferenceMidi(new TunerString("A2", 45))!));
-        Assert.Equal([60, 62], PreviewKeys(EditorPlayback.PreviewRunMidi(track, [60, 62], 480, 480)!));
+        Assert.Equal([60, 62], PreviewKeys(EditorPlayback.PreviewRunMidi(track, [60, 62], 480, 480, TrackLevels.Of(track))!));
         Assert.NotEmpty(PreviewKeys(BendPreview.Midi(score, beat)!));
     }
 

@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Playback;
 using Melanchall.DryWetMidi.Common;
@@ -104,6 +105,34 @@ public class PlaybackEngineTests
     }
 
     private static int Resets(SentList output) => output.Sent.Count(word => word.StartsWith("cc 121", StringComparison.Ordinal) || word.StartsWith("cc 123", StringComparison.Ordinal));
+
+    [Fact]
+    public void APreviewAfterASong_IsHeardWithItsOwnVolumeAndPan_NotWithThoseTheSongLeft()
+    {
+        var (engine, clock, output) = NewEngine();
+        var chunk = new Dry.TrackChunk(
+            new Dry.ControlChangeEvent((SevenBitNumber)7, (SevenBitNumber)16),
+            new Dry.ControlChangeEvent((SevenBitNumber)10, (SevenBitNumber)0),
+            new Dry.NoteOnEvent((SevenBitNumber)60, (SevenBitNumber)100),
+            new Dry.NoteOffEvent((SevenBitNumber)60, (SevenBitNumber)0) { DeltaTime = 384 });
+        using var stream = new MemoryStream();
+        new Dry.MidiFile(chunk) { TimeDivision = new Dry.TicksPerQuarterNoteTimeDivision(TicksPerQuarter) }.Write(stream);
+        engine.Play(SoundTimeline.From(stream.ToArray()), 0);
+        // Past the lead of the play, so the song's volume and pan are sent.
+        PumpAt(engine, clock, 1100);
+        engine.Stop();
+        var track = new AlphaTab.Model.Track();
+        track.PlaybackInfo.Volume = 13;
+        track.PlaybackInfo.Balance = 8;
+
+        engine.Play(SoundTimeline.From(EditorPlayback.PreviewPitchesMidi(track, [64])!), 0);
+        PumpAt(engine, clock, 1300);
+
+        var sent = output.Take();
+        var beforeTheNote = sent.Take(sent.IndexOf("on 64")).ToList();
+        Assert.Equal("cc 7=104", beforeTheNote.Last(word => word.StartsWith("cc 7=", StringComparison.Ordinal)));
+        Assert.Equal("cc 10=64", beforeTheNote.Last(word => word.StartsWith("cc 10=", StringComparison.Ordinal)));
+    }
 
     [Fact]
     public void SetChannelController_SendsTheControllerAtOnce_AndTheChaseAfterASeekUsesItInsteadOfTheSongsValue()

@@ -388,7 +388,7 @@ public sealed class PlaybackEngine(ISoundOutput output, IPlaybackClock clock)
 
             IsPlaying = false;
             SilenceAll();
-            // The channels go back to their plain settings, so a short preview after playing sounds as it should.
+            // Bend, pedal and expression go back to plain. Volume and pan stay: every preview and key outside a song sends its own.
             ResetControllers();
             isQuiet = true;
         }

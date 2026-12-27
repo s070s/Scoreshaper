@@ -54,9 +54,9 @@ public static class RollSongViews
 
     /// <summary>
     /// The songs folder moved: the view is copied to the song's new path. A view the new path has stays, except when the old
-    /// drive is gone, where the two change places.
+    /// drive is gone, where the two change places. The old view goes once it is copied and the old file is gone.
     /// </summary>
-    public static void Follow(EditorSettings editor, string oldPath, string newPath, bool isOldDriveMissing)
+    public static void Follow(EditorSettings editor, string oldPath, string newPath, bool isOldDriveMissing, bool isOldFileGone)
     {
         var old = editor.SongViews.FirstOrDefault(entry => IsSame(entry.Path, oldPath));
         if (old is null)
@@ -68,6 +68,11 @@ public static class RollSongViews
         if (there is null)
         {
             editor.SongViews.Insert(editor.SongViews.IndexOf(old) + 1, new SongViewEntry { Path = Path.GetFullPath(newPath), View = old.View });
+            if (isOldFileGone && !isOldDriveMissing)
+            {
+                editor.SongViews.Remove(old);
+            }
+
             editor.SongViews.RemoveRange(0, Math.Max(0, editor.SongViews.Count - MostSongs));
         }
         else if (isOldDriveMissing)

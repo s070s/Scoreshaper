@@ -71,6 +71,19 @@ public sealed class PartStore
         });
     }
 
+    /// <summary>The paths something is kept for.</summary>
+    public IEnumerable<string> Paths
+    {
+        get
+        {
+            var kept = file.Read();
+            return kept.Songs.Keys.Concat(kept.Views.Keys);
+        }
+    }
+
+    /// <summary>True when parts are kept for the song's path.</summary>
+    public bool HasParts(string path) => file.Read().Songs.ContainsKey(SongEntries.KeyOf(path));
+
     /// <summary>The song file was renamed: what is kept for it goes with it.</summary>
     public void Rename(string oldPath, string newPath) => file.Change(kept =>
     {

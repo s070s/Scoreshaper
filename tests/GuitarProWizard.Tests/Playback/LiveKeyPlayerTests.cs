@@ -27,7 +27,7 @@ public sealed class LiveKeyPlayerTests
         bool isHandled = new LiveKeyPlayer(output, () => false).Play(NoteOn(64, 77), Piano);
 
         Assert.True(isHandled);
-        Assert.Equal([Pack(0xC2, 4, 0), Pack(0x92, 64, 77)], output.Sent);
+        Assert.Equal([Pack(0xC2, 4, 0), Pack(0xB2, 7, 127), Pack(0xB2, 10, 64), Pack(0x92, 64, 77)], output.Sent);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class LiveKeyPlayerTests
         songPlays = true;
         keys.Play(NoteOn(62, 90), Piano);
 
-        Assert.Equal([Pack(0xC2, 4, 0), Pack(0x92, 60, 90), Pack(0x92, 62, 90)], output.Sent);
+        Assert.Equal([Pack(0xC2, 4, 0), Pack(0xB2, 7, 127), Pack(0xB2, 10, 64), Pack(0x92, 60, 90), Pack(0x92, 62, 90)], output.Sent);
     }
 
     [Fact]

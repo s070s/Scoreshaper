@@ -60,7 +60,7 @@ public sealed partial class PianoRollViewModel
     /// Gives the keyboard the sound of the roll's track (the drum kit on channel 10 for a drum track); no sound without a shown roll and track (BR-GH7).
     /// While the roll is hidden the Editor gives the keyboard the sound of the score's track, so this leaves it alone.
     /// </summary>
-    private void PublishLiveVoice()
+    public void PublishLiveVoice()
     {
         if (!isShown)
         {
@@ -76,7 +76,9 @@ public sealed partial class PianoRollViewModel
         var track = screen.Score.Tracks[ModelTrack];
         var playback = track.PlaybackInfo;
         int channel = IsDrumTrack ? DrumChannel : (int)playback.PrimaryChannel;
-        MidiInputHub.SetVoice(new LiveVoice(channel, (int)playback.Program, IsDrumTrack, RollDrumRows.EdgeKeysOf(track.Staves[0])));
+        var levels = TrackLevels.Of(track);
+        MidiInputHub.SetVoice(new LiveVoice(
+            channel, (int)playback.Program, IsDrumTrack, RollDrumRows.EdgeKeysOf(track.Staves[0]), levels.ChannelVolume, levels.ChannelPan));
     }
 
     private void LightMidi(string deviceName)

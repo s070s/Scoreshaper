@@ -32,7 +32,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     private const int PreviewTicksPerQuarter = 480;
     private const int PreviewVelocity = 90;
     private const int VolumeController = 7;
-    private const int VolumeStep = 8;
+    private const int PanController = 10;
     private const string PrepareKind = "prepare";
 
     private SoundTimeline? timeline;
@@ -609,7 +609,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     {
         var track = beat.Voice.Bar.Staff.Track;
         var keys = beat.Notes.Select(note => KeyOf(track, note)).Where(key => key is >= 0 and <= MaxKey).Select(key => (byte)key!.Value).Distinct().ToList();
-        return keys.Count == 0 ? null : PreviewOf(track, beat.Voice.Bar.Staff.IsPercussion, keys);
+        return keys.Count == 0 ? null : PreviewOf(track, TrackLevels.Of(track), beat.Voice.Bar.Staff.IsPercussion, keys);
     }
 
     /// <summary>The same short MIDI for one sounding pitch on the track's instrument: the tuning window's "hear this string". Null when the pitch is not a MIDI key.</summary>
@@ -623,15 +623,16 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
     public static byte[]? PreviewPitchesMidi(Track track, IEnumerable<int> pitches, bool isDrums = false, int? velocity = null, int? program = null)
     {
         var keys = pitches.Where(pitch => pitch is >= 0 and <= MaxKey).Select(pitch => (byte)pitch).Distinct().ToList();
-        return keys.Count == 0 ? null : PreviewOf(track, isDrums, keys, velocity, program: program);
+        return keys.Count == 0 ? null : PreviewOf(track, TrackLevels.Of(track), isDrums, keys, velocity, program);
     }
 
     /// <summary>
     /// The short MIDI of pitches played one after the other on the track's own instrument: note n starts <paramref name="stepTicks"/> after note n-1 and lasts
     /// <paramref name="noteTicks"/> (480 ticks are a quarter note). A scale is heard with a step as long as the notes, a chord strummed with a short step.
-    /// Null when there are no pitches or one of them is no MIDI key: a pitch is never moved to play it.
+    /// Null when there are no pitches or one of them is no MIDI key: a pitch is never moved to play it. <paramref name="levels"/> are the volume and pan
+    /// they are heard with.
     /// </summary>
-    public static byte[]? PreviewRunMidi(Track track, IReadOnlyList<int> pitches, int stepTicks, int noteTicks)
+    public static byte[]? PreviewRunMidi(Track track, IReadOnlyList<int> pitches, int stepTicks, int noteTicks, TrackLevels levels)
     {
         if (pitches.Count == 0 || pitches.Any(pitch => pitch is < 0 or > MaxKey))
         {
@@ -641,6 +642,7 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
         var channel = (FourBitNumber)(int)track.PlaybackInfo.PrimaryChannel;
         var chunk = new TrackChunk();
         chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)SetInstrumentCommand.StartingSound(track)) { Channel = channel });
+        AddLevels(chunk, channel, HeardVolume(levels), levels.ChannelPan);
         var moments = new List<(long Tick, bool IsOn, int Pitch)>();
         for (int index = 0; index < pitches.Count; index++)
         {
@@ -665,26 +667,40 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
 
     /// <summary>
     /// The short MIDI of one pad of a drum track as playback sounds it: the drum on the drum channel at the beat's velocity (null: the usual preview loudness),
-    /// with the track's volume as the channel volume. Null for a sound that is no MIDI key; whether the track is muted, the mixer says before.
+    /// with the track's volume in it. Null for a sound that is no MIDI key and for a track whose volume is 0; whether the track is muted, the mixer says before.
     /// </summary>
     public static byte[]? PadMidi(Track track, int sound, int? velocity)
     {
-        return sound is < 0 or > MaxKey ? null : PreviewOf(track, isDrums: true, [(byte)sound], velocity, withTrackVolume: true);
+        var levels = TrackLevels.Of(track);
+        bool isSilent = sound is < 0 or > MaxKey || levels.ChannelVolume == 0;
+        return isSilent ? null : PreviewOf(track, levels, isDrums: true, [(byte)sound], velocity);
     }
 
-    /// <summary>The channel volume (controller 7) the song's MIDI gives the track: its Guitar Pro volume (0 to 16) on the 0 to 127 scale of the writer.</summary>
-    private static int ChannelVolumeOf(Track track) => Math.Clamp((int)track.PlaybackInfo.Volume * VolumeStep, 0, MaxKey);
+    /// <summary>Notes that are entered or tried are heard also on a track that is turned down to nothing.</summary>
+    private static int HeardVolume(TrackLevels levels) => levels.ChannelVolume > 0 ? levels.ChannelVolume : TrackLevels.StandardChannelVolume;
 
-    private static byte[] PreviewOf(Track track, bool isDrums, List<byte> keys, int? velocity = null, bool withTrackVolume = false, int? program = null)
+    // A preview sets both, as the song does: else the channel keeps what the song played last left behind.
+    private static void AddLevels(TrackChunk chunk, FourBitNumber channel, int volume, int pan)
+    {
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ControlChangeEvent((SevenBitNumber)VolumeController, (SevenBitNumber)volume) { Channel = channel });
+        chunk.Events.Add(new Melanchall.DryWetMidi.Core.ControlChangeEvent((SevenBitNumber)PanController, (SevenBitNumber)pan) { Channel = channel });
+    }
+
+    private static byte[] PreviewOf(Track track, TrackLevels levels, bool isDrums, List<byte> keys, int? velocity = null, int? program = null)
     {
         var channel = (FourBitNumber)(isDrums ? PercussionChannel : (int)track.PlaybackInfo.PrimaryChannel);
         int loudness = Math.Clamp(velocity ?? PreviewVelocity, 1, MaxKey);
         var chunk = new TrackChunk();
         chunk.Events.Add(new Melanchall.DryWetMidi.Core.ProgramChangeEvent((SevenBitNumber)(program ?? SetInstrumentCommand.StartingSound(track))) { Channel = channel });
-        if (withTrackVolume)
+        int volume = HeardVolume(levels);
+        if (isDrums)
         {
-            chunk.Events.Add(new Melanchall.DryWetMidi.Core.ControlChangeEvent((SevenBitNumber)VolumeController, (SevenBitNumber)ChannelVolumeOf(track)) { Channel = channel });
+            // The drum channel is shared and stays at full, so the track's volume goes into the velocity.
+            loudness = DrumMix.VelocityAt(loudness, volume);
+            volume = MaxKey;
         }
+
+        AddLevels(chunk, channel, volume, levels.ChannelPan);
 
         chunk.Events.AddRange(keys.Select(key => new Melanchall.DryWetMidi.Core.NoteOnEvent((SevenBitNumber)key, (SevenBitNumber)loudness) { Channel = channel }));
         chunk.Events.AddRange(keys.Select((key, index) =>

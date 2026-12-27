@@ -1378,15 +1378,15 @@ public sealed partial class MainViewModel
 
     private string EarlierKeyChoice(FileReport file, List<string> candidates)
     {
-        var choice = Settings.KeyChoices.FirstOrDefault(candidate => candidate.File == file.RelativePath);
+        var choice = KeyChoice.Find(Settings.KeyChoices, file.RelativePath, file.SourcePath);
         if (choice == null)
         {
-            return "";
-        }
+            // A choice of this path was made for other content: it is forgotten.
+            if (Settings.KeyChoices.Any(candidate => candidate.File == file.RelativePath))
+            {
+                Settings.SetKeyChoice(file.RelativePath, "");
+            }
 
-        if (!choice.IsCurrentFor(file.SourcePath))
-        {
-            Settings.SetKeyChoice(file.RelativePath, "");
             return "";
         }
 

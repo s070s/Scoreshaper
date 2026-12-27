@@ -82,6 +82,9 @@ public sealed class BackingAudioStore
         SongEntries.Remove(file, songPath);
     }
 
+    /// <summary>The paths of the songs that have audio.</summary>
+    public IEnumerable<string> Paths => file.Read().Keys;
+
     /// <summary>The song file was renamed: its audio goes with it.</summary>
     public void Rename(string oldPath, string newPath) => SongEntries.Rename(file, oldPath, newPath);
 

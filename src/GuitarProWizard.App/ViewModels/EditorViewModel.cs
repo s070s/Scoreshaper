@@ -1330,6 +1330,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private async Task ReadAndShow(string path, string songsFolder, string saveFolder, int ticket, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
     {
+        // Copied on the window's thread: the search for the song's old place runs on a pool thread.
+        var editor = editorSettings();
+        string[] listedSongs = [.. editor.PinnedSongs, .. editor.RecentSongs, .. editor.SongViews.Select(entry => entry.Path)];
         EditorSongResult result;
         try
         {
@@ -1341,15 +1344,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             result = new EditorSongResult(null, ReadFailures.DescribeAndLog(error, path, Path.GetFileName(path)));
         }
 
-        openings.ShowOrWait(ticket, () => ShowArrived(path, result, whenShown, leavingScreen, revisionAtStart));
+        string? oldPlace = await Task.Run(() => OldPlaceFinder.FindFor(result.Song, listedSongs, songsFolder, saveFolder));
+        openings.ShowOrWait(ticket, () => ShowArrived(path, result, oldPlace, whenShown, leavingScreen, revisionAtStart));
     }
 
-    private void ShowArrived(string path, EditorSongResult result, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
+    private void ShowArrived(string path, EditorSongResult result, string? oldPlace, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
     {
         IsOpening = false;
         try
         {
-            ShowRead(path, result, whenShown, leavingScreen, revisionAtStart);
+            ShowRead(path, result, oldPlace, whenShown, leavingScreen, revisionAtStart);
         }
         catch (Exception error)
         {
@@ -1359,7 +1363,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ShowRead(string path, EditorSongResult result, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
+    private void ShowRead(string path, EditorSongResult result, string? oldPlace, Action? whenShown, EditorScreen? leavingScreen, int revisionAtStart)
     {
         // Changes made to the old song while it was read are asked about again, so they are never lost without a word; a song that was
         // asked about before the read and not changed since is not asked about twice.
@@ -1375,7 +1379,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // Before the song is shown: showing it puts the new path into Recent and reads what is kept for it.
+        string takenOverLine = oldPlace is not null && result.Song is not null
+            ? OldPlaceFinder.TakeOver(editorSettings(), oldPlace, result.Song.FilePath)
+            : "";
         Show(result);
+        if (takenOverLine.Length > 0)
+        {
+            // What the opening warned about stays in the same notice.
+            var kind = SaveNoticeText.Length > 0 ? SaveNoticeKind : NoticeKind.Info;
+            ShowSaveNotice($"{takenOverLine} {SaveNoticeText}".TrimEnd(), kind);
+        }
+
         PerfLog.MemoryMark("Editor opened " + Path.GetFileName(path));
         whenShown?.Invoke();
     }
@@ -1684,6 +1699,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>A track's volume or pan changed (a drag, an undo, a reset) while the song plays: the player sounds it at once.</summary>
     private void SoundTrackLevels(int track)
     {
+        // The keys of a MIDI keyboard carry the track's volume and pan with them.
+        PublishScoreVoice();
+        PianoRoll.PublishLiveVoice();
         if (screen is null || transport?.IsPlaying != true)
         {
             return;

@@ -217,7 +217,7 @@ public sealed class TunerState
 
     /// <summary>The short MIDI of one string's note with the sound of the track; null when there is no such string or its pitch is no MIDI key.</summary>
     public byte[]? ReferenceMidi(TunerString tuned) =>
-        track is null ? null : EditorPlayback.PreviewRunMidi(track, [tuned.Pitch], ReferenceNoteTicks, ReferenceNoteTicks);
+        track is null ? null : EditorPlayback.PreviewRunMidi(track, [tuned.Pitch], ReferenceNoteTicks, ReferenceNoteTicks, TrackLevels.Of(track));
 }
 
 /// <summary>The Tuner tool: its id and group, and the window's state for the track under the cursor.</summary>

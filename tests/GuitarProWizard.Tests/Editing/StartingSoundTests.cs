@@ -56,7 +56,7 @@ public sealed class StartingSoundTests
     {
         var score = Song(Distortion, CleanGuitar);
 
-        Assert.Equal(CleanGuitar, PreviewProgram(EditorPlayback.PreviewRunMidi(score.Tracks[0], [60], 480, 480)!));
+        Assert.Equal(CleanGuitar, PreviewProgram(EditorPlayback.PreviewRunMidi(score.Tracks[0], [60], 480, 480, TrackLevels.Of(score.Tracks[0]))!));
         Assert.Contains($"<midi-program>{CleanGuitar + 1}</midi-program>", Encoding.UTF8.GetString(MusicXmlWriter.Write(score).Bytes), StringComparison.Ordinal);
     }
 
