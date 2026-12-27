@@ -631,6 +631,7 @@ Files
 - The command line now refuses a --key it cannot use and says which typed keys a clear song did not need.
 - Save as template accepts songs with keyboard, strings or voice tracks, and keeps the capo and second staves.
 - Opening a MIDI file writes very fast runs (32nd triplets, 64th notes) one note after the other instead of as chords.
+- Sheets and the Editor's page keep tempo changes, endings, jump words and other marks on lines where the first track is hidden.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -792,6 +793,8 @@ Results
 - The expected time now learns from a whole-folder run with some failed or skipped songs, and time asleep no longer counts.
 - A part whose PDF sheet alone could not be made now says "Done, sheet missing" instead of "files already exist".
 - A mark that MusicXML leaves out is named once, not once per practice speed.
+- The warning about frets above 24 no longer names Guitar Pro, and pianos and singers no longer get it.
+- The tuning filter, the catalogue and file names no longer count a singer's or piano's tuning when the song has a guitar or bass.
 
 Windows
 - Windows contrast themes keep their colours in the app.
