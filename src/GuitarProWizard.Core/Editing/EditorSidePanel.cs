@@ -71,9 +71,11 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
-    /// <summary>The Instrument list: the short list of the New song dialog on top, then all 128 General MIDI sounds.</summary>
+    /// <summary>The Instrument list: the short list of the New song dialog on top, then the other General MIDI sounds: each sound stands under one name.</summary>
     public static readonly IReadOnlyList<string> InstrumentNames =
-        [.. NewSongChoices.PitchedInstruments.Select(choice => choice.Name).Concat(MidiFileReader.GeneralMidiInstruments).Distinct()];
+        [.. NewSongChoices.PitchedInstruments.Select(choice => choice.Name)
+            .Concat(MidiFileReader.GeneralMidiInstruments.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program)))
+            .Distinct()];
 
     private static readonly (string Name, Duration Length)[] Lengths =
         [("Whole", Duration.Whole), ("1/2", Duration.Half), ("1/4", Duration.Quarter), ("1/8", Duration.Eighth),
@@ -300,14 +302,18 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
         // The note keeps its sound: it moves to the new string with the fret that gives the same pitch.
         int target = staff.Tuning.Count - label + 1;
-        int fret = StaffPitch.FretFor(staff, target, (int)note.RealValue);
-        if (!StaffPitch.IsPlain(note) || !StaffPitch.FretFits(staff, fret))
+        if (target == (int)note.String)
+        {
+            return EditResult.Done([]);
+        }
+
+        if (StringPlace.Of(note, staff, target) is not { } place)
         {
             return EditResult.Refused($"String {label} cannot play this note.");
         }
 
         var position = BeatPosition.Of(note.Beat);
-        var result = screen.Apply(MoveNoteCommand.ToOtherString(position, (int)note.String, target, fret));
+        var result = screen.Apply(MoveNoteCommand.ToPlace(position, (int)note.String, target, place));
         if (result.Success)
         {
             screen.Cursor.MoveTo(Selection.Find(screen.Score, position)!, null, target, null);
@@ -441,6 +447,11 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
 
         bool hasNotes = !CurrentStaff.IsPercussion && SetInstrumentCommand.HasNotes(CurrentTrack);
+        if (hasNotes && SetInstrumentCommand.StartingSound(CurrentTrack) == program)
+        {
+            return screen.Finish(EditResult.Refused("This track has this sound already."));
+        }
+
         bool asks = confirm is not null && hasNotes;
         if (asks && !confirm!(InstrumentQuestion(CurrentTrack.Name, text)))
         {
@@ -528,6 +539,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private EditResult SetTempo(string text) =>
         !TryReadTempo(text, out double tempo) ? EditResult.Refused(NoTempo)
         : TempoTool.IsShownInGradualChange(screen.Score, Bar, tempo) ? EditResult.Done([])
+        : TempoAlready.IsThere(screen.Score, Bar, tempo) ? screen.Finish(TempoAlready.Refusal(Bar))
         : screen.Apply(new TempoCommand(Bar, tempo));
 
     /// <summary>Reads a typed tempo (a comma or a point for the decimals); false when the text is not a number.</summary>

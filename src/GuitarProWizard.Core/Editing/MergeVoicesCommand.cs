@@ -198,7 +198,8 @@ public sealed class MergeVoicesCommand(IReadOnlyList<SelectedItem> items) : IEdi
     private static bool CanJoin(Beat beat, (int Start, int End) span, Beat partner)
     {
         // A grace note before the beat would stay behind in its voice, in front of a rest.
-        if (GraceNotesBefore.BeatsBefore(beat).Any() || beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked) || JoinedBeatMarks.Differ(beat, partner))
+        // A dead slap is heard and has no notes: notes on its beat would silence it.
+        if (partner.DeadSlapped || GraceNotesBefore.BeatsBefore(beat).Any() || beat.GraceType != GraceType.None || partner.GraceType != GraceType.None || beat.Notes.Any(IsLinked) || JoinedBeatMarks.Differ(beat, partner))
         {
             return false;
         }

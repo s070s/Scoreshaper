@@ -6,7 +6,7 @@ using static GuitarProWizard.Tests.Editing.Stage2.Stage2MarkHelper;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
-/// <summary>The Bend dialog's command (SS-ED2-BEND-CORE): every kind and height is kept by a save and undone by undo, the track's Bend up limit refuses what is too high, a bend goes on the first note of a tie, and a release or hold continues a bend.</summary>
+/// <summary>The Bend dialog's command (SS-ED2-BEND-CORE): every kind and height is kept by a save and undone by undo, the track's Bend up limit refuses what is too high, a selected tie is bent on its first note, and a release or hold continues a bend.</summary>
 [Collection(AlphaTabCollection.Name)]
 public class GuitarBendMenuTests
 {
@@ -92,15 +92,12 @@ public class GuitarBendMenuTests
     }
 
     [Fact]
-    public void ABendOnATiedNote_IsSkippedAndNamed_ButTheFirstNoteOfTheTieTakesIt()
+    public void ASelectedTie_IsBentOnItsFirstNote_AndTheLaterOneIsNamed()
     {
         var score = Make();
 
-        var onTied = new GuitarBendCommand(Beats(GuitarTrack, 1), GuitarBendSettings.Default).Apply(score);
         var onFirst = new GuitarBendCommand(Beats(GuitarTrack, 0, 1), GuitarBendSettings.Default).Apply(score);
 
-        Assert.False(onTied.Success);
-        Assert.Contains("first", onTied.Message);
         Assert.True(onFirst.Success, onFirst.Message);
         Assert.Equal("0:0 15:4 peak 4,none,none,none", Bends(score));
         Assert.Contains("bar 1, beat 2", onFirst.Message);

@@ -1803,7 +1803,9 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         var restBeats = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsRemovableRest(beat)).ToList();
         // Empty space has nothing left to delete: it never refuses a selection that holds other beats.
         var spaceBeats = wholeBeats.Where(position => Selection.Find(score, position) is { IsEmpty: true, GraceType: GraceType.None }).ToList();
-        var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).ToList();
+        // A rest of a tuplet stays as it is, or the group would not be whole.
+        var tupletRests = wholeBeats.Where(position => Selection.Find(score, position) is { } beat && IsTupletRest(beat)).ToList();
+        var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).Except(tupletRests).ToList();
         var singleNotes = widened.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
         var removals = singleNotes.ToList();
@@ -1815,6 +1817,11 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         if (restBeats.Count > 0)
         {
             commands.Add(DeleteBeatsCommand.LeaveSpace(restBeats));
+        }
+
+        if (commands.Count == 0 && removals.Count == 0 && tupletRests.Count > 0)
+        {
+            return EditResult.Refused("A rest inside a tuplet stays: it keeps the group whole.");
         }
 
         if (commands.Count == 0 && removals.Count == 0)
@@ -1886,6 +1893,10 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
     /// <summary>A rest that can become empty space: not part of a tuplet (that group would break) and not an empty voice.</summary>
     private static bool IsRemovableRest(Beat beat) =>
         beat.Notes.Count == 0 && !beat.IsEmpty && beat.GraceType == GraceType.None && beat.TupletNumerator <= 1 && beat.TupletDenominator <= 1;
+
+    /// <summary>A rest inside a tuplet: it keeps the group whole, so Delete leaves it.</summary>
+    private static bool IsTupletRest(Beat beat) =>
+        LengthenIntoGapsCommand.HasNothingToPlay(beat) && !beat.IsEmpty && beat.GraceType == GraceType.None && (beat.TupletNumerator > 1 || beat.TupletDenominator > 1);
 }
 
 /// <summary>Copy plus delete: Clipboard holds the copy after a successful Apply; the selection becomes rests.</summary>

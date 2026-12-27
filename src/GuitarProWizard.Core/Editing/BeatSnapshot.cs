@@ -138,6 +138,11 @@ public sealed class BeatSnapshot
             note.IsSlurDestination = false;
         }
 
+        for (int index = 0; index < copy.Notes.Count; index++)
+        {
+            NoteHeads.Copy(beat.Notes[index], copy.Notes[index]);
+        }
+
         return copy;
     }
 

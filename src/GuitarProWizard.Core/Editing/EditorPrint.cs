@@ -7,7 +7,11 @@ using GuitarProWizard.Core.Sheets;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What the Print window asks for. A null part is All tracks. The bars are 1-based, first to last, and only count for <see cref="ExportRange.BarRange"/>.</summary>
-public sealed record PrintRequest(IReadOnlyList<SongPart?> Parts, ExportRange Range = ExportRange.AllBars, int FirstBar = 1, int LastBar = 1);
+public sealed record PrintRequest(IReadOnlyList<SongPart?> Parts, ExportRange Range = ExportRange.AllBars, int FirstBar = 1, int LastBar = 1)
+{
+    /// <summary>The song's file name, for the heading and the print job of a song without a title; "" for a song that has no file.</summary>
+    public string SongName { get; init; } = "";
+}
 
 /// <summary>One page to print: a picture of the sheet page, with the part it belongs to and its place in that part.</summary>
 public sealed record PrintPage(string PartName, int PageNumber, int PageCount, byte[] Picture);
@@ -60,8 +64,8 @@ public static class EditorPrint
         try
         {
             var size = SheetPdfWriter.PageSize(sheet.Paper);
-            var pages = PagesOfParts(score, request.Parts, sheet, bars, show, cancel);
-            return new PrintJob("", string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), pages, size.Width, size.Height);
+            var pages = PagesOfParts(score, request, sheet, bars, show, cancel);
+            return new PrintJob("", SongParts.TitleOr(score, request.SongName), pages, size.Width, size.Height);
         }
         catch (OperationCanceledException)
         {
@@ -73,16 +77,16 @@ public static class EditorPrint
         }
     }
 
-    private static List<PrintPage> PagesOfParts(Score score, IReadOnlyList<SongPart?> parts, SheetSettings sheet, (int First, int Last)? bars,
+    private static List<PrintPage> PagesOfParts(Score score, PrintRequest request, SheetSettings sheet, (int First, int Last)? bars,
         Action<string>? show, CancellationToken cancel)
     {
         byte[] songBytes = GuitarProWriter.ToBytes(score);
         // Every sheet first: only then is the number of all pages known.
         var sheets = new List<(SheetHeading Heading, SheetFile Printed)>();
-        foreach (var part in parts)
+        foreach (var part in request.Parts)
         {
             cancel.ThrowIfCancellationRequested();
-            sheets.Add((SongParts.PrintedHeading(score, part), SongParts.PrintedSheet(score, part, sheet, bars, songBytes)));
+            sheets.Add((SongParts.PrintedHeading(score, part, request.SongName), SongParts.PrintedSheet(score, part, sheet, bars, songBytes, request.SongName)));
         }
 
         double scale = SheetWriter.DrawingScale(sheet);

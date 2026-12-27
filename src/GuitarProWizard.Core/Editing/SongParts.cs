@@ -232,20 +232,32 @@ public static class SongParts
     }
 
     /// <summary>The heading of the printed sheet of the part: the song's title and the part's name under it.</summary>
-    public static SheetHeading PrintedHeading(Score score, SongPart? part) =>
-        new(string.IsNullOrWhiteSpace(score.Title) ? "Untitled" : score.Title.Trim(), part?.Name ?? AllTracksName, "");
+    public static SheetHeading PrintedHeading(Score score, SongPart? part, string nameWhenUntitled = "") =>
+        new(TitleOr(score, nameWhenUntitled), part?.Name ?? AllTracksName, "");
+
+    /// <summary>The song's title; a song without one goes by <paramref name="nameWhenUntitled"/> (its file name), else "Untitled".</summary>
+    public static string TitleOr(Score score, string nameWhenUntitled)
+    {
+        if (!string.IsNullOrWhiteSpace(score.Title))
+        {
+            return score.Title.Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(nameWhenUntitled) ? "Untitled" : nameWhenUntitled.Trim();
+    }
 
     /// <summary>
     /// The printed sheet (PDF) of the part: only its tracks, and its name on the first page under the song's title, as the sheets show a part. With
     /// <paramref name="bars"/> (1-based, first to last) only those bars are printed, numbered as the song numbers them.
     /// </summary>
-    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null, byte[]? songBytes = null)
+    public static SheetFile PrintedSheet(Score score, SongPart? part, SheetSettings sheet, (int First, int Last)? bars = null, byte[]? songBytes = null,
+        string nameWhenUntitled = "")
     {
         var songBars = bars is { } span ? Enumerable.Range(span.First, span.Last - span.First + 1).ToList() : null;
         // The part's bytes lose the session's choices of bars per line and of Every bar, so both are read here from the open song. What each staff shows
         // is read here too, so the paper shows what the screen shows.
         var sheetOfPart = BarsPerLineChoice.Apply(score, sheet).WithStaffViews(StaffViewsOf(score, part));
-        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part), sheetOfPart, songBars: songBars,
+        return SheetWriter.Make(PrintableBytes(score, part, bars, songBytes), PrintedHeading(score, part, nameWhenUntitled), sheetOfPart, songBars: songBars,
             barNumbers: BarNumberChoice.PrintDisplay(score));
     }
 

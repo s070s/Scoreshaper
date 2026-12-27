@@ -16,6 +16,7 @@ internal static class NoteCopies
     {
         var copy = (Note)CloneMethod.Invoke(null, [note])!;
         NotePerformances.Copy(note, copy);
+        NoteHeads.Copy(note, copy);
         return copy;
     }
 

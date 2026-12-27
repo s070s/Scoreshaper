@@ -157,7 +157,9 @@ public class EditorSidePanelTests
         Assert.Equal(128, general.Distinct().Count());
         Assert.Equal(NewSongChoices.PitchedInstruments.Select(choice => choice.Name), choices.Take(NewSongChoices.PitchedInstruments.Count));
         Assert.DoesNotContain("Drums", choices);
-        Assert.Empty(general.Except(choices));
+        // Every sound is offered once: a sound of the short list stands under its short name only.
+        var otherNames = general.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program));
+        Assert.Equal(otherNames, choices.Skip(NewSongChoices.PitchedInstruments.Count));
         Assert.Equal(choices.Count, choices.Distinct().Count());
         Assert.True(panel.Set(PanelField.Instrument, "Overdriven Guitar").Success);
         Assert.Equal("Overdriven Guitar", panel.Value(PanelField.Instrument));

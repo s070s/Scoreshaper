@@ -100,6 +100,9 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
         Write(target);
     }
 
+    /// <summary>Only a shift or legato slide goes into the next note; a fall or a pick slide leads nowhere.</summary>
+    internal static bool LeadsToNextNote(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+
     private static void RemoveSlideOut(Note note)
     {
         Unlink(note);

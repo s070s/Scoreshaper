@@ -60,7 +60,7 @@ public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
 
 /// <summary>
 /// Bend (the Bend dialog): the selected notes get a Guitar Pro bend of one shape and height; the fret stays and alphaTab draws the bend above it, a Guitar Pro save keeps it and
-/// the MIDI file plays it. A bend goes only on the first note of a tie; a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
+/// the MIDI file plays it. A bend goes on a held note too when its curve starts at the height the tie has there, once for a selected tie (on its first selected note); a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
 /// height above the track's Bend up limit is refused with the sentence that names the limit, a drum track and a keyboard track are refused. A note shorter than 1/16 is skipped and named. A pre-bend is 1/2, 1 or 1 1/2 tones.
 /// A bend replaces a slide on the same note (the message says so); a vibrato stays. A beat that cannot take the bend is skipped and named. One undo step.
 /// Only the selected notes of a chord bend (the others stay), each with the same height. A unison bend needs exactly two selected notes of one chord on neighbouring strings
@@ -81,6 +81,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
     // gets, and the height it ends at, for a Hold or Release on the note tied after it.
     private readonly Dictionary<Note, int> plannedHeights = [];
     private readonly Dictionary<Note, int> plannedEnds = [];
+    private HashSet<Note> chosen = [];
 
     protected override bool FollowsSongOrder => true;
 
@@ -179,7 +180,12 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             return SkipRules.PitchReasonFor(beat);
         }
 
-        return settings.Kind is { IsContinuation: true } ? SkipReason.NoBendToContinue : SkipReason.BendOnTiedNote;
+        if (settings.Kind is { IsContinuation: true })
+        {
+            return SkipReason.NoBendToContinue;
+        }
+
+        return notes.Any(note => note.IsTieDestination && IsChosenEarlier(note)) ? SkipReason.BendOnTiedNote : SkipReason.HeldBendStart;
     }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
@@ -211,6 +217,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         changedHeldPart = false;
         plannedHeights.Clear();
         plannedEnds.Clear();
+        chosen = [.. selected];
         var result = base.Apply(score);
         var said = BendSlideExclusion.Say(result, slid.Count(note => !BendSlideExclusion.HasSlide(note)), "bend", "slide");
         return BendSlideExclusion.SayHeld(said, changedHeldPart);
@@ -242,7 +249,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
     private EffectPlan PlanUnison(Beat beat)
     {
-        if (!beat.Voice.Bar.Staff.IsStringed || unisonNote!.IsTieDestination)
+        if (!beat.Voice.Bar.Staff.IsStringed || (unisonNote!.IsTieDestination && !CanStartOnHeld(unisonNote)))
         {
             return EffectPlan.Skip;
         }
@@ -251,21 +258,44 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         return IsAsAsked(unisonNote, quarters) ? EffectPlan.Already : EffectPlan.Write;
     }
 
-    /// <summary>The height this note gets in quarter tones; null when the note cannot take this kind (a bend on a tied note; a release or hold with no bend before it).</summary>
+    /// <summary>
+    /// The height this note gets in quarter tones; null when the note cannot take this kind (a curve that does not start where the held note is; a release
+    /// or hold with no bend before it).
+    /// </summary>
     private int? HeightFor(Note note)
     {
         if (settings.Kind is not { IsContinuation: true })
         {
-            return note.IsTieDestination ? null : quarters;
+            return !note.IsTieDestination || CanStartOnHeld(note) ? quarters : null;
         }
 
-        double? endHeight = note.IsTieDestination && note.TieOrigin?.BendPoints is { Count: > 0 } points ? points[^1].Value : null;
-        if (note.IsTieDestination && note.TieOrigin is { } origin && plannedEnds.TryGetValue(origin, out int planned))
+        int height = note.IsTieDestination ? HeldHeight(note) : 0;
+        return height == 0 ? null : height;
+    }
+
+    /// <summary>A held note is not struck again: a bend goes on it only when its curve starts where the note before ends, and once for a selected tie.</summary>
+    private bool CanStartOnHeld(Note note) =>
+        !settings.Kind!.IsPreBend && !IsChosenEarlier(note) && settings.Kind.Points(quarters)[0].Value == HeldHeight(note);
+
+    private bool IsChosenEarlier(Note note) => SkipRules.TieOf(note).TakeWhile(part => part != note).Any(chosen.Contains);
+
+    /// <summary>The height at which a held note begins: where the nearest part before it that has a curve ends (as planned by this run), else 0.</summary>
+    private int HeldHeight(Note note)
+    {
+        for (var part = note.TieOrigin; part is not null && part != note; part = part.TieOrigin)
         {
-            endHeight = planned;
+            if (plannedEnds.TryGetValue(part, out int planned))
+            {
+                return planned;
+            }
+
+            if (part.BendPoints is { Count: > 0 } points)
+            {
+                return (int)points[^1].Value;
+            }
         }
 
-        return endHeight is null or 0 ? null : (int)endHeight.Value;
+        return 0;
     }
 
 

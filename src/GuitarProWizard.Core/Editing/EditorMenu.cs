@@ -411,6 +411,12 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     /// <summary>Shows the track as the standard staff, the tab or both; typing moves to a staff that is still shown.</summary>
     private EditResult SetView(int track, bool showStandard, bool showTab)
     {
+        bool isShownSo = screen.Score.Tracks[track].Staves.All(staff => staff.ShowStandardNotation == showStandard && staff.ShowTablature == showTab);
+        if (isShownSo)
+        {
+            return EditResult.Refused("The track is shown like that already.");
+        }
+
         var result = screen.Apply(new SetStaffViewCommand(track, showStandard, showTab));
         bool isHidden = Cursor.Kind == StaffKind.Tab ? !showTab : !showStandard;
         if (result.Success && isHidden)
@@ -437,7 +443,48 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             return EditResult.Refused(NoNote);
         }
 
-        var steps = targets.Select(target => (IEditCommand)new SpellingCommand(target.Position, target.Key, mode)).ToList();
+        bool isSign = mode is NoteAccidentalMode.ForceSharp or NoteAccidentalMode.ForceFlat;
+        if (isSign && targets.Count == 1 && NoteAt(targets[0].Position, targets[0].Key) is { } single && !AccidentalNames.HasName(single, mode))
+        {
+            return EditResult.Refused($"This note has no name with a {(mode == NoteAccidentalMode.ForceSharp ? "sharp" : "flat")}.");
+        }
+
+        var steps = new List<IEditCommand>();
+        bool hasNaturalLeft = false;
+        foreach (var (position, key) in targets)
+        {
+            // A drum hit keeps its step: the command refuses it with its own sentence.
+            var target = NoteAt(position, key);
+            var wanted = mode;
+            if (isSign && targets.Count > 1 && target is { IsPercussion: false } && !AccidentalNames.IsBlackKey(target))
+            {
+                // In a selection a natural note keeps its name; only a sign of the other kind comes off it.
+                var otherSign = mode == NoteAccidentalMode.ForceSharp ? NoteAccidentalMode.ForceFlat : NoteAccidentalMode.ForceSharp;
+                wanted = target.AccidentalMode == otherSign ? NoteAccidentalMode.Default : target.AccidentalMode;
+                hasNaturalLeft |= wanted == target.AccidentalMode;
+            }
+
+            bool isSpelledSo = target is { IsPercussion: false } && target.AccidentalMode == wanted;
+            if (!isSpelledSo)
+            {
+                steps.Add(new SpellingCommand(position, key, wanted));
+            }
+        }
+
+        if (steps.Count == 0)
+        {
+            return EditResult.Refused(hasNaturalLeft ? NaturalNotesStay(mode) : "The selected notes are written so already.");
+        }
+
         return screen.Apply(new EntryCommand(steps));
+    }
+
+    private Note? NoteAt(BeatPosition position, int key) =>
+        Selection.Find(screen.Score, position) is { } beat ? Selection.NoteByKey(beat, key) : null;
+
+    private static string NaturalNotesStay(NoteAccidentalMode mode)
+    {
+        string names = mode == NoteAccidentalMode.ForceSharp ? "E sharp or B sharp" : "F flat or C flat";
+        return $"The selected notes are natural notes and stay as they are. To write {names}, choose one single note.";
     }
 }

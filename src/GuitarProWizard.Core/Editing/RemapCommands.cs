@@ -81,7 +81,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         LeftBeatsOut = skipped.Count > 0;
         if (plan.Count == 0)
         {
-            return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped) : NothingChangesSentence);
+            return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped, notesByBeat) : NothingChangesSentence);
         }
 
         var ids = new IdSource(score);
@@ -126,7 +126,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             return result;
         }
 
-        string said = string.Join(" ", new[] { PitchSkipSentence(skipped), SkippedTail, result.Message }.Where(sentence => sentence.Length > 0));
+        string said = string.Join(" ", new[] { PitchSkipSentence(skipped, notesByBeat), SkippedTail, result.Message }.Where(sentence => sentence.Length > 0));
         return result with { Message = said };
     }
 
@@ -153,11 +153,17 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         int noteCount = covered.Sum(entry => entry.Value.Count);
         var bent = plan.Bends.Select(bend => bend.Note).ToHashSet();
         int changing = covered.SelectMany(entry => entry.Value).Count(note => plan.NewPitches[note] != (int)note.RealValue || bent.Contains(note));
-        string skipped = plan.Skipped.Count > 0 ? PitchSkipSentence(plan.Skipped) : "";
+        string skipped = plan.Skipped.Count > 0 ? PitchSkipSentence(plan.Skipped, notesByBeat) : "";
         return new PitchPreview("", covered.Count, noteCount, changing, skipped);
     }
 
-    private string PitchSkipSentence(List<Beat> skipped) => SkipReport.ForWrittenPitches(skipped, EqualNoteBeats, unplayableTieBeats).Sentence();
+    private string PitchSkipSentence(List<Beat> skipped, Dictionary<Beat, List<Note>> notesByBeat)
+    {
+        var selected = notesByBeat.Values.SelectMany(notes => notes).ToHashSet();
+        var heldNotes = skipped.Where(notesByBeat.ContainsKey).SelectMany(beat => notesByBeat[beat]).Where(note => !ChordWriting.IsRemovable(note));
+        bool hasTieSelectedInPart = heldNotes.Any(note => !SkipRules.TieOf(note).All(selected.Contains));
+        return SkipReport.ForWrittenPitches(skipped, EqualNoteBeats, unplayableTieBeats, hasTieSelectedInPart).Sentence();
+    }
 
     private PitchPlan Plan(Dictionary<Beat, List<Note>> notesByBeat)
     {

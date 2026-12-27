@@ -409,11 +409,44 @@ public sealed class SpellingCommand(BeatPosition position, int noteKey, NoteAcci
     protected override void Change(Beat beat) => Selection.NoteByKey(beat, noteKey)!.AccidentalMode = accidental;
 }
 
+/// <summary>
+/// Where a note goes on another string so that it sounds as before. A harmonic keeps its mark when the string has a place of its kind for the pitch;
+/// else it becomes a plain note, and <see cref="Notice"/> says so.
+/// </summary>
+internal sealed record StringPlace(int Fret, HarmonicType Harmonic, double HarmonicValue, string Notice)
+{
+    /// <summary>Null when the string has no fret for the pitch.</summary>
+    public static StringPlace? Of(Note note, Staff staff, int stringNumber)
+    {
+        // The plain fret of the sounding pitch is also how far above the open string a harmonic has to ring.
+        int plainFret = StaffPitch.FretFor(staff, stringNumber, (int)note.RealValue);
+        bool isHarmonic = !StaffPitch.IsPlain(note);
+        if (isHarmonic && HarmonicCommand.SoundingPlace(note.HarmonicType, plainFret, note.HarmonicValue) is { } harmonic && StaffPitch.FretFits(staff, harmonic.Fret))
+        {
+            return new StringPlace(harmonic.Fret, note.HarmonicType, harmonic.Value, "");
+        }
+
+        if (!StaffPitch.FretFits(staff, plainFret))
+        {
+            return null;
+        }
+
+        string notice = isHarmonic ? $"The harmonic was taken off: string {StaffPitch.Label(staff, stringNumber)} has no harmonic with this pitch." : "";
+        return new StringPlace(plainFret, HarmonicType.None, 0, notice);
+    }
+
+    public void SetHarmonic(Note note)
+    {
+        note.HarmonicType = Harmonic;
+        note.HarmonicValue = HarmonicValue;
+    }
+}
+
 /// <summary>Moves a note to the string next to its own (higher or lower) and keeps its pitch.</summary>
 public sealed class MoveToStringCommand(BeatPosition position, int stringNumber, bool toHigherString) : NoteCommand(position)
 {
     private int newString;
-    private int newFret;
+    private StringPlace place = null!;
 
     public override string Description => $"Move note to the {(toHigherString ? "higher" : "lower")} string";
 
@@ -428,11 +461,6 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
         }
 
         var note = beat.GetNoteOnString(stringNumber);
-        if (problem.Length == 0 && !StaffPitch.IsPlain(note!))
-        {
-            problem = $"The note on string {StringLabel(stringNumber)} is a harmonic, so it cannot be moved here.";
-        }
-
         if (problem.Length > 0)
         {
             return problem;
@@ -452,20 +480,22 @@ public sealed class MoveToStringCommand(BeatPosition position, int stringNumber,
         }
 
         var staff = beat.Voice.Bar.Staff;
-        newFret = StaffPitch.FretFor(staff, newString, (int)note!.RealValue);
-        if (!StaffPitch.FretFits(staff, newFret))
+        if (StringPlace.Of(note!, staff, newString) is not { } found)
         {
             return $"String {StringLabel(newString)} cannot play this note.";
         }
 
-        return StaffPitch.TrillFits(note, staff, newFret) ? "" : StaffPitch.TrillRefusal(beat);
+        place = found;
+        return StaffPitch.TrillFits(note!, staff, place.Fret) ? "" : StaffPitch.TrillRefusal(beat);
     }
 
     protected override void Change(Beat beat)
     {
         var losses = new HandLosses();
-        PlaceNotes(beat, [(beat.GetNoteOnString(stringNumber)!, newString, newFret)], losses: losses);
-        Notice = losses.Sentence();
+        var note = beat.GetNoteOnString(stringNumber)!;
+        PlaceNotes(beat, [(note, newString, place.Fret)], losses: losses);
+        place.SetHarmonic(note);
+        Notice = string.Join(" ", new[] { losses.Sentence(), place.Notice }.Where(sentence => sentence.Length > 0));
     }
 }
 

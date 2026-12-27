@@ -69,7 +69,22 @@ public static class PolymeterTool
         var plan = problem.Length > 0 ? null : Plan(screen, values, out problem);
         return plan is null
             ? EditResult.Refused(problem)
-            : screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks));
+            : Say(screen.Apply(new WritePatternCommand(ToolName, plan.Value.Pattern, plan.Value.Span.Start, values.Text(TracksKey) == TwoTracks)), LeftOutSentence(plan.Value.LeftOut));
+    }
+
+    private static EditResult Say(EditResult result, string sentence) =>
+        !result.Success || sentence.Length == 0 ? result : result with { Message = string.Join(" ", new[] { result.Message, sentence }.Where(part => part.Length > 0)) };
+
+    /// <summary>"" or how many notes of the first selected bar no step of the cycle could take.</summary>
+    private static string LeftOutSentence(int count)
+    {
+        if (count == 0)
+        {
+            return "";
+        }
+
+        string notes = count == 1 ? "1 note of the bar lies between the steps and is left out" : $"{count} notes of the bar lie between the steps and are left out";
+        return $"{notes}: choose a shorter step length.";
     }
 
     /// <summary>The sentence under the settings: the cycle drawn with x for a hit and . for a miss, and what goes where.</summary>
@@ -85,11 +100,13 @@ public static class PolymeterTool
         int bars = plan.Value.Span.BarTicks.Count;
         int notes = plan.Value.Pattern.Steps.Count;
         string where = values.Text(TracksKey) == TwoTracks ? "a new track" : "the selected bars";
-        return $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
+        string drawn = $"{plan.Value.Cycle} repeats over {bars} {(bars == 1 ? "bar" : "bars")}: {notes} {(notes == 1 ? "note goes" : "notes go")} into {where}.";
+        string leftOut = LeftOutSentence(plan.Value.LeftOut);
+        return leftOut.Length == 0 ? drawn : $"{drawn} {leftOut}";
     }
 
     /// <summary>The pattern the settings make over the selected bars, with the cycle drawn, or null with the sentence that says why not.</summary>
-    private static (PatternNotes Pattern, GeneratorSpan Span, string Cycle)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Pattern, GeneratorSpan Span, string Cycle, int LeftOut)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -105,7 +122,7 @@ public static class PolymeterTool
         }
 
         int stepTicks = Array.Find(RandomRhythm.Grids, grid => grid.Words == values.Text(GridKey)).Ticks;
-        var cycle = Cycle(screen, span, values, stepTicks, out problem);
+        var cycle = Cycle(screen, span, values, stepTicks, out int leftOut, out problem);
         if (cycle is null)
         {
             return null;
@@ -113,18 +130,19 @@ public static class PolymeterTool
 
         var notes = CycleNotes(span.BarTicks, stepTicks, cycle);
         string drawn = string.Concat(cycle.Select(step => step is null ? '.' : 'x'));
-        return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span, drawn);
+        return (new PatternNotes(span.Ticks, isDrum, 0, "Major", notes), span, drawn, leftOut);
     }
 
     /// <summary>The hit of each step of the cycle (null = a rest; only its notes and their marks count), or null with the sentence that says why there is no cycle.</summary>
-    private static PatternStep?[]? Cycle(EditorScreen screen, GeneratorSpan span, ToolValues values, int stepTicks, out string problem)
+    private static PatternStep?[]? Cycle(EditorScreen screen, GeneratorSpan span, ToolValues values, int stepTicks, out int leftOut, out string problem)
     {
+        leftOut = 0;
         int length = values.Int(CycleKey);
         string source = values.Text(SourceKey);
         problem = "";
         if (source == SelectionSource)
         {
-            var captured = SelectedCycle(screen, span, length, stepTicks, out problem);
+            var captured = SelectedCycle(screen, span, length, stepTicks, out leftOut, out problem);
             if (captured is null || captured.Any(step => step is not null))
             {
                 return captured;
@@ -181,9 +199,13 @@ public static class PolymeterTool
         return [.. Enumerable.Range(0, length).Select(_ => random.Next(PercentBase) < density)];
     }
 
-    /// <summary>The first steps of the first selected bar: a step has the notes that start on it (a start between two steps goes to the nearer step); the rest are misses.</summary>
-    private static PatternStep?[]? SelectedCycle(EditorScreen screen, GeneratorSpan span, int length, int stepTicks, out string problem)
+    /// <summary>
+    /// The first steps of the first selected bar: a step gets the notes that start nearest to it (the later ones on a tie, so notes on the step always
+    /// win); the rest are misses. <paramref name="leftOut"/> counts the notes that another one took the step from.
+    /// </summary>
+    private static PatternStep?[]? SelectedCycle(EditorScreen screen, GeneratorSpan span, int length, int stepTicks, out int leftOut, out string problem)
     {
+        leftOut = 0;
         var captured = OstinatoTool.BarMotif(screen, span, out problem);
         if (captured is null)
         {
@@ -191,14 +213,26 @@ public static class PolymeterTool
         }
 
         var cycle = new PatternStep?[length];
+        var distances = new int[length];
         // A rest inside a tuplet is a miss like any rest.
         foreach (var step in captured.Steps.Where(step => step.Pitches.Count > 0))
         {
-            int index = (int)Math.Round((double)step.Start / stepTicks);
-            if (index < length)
+            int index = (int)Math.Floor(((double)step.Start / stepTicks) + 0.5);
+            if (index >= length)
             {
-                cycle[index] ??= step;
+                continue;
             }
+
+            int distance = Math.Abs(step.Start - (index * stepTicks));
+            if (cycle[index] is not null && distance > distances[index])
+            {
+                leftOut += step.Pitches.Count;
+                continue;
+            }
+
+            leftOut += cycle[index]?.Pitches.Count ?? 0;
+            cycle[index] = step;
+            distances[index] = distance;
         }
 
         return cycle;

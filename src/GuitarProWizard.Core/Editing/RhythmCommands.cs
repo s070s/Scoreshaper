@@ -89,6 +89,9 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         beat.Notes.ToList().ForEach(TieRelease.ReleaseToAfter);
     }
 
+    /// <summary>"" or the sentence for a command that would leave these beats as they are.</summary>
+    protected virtual string UnchangedProblem(List<Beat> beats) => "";
+
     /// <summary>A refusal names the bar and beat when more than one beat was chosen.</summary>
     protected virtual bool NamesRefusedPlace => false;
 
@@ -151,6 +154,13 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         if (LeavesOutGraceBeats && beats.All(IsGraceBeat))
         {
             return EditResult.Refused(GraceHasNoLength);
+        }
+
+        // Asked before any bar is written out: a command that changes nothing must not become an undo step.
+        string unchanged = UnchangedProblem(beats.OfType<Beat>().ToList());
+        if (unchanged.Length > 0)
+        {
+            return EditResult.Refused(unchanged);
         }
 
         if (WritesIntoRepeatedBar)
@@ -475,7 +485,8 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
         DynamicValue? loudness = beat.Notes.Count > 0 ? beat.Dynamics : null; // read before the notes may go
         beat.Duration = length.Duration;
         beat.Dots = length.Dots;
-        if (length.BecomesRest && beat.Notes.Count > 0)
+        // A dead slap has no notes, but it is heard until its mark goes.
+        if (length.BecomesRest && (beat.Notes.Count > 0 || beat.DeadSlapped))
         {
             foreach (var note in beat.Notes.ToList())
             {
@@ -718,7 +729,26 @@ public sealed class SetLengthCommand(IReadOnlyList<BeatPosition> positions, Dura
     private readonly HashSet<Beat> inRuns = [];
     private readonly List<Beat> divided = [];
 
+    public const string SameLength = "The selected notes have this length already.";
+
+    /// <summary>Set where the person asks for a length. A step of a bigger command keeps the length without a word, or the whole command would be taken back.</summary>
+    public bool RefusesWhenUnchanged { get; init; }
+
     public override string Description => $"Set length {Name(duration)}";
+
+    protected override string UnchangedProblem(List<Beat> beats)
+    {
+        bool hasLength = beats.All(beat => !beat.IsEmpty && beat.Duration == duration && (int)beat.Dots == (dots ?? (int)beat.Dots));
+        // Beats that are all in tuplets are left to the sentence about tuplets.
+        if (!RefusesWhenUnchanged || !hasLength || beats.All(beat => beat.HasTuplet))
+        {
+            return "";
+        }
+
+        // Rests in a row are written anew without their dots.
+        Prepare(beats);
+        return restRuns.Values.Any(run => run.Any(rest => rest.Dots > 0)) ? "" : SameLength;
+    }
 
     protected override bool PushesMusic => true;
 
@@ -1036,6 +1066,28 @@ public sealed class ClearBarsCommand(IReadOnlyList<BeatPosition> positions) : Rh
     public override string Description => "Clear bars";
 
     protected override bool WritesIntoRepeatedBar => true;
+
+    protected override string UnchangedProblem(List<Beat> beats) =>
+        beats.All(beat => IsCleared(beat.Voice.Bar)) ? "The bar is empty already." : "";
+
+    /// <summary>Whether voice 1 holds just the rests the command would write, with nothing on them, and the other voices nothing.</summary>
+    private static bool IsCleared(Bar bar)
+    {
+        bool hasOtherMusic = bar.Voices.Skip(1).Any(voice => !voice.IsEmpty && voice.Beats.Any(beat => !beat.IsEmpty));
+        if (bar.SimileMark != SimileMark.None || hasOtherMusic || bar.Voices[0].IsEmpty)
+        {
+            return false;
+        }
+
+        var beats = bar.Voices[0].Beats;
+        var pieces = BeatChunker.RestPieces((int)BarRules.LengthOf(bar.MasterBar));
+        return beats.Count == pieces.Count
+            && beats.Zip(pieces).All(pair => IsBareRest(pair.First) && pair.First.Duration == pair.Second.Duration && (int)pair.First.Dots == pair.Second.Dots);
+    }
+
+    private static bool IsBareRest(Beat beat) =>
+        !beat.IsEmpty && LengthenIntoGapsCommand.HasNothingToPlay(beat) && !HeldRestMarks.HasMarks(beat) && beat.Automations.Count == 0
+        && beat.Fermata is null && beat.TupletNumerator <= 1 && !beat.IsLegatoOrigin && beat.Ottava == Ottavia.Regular && beat.Crescendo == CrescendoType.None;
 
     /// <summary>Clearing a bar takes its marks too.</summary>
     protected override bool HandsOverRestMarks => false;
@@ -1418,6 +1470,7 @@ public sealed class DeleteBeatsCommand : RhythmCommand
         if (leavesSpace)
         {
             beat.IsEmpty = true;
+            beat.DeadSlapped = false;
             return;
         }
 
@@ -1651,6 +1704,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
     private void TieRestToBefore(Beat beat, Beat before)
     {
         beat.IsEmpty = false;
+        beat.DeadSlapped = false;
         foreach (var origin in before.Notes)
         {
             var held = new Note { Id = ids.TakeNoteId(), IsTieDestination = true, TieOrigin = origin };

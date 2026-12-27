@@ -32,7 +32,7 @@ public class SmallEditFixTests
         var result = new RetrogradeCommand(Beats(first, count)).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("Select the whole tuplet, or make its notes plain first (the tuplet button again).", result.Message);
+        Assert.Equal("Make its notes plain first (the tuplet button again).", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 

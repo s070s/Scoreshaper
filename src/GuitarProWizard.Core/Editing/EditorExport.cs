@@ -205,7 +205,7 @@ public static class EditorExport
         {
             show?.Invoke(ProgressLine("part", ++partNumber, request.Parts.Count));
             cancel.ThrowIfCancellationRequested();
-            return SongParts.PrintedSheet(score, part, sheet, bars, songBytes);
+            return SongParts.PrintedSheet(score, part, sheet, bars, songBytes, request.SongName);
         }
 
         if (request.OnePdfWithAllParts)
@@ -214,12 +214,13 @@ public static class EditorExport
             foreach (var part in request.Parts)
             {
                 var printed = Printed(part);
-                book.StartPart(SongParts.PrintedHeading(score, part).PartLine);
-                book.AddSheet(PracticeSpeeds.FullSpeed, SongParts.PrintedHeading(score, part), printed.Drawing!);
+                var heading = SongParts.PrintedHeading(score, part, request.SongName);
+                book.StartPart(heading.PartLine);
+                book.AddSheet(PracticeSpeeds.FullSpeed, heading, printed.Drawing!);
             }
 
             string bookName = FreeName(request.Folder, Clean(request.SongName.Length > 0 ? request.SongName : UnnamedSong) + SongSheetBook.NameEnding, SheetWriter.Extension, 0);
-            var made = book.Make(sheet, score.Title);
+            var made = book.Make(sheet, SongParts.TitleOr(score, request.SongName));
             notices.Add(made.LetterNotice);
             files.Add((Path.Combine(request.Folder, bookName + SheetWriter.Extension), made.Bytes));
             return files;
@@ -244,9 +245,9 @@ public static class EditorExport
         foreach (var part in request.Parts)
         {
             cancel.ThrowIfCancellationRequested();
-            var printed = SongParts.PrintedSheet(score, part, sheet, bars, songBytes);
+            var printed = SongParts.PrintedSheet(score, part, sheet, bars, songBytes, request.SongName);
             notices.Add(printed.LetterNotice);
-            sheets.Add((SongParts.PrintedHeading(score, part), printed));
+            sheets.Add((SongParts.PrintedHeading(score, part, request.SongName), printed));
         }
 
         var files = new List<(string Path, byte[] Bytes)>();

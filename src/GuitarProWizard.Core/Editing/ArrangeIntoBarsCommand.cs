@@ -26,6 +26,12 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
     private SilentVoiceBars? shortBars;
     private HeldRunMarks? runMarks;
 
+    /// <summary>Set by the tool: a run that would change nothing is refused. A new time signature only wants the music laid out.</summary>
+    internal bool SaysWhenFitting { get; init; }
+
+    protected override string UnchangedSentence =>
+        SaysWhenFitting && insertedBars is null && writtenOut.Count == 0 && shortBars?.FilledBars.Count is null or 0 ? "The music fits its bars already." : "";
+
     /// <summary>A new time signature turns this off: it keeps the marks of the rests itself, over the whole run.</summary>
     internal bool KeepsRestMarks { get; init; } = true;
 

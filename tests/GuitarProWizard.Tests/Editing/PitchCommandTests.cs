@@ -477,7 +477,8 @@ public class PitchCommandTests
         AssertRefused(song, new MoveToStringCommand(Beat(0, 3), LowestString, false), "There is no string below string 6.");
         AssertRefused(song, new MoveToStringCommand(Beat(0, 3), SecondLowestString, true), "String 5 has no note on this beat.");
         AssertProven(Song("5.6 -.6 0.6 0.6 |"), () => new MoveToStringCommand(Beat(0, 1), LowestString, true), "5.6 0.5 0.6 0.6 |");
-        AssertRefused(Song("12.6{nh} 0.6 0.6 0.6 |"), new MoveToStringCommand(Beat(0, 0), LowestString, true), "The note on string 6 is a harmonic, so it cannot be moved here.");
+        var harmonic = new MoveToStringCommand(Beat(0, 0), LowestString, true).Apply(TestSongs.FromAlphaTex(Song("12.6{nh} 0.6 0.6 0.6 |")));
+        Assert.Equal("The harmonic was taken off: string 5 has no harmonic with this pitch.", harmonic.Message);
     }
 
     // ----- Transpose -----
@@ -659,7 +660,7 @@ public class PitchCommandTests
     {
         // G2 held over two beats becomes A2 in D major: both notes of the tie move together, on the same string.
         AssertProven(Song("3.6 -.6 0.6 0.6 |"), () => Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0), WholeBeat(0, 1)), "5.6 -.6 0.6 0.6 |");
-        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "Skipped 1 beat with a tied note: bar 1, beat 1. Untie them first (L).");
+        AssertRefused(Song("3.6 -.6 0.6 0.6 |"), Remap(DMajor, OutOfScaleRule.Nearest, WholeBeat(0, 0)), "Skipped 1 beat with a tied note: bar 1, beat 1. Untie them first (L). Or select every note of the tie.");
     }
 
     [Fact]

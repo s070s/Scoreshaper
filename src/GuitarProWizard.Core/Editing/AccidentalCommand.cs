@@ -19,10 +19,6 @@ public enum AccidentalShow
 /// </summary>
 public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, AccidentalShow show) : NoteEffectCommand(items)
 {
-    private static readonly int[] BlackKeys = [1, 3, 6, 8, 10];
-
-    private const int SemitonesInOctave = 12;
-
     public override string Description => show switch
     {
         AccidentalShow.Shown => "Show accidental",
@@ -79,7 +75,7 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
     /// <summary>A natural sign for a white key; for a black key a flat in a flat key, else a sharp. Both as the staff is written, not as it sounds.</summary>
     private static NoteAccidentalMode SignOf(Note note)
     {
-        if (!BlackKeys.Contains(WrittenPitchClass(note)))
+        if (!AccidentalNames.IsBlackKey(note))
         {
             return NoteAccidentalMode.ForceNatural;
         }
@@ -89,14 +85,10 @@ public sealed class AccidentalCommand(IReadOnlyList<SelectedItem> items, Acciden
 
     private static bool IsNamedAsItsNeighbour(Note note)
     {
-        int pitchClass = WrittenPitchClass(note);
+        int pitchClass = AccidentalNames.WrittenPitchClass(note);
         var name = WrittenNoteNames.Spell(pitchClass, WrittenKeySignature.Shown(note.Beat.Voice.Bar), NoteAccidentalMode.Default);
-        return name.Alter != 0 && !BlackKeys.Contains(pitchClass);
+        return name.Alter != 0 && !AccidentalNames.IsBlackKey(pitchClass);
     }
-
-    /// <summary>0 (C) to 11 (B) of the note as it is drawn: a staff with a written pitch shows it higher or lower than it sounds.</summary>
-    private static int WrittenPitchClass(Note note) =>
-        (int)(((note.DisplayValueWithoutBend % SemitonesInOctave) + SemitonesInOctave) % SemitonesInOctave);
 }
 
 /// <summary>The "Show accidental" dialog and the "no sign" look as a mark the shared stage 3 rules know (the save check warns that a Guitar Pro file shows it as a natural sign).</summary>

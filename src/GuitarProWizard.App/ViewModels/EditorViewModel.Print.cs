@@ -1,3 +1,4 @@
+using System.IO;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Settings;
 
@@ -23,9 +24,10 @@ public sealed partial class EditorViewModel
 
         settings.Save(EditorPrint.SettingsId, EditorPrint.Remember(request));
         var sheet = sheetSettings().ForEditor(editorSettings());
+        var named = request with { SongName = openSong is { FilePath.Length: > 0 } file ? Path.GetFileNameWithoutExtension(file.FilePath) : "" };
         // On a pool thread, so the window stays alive; its progress window is modal, so the song cannot be edited meanwhile.
         var job = WithTheSongAtRest(() => Dialogs.RunWithProgress("Print", (show, cancel) =>
-            current.History.ReadGate.Read(() => EditorPrint.Make(current.Score, items, request, sheet, ProductInfo.IsDemo, show, cancel))));
+            current.History.ReadGate.Read(() => EditorPrint.Make(current.Score, items, named, sheet, ProductInfo.IsDemo, show, cancel))));
         if (job.WasStopped)
         {
             return;

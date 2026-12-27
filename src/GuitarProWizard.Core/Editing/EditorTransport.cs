@@ -68,6 +68,9 @@ public sealed class EditorTransport : IDisposable
     private readonly EditorPlayback playback;
     private KeptStart? origin;
     private PausedPlace? pausedAt;
+    // The song time heard last, and the one the music paused at: a bar that is played twice is taken up again in the same round.
+    private double? heardAt;
+    private double? resumeAt;
     private RollTimeMap? timeMap;
 
     /// <summary>Where playing began, for Stop: the track and its beat; no beat means the end of the song.</summary>
@@ -343,7 +346,7 @@ public sealed class EditorTransport : IDisposable
             return (null, selectionOnly ? NotPlayedInOneStretch : "This place cannot be played.");
         }
 
-        double from = range?.Start ?? starts[0];
+        double from = range?.Start ?? StartAfterPause(starts);
         var loop = Loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
         KeepStart(continues);
         IsPlaying = true;
@@ -495,7 +498,7 @@ public sealed class EditorTransport : IDisposable
                 return (null, "This place cannot be played.");
             }
 
-            from = starts[0];
+            from = StartAfterPause(starts);
             if (loops && from >= span.Until - PlaybackEngine.EdgeToleranceMilliseconds)
             {
                 isLooped = !playsFromCursor;
@@ -668,6 +671,7 @@ public sealed class EditorTransport : IDisposable
         if (IsPlaying)
         {
             pausedAt = PlaceOfCursor();
+            resumeAt = heardAt;
         }
 
         IsPlaying = false;
@@ -685,6 +689,7 @@ public sealed class EditorTransport : IDisposable
         var kept = origin;
         origin = null;
         pausedAt = null;
+        resumeAt = null;
         if (kept is not null && !hasMovedOn && !IsCursorHeld)
         {
             GoBackTo(kept);
@@ -706,12 +711,18 @@ public sealed class EditorTransport : IDisposable
         }
     }
 
+    /// <summary>The time of the cursor's place to play from: the one nearest to where the music paused when the cursor still stands there, else the first.</summary>
+    private double StartAfterPause(IReadOnlyList<double> starts) =>
+        resumeAt is { } time && pausedAt == PlaceOfCursor() ? starts.MinBy(start => Math.Abs(start - time)) : starts[0];
+
     private PausedPlace PlaceOfCursor() => new(screen.Cursor.Track, screen.Cursor.VoiceIndex, screen.Cursor.Bar, screen.Cursor.Beat);
 
     /// <summary>A play that goes on, or starts again after an edit, keeps the place where the person pressed Play.</summary>
     private void KeepStart(bool continues)
     {
         pausedAt = null;
+        resumeAt = null;
+        heardAt = null;
         if ((IsPlaying || continues) && origin is not null)
         {
             return;
@@ -726,6 +737,11 @@ public sealed class EditorTransport : IDisposable
     /// </summary>
     public bool Tick(double milliseconds)
     {
+        if (IsPlaying)
+        {
+            heardAt = milliseconds;
+        }
+
         var cursorPlace = playback.PositionAt(screen.Cursor.Track, milliseconds, screen.Cursor.ActiveVoice, screen.Cursor.StaffIndex);
         var cursorBeat = cursorPlace is null ? null : BeatPositionOf(screen.Cursor.Track, cursorPlace);
         var beats = screen.ShownTracks
@@ -910,5 +926,8 @@ public sealed class EditorTransport : IDisposable
             Pause();
             SongChanged?.Invoke();
         }
+
+        // The song is another one now, so the time it paused at says nothing.
+        resumeAt = null;
     }
 }

@@ -260,16 +260,18 @@ public class EditorMenuTests
     {
         var (screen, menu) = Open();
         screen.Selection.SelectBars(screen.Score, 0, 0, 1, 1);
+        var barNotes = Enumerable.Range(0, 4).SelectMany(beat => BeatAt(screen, 1, beat).Notes).ToList();
+        // The bar holds natural notes only: under Spell sharp each of them loses the flat sign it was given.
+        barNotes.ForEach(note => note.AccidentalMode = NoteAccidentalMode.ForceFlat);
         var before = EditTestHelper.SavedContent(screen.Score);
 
         var result = Find(menu.Items(MenuTarget.Note), "Accidental", "Spell sharp").Run!();
-        var barNotes = Enumerable.Range(0, 4).SelectMany(beat => BeatAt(screen, 1, beat).Notes).ToList();
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(1, screen.History.UndoSteps);
         Assert.NotEqual(before, EditTestHelper.SavedContent(screen.Score));
         Assert.Equal(4, barNotes.Count);
-        Assert.All(barNotes, note => Assert.Equal(NoteAccidentalMode.ForceSharp, note.AccidentalMode));
+        Assert.All(barNotes, note => Assert.Equal(NoteAccidentalMode.Default, note.AccidentalMode));
     }
 
     [Fact]

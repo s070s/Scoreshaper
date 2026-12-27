@@ -118,7 +118,7 @@ public sealed class EditorToolbar(EditorScreen screen)
             return screen.Finish(screen.Entry.SetLength(length));
         }
 
-        return Follow(new SetLengthCommand(Targets(), length));
+        return Follow(new SetLengthCommand(Targets(), length) { RefusesWhenUnchanged = true });
     }
 
     public EditResult ToggleDot() => OnTargets(targets => new DotCommand(targets, HasDot ? 0 : 1));
@@ -245,6 +245,12 @@ public sealed class EditorToolbar(EditorScreen screen)
         }
 
         var targets = GraceNotesBefore.AddTo(screen.Score, [.. Targets().Select(position => new SelectedItem(position, null))]);
+        bool areRests = targets.All(item => Selection.Find(screen.Score, item.Position) is { IsEmpty: false } beat && LengthenIntoGapsCommand.HasNothingToPlay(beat));
+        if (areRests)
+        {
+            return screen.Finish(EditResult.Refused("The selected beats are rests already."));
+        }
+
         return Follow(DeleteBeatsCommand.LeaveRests([.. targets.Select(item => item.Position)]));
     }
 

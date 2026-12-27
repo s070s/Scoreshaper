@@ -87,7 +87,7 @@ public class TempoToolTests
         // The window opens with the start tempo, and OK changes nothing that is heard.
         var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
         Assert.Equal([("tempo", "120")], Tool("tempo").StartWith!(screen));
-        Assert.True(Tool("tempo").Run(screen, Values("tempo", ("tempo", "120"))).Success);
+        Assert.Equal("Bar 1 has this tempo already.", Tool("tempo").Run(screen, Values("tempo", ("tempo", "120"))).Message);
         Assert.Equal(120, RollPlayLine.TempoAtTick(screen.Score, 0));
         Assert.Equal(90, RollPlayLine.TempoAtTick(screen.Score, 1920));
     }
@@ -168,7 +168,7 @@ public class TempoToolTests
 
         Assert.Equal([("tempo", "92.5")], tool.StartWith!(screen));
         Assert.Equal("Bar 1: 92.5 beats per minute until the next tempo change.", tool.Preview!(screen, Values("tempo", ("tempo", "92.5"))));
-        Assert.True(tool.Run(screen, Values("tempo", ("tempo", "92.5"))).Success);
+        Assert.Equal("Bar 1 has this tempo already.", tool.Run(screen, Values("tempo", ("tempo", "92.5"))).Message);
         Assert.Equal(92.5, screen.Score.MasterBars[0].TempoAutomations.Single().Value);
         Assert.True(tool.Run(screen, Values("tempo", ("tempo", "101,25"))).Success);
         Assert.Equal(101.25, screen.Score.MasterBars[0].TempoAutomations.Single().Value);

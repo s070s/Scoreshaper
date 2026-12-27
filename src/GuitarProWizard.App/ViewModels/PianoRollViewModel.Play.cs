@@ -362,7 +362,7 @@ public sealed partial class PianoRollViewModel
         }
 
         tapTempo.Reset();
-        host.ApplyRollTempo(new TempoCommand(tapTempo.FirstBar, tappedTempo));
+        RunKeyTool(() => TempoAlready.Unless(screen!.Score, tapTempo.FirstBar, tappedTempo, host.ApplyRollTempo));
     }
 
     /// <summary>The Tap button next to the tempo: the same tap as the Tap tempo line of the menus.</summary>

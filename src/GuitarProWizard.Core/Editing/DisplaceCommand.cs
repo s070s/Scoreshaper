@@ -98,6 +98,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     /// <summary>Set while one voice is laid out: why it has nothing to do. Such a voice is left out; the change is refused only when every voice has nothing to do.</summary>
     protected string NothingToDo { get; set; } = "";
 
+    /// <summary>"" or what to say when the music has its places already, for a tool that then changes nothing.</summary>
+    protected virtual string UnchangedSentence => "";
+
     /// <summary>The word the refusals use for what happens to the music.</summary>
     protected virtual string Verb => "displaced";
 
@@ -285,6 +288,11 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             problem = idleSentence;
         }
 
+        if (problem.Length == 0 && UnchangedSentence.Length > 0 && plans.All(IsAsItIs))
+        {
+            problem = UnchangedSentence;
+        }
+
         if (problem.Length > 0)
         {
             return EditResult.Refused(problem);
@@ -373,6 +381,22 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         }
 
         return found;
+    }
+
+    /// <summary>Whether every bar would hold the beats it holds now, with their lengths.</summary>
+    private static bool IsAsItIs(VoicePlan plan)
+    {
+        var beatsByBar = plan.Range.Beats.ToLookup(beat => beat.Voice.Bar, ReferenceEqualityComparer.Instance);
+        return plan.Range.Bars.Select((bar, index) => IsAsItIs(plan.PerBar[index], beatsByBar[bar].ToList())).All(isSame => isSame);
+    }
+
+    private static bool IsAsItIs(List<Piece> pieces, List<Beat> beats) =>
+        pieces.Count == beats.Count && pieces.Zip(beats).All(pair => IsAsItIs(pair.First, pair.Second));
+
+    private static bool IsAsItIs(Piece piece, Beat beat)
+    {
+        bool isSameBeat = piece.Source is null ? beat.Notes.Count == 0 && !beat.IsEmpty : piece.Source == beat;
+        return isSameBeat && !piece.IsContinuation && piece.Duration == beat.Duration && piece.Dots == (int)beat.Dots;
     }
 
     private string StayedMarks(Score score)
@@ -1252,7 +1276,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         foreach (var note in beat.Notes)
         {
             // Only a shift or legato slide goes into the next note; a fall or a pick slide leads nowhere and stays.
-            bool slidesIntoNext = note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+            bool slidesIntoNext = SlideCommand.LeadsToNextNote(note);
             droppedLinks += slidesIntoNext || note.IsHammerPullOrigin ? 1 : 0;
             note.SlideOutType = slidesIntoNext ? SlideOutType.None : note.SlideOutType;
             note.IsHammerPullOrigin = false;
@@ -1316,8 +1340,9 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         foreach (var note in noteBefore?.Notes ?? [])
         {
             bool isLost = firstNow != firstBefore;
-            droppedLinks += isLost && (note.SlideOutType != SlideOutType.None || note.IsHammerPullOrigin) ? 1 : 0;
-            note.SlideOutType = isLost ? SlideOutType.None : note.SlideOutType;
+            bool isLostSlide = isLost && SlideCommand.LeadsToNextNote(note);
+            droppedLinks += isLostSlide || (isLost && note.IsHammerPullOrigin) ? 1 : 0;
+            note.SlideOutType = isLostSlide ? SlideOutType.None : note.SlideOutType;
             note.IsHammerPullOrigin = isLost ? false : note.IsHammerPullOrigin;
             RetrogradeCommand.ClearLinks(note);
         }

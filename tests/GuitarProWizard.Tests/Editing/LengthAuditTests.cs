@@ -150,7 +150,8 @@ public class LengthAuditTests
 
         var result = way.Run(screen);
 
-        if (!result.Success)
+        // The length that is there already is no step.
+        if (!result.Success || screen.History.UndoSteps == 0)
         {
             if (Dump(score) != dumpBefore || !EditTestHelper.SavedContent(score).SequenceEqual(savedBefore))
             {
@@ -209,7 +210,8 @@ public class LengthAuditTests
         foreach (var way in Ways.Where(way => !way.Shortens))
         {
             var screen = Open(new Case("0.6.4 3.6.4 -.6.4 5.6.4" + NextBar, [(0, 1, 0)]));
-            Assert.True(way.Run(screen).Success, way.Name);
+            var result = way.Run(screen);
+            Assert.True(result.Success || result.Message == SetLengthCommand.SameLength, way.Name);
             var origin = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[1].Notes[0];
             Assert.NotNull(origin.TieDestination);
             Assert.True(origin.TieDestination.IsTieDestination, way.Name);
@@ -222,7 +224,8 @@ public class LengthAuditTests
         foreach (var way in Ways)
         {
             var screen = Open(new Case("0.6.4 3.6.4 -.6.4 5.6.4" + NextBar, [(0, 2, 0)]));
-            Assert.True(way.Run(screen).Success, way.Name);
+            var result = way.Run(screen);
+            Assert.True(result.Success || result.Message == SetLengthCommand.SameLength, way.Name);
             var tied = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].Notes[0];
             Assert.True(tied.IsTieDestination, way.Name);
             Assert.NotNull(tied.TieOrigin);

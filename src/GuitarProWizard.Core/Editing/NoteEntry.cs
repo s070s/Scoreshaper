@@ -688,7 +688,14 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
         }
 
         bool hasBeat = cursor.EditBeat is { IsEmpty: false };
-        return hasBeat ? history.Do(new SetLengthCommand([cursor.Position!], length)) : EditResult.Done([]);
+        if (!hasBeat)
+        {
+            return EditResult.Done([]);
+        }
+
+        var result = history.Do(new SetLengthCommand([cursor.Position!], length) { RefusesWhenUnchanged = true });
+        // The length is kept for the next note either way, so nothing needs saying.
+        return result.Message == SetLengthCommand.SameLength ? EditResult.Done([]) : result;
     }
 
     /// <summary>Enters a rest of the current length at the cursor; a grace note, a tuplet note or a shorter note becomes a rest where it stands.</summary>
@@ -700,8 +707,8 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
     /// <summary>Overwrite mode outside rhythm mode: a note that a rest of the chosen length could not simply take the place of.</summary>
     private bool IsNoteTheRestKeySilences => !IsInsertMode && !IsRhythmMode && !cursor.IsAtEnd && cursor.HasActiveVoiceIn(cursor.Bar)
-        && cursor.CurrentBeat is { Notes.Count: > 0 } beat
-        && (beat.GraceType != GraceType.None || VoiceFlow.IsTuplet(beat) || RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) < RhythmCommand.Ticks(Length, 0));
+        && cursor.CurrentBeat is { } beat && (beat.DeadSlapped || beat.Notes.Count > 0
+            && (beat.GraceType != GraceType.None || VoiceFlow.IsTuplet(beat) || RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) < RhythmCommand.Ticks(Length, 0)));
 
     private EditResult SilenceBeat()
     {

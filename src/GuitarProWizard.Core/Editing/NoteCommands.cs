@@ -158,6 +158,8 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
     {
         var note = new Note { String = stringNumber, Fret = fret, Id = ids.TakeNoteId() };
         beat.IsEmpty = false;
+        // A dead slap would be played in place of the note.
+        beat.DeadSlapped = false;
         beat.AddNote(note);
         return note;
     }
@@ -404,6 +406,7 @@ public sealed class MoveNoteCommand : NoteCommand
     private readonly int toString;
     private readonly Func<int, int> newFret;
     private readonly string what;
+    private StringPlace? otherString;
 
     private MoveNoteCommand(BeatPosition position, int fromString, int toString, Func<int, int> newFret, string what)
         : base(position)
@@ -431,6 +434,10 @@ public sealed class MoveNoteCommand : NoteCommand
     /// <summary>The note goes to another string with the given fret.</summary>
     public static MoveNoteCommand ToOtherString(BeatPosition position, int fromString, int toString, int fret) =>
         new(position, fromString, toString, _ => fret, "Move note to another string");
+
+    /// <summary>The same for the place found for the note (<see cref="StringPlace"/>), which may set or take off its harmonic.</summary>
+    internal static MoveNoteCommand ToPlace(BeatPosition position, int fromString, int toString, StringPlace place) =>
+        new(position, fromString, toString, _ => place.Fret, "Move note to another string") { otherString = place };
 
     protected override string Check(Beat beat)
     {
@@ -469,7 +476,8 @@ public sealed class MoveNoteCommand : NoteCommand
         {
             var losses = new HandLosses();
             PlaceNotes(beat, [(note, toString, fret)], losses: losses);
-            Notice = losses.Sentence();
+            otherString?.SetHarmonic(note);
+            Notice = string.Join(" ", new[] { losses.Sentence(), otherString?.Notice ?? "" }.Where(sentence => sentence.Length > 0));
         }
 
         KeepNaturalHarmonic(note);

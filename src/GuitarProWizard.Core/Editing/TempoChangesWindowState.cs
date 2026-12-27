@@ -71,6 +71,11 @@ public sealed class TempoChangesWindowState
             return EditResult.Refused(EditorSidePanel.NoTempo);
         }
 
+        if (TempoAlready.IsThere(screen.Score, bar - 1, tempo, ratioPosition))
+        {
+            return TempoAlready.Refusal(bar - 1);
+        }
+
         return Run(new TempoCommand(bar - 1, tempo, ratioPosition));
     }
 

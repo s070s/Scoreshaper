@@ -52,6 +52,11 @@ public static class TempoTool
             return EditResult.Done([]);
         }
 
+        if (TempoAlready.IsThere(screen.Score, bar, tempo))
+        {
+            return TempoAlready.Refusal(bar);
+        }
+
         var result = screen.Apply(new TempoCommand(bar, tempo));
         bool stillChanges = result.Success && TempoCommand.HasChangeInside(screen.Score.MasterBars[bar]);
         return stillChanges ? result with { Message = $"The tempo still changes inside bar {bar + 1}." } : result;

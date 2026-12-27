@@ -48,7 +48,7 @@ internal static class RollTechniqueKeeper
         return count;
     }
 
-    private static bool IsSlide(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+    private static bool IsSlide(Note note) => SlideCommand.LeadsToNextNote(note);
 }
 
 /// <summary>Counts the notes that stopped being harmonics when they were written, each once, and says so with the reason.</summary>

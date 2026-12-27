@@ -53,8 +53,11 @@ public enum SkipReason
     /// <summary>A whammy bar that continues the one before it, with no whammy bar before the beat that ends away from the pitch.</summary>
     NoWhammyBefore,
 
-    /// <summary>A bend on a note that is tied to the note before it: only the first note of a tie carries a bend.</summary>
+    /// <summary>A bend on a held note whose tie an earlier selected note bends already: one bend for a selected tie.</summary>
     BendOnTiedNote,
+
+    /// <summary>A bend on a held note whose curve does not start at the height the note has there.</summary>
+    HeldBendStart,
 
     /// <summary>A release or hold with no bent note tied before it to continue.</summary>
     NoBendToContinue,
@@ -104,6 +107,9 @@ public sealed class SkipReport
 
     public void Add(Beat beat, SkipReason reason) => skipped.Add((beat, reason));
 
+    // True when the selection has only part of a tie that was skipped: then selecting all of it is a way round too.
+    private bool hasTieSelectedInPart;
+
     /// <summary>The beats a pitch tool could not change, each with the reason <see cref="SkipRules.PitchReasonFor"/> finds in it.</summary>
     public static SkipReport ForPitchChanges(IEnumerable<Beat> beats)
     {
@@ -120,9 +126,9 @@ public sealed class SkipReport
     /// The same for a tool that writes pitches on tracks without strings too; <paramref name="withEqualNotes"/> are the beats of those where two notes
     /// would get one pitch, <paramref name="withoutPlace"/> the beats of whole selected ties that no string can play.
     /// </summary>
-    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes, IReadOnlySet<Beat> withoutPlace)
+    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes, IReadOnlySet<Beat> withoutPlace, bool hasTieSelectedInPart)
     {
-        var report = new SkipReport();
+        var report = new SkipReport { hasTieSelectedInPart = hasTieSelectedInPart };
         foreach (var beat in beats)
         {
             var reason = withoutPlace.Contains(beat) ? SkipReason.NoPlayablePlace : SkipRules.PitchReasonFor(beat, needsStrings: false);
@@ -139,11 +145,13 @@ public sealed class SkipReport
     public string Sentence() => string.Join(" ", skipped.GroupBy(entry => entry.Reason).OrderBy(group => group.Key)
         .Select(group => GroupSentence(group.Key, [.. group.Select(entry => entry.Beat)])));
 
-    private static string GroupSentence(SkipReason reason, List<Beat> beats)
+    private string TieAdvice(SkipReason reason) => reason == SkipReason.Tied && hasTieSelectedInPart ? " Or select every note of the tie." : "";
+
+    private string GroupSentence(SkipReason reason, List<Beat> beats)
     {
         string places = EditorToolbar.PlaceList(beats, MostPlacesNamed);
         string what = beats.Count == 1 ? "1 beat" : $"{beats.Count} beats";
-        return $"Skipped {what} {SkipRules.WhatOf(reason)}: {places}. {SkipRules.FixFor(reason)}";
+        return $"Skipped {what} {SkipRules.WhatOf(reason)}: {places}. {SkipRules.FixFor(reason)}{TieAdvice(reason)}";
     }
 }
 
@@ -255,7 +263,7 @@ public static class SkipRules
         SkipReason.NotDrum => "that are not on a drum track",
         SkipReason.MarkNotOnDrums => "on a drum track",
         SkipReason.NoWhammyBefore => "with no whammy bar before them that ends away from the pitch to continue",
-        SkipReason.BendOnTiedNote => "with a note tied to the note before it",
+        SkipReason.BendOnTiedNote or SkipReason.HeldBendStart => "with a note tied to the note before it",
         SkipReason.NoBendToContinue => "with no bent note tied before them to release or hold",
         SkipReason.NotHiHat => "with no hi-hat hit selected",
         SkipReason.NotSnare => "with no snare hit selected",
@@ -277,7 +285,7 @@ public static class SkipRules
         SkipReason.AtLengthLimit => "A length goes from a 1/1 note to a 1/64 note.",
         SkipReason.TupletLength => "Take the tuplet off first to change these lengths (the tuplet button again).",
         SkipReason.Tied => $"Untie them first ({EditorKeys.ShortcutOf(EditorAction.Tie)}).",
-        SkipReason.Tuplet => "Select the whole tuplet, or make its notes plain first (the tuplet button again).",
+        SkipReason.Tuplet => "Make its notes plain first (the tuplet button again).",
         SkipReason.Grace => "Grace notes take no time; select the main note after it instead.",
         SkipReason.Drum => "Drum notes are drum sounds, so this tool leaves them: choose the notes of a pitched track (to change which drums play, select only drum notes and use Remap pitches).",
         SkipReason.NoStrings => "Change these notes with Pitch and Octave in Details, or choose a guitar or bass track.",
@@ -292,6 +300,7 @@ public static class SkipRules
         SkipReason.MarkNotOnDrums => "This mark does not apply to drum hits; select notes of a pitched track.",
         SkipReason.NoWhammyBefore => "Give the beat before it a dive, rise or slack first, then continue it.",
         SkipReason.BendOnTiedNote => "Select the first note of the tie: only that note carries the bend, and a release or hold goes on the note tied after it.",
+        SkipReason.HeldBendStart => "A held note is not struck again, so its bend starts where the note before it ends: choose Bend or Release, or draw a curve that starts there.",
         SkipReason.NoBendToContinue => "A release or hold goes on a note tied after a bent note: bend the first note, tie the next note to it, then select that note.",
         SkipReason.NotHiHat => "Select closed, half-open or open hi-hat hits (the pedal hi-hat has no state).",
         SkipReason.NotSnare => "Select snare hits; a rim shot is a snare hit.",
