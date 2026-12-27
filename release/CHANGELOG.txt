@@ -574,6 +574,8 @@ Editing
 - Select by criteria, keyswitches and Show technique only find bends and vibratos drawn in the piano roll or made with Bend and vibrato.
 - Titles and lyrics that begin with Save, Move, Rename or Delete show their change in the music like any other.
 - A six-string guitar tuning can be saved under a name that is built in for a bass or for another number of strings, such as Drop A.
+- Keys still held on a MIDI keyboard are not written into another song that opens.
+- The line that says a recording is running stays while you play chords, and a drum track shows no chord names.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1256,6 +1258,11 @@ Sound
 - Whammy bar dips of MusicXML songs go down.
 - Quantize with Snap note ends too no longer turns short notes into clicks at a strength below 100.
 - The count-in before a short first bar that is not a pickup lasts a full bar of the second bar's time signature.
+- A note you type, draw or play on a MIDI keyboard, and Hear in the chord windows, sound with the instrument, volume and pan the track has at that place.
+- A held key or pedal is let go when its MIDI keyboard is switched off in All settings.
+- Faster and Slower count from the speed you hear while the speed trainer runs.
+- The Speed trainer window names the start speed and asks for a higher top speed.
+- An audio file added again while the song stays open is offered the start it had, and an answer about an old file never changes a new one.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -1452,6 +1459,9 @@ Windows
 - Screen readers say the state of each step while a sound file is read, and buttons have the names that stand on them.
 - The Chord box window shows all strings of a track with nine or ten.
 - The strip above the music grows when a track or the first section is added.
+- At the end of a song the counter stays on the last bar.
+- Export as audio says when Play repeats is off and the repeats are left out.
+- The waveform strip shows each bar of a repeated passage with its own sound.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
