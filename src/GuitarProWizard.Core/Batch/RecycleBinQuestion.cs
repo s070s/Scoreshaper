@@ -29,18 +29,25 @@ public sealed class RecycleBinQuestion
         return new Scope();
     }
 
-    /// <summary>"Move 2 identical copies to the Recycle Bin? Kept: Alpha.atex" (more than 3 kept files: "and 2 more").</summary>
+    /// <summary>"Move 2 identical copies to the Recycle Bin? Kept: Alpha.atex. Preview lists every copy." (more than 3 kept files: "and 2 more").</summary>
     public static string TextFor(int copyCount, IReadOnlyList<string> keptFileNames)
     {
         string copies = copyCount == 1 ? "1 identical copy" : $"{copyCount} identical copies";
         string kept = string.Join(", ", keptFileNames.Take(MostKeptFilesNamed));
         int more = keptFileNames.Count - MostKeptFilesNamed;
         string andMore = more > 0 ? $" and {more} more" : "";
-        return $"Move {copies} to the Recycle Bin? Kept: {kept}{andMore}";
+        return $"Move {copies} to the Recycle Bin? Kept: {kept}{andMore}. Preview lists every copy.";
     }
 
     /// <summary>True when the copies may be moved.</summary>
-    public bool Ask(int copyCount, IReadOnlyList<string> keptFileNames) => askYesNo(TextFor(copyCount, keptFileNames));
+    public bool Ask(int copyCount, IReadOnlyList<string> keptFileNames)
+    {
+        // The time somebody needs to answer is no working time of the run.
+        using (RunClock.Current?.Hold())
+        {
+            return askYesNo(TextFor(copyCount, keptFileNames));
+        }
+    }
 
     private sealed class Scope : IDisposable
     {

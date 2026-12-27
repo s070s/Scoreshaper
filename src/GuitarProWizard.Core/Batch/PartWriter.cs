@@ -49,6 +49,39 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>Ending of a file still being written; Clean output folder removes leftovers.</summary>
     public const string TemporarySuffix = ".partial";
 
+    /// <summary>One piece per start of the program, so two PCs that save into one folder never share an unfinished file.</summary>
+    private static readonly string OwnPiece = "." + Guid.NewGuid().ToString("N")[..4];
+
+    /// <summary>With "Add a number" a part whose name was taken while it was written gets new names, at most this often.</summary>
+    private const int MostNameAttempts = 3;
+
+    /// <summary>The paths that may be written over: a file was there when the names were chosen.</summary>
+    private readonly HashSet<string> replaceable = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True once a file of another run stood where a file of this part was to go.</summary>
+    private bool isNameTaken;
+
+    /// <summary>The name under which this program writes the file before it gets its own.</summary>
+    public static string TemporaryPath(string finalPath) => finalPath + OwnPiece + TemporarySuffix;
+
+    /// <summary>
+    /// Gives the unfinished file its name. Without <paramref name="mayReplace"/> a file that is there is left as it is: the
+    /// unfinished one is removed and the answer is false.
+    /// </summary>
+    public static bool TryMoveIntoPlace(string temporaryPath, string finalPath, bool mayReplace)
+    {
+        try
+        {
+            File.Move(temporaryPath, finalPath, mayReplace);
+            return true;
+        }
+        catch (IOException) when (!mayReplace && File.Exists(finalPath))
+        {
+            TryDelete(temporaryPath);
+            return false;
+        }
+    }
+
     /// <summary>Each track's family as decided on the whole song, for the printed sheet (null after track changes).</summary>
     private IReadOnlyList<InstrumentFamily>? sheetFamilies;
 
@@ -106,27 +139,9 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             }
         }
 
-        var files = new List<PartFile>();
-        try
+        if (!StageAndPublish(score, variants, report, heading, songBook))
         {
-            string variantProblem = StageVariants(score, variants, report, heading, songBook != null, files);
-            if (variantProblem.Length > 0)
-            {
-                Fail(report, variantProblem);
-                return;
-            }
-
-            CheckOldFilesAreFree(files);
-            PublishFiles(files, report, songBook);
-        }
-        catch
-        {
-            RemoveNewFiles(files, report);
-            throw;
-        }
-        finally
-        {
-            DeleteTemporaryFiles(files);
+            return;
         }
 
         bool anyWritten = report.Outputs.Any(output => !IsSkippedOutputText(output));
@@ -146,6 +161,49 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
     }
 
+    /// <summary>Writes the part's files and gives them their names; false = the part failed.</summary>
+    private bool StageAndPublish(Score score, IReadOnlyList<OutputVariant> variants, PartReport report, SheetHeading heading, SongSheetBook? songBook)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            isNameTaken = false;
+            var files = new List<PartFile>();
+            try
+            {
+                string variantProblem = StageVariants(score, variants, report, heading, songBook != null, files);
+                if (variantProblem.Length > 0)
+                {
+                    Fail(report, variantProblem);
+                    return false;
+                }
+
+                CheckOldFilesAreFree(files);
+                PublishFiles(files, report, songBook);
+                bool wantsNewNames = isNameTaken && settings.Output.IfFileExists == ExistingFileMode.AddNumber && attempt < MostNameAttempts;
+                if (!wantsNewNames)
+                {
+                    return true;
+                }
+
+                // All files of the part take the next free number, so none stays under the old one.
+                RemoveNewFiles(files, report);
+                report.ExistingFiles.Clear();
+                report.PlannedFiles.Clear();
+                report.ReservedNames.Clear();
+                report.OutputSpeeds.Clear();
+            }
+            catch
+            {
+                RemoveNewFiles(files, report);
+                throw;
+            }
+            finally
+            {
+                DeleteTemporaryFiles(files);
+            }
+        }
+    }
+
     /// <summary>
     /// One planned file of a part. FinalPath null = left alone because it exists. A Guitar Pro, MIDI, MusicXML or text file
     /// holds the Bytes waiting under its temporary name; a sheet holds what it is drawn from.
@@ -159,6 +217,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         public bool ReplacedAFile { get; set; }
         /// <summary>True once the new file has its final name.</summary>
         public bool IsMoved { get; set; }
+        /// <summary>True when another run's file has taken the name, so this one is left alone like a file that was there.</summary>
+        public bool IsTaken { get; set; }
     }
 
     private sealed record SheetJob(byte[] GuitarProBytes, SheetHeading Heading, Score? ReadPart, int Speed);
@@ -244,6 +304,11 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             // Both spellings are planned: with "Add a number" the file without the number stays in use.
             report.PlannedFiles.Add(plannedPaths[index]);
             report.PlannedFiles.Add(plannedPath);
+            if (finalPath != null && (settings.Output.IfFileExists == ExistingFileMode.Overwrite || File.Exists(finalPath)))
+            {
+                replaceable.Add(finalPath);
+            }
+
             string extension = Path.GetExtension(plannedPath);
             if (extension.Equals(SheetWriter.Extension, StringComparison.OrdinalIgnoreCase))
             {
@@ -343,8 +408,8 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         foreach (var file in files.Where(file => file.Bytes != null))
         {
             file.ReplacedAFile = File.Exists(file.FinalPath);
-            Publish(file.FinalPath!, file.Bytes!);
-            file.IsMoved = true;
+            file.IsMoved = Publish(file.FinalPath!, file.Bytes!);
+            file.IsTaken = !file.IsMoved;
         }
 
         foreach (var file in files)
@@ -354,7 +419,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             {
                 PublishSheet(file, file.Sheet, report, songBook);
             }
-            else if (file.FinalPath == null)
+            else if (file.FinalPath == null || file.IsTaken)
             {
                 report.Outputs.Add(SkippedOutputText(file.PlannedPath));
                 report.ExistingFiles.Add(file.PlannedPath);
@@ -396,8 +461,17 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         file.ReplacedAFile = File.Exists(file.FinalPath);
+        bool wasTakenBefore = isNameTaken;
+        isNameTaken = false;
         bool sheetWritten = WriteSheet(file.FinalPath, job.GuitarProBytes, job.Heading, report, job.ReadPart, songBook, job.Speed);
         file.IsMoved = sheetWritten;
+        if (isNameTaken)
+        {
+            report.Outputs.Add(SkippedOutputText(file.PlannedPath));
+            report.ExistingFiles.Add(file.PlannedPath);
+        }
+
+        isNameTaken |= wasTakenBefore;
         report.ReplacedFiles |= sheetWritten && IsOwnReplacedFile(file);
     }
 
@@ -425,7 +499,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     {
         foreach (var file in files.Where(file => file.Bytes != null && !file.IsMoved))
         {
-            TryDelete(file.FinalPath + TemporarySuffix);
+            TryDelete(TemporaryPath(file.FinalPath!));
         }
     }
 
@@ -540,7 +614,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         songBook?.AddSheet(speed, heading, sheet.Drawing);
-        if (finalPath == null)
+        if (finalPath == null || isNameTaken)
         {
             return false;
         }
@@ -552,8 +626,18 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     /// <summary>
     /// Writes the song's one PDF (checked like a part's sheet); Problem is "" or the reason it was not written.
     /// </summary>
-    public string WriteSongSheet(string finalPath, SheetFile sheet) =>
-        WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
+    public string WriteSongSheet(string finalPath, SheetFile sheet)
+    {
+        // Overwrite replaces anyway; else only the song's own file (watch folder) or an empty one may be written over.
+        var there = new FileInfo(finalPath);
+        if (there.Exists && (ownedPaths?.Contains(finalPath) == true || there.Length == 0))
+        {
+            replaceable.Add(finalPath);
+        }
+
+        string problem = WriteValidated(finalPath, sheet.Bytes, written => OutputValidator.CheckPdf(written, sheet.PageCount));
+        return isNameTaken ? "a file of that name came from another run, so it was left as it is." : problem;
+    }
 
     /// <summary>
     /// True when a PDF could not be made for a reason of its own. A full disk or a missing drive is not one: every
@@ -578,7 +662,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
             string problem = Stage(finalPath, bytes, check);
             if (problem.Length == 0)
             {
-                Publish(finalPath, bytes);
+                _ = Publish(finalPath, bytes);
             }
 
             return problem;
@@ -586,7 +670,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         finally
         {
             // After the rename there is none; after a failed check or a full disk it must not stay.
-            TryDelete(finalPath + TemporarySuffix);
+            TryDelete(TemporaryPath(finalPath));
         }
     }
 
@@ -594,16 +678,22 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
     private string Stage(string finalPath, byte[] bytes, Func<byte[], string> check)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(finalPath)!);
-        string temporaryPath = finalPath + TemporarySuffix;
+        string temporaryPath = TemporaryPath(finalPath);
         (writeFile ?? File.WriteAllBytes)(temporaryPath, bytes);
         return settings.Run.ValidateOutputs ? check(File.ReadAllBytes(temporaryPath)) : "";
     }
 
-    private void Publish(string finalPath, byte[] bytes)
+    /// <summary>False when the name was taken while the file was written.</summary>
+    private bool Publish(string finalPath, byte[] bytes)
     {
+        bool mayReplace = settings.Output.IfFileExists == ExistingFileMode.Overwrite || replaceable.Contains(finalPath);
         try
         {
-            File.Move(finalPath + TemporarySuffix, finalPath, overwrite: true);
+            if (!TryMoveIntoPlace(TemporaryPath(finalPath), finalPath, mayReplace))
+            {
+                isNameTaken = true;
+                return false;
+            }
         }
         catch (UnauthorizedAccessException error)
         {
@@ -611,6 +701,7 @@ public sealed class PartWriter(WizardSettings settings, ISet<string> usedPaths, 
         }
 
         noteWritten?.Invoke(finalPath, bytes, partBars);
+        return true;
     }
 
     private static void Fail(PartReport report, string reason)

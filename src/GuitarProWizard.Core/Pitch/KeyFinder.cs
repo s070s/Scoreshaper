@@ -257,7 +257,8 @@ public static class KeyFinder
     /// <summary>The key signature that most bars use (the first one wins a tie).</summary>
     public static int MainSignature(Score score) => MainSignature([.. score.MasterBars]);
 
-    private static int MainSignature(List<MasterBar> masterBars)
+    /// <summary>The key signature that most of these bars use (the first one wins a tie).</summary>
+    public static int MainSignature(List<MasterBar> masterBars)
     {
         var barsPerSignature = new Dictionary<int, int>();
         int firstSignature = masterBars.Count > 0 ? (int)masterBars[0].KeySignature : 0;

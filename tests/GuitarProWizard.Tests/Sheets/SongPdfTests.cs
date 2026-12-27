@@ -225,7 +225,7 @@ public sealed class SongPdfTests : IDisposable
         var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
         string partPdf = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
         Directory.CreateDirectory(Path.GetDirectoryName(partPdf)!);
-        using var locked = new FileStream(partPdf + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var locked = new FileStream(PartWriter.TemporaryPath(partPdf), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
 
         var song = await RunAsync(settings);
 
@@ -333,7 +333,7 @@ public sealed class SongPdfTests : IDisposable
         string secondPartPdf = planned.Files.Single().Parts[1].Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
         Directory.CreateDirectory(Path.GetDirectoryName(secondPartPdf)!);
         // A sheet of an earlier run that is still open in a PDF viewer: this part's sheet cannot be written.
-        using var locked = new FileStream(secondPartPdf + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var locked = new FileStream(PartWriter.TemporaryPath(secondPartPdf), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
 
         var song = await RunAsync(settings);
 

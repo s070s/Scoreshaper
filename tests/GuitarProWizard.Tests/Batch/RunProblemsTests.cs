@@ -55,7 +55,7 @@ public sealed class RunProblemsTests : IDisposable
         int songFiles = 0;
         void FailTheSecondPart(string path, byte[] bytes)
         {
-            if (path.EndsWith(".gp" + PartWriter.TemporarySuffix, StringComparison.OrdinalIgnoreCase) && ++songFiles == 2)
+            if (path.EndsWith(PartWriter.TemporaryPath(".gp"), StringComparison.OrdinalIgnoreCase) && ++songFiles == 2)
             {
                 throw new IOException("This one file cannot be written.");
             }
@@ -86,7 +86,7 @@ public sealed class RunProblemsTests : IDisposable
     /// <summary>Writes like the disk, but it is full as soon as a file of this ending is written: half of it lands.</summary>
     private static Action<string, byte[]> FullDiskAt(string ending, List<string> tried) => (path, bytes) =>
     {
-        if (!path.EndsWith(ending + PartWriter.TemporarySuffix, StringComparison.OrdinalIgnoreCase))
+        if (!path.EndsWith(PartWriter.TemporaryPath(ending), StringComparison.OrdinalIgnoreCase))
         {
             File.WriteAllBytes(path, bytes);
             return;
@@ -186,7 +186,7 @@ public sealed class RunProblemsTests : IDisposable
         byte[] oldMidi = File.ReadAllBytes(midi);
 
         var result = await Run(settings, (path, bytes) =>
-            File.WriteAllBytes(path, path.EndsWith(".mid" + PartWriter.TemporarySuffix, StringComparison.Ordinal) ? [1, 2, 3] : bytes));
+            File.WriteAllBytes(path, path.EndsWith(PartWriter.TemporaryPath(".mid"), StringComparison.Ordinal) ? [1, 2, 3] : bytes));
 
         Assert.Equal(FileStatus.Failed, result.Files.Single().Parts[0].Status);
         Assert.Equal(oldGuitarPro, File.ReadAllBytes(guitarPro));

@@ -20,6 +20,9 @@ public sealed class PartDraft
 
     public List<int> Bars { get; }
     public BoundaryReason StartReason { get; set; }
+
+    /// <summary>True when "At empty bars" left bars of the song out between the part before and this one.</summary>
+    public bool FollowsLeftOutBars { get; set; }
 }
 
 /// <summary>A cut before bars[Position] of a bar list.</summary>

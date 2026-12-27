@@ -147,6 +147,13 @@ public sealed partial class SavedResults
             .ToDictionary(song => song.Key, NewestReportOf, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>The full paths of the songs for which the newest report names a file that is still there: they are saved already.</summary>
+    public HashSet<string> SavedSongPaths(string songsFolder) =>
+        NewestBySong(songsFolder)
+            .Where(song => song.Value.Any(file => File.Exists(file.FullPath)))
+            .Select(song => Path.Combine(songsFolder, song.Key))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     private static List<SavedFile> NewestReportOf(IEnumerable<SavedFile> entries)
     {
         string newest = entries.Select(entry => entry.ReportFolder).Max(StringComparer.OrdinalIgnoreCase)!;

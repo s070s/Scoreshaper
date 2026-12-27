@@ -943,7 +943,7 @@ public sealed class BatchProcessorTests : IDisposable
         string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
         Directory.CreateDirectory(Path.GetDirectoryName(pdfPath)!);
         // A sheet of an earlier run that is still open in a PDF viewer: the new sheet cannot be written (a sharing violation).
-        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var locked = new FileStream(PartWriter.TemporaryPath(pdfPath), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
 
         var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 
@@ -970,7 +970,7 @@ public sealed class BatchProcessorTests : IDisposable
         settings.Sheets.MakeSheets = true;
         var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
         string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
-        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var locked = new FileStream(PartWriter.TemporaryPath(pdfPath), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
 
         var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 

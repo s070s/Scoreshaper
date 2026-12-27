@@ -38,7 +38,7 @@ public static partial class FileNamer
     /// <summary>Long song names are used twice (folder and file), so they are shortened to keep paths short.</summary>
     public const int MaxSongNameLength = 60;
 
-    // Windows normally allows 260 characters for a full path; this leaves room for the ".partial" temporary suffix.
+    // Windows normally allows 260 characters for a full path. The longer name of an unfinished file may pass that: .NET writes such a name.
     public const int MaxPathLength = 250;
     private const int MinimumFileNameLength = 12;
 

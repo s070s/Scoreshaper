@@ -119,7 +119,7 @@ public static class SheetVerifier
                                 facts.Add(new NoteFact((int)track.Index, (int)staff.Index, (int)bar.Index, (int)voice.Index,
                                     barStart + (int)beat.PlaybackStart, (int)note.String, (int)note.Fret,
                                     note.IsPercussion ? 0 : (int)note.RealValue, note.IsPercussion ? (int)note.PercussionArticulation : -1,
-                                    note.IsTieDestination, (int)beat.PlaybackDuration));
+                                    note.IsTieDestination, (int)beat.DisplayDuration));
                             }
                         }
                     }

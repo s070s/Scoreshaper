@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Sheets;
@@ -81,7 +82,10 @@ public static class SheetCleaner
         return !hasGraceNotes && voices.All(voice => VoiceTicks(voice) == barTicks);
     }
 
-    private static int VoiceTicks(Voice voice) => voice.Beats.Sum(beat => (int)beat.PlaybackDuration);
+    // Written lengths: a grace note of the next bar shortens what is played, and tuplets of 7 or 9 lose parts of a tick there.
+    private static int VoiceTicks(Voice voice) => (int)Math.Round(voice.Beats.Sum(beat => TupletTime.ExactDuration(beat)));
+
+    private static int WrittenStart(Beat beat) => (int)Math.Round(TupletTime.StartInBar(beat));
 
     // ----- Tidy rests -----
 
@@ -137,8 +141,8 @@ public static class SheetCleaner
             return [];
         }
 
-        int start = (int)stretch[0].PlaybackStart;
-        int length = stretch.Sum(beat => (int)beat.PlaybackDuration);
+        int start = WrittenStart(stretch[0]);
+        int length = stretch.Sum(beat => (int)beat.DisplayDuration);
         var lengths = MeterGrid.RestsFor(start, length, master);
         if (lengths == null || SameLengths(stretch, lengths))
         {
@@ -146,16 +150,40 @@ public static class SheetCleaner
         }
 
         var rests = new List<Beat>();
+        // Read before the first rest gets its new length.
+        var oldEnds = EndsOf(stretch);
+        var crescendo = stretch[0].Crescendo;
+        int newStart = 0;
         for (int index = 0; index < lengths.Count; index++)
         {
-            // The first rest keeps its own settings (dynamics and the like); the others are plain new rests.
-            var rest = index == 0 ? stretch[0] : new Beat { Dynamics = stretch[0].Dynamics };
+            // The first rest keeps its own settings (dynamics and the like); the others are new rests under the same lines.
+            var rest = index == 0 ? stretch[0] : new Beat
+            {
+                Dynamics = stretch[0].Dynamics,
+                Ottava = stretch[oldEnds.FindIndex(end => end > newStart)].Ottava,
+                Crescendo = newStart < oldEnds[0] ? crescendo : CrescendoType.None,
+            };
+            newStart += lengths[index].Ticks;
             rest.Duration = lengths[index].Duration;
             rest.Dots = lengths[index].Dots;
             rests.Add(rest);
         }
 
         return rests;
+    }
+
+    /// <summary>Where each rest of the stretch ends, counted from the start of the stretch.</summary>
+    private static List<int> EndsOf(List<Beat> stretch)
+    {
+        var ends = new List<int>();
+        int end = 0;
+        foreach (var beat in stretch)
+        {
+            end += (int)beat.DisplayDuration;
+            ends.Add(end);
+        }
+
+        return ends;
     }
 
     private static bool SameLengths(List<Beat> stretch, List<NoteLength> lengths) =>
@@ -210,7 +238,7 @@ public static class SheetCleaner
                 restEnd++;
             }
 
-            int gap = beats.Skip(index).Take(restEnd - index).Sum(rest => (int)rest.PlaybackDuration);
+            int gap = beats.Skip(index).Take(restEnd - index).Sum(rest => (int)rest.DisplayDuration);
             var joined = gap > 0 && gap <= limitTicks ? JoinedLength(beat, gap) : null;
             if (joined == null)
             {
@@ -230,8 +258,8 @@ public static class SheetCleaner
     /// <summary>The note's new value: plain values start on a multiple of their length, dotted ones on their plain part.</summary>
     private static NoteLength? JoinedLength(Beat note, int gap)
     {
-        int start = (int)note.PlaybackStart;
-        var length = MeterGrid.LengthOf((int)note.PlaybackDuration + gap);
+        int start = WrittenStart(note);
+        var length = MeterGrid.LengthOf((int)note.DisplayDuration + gap);
         if (length == null)
         {
             return null;

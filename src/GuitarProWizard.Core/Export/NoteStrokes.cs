@@ -217,7 +217,7 @@ internal static class NoteStrokes
 
     private static bool IsPickedAlone(Note note) =>
         IsPlayedInStrokes(note) && !note.IsTieDestination && note.TieDestination is null
-        && (HasTrill(note) ? IsCutShort(note) : note.Beat.TremoloPicking!.Marks >= 1);
+        && (HasTrill(note) ? IsCutShort(note) || FermataHold.SlowdownOf(note.Beat) > 1 : note.Beat.TremoloPicking!.Marks >= 1);
 
     private static void RewritePicked(Note note, double start, TempoCurve tempo, NotePerformanceMidi.TrackIndex index, HashSet<MidiEvent> taken,
         List<MidiEvent> added, Dictionary<NoteOnEvent, NoteOffEvent> pairs)
@@ -390,9 +390,11 @@ internal static class NoteStrokes
     private static double StepTicks(Note note, double length)
     {
         var beat = note.Beat;
+        // Under a fermata the clock runs slower, so the strokes come closer in ticks and keep their speed in seconds.
+        double slowdown = FermataHold.SlowdownOf(beat);
         if (HasTrill(note))
         {
-            return TicksPerWholeNote / (int)note.TrillSpeed;
+            return TicksPerWholeNote / (int)note.TrillSpeed / slowdown;
         }
 
         int marks = (int)beat.TremoloPicking!.Marks;
@@ -402,7 +404,7 @@ internal static class NoteStrokes
         }
 
         // 1 mark is eighth notes. A note longer than one stroke but shorter than two is struck twice; one no longer than a stroke is one plain stroke.
-        double speed = TicksPerWholeNote / (4 << marks);
+        double speed = TicksPerWholeNote / (4 << marks) / slowdown;
         return length > speed ? Math.Min(speed, length / 2) : length;
     }
 }

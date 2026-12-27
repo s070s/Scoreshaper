@@ -14,6 +14,34 @@ internal static class FermataHold
 
     private sealed record Span(double Start, double End, double Slowdown);
 
+    /// <summary>
+    /// How many times slower the clock runs under this beat because a fermata starts with it and holds it to its end; 1 else.
+    /// Tremolo picking and trills strike that many times as often, so they keep their speed and go on for longer.
+    /// </summary>
+    public static double SlowdownOf(Beat beat)
+    {
+        var masterBar = beat.Voice.Bar.MasterBar;
+        if (masterBar.Fermata is not { } fermatas)
+        {
+            return 1;
+        }
+
+        foreach (double offset in fermatas.Keys())
+        {
+            if (beat.DisplayStart != offset && beat.PlaybackStart != offset)
+            {
+                continue;
+            }
+
+            bool isHeld = beat.DisplayDuration <= DurationAt(beat.Voice.Bar.Staff.Track.Score, (int)masterBar.Index, offset);
+            return isHeld ? SlowdownBy(fermatas.Get(offset)!) : 1;
+        }
+
+        return 1;
+    }
+
+    private static double SlowdownBy(Fermata fermata) => 1 + fermata.Length;
+
     public static void Apply(Score score, MidiFile midiFile, MidiTickLookup lookup, double tickShift)
     {
         var spans = SpansOf(score, lookup, tickShift);
@@ -71,7 +99,7 @@ internal static class FermataHold
                 if (duration > 0)
                 {
                     double start = pass.Start + offset + tickShift;
-                    spans.Add(new Span(start, start + duration, 1 + fermatas.Get(offset)!.Length));
+                    spans.Add(new Span(start, start + duration, SlowdownBy(fermatas.Get(offset)!)));
                 }
             }
         }

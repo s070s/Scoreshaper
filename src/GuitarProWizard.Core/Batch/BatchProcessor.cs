@@ -113,6 +113,7 @@ public sealed partial class BatchProcessor
         private readonly IProgress<BatchProgress>? progress;
         // Stands still while the PC sleeps, so a night asleep counts neither as run time nor as slow speed.
         private readonly AwakeClock awakeClock = new();
+        private readonly RunClock runClock;
         private readonly Func<TimeSpan> clock;
         private readonly RunLog log;
         private readonly List<(double Fraction, TimeSpan Elapsed, TimeSpan PredictedTotal)> estimates = [];
@@ -134,6 +135,7 @@ public sealed partial class BatchProcessor
         private HashSet<int> notProcessed = [];
         private PartRegister? register;
         private int[] songRanks = [];
+        private int[] sameMusicRanks = [];
         private readonly SameMusicClaims? sameMusicClaims;
         private readonly int? songLimit;
         private int leftOutByLimit;
@@ -162,7 +164,8 @@ public sealed partial class BatchProcessor
             this.progress = progress;
             this.songLimit = songLimit;
             this.onlyFiles = onlyFiles == null ? null : new HashSet<string>(onlyFiles, StringComparer.OrdinalIgnoreCase);
-            clock = clockOverride ?? (() => awakeClock.Elapsed);
+            runClock = new RunClock(clockOverride ?? (() => awakeClock.Elapsed));
+            clock = () => runClock.Elapsed;
             sameMusicClaims = settings.Library.SkipSameMusic ? new SameMusicClaims() : null;
             log = new RunLog();
         }
@@ -173,6 +176,7 @@ public sealed partial class BatchProcessor
             stop = runStop;
             token = runStop.Token;
             startedAt = DateTime.Now;
+            using var clockScope = runClock.Use();
             writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder,
                 watchSession is null ? null : watchSession.NoteWritten);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
@@ -211,6 +215,15 @@ public sealed partial class BatchProcessor
                 unreadableFolders.ForEach(folder => Send(null, $"Could not open folder {folder}; its songs were left out."));
             }
 
+            // Read before the copies are looked for, because a song that is saved already stays. A Preview reads them too, to name the
+            // files as Process would.
+            earlierResults = SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
+            var savedSongs = earlierResults.SavedSongPaths(settings.Input.InputFolder);
+            foreach (var report in reports)
+            {
+                report.HasEarlierResults = savedSongs.Contains(report.SourcePath);
+            }
+
             // With "Keep" the copies are still looked for when a catalog is written, so it can name each copy's original.
             if (settings.Library.ExactCopies != CopyMode.Keep || (WantsCatalog && !previewOnly) || settings.Library.SkipSameMusic)
             {
@@ -218,7 +231,7 @@ public sealed partial class BatchProcessor
                 var movedCopies = new List<MovedCopy>();
                 notProcessed = LibraryChecks.MarkExactCopies(
                     reports, settings.Library.ExactCopies, previewOnly, log, onlyFiles == null ? null : allFiles, settings.Input.InputFolder,
-                    movedCopies, moveToRecycleBin, token);
+                    movedCopies, moveToRecycleBin, savedSongs, token);
                 CarryFromMovedCopies(movedCopies);
                 filesDone = notProcessed.Count;
                 foreach (int index in notProcessed)
@@ -232,7 +245,8 @@ public sealed partial class BatchProcessor
                 report.IsNamedCopy = SongOrder.IsNamedLikeCopy(report.SourcePath, settings.Input.FileTypes);
             }
 
-            songRanks = SongOrder.RanksOf(reports);
+            songRanks = SongOrder.Instance.RanksOf(reports);
+            sameMusicRanks = SongOrder.SavedFirst.RanksOf(reports);
             SendSongsSkippedBeforeTheRun();
             register = settings.Duplicates.AcrossSongs ? LoadRegister() : null;
             if (register is { StartsNewList: true })
@@ -240,8 +254,6 @@ public sealed partial class BatchProcessor
                 log.Write("The list of saved riffs was made by another version of ScoreShaper, so a new list is started: riffs saved before can be saved once more.");
             }
 
-            // A Preview reads them too, to name the files as Process would.
-            earlierResults = SavedResults.Read(settings.Output.OutputFolder, CancellationToken.None);
             earlierNames = new EarlierSongNames(earlierResults, settings.Output.OutputFolder, settings.Input.InputFolder);
             FindOwnFiles();
             using (new Timer(_ => Send(null, null), null, ProgressInterval, ProgressInterval))
@@ -521,7 +533,9 @@ public sealed partial class BatchProcessor
 
                 ProcessAll(files, sizes, round);
                 next += round.Count;
-                used = PlacesUsed(byName.Take(next));
+                // A stopped song keeps its place, as it would have been tried without the Stop; else the loop would go on to the last
+                // song and none would be named as past the limit.
+                used = PlacesUsed(byName.Take(next)) + byName.Take(next).Count(index => reports[index].Status == FileStatus.Cancelled);
             }
 
             LeaveOutSongs(byName.Skip(next).ToList(), limit);
@@ -707,7 +721,8 @@ public sealed partial class BatchProcessor
 
         private SongProcessor CreateProcessor(int index, IReadOnlySet<string>? ownedPaths) =>
             new(settings, previewOnly, usedPaths, register, songRanks[index], ownedPaths, sameMusicClaims, NoteWrittenFor(reports[index]),
-                IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath), earlierNames);
+                IsUsersFile(), writeFile, StopForTheDisk, IsOtherSongsFile(reports[index].RelativePath), earlierNames,
+                sameMusicRanks[index]);
 
         private NoteWritten? NoteWrittenFor(FileReport report)
         {
@@ -740,6 +755,7 @@ public sealed partial class BatchProcessor
         {
             after.ExactCopyOf = before.ExactCopyOf;
             after.IsNamedCopy = before.IsNamedCopy;
+            after.HasEarlierResults = before.HasEarlierResults;
         }
 
         /// <param name="sendRows">False in the second pass: the window already has rows of this song until the run ends.</param>

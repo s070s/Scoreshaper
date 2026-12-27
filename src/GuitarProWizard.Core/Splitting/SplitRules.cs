@@ -78,6 +78,7 @@ public static class SplitRules
 
             // The whole previous part was inside the block, so the current part takes over its start.
             current.StartReason = previous.StartReason;
+            current.FollowsLeftOutBars = previous.FollowsLeftOutBars;
             parts.RemoveAt(index - 1);
             index = Math.Max(1, index - 1);
         }
@@ -145,7 +146,10 @@ public static class SplitRules
         return (context.KeptBars.Count + partCount - 1) / partCount;
     }
 
-    /// <summary>A short part joins the previous part (the first joins the next); a short last part stays when allowed.</summary>
+    /// <summary>
+    /// A short part joins the previous part (the first joins the next); a short last part stays when allowed. It only joins a part
+    /// it touches: across bars that were left out the music would run on as if nothing were between.
+    /// </summary>
     public static void JoinShortParts(List<PartDraft> parts, SplitSettings settings)
     {
         int minimum = ShortestPart(settings);
@@ -155,17 +159,21 @@ public static class SplitRules
             var part = parts[index];
             bool isLast = index == parts.Count - 1;
             bool keep = part.Bars.Count >= minimum || (isLast && settings.AllowShorterLastPart);
-            if (keep)
+            bool touchesPrevious = index > 0 && !part.FollowsLeftOutBars;
+            bool touchesNext = !isLast && !parts[index + 1].FollowsLeftOutBars;
+            if (keep || (!touchesPrevious && !touchesNext))
             {
                 index++;
                 continue;
             }
 
-            if (index == 0)
+            if (!touchesPrevious)
             {
-                parts[1].Bars.InsertRange(0, part.Bars);
-                parts[1].StartReason = part.StartReason;
-                parts.RemoveAt(0);
+                var next = parts[index + 1];
+                next.Bars.InsertRange(0, part.Bars);
+                next.StartReason = part.StartReason;
+                next.FollowsLeftOutBars = part.FollowsLeftOutBars;
+                parts.RemoveAt(index);
                 continue;
             }
 

@@ -118,7 +118,9 @@ public static class SectionLetters
     /// <summary>The first letter of the row that no bar of the song uses.</summary>
     public static string NextFree(Score score)
     {
-        var used = score.MasterBars.Select(masterBar => (masterBar.Section?.Marker ?? "").Trim()).Where(letter => letter.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A name that is a letter takes it too ("A: Intro").
+        var used = score.MasterBars.SelectMany(masterBar => new[] { (masterBar.Section?.Marker ?? "").Trim(), Analysis.SectionLetterNames.LetterIn(masterBar.Section?.Text) })
+            .Where(letter => letter.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int place = 1;
         while (used.Contains(At(place)))
         {

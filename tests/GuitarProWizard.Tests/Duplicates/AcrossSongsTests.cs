@@ -144,7 +144,7 @@ public sealed class AcrossSongsTests : IDisposable
         settings.Sheets.MakeSheets = true;
         var planned = await new BatchProcessor().RunAsync(settings, true, null, CancellationToken.None);
         string pdfPath = planned.Files.Single().Parts.Single().Outputs.Single(path => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
-        using var locked = new FileStream(pdfPath + PartWriter.TemporarySuffix, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        using var locked = new FileStream(PartWriter.TemporaryPath(pdfPath), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
 
         var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
 

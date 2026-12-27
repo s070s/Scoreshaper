@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Audio;
@@ -42,20 +41,23 @@ public sealed partial class SongProcessor
     private readonly Func<string, bool>? isOtherSongs;
     private readonly EarlierSongNames? earlierNames;
     private bool isDiskGone;
+    private readonly int sameMusicOrder;
     private OutputName? songSheetName;
     private bool isFromMidi;
 
     /// <param name="register">With "Also across songs": the run's part register.</param>
     /// <param name="songOrder">The song's place in the order in which songs give way to each other (see <see cref="SongOrder"/>).</param>
     /// <param name="sameMusic">With "Skip same music": the run's claims, so a song whose music is taken is skipped before it is written.</param>
+    /// <param name="sameMusicOrder">The song's place among whole songs with the same music; null = <paramref name="songOrder"/>.</param>
     /// <param name="ownedPaths">Files this song made earlier in the watch session; they are written over (see FileNamer).</param>
     /// <param name="isOtherSongs">True for a file that a report names for another song, so its name is taken (see FileNamer).</param>
     public SongProcessor(
         WizardSettings settings, bool previewOnly, ISet<string> usedPaths, PartRegister? register = null, int songOrder = 0,
         IReadOnlySet<string>? ownedPaths = null, SameMusicClaims? sameMusic = null, NoteWritten? noteWritten = null,
         Func<string, bool>? isUsersFile = null, Action<string, byte[]>? writeFile = null, Action<Exception>? stopRun = null,
-        Func<string, bool>? isOtherSongs = null, EarlierSongNames? earlierNames = null)
+        Func<string, bool>? isOtherSongs = null, EarlierSongNames? earlierNames = null, int? sameMusicOrder = null)
     {
+        this.sameMusicOrder = sameMusicOrder ?? songOrder;
         this.earlierNames = earlierNames;
         this.isOtherSongs = isOtherSongs;
         this.writeFile = writeFile;
@@ -83,7 +85,7 @@ public sealed partial class SongProcessor
     public FileReport Process(string sourcePath, string relativePath, Action<double> reportProgress, CancellationToken token)
     {
         var report = new FileReport { SourcePath = sourcePath, RelativePath = relativePath, Status = FileStatus.Processing };
-        var watch = Stopwatch.StartNew();
+        var timer = RunClock.StartTimer();
         try
         {
             ProcessSong(report, reportProgress, token);
@@ -116,7 +118,7 @@ public sealed partial class SongProcessor
             AddRawText(report, error, report.Reason);
         }
 
-        report.TimeTaken = watch.Elapsed;
+        report.TimeTaken = timer();
         return report;
     }
 
@@ -383,7 +385,7 @@ public sealed partial class SongProcessor
             return null;
         }
 
-        string? sameMusicAs = sameMusic?.Claim(report.Facts.MusicFingerprint, songOrder, report.RelativePath, report.SourcePath);
+        string? sameMusicAs = sameMusic?.Claim(report.Facts.MusicFingerprint, sameMusicOrder, report.RelativePath, report.SourcePath);
         if (sameMusicAs != null)
         {
             report.SameMusicAs = sameMusicAs;
@@ -757,7 +759,7 @@ public sealed partial class SongProcessor
     private PartReport WritePart(
         FileReport report, LoadedSong song, SongJob job, PartPlan part, SongSheetBook? songBook, CancellationToken token)
     {
-        var watch = Stopwatch.StartNew();
+        var timer = RunClock.StartTimer();
         var partReport = DescribePart(song, job, part);
         if (part.IsDropped)
         {
@@ -854,7 +856,7 @@ public sealed partial class SongProcessor
 
         // Added at once, so a run that is cut off has the riffs it saved in the list.
         register?.AddNow(report.RelativePath, partReport);
-        partReport.TimeTaken = watch.Elapsed;
+        partReport.TimeTaken = timer();
         return partReport;
     }
 
@@ -1036,8 +1038,7 @@ public sealed partial class SongProcessor
 
         // The song is already the moved score, so its signature has moved with the key.
         var keyNow = KeyNames.TryParse(report.KeyAfter, out MusicalKey movedKey) ? movedKey : report.Facts?.Key.Key;
-        int signature = KeyFinder.MainSignature(song.Score);
-        string details = KeyFinder.SheetKeyText(keyNow, signature);
+        string details = Sheets.SheetKeyLine.For(song.Score, part.Bars, keyNow, song.KeysBySignature);
         return new Sheets.SheetHeading(title, string.Join(" · ", partLine), details);
     }
 
@@ -1372,12 +1373,14 @@ public sealed partial class SongProcessor
             Score = score;
             OriginalBars = originalBars;
             BarLabels = barLabels;
+            KeysBySignature = Sheets.SheetKeyLine.KeysOfOtherSignatures(score);
             Pool = new BarPool(source, score);
         }
 
         public ScoreSource Source { get; }
         public Score Score { get; }
         public BarPool Pool { get; }
+        public Dictionary<int, MusicalKey?> KeysBySignature { get; }
         public IReadOnlyList<int> OriginalBars { get; }
 
         /// <summary>Which beats of the original bar each bar holds ("beats 1-2"; "" = whole bar); null = no beat cutting.</summary>

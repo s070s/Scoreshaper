@@ -218,6 +218,9 @@ public sealed class FileReport
     /// <summary>True when the file is named like a copy of another song in its folder (see <see cref="SongOrder"/>).</summary>
     public bool IsNamedCopy { get; set; }
 
+    /// <summary>True when an earlier run has saved files for this song and they are still there; of equal songs it stays.</summary>
+    public bool HasEarlierResults { get; set; }
+
     /// <summary>The key the move started from when it is known (the picked key of a tied song), else "".</summary>
     public string KeyBefore { get; set; } = "";
 

@@ -6,13 +6,15 @@ namespace GuitarProWizard.Core.Library;
 
 /// <summary>
 /// Finds files that are exact copies (every byte the same). Files are grouped by size, then by SHA-256, and every
-/// candidate is finally compared byte by byte, so only true copies are reported. In each group the file with the
-/// shortest name is the original (then the oldest, then the first in path order); the others are its copies.
+/// candidate is finally compared byte by byte, so only true copies are reported. In each group a file that is saved already
+/// is the original, else the one with the shortest name (then the oldest, then the first in path order); the others are its copies.
 /// </summary>
 public static class ExactCopies
 {
     /// <summary>Copy path → the original it copies. Files that cannot be read are left out.</summary>
-    public static Dictionary<string, string> Find(IReadOnlyList<string> sortedFiles, CancellationToken cancel = default)
+    /// <param name="savedFiles">Files an earlier run has saved results for; one of them stays before a file without.</param>
+    public static Dictionary<string, string> Find(
+        IReadOnlyList<string> sortedFiles, IReadOnlySet<string>? savedFiles = null, CancellationToken cancel = default)
     {
         var copies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // Files without content are left out: a failed download is told that it is empty, not that it is a copy.
@@ -30,14 +32,15 @@ public static class ExactCopies
             }).Where(group => group.Key.Length > 0 && group.Count() > 1);
             foreach (var hashGroup in sameHash)
             {
-                AddConfirmedCopies(hashGroup.ToList(), copies, cancel);
+                AddConfirmedCopies(hashGroup.ToList(), savedFiles, copies, cancel);
             }
         }
 
         return copies;
     }
 
-    private static void AddConfirmedCopies(List<string> files, Dictionary<string, string> copies, CancellationToken cancel)
+    private static void AddConfirmedCopies(
+        List<string> files, IReadOnlySet<string>? savedFiles, Dictionary<string, string> copies, CancellationToken cancel)
     {
         // Each group holds files with exactly the same bytes (confirmed by comparing them with the group's first file).
         var groups = new List<List<string>>();
@@ -59,7 +62,7 @@ public static class ExactCopies
         {
             // One file reached under two names is no copy of itself: moving "the copy" would move the only file.
             var group = sameBytes.DistinctBy(RealPaths.Of, StringComparer.OrdinalIgnoreCase).ToList();
-            string original = KeptFile(group);
+            string original = KeptFile(group, savedFiles);
             foreach (string file in group.Where(candidate => candidate != original))
             {
                 copies[file] = original;
@@ -67,9 +70,13 @@ public static class ExactCopies
         }
     }
 
-    /// <summary>The file that stays: the shortest file name ("Alpha.atex", not "Alpha copy.atex"), then the oldest, then the first by path.</summary>
-    private static string KeptFile(List<string> group) =>
-        group.OrderBy(file => Path.GetFileName(file).Length)
+    /// <summary>
+    /// The file that stays: one that is saved already, else the shortest file name ("Alpha.atex", not "Alpha copy.atex"), then the oldest,
+    /// then the first by path.
+    /// </summary>
+    private static string KeptFile(List<string> group, IReadOnlySet<string>? savedFiles) =>
+        group.OrderByDescending(file => savedFiles?.Contains(file) == true)
+            .ThenBy(file => Path.GetFileName(file).Length)
             .ThenBy(File.GetCreationTimeUtc)
             .ThenBy(File.GetLastWriteTimeUtc)
             .ThenBy(file => file, StringComparer.OrdinalIgnoreCase)

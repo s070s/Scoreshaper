@@ -52,7 +52,14 @@ public sealed class RunSizeGuard
             if (!hasAsked && FilesWritten + newFiles > limit)
             {
                 hasAsked = true;
-                if (!askToContinue(FilesWritten))
+                bool goOn;
+                // The time somebody needs to answer is no working time of the run.
+                using (RunClock.Current?.Hold())
+                {
+                    goOn = askToContinue(FilesWritten);
+                }
+
+                if (!goOn)
                 {
                     WasStopped = true;
                     stopRun();

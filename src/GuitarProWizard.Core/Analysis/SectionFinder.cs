@@ -312,20 +312,29 @@ public static class SectionFinder
         var sortedStarts = starts.OrderBy(start => start.Bar).ToList();
         var sections = new List<Section>();
         var letterGroups = new List<LetterGroup>();
+        var takenLetters = LettersTheSongUses(analysis, sortedStarts);
         for (int index = 0; index < sortedStarts.Count; index++)
         {
             var start = sortedStarts[index];
             int endBar = index + 1 < sortedStarts.Count ? sortedStarts[index + 1].Bar - 1 : analysis.BarCount - 1;
             // A mark without a name is a place where a section starts, not a name of the song.
             bool hasText = !string.IsNullOrWhiteSpace(start.MarkerName);
-            string name = hasText ? start.MarkerName! : NameFromMusic(analysis, letterGroups, start.Bar, endBar);
+            string name = hasText ? start.MarkerName! : NameFromMusic(analysis, letterGroups, takenLetters, start.Bar, endBar);
             sections.Add(new Section(start.Bar, endBar, name, start.Reason, start.Reason == BoundaryReason.Marker && !hasText));
         }
 
         return sections;
     }
 
-    private static string NameFromMusic(SongAnalysis analysis, List<LetterGroup> letterGroups, int startBar, int endBar)
+    /// <summary>The letters the names and the letter boxes of the song's own marks use.</summary>
+    private static HashSet<string> LettersTheSongUses(SongAnalysis analysis, List<SectionStart> starts) =>
+        starts.Where(start => start.MarkerName != null)
+            .SelectMany(start => new[] { start.MarkerName, analysis.Bars[start.Bar].MarkerLetter })
+            .Select(SectionLetterNames.LetterIn)
+            .Where(letter => letter.Length > 0)
+            .ToHashSet();
+
+    private static string NameFromMusic(SongAnalysis analysis, List<LetterGroup> letterGroups, HashSet<string> takenLetters, int startBar, int endBar)
     {
         var bars = Enumerable.Range(startBar, endBar - startBar + 1).ToList();
         foreach (var group in letterGroups)
@@ -339,9 +348,21 @@ public static class SectionFinder
             return SectionNamePrefix + group.Letter + " " + group.Count;
         }
 
-        var newGroup = new LetterGroup { Letter = LetterFor(letterGroups.Count), FirstBars = bars };
+        var newGroup = new LetterGroup { Letter = NextLetter(letterGroups, takenLetters), FirstBars = bars };
         letterGroups.Add(newGroup);
         return SectionNamePrefix + newGroup.Letter;
+    }
+
+    /// <summary>The first letter that neither the song itself nor an earlier group of made-up names uses.</summary>
+    private static string NextLetter(List<LetterGroup> letterGroups, HashSet<string> takenLetters)
+    {
+        int place = 0;
+        while (takenLetters.Contains(LetterFor(place)) || letterGroups.Any(group => group.Letter == LetterFor(place)))
+        {
+            place++;
+        }
+
+        return LetterFor(place);
     }
 
     /// <summary>0 → "A", 25 → "Z", 26 → "AA" (so very long songs still get unique letters).</summary>

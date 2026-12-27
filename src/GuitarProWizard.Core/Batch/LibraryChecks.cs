@@ -35,14 +35,15 @@ public static class LibraryChecks
     /// is a copy when any song of the folder has the same bytes, and only the songs of <paramref name="reports"/> are marked.
     /// </summary>
     public static HashSet<int> MarkExactCopies(FileReport[] reports, CopyMode mode, bool previewOnly, RunLog log, IReadOnlyList<string>? allSongs = null, string inputFolder = "",
-        List<MovedCopy>? movedCopies = null, Func<string, string>? moveToRecycleBin = null, CancellationToken cancel = default)
+        List<MovedCopy>? movedCopies = null, Func<string, string>? moveToRecycleBin = null, IReadOnlySet<string>? savedSongs = null,
+        CancellationToken cancel = default)
     {
         var skipped = new HashSet<int>();
         var relativeByPath = reports.ToDictionary(report => report.SourcePath, report => report.RelativePath, StringComparer.OrdinalIgnoreCase);
         Dictionary<string, string> found;
         try
         {
-            found = ExactCopies.Find(allSongs ?? reports.Select(report => report.SourcePath).ToList(), cancel);
+            found = ExactCopies.Find(allSongs ?? reports.Select(report => report.SourcePath).ToList(), savedSongs, cancel);
         }
         catch (OperationCanceledException)
         {
@@ -57,7 +58,9 @@ public static class LibraryChecks
             return skipped;
         }
 
-        bool mayMove = mode != CopyMode.RecycleBin || previewOnly || MayMoveCopies(copies);
+        string NameInSongsFolder(string path) =>
+            relativeByPath.TryGetValue(path, out string? relative) ? relative : Path.GetRelativePath(inputFolder, path);
+        bool mayMove = mode != CopyMode.RecycleBin || previewOnly || MayMoveCopies(copies, NameInSongsFolder);
         for (int index = 0; index < reports.Length; index++)
         {
             // A Stop during the question or between two moves: nothing more is moved.
@@ -72,7 +75,7 @@ public static class LibraryChecks
                 continue;
             }
 
-            report.ExactCopyOf = relativeByPath.TryGetValue(original, out string? relative) ? relative : Path.GetRelativePath(inputFolder, original);
+            report.ExactCopyOf = NameInSongsFolder(original);
             if (mode == CopyMode.Keep)
             {
                 continue;
@@ -110,7 +113,7 @@ public static class LibraryChecks
     /// Asks before Process moves copies to the Recycle Bin; true when there is nothing to ask (no copy that can be moved). Without a question the copies
     /// stay: nobody said yes.
     /// </summary>
-    private static bool MayMoveCopies(Dictionary<string, string> copies)
+    private static bool MayMoveCopies(Dictionary<string, string> copies, Func<string, string> nameInSongsFolder)
     {
         var movable = copies.Where(copy => RecycleBin.HasRecycleBin(copy.Key)).ToList();
         if (movable.Count == 0)
@@ -125,7 +128,8 @@ public static class LibraryChecks
         }
 
         // Only the originals of copies that really can move are named.
-        var keptNames = movable.Select(copy => Path.GetFileName(copy.Value)).Distinct(StringComparer.OrdinalIgnoreCase)
+        // With their folders, because copies often have the same name in another folder.
+        var keptNames = movable.Select(copy => nameInSongsFolder(copy.Value)).Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase).ToList();
         return question.Ask(movable.Count, keptNames);
     }
@@ -174,7 +178,7 @@ public static class LibraryChecks
             .Where(group => group.Count() > 1);
         foreach (var group in groups)
         {
-            var ordered = group.OrderBy(batch.Contains).ThenBy(report => report, SongOrder.Instance).ToList();
+            var ordered = group.OrderBy(batch.Contains).ThenBy(report => report, SongOrder.SavedFirst).ToList();
             var (original, originalText) = FirstReadableSavedSong(ordered);
             if (original == null)
             {

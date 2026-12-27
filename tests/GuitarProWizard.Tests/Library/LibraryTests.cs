@@ -379,7 +379,7 @@ public sealed class LibraryTests
             Assert.Equal([0], skipped);
         }
 
-        Assert.Equal(["Move 1 identical copy to the Recycle Bin? Kept: Alpha.gp"], questions);
+        Assert.Equal(["Move 1 identical copy to the Recycle Bin? Kept: Alpha.gp. Preview lists every copy."], questions);
         Assert.True(File.Exists(reports[0].SourcePath));
         Assert.Equal(FileStatus.Skipped, reports[0].Status);
         Assert.Equal("Exact copy of Alpha.gp; you chose not to move it to the Recycle Bin.", reports[0].Reason);
@@ -388,9 +388,9 @@ public sealed class LibraryTests
     [Fact]
     public void RecycleBinQuestion_ListsAFewKeptFilesAndCountsTheRest()
     {
-        Assert.Equal("Move 2 identical copies to the Recycle Bin? Kept: A.gp", RecycleBinQuestion.TextFor(2, ["A.gp"]));
+        Assert.Equal("Move 2 identical copies to the Recycle Bin? Kept: A.gp. Preview lists every copy.", RecycleBinQuestion.TextFor(2, ["A.gp"]));
         Assert.Equal(
-            "Move 9 identical copies to the Recycle Bin? Kept: A.gp, B.gp, C.gp and 2 more",
+            "Move 9 identical copies to the Recycle Bin? Kept: A.gp, B.gp, C.gp and 2 more. Preview lists every copy.",
             RecycleBinQuestion.TextFor(9, ["A.gp", "B.gp", "C.gp", "D.gp", "E.gp"]));
     }
 
@@ -549,7 +549,32 @@ public sealed class LibraryTests
             LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog());
         }
 
-        Assert.Equal(["Move 2 identical copies to the Recycle Bin? Kept: Alpha.gp, Beta.gp"], questions);
+        Assert.Equal(["Move 2 identical copies to the Recycle Bin? Kept: Alpha.gp, Beta.gp. Preview lists every copy."], questions);
+    }
+
+    [Fact]
+    public void RecycleBinQuestion_NamesTheKeptFilesWithTheirFolders()
+    {
+        using var temp = new TempFolder("recyclefolders");
+        string[] names =
+        [
+            Path.Combine("Metallica", "Fade.gp"), Path.Combine("Old", "Fade.gp"),
+            Path.Combine("Tidy", "Fade.gp"), Path.Combine("Zold", "Fade.gp"),
+        ];
+        var reports = names.Select(name => new FileReport { SourcePath = Path.Combine(temp.Path, name), RelativePath = name }).ToArray();
+        for (int index = 0; index < reports.Length; index++)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(reports[index].SourcePath)!);
+            File.WriteAllBytes(reports[index].SourcePath, [(byte)(index / 2), 1, 2]);
+        }
+
+        var questions = new List<string>();
+        using (new RecycleBinQuestion(question => { questions.Add(question); return false; }).Use())
+        {
+            LibraryChecks.MarkExactCopies(reports, CopyMode.RecycleBin, previewOnly: false, new RunLog(), inputFolder: temp.Path);
+        }
+
+        Assert.Equal([$"Move 2 identical copies to the Recycle Bin? Kept: {names[0]}, {names[2]}. Preview lists every copy."], questions);
     }
 
     [Fact]

@@ -67,7 +67,7 @@ public static class SongPlanner
         job.Warnings.AddRange(split.Warnings);
         if (settings.Split.LeaveOutSilentParts)
         {
-            removedOnPurpose.UnionWith(LeaveOutSilentParts(job.Parts, analysis));
+            removedOnPurpose.UnionWith(LeaveOutSilentParts(job.Parts, analysis, score, group.TrackIndexes));
         }
 
         SayWhenRepeatsLeftNothing(job, score, settings.Tracks);
@@ -125,10 +125,15 @@ public static class SongPlanner
         return MusicReader.Read(score, ChooseAnalysisTracks(score, group, settings.Tracks), settings.Match.Compare);
     }
 
-    /// <summary>Removes the parts in which the output tracks play no note, numbers the rest again and returns their bars.</summary>
-    private static List<int> LeaveOutSilentParts(List<PartPlan> parts, SongAnalysis analysis)
+    /// <summary>
+    /// Removes the parts in which the output tracks play no note, and one-bar parts in which a note only rings on, numbers
+    /// the rest again and returns their bars.
+    /// </summary>
+    private static List<int> LeaveOutSilentParts(List<PartPlan> parts, SongAnalysis analysis, Score score, IReadOnlyList<int> trackIndexes)
     {
-        bool IsSilent(PartPlan part) => part.Bars.All(bar => bar < analysis.EmptyInOutputTracks.Length && analysis.EmptyInOutputTracks[bar]);
+        // A longer part with a held chord is something the player reads and holds, so only single bars are asked.
+        bool IsSilent(PartPlan part) => part.Bars.All(bar => bar < analysis.EmptyInOutputTracks.Length && analysis.EmptyInOutputTracks[bar])
+            || (part.Bars.Count == 1 && OnlyRingsOn(score, trackIndexes, part.Bars[0]));
         var silentBars = parts.Where(IsSilent).SelectMany(part => part.Bars).ToList();
         parts.RemoveAll(IsSilent);
         for (int index = 0; index < parts.Count; index++)
@@ -137,6 +142,18 @@ public static class SongPlanner
         }
 
         return silentBars;
+    }
+
+    /// <summary>True when the bar has notes and each of them is tied to a note before it, so nothing new begins in it.</summary>
+    private static bool OnlyRingsOn(Score score, IReadOnlyList<int> trackIndexes, int barIndex)
+    {
+        var notes = trackIndexes.SelectMany(index => score.Tracks[index].Staves)
+            .Where(staff => barIndex < staff.Bars.Count)
+            .SelectMany(staff => SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices)
+            .SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Notes)
+            .ToList();
+        return notes.Count > 0 && notes.All(note => note.IsTieDestination && note.TieOrigin != null);
     }
 
     /// <summary>Gives every kept part its instrument and music keys, so the run can find the same part in other songs.</summary>

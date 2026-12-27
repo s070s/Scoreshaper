@@ -26,6 +26,11 @@ public sealed class ByEmptyBarsSplit : ISplitMethod
             }
 
             bool leaveOut = inLongRun[position] && IsEmptyInOutput(context.Analysis, allBars[position]);
+            if (leaveOut && current.Bars.Count == 0)
+            {
+                current.FollowsLeftOutBars = true;
+            }
+
             if (!leaveOut && keptBars.Contains(allBars[position]))
             {
                 current.Bars.Add(allBars[position]);

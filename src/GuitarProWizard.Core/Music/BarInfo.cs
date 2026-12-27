@@ -21,7 +21,8 @@ public sealed record BarInfo(
     double Tempo,
     bool IsAnacrusis,
     bool IsTempoGradual = false,
-    bool ReturnAfterOddBar = false);
+    bool ReturnAfterOddBar = false,
+    string? MarkerLetter = null);
 
 public static class BarInfoReader
 {
@@ -67,7 +68,8 @@ public static class BarInfoReader
                 tempoAtStart,
                 masterBar.IsAnacrusis || IsShortFirstBar(score, masterBar),
                 curve.IsGradualAt(barStart),
-                returnAfterOddBar));
+                returnAfterOddBar,
+                masterBar.Section?.Marker));
             previous = masterBar;
         }
 
