@@ -506,6 +506,12 @@ Editing
 - Tab leaves the tables of Kit map, Song check and Tempo changes.
 - Remove in Tempo changes keeps your place in the list, and a barre outside the shown frets can be taken off.
 - Compare says when unsaved changes are not in its list.
+- The chord library answers quickly for 9 and 10 strings.
+- Drop 2 and Drop 3 chords no longer get a wrong bass note in their name from the inversion.
+- The red box on a bar marks the same wrong lengths as the Song check: a pickup and a short bar that ends a repeat stay unmarked.
+- Refret opens with the strings of the track.
+- Custom notes and My scales name the twelve steps alike, with #4/b5.
+- Compare tells a held note from one that is struck again.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -984,6 +990,7 @@ Files
 - Two songs with long names that start the same no longer share one dragged MIDI file.
 - {title} takes the file name when a song has no title.
 - The MIDI choice names karaoke files (.kar) too.
+- The tuning filter also knows Bb standard, Ab standard, Drop Bb and the like, and a bass tuned E A D G C is named Standard with high C.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1143,6 +1150,9 @@ Sound
 - A bend that starts raised and is pushed higher stays.
 - Notes left over from a strummed chord no longer sound late.
 - A trill is taken off, with a message, when a harmonic gives its note another pitch.
+- With Keep the sound a natural harmonic moves to a free string that still has it, also when it is held over a tie. Those that become artificial are counted in the message.
+- In a song with several keys the chord names of a run follow the key signature of their own bars.
+- Transpose names the chord names it cannot read and left as they were, and moves the bass note of a numeral such as I/E.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
