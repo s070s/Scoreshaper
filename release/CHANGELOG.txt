@@ -334,6 +334,8 @@ Editing
 - A moved chord goes to other strings when it would otherwise be too wide for one hand.
 - A new pitch or octave keeps held notes held, and says so when it has to untie one.
 - Half time uses the empty bars behind the selection, and its refusal names the right key.
+- After Undo or Redo, a note you clicked somewhere else is let go, so the next key no longer changes it.
+- Chord name with Then go to the next beat with notes passes over the beats you leave as they are.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -701,6 +703,7 @@ Files
 - MIDI files ending in .rmi show up in the file lists.
 - Tab made from MIDI files and recordings stays near one hand position instead of climbing the thick strings, and a guitar that goes down to C gets six strings tuned lower instead of a seventh.
 - A piano, singer or string part written on six strings no longer stops Transpose or Move to key.
+- Track colours, parts and pitch ranges stay with their tracks when another program changed the song file.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -915,6 +918,8 @@ Windows
 - The Text and Section windows no longer refuse OK because of a long text that came with the song.
 - The MIDI keyboard messages say why no keyboard can be used, and the check of bar lengths says that it looked only at those.
 - Song key in the Fretboard pane follows changes of the song, and a cancelled Save mine first keeps Custom chosen.
+- A dot in a track or file name no longer cuts off the bold first sentence of a notice.
+- Select by criteria, Polyrhythm, Chord progression, Pattern library and the section marker window hide the rows that have no effect.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
