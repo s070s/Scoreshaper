@@ -1424,13 +1424,12 @@ internal sealed class RepeatSnapshot
         return "";
     }
 
-    /// <summary>Each run of bars with endings needs a repeat end at or after it, and every pass it names must be played by that repeat.</summary>
+    /// <summary>Each bar with an ending needs a repeat end of its repeat, and every pass it names must be played by that repeat.</summary>
     private static string CheckEndings(IList<MasterBar> bars)
     {
-        for (int first = 0; first < bars.Count; first++)
+        for (int index = 0; index < bars.Count; index++)
         {
-            bool startsRun = bars[first].AlternateEndings != 0 && (first == 0 || bars[first - 1].AlternateEndings == 0);
-            string problem = startsRun ? CheckEndingRun(bars, first) : "";
+            string problem = bars[index].AlternateEndings != 0 ? CheckEnding(bars, index) : "";
             if (problem.Length > 0)
             {
                 return problem;
@@ -1440,25 +1439,95 @@ internal sealed class RepeatSnapshot
         return "";
     }
 
-    private static string CheckEndingRun(IList<MasterBar> bars, int first)
+    private static string CheckEnding(IList<MasterBar> bars, int index)
     {
-        var end = bars.Skip(first).FirstOrDefault(masterBar => masterBar.IsRepeatEnd);
-        if (end is null)
+        int end = OwnEnd(bars, index);
+        if (end < 0)
         {
-            return $"The ending at bar {first + 1} needs a repeat end after it.";
+            return $"The ending at bar {index + 1} needs a repeat end after it.";
         }
 
-        for (int index = first; index < bars.Count && bars[index].AlternateEndings != 0; index++)
+        int highestPass = HighestPass(bars[index].AlternateEndings);
+        return highestPass > bars[end].RepeatCount
+            ? $"The ending at bar {index + 1} plays on pass {highestPass}, but the repeat plays only {bars[end].RepeatCount} times."
+            : "";
+    }
+
+    public static int HighestPass(double passes) => (int)Math.Log2(passes) + 1;
+
+    /// <summary>The bar with the repeat end that the ending in this bar belongs to; -1 when there is none.</summary>
+    public static int OwnEnd(IList<MasterBar> bars, int index)
+    {
+        int before = EndBefore(bars, index);
+        if (before >= 0)
         {
-            int highestPass = (int)Math.Log2(bars[index].AlternateEndings) + 1;
-            if (highestPass > end.RepeatCount)
+            return before;
+        }
+
+        for (int later = index; later < bars.Count; later++)
+        {
+            if (bars[later].IsRepeatEnd)
             {
-                return $"The ending at bar {index + 1} plays on pass {highestPass}, but the repeat plays only {end.RepeatCount} times.";
+                return later;
             }
         }
 
-        return "";
+        return -1;
     }
+
+    /// <summary>
+    /// The one rule for an ending that follows its repeat: an ending for a later time that starts right after a repeat end belongs to that repeat,
+    /// and so do the bars that carry it on. Returns the bar of that repeat end, or -1.
+    /// </summary>
+    public static int EndBefore(IList<MasterBar> bars, int index)
+    {
+        for (int later = index; later > 0 && IsLaterEnding(bars[later]); later--)
+        {
+            if (bars[later - 1].IsRepeatEnd)
+            {
+                return later - 1;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>All the repeat ends of the repeat that this end belongs to: they are joined by endings for later times.</summary>
+    public static List<int> EndsOfSameRepeat(IList<MasterBar> bars, int end)
+    {
+        var ends = Enumerable.Range(0, bars.Count).Where(index => bars[index].IsRepeatEnd).ToList();
+        int first = ends.IndexOf(end);
+        int last = first;
+        while (first > 0 && IsSameRepeat(bars, ends[first - 1], ends[first]))
+        {
+            first--;
+        }
+
+        while (last < ends.Count - 1 && IsSameRepeat(bars, ends[last], ends[last + 1]))
+        {
+            last++;
+        }
+
+        return ends.GetRange(first, last - first + 1);
+    }
+
+    private static bool IsSameRepeat(IList<MasterBar> bars, int end, int nextEnd)
+    {
+        var between = bars.Skip(end + 1).Take(nextEnd - end).ToList();
+        bool opensAnother = between.Any(masterBar => masterBar.IsRepeatStart || ((int)masterBar.AlternateEndings & 1) != 0);
+        if (opensAnother || !IsLaterEnding(between[0]))
+        {
+            return false;
+        }
+
+        // An ending marked on its first bar only holds up to its sign; that sign is then followed by the next ending.
+        bool isMarkedThroughout = between.All(masterBar => masterBar.AlternateEndings != 0);
+        return isMarkedThroughout || (nextEnd + 1 < bars.Count && IsLaterEnding(bars[nextEnd + 1]));
+    }
+
+    /// <summary>An ending that is not played the first time and does not start a repeat of its own.</summary>
+    private static bool IsLaterEnding(MasterBar masterBar) =>
+        masterBar.AlternateEndings != 0 && ((int)masterBar.AlternateEndings & 1) == 0 && !masterBar.IsRepeatStart;
 }
 
 /// <summary>Adds or removes a repeat start sign or a repeat end sign (with its play count, 2 to 99) on a bar.</summary>
@@ -1471,6 +1540,9 @@ public sealed class RepeatCommand : IEditCommand
     private readonly bool isStartSign;
     private readonly int playCount;
     private RepeatSnapshot? snapshot;
+
+    /// <summary>True for a count that is moved from another sign: the song had it, so the 2 to 99 of a typed number does not apply.</summary>
+    private bool IsCarried { get; init; }
 
     private RepeatCommand(int barIndex, bool isStartSign, int playCount)
     {
@@ -1490,6 +1562,9 @@ public sealed class RepeatCommand : IEditCommand
     /// <summary>Puts the repeat end sign on the bar with the number of times the repeat plays (2 to 99), or takes it away with 0.</summary>
     public static RepeatCommand End(int barIndex, int playCount) => new(barIndex, false, playCount);
 
+    /// <summary>Puts a repeat end that was on another bar on this one, with the count it had there.</summary>
+    internal static RepeatCommand CarriedEnd(int barIndex, int playCount) => new(barIndex, false, playCount) { IsCarried = true };
+
     public EditResult Apply(Score score)
     {
         if (barIndex < 0 || barIndex >= score.MasterBars.Count)
@@ -1497,7 +1572,7 @@ public sealed class RepeatCommand : IEditCommand
             return EditResult.Refused(BarLayout.NoSuchBar(score));
         }
 
-        if (!isStartSign && playCount != 0 && (playCount < LowestCount || playCount > HighestCount))
+        if (!isStartSign && !IsCarried && playCount != 0 && (playCount < LowestCount || playCount > HighestCount))
         {
             return EditResult.Refused($"A repeat plays {LowestCount} to {HighestCount} times.");
         }
@@ -1522,7 +1597,8 @@ public sealed class RepeatCommand : IEditCommand
 /// <summary>
 /// Sets the alternate ending of the bars from <paramref name="firstBar"/> to <paramref name="lastBar"/> (0-based, ends
 /// included). <paramref name="passes"/> is the passes that play it, one bit per pass (1 = first time, 2 = second time,
-/// 3 = both, up to 8 passes); 0 takes the ending away. The repeat end sign is set apart (RepeatCommand).
+/// 3 = both, up to 8 passes); 0 takes the ending away. The repeat end sign is set apart (RepeatCommand), but its play count is
+/// raised to the highest pass the ending names, on every end of the same repeat.
 /// </summary>
 public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEditCommand
 {
@@ -1543,16 +1619,22 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
             return EditResult.Refused("An alternate ending plays on passes 1 to 8.");
         }
 
-        string problem = IsFirstPass(passes) ? FirstEndingProblem(score) : "";
-        if (problem.Length > 0)
-        {
-            return EditResult.Refused(problem);
-        }
-
         snapshot = new RepeatSnapshot(score);
         for (int index = firstBar; index <= lastBar; index++)
         {
             score.MasterBars[index].AlternateEndings = passes;
+        }
+
+        string problem = passes > 0 ? PlaceProblem(score) : "";
+        if (problem.Length > 0)
+        {
+            snapshot.Restore(score);
+            return EditResult.Refused(problem);
+        }
+
+        if (passes > 0)
+        {
+            RaisePlayCounts(score.MasterBars);
         }
 
         return snapshot.Finish(score, Enumerable.Range(firstBar, lastBar - firstBar + 1).ToList());
@@ -1560,14 +1642,32 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
 
     public void Undo(Score score) => snapshot!.Restore(score);
 
-    private static bool IsFirstPass(int mask) => (mask & 1) != 0;
+    /// <summary>A count is only ever raised, so one above 99 that came with the song stays.</summary>
+    private void RaisePlayCounts(IList<MasterBar> bars)
+    {
+        int ownEnd = RepeatSnapshot.OwnEnd(bars, firstBar);
+        if (ownEnd < 0)
+        {
+            return;
+        }
+
+        foreach (int end in RepeatSnapshot.EndsOfSameRepeat(bars, ownEnd))
+        {
+            bars[end].RepeatCount = Math.Max((int)bars[end].RepeatCount, RepeatSnapshot.HighestPass(passes));
+        }
+    }
 
     /// <summary>
-    /// Why the first marked bar cannot start a first ending, or "": the repeat end it leads to must belong to a repeat that has begun by then.
-    /// Asked here and not of every song, because an opened song may rightly have a second ending in the bar after its repeat end.
+    /// Why the first marked bar cannot start an ending, or "": it follows the end of its repeat, or the repeat end it leads to belongs to a repeat that
+    /// has begun by then. Asked here and not of every song, because an opened song is read as it is.
     /// </summary>
-    private string FirstEndingProblem(Score score)
+    private string PlaceProblem(Score score)
     {
+        if (RepeatSnapshot.EndBefore(score.MasterBars, firstBar) >= 0)
+        {
+            return "";
+        }
+
         var fromFirst = score.MasterBars.Skip(firstBar).ToList();
         int end = fromFirst.FindIndex(masterBar => masterBar.IsRepeatEnd);
         if (end < 0)
@@ -1576,6 +1676,7 @@ public sealed class EndingCommand(int firstBar, int lastBar, int passes) : IEdit
         }
 
         bool startsLater = fromFirst.Take(end + 1).Skip(1).Any(masterBar => masterBar.IsRepeatStart);
-        return startsLater ? $"Bar {firstBar + 1} is in no repeat, so it cannot be a first ending." : "";
+        string kind = (passes & 1) != 0 ? "a first ending" : "an ending";
+        return startsLater ? $"Bar {firstBar + 1} is in no repeat, so it cannot be {kind}." : "";
     }
 }

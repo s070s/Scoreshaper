@@ -1,6 +1,7 @@
 using System.Globalization;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
@@ -29,6 +30,9 @@ public enum PanelField
     Key,
     KeyQuality,
     Repeat,
+
+    /// <summary>How often the repeat that ends on the bar plays; empty on a bar without a repeat end.</summary>
+    RepeatPlays,
     Tempo,
 }
 
@@ -44,6 +48,8 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     public const string RepeatStart = "Starts here";
     public const string RepeatEnd = "Ends here";
     public const string RepeatBoth = "Starts and ends here";
+    private const string RepeatStartsHere = "The repeat starts here. Go to its last bar and choose Ends here.";
+    private const string NoPlays = "Only a bar with a repeat end has a number of plays.";
 
     private const int HighestCapo = 12;
     private const int NewRepeatPlays = 2;
@@ -56,6 +62,12 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     private static readonly IReadOnlyList<string> OctaveChoices =
         [.. Enumerable.Range(LowestOctave, HighestOctave - LowestOctave + 1).Select(octave => octave.ToString(CultureInfo.InvariantCulture))];
     internal const string NoTempo = "Type a tempo in beats per minute, for example 120 or 92.5.";
+
+    /// <summary>
+    /// The bar on which "Starts here" wrote, or took over, a repeat end that only holds the place until "Ends here" is chosen. The bar itself, not its
+    /// number, so bars put in before it change nothing; whether it still holds the place is read from its signs each time.
+    /// </summary>
+    private MasterBar? standInBar;
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
@@ -133,6 +145,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         PanelField.Key => KeyOf(CurrentMasterBar).Root,
         PanelField.KeyQuality => KeyOf(CurrentMasterBar).Quality.ToString(),
         PanelField.Repeat => RepeatText(CurrentMasterBar),
+        PanelField.RepeatPlays => CurrentMasterBar.IsRepeatEnd ? ((int)CurrentMasterBar.RepeatCount).ToString(CultureInfo.InvariantCulture) : "",
         _ => TempoInEffect().ToString(TempoFormat, CultureInfo.InvariantCulture),
     };
 
@@ -191,6 +204,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             PanelField.Key => SetKey(KeyPick.Parse(text + " " + KeyOf(CurrentMasterBar).Quality)),
             PanelField.KeyQuality => SetKey(KeyPick.Parse(KeyOf(CurrentMasterBar).Root + " " + text)),
             PanelField.Repeat => SetRepeat(text),
+            PanelField.RepeatPlays => SetRepeatPlays(text),
             _ => SetTempo(text),
         };
     }
@@ -510,10 +524,17 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         }
 
         var masterBar = CurrentMasterBar;
+        bool hasLaterEnd = screen.Score.MasterBars.Skip(Bar + 1).Any(other => other.IsRepeatEnd);
+        if (text == RepeatStart && masterBar.IsRepeatEnd && !hasLaterEnd && masterBar.AlternateEndings == 0)
+        {
+            return StartOnTheLastEnd(masterBar);
+        }
+
         bool wantsStart = text is RepeatStart or RepeatBoth;
         bool wantsEnd = text is RepeatEnd or RepeatBoth;
-        bool hasLaterEnd = screen.Score.MasterBars.Skip(Bar + 1).Any(other => other.IsRepeatEnd);
-        wantsEnd = wantsEnd || (wantsStart && !masterBar.IsRepeatStart && !masterBar.IsRepeatEnd && !hasLaterEnd);
+        bool needsStandIn = text == RepeatStart && !masterBar.IsRepeatStart && !masterBar.IsRepeatEnd && !HasEndForAStartHere();
+        wantsEnd = wantsEnd || needsStandIn;
+        var movedFrom = text == RepeatEnd && !masterBar.IsRepeatEnd ? StandInToMove() : null;
 
         // Signs are taken away before others are put on, and the end goes on before the start, so no step leaves a start without an end.
         var steps = new List<IEditCommand>();
@@ -527,9 +548,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             steps.Add(RepeatCommand.End(Bar, 0));
         }
 
-        if (wantsEnd && !masterBar.IsRepeatEnd)
+        if (movedFrom is not null)
         {
-            steps.Add(RepeatCommand.End(Bar, NewRepeatPlays));
+            steps.Add(RepeatCommand.CarriedEnd(Bar, (int)movedFrom.RepeatCount));
+            steps.Add(RepeatCommand.End((int)movedFrom.Index, 0));
+        }
+        else if (wantsEnd && !masterBar.IsRepeatEnd)
+        {
+            steps.Add(NewEnd());
         }
 
         if (wantsStart && !masterBar.IsRepeatStart)
@@ -537,7 +563,104 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             steps.Add(RepeatCommand.Start(Bar, true));
         }
 
-        return steps.Count == 0 ? EditResult.Done([]) : screen.Apply(new EntryCommand(steps));
+        if (steps.Count == 0)
+        {
+            return EditResult.Done([]);
+        }
+
+        var result = screen.Apply(new EntryCommand(steps));
+        if (result.Success)
+        {
+            RememberStandIn(masterBar, text, needsStandIn);
+        }
+
+        return result.Success && movedFrom is not null
+            ? result with { Message = $"The repeat now goes from bar {movedFrom.Index + 1} to bar {Bar + 1}." }
+            : result;
+    }
+
+    /// <summary>An end put on a later ending is another sign of that repeat, so it plays as often as the sign before it.</summary>
+    private RepeatCommand NewEnd()
+    {
+        var bars = screen.Score.MasterBars;
+        int before = RepeatSnapshot.EndBefore(bars, Bar);
+        return before < 0 ? RepeatCommand.End(Bar, NewRepeatPlays) : RepeatCommand.CarriedEnd(Bar, (int)bars[before].RepeatCount);
+    }
+
+    private void RememberStandIn(MasterBar masterBar, string text, bool isStandIn)
+    {
+        if (isStandIn)
+        {
+            standInBar = masterBar;
+        }
+        else if (text == RepeatBoth && masterBar == standInBar)
+        {
+            // A repeat of one bar that was chosen as such stays.
+            standInBar = null;
+        }
+    }
+
+    /// <summary>"Starts here" on the last repeat end of the song: the end stays and holds the place until "Ends here" is chosen on a later bar.</summary>
+    private EditResult StartOnTheLastEnd(MasterBar masterBar)
+    {
+        var startSigns = RepeatPlayOrder.StartSignOfEachEnd(BarInfoReader.Read(screen.Score));
+        if (!masterBar.IsRepeatStart && startSigns.TryGetValue(Bar, out int start))
+        {
+            return EditResult.Refused($"Bar {Bar + 1} ends the repeat of bars {start + 1} to {Bar + 1}. Take that repeat off first (None), then start the new one.");
+        }
+
+        var result = masterBar.IsRepeatStart ? EditResult.Done([]) : screen.Apply(RepeatCommand.Start(Bar, true));
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        standInBar = masterBar;
+        return result with { Message = RepeatStartsHere };
+    }
+
+    /// <summary>Whether a later repeat end would close a start put on this bar: an end that belongs to a repeat starting later does not.</summary>
+    private bool HasEndForAStartHere()
+    {
+        var startSigns = RepeatPlayOrder.StartSignOfEachEnd(BarInfoReader.Read(screen.Score));
+        return screen.Score.MasterBars.Skip(Bar + 1)
+            .Any(other => other.IsRepeatEnd && (!startSigns.TryGetValue((int)other.Index, out int start) || start <= Bar));
+    }
+
+    /// <summary>The bar whose stand-in end "Ends here" on the cursor's bar moves, or null.</summary>
+    private MasterBar? StandInToMove()
+    {
+        if (standInBar is null)
+        {
+            return null;
+        }
+
+        int from = screen.Score.MasterBars.IndexOf(standInBar);
+        if (from < 0)
+        {
+            standInBar = null;
+            return null;
+        }
+
+        bool holdsThePlace = from < Bar && standInBar.IsRepeatStart && standInBar.IsRepeatEnd && standInBar.AlternateEndings == 0;
+        bool hasSignBetween = holdsThePlace
+            && screen.Score.MasterBars.Skip(from + 1).Take(Bar - from - 1).Any(other => other.IsRepeatStart || other.IsRepeatEnd);
+        return holdsThePlace && !hasSignBetween ? standInBar : null;
+    }
+
+    /// <summary>A newly typed number of plays of the repeat that ends on the bar.</summary>
+    private EditResult SetRepeatPlays(string text)
+    {
+        if (!CurrentMasterBar.IsRepeatEnd)
+        {
+            return EditResult.Refused(NoPlays);
+        }
+
+        // A text that is no number becomes 0 plays, which would take the sign off: it is refused with the command's sentence instead.
+        bool isNumber = int.TryParse(text, CultureInfo.InvariantCulture, out int plays) && plays >= RepeatCommand.LowestCount;
+        return isNumber
+            ? screen.Apply(RepeatCommand.End(Bar, plays))
+            : EditResult.Refused($"A repeat plays {RepeatCommand.LowestCount} to {RepeatCommand.HighestCount} times.");
     }
 
     private string InstrumentName()

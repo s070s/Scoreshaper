@@ -502,7 +502,7 @@ public static class EditorKeys
         new("Insert", true, true, EditorAction.AddTrack, TrackGroup, "Add a track"),
         new("Delete", true, false, EditorAction.DeleteBar, BarGroup, "Delete the bar or the selected bars"),
         new("Delete", false, true, EditorAction.ClearBar, BarGroup, "Clear the bar: one whole-bar rest"),
-        new("E", true, false, EditorAction.Ending, BarGroup, "First ending on the bar, or take it off"),
+        new("E", true, false, EditorAction.Ending, BarGroup, "Ending of the bar (1. to 8.)"),
         new("T", true, false, EditorAction.TimeSignature, BarGroup, "Time signature of the bar"),
         new("K", true, false, EditorAction.KeySignature, BarGroup, "Key of the bar"),
         new("R", true, false, EditorAction.Repeat, BarGroup, "Repeat of the bar"),

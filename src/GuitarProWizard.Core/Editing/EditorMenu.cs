@@ -24,9 +24,10 @@ public sealed record MenuEntry(string Label, string Shortcut = "", Func<EditResu
 /// <param name="confirm">Asks a yes or no question (Delete track); null asks nothing and says yes.</param>
 /// <param name="askBarCount">Asks how many bars Insert bar after puts in (the box has 1 filled in); returns null after Esc or Cancel. Null asks nothing and means 1.</param>
 /// <param name="askSound">Asks which sound a pitched track gets (the Sound list, for the track given); returns the General MIDI program, or null after Esc or Cancel. Null refuses the Sound line.</param>
+/// <param name="askEnding">Shows the Ending window and returns the ticks, or null after Esc or Cancel. Null refuses the Ending line.</param>
 /// <param name="tools">Runs the score tools of the Tools submenu; null leaves the submenu out.</param>
 /// <param name="registry">The tools to list; the registered ones (<see cref="EditorTools.Registry"/>) when null.</param>
-public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null, Func<int?>? askBarCount = null, Func<Track, int?>? askSound = null)
+public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, EditorKeyActions keys, Func<string, bool>? confirm = null, ToolRunner? tools = null, ToolRegistry? registry = null, Func<KitMapWindowState, bool>? showKitMap = null, Func<int?>? askBarCount = null, Func<Track, int?>? askSound = null, Func<EndingWindowState, int?>? askEnding = null)
 {
     private const string NoNote = "Place the cursor on a note first.";
 
@@ -232,7 +233,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             Key(EditorAction.InsertBarAfter, () => InsertBarsAfter(bar)),
             Key(EditorAction.DeleteBar, () => DeleteBars(bar)),
             Key(EditorAction.ClearBar),
-            EndingItem(bar),
+            Key(EditorAction.Ending, () => ChangeEnding(bar)),
             Key(EditorAction.TimeSignature, opens: PanelField.TimeSignature),
             Key(EditorAction.KeySignature, opens: PanelField.Key),
             TempoItem(),
@@ -244,13 +245,31 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
     private MenuEntry TempoItem() =>
         tools is not null && (registry ?? EditorTools.Registry).ForAction(EditorAction.Tempo) is { } tool ? ToolEntry(tool) : Key(EditorAction.Tempo, opens: PanelField.Tempo);
 
-    /// <summary>"Ending" makes the bar a first ending; on a bar that has one the same place says "Remove ending" and takes it off.</summary>
-    private MenuEntry EndingItem(int bar)
+    /// <summary>The Ending window for the selected bars, or the cursor's bar: OK is one undo step; Esc or Cancel changes nothing.</summary>
+    private EditResult ChangeEnding(int bar)
     {
-        bool hasEnding = screen.Score.MasterBars[bar].AlternateEndings != 0;
-        return hasEnding
-            ? Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 0)), "Remove ending")
-            : Key(EditorAction.Ending, () => screen.Apply(new EndingCommand(bar, bar, 1)));
+        if (askEnding is null)
+        {
+            return EditResult.Refused("This window cannot ask for an ending.");
+        }
+
+        // The ending goes on every bar in between, so a selection with a gap is refused.
+        string problem = BarChoice.GapProblem(screen.Selection.Items);
+        if (problem.Length > 0)
+        {
+            return EditResult.Refused(problem);
+        }
+
+        var (first, last) = ChosenBars(bar);
+        var state = new EndingWindowState(screen, first, last);
+        return askEnding(state) is { } ticks ? state.Apply(ticks) : EditResult.Done([]);
+    }
+
+    /// <summary>The first and the last bar of the selection; the cursor's bar twice when nothing is selected.</summary>
+    private (int First, int Last) ChosenBars(int bar)
+    {
+        var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
+        return selectedBars.Count > 0 ? (selectedBars.Min(), selectedBars.Max()) : (bar, bar);
     }
 
     private List<MenuEntry> TrackItems()
@@ -379,9 +398,7 @@ public sealed class EditorMenu(EditorScreen screen, EditorToolbar toolbar, Edito
             return EditResult.Refused(problem);
         }
 
-        var selectedBars = screen.Selection.Items.Select(item => item.Position.Bar).ToList();
-        int first = selectedBars.Count > 0 ? selectedBars.Min() : bar;
-        int last = selectedBars.Count > 0 ? selectedBars.Max() : bar;
+        var (first, last) = ChosenBars(bar);
         return screen.Apply(new DeleteBarsCommand(first, last));
     }
 

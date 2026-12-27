@@ -1172,10 +1172,6 @@ public class BarCommandTests
 
         var reopened = Reopened(score);
         Assert.Equal([0, 1, 2, 0], reopened.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings));
-        var tooMany = new EndingCommand(3, 3, 4);
-        var result = tooMany.Apply(score);
-        Assert.False(result.Success);
-        Assert.Equal("The ending at bar 4 plays on pass 3, but the repeat plays only 2 times.", result.Message);
     }
 
     [Fact]
@@ -1185,11 +1181,10 @@ public class BarCommandTests
         AssertRefused(FourBars, new EndingCommand(1, 5, 1), "The song has bars 1 to 4.");
         AssertRefused(FourBars, new EndingCommand(1, 1, 256), "An alternate ending plays on passes 1 to 8.");
 
-        var score = Repeated(_ => [RepeatCommand.End(1, 2)]);
-        var third = new EndingCommand(0, 1, 4);
-        Assert.Equal("The ending at bar 1 plays on pass 3, but the repeat plays only 2 times.", third.Apply(score).Message);
-        Assert.Equal(0, score.MasterBars[0].AlternateEndings);
+        var score = Repeated(_ => [RepeatCommand.End(1, 3), new EndingCommand(0, 1, 4)]);
+        Assert.Equal("The ending at bar 1 plays on pass 3, but the repeat plays only 2 times.", RepeatCommand.End(1, 2).Apply(score).Message);
 
+        score = Repeated(_ => [RepeatCommand.End(1, 2)]);
         var ending = new EndingCommand(0, 1, 3);
         Assert.True(ending.Apply(score).Success);
         var lowerCount = RepeatCommand.End(1, 0);
@@ -1924,5 +1919,133 @@ public class BarCommandTests
         Choose(screen, new TimeSignatureCommand(1, 4, 4));
 
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    // ----- Second and third endings -----
+
+    private const string SixBars = "\\title \"T\" . :4 0.6 2.6 3.6 0.6 | 5.6 5.6 5.6 5.6 | 1.6 1.6 1.6 1.6 | 2.6 2.6 2.6 2.6 | 3.6 3.6 3.6 3.6 | 4.6 4.6 4.6 4.6 |";
+
+    private static Score SixBarsWith(params IEditCommand[] commands)
+    {
+        var score = TestSongs.FromAlphaTex(SixBars);
+        foreach (var command in commands)
+        {
+            var result = command.Apply(score);
+            Assert.True(result.Success, result.Message);
+        }
+
+        return score;
+    }
+
+    private static string PlayedOrder(Score score)
+    {
+        MidiWriter.ToBytes(score, out var played);
+        return string.Join(" ", played.Select(bar => bar.Bar.Index + 1));
+    }
+
+    private static string EndingsAndCounts(Score score) =>
+        $"{string.Join(",", score.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings))} x {string.Join(",", score.MasterBars.Select(masterBar => (int)masterBar.RepeatCount))}";
+
+    [Fact]
+    public void Ending_ASecondEndingOfTwoBarsAfterAFirstOfOne_IsSavedAndPlayed()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1));
+        EditTestHelper.AssertUndoAndRedo(score, new EndingCommand(2, 3, 2));
+
+        Assert.True(new EndingCommand(2, 3, 2).Apply(score).Success);
+
+        var reopened = Reopened(score);
+        Assert.Equal("0,1,2,2,0,0 x 0,2,0,0,0,0", EndingsAndCounts(reopened));
+        Assert.Equal("1 2 1 3 4 5 6", PlayedOrder(reopened));
+    }
+
+    [Fact]
+    public void Ending_ASecondEndingRightAfterARepeatEndWithoutAFirstMark_BelongsToThatRepeat()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true));
+
+        var result = new EndingCommand(2, 2, 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0,0,2,0,0,0 x 0,2,0,0,0,0", EndingsAndCounts(Reopened(score)));
+    }
+
+    [Fact]
+    public void Ending_ASecondEndingAfterAFirstThatIsMarkedOnItsFirstBarOnly_Works()
+    {
+        var score = SixBarsWith(RepeatCommand.End(2, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1));
+
+        var result = new EndingCommand(3, 3, 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1 2 3 1 4 5 6", PlayedOrder(score));
+    }
+
+    [Fact]
+    public void Ending_AThirdEndingRaisesEveryRepeatEndOfItsRepeat_InTheSameStep()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1), new EndingCommand(2, 2, 2), RepeatCommand.End(2, 2));
+        EditTestHelper.AssertUndoAndRedo(score, new EndingCommand(3, 3, 4));
+
+        Assert.True(new EndingCommand(3, 3, 4).Apply(score).Success);
+
+        var reopened = Reopened(score);
+        Assert.Equal("0,1,2,4,0,0 x 0,3,3,0,0,0", EndingsAndCounts(reopened));
+        Assert.Equal("1 2 1 3 1 4 5 6", PlayedOrder(reopened));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ending_RaisesNoCountOfAnotherRepeat(bool hasStartSign)
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), RepeatCommand.End(4, 2));
+        if (hasStartSign)
+        {
+            Assert.True(RepeatCommand.Start(3, true).Apply(score).Success);
+        }
+
+        var result = new EndingCommand(2, 2, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("0,0,4,0,0,0 x 0,3,0,0,2,0", EndingsAndCounts(score));
+    }
+
+    [Fact]
+    public void Ending_KeepsACountAbove99()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1));
+        score.MasterBars[1].RepeatCount = 100;
+
+        var result = new EndingCommand(2, 2, 2).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(100, (int)score.MasterBars[1].RepeatCount);
+    }
+
+    [Fact]
+    public void Ending_TakenOffAndPutBack_KeepsTheRepeatAndItsCount()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1), new EndingCommand(2, 3, 2));
+        var before = EditTestHelper.SavedContent(score);
+
+        Assert.True(new EndingCommand(2, 3, 0).Apply(score).Success);
+
+        Assert.Equal("0,1,0,0,0,0 x 0,2,0,0,0,0", EndingsAndCounts(score));
+        Assert.True(score.MasterBars[0].IsRepeatStart);
+        Assert.True(new EndingCommand(2, 3, 2).Apply(score).Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void Ending_ForALaterTimeOnABarInNoRepeat_BeforeAnotherRepeat_IsRefused()
+    {
+        var score = SixBarsWith(RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), RepeatCommand.End(5, 2), RepeatCommand.Start(4, true));
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = new EndingCommand(3, 3, 2).Apply(score);
+
+        Assert.Equal("Bar 4 is in no repeat, so it cannot be an ending.", result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 }

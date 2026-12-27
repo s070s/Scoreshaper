@@ -9,13 +9,13 @@ public class EditorMenuTests
     private const string TwoGuitars =
         "\\title \"Menu\" . \\track \"Lead\" :4 2.6 3.6 3.6 | \\ro :4 0.6 2.5 2.4 3.5 | \\rc 2 :4 0.6 2.5 2.4 3.5 | \\track \"Bass\" :4 3.6 3.6 3.6 | :4 0.6 2.5 2.4 3.5 | :4 0.6 2.5 2.4 3.5 |";
 
-    private static (EditorScreen Screen, EditorMenu Menu) Open()
+    private static (EditorScreen Screen, EditorMenu Menu) Open(Func<EndingWindowState, int?>? askEnding = null)
     {
         var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(TwoGuitars), "", SongPlace.New, [], []));
         screen.SetViewport(1100, 700, 1);
         screen.Draw().Dispose();
         var toolbar = new EditorToolbar(screen);
-        return (screen, new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar)));
+        return (screen, new EditorMenu(screen, toolbar, new EditorKeyActions(screen, toolbar), askEnding: askEnding));
     }
 
     private static MenuEntry Find(IReadOnlyList<MenuEntry> items, params string[] path)
@@ -189,7 +189,7 @@ public class EditorMenuTests
             ["Cut", "Copy", "Paste", "Delete", "Select all", "Shorter note", "Longer note", "Rest", "Tie", "Dot", "Triplet", "Lengths", "Insert mode", "Accidental", "Loop these bars", "Clear the loop", "Bar", "Track"],
             items.Select(item => item.Label));
         Assert.Equal(["Spell sharp", "Spell flat", "Spell natural", "Spell automatic"], Find(items, "Accidental").Children!.Select(item => item.Label));
-        Assert.Equal(["Select bar", "Insert bar before", "Insert bar after", "Delete bar", "Clear bar", "Ending", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
+        Assert.Equal(["Select bar", "Insert bar before", "Insert bar after", "Delete bar", "Clear bar", "Ending…", "Time signature…", "Key signature…", "Tempo…", "Repeat…"], Find(items, "Bar").Children!.Select(item => item.Label));
         Assert.Contains("Rename track…", Find(items, "Track").Children!.Select(item => item.Label));
         Assert.All(items.Where(item => item.Action is not null), item => Assert.Equal(EditorKeys.ShortcutOf(item.Action!.Value), item.Shortcut));
         Assert.Equal("Ctrl+X", Find(items, "Cut").Shortcut);
@@ -289,9 +289,9 @@ public class EditorMenuTests
     }
 
     [Fact]
-    public void BarMenu_AddOpensTheSidePanelFieldsAndEndingMakesAnEnding()
+    public void BarMenu_AddOpensTheSidePanelFieldsAndEndingAsksForTheTicks()
     {
-        var (screen, menu) = Open();
+        var (screen, menu) = Open(_ => 1);
         screen.Cursor.GoToBar(1);
         var items = menu.Items(MenuTarget.Bar);
 
@@ -301,32 +301,26 @@ public class EditorMenuTests
         Assert.Equal(PanelField.Repeat, Find(items, "Repeat…").Opens);
 
         var before = EditTestHelper.SavedContent(screen.Score);
-        Assert.True(Find(items, "Ending").Run!().Success);
+        Assert.True(Find(items, "Ending…").Run!().Success);
         Assert.Equal(1, screen.Score.MasterBars[1].AlternateEndings);
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
 
     [Fact]
-    public void BarMenu_ABarWithAnEndingSaysRemoveEnding_AndRemovesItInOneUndoStep()
+    public void BarMenu_EndingPutsTheTicksOnEverySelectedBar_AndCancelChangesNothing()
     {
-        var (screen, menu) = Open();
-        screen.Cursor.GoToBar(1);
-        var plain = EditTestHelper.SavedContent(screen.Score);
-        Assert.True(Find(menu.Items(MenuTarget.Bar), "Ending").Run!().Success);
-        var withEnding = EditTestHelper.SavedContent(screen.Score);
-        int steps = screen.History.UndoSteps;
+        int? answer = null;
+        var (screen, menu) = Open(_ => answer);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 1, 2);
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Ending…").Run!().Success);
+        Assert.Equal(0, screen.History.UndoSteps);
 
-        var items = menu.Items(MenuTarget.Bar);
-        Assert.Contains("Remove ending", items.Select(item => item.Label));
-        Assert.True(Find(items, "Remove ending").Run!().Success);
+        answer = 1;
+        Assert.True(Find(menu.Items(MenuTarget.Bar), "Ending…").Run!().Success);
 
-        Assert.Equal(0, screen.Score.MasterBars[1].AlternateEndings);
-        Assert.Equal(plain, EditTestHelper.SavedContent(screen.Score));
-        Assert.Equal(steps + 1, screen.History.UndoSteps);
-        Assert.True(screen.Undo().Success);
-        Assert.Equal(1, screen.Score.MasterBars[1].AlternateEndings);
-        Assert.Equal(withEnding, EditTestHelper.SavedContent(screen.Score));
+        Assert.Equal([0, 1, 1], screen.Score.MasterBars.Select(masterBar => (int)masterBar.AlternateEndings));
+        Assert.Equal(1, screen.History.UndoSteps);
     }
 
     [Theory]

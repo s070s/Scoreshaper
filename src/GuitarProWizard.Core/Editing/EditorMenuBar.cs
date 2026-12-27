@@ -401,7 +401,7 @@ public static class EditorMenuBar
             Line("Key signature…", EditorAction.KeySignature, takesKeyboard: true),
             Line("Tempo…", EditorAction.Tempo),
             Line("Repeat…", EditorAction.Repeat, takesKeyboard: true),
-            Line("Ending", EditorAction.Ending),
+            Line("Ending…", EditorAction.Ending),
             Line(JumpLine, EditorAction.Jump),
             Line(SectionLine, EditorAction.Section),
             Line(DuplicateSectionLine, EditorAction.DuplicateSection),

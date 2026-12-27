@@ -218,7 +218,7 @@ public class DuplicateSectionTests
         var lines = EditorMenuBar.Menus.Single(menu => menu.Title == "Bar").Lines.Where(line => line.Label.Length > 0).Select(line => line.Label).ToList();
         int repeat = lines.IndexOf("Repeat…");
 
-        Assert.Equal(["Repeat…", "Ending", "Jump…", "Section…", "Duplicate section", "Renumber markers"], lines.Skip(repeat).Take(6));
+        Assert.Equal(["Repeat…", "Ending…", "Jump…", "Section…", "Duplicate section", "Renumber markers"], lines.Skip(repeat).Take(6));
     }
 
     [Fact]

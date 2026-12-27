@@ -206,6 +206,13 @@ public static class Dialogs
         return window.ShowDialog() == true ? window.SoundProgram : null;
     }
 
+    /// <summary>The Ending window (Bar menu): the ticks, one bit per pass, or null after Cancel.</summary>
+    public static int? AskEnding(EndingWindowState state)
+    {
+        var window = new EndingWindow(state) { Owner = CurrentOwner() };
+        return window.ShowDialog() == true ? window.Ticks : null;
+    }
+
     /// <summary>The Parts window of the song (File menu): it changes the song's parts as the musician works, and returns when it is closed.</summary>
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 

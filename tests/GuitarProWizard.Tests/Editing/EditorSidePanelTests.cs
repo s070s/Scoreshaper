@@ -607,4 +607,267 @@ public class EditorSidePanelTests
         Assert.Equal(0, asked);
     }
 
+    // ----- Plays, and "Starts here" followed by "Ends here" -----
+
+    private const string PlainBar = ":4 3.6 0.5 2.4 | ";
+    private const string EightBars = "\\title \"T\" . " + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar;
+    private const string RepeatBeforeThem = "\\title \"T\" . \\ro " + PlainBar + "\\rc 2 " + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar;
+    private const string RepeatAfterThem = "\\title \"T\" . " + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + "\\ro " + PlainBar + "\\rc 2 " + PlainBar;
+
+    /// <summary>The repeat signs by bar: "3:S 5:E2" is a start on bar 3 and an end on bar 5 that plays twice.</summary>
+    private static string RepeatSigns(Score score) => string.Join(" ", score.MasterBars.SelectMany(masterBar => new[]
+    {
+        masterBar.IsRepeatStart ? $"{masterBar.Index + 1}:S" : "",
+        masterBar.IsRepeatEnd ? $"{masterBar.Index + 1}:E{masterBar.RepeatCount}" : "",
+    }).Where(sign => sign.Length > 0));
+
+    private static EditResult ChooseOnBar(EditorScreen screen, EditorSidePanel panel, int bar, string choice)
+    {
+        screen.Cursor.GoToBar(bar - 1);
+        return panel.Set(PanelField.Repeat, choice);
+    }
+
+    [Fact]
+    public void Plays_ShowsAndSetsTheCountOfTheRepeatThatEndsOnTheBar()
+    {
+        var (screen, panel) = Open();
+        Assert.Equal("", panel.Value(PanelField.RepeatPlays));
+        panel.StepBar(1);
+        Assert.Equal("2", panel.Value(PanelField.RepeatPlays));
+
+        Assert.True(panel.Set(PanelField.RepeatPlays, "3").Success);
+
+        Assert.Equal("3", panel.Value(PanelField.RepeatPlays));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal("2", panel.Value(PanelField.RepeatPlays));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("100")]
+    [InlineData("twice")]
+    [InlineData("")]
+    public void Plays_TakesOnly2To99(string text)
+    {
+        var (screen, panel) = Open();
+        panel.StepBar(1);
+
+        var result = panel.Set(PanelField.RepeatPlays, text);
+
+        Assert.Equal("A repeat plays 2 to 99 times.", result.Message);
+        Assert.Equal("2", panel.Value(PanelField.RepeatPlays));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Plays_OnABarWithoutARepeatEnd_SaysSo()
+    {
+        var (screen, panel) = Open();
+
+        var result = panel.Set(PanelField.RepeatPlays, "3");
+
+        Assert.Equal("Only a bar with a repeat end has a number of plays.", result.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Plays_ACountAbove99FromTheSong_IsShownAndKept()
+    {
+        var (screen, panel) = Open();
+        screen.Score.MasterBars[1].RepeatCount = 100;
+        panel.StepBar(1);
+
+        Assert.True(panel.Set(PanelField.RepeatPlays, "100").Success);
+
+        Assert.Equal("100", panel.Value(PanelField.RepeatPlays));
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Theory]
+    [InlineData(EightBars, "", "")]
+    [InlineData(RepeatBeforeThem, "1:S 2:E2 ", "")]
+    [InlineData(RepeatAfterThem, "", " 7:S 8:E2")]
+    public void Repeat_StartsHereThenEndsHere_MovesTheEndThatStoodIn(string song, string before, string after)
+    {
+        var (screen, panel) = Open(song);
+        var first = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        var oneBar = EditTestHelper.SavedContent(screen.Score);
+
+        var result = ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd);
+
+        Assert.Equal("The repeat now goes from bar 3 to bar 5.", result.Message);
+        Assert.Equal($"{before}3:S 5:E2{after}", RepeatSigns(screen.Score));
+        var moved = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(oneBar, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(first, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(moved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_TheStandInIsStillKnownAfterUndoAndRedo()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd).Success);
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Undo().Success);
+        Assert.True(screen.Redo().Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 6, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal("3:S 6:E2", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_TheStandInIsTheBarItself_AlsoWhenBarsArePutInBeforeIt()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        Assert.True(screen.Apply(new InsertBarsCommand(0, 1, cutsHeldNotes: true, isChosenByUser: true)).Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 6, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal("4:S 6:E2", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_ADeletedStandInBarIsForgotten()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        Assert.True(screen.Apply(new DeleteBarsCommand(2, 2)).Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal("5:E2", RepeatSigns(screen.Score));
+    }
+
+    [Theory]
+    [InlineData("3", 3)]
+    [InlineData("99", 99)]
+    public void Repeat_TheMovedEndKeepsItsPlays(string plays, int count)
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        Assert.True(panel.Set(PanelField.RepeatPlays, plays).Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal($"3:S 5:E{count}", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_TheMovedEndKeepsACountAbove99()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        screen.Score.MasterBars[2].RepeatCount = 100;
+
+        var result = ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("3:S 5:E100", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_EndFirstThenStart_LeavesARepeatOfOneBarFromTheFileAlone()
+    {
+        var (screen, panel) = Open("\\title \"T\" . " + PlainBar + "\\ro \\rc 2 " + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar + PlainBar);
+
+        Assert.True(ChooseOnBar(screen, panel, 8, EditorSidePanel.RepeatEnd).Success);
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatStart).Success);
+
+        Assert.Equal("2:S 2:E2 5:S 8:E2", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_EndsHereAfterAFinishedRepeat_LeavesItAlone()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 1, EditorSidePanel.RepeatStart).Success);
+        Assert.True(ChooseOnBar(screen, panel, 2, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 4, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal("1:S 2:E2 4:E2", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_ARepeatOfOneBarChosenAsSuch_IsLeftAlone()
+    {
+        var (screen, panel) = Open(EightBars);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatStart).Success);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatNone).Success);
+        Assert.True(ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatBoth).Success);
+
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatEnd).Success);
+
+        Assert.Equal("3:S 3:E2 5:E2", RepeatSigns(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_EndsHereOnASecondEndingTakesThePlaysOfItsRepeat()
+    {
+        var (screen, panel) = Open(EightBars);
+        IEditCommand[] commands = [RepeatCommand.End(1, 2), RepeatCommand.Start(0, true), new EndingCommand(1, 1, 1), new EndingCommand(2, 2, 2), new EndingCommand(3, 3, 4)];
+        Assert.All(commands, command => Assert.True(screen.Apply(command).Success));
+
+        var result = ChooseOnBar(screen, panel, 3, EditorSidePanel.RepeatEnd);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("1:S 2:E3 3:E3", RepeatSigns(screen.Score));
+    }
+
+    [Theory]
+    [InlineData("\\ro \\rc 3 ", 3)]
+    [InlineData("\\rc 2 ", 2)]
+    public void Repeat_StartsHereOnTheLastEndOfTheSong_KeepsItForEndsHere(string signs, int count)
+    {
+        var (screen, panel) = Open("\\title \"T\" . " + PlainBar + PlainBar + PlainBar + PlainBar + signs + PlainBar + PlainBar + PlainBar + PlainBar);
+        var first = EditTestHelper.SavedContent(screen.Score);
+        int stepsForStart = signs.Contains("\\ro", StringComparison.Ordinal) ? 0 : 1;
+
+        var start = ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatStart);
+
+        Assert.Equal("The repeat starts here. Go to its last bar and choose Ends here.", start.Message);
+        Assert.True(start.Success);
+        Assert.Equal(stepsForStart, screen.History.UndoSteps);
+        Assert.True(ChooseOnBar(screen, panel, 8, EditorSidePanel.RepeatEnd).Success);
+        Assert.Equal($"5:S 8:E{count}", RepeatSigns(screen.Score));
+        while (screen.History.UndoSteps > 0)
+        {
+            Assert.True(screen.Undo().Success);
+        }
+
+        Assert.Equal(first, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_StartsHereOnTheEndOfALongerRepeat_IsRefused()
+    {
+        var (screen, panel) = Open("\\title \"T\" . " + PlainBar + PlainBar + PlainBar + PlainBar + "\\ro " + PlainBar + PlainBar + PlainBar + "\\rc 2 " + PlainBar);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = ChooseOnBar(screen, panel, 8, EditorSidePanel.RepeatStart);
+
+        Assert.Equal("Bar 8 ends the repeat of bars 5 to 8. Take that repeat off first (None), then start the new one.", result.Message);
+        Assert.False(result.Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void Repeat_StartsHereOnBothSignsBeforeALaterRepeat_TakesTheEndAwayAsBefore()
+    {
+        var (screen, panel) = Open("\\title \"T\" . " + PlainBar + PlainBar + PlainBar + PlainBar + "\\ro \\rc 2 " + PlainBar + PlainBar + "\\ro " + PlainBar + "\\rc 2 " + PlainBar);
+
+        Assert.True(ChooseOnBar(screen, panel, 5, EditorSidePanel.RepeatStart).Success);
+
+        Assert.Equal("5:S 7:S 8:E2", RepeatSigns(screen.Score));
+    }
 }
