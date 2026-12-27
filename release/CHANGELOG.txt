@@ -831,6 +831,7 @@ Piano roll
 - Dead notes and the tails of ringing notes take the colour of their track, voice or string.
 - A recording says how many notes it wrote, without the keys it left out.
 - A double click on a key or the ruler says when the notes are in another voice.
+- The bars marked as too short or too long are the same as in the score.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1170,6 +1171,15 @@ Files
 - Two PCs that save into one folder no longer spoil each other's unfinished files, and a file that came from the other one meanwhile is not written over.
 - A sheet that tidies rests also tidies bars before a grace note and bars with groups of 7 or 9, and keeps an octave line or hairpin over a rest in one piece.
 - The heading of a sheet names the key of its own part when the song changes key.
+- A backup copy that does not open is set aside instead of deleted, and the message names the folder.
+- A save that a power cut stopped half way is finished at the next start, and a line says so.
+- When the folder of a song is not there, Save names it and offers another place.
+- Save as: choosing MIDI or Guitar Pro in the list changes the ending of the name.
+- Save as a new song suggests a name that is still free.
+- A song dropped with a wrong or missing ending opens; a zip of songs, a Power Tab or MuseScore file and a sound file get a sentence that says what to do.
+- Two parts whose names give the same file name are exported as two files.
+- The questions before replacing a saved item or a sound file say that it cannot be undone, and deleting the open song asks once and names unsaved changes.
+- A song renamed only in its capital letters keeps its view.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1358,6 +1368,9 @@ Sound
 - The sound bank can also be chosen with Windows' sound, because Export as audio uses it, and the export window says so.
 - A sound bank with a damaged inside is refused at once.
 - A drum roll, tremolo picking and a trill under a fermata keep their speed and go on for longer.
+- Loop these bars switches Loop on, and Clear the loop switches it off.
+- Play selection with Loop on plays a very short note once and stops, instead of playing on to the end of the song.
+- Keep note no longer stops the music: it goes on from the next unsure note.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
