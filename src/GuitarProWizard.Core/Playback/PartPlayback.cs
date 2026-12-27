@@ -54,6 +54,13 @@ public static partial class PartPlayback
         return chosen != null && IsMidi(chosen) ? NewerGuitarPro(chosen, outputs) ?? chosen : chosen;
     }
 
+    /// <summary>When the file that Play and the strip read was written; null when there is none.</summary>
+    public static DateTime? WriteTimeOf(IReadOnlyList<string> outputs) =>
+        ChooseFile(outputs) is { } chosen ? File.GetLastWriteTimeUtc(chosen) : null;
+
+    /// <summary>The strip's picture was made from another state of the file: it was written again, or it is gone.</summary>
+    public static bool IsPictureOld(DateTime? atPicture, DateTime? now) => atPicture != now;
+
     /// <summary>The part's Guitar Pro file of the same name when it was written after this MIDI file, otherwise null.</summary>
     private static string? NewerGuitarPro(string midiPath, IReadOnlyList<string> outputs)
     {

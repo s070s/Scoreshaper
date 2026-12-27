@@ -32,7 +32,9 @@ public sealed partial class PanelFieldViewModel(PanelField field, string label, 
 
     partial void OnTextChanged(string value)
     {
-        if (!isShowing)
+        // A list that is empty because the selected notes differ hands "" over when it closes without a choice.
+        bool isNoChoice = Choices.Count > 0 && string.IsNullOrEmpty(value);
+        if (!isShowing && !isNoChoice)
         {
             commit(Field, value ?? "");
         }

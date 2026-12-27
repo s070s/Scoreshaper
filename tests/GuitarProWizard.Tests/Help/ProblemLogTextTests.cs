@@ -76,4 +76,18 @@ public sealed class ProblemLogTextTests
 
         Assert.Equal("", CrashLog.TakeUnseenCloseLog(temp.Path));
     }
+
+    [Fact]
+    public void HasProblemLogs_CountsProblemFilesOnly()
+    {
+        using var temp = new TempFolder("problem-logs");
+        File.WriteAllText(Path.Combine(temp.Path, "last-start.txt"), "2026-12-27");
+        File.WriteAllText(Path.Combine(temp.Path, "sound.log"), "played");
+
+        Assert.False(CrashLog.HasProblemLogs(temp.Path));
+        Assert.False(CrashLog.HasProblemLogs(Path.Combine(temp.Path, "missing")));
+        File.WriteAllText(Path.Combine(temp.Path, "problem-1.txt"), "Time: now");
+        Assert.True(CrashLog.HasProblemLogs(temp.Path));
+    }
+
 }

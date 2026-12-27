@@ -39,6 +39,9 @@ public sealed partial class MainViewModel
     /// <summary>When the selection last changed; a single click reads the part at once, only quick changes wait.</summary>
     private long lastSelectionAt;
 
+    /// <summary>When the file of the shown picture was written, to see a later save.</summary>
+    private DateTime? pictureWrittenAt;
+
     /// <summary>The notes of the selected part; null when there is nothing to show (see PreviewHint).</summary>
     [ObservableProperty]
     private NotePreview? preview;
@@ -179,11 +182,14 @@ public sealed partial class MainViewModel
             }
 
             IReadOnlyList<string> outputs = row.OutputPaths;
-            var (notes, tracks, problem, isMissing) = await Task.Run(() => ReadPreview(outputs), token);
+            // The time is taken before the file is read, so a save during the reading is seen later.
+            var (writtenAt, (notes, tracks, problem, isMissing)) = await Task.Run(() => (PartPlayback.WriteTimeOf(outputs), ReadPreview(outputs)), token);
             if (token.IsCancellationRequested)
             {
                 return;
             }
+
+            pictureWrittenAt = writtenAt;
 
             PreviewTracks = tracks;
             Preview = notes;
@@ -194,6 +200,16 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException)
         {
             // Another row was selected meanwhile; its own build shows the picture.
+        }
+    }
+
+    /// <summary>Back on the Start page: the selected part may have been changed and saved in the Editor meanwhile.</summary>
+    private void ShowPreviewAgainWhenItsFileChanged()
+    {
+        if (SelectedResult is { HasParts: false, WhyNotPlayable.Length: 0 } row
+            && PartPlayback.IsPictureOld(pictureWrittenAt, PartPlayback.WriteTimeOf(row.OutputPaths)))
+        {
+            _ = ShowPreviewAsync(row);
         }
     }
 

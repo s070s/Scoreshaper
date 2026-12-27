@@ -50,12 +50,7 @@ public static class EditorPrint
             return Failed(DemoLine);
         }
 
-        if (request.Parts.Count == 0)
-        {
-            return Failed("Tick at least one part to print.");
-        }
-
-        string problem = EditorExport.CheckBars(score, selection, request.Range, request.FirstBar, request.LastBar, out var bars);
+        string problem = Check(score, selection, request, out var bars);
         if (problem.Length > 0)
         {
             return Failed(problem);
@@ -75,6 +70,18 @@ public static class EditorPrint
         {
             return Failed($"{ErrorText.Describe(error, "The sheet could not be made")} Nothing was printed.");
         }
+    }
+
+    /// <summary>"" when the choice of the Print window can be printed (<paramref name="bars"/> as <see cref="EditorExport.CheckBars"/> gives them), else the sentence that says why not.</summary>
+    public static string Check(Score score, IReadOnlyList<SelectedItem> selection, PrintRequest request, out (int First, int Last)? bars)
+    {
+        bars = null;
+        if (request.Parts.Count == 0)
+        {
+            return "Tick at least one part to print.";
+        }
+
+        return EditorExport.CheckBars(score, selection, request.Range, request.FirstBar, request.LastBar, out bars);
     }
 
     private static List<PrintPage> PagesOfParts(Score score, PrintRequest request, SheetSettings sheet, (int First, int Last)? bars,

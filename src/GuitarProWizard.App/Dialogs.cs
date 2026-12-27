@@ -218,9 +218,10 @@ public static class Dialogs
     public static void ShowParts(AlphaTab.Model.Score score) => new PartsWindow(score) { Owner = CurrentOwner() }.ShowDialog();
 
     /// <summary>The Export window (File menu): <paramref name="run"/> makes the files when Export is pressed. Returns what the export did and the folder it went to, or null after Cancel.</summary>
-    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
+    public static (ExportResult Result, string Folder)? AskExport(AlphaTab.Model.Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
+        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
     {
-        var window = new ExportWindow(score, songName, folder, hasSelection, run) { Owner = CurrentOwner() };
+        var window = new ExportWindow(score, songName, folder, hasSelection, onScreen, run) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? (window.Result, window.Folder) : null;
     }
 
@@ -273,9 +274,9 @@ public static class Dialogs
     }
 
     /// <summary>The Print window (File menu): what the musician chose to print, or null after Cancel.</summary>
-    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered)
+    public static PrintRequest? AskPrint(AlphaTab.Model.Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, Func<PrintRequest, string> check)
     {
-        var window = new PrintWindow(score, hasSelection, remembered) { Owner = CurrentOwner() };
+        var window = new PrintWindow(score, hasSelection, remembered, onScreen, check) { Owner = CurrentOwner() };
         return window.ShowDialog() == true ? window.Request : null;
     }
 

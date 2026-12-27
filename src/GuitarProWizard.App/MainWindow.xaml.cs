@@ -951,6 +951,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ResultsClick.Opens(eventArgs.ClickCount, isOwnClick, row.IsSongRow))
+        {
+            // Handled, and before the press is noted, so the second press starts no drag.
+            eventArgs.Handled = true;
+            OpenResultRow(row);
+            return;
+        }
+
         pressedRow = row;
         pressPoint = eventArgs.GetPosition(ResultsGrid);
         bool isAddingToSelection = (System.Windows.Input.Keyboard.Modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) != 0;
@@ -958,6 +966,16 @@ public partial class MainWindow : Window
         {
             eventArgs.Handled = true;
             clickSelectsOnRelease = row;
+        }
+    }
+
+    /// <summary>A double-click does what Enter does; a row without a file does nothing.</summary>
+    private void OpenResultRow(ResultRow row)
+    {
+        viewModel.SelectedResult = row;
+        if (viewModel.OpenInEditorCommand.CanExecute(null))
+        {
+            viewModel.OpenInEditorCommand.Execute(null);
         }
     }
 
@@ -1191,7 +1209,7 @@ public partial class MainWindow : Window
         string watchingText = viewModel.IsWatching ? " Watching stops too." : "";
         string question = viewModel.IsMovingResults
             ? "Stop moving the results and close?\n\nThe move stops after the current group of files. Files already moved stay in the Recycle Bin."
-            : "Stop the run and close?\n\nThe run stops when the current songs are finished. Finished files and the report are kept." + watchingText;
+            : $"Stop the run and close?\n\nThe run stops {MainViewModel.AfterThePartBeingWritten}. Files already written and the report are kept.{watchingText}";
         if (viewModel.IsPuttingBack)
         {
             question = "Stop putting the files back and close?\n\nThe files not put back yet stay in the Recycle Bin.";
@@ -1275,7 +1293,7 @@ public partial class MainWindow : Window
             AnnounceChangeOf(StoppingNoticeText);
         }
 
-        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin)
+        if (eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !IsKeyboardFocusWithin && IsActive)
         {
             // A focused control that greys out at the start of a run takes the keyboard focus away; keep it in this window.
             Focus();

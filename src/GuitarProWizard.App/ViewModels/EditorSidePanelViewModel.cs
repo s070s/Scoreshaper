@@ -75,9 +75,10 @@ public sealed partial class EditorSidePanelViewModel : ObservableObject
             return;
         }
 
-        foreach (var field in NoteFields.Concat(TrackFields).Concat(BarFields))
+        var fields = NoteFields.Concat(TrackFields).Concat(BarFields).ToList();
+        foreach (var (field, read) in fields.Zip(source.Read(fields.Select(field => field.Field))))
         {
-            field.Show(source.Value(field.Field), source.Choices(field.Field));
+            field.Show(read.Value, read.Choices);
         }
 
         BarText = source.BarText;

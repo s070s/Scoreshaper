@@ -39,7 +39,8 @@ public sealed partial class EditorViewModel
         var sheet = sheetSettings().ForEditor(editorSettings());
         var saver = new SongSaver();
         var items = current.Selection.Items.ToList();
-        var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, (request, show, cancel) =>
+        var onScreen = PartTicks.PartOnScreen(current.Score, current.ShownTracks);
+        var asked = WithTheSongAtRest(() => Dialogs.AskExport(current.Score, songName, ExportFolder(), items.Count > 0, onScreen, (request, show, cancel) =>
         {
             // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread starts again (as in a save).
             current.History.ReadGate.MarkTouched();

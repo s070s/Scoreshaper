@@ -18,12 +18,8 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenGuideHere() => ShowIfProblem(HelpTexts.OpenGuide(ChapterOfSelectedArea()));
 
-    private string ChapterOfSelectedArea() => SelectedArea switch
-    {
-        AppArea.Editor => Editor.ShowsRoll && Editor.PianoRoll.HasKeyboard ? GuideLink.PianoRollChapter : GuideLink.EditorChapter,
-        AppArea.Audio => GuideLink.AudioChapter,
-        _ => "",
-    };
+    private string ChapterOfSelectedArea() => GuideLink.ChapterFor(
+        IsSettingsOpen, SelectedArea == AppArea.Editor, SelectedArea == AppArea.Audio, Editor.ShowsRoll && Editor.PianoRoll.HasKeyboard);
 
     [RelayCommand]
     private void ShowQuickStart()

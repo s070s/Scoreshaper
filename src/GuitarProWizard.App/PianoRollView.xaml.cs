@@ -104,7 +104,7 @@ public partial class PianoRollView : UserControl
     private static bool HandleMenuKey(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
         var modifiers = Keyboard.Modifiers;
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         var row = EditorKeys.Find(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift));
         return row?.Action == EditorAction.ContextMenu && model.OpenMenuByKey();
     }
@@ -123,6 +123,26 @@ public partial class PianoRollView : UserControl
         return model.PianoKeyDown(eventArgs.Key.ToString());
     }
 
+    /// <summary>Snap and Delete of a line of the Off scale list make the list anew: the keyboard goes to the same button of the line at that place.</summary>
+    private void OnOffScaleRowClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not Button { DataContext: { } line, Content: string kind })
+        {
+            return;
+        }
+
+        int place = OffScaleList.Items.IndexOf(line);
+        // The command of the button runs after this; the list is laid out again before the keyboard moves.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => RowFocus.AfterRemove(
+            OffScaleList, place, button => Equals(button.Content, kind), LeaveOffScaleList));
+    }
+
+    private void LeaveOffScaleList()
+    {
+        OffScalePopup.IsOpen = false;
+        Focus();
+    }
+
     /// <summary>A row of the roll's scope: a plain key, or Shift with an arrow. A key held down repeats it (one undo step each, BR-GE42), except the tools.</summary>
     private static bool HandleRollScopeKey(KeyEventArgs eventArgs, PianoRollViewModel model)
     {
@@ -132,7 +152,7 @@ public partial class PianoRollView : UserControl
             return false;
         }
 
-        var row = RollEditorKeys.RollRowOf(EditorKeys.All, eventArgs.Key.ToString(), modifiers == ModifierKeys.Shift, model.IsKeyboardPiano);
+        var row = RollEditorKeys.RollRowOf(EditorKeys.All, PressedKey.Of(eventArgs).ToString(), modifiers == ModifierKeys.Shift, model.IsKeyboardPiano);
         return row is not null && model.RunRollKey(row);
     }
 
@@ -145,7 +165,7 @@ public partial class PianoRollView : UserControl
             return model.MoveByOctave(eventArgs.Key == Key.Up ? 1 : -1);
         }
 
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         var action = RollEditorKeys.OwnActionOf(EditorKeys.All, keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt));
         switch (action)
         {
@@ -172,7 +192,7 @@ public partial class PianoRollView : UserControl
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
         bool alt = modifiers.HasFlag(ModifierKeys.Alt);
         // With Alt held Windows reports a system key: the key itself is in SystemKey.
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         var row = EditorKeys.Find(keyName, ctrl, shift, alt: alt);
         return row is not null && RollEditorKeys.PassesOn(row.Action) && model.PressEditorKey(row.Action, keyName, ctrl, shift, alt);
     }

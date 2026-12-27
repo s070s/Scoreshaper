@@ -241,4 +241,25 @@ public sealed class ConvertOnlyTests : IDisposable
         Assert.Equal(FileStatus.Success, report.Status);
         Assert.Contains(report.Parts.Single().Warnings, warning => warning.Contains("The MusicXML file does not hold", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("70, 85", false, 0)]
+    [InlineData("70, 85, 100", true, 3)]
+    public async Task TextTab_WithPracticeSpeeds_IsWrittenOnce_WithoutASpeedInItsName(string speeds, bool sheets, int sheetFiles)
+    {
+        var settings = Settings(OutputFormat.TextTab);
+        settings.Practice.Speeds = speeds;
+        settings.Sheets.MakeSheets = sheets;
+
+        var report = await Run(settings);
+
+        var part = report.Parts.Single();
+        Assert.Equal(FileStatus.Success, part.Status);
+        string textTab = Assert.Single(part.Outputs, path => Path.GetExtension(path) == ".txt");
+        Assert.DoesNotContain("%", Path.GetFileName(textTab), StringComparison.Ordinal);
+        Assert.False(part.OutputSpeeds.ContainsKey(textTab));
+        Assert.Equal(sheetFiles, part.Outputs.Count(path => Path.GetExtension(path) == ".pdf"));
+        Assert.Contains(part.Warnings, warning => warning.StartsWith("A text tab holds no tempo", StringComparison.Ordinal));
+    }
+
 }

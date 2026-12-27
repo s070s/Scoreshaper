@@ -78,6 +78,7 @@ public sealed class TemplateStore(string? settingsFolder = null, SongFiles? song
     public string Rename(SongTemplate template, string newName)
     {
         string problem = SongFiles.SamePath(template.FilePath, PathOf(newName)) ? "" : NameProblem(newName);
+        problem = problem.Length > 0 ? problem : Settings.TemplateRenameRules.TakenProblem(template.FilePath, newName, TakenNameProblem);
         return problem.Length > 0 ? problem : files.Rename(template.FilePath, newName.Trim()).Problem;
     }
 

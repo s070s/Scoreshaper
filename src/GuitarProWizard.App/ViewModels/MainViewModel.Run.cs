@@ -491,7 +491,10 @@ public sealed partial class MainViewModel
         ? "Stop after the current file; files not put back stay in the Recycle Bin."
         : IsMovingResults
         ? "Stop after the current group of files; files already moved stay in the Recycle Bin."
-        : "Stop after the part being written; files already written stay.";
+        : $"Stop {AfterThePartBeingWritten}; files already written stay.";
+
+    /// <summary>When a stopped run ends: the Stop run tooltip and the closing question say it in these words.</summary>
+    public const string AfterThePartBeingWritten = "after the part being written";
 
     /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
     public string EmptyTableText => IsWatching ? WaitingForSongsText : FilterHidesEverything ? NothingShownText : EmptyResultsText;

@@ -206,6 +206,7 @@ public sealed partial class MainViewModel
         PlayingRow = row;
         IReadOnlyList<string> outputs = row.OutputPaths;
         PracticeRequest practice = CurrentPracticeRequest();
+        askedLoop = IsLooping ? MarkedBars : null;
         var (prepared, result, problem, sound) = await Task.Run(() =>
         {
             bool ok = PracticePlayback.TryPrepare(outputs, practice, out PracticeResult? made, out string reason);
@@ -249,6 +250,7 @@ public sealed partial class MainViewModel
         playRequest++;
         player.Stop();
         activeLoop = null;
+        askedLoop = null;
         activeTimeMap = new PracticeTimeMap(PracticeSpeeds.FullSpeed);
         PlayingRow = null;
         PlayProblem = problem;

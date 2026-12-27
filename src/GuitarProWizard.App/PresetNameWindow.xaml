@@ -32,7 +32,7 @@
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
+          <Button x:Name="SaveButton" Content="Save" MinWidth="90" IsDefault="True" Style="{StaticResource AccentButtonStyle}" Click="OnSaveClick" />
           <Button Content="Cancel" MinWidth="90" IsCancel="True" Margin="8,0,0,0" />
         </StackPanel>
       </Border>

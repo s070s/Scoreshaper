@@ -946,7 +946,6 @@ public sealed partial class SongProcessor
     /// <summary>The names Process would use: numbered like in the run, and existing files skipped per "If file exists". <paramref name="noTextTabReason"/> = no text tab is made.</summary>
     private void PreviewOutputs(IReadOnlyList<OutputVariant> variants, PartReport partReport, string noTextTabReason)
     {
-        bool IsTextTab(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
         bool lacksTextTab = noTextTabReason.Length > 0 && variants.SelectMany(variant => variant.Paths).Any(IsTextTab);
         bool anyToWrite = false;
         foreach (var variant in variants)
@@ -1115,8 +1114,34 @@ public sealed partial class SongProcessor
         }
 
         // The speed-up file plays the part several times; a printed sheet of it would only repeat the part.
-        return variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, partReport, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
+        var planned = variants.Select(variant => variant with { Paths = PlanOutputPaths(report, song, job, part, partReport, variant.NameSuffix, !variant.IsSpeedUp) }).ToList();
+        if (!OutputExtensions().Contains(TextTabWriter.Extension))
+        {
+            return planned;
+        }
+
+        // A variant that is left with no file is not built and not counted.
+        planned = planned.Select(variant => variant with { Paths = variant.Paths.Where(path => !IsTextTab(path)).ToList() })
+            .Where(variant => variant.Paths.Count > 0).ToList();
+        planned.Add(TextTabOnce(report, song, job, part, partReport, speeds));
+        if (speeds.Count > 1)
+        {
+            partReport.Warnings.Add(InformationNote.TextTabOnce);
+        }
+
+        return planned;
     }
+
+    /// <summary>The one text tab of a part: made at full speed when that is among the speeds, else at the first one.</summary>
+    private OutputVariant TextTabOnce(FileReport report, LoadedSong song, SongJob job, PartPlan part, PartReport partReport, List<int> speeds)
+    {
+        int speed = speeds.Contains(PracticeSpeeds.FullSpeed) ? PracticeSpeeds.FullSpeed : speeds[0];
+        var variant = new OutputVariant(speed, false, []) { HoldsNoTempo = true };
+        var paths = PlanOutputPaths(report, song, job, part, partReport, variant.NameSuffix, includeSheet: false);
+        return variant with { Paths = paths.Where(IsTextTab).ToList() };
+    }
+
+    private static bool IsTextTab(string path) => Path.GetExtension(path).Equals(TextTabWriter.Extension, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The song's markers in the part; "Part 02" when it has none and the song is written in several parts.</summary>
     private static string SectionNameForFile(PartPlan part, List<PartPlan> writtenParts)

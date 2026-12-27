@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -23,6 +24,8 @@ public partial class PresetNameWindow : Window
         InitializeComponent();
         ShowSavedNames();
         Loaded += (sender, eventArgs) => NameBox.Focus();
+        NameBox.TextChanged += (sender, eventArgs) => ShowDefaultButton();
+        SavedList.SelectionChanged += (sender, eventArgs) => ShowDefaultButton();
     }
 
     public string PresetName => NameBox.Text.Trim();
@@ -34,6 +37,14 @@ public partial class PresetNameWindow : Window
         List<string> names = savedNames();
         SavedList.ItemsSource = names;
         SavedPresetsPanel.Visibility = names.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Enter saves, or renames the picked preset once another name stands in the box.</summary>
+    private void ShowDefaultButton()
+    {
+        bool isRename = PresetNameRules.IsRenameDefault(PickedName, PresetName);
+        SaveButton.IsDefault = !isRename;
+        RenameButton.IsDefault = isRename;
     }
 
     private void OnSavedPresetSelected(object sender, SelectionChangedEventArgs eventArgs)

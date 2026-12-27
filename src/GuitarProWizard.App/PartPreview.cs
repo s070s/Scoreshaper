@@ -95,10 +95,8 @@ public sealed class PartPreview : FrameworkElement
     // The band shown while a drag is on; MarkedBars (and so the practice loop) changes only when the drag ends.
     private readonly BarMarkDrag markDrag = new();
     private readonly BarMarker marker = new();
-    // A held arrow key moves the line on its own, like a drag, until the key comes up.
-    private bool isKeyHeld;
-    // A place that Send held back (too soon after the last seek) and that has not reached the sound yet.
-    private bool hasHeldBackSeek;
+    // A held arrow key moves the line on its own, like a drag, until the key comes up or the strip loses the keyboard.
+    private readonly HeldSeek heldSeek = new();
     private double lastSentSeconds = -1;
     private long lastSentAt;
 
@@ -338,10 +336,7 @@ public sealed class PartPreview : FrameworkElement
             return;
         }
 
-        if (e.IsRepeat)
-        {
-            isKeyHeld = true;
-        }
+        heldSeek.KeyDown(e.IsRepeat);
 
         double step = e.Key == Key.Right ? BeatSeconds : -BeatSeconds;
         MoveTo(shownSeconds + step, force: !e.IsRepeat);
@@ -350,14 +345,25 @@ public sealed class PartPreview : FrameworkElement
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (Preview == null || e.Key is not (Key.Left or Key.Right))
+        if (e.Key is not (Key.Left or Key.Right))
         {
             return;
         }
 
-        isKeyHeld = false;
-        // The place where a held key was let go reaches the sound; a single press already sent its place.
-        if (hasHeldBackSeek)
+        EndHeldKey();
+    }
+
+    /// <summary>A key let go after a click elsewhere or in another program is never heard here, so the held key ends with the keyboard.</summary>
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        EndHeldKey();
+    }
+
+    /// <summary>The place where a held key was let go reaches the sound; a single press already sent its place.</summary>
+    private void EndHeldKey()
+    {
+        if (heldSeek.EndHeldKey())
         {
             Send(shownSeconds, force: true);
         }
@@ -424,7 +430,7 @@ public sealed class PartPreview : FrameworkElement
     private static void OnPositionChanged(DependencyObject owner, DependencyPropertyChangedEventArgs eventArgs)
     {
         var strip = (PartPreview)owner;
-        if (!strip.isDragging && !strip.isKeyHeld)
+        if (!strip.isDragging && strip.heldSeek.FollowsPlayback)
         {
             strip.ShowLineAt((double)eventArgs.NewValue);
         }
@@ -453,7 +459,7 @@ public sealed class PartPreview : FrameworkElement
         bool tooSoon = !force && now - lastSentAt < SeekWhileDraggingMilliseconds;
         if (tooSoon)
         {
-            hasHeldBackSeek = true;
+            heldSeek.HoldBack();
             return;
         }
 
@@ -462,7 +468,7 @@ public sealed class PartPreview : FrameworkElement
             return;
         }
 
-        hasHeldBackSeek = false;
+        heldSeek.Sent();
         lastSentSeconds = seconds;
         lastSentAt = now;
         SeekRequested?.Invoke(seconds);
@@ -562,7 +568,7 @@ public sealed class PartPreview : FrameworkElement
         litPixelWidth = notes == null ? 0 : pixelWidth;
         litPixelHeight = notes == null ? 0 : pixelHeight;
         litScale = scale;
-        ShowLineAt(isDragging || isKeyHeld ? shownSeconds : Position);
+        ShowLineAt(isDragging || !heldSeek.FollowsPlayback ? shownSeconds : Position);
         ShowLitNotes(force: true);
         // A hand shows that the picture can be clicked; with no picture there is nothing to click.
         Cursor = notes == null ? null : Cursors.Hand;

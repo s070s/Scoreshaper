@@ -875,4 +875,111 @@ public class EditorSidePanelTests
 
         Assert.Equal("5:S 7:S 8:E2", RepeatSigns(screen.Score));
     }
+
+    private static List<AlphaTab.Model.Beat> BeatsOfBarOne(EditorScreen screen) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.ToList();
+
+    [Fact]
+    public void Octave_OfSelectedNotesThatDiffer_IsEmpty_AndAnyChoiceSetsThemAll()
+    {
+        var (screen, panel) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("", panel.Value(PanelField.Octave));
+        Assert.True(panel.Set(PanelField.Octave, "2").Success);
+
+        // A2, B2 and F#3 with the capo: only F#3 has to come down.
+        Assert.Equal([45, 47, 42], BeatsOfBarOne(screen).Select(beat => (int)beat.Notes[0].RealValue));
+        Assert.Equal("2", panel.Value(PanelField.Octave));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Pitch_OfSelectedNotesThatDiffer_IsEmpty_AndTheNoteOfTheCursorSetsThemAll()
+    {
+        var (screen, panel) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("", panel.Value(PanelField.Pitch));
+        Assert.True(panel.Set(PanelField.Pitch, "A").Success);
+
+        Assert.Equal([45, 45, 57], BeatsOfBarOne(screen).Select(beat => (int)beat.Notes[0].RealValue));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Length_OfSelectedBeatsThatDiffer_IsEmpty_AndTheFirstOnesLengthSetsThemAll()
+    {
+        var (screen, panel) = Open("\\title \"L\" . \\track \"Guitar\" \\instrument 25 :4 3.6 :8 0.5 2.4 :2 r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("", panel.Value(PanelField.Length));
+        Assert.True(panel.Set(PanelField.Length, "1/4").Success);
+
+        Assert.All(BeatsOfBarOne(screen).Take(3), beat => Assert.Equal(AlphaTab.Model.Duration.Quarter, beat.Duration));
+    }
+
+    [Fact]
+    public void AnEmptyText_OfABoxThatIsEmptyForDifferingNotes_ChangesNothing()
+    {
+        var (screen, panel) = Open("\\title \"E\" . \\track \"Guitar\" \\instrument 25 :4 3.6 :8 0.5 2.4 :2 r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.True(panel.Set(PanelField.Length, "").Success);
+
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void PitchOfTwoDrums_IsEmpty_AndAChoiceSetsBoth()
+    {
+        var (screen, panel) = Open("\\title \"D\" . \\track \"Drums\" \\instrument percussion :4 36 38 r r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("", panel.Value(PanelField.Pitch));
+        Assert.True(panel.Set(PanelField.Pitch, "Snare").Success);
+
+        Assert.Equal("Snare", panel.Value(PanelField.Pitch));
+        Assert.Equal(1, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Octave_OfSelectedNotesThatAreAllAlike_IsShown_AndChoosingItAgainLeavesNoUndoStep()
+    {
+        var (screen, panel) = Open("\\title \"A\" . \\track \"Guitar\" \\instrument 25 :4 3.6 3.6 r r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal("2", panel.Value(PanelField.Octave));
+        Assert.True(panel.Set(PanelField.Octave, "2").Success);
+
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    [Fact]
+    public void Octave_WithTheCursorOnARest_WorksOnTheSelectedNotes()
+    {
+        var (screen, panel) = Open("\\title \"R\" . \\track \"Guitar\" \\instrument 25 :4 3.6 0.5 r r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        screen.Cursor.MoveTo(BeatsOfBarOne(screen)[2], StaffKind.Standard, null, 60);
+
+        Assert.Equal("2", panel.Value(PanelField.Octave));
+        Assert.True(panel.Set(PanelField.Octave, "3").Success);
+
+        Assert.Equal([55, 57], BeatsOfBarOne(screen).Take(2).Select(beat => (int)beat.Notes[0].RealValue));
+    }
+
+    [Fact]
+    public void Read_GivesEveryFieldAsItIs_AndKeepsNoNotesForLater()
+    {
+        var (screen, panel) = Open();
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var fields = Enum.GetValues<PanelField>();
+
+        var read = panel.Read(fields);
+
+        Assert.Equal(fields.Select(panel.Value), read.Select(field => field.Value));
+        Assert.Equal(fields.Select(field => panel.Choices(field).Count), read.Select(field => field.Choices.Count));
+        Assert.True(panel.Set(PanelField.Octave, "2").Success);
+        Assert.Equal("2", panel.Value(PanelField.Octave));
+    }
+
 }

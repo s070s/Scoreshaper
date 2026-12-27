@@ -349,7 +349,8 @@ public class EditorFilesTemplateTests
 
         Assert.Equal("\"Drums\" is the name of a ready template. Type another name.", store.Rename(one, "Drums"));
         Assert.Equal("Type a name for the template.", store.Rename(one, " "));
-        Assert.NotEqual("", store.Rename(one, "Two"));
+        Assert.Equal("A template named \"Two\" is saved already. Type another name, or rename or delete that one.", store.Rename(one, "Two"));
+        Assert.Equal("A template named \"Two\" is saved already. Type another name, or rename or delete that one.", store.Rename(one, "Two.gp"));
         Assert.Equal("", store.Rename(one, "One"));
 
         Assert.Equal(["One", "Two"], store.Own().Select(template => template.Name));

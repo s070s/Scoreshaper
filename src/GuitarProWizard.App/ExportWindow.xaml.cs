@@ -22,7 +22,8 @@ public partial class ExportWindow : Window
     /// <summary>The folder the files went to.</summary>
     public string Folder => FolderBox.Text.Trim();
 
-    public ExportWindow(Score score, string songName, string folder, bool hasSelection, Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
+    public ExportWindow(Score score, string songName, string folder, bool hasSelection, SongPart? onScreen,
+        Func<ExportRequest, Action<string>, CancellationToken, ExportResult> run)
     {
         this.score = score;
         this.songName = songName;
@@ -33,21 +34,12 @@ public partial class ExportWindow : Window
         SelectionButton.IsEnabled = hasSelection;
         ResolutionBox.ItemsSource = EditorExport.PictureResolutions.Select(dots => $"{dots} dpi").ToList();
         ResolutionBox.SelectedIndex = EditorExport.PictureResolutions.ToList().IndexOf(EditorExport.DefaultResolution);
-        ShowParts();
+        PartBoxes.Fill(PartList, score, new PartTicks([SongParts.AllTracksName], onScreen));
         ShowFormat();
     }
 
     private ExportFormat Format =>
         MidiButton.IsChecked == true ? ExportFormat.Midi : PdfButton.IsChecked == true ? ExportFormat.Pdf : PngButton.IsChecked == true ? ExportFormat.Png : ExportFormat.GuitarPro;
-
-    private void ShowParts()
-    {
-        PartList.Children.Add(new CheckBox { Content = SongParts.AllTracksName, IsChecked = true, Tag = null });
-        foreach (var part in SongParts.Of(score))
-        {
-            PartList.Children.Add(new CheckBox { Content = part.Name, Tag = part });
-        }
-    }
 
     /// <summary>Only a PDF or PNG has bars to choose, only a PDF has a split, only a PNG has a resolution.</summary>
     private void ShowFormat()

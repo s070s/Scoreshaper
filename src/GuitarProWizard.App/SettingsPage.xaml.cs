@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 
 namespace GuitarProWizard.App;
@@ -22,11 +23,24 @@ public partial class SettingsPage : UserControl
             return;
         }
 
-        // Alt combinations arrive as Key.System; the key itself is in SystemKey.
-        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        Key key = PressedKey.Of(e);
         var modifiers = Keyboard.Modifiers;
         viewModel.EditorKeyList.Press(key.ToString(), modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt));
         e.Handled = true;
+    }
+
+    /// <summary>Delete of a track change removes its row and the button with it: the keyboard goes on in the list.</summary>
+    private void OnDeleteChangeClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: { } row })
+        {
+            return;
+        }
+
+        int removed = TrackChangesList.Items.IndexOf(row);
+        // The command of the button runs after this; the list is laid out again before the keyboard moves.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => RowFocus.AfterRemove(
+            TrackChangesList, removed, button => button.Tag is "Delete", () => AddTrackChangeButton.Focus()));
     }
 
     /// <summary>A songs folder typed into the box counts as chosen when the box is left.</summary>

@@ -104,6 +104,8 @@ public static class InformationNote
     /// <summary>The endings of the two notes about a jump, after "D.C. at bar 16 ".</summary>
     public const string JumpLeftOut = "left out: its place is not in this part.";
 
+    public const string TextTabOnce = "A text tab holds no tempo, so it is written once for the part, not once for each speed.";
+
     public const string JumpNotInSpeedUp = "left out of the speed-up file: it would go back to the slowest round.";
 
     /// <summary>The ending of the note about a track whose name and sound disagree, when that decides nothing in the run.</summary>
@@ -113,7 +115,7 @@ public static class InformationNote
     public const string OwnLoudnessStart = "Guitar Pro has one loudness for all notes of a beat, so ";
 
     public static bool Is(string note) =>
-        note is RepeatCut or RepeatBarsLeftOut
+        note is RepeatCut or RepeatBarsLeftOut or TextTabOnce
         || note.StartsWith(Splitting.Splitter.EmptyBarsOnlyAtEdges, StringComparison.Ordinal)
         || note.StartsWith(OwnLoudnessStart, StringComparison.Ordinal)
         || note.EndsWith(CountsBySound, StringComparison.Ordinal)

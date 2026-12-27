@@ -10,7 +10,7 @@ public static class SupportPage
         "Write:\n" +
         "- what you did and what happened,\n" +
         "- the support details below (press Copy support details): the version and Windows, nothing personal.\n\n" +
-        "Comments there are public, so do not paste log files or folder names. If I need the log.txt and report.csv files of the run (in the newest folder inside _reports, inside your save folder) or the newest file in the problem logs folder (press Open problem logs), I reply with how to send them.\n";
+        "Comments there are public, so do not paste log files or folder names. If I need the log.txt and report.csv files of the run (in the newest folder inside _reports, inside your save folder) or the newest file whose name starts with problem- in the problem logs folder (press Open problem logs), I reply with how to send them.\n";
 
     /// <summary>The store link comes after the first paragraph.</summary>
     private const int LinksAfterBlock = 1;
@@ -41,8 +41,7 @@ public static class SupportPage
     private static void OpenProblemLogs()
     {
         string folder = CrashLog.Folder;
-        bool hasLogs = System.IO.Directory.Exists(folder) && System.IO.Directory.EnumerateFileSystemEntries(folder).Any();
-        if (!hasLogs)
+        if (!CrashLog.HasProblemLogs(folder))
         {
             Dialogs.ShowMessage("No problems have been logged.");
             return;

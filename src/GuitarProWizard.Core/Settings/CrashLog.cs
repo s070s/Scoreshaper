@@ -131,6 +131,19 @@ public static class CrashLog
     private static string AppVersion() =>
         Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
+    /// <summary>Whether the folder holds a problem log. The start mark and the sound log that lie beside them are none.</summary>
+    public static bool HasProblemLogs(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder) && Directory.EnumerateFiles(folder, FilePrefix + "*.txt").Any();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Tidying never throws, so the log just saved is named even when an old one cannot be removed.</summary>
     private static void RemoveOldLogs()
     {

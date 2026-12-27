@@ -137,7 +137,7 @@
                     <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
                     <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
                     <CheckBox Content="MIDI (.mid, .midi, .rmi, .kar)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
-                              ToolTip="Strings and frets are chosen by the app, and timing is rounded to 1/32 notes." />
+                              ToolTip="Strings and frets are chosen by the app, and timing is rounded to clean note values (down to 1/32, triplets included)." />
                     <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
                               ToolTip="For example from MuseScore, Sibelius or Finale." />
                     <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
@@ -530,7 +530,7 @@
                                   Margin="0,0,4,6" ToolTip="Do this change later." AutomationProperties.Name="{Binding Number, StringFormat='Move change {0} down'}"
                                   Command="{Binding DataContext.Settings.MoveOperationDownCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
                                   CommandParameter="{Binding}" />
-                          <Button Content="&#xE74D;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0"
+                          <Button Content="&#xE74D;" FontFamily="{StaticResource IconFont}" Width="32" Height="32" Padding="0" MinWidth="0" Tag="Delete" Click="OnDeleteChangeClick"
                                   Margin="0,0,0,6" ToolTip="Delete this change from the list." AutomationProperties.Name="{Binding Number, StringFormat='Delete change {0}'}"
                                   Command="{Binding DataContext.Settings.RemoveOperationCommand, RelativeSource={RelativeSource AncestorType=app:SettingsPage}}"
                                   CommandParameter="{Binding}" />
@@ -584,7 +584,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Button Content="Add track change" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding Settings.AddOperationCommand}"
+              <Button x:Name="AddTrackChangeButton" Content="Add track change" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding Settings.AddOperationCommand}"
                       ToolTip="Add a row: remove, keep only, copy, rename, reorder, merge or split tracks by pitch." />
               </StackPanel>
             </Grid>
@@ -761,7 +761,7 @@
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="File type and file names of the new files. Folders inside your songs folder are made again in the save folder." />
 
               <TextBlock Text="Files" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program; MusicXML opens in other score programs; a text tab is one .txt file per song with every string track.">
+              <app:SettingRow Title="Save as" Description="Guitar Pro files open in Guitar Pro 7 and 8; MIDI files play in any music program; MusicXML opens in other score programs; a text tab is one .txt file with every string track (one for each part when songs are cut).">
                 <ComboBox ItemsSource="{x:Static viewModels:Choices.OutputFormats}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Settings.Format}" />
               </app:SettingRow>
               <app:SettingRow Title="PDF sheets" Description="Also a printable PDF with notes and tab for every part and practice speed. The look of the sheets is set on the Notation page."
@@ -920,7 +920,7 @@
               <StackPanel Margin="0,0,16,16">
               <TextBlock Text="Keyboards" Style="{StaticResource GroupTitle}" />
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
-                         Text="Every connected MIDI keyboard can play in the piano roll. A keyboard plugged in later is listed here; switch it on to use it." />
+                         Text="Every connected MIDI keyboard can play in the piano roll and the score. A keyboard plugged in later is listed here; switch it on to use it." />
               <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Midi.EmptyText}"
                          app:LiveText.Announces="True" />
               <ItemsControl ItemsSource="{Binding Midi.Devices}" Focusable="False" AutomationProperties.Name="MIDI keyboards">

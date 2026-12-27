@@ -21,11 +21,16 @@ public sealed record OutputVariant(int Speed, bool IsSpeedUp, IReadOnlyList<stri
 {
     public const string SpeedUpLabel = "speed-up";
 
+    /// <summary>True for the text tab: it holds no tempo, so it is written once and its name has no speed.</summary>
+    public bool HoldsNoTempo { get; init; }
+
     /// <summary>True when the part has files at other speeds too: the full-speed file is then named "(100%)", so it sorts with its siblings.</summary>
     public bool HasOtherSpeeds { get; init; }
 
     /// <summary>Added to file names: " (70%)" for a practice speed, " (speed-up)", "" at full speed (" (100%)" next to other speeds).</summary>
-    public string NameSuffix => IsSpeedUp ? $" ({SpeedUpLabel})" : Speed == PracticeSpeeds.FullSpeed && !HasOtherSpeeds ? "" : $" ({Speed}%)";
+    public string NameSuffix => HoldsNoTempo ? ""
+        : IsSpeedUp ? $" ({SpeedUpLabel})"
+        : Speed == PracticeSpeeds.FullSpeed && !HasOtherSpeeds ? "" : $" ({Speed}%)";
 
     /// <summary>The speed the file names end in; 0 when they name none.</summary>
     public int NamedSpeed => IsSpeedUp || NameSuffix.Length == 0 ? 0 : Speed;

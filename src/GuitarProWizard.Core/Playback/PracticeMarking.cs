@@ -115,4 +115,7 @@ public static class PracticeLoopCheck
     /// the file again at the start, so going back a little early keeps the beat of the loop steady.
     /// </summary>
     public static bool IsDue(TimeSpan position, TimeSpan loopEnd, TimeSpan lead) => position >= loopEnd - lead;
+
+    /// <summary>A change of the mark or of the loop button starts the sound again when it loops, or is about to, or shall loop from now.</summary>
+    public static bool MustStartAgain(bool hasAskedLoop, bool isLooping) => hasAskedLoop || isLooping;
 }

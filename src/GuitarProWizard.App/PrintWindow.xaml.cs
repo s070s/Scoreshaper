@@ -15,24 +15,19 @@ public partial class PrintWindow : Window
     /// <summary>What the musician chose, set when Next is pressed.</summary>
     public PrintRequest Request { get; private set; } = new([]);
 
-    public PrintWindow(Score score, bool hasSelection, ToolValues? remembered)
+    private readonly Func<PrintRequest, string> check;
+
+    public PrintWindow(Score score, bool hasSelection, ToolValues? remembered, SongPart? onScreen, Func<PrintRequest, string> check)
     {
+        this.check = check;
         InitializeComponent();
         var (partNames, usesBarRange) = EditorPrint.Recall(remembered, score);
-        PartList.Children.Add(PartBox(SongParts.AllTracksName, null, partNames));
-        foreach (var part in SongParts.Of(score))
-        {
-            PartList.Children.Add(PartBox(part.Name, part, partNames));
-        }
-
+        PartBoxes.Fill(PartList, score, new PartTicks(partNames, onScreen));
         LastBarBox.Text = score.MasterBars.Count.ToString(CultureInfo.InvariantCulture);
         SelectionButton.IsEnabled = hasSelection;
         BarRangeButton.IsChecked = usesBarRange;
         AllBarsButton.IsChecked = !usesBarRange;
     }
-
-    private static CheckBox PartBox(string name, SongPart? part, IReadOnlyList<string> tickedNames) =>
-        new() { Content = name, Tag = part, IsChecked = tickedNames.Contains(name) };
 
     private void OnBarBoxFocus(object sender, RoutedEventArgs eventArgs) => BarRangeButton.IsChecked = true;
 
@@ -44,6 +39,11 @@ public partial class PrintWindow : Window
         var parts = PartList.Children.OfType<CheckBox>().Where(box => box.IsChecked == true).Select(box => box.Tag as SongPart).ToList();
         var range = SelectionButton.IsChecked == true ? ExportRange.Selection : BarRangeButton.IsChecked == true ? ExportRange.BarRange : ExportRange.AllBars;
         Request = new PrintRequest(parts, range, NumberIn(FirstBarBox), NumberIn(LastBarBox));
-        DialogResult = true;
+        // A choice that cannot be printed keeps the window open with the reason, so nothing has to be chosen again.
+        ProblemText.Text = check(Request);
+        if (ProblemText.Text.Length == 0)
+        {
+            DialogResult = true;
+        }
     }
 }

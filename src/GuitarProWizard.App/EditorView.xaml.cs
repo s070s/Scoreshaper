@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GuitarProWizard.App.ViewModels;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Layout;
 using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Playback;
@@ -26,6 +27,10 @@ public partial class EditorView : UserControl
 
     private ButtonBase? pressedButton;
     private bool keyPressedButton;
+
+    /// <summary>The button a key is pressing, and the one that waits for that key to come up.</summary>
+    private ButtonBase? buttonPressedByKey;
+    private ButtonBase? buttonWaitingForKeyUp;
     private bool menuLineTakesKeyboard;
     private readonly WheelNotches musicWheel = new();
     private LayoutMode? waitingMode;
@@ -54,6 +59,9 @@ public partial class EditorView : UserControl
         PreviewMouseMove += OnEditorMouseMove;
         LostMouseCapture += OnEditorLostCapture;
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnEditorButtonClick));
+        // The button itself handles Enter and Space and runs its command there, so these hear the key after the command has run.
+        AddHandler(KeyDownEvent, new KeyEventHandler(OnButtonKeyDone), handledEventsToo: true);
+        AddHandler(KeyUpEvent, new KeyEventHandler(OnButtonKeyDone), handledEventsToo: true);
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(OnEditorToggleChanged));
         MusicArea.GotKeyboardFocus += (_, _) => RememberMusicPart(MusicPart.Score);
@@ -563,6 +571,50 @@ public partial class EditorView : UserControl
         if (ReferenceEquals(eventArgs.OriginalSource, DismissSaveNoticeButton))
         {
             GiveKeyboardToPageLater();
+            return;
+        }
+
+        // Noted before the command runs, while the button is surely still part of the page.
+        buttonPressedByKey = keyPressedButton && eventArgs.OriginalSource is ButtonBase button && IsAncestorOf(button) ? button : null;
+    }
+
+    private void OnButtonKeyDone(object sender, KeyEventArgs eventArgs)
+    {
+        if (buttonPressedByKey is not { } button || eventArgs.Key is not (Key.Enter or Key.Space))
+        {
+            return;
+        }
+
+        buttonPressedByKey = null;
+        // After the layout pass: what the command hides or switches off is so by then.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => LookAtPressedButton(button));
+    }
+
+    /// <summary>A button that hid or switched itself off (Remove, the last Undo) hands the keyboard to the music.</summary>
+    private void LookAtPressedButton(ButtonBase button)
+    {
+        bool isKeyDown = Keyboard.IsKeyDown(Key.Enter) || Keyboard.IsKeyDown(Key.Space);
+        if (isKeyDown && Window.GetWindow(this) is { } window)
+        {
+            buttonWaitingForKeyUp = button;
+            window.PreviewKeyUp -= OnPressedKeyUp;
+            window.PreviewKeyUp += OnPressedKeyUp;
+            return;
+        }
+
+        if (GoneButtonFocus.MusicTakesIt(button.IsVisible, button.IsEnabled, isKeyDown))
+        {
+            FocusMusicView();
+        }
+    }
+
+    private void OnPressedKeyUp(object sender, KeyEventArgs eventArgs)
+    {
+        ((Window)sender).PreviewKeyUp -= OnPressedKeyUp;
+        if (buttonWaitingForKeyUp is { } button)
+        {
+            buttonWaitingForKeyUp = null;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => LookAtPressedButton(button));
         }
     }
 
@@ -1074,6 +1126,8 @@ public partial class EditorView : UserControl
         foreach (var (name, isShown) in model.PartLines())
         {
             var line = new MenuItem { Header = name, IsCheckable = true, IsChecked = isShown, StaysOpenOnClick = false };
+            // The style of every other menu line: it reads no "_" of a part's name as an access key.
+            line.SetResourceReference(StyleProperty, "IconMenuItem");
             line.Click += (sender, eventArgs) => model.ShowPartNamed(name);
             list.Items.Add(line);
         }
@@ -1249,7 +1303,7 @@ public partial class EditorView : UserControl
     /// <summary>The menu key or Shift+F10 on the strip opens the menu of the cursor's track, at its row.</summary>
     private void OnOverviewKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var action = EditorKeys.Find(keyName, ctrl, shift)?.Action;
@@ -1502,7 +1556,7 @@ public partial class EditorView : UserControl
         }
 
         // Windows reports F10 as a system key: the key itself is in SystemKey.
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control);
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
         var action = EditorKeys.Find(keyName, ctrl, shift, alt: alt)?.Action;
@@ -1567,7 +1621,7 @@ public partial class EditorView : UserControl
             return false;
         }
 
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         var action = EditorKeys.FindInScore(keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt), Model.TrackTakesLetters)?.Action;
         if (action is not { } found || !EditorKeys.IsRunByWindow(found))
         {
@@ -1590,7 +1644,7 @@ public partial class EditorView : UserControl
         }
 
         var modifiers = Keyboard.Modifiers;
-        string keyName = (eventArgs.Key == Key.System ? eventArgs.SystemKey : eventArgs.Key).ToString();
+        string keyName = PressedKey.Of(eventArgs).ToString();
         bool isInBox = FocusedControl.TakesKeysItself() || IsInSongTree(Keyboard.FocusedElement);
         var action = EditorKeys.FileActionOf(EditorKeys.All, keyName, modifiers.HasFlag(ModifierKeys.Control), modifiers.HasFlag(ModifierKeys.Shift), modifiers.HasFlag(ModifierKeys.Alt), isInBox);
         if (action is null)

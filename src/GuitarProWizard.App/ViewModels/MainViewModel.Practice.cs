@@ -22,6 +22,9 @@ public sealed partial class MainViewModel
 
     private PracticeTimeMap activeTimeMap = new(PracticeSpeeds.FullSpeed);
 
+    /// <summary>The bars the running or waiting sound loops (null when it loops none): the sound may still be on its way when the loop is taken back.</summary>
+    private BarRange? askedLoop;
+
     /// <summary>The bars marked on the strip, null when nothing is marked; set by the strip, cleared with the selection.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMarkedBars))]
@@ -70,7 +73,7 @@ public sealed partial class MainViewModel
     /// <summary>A change of the mark or of the loop button while a part plays starts that part again, from the loop's start or the line.</summary>
     private void RestartForLoop()
     {
-        if (activeLoop == null && !IsLooping)
+        if (!PracticeLoopCheck.MustStartAgain(askedLoop != null, IsLooping))
         {
             return;
         }

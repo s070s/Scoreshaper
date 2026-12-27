@@ -37,4 +37,17 @@ public partial class UserTextInControlsTests
         return Directory.EnumerateFiles(source, pattern, SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
     }
+
+    [GeneratedRegex("""new (CheckBox|MenuItem) \{[^}]*\b(Content = (track\.Name|part\.Name|choice)\b|Header = name\b(?![^\n]*\n[^\n]*\n\s*line\.SetResourceReference))""")]
+    private static partial Regex NameAsPlainStringInCode();
+
+    [Fact]
+    public void Code_GivesNoCheckBoxOrMenuLineASongNameAsAPlainString()
+    {
+        foreach (string file in SourceFiles("*.cs"))
+        {
+            Assert.False(NameAsPlainStringInCode().IsMatch(File.ReadAllText(file)), $"{Path.GetFileName(file)} puts a name of the song into Content or Header as it is, so an underscore is lost.");
+        }
+    }
+
 }

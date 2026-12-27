@@ -105,7 +105,7 @@ starting with `._` that a Mac puts into a zip) are not songs and are ignored.
   **Key** shows the major key and its relative minor, for example C/Am (C major / A minor, the same notes).
   A part row has a play icon, the part, its bars, section and status (an icon and a word). Songs that could not be made come first, with the plain reason.
   Select a row and the strip under the table shows the rest: notes, the new files (a practice-speed file also shows its tempo, for example "(70%) = 70 BPM"),
-  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
+  where the part was cut, repeats, what was left out, the same music in other songs, and the tracks. A double-click on a part row opens the part in the Editor, as **Enter** does. The three chips above the table, **All**, **Failed** and **Skipped**, show every song, only
   the songs that failed, or only the songs that were left out.
 - **Play** lets you listen to a part without Guitar Pro: press the play icon in a part's row, or select the part and press Space (or the
   button in the **Now playing** bar at the bottom of the card). While it sounds the icon becomes a pause icon (press it again and **Play** goes on from the same place), the stop icon next to it goes back to the start, and the bar names the part; press the play icon of another part to switch. The part is played from its `.mid` file or, when you saved only Guitar Pro
@@ -303,6 +303,7 @@ written like C/Am (a major key and its relative minor share the notes, so both m
 
 **All settings** → **Pitch** → **Speed** → **Speeds (%)**, for example `70, 85, 100`, writes one set of files per speed (`Song - 01 (70%).gp`); the full-speed file is named `Song - 01 (100%).gp`, so it sorts with the others.
 **Speed-up file** also writes one file that plays the part once at each speed, slowest first. It is greyed until at least two speeds are listed.
+A text tab holds no tempo, so it is written once for each part, with no speed in its name.
 
 ### Watch folder: new songs are processed by themselves
 
@@ -703,7 +704,7 @@ sound changes.
   spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2). A held (tied) note
   whose parts are all selected stays held under a new pitch or octave; where only a part is selected, its tie is taken off.
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
-  where it can be played. A new **Fret** on a natural harmonic (typed, clicked or chosen here) moves the harmonic to that fret, or makes a plain note where the
+  where it can be played. A box is empty when the selected notes differ. A new **Fret** on a natural harmonic (typed, clicked or chosen here) moves the harmonic to that fret, or makes a plain note where the
   string has no harmonic. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
 - **Track**: **Name**, **Sound**, **Tuning** and **Capo**. **Change** next to **Tuning** opens the tuning window: pick a
   named tuning or set each string (**Hear** next to a string plays that one note, with the capo, in the track's own sound), choose 3 to 10 strings and whether a string is added or removed (**Add/remove at low end** or **Add/remove at high end**), then choose **Keep the sound** (frets and strings move, every note sounds the same; a natural harmonic moves to another string that still has it, else it becomes an artificial one, and the message counts these) or **Keep the frets**
@@ -2792,7 +2793,7 @@ preparing practice material for your pupils. See Help → Licence agreement.
 Write a comment on the ScoreShaper page on itch.io (Help → Support has the link). I reply within 1 week. Please say what you did
 and what happened, and paste the support details (the **Copy support details** button on that page copies the version and Windows
 details, nothing personal). Comments there are public, so please do not paste log files or folder names: if I need the `log.txt` and
-`report.csv` files of the run (in the newest folder inside `_reports`) or the newest file from the problem logs folder, I reply with how to send them.
+`report.csv` files of the run (in the newest folder inside `_reports`) or the newest file whose name starts with problem- in the problem logs folder, I reply with how to send them.
 
 **Help → About** shows the version, the copyright and two links: the product page and Support. It also names the open-source parts ScoreShaper is built with (alphaTab, DryWetMIDI, SkiaSharp, MeltySynth, NAudio, the GeneralUser GS sound bank and the Bravura music font); **Help → Third-party notices** has their licences. In the Demo it also has one line with a link to buy the full version.
 

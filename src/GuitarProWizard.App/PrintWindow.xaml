@@ -28,6 +28,7 @@
       <RadioButton x:Name="SelectionButton" GroupName="PrintRange" Content="The selection" Margin="0,6,0,0" AutomationProperties.Name="The selection"
                    ToolTip="The bars from the first to the last selected one." />
       <TextBlock Text="The next window is the Windows print dialog: the printer, the pages and the copies." TextWrapping="Wrap" Margin="0,16,0,0" />
+      <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,8,0,0" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

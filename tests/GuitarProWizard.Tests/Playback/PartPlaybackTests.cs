@@ -231,4 +231,18 @@ public sealed class PartPlaybackTests : IDisposable
 
         Assert.Equal(midi, PartPlayback.ChooseFile([slow, midi]));
     }
+
+    [Fact]
+    public void ThePictureOfTheStrip_IsOld_WhenItsFileWasWrittenAgainOrIsGone()
+    {
+        string[] outputs = [Touch("Song - 01.mid")];
+        DateTime? atPicture = PartPlayback.WriteTimeOf(outputs);
+
+        Assert.False(PartPlayback.IsPictureOld(atPicture, PartPlayback.WriteTimeOf(outputs)));
+        File.SetLastWriteTimeUtc(outputs[0], atPicture!.Value.AddMinutes(1));
+        Assert.True(PartPlayback.IsPictureOld(atPicture, PartPlayback.WriteTimeOf(outputs)));
+        File.Delete(outputs[0]);
+        Assert.True(PartPlayback.IsPictureOld(atPicture, PartPlayback.WriteTimeOf(outputs)));
+    }
+
 }

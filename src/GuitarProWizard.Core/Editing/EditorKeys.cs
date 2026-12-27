@@ -702,7 +702,7 @@ public static class EditorKeys
         "Escape" => "Esc",
         "+" when hasModifier => "Plus",
         "-" when hasModifier => "Minus",
-        _ => keyName,
+        _ => Settings.KeyCharacters.NameOf(keyName),
     };
 
     /// <summary>The key words of an action for a tooltip or menu item ("Ctrl+Z", "0-9"); "" when the action has no row or its row has no key.</summary>

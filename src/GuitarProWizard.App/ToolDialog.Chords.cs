@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.App;
 
@@ -12,7 +14,10 @@ namespace GuitarProWizard.App;
 public partial class ToolDialog
 {
     private const string NoSlashBass = "No slash bass";
-    private static readonly string[] InversionNames = ["Root lowest", "1st inversion", "2nd inversion", "3rd inversion"];
+    private static readonly string[] InversionNames = ["Root lowest", "1st inversion", "2nd inversion", "3rd inversion", "4th inversion", "5th inversion", "6th inversion"];
+
+    /// <summary>The words of a chord row's drop-downs for a screen reader, left to right.</summary>
+    private static readonly string[] ChordPartNames = ["root", "kind", "added note", "inversion", "slash bass"];
 
     private (FrameworkElement, Control, Func<string>, Action<string>) MakeChordList(ToolField field, string text)
     {
@@ -38,7 +43,17 @@ public partial class ToolDialog
                 int index = chords.Children.IndexOf(rowToRemove);
                 chords.Children.RemoveAt(index);
                 reads.RemoveAt(index);
+                for (int left = index; left < chords.Children.Count; left++)
+                {
+                    NameChordRow((Panel)chords.Children[left], field.Label, left + 1);
+                }
+
                 OnChanged();
+                // The pressed x is gone with its row.
+                Control next = GoneButtonFocus.RowAfterRemove(index, chords.Children.Count) is { } place
+                    ? (Control)((Panel)chords.Children[place]).Children[^1]
+                    : add;
+                next.Focus();
             });
             chords.Children.Add(row);
             reads.Add(read);
@@ -85,19 +100,29 @@ public partial class ToolDialog
     /// <summary>One chord's drop-downs and its remove button; the function reads the chord as chosen now.</summary>
     private (FrameworkElement Row, Func<ChordToken> Read) MakeChordRow(ToolField field, ChordToken token, int number, Action<FrameworkElement> remove)
     {
-        string name = $"{field.Label} chord {number}";
         List<string> roots = [.. field.AllowsNoChord ? [ChordToken.NoChord] : Array.Empty<string>(), .. ChordToken.NoteNames, .. ChordToken.Numerals];
-        var root = ChordBox(roots, token.Root, $"{name} root", 70);
-        var kind = ChordBox([.. ChordQualities.All.Select(quality => quality.Name)], token.IsNoChord ? ChordQualities.All[0].Name : token.Quality, $"{name} kind", 130);
-        var added = ChordBox(ChordQualities.AdditionNames, token.Added, $"{name} added note", 70);
-        var inversion = ChordBox(InversionNames, InversionNames[Math.Clamp(token.Inversion, 0, InversionNames.Length - 1)], $"{name} inversion", 110);
-        var bass = ChordBox([NoSlashBass, .. ChordToken.NoteNames], token.Bass.Length > 0 ? token.Bass : NoSlashBass, $"{name} slash bass", 110);
+        var root = ChordBox(roots, token.Root, 70);
+        var kind = ChordBox([.. ChordQualities.All.Select(quality => quality.Name)], token.IsNoChord ? ChordQualities.All[0].Name : token.Quality, 130);
+        var added = ChordBox(ChordQualities.AdditionNames, token.Added, 70);
+        int inversionCount = ChordInversions.CountOf((string)kind.SelectedItem, token.Added);
+        var inversion = ChordBox(InversionNames.Take(inversionCount).ToList(), InversionNames[Math.Clamp(token.Inversion, 0, InversionNames.Length - 1)], 110);
+        var bass = ChordBox([NoSlashBass, .. ChordToken.NoteNames], token.Bass.Length > 0 ? token.Bass : NoSlashBass, 110);
         var removeButton = new Button { Content = "x", MinWidth = 28, Margin = new Thickness(0, 0, 4, 4) };
-        System.Windows.Automation.AutomationProperties.SetName(removeButton, $"{name}: take it off");
         var row = new WrapPanel();
         foreach (var part in new Control[] { root, kind, added, inversion, bass, removeButton })
         {
             row.Children.Add(part);
+        }
+
+        NameChordRow(row, field.Label, number);
+
+        // A kind or added note with fewer notes has fewer inversions; one that is gone becomes the root.
+        void ShowInversions()
+        {
+            int chosen = inversion.SelectedIndex;
+            var offered = InversionNames.Take(ChordInversions.CountOf(kind.SelectedItem as string ?? "", added.SelectedItem as string ?? "")).ToList();
+            inversion.ItemsSource = offered;
+            inversion.SelectedIndex = chosen < offered.Count ? Math.Max(chosen, 0) : 0;
         }
 
         void ShowParts()
@@ -108,6 +133,8 @@ public partial class ToolDialog
         }
 
         root.SelectionChanged += (sender, eventArgs) => ShowParts();
+        kind.SelectionChanged += (sender, eventArgs) => ShowInversions();
+        added.SelectionChanged += (sender, eventArgs) => ShowInversions();
         removeButton.Click += (sender, eventArgs) => remove(row);
         ShowParts();
 
@@ -126,10 +153,20 @@ public partial class ToolDialog
         return (row, Read);
     }
 
-    private ComboBox ChordBox(IReadOnlyList<string> choices, string chosen, string name, double width)
+    private static void NameChordRow(Panel row, string label, int number)
+    {
+        string name = $"{label} chord {number}";
+        for (int index = 0; index < ChordPartNames.Length; index++)
+        {
+            System.Windows.Automation.AutomationProperties.SetName(row.Children[index], $"{name} {ChordPartNames[index]}");
+        }
+
+        System.Windows.Automation.AutomationProperties.SetName(row.Children[^1], $"{name}: take it off");
+    }
+
+    private ComboBox ChordBox(IReadOnlyList<string> choices, string chosen, double width)
     {
         var box = new ComboBox { ItemsSource = choices, SelectedItem = chosen, MinWidth = width, Margin = new Thickness(0, 0, 4, 4) };
-        System.Windows.Automation.AutomationProperties.SetName(box, name);
         box.SelectionChanged += (sender, eventArgs) => OnChanged();
         return box;
     }

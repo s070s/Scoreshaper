@@ -205,7 +205,7 @@ public partial class ToolDialog : Window
         foreach (string choice in choices)
         {
             string number = new([.. choice.TakeWhile(char.IsAsciiDigit)]);
-            var box = new CheckBox { Content = choice, Margin = new Thickness(0, 2, 0, 2) };
+            var box = new CheckBox { Content = NameText.Of(choice), Margin = new Thickness(0, 2, 0, 2) };
             System.Windows.Automation.AutomationProperties.SetName(box, choice);
             WhenTicked(box, OnChanged);
             boxes.Add((box, number));

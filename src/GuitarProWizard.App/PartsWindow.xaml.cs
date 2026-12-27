@@ -48,7 +48,8 @@ public partial class PartsWindow : Window
         TrackList.Children.Clear();
         foreach (var track in score.Tracks)
         {
-            var box = new CheckBox { Content = track.Name, IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
+            var box = new CheckBox { Content = NameText.Of(track.Name), IsChecked = part?.Tracks.Contains(track) ?? true, IsEnabled = isAPart, Tag = track };
+            System.Windows.Automation.AutomationProperties.SetName(box, track.Name);
             box.Click += OnTrackClick;
             TrackList.Children.Add(box);
         }

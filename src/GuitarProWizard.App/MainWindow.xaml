@@ -204,7 +204,7 @@
                         <CheckBox Content="Guitar Pro 4 (.gp4)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro4}" ToolTip="Guitar Pro 4" />
                         <CheckBox Content="Guitar Pro 3 (.gp3)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeGuitarPro3}" ToolTip="Guitar Pro 3" />
                         <CheckBox Content="MIDI (.mid, .midi, .rmi, .kar)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMidi}"
-                                  ToolTip="Strings and frets are chosen by the app, and timing is rounded to 1/32 notes." />
+                                  ToolTip="Strings and frets are chosen by the app, and timing is rounded to clean note values (down to 1/32, triplets included)." />
                         <CheckBox Content="MusicXML (.musicxml, .mxl)" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludeMusicXml}"
                                   ToolTip="For example from MuseScore, Sibelius or Finale." />
                         <CheckBox Content="MusicXML as .xml" Margin="0,4,16,4" IsChecked="{Binding Settings.IncludePlainXml}"
@@ -1150,7 +1150,7 @@
                   <ComboBox ItemsSource="{x:Static viewModels:MainViewModel.SpeedChoices}" SelectedItem="{Binding PracticeSpeedPercent}" ItemStringFormat="{}Speed {0}%" MinWidth="110" Margin="0,0,8,0"
                             AutomationProperties.Name="Speed" ToolTip="Playing speed." />
                   <ToggleButton Style="{StaticResource TextToggle}" Content="Count-in" IsChecked="{Binding IsCountIn}" AutomationProperties.Name="Count-in"
-                                ToolTip="One bar of clicks before the music, from the next Play." />
+                                ToolTip="Clicks before the music, from the next Play: one or two bars, as set in the Editor under More." />
                 </StackPanel>
                 <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right">
                   <TextBlock x:Name="BarCounterText" Text="{Binding PreviewBarText}" FontWeight="SemiBold" TextAlignment="Right" />

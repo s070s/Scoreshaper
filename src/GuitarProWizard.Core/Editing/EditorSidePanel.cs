@@ -69,6 +69,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     /// </summary>
     private MasterBar? standInBar;
 
+    /// <summary>The selected notes while <see cref="Read"/> reads the fields, else null.</summary>
+    private List<Note>? notesOfRefresh;
+
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
     /// <summary>The Instrument list: the short list of the New song dialog on top, then the other General MIDI sounds: each sound stands under one name.</summary>
@@ -135,9 +138,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     {
         PanelField.String => CurrentNote is { IsStringed: true } note ? (CurrentStaff.Tuning.Count - (int)note.String + 1).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.Fret => CurrentNote is { IsStringed: true } note ? ((int)note.Fret).ToString(CultureInfo.InvariantCulture) : "",
-        PanelField.Length => Array.Find(Lengths, entry => entry.Length == toolbar.Length).Name ?? "",
-        PanelField.Pitch => CurrentNote is { } note ? PitchName(note) : "",
-        PanelField.Octave => CurrentNote is { } note && !CurrentStaff.IsPercussion ? KeySpelling.OctaveOf((int)note.RealValue).ToString(CultureInfo.InvariantCulture) : "",
+        PanelField.Length => CommonOf(LengthsShown().Select(length => Array.Find(Lengths, entry => entry.Length == length).Name ?? "")),
+        PanelField.Pitch => CommonOf(PitchNotes().Select(PitchName)),
+        PanelField.Octave => CommonOf(PitchNotes().Select(OctaveName)),
         PanelField.Velocity => CurrentNote is { } note ? VelocityNotes.Of(note).ToString(CultureInfo.InvariantCulture) : "",
         PanelField.TrackName => CurrentTrack.Name,
         PanelField.Instrument => InstrumentName(),
@@ -151,6 +154,68 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         _ => TempoInEffect().ToString(TempoFormat, CultureInfo.InvariantCulture),
     };
 
+    /// <summary>
+    /// The value and the list of each of these fields, for one refresh of Details: the selected notes are gathered once for all of them, as a
+    /// long selection takes a while to walk.
+    /// </summary>
+    public IReadOnlyList<(string Value, IReadOnlyList<string> Choices)> Read(IEnumerable<PanelField> fields)
+    {
+        notesOfRefresh = GatherPitchNotes();
+        try
+        {
+            return fields.Select(field => (Value(field), Choices(field))).ToList();
+        }
+        finally
+        {
+            // A change of the song or the selection must be seen by the next call.
+            notesOfRefresh = null;
+        }
+    }
+
+    /// <summary>The notes Pitch and Octave show and change: the selected notes, or without a selection the note of the cursor. Rests are left out.</summary>
+    private List<Note> PitchNotes() => notesOfRefresh ?? GatherPitchNotes();
+
+    private List<Note> GatherPitchNotes()
+    {
+        if (screen.Selection.IsEmpty)
+        {
+            return CurrentNote is { } note ? [note] : [];
+        }
+
+        var notesByBeat = new Dictionary<Beat, List<Note>>();
+        MovePlanner.CollectNotes(screen.Score, screen.Selection.ItemsInMusicOrder, notesByBeat);
+        // Dead notes have no pitch: the change leaves them out unless nothing else is selected.
+        if (notesByBeat.Values.Any(found => found.Any(note => !MovePlanner.IsDeadNote(note))))
+        {
+            MovePlanner.LeaveOutDeadNotes(notesByBeat);
+        }
+
+        return [.. notesByBeat.Values.SelectMany(found => found)];
+    }
+
+    /// <summary>The staff the Pitch and Octave lists are made for: that of the first note they change.</summary>
+    private Staff PitchStaff(List<Note> notes) => notes.Count > 0 ? notes[0].Beat.Voice.Bar.Staff : CurrentStaff;
+
+    /// <summary>The lengths the Length box speaks for: those of the selected beats, or without a selection the length the toolbar shows.</summary>
+    private List<Duration> LengthsShown()
+    {
+        // The same beats a length change takes: a grace note has no length of its own.
+        var selected = screen.Selection.Items.Select(item => item.Position).Distinct()
+            .Select(position => Selection.Find(screen.Score, position)).OfType<Beat>()
+            .Where(beat => beat.GraceType == GraceType.None).Select(beat => beat.Duration).ToList();
+        return selected.Count > 0 ? selected : [toolbar.Length];
+    }
+
+    /// <summary>The value all of them have, or "" when they differ, so that every choice in the list is another value.</summary>
+    private static string CommonOf(IEnumerable<string> values)
+    {
+        var different = values.Distinct().ToList();
+        return different.Count == 1 ? different[0] : "";
+    }
+
+    private static string OctaveName(Note note) =>
+        note.Beat.Voice.Bar.Staff.IsPercussion ? "" : KeySpelling.OctaveOf((int)note.RealValue).ToString(CultureInfo.InvariantCulture);
+
     /// <summary>The words a box offers for the field (a drop-down), or an empty list when the field is typed.</summary>
     public IReadOnlyList<string> Choices(PanelField field)
     {
@@ -159,7 +224,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             case PanelField.Pitch:
                 return PitchChoices();
             case PanelField.Octave:
-                return CurrentStaff.IsPercussion ? [] : OctaveChoices;
+                return PitchStaff(PitchNotes()).IsPercussion ? [] : OctaveChoices;
             case PanelField.Length:
                 return Lengths.Select(entry => entry.Name).ToList();
             case PanelField.Instrument:
@@ -348,18 +413,23 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
         return entry.Name is null ? EditResult.Refused("Choose a length from the list.") : toolbar.SetLength(entry.Length);
     }
 
-    private string PitchName(Note note) =>
-        CurrentStaff.IsPercussion ? DrumKit.NameOf(CurrentStaff, MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, note.Beat.Voice.Bar);
+    private static string PitchName(Note note)
+    {
+        var bar = note.Beat.Voice.Bar;
+        return bar.Staff.IsPercussion ? DrumKit.NameOf(bar.Staff, MusicReader.SoundingPitch(note)) : KeySpelling.NameOf((int)note.RealValue, bar);
+    }
 
     private IReadOnlyList<string> PitchChoices()
     {
-        if (!CurrentStaff.IsPercussion)
+        var notes = PitchNotes();
+        var staff = PitchStaff(notes);
+        if (!staff.IsPercussion)
         {
-            return KeySpelling.Names(CurrentStaff.Bars[Bar]);
+            return KeySpelling.Names(notes.Count > 0 ? notes[0].Beat.Voice.Bar : staff.Bars[Bar]);
         }
 
-        var names = DrumKit.PiecesOf(CurrentStaff).Select(piece => piece.Name).ToList();
-        string current = CurrentNote is { } note ? PitchName(note) : "";
+        var names = DrumKit.PiecesOf(staff).Select(piece => piece.Name).ToList();
+        string current = notes.Count > 0 ? PitchName(notes[0]) : "";
         return current.Length == 0 || names.Contains(current) ? names : [.. names, current];
     }
 
@@ -369,14 +439,16 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult SetPitch(string text)
     {
-        if (CurrentNote is not { } note)
+        var notes = PitchNotes();
+        if (notes.Count == 0)
         {
             return EditResult.Refused(NoNote);
         }
 
-        if (CurrentStaff.IsPercussion)
+        var note = CurrentNote ?? notes[0];
+        if (PitchStaff(notes).IsPercussion)
         {
-            return SetDrum(note, text);
+            return SetDrum(note, PitchStaff(notes), text);
         }
 
         int pitchClass = KeyNames.PitchClassOf(text);
@@ -385,12 +457,14 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult SetOctave(string text)
     {
-        if (CurrentNote is not { } note)
+        var notes = PitchNotes();
+        if (notes.Count == 0)
         {
             return EditResult.Refused(NoNote);
         }
 
-        if (CurrentStaff.IsPercussion)
+        var note = CurrentNote ?? notes[0];
+        if (PitchStaff(notes).IsPercussion)
         {
             return EditResult.Refused("A drum hit has no octave: choose another drum under Pitch.");
         }
@@ -400,9 +474,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     }
 
     /// <summary>The selected drum hits, or the one under the cursor, get another drum of the kit, in one undo step.</summary>
-    private EditResult SetDrum(Note note, string name)
+    private EditResult SetDrum(Note note, Staff staff, string name)
     {
-        var piece = DrumKit.PiecesOf(CurrentStaff).FirstOrDefault(candidate => candidate.Name == name);
+        var piece = DrumKit.PiecesOf(staff).FirstOrDefault(candidate => candidate.Name == name);
         if (piece is null)
         {
             return EditResult.Refused("Choose a drum from the list.");

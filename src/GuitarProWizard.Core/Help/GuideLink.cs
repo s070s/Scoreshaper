@@ -17,6 +17,22 @@ public static class GuideLink
     /// <summary>The id of the Settings reference chapter in the guide; F1 opens it while the All settings page is shown.</summary>
     public const string SettingsChapter = "settings-reference";
 
+    /// <summary>The chapter F1 opens for what is on show; "" is the top of the guide. All settings lies over every area, so it comes first.</summary>
+    public static string ChapterFor(bool isSettingsOpen, bool isEditor, bool isAudio, bool rollHasKeyboard)
+    {
+        if (isSettingsOpen)
+        {
+            return SettingsChapter;
+        }
+
+        if (isEditor)
+        {
+            return rollHasKeyboard ? PianoRollChapter : EditorChapter;
+        }
+
+        return isAudio ? AudioChapter : "";
+    }
+
     /// <summary>The guide file itself for no chapter, otherwise a file address that ends in "#chapter", so the browser scrolls to it.</summary>
     public static string Address(string guidePath, string chapter)
     {

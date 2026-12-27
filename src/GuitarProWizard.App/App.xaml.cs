@@ -79,6 +79,8 @@ public partial class App : Application
         // The size change, not Loaded: a class handler for Loaded is never called (measured), and a part button is sized when it is drawn.
         EventManager.RegisterClassHandler(typeof(RepeatButton), FrameworkElement.SizeChangedEvent, new RoutedEventHandler(NamePartButton));
         SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.BeginInvoke(AppLook.Refresh);
+        // A sign key is shown with its character, not with the name of its place.
+        KeyCharacters.OfKeyboard = KeyboardCharacters.Of;
         base.OnStartup(e);
         // Once the first window has been drawn and the app is idle; the first song then does not pay for them.
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, StartWarmUps);
