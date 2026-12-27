@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -172,19 +173,38 @@ internal sealed class StepSelections
 {
     private readonly ConditionalWeakTable<IEditCommand, Step> steps = new();
 
-    /// <summary><paramref name="Left"/> is the selection as the step left it: an undo sees from it whether something else was picked since.</summary>
-    private sealed record Step(IReadOnlyList<SelectedItem> Before, BeatPosition? Anchor, IReadOnlyList<SelectedItem> Left);
+    /// <summary>
+    /// <paramref name="Left"/> is the selection as the step left it: an undo sees from it whether something else was picked since.
+    /// <paramref name="Written"/> are the notes a step of the piano roll wrote, which the roll selects after it; null for any other step.
+    /// </summary>
+    internal sealed record Step(IReadOnlyList<SelectedItem> Before, BeatPosition? Anchor, IReadOnlyList<SelectedItem> Left, IReadOnlyList<SelectedItem>? Written);
 
-    public void Remember(IEditCommand command, IReadOnlyList<SelectedItem> before, BeatPosition? anchor, IReadOnlyList<SelectedItem> left)
+    public void Remember(
+        IEditCommand command, IReadOnlyList<SelectedItem> before, BeatPosition? anchor, IReadOnlyList<SelectedItem> left,
+        IReadOnlyList<SelectedItem>? written = null)
     {
-        if (before.Count == 0)
+        // A step of the roll counts also with nothing selected before it: its undo then selects nothing.
+        if (before.Count == 0 && written is null)
         {
             steps.Remove(command);
             return;
         }
 
         // Most edits move nothing: one list then serves both, so a long history of a large selection stays small.
-        steps.AddOrUpdate(command, new Step(before, anchor, left.SequenceEqual(before) ? before : left));
+        steps.AddOrUpdate(command, new Step(before, anchor, left.SequenceEqual(before) ? before : left, written));
+    }
+
+    /// <summary>The record of a step of the piano roll; null for any other step.</summary>
+    public Step? OfRollStep(IEditCommand? command) => command is not null && steps.TryGetValue(command, out var step) && step.Written is not null ? step : null;
+
+    /// <summary>Steps made one: it keeps the selection from before the first and the notes the last one wrote, when the first is a step of the roll.</summary>
+    public void Join(IEditCommand first, IEditCommand last, IEditCommand joined)
+    {
+        if (OfRollStep(first) is { } start)
+        {
+            var end = OfRollStep(last) ?? start;
+            steps.AddOrUpdate(joined, start with { Left = end.Left, Written = end.Written });
+        }
     }
 
     /// <summary>
@@ -216,4 +236,52 @@ internal sealed class StepSelections
     /// <summary>True when the step was made with exactly these notes selected.</summary>
     public bool StartedFrom(IEditCommand command, IReadOnlyList<SelectedItem> selected) =>
         steps.TryGetValue(command, out var step) && step.Before.SequenceEqual(selected);
+}
+
+/// <summary>
+/// Selected items by their written time, pitch and string. A step of the roll can change how many beats a bar has, so after its undo or redo the number
+/// of a beat names other music.
+/// </summary>
+internal static class TimedSelection
+{
+    private const double SameStart = 1;
+
+    internal sealed record Timed(SelectedItem Item, double Start, int? Pitch, double? String);
+
+    public static List<Timed> Capture(Score score, IReadOnlyList<SelectedItem> items)
+    {
+        var timed = new List<Timed>();
+        foreach (var item in items)
+        {
+            if (Selection.Find(score, item.Position) is not { } beat)
+            {
+                continue;
+            }
+
+            var note = item.NoteKey is { } key ? Selection.NoteByKey(beat, key) : null;
+            timed.Add(new Timed(item, TupletTime.StartInBar(beat), note is null ? null : EditorCursor.SoundOf(note), note?.String));
+        }
+
+        return timed;
+    }
+
+    /// <summary>The same notes and beats in the song as it is now; what is gone is left out.</summary>
+    public static List<SelectedItem> Find(Score score, List<Timed> timed) => timed.Select(entry => Now(score, entry)).OfType<SelectedItem>().Distinct().ToList();
+
+    private static SelectedItem? Now(Score score, Timed entry)
+    {
+        if (Selection.Find(score, entry.Item.Position with { Beat = 0 }) is not { } first)
+        {
+            return null;
+        }
+
+        var beats = first.Voice.Beats.Where(beat => Math.Abs(TupletTime.StartInBar(beat) - entry.Start) < SameStart);
+        if (entry.Item.IsWholeBeat)
+        {
+            return beats.Select(beat => new SelectedItem(BeatPosition.Of(beat), null)).LastOrDefault();
+        }
+
+        var note = beats.SelectMany(beat => beat.Notes).FirstOrDefault(note => EditorCursor.SoundOf(note) == entry.Pitch && note.String == entry.String);
+        return note is null ? null : new SelectedItem(BeatPosition.Of(note.Beat), Selection.NoteKey(note));
+    }
 }

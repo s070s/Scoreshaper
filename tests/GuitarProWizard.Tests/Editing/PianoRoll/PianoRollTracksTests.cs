@@ -1305,4 +1305,21 @@ public class PianoRollTracksTests
         SelectBeatNotes(screen, 0, 1, 2);
         Assert.Equal("3 hits lose their roll.", DrumRollPreview(screen, "1/32"));
     }
+
+    [Fact]
+    public void CopyToTracks_PutsMutedNotesOnTheirStringsOfAGuitarWithoutTheLowD()
+    {
+        var screen = Open(Header + "\\track \"A\" \\tuning E4 B3 G3 D3 A2 D2 :4 0.6{x} (5.6 0.4{x}) (0.5{x} 0.6{x}) r | \\track \"B\" :4 r r r r |");
+        var saved = Content(screen);
+        var made = RollOperations.CopyToTracks(screen.Score, ModelOf(screen), RollKeyEdits.SelectAll(ModelOf(screen)), [1]);
+
+        var result = screen.Apply(made.Command!);
+
+        Assert.True(result.Success, result.Message);
+        var places = screen.Score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.Take(3)
+            .Select(beat => string.Join(" ", beat.Notes.OrderBy(note => note.String).Select(note => $"{note.String}/{note.Fret}{(note.IsDead ? "x" : "")}")));
+        Assert.Equal(["1/0x", "1/3 3/0x", "1/0x 2/0x"], places.ToList());
+        screen.Undo();
+        Assert.Equal(saved, Content(screen));
+    }
 }

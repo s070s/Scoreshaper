@@ -814,4 +814,19 @@ public class ClipboardTests
         Assert.Equal("45   ", PitchesOfFirstBar(reopened, 1));
         EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(into), new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)));
     }
+
+    [Fact]
+    public void Paste_FromDropDPutsMutedNotesOnTheirStringsOfAStandardGuitar()
+    {
+        const string song = Header + "\\track \"A\" \\tuning E4 B3 G3 D3 A2 D2 :4 0.6{x} (5.6 0.4{x}) (0.5{x} 0.6{x}) r | \\track \"B\" :4 r r r r |";
+        var score = TestSongs.FromAlphaTex(song);
+
+        var result = PasteOf(song, WholeBar(0, 0, 4), new BeatPosition(1, 0, 0, 0, 0)).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var places = score.Tracks[1].Staves[0].Bars[0].Voices[0].Beats.Take(3)
+            .Select(beat => string.Join(" ", beat.Notes.OrderBy(note => note.String).Select(note => $"{note.String}/{note.Fret}{(note.IsDead ? "x" : "")}")));
+        Assert.Equal(["1/0x", "1/3 3/0x", "1/0x 2/0x"], places.ToList());
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), PasteOf(song, WholeBar(0, 0, 4), new BeatPosition(1, 0, 0, 0, 0)));
+    }
 }

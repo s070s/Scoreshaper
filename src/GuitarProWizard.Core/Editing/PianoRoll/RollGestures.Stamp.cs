@@ -93,7 +93,7 @@ public sealed partial class RollGestures
     /// <summary>The pitch of a moved note: a note that moves up or down goes to the nearest scale note when Scale lock is on; a move in time keeps the pitch.</summary>
     private int MovedPitch(RollNote note, int pitchMove)
     {
-        if (pitchMove == 0)
+        if (pitchMove == 0 || note.IsMuted)
         {
             return note.Pitch;
         }

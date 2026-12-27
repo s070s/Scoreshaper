@@ -657,7 +657,9 @@ While you hold keys, the message line names the chord they make.
 - The selection stays on its notes and beats when a change moves them: to another string or place (**Transpose**, **Refret**, a new tuning, **Half/double
   time**), or when a track or a bar is moved, added or deleted. A beat cut at a bar line stays selected with its tied part, and what is deleted leaves the
   selection. The cursor stays with its track when the track moves in the list. **Undo** gives back the selection from before the change, unless you have
-  selected something else since; an undo that adds or removes bars keeps what is selected now on its notes.
+  selected something else since; an undo that adds or removes bars keeps what is selected now on its notes (an undo of
+  a change made in the piano roll still gives the selection back). After an edit, the cursor stays at the same moment of
+  its bar.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
 - **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
@@ -1866,7 +1868,8 @@ The tool bar has seven tools. The key of each is shown on its button.
 
 - **Pencil** (**V**): click an empty place to put a note there, with the length of the grid step. Drag to the right to make
   it longer. Drag a note to move it up, down, earlier or later; drag the start or the end of a note to change its length.
-  Hold **Shift** while dragging to move a copy and leave the first note where it is.
+  Hold **Shift** while dragging to move a copy and leave the first note where it is. A muted note (**x**) has no pitch:
+  it moves in time with the others, but not up or down.
 - **Select** (**E**): click a note to select it and drag a box round notes to select them. Drag a selected note to move it.
 - **Erase** (hold **X**): drag over notes to remove them. You can also right-drag with any tool. Let go of **X** and the
   tool you had comes back.

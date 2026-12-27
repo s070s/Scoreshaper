@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Tests.Editing;
 
@@ -921,5 +922,140 @@ public class EditorCursorTests
         Assert.True(screen.Redo().Success);
         screen.Cursor.GoToTrack(Guitar);
         Assert.Equal((StaffKind.Tab, 6), (screen.Cursor.Kind, screen.Cursor.StringNumber));
+    }
+
+    // ----- The same moment after an edit (R17-W22-001) -----
+
+    private const int HalfBar = 1920;
+
+    // A half rest, then two quarters on the G string.
+    private const string RestAndQuarters = "r.2 5.3.4 7.3 | r.1 |";
+
+    private static EditorScreen CursorOn(string bars, int beat)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + bars), "", SongPlace.New, [], []));
+        screen.Cursor.Restore(screen.Cursor.Place with { Bar = 0, Beat = beat });
+        return screen;
+    }
+
+    private static RollChangeCommand EighthAtTheStart(int voice = 0) =>
+        new(0, 0, voice, [], [new RollNoteChange(0, 480, 480, 60)], "Add note", 480);
+
+    private static void AssertDone(EditResult result) => Assert.True(result.Success, result.Message);
+
+    /// <summary>The beat under the cursor as "start in the bar:frets", with "g" for a grace note.</summary>
+    private static string Under(EditorScreen screen)
+    {
+        var beat = screen.Cursor.CurrentBeat!;
+        var sounding = beat.GraceType == GraceType.None ? beat : beat.Voice.Beats.Skip((int)beat.Index).First(other => other.GraceType == GraceType.None);
+        string grace = beat.GraceType == GraceType.None ? "" : "g";
+        return $"{TupletTime.StartInBar(sounding)}:{grace}{string.Join(",", beat.Notes.Select(note => (int)note.Fret))}";
+    }
+
+    [Fact]
+    public void AnEditThatMakesMoreBeatsBefore_LeavesTheCursorAtItsMoment_AlsoAfterUndoAndRedo()
+    {
+        using var screen = CursorOn(RestAndQuarters, 1);
+
+        AssertDone(screen.Apply(EighthAtTheStart()));
+        Assert.Equal("1920:5", Under(screen));
+        AssertDone(screen.Undo());
+        Assert.Equal("1920:5", Under(screen));
+        AssertDone(screen.Redo());
+        Assert.Equal("1920:5", Under(screen));
+    }
+
+    [Fact]
+    public void ACursorAtTheEnd_StaysThereThroughAnEdit()
+    {
+        using var screen = CursorOn(RestAndQuarters, 0);
+        screen.Cursor.LastItem();
+        screen.Cursor.NextBeat();
+
+        AssertDone(screen.Apply(EighthAtTheStart()));
+
+        Assert.True(screen.Cursor.IsAtEnd);
+    }
+
+    [Fact]
+    public void AnEditInAnotherBar_LeavesTheCursorWhereItIs()
+    {
+        using var screen = CursorOn(RestAndQuarters, 2);
+
+        AssertDone(screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 1, 0, 0), 1, 3)));
+
+        Assert.Equal((0, 2), Spot(screen.Cursor));
+    }
+
+    [Fact]
+    public void ABeatThatTheChangeTookAway_GivesTheBeatBeforeIt()
+    {
+        using var screen = CursorOn(RestAndQuarters, 2);
+        var first = new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), 4);
+        var second = new SelectedItem(new BeatPosition(0, 0, 0, 0, 2), 4);
+
+        AssertDone(screen.Apply(new RollChangeCommand(
+            0, 0, 0, [first, second], [new RollNoteChange(HalfBar, HalfBar, HalfBar, 60, first)], "Join", 480)));
+
+        Assert.Equal("1920:5", Under(screen));
+    }
+
+    [Fact]
+    public void ASecondVoice_KeepsItsMomentToo()
+    {
+        using var screen = CursorOn("r.2 5.3.4 7.3 | r.1 | \\voice r.2 r.4 3.5 | r.1 |", 0);
+        screen.Cursor.SetVoice(2);
+        screen.Cursor.Restore(screen.Cursor.Place with { Beat = 2 });
+
+        AssertDone(screen.Apply(EighthAtTheStart(voice: 1)));
+
+        Assert.Equal("2880:3", Under(screen));
+    }
+
+    [Theory]
+    [InlineData("r.2 5.3.4{gr} 7.3 8.3 | r.1 |")]
+    [InlineData("r.2 5.3.4{gr} 6.3{gr} 7.3 8.3 | r.1 |")]
+    public void ACursorOnAGraceNote_StaysOnIt(string bars)
+    {
+        using var screen = CursorOn(bars, 1);
+
+        AssertDone(screen.Apply(new SetFretCommand(new BeatPosition(0, 0, 0, 0, 1), 4, 9)));
+        Assert.Equal("1920:g9", Under(screen));
+        AssertDone(screen.Apply(new SplitCommand([new BeatPosition(0, 0, 0, 0, 0)])));
+        Assert.Equal("1920:g9", Under(screen));
+        AssertDone(screen.Undo());
+        Assert.Equal("1920:g9", Under(screen));
+        AssertDone(screen.Redo());
+        Assert.Equal("1920:g9", Under(screen));
+    }
+
+    [Fact]
+    public void DeletingTheOnlyGraceNote_PutsTheCursorOnItsMainNote()
+    {
+        using var screen = CursorOn("r.2 5.3.4{gr} 7.3 8.3 | r.1 |", 1);
+
+        AssertDone(screen.Apply(new DeleteSelectionCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), null)])));
+
+        Assert.Equal("1920:7", Under(screen));
+    }
+
+    [Fact]
+    public void AGraceNoteAddedToTheNoteUnderTheCursor_LeavesTheCursorOnTheNote()
+    {
+        using var screen = CursorOn(RestAndQuarters, 1);
+
+        AssertDone(screen.Apply(new GraceNoteCommand([new SelectedItem(new BeatPosition(0, 0, 0, 0, 1), 4)])));
+
+        Assert.Equal("1920:5", Under(screen));
+    }
+
+    [Fact]
+    public void ACursorInATuplet_StaysOnItsNote()
+    {
+        using var screen = CursorOn("r.2 5.3.8{tu 3} 6.3.8{tu 3} 7.3.8{tu 3} 8.3.4 | r.1 |", 2);
+
+        AssertDone(screen.Apply(EighthAtTheStart()));
+
+        Assert.Equal("2240:6", Under(screen));
     }
 }

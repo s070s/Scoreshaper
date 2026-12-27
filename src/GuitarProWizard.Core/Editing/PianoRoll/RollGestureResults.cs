@@ -170,10 +170,12 @@ public sealed partial class RollGestures
             return isCopy || IsDrumHitToggle() ? null : TakenBackResult();
         }
 
-        var strings = KeptStrings([.. movingNotes.Select(note => (note, MovedPitch(note, movePitch)))], Model.HighestFret);
+        // A copy straight up or down would lay a second muted note on the old one, which keeps its place.
+        List<RollNote> moved = isCopy && moveTicks == 0 ? [.. movingNotes.Where(note => !note.IsMuted)] : movingNotes;
+        var strings = KeptStrings([.. moved.Select(note => (note, MovedPitch(note, movePitch)))], Model.HighestFret);
         var writtenStarts = WrittenStartsAfterMove();
-        var additions = movingNotes.Select((note, index) => MovedNote(note, strings[index], writtenStarts[note.WrittenStart])).ToList();
-        var removals = isCopy ? [] : movingNotes.Select(note => note.Item).ToList();
+        var additions = moved.Select((note, index) => MovedNote(note, strings[index], writtenStarts[note.WrittenStart])).ToList();
+        var removals = isCopy ? [] : moved.Select(note => note.Item).ToList();
         return Edit(removals, additions, isCopy ? "Copy notes" : "Move notes");
     }
 

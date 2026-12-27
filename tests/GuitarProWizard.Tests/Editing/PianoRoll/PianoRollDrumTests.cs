@@ -773,4 +773,64 @@ public class PianoRollDrumTests
         Assert.Equal([Duration.Quarter, Duration.Quarter, Duration.Quarter, Duration.Quarter], written.Select(beat => beat.Duration));
         Assert.All(written, beat => Assert.Single(beat.Notes));
     }
+
+    [Fact]
+    public void AMutedDrumHit_StillMovesByARow()
+    {
+        var rig = new Rig();
+        rig.Staff.Bars[0].Voices[0].Beats[0].Notes[0].IsDead = true;
+        rig.Reload();
+
+        rig.Apply(RollKeyEdits.MoveInPitch(rig.Model, [rig.ItemAt(0, Kick)], rig.KeyContext, 1));
+
+        Assert.DoesNotContain($"0:{Kick} ", rig.Hits(), StringComparison.Ordinal);
+    }
+
+    // The kick on beat 1 of bar 2 sounds 10 ticks early (R11-M04-003).
+    private static Rig EarlyKick()
+    {
+        var rig = new Rig(Header + "\\track \"Drums\" \\instrument percussion :4 36 38 r r | 36 38 42 49 | r r r r |");
+        NotePerformances.Set(rig.Staff.Bars[1].Voices[0].Beats[0].Notes[0], new NotePerformance().WithOffset(-10));
+        rig.Reload();
+        return rig;
+    }
+
+    [Theory]
+    [InlineData(BarTicks + (2 * Quarter), ClosedHiHat)]
+    [InlineData(Quarter, Snare)]
+    public void AKickThatSoundsEarly_KeepsItsQuarter_WhenAHitNearItIsDeleted(int start, int sound)
+    {
+        var rig = EarlyKick();
+
+        rig.Apply(RollKeyEdits.Delete(rig.Model, [rig.ItemAt(start, sound)], rig.KeyContext));
+
+        Assert.Equal(Duration.Quarter, BeatsOfBar(rig, 1)[0].Duration);
+    }
+
+    [Fact]
+    public void AKickThatSoundsEarly_KeepsItsQuarter_WhenItsBarIsDuplicated()
+    {
+        var rig = EarlyKick();
+        var items = rig.Model.NotesInBar(1).Where(hit => !hit.IsFaint).Select(hit => hit.Item).ToList();
+
+        var made = RollOperations.DuplicateAfter(rig.Screen.Score, rig.Model, items, Eighth);
+        var result = rig.Screen.Apply(made.Command!);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(Duration.Quarter, BeatsOfBar(rig, 2)[0].Duration);
+    }
+
+    [Theory]
+    [InlineData(BarTicks - 230, 240, BarTicks - 240)]
+    [InlineData(0, 3 * BarTicks, 0)]
+    public void ALateHitAndALongHit_StillEndWithTheirBar(int start, int ticks, int writtenStart)
+    {
+        var rig = new Rig();
+        var drawn = new RollNoteChange(start, ticks, ticks, Snare, WrittenStart: writtenStart);
+
+        var result = rig.Screen.Apply(new RollChangeCommand(0, 0, 0, [], [drawn], "Add hit", Eighth));
+
+        Assert.True(result.Success, result.Message);
+        Assert.DoesNotContain(BeatsOfBar(rig, 1), beat => beat.Notes.Count > 0);
+    }
 }

@@ -42,7 +42,7 @@ public sealed class RollMoveRun(EditHistory history)
         var (totalTicks, totalSemitones) = RollKeyEdits.Clamp(model, run.FirstNotes, context, run.Ticks + ticks, run.Semitones + semitones);
         if (totalTicks == run.Ticks && totalSemitones == run.Semitones)
         {
-            return RollKeyEdit.Refused(RollKeyEdits.WhyNotMoved(ticks, semitones, context.IsDrumStaff));
+            return RollKeyEdit.Refused(RollKeyEdits.WhyNotMoved(run.FirstNotes, ticks, semitones, context.IsDrumStaff));
         }
 
         bool isBack = totalTicks == 0 && totalSemitones == 0;

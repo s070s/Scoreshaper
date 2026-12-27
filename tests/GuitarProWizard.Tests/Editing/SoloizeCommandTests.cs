@@ -112,4 +112,14 @@ public class SoloizeCommandTests
         Assert.False(result.Success);
         Assert.Equal(3, ScoreFacts.AllNotes(score).Count());
     }
+
+    [Fact]
+    public void Lowest_PicksAmongTheSoundingNotes_AndABeatOfMutedNotesStays()
+    {
+        var score = TestSongs.FromAlphaTex(Song("(0.6{x} 5.5) (0.6{x} 0.5{x}) r.2 | r.1 |"));
+
+        Assert.True(Run(score, SoloizeKeep.Lowest).Success);
+
+        Assert.Equal([(0, 0, 0, 2, 5), (0, 0, 1, 1, 0), (0, 0, 1, 2, 0)], NotesOf(score).Order().ToList());
+    }
 }

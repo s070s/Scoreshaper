@@ -200,7 +200,9 @@ public static partial class RollOperations
         {
             var beat = Selection.Find(score, placed[index].Position);
             var note = beat is null || placed[index].NoteKey is not { } key ? null : Selection.NoteByKey(beat, key);
-            if (note is null || (int)note.RealValue != pitches[index])
+            // A muted note has no pitch to compare.
+            bool isMuted = note is not null && note.Beat.Voice.Bar.Staff.IsStringed && MovePlanner.IsDeadNote(note);
+            if (note is null || (!isMuted && (int)note.RealValue != pitches[index]))
             {
                 return "A note would not sound the same in that track, so nothing was changed.";
             }

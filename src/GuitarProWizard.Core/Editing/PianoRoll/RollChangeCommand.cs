@@ -570,7 +570,9 @@ public sealed class RollChangeCommand(
     {
         var copy = NoteCopies.Clone(change.Template!);
         var pieces = change.Pieces;
-        var stringNumber = change.StringNumber ?? StringKept(staff, copy, change);
+        bool isMutedOnStrings = copy.IsDead && staff.IsStringed && change.StringNumber is null;
+        var muted = isMutedOnStrings ? MutedPlace(staff, copy, change) : null;
+        var stringNumber = muted?.String ?? change.StringNumber ?? StringKept(staff, copy, change);
         if (change.StringNumber is null && stringNumber is { } kept && kept != (int)copy.String)
         {
             // The same string under another number: renumbered, so the note does not count as moved and keeps its harmonic.
@@ -578,7 +580,7 @@ public sealed class RollChangeCommand(
             copy.String = kept;
         }
 
-        var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, stringNumber, copy)
+        var note = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, muted?.Pitch ?? change.Pitch, stringNumber, copy)
         {
             TemplatePitch = change.TemplatePitch,
             OffsetTicks = OffsetOf(change),
@@ -595,6 +597,33 @@ public sealed class RollChangeCommand(
         }
 
         return new Plan(note, change.Velocity ?? NoteFilter.VelocityOf(copy));
+    }
+
+    /// <summary>
+    /// Where a pasted muted note goes (it has no pitch): the string with the same open pitch, else the string at the same place counted from the highest
+    /// one, on the nearest fret that exists. Null when this staff has no such string (the fret choice picks one).
+    /// </summary>
+    private static (int String, int Pitch)? MutedPlace(Staff staff, Note template, RollNoteChange change)
+    {
+        if (StaffPitch.StringWithFret(staff, (int)template.String, change.Pitch, (int)template.Fret) is { } same)
+        {
+            return (same, change.Pitch);
+        }
+
+        // A note from a track without strings has no place to keep.
+        if ((int)template.String < 1 || change.CopiedFrom?.Source?.Beat.Voice.Bar.Staff is not { IsStringed: true } source)
+        {
+            return null;
+        }
+
+        int place = (int)template.String + staff.Tuning.Count - source.Tuning.Count;
+        if (place < 1 || place > staff.Tuning.Count)
+        {
+            return null;
+        }
+
+        int fret = Math.Clamp(StaffPitch.FretFor(staff, place, change.Pitch), 0, BarRules.HighestFret(staff));
+        return (place, StaffPitch.OpenPitch(staff, place) + fret - (int)staff.TranspositionPitch);
     }
 
     /// <summary>

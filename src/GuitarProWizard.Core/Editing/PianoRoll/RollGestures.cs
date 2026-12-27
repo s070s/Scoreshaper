@@ -550,8 +550,15 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
         }
 
         int wantedPitch = Locked(pointed) - anchorPitch;
-        int lowest = movingNotes.Min(note => note.Pitch);
-        int highest = movingNotes.Max(note => note.Pitch);
+        // The range is counted from the sounding notes: a muted note keeps its place.
+        var sounding = movingNotes.Where(note => !note.IsMuted).ToList();
+        if (sounding.Count == 0)
+        {
+            return 0;
+        }
+
+        int lowest = sounding.Min(note => note.Pitch);
+        int highest = sounding.Max(note => note.Pitch);
         return Math.Clamp(wantedPitch, -lowest, RollViewport.MaxPitch - highest);
     }
 

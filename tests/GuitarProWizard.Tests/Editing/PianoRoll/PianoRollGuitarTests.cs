@@ -951,4 +951,88 @@ public class PianoRollGuitarTests
 
         Assert.Contains("cannot be played on string 1", problem, StringComparison.Ordinal);
     }
+
+    // ----- Muted notes (x) have no pitch (R12-N14-001) -----
+
+    // A power chord and then x on the three lowest open strings (bar 41 of the reported song).
+    private const string MutedRiff = "(7.4 7.5 5.6) (0.4{x} 0.5{x} 0.6{x}) r r |";
+    private const string DeadSentence = "Dead notes have no pitch, so nothing was changed.";
+
+    private static string Places(Score score, int beat) => string.Join(
+        " ",
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[beat].Notes.OrderBy(note => note.String).Select(note => $"{note.String}/{note.Fret}{(note.IsDead ? "x" : "")}"));
+
+    private static void AssertRiffMovedAndUndone(EditorScreen screen, RollChangeCommand command, string chord)
+    {
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        AssertDone(screen.Apply(command));
+
+        Assert.Equal(chord, Places(screen.Score, 0));
+        Assert.Equal("1/0x 2/0x 3/0x", Places(screen.Score, 1));
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void MutedNotes_StayWhereTheyAre_WhenAKeyMovesTheRiffDown()
+    {
+        var screen = Guitar(MutedRiff);
+        var model = ModelOf(screen);
+
+        var edit = RollKeyEdits.MoveInPitch(model, RollKeyEdits.SelectAll(model), Context, -1);
+
+        AssertRiffMovedAndUndone(screen, edit.Command!, "1/4 2/6 3/6");
+    }
+
+    [Fact]
+    public void MutedNotes_StayWhereTheyAre_WithScaleLock()
+    {
+        var screen = Guitar(MutedRiff);
+        var model = ModelOf(screen);
+
+        var edit = RollKeyEdits.MoveInScale(screen.Score, model, RollKeyEdits.SelectAll(model), -1, RollScale.MajorOn(0));
+
+        AssertRiffMovedAndUndone(screen, edit.Command!, "1/3 2/5 3/5");
+    }
+
+    [Fact]
+    public void MutedNotes_StayWhereTheyAre_WhenTheRiffIsDraggedDown()
+    {
+        var rig = new RollTupletSupport.Rig(Guitar(MutedRiff), Quarter, default);
+        rig.Gestures.Tool = RollTool.Select;
+        rig.Gestures.Selection = RollKeyEdits.SelectAll(rig.Model).ToHashSet();
+
+        var action = rig.Drag(rig.X(0) + 8, rig.Y(57), rig.X(0) + 8, rig.Y(56));
+
+        AssertRiffMovedAndUndone(rig.Screen, Assert.IsType<RollEdit>(action).Command, "1/4 2/6 3/6");
+    }
+
+    [Fact]
+    public void ACopyStraightDown_MakesNoSecondMutedNote()
+    {
+        var rig = new RollTupletSupport.Rig(Guitar("(0.1 0.6{x}) r r r |"), Quarter, default);
+        rig.Gestures.Tool = RollTool.Select;
+        rig.Gestures.Selection = RollKeyEdits.SelectAll(rig.Model).ToHashSet();
+        double x = rig.X(0) + 8;
+
+        rig.Gestures.Press(x, rig.Y(64), RollButton.Left, RollModifiers.Shift, 1);
+        rig.Gestures.Move(x, rig.Y(63), RollModifiers.Shift);
+        rig.Gestures.Release(x, rig.Y(63));
+        rig.Apply(rig.Gestures.Finished);
+
+        Assert.Equal("1/0x 5/4 6/0", Places(rig.Screen.Score, 0));
+    }
+
+    [Fact]
+    public void UpOnMutedNotesAlone_SaysThatTheyHaveNoPitch()
+    {
+        var screen = Guitar("0.6{x} r r r |");
+        var model = ModelOf(screen);
+
+        var edit = RollKeyEdits.MoveInPitch(model, RollKeyEdits.SelectAll(model), Context, 1);
+
+        Assert.Null(edit.Command);
+        Assert.Equal(DeadSentence, edit.Message);
+    }
 }

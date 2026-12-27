@@ -109,7 +109,8 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         foreach (var staffNotes in candidates.GroupBy(note => note.Beat.Voice.Bar.Staff))
         {
             var keptSpans = new List<(int Start, int End)>();
-            foreach (var note in staffNotes.OrderBy(note => IsRemovable(note) ? 1 : 0).ThenBy(note => note, Comparer<Note>.Create((first, second) => Compare(first, second, keep))))
+            // The muted notes come last and keep no time span: the note that stays is picked among the sounding ones.
+            foreach (var note in staffNotes.OrderBy(note => IsMuted(note) ? 2 : IsRemovable(note) ? 1 : 0).ThenBy(note => note, Comparer<Note>.Create((first, second) => Compare(first, second, keep))))
             {
                 var written = WrittenNoteSpan.Of(note);
                 bool isCovered = keptSpans.Any(span => WrittenNoteSpan.SoundTogether(span, written));
@@ -117,7 +118,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
                 {
                     removed.Add(note);
                 }
-                else
+                else if (!IsMuted(note))
                 {
                     keptSpans.Add(written);
                 }
@@ -128,6 +129,9 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
     }
 
     private static bool IsRemovable(Note note) => ChordWriting.IsRemovable(note);
+
+    /// <summary>A muted note on a string has no pitch; a muted drum hit is a hit like any other.</summary>
+    private static bool IsMuted(Note note) => note.Beat.Voice.Bar.Staff.IsStringed && MovePlanner.IsDeadNote(note);
 
     /// <summary>The order the notes are picked in: the one that stays comes first.</summary>
     private static int Compare(Note first, Note second, SoloizeKeep keep)

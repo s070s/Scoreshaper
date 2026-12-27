@@ -75,7 +75,8 @@ public static partial class RollOperations
             return null;
         }
 
-        var takenStrings = beat.Notes.Where(other => Selection.NoteKey(other) != note.NoteKey).Select(other => (int)other.String).ToHashSet();
+        // A muted note gives its string up to a sounding one.
+        var takenStrings = beat.Notes.Where(other => !other.IsDead && Selection.NoteKey(other) != note.NoteKey).Select(other => (int)other.String).ToHashSet();
         return StaffPitch.ChooseStrings(staff, [pitch], takenStrings, 0)[0] is null ? SkipReason.NoPlayablePlace : null;
     }
 

@@ -517,6 +517,8 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>A beat lasts to the next beat or to the end of its longest note (to a 64th), whichever comes first; at least a 64th.</summary>
     private string SetSpans()
     {
+        // The ends of the notes that sound on past their own beat, the earliest first.
+        var heldNoteEnds = new PriorityQueue<long, long>();
         for (int index = 0; index < Beats.Count; index++)
         {
             var beat = Beats[index];
@@ -524,18 +526,41 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
             if (TupletCellAt(beat.Start) is { } cell)
             {
                 SetTupletSpan(beat, nextStart, cell);
+                RememberHeldEnds(beat, heldNoteEnds);
                 continue;
             }
 
-            long beatEnd = Math.Min(BeatEndOf(beat), NextCellStart(beat.Start));
+            // A note held in from before ends the beat where it ends, or it would be written as long as this beat.
+            long beatEnd = Math.Min(Math.Min(BeatEndOf(beat), NextCellStart(beat.Start)), FirstHeldEndAfter(beat.Start, heldNoteEnds));
             beat.Span = (int)Math.Max(GridTicks, Math.Min(nextStart, beatEnd) - beat.Start);
             if (beat.End > RangeEnd)
             {
                 return $"The note {Describe(beat.Placed[0])} lasts past bar {bars[^1].Index + 1}, so it cannot be written there: make it shorter.";
             }
+
+            RememberHeldEnds(beat, heldNoteEnds);
         }
 
         return "";
+    }
+
+    private void RememberHeldEnds(LayoutBeat beat, PriorityQueue<long, long> ends)
+    {
+        foreach (long end in beat.Placed.Select(EndSlotOf).Where(end => end > beat.End))
+        {
+            ends.Enqueue(end, end);
+        }
+    }
+
+    /// <summary>The first remembered end after the start; the ends up to it are done with, because later beats start later.</summary>
+    private static long FirstHeldEndAfter(long start, PriorityQueue<long, long> ends)
+    {
+        while (ends.Count > 0 && ends.Peek() <= start)
+        {
+            ends.Dequeue();
+        }
+
+        return ends.Count > 0 ? ends.Peek() : long.MaxValue;
     }
 
     /// <summary>
@@ -915,23 +940,78 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
         int count = beat.Placed.Count;
         var strings = new int?[count];
         var frets = new int[count];
-        for (int index = 0; index < count; index++)
+        // The sounding notes choose first: a muted note has no pitch, so it can give up its string.
+        string problem = UseGivenStrings(beat, strings, frets, muted: false);
+        if (problem.Length > 0)
         {
-            string problem = UseGivenString(beat.Placed[index], index, strings, frets);
-            if (problem.Length > 0)
-            {
-                return problem;
-            }
+            return problem;
         }
 
         string clash = FindSharedString(beat, strings);
+        problem = clash.Length > 0 ? "" : UseGivenStrings(beat, strings, frets, muted: true);
+        if (problem.Length > 0)
+        {
+            return problem;
+        }
+
         if (clash.Length == 0 && ReleaseHeld(beat, number => number is not null && strings.Contains(number)))
         {
             clash = "A held note is on a string that a later note needs.";
         }
 
         string chosen = clash.Length > 0 ? clash : ChooseFreeStrings(beat, strings, frets, hand);
+        chosen = chosen.Length > 0 ? chosen : PlaceMutedNotes(beat, strings, frets);
         return chosen.Length > 0 ? chosen : AddBeatNotes(beat, strings, frets);
+    }
+
+    private static bool IsMuted(PlacedNote note) => note.Template.IsDead && note.StringNumber is not null;
+
+    /// <summary>The given strings of the sounding or of the muted notes; a muted note whose string is taken is left for <see cref="PlaceMutedNotes"/>.</summary>
+    private string UseGivenStrings(LayoutBeat beat, int?[] strings, int[] frets, bool muted)
+    {
+        for (int index = 0; index < strings.Length; index++)
+        {
+            var note = beat.Placed[index];
+            if (IsMuted(note) != muted || (muted && strings.Contains(note.StringNumber)))
+            {
+                continue;
+            }
+
+            string problem = UseGivenString(note, index, strings, frets);
+            if (problem.Length > 0)
+            {
+                return problem;
+            }
+        }
+
+        return "";
+    }
+
+    /// <summary>A muted note that lost its string goes to the nearest free one, on the open string.</summary>
+    private string PlaceMutedNotes(LayoutBeat beat, int?[] strings, int[] frets)
+    {
+        for (int index = 0; index < strings.Length; index++)
+        {
+            var note = beat.Placed[index];
+            if (strings[index] is not null || !IsMuted(note))
+            {
+                continue;
+            }
+
+            int own = note.StringNumber!.Value;
+            var taken = strings.OfType<int>().Concat(HeldStrings(beat)).ToHashSet();
+            var free = Enumerable.Range(1, staff.Tuning.Count).Where(number => !taken.Contains(number)).OrderBy(number => Math.Abs(number - own)).ToList();
+            if (free.Count == 0)
+            {
+                return NoStringSentence(note);
+            }
+
+            strings[index] = free[0];
+            frets[index] = 0;
+            beat.Placed[index] = note with { StringNumber = free[0], Pitch = StaffPitch.OpenPitch(staff, free[0]) - (int)staff.TranspositionPitch };
+        }
+
+        return "";
     }
 
     /// <summary>A note that has a string keeps it (and its fret when it did not move); a moved note gets the fret that string needs.</summary>
@@ -993,7 +1073,7 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     /// <summary>The notes without a string get free strings chosen by the fret choice, the hand staying near its place.</summary>
     private string ChooseFreeStrings(LayoutBeat beat, int?[] strings, int[] frets, int hand)
     {
-        var freeIndexes = Enumerable.Range(0, strings.Length).Where(index => strings[index] is null).ToList();
+        var freeIndexes = Enumerable.Range(0, strings.Length).Where(index => strings[index] is null && !IsMuted(beat.Placed[index])).ToList();
         if (freeIndexes.Count == 0)
         {
             return "";
@@ -1024,12 +1104,12 @@ internal sealed class LayoutPlanner(Staff staff, IReadOnlyList<BarSpan> bars)
     }
 
     /// <summary>
-    /// Frees the strings that copied notes only kept from their old track: one of them can be the only one left for another note (a guitar chord on
-    /// a ukulele). False when there is none.
+    /// Frees the strings that copied notes only kept from their old track, and those of muted notes: one of them can be the only one left for another
+    /// note (a guitar chord on a ukulele). False when there is none.
     /// </summary>
     private static bool GiveUpKeptStrings(LayoutBeat beat, int?[] strings)
     {
-        var kept = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && beat.Placed[index].IsStringKept).ToList();
+        var kept = Enumerable.Range(0, strings.Length).Where(index => strings[index] is not null && (beat.Placed[index].IsStringKept || IsMuted(beat.Placed[index]))).ToList();
         kept.ForEach(index => strings[index] = null);
         return kept.Count > 0;
     }

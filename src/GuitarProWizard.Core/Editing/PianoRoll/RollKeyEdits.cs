@@ -184,14 +184,16 @@ public static class RollKeyEdits
         var (movedTicks, movedSemitones) = Clamp(model, notes, context, ticks, semitones);
         if (movedTicks == 0 && movedSemitones == 0)
         {
-            return RollKeyEdit.Refused(WhyNotMoved(ticks, semitones, context.IsDrumStaff));
+            return RollKeyEdit.Refused(WhyNotMoved(notes, ticks, semitones, context.IsDrumStaff));
         }
 
         var additions = notes.Select(note => MovedNote(note, movedTicks, movedSemitones, context.DrumRows)).ToList();
         var strings = RollGestures.KeptStrings([.. notes.Zip(additions, (note, moved) => (note, moved.Pitch))], model.HighestFret);
         additions = additions.Select((moved, index) => moved with { StringNumber = strings[index] }).ToList();
         var command = NewCommand(context, notes.Select(note => note.Item).ToList(), additions, "Move notes");
-        return new RollKeyEdit(command, "", AreaOf(additions, context.DrumRows), additions[0].Pitch);
+        // A muted note is not heard at a pitch, so a sounding one is played when there is one.
+        var heard = additions.Where((_, index) => !notes[index].IsMuted).FirstOrDefault() ?? additions[0];
+        return new RollKeyEdit(command, "", AreaOf(additions, context.DrumRows), heard.Pitch);
     }
 
     /// <summary>
@@ -212,10 +214,15 @@ public static class RollKeyEdits
     /// <summary>The distance cut back so no note leaves the song, the pitch range or the drum rows.</summary>
     internal static (long Ticks, int Semitones) Clamp(RollModel model, List<RollNote> notes, RollKeyContext context, long ticks, int semitones)
     {
-        int pitches = context.DrumRows is { } rows
-            ? ClampRows(rows, notes, semitones)
-            : Math.Clamp(semitones, -notes.Min(note => note.Pitch), RollViewport.MaxPitch - notes.Max(note => note.Pitch));
+        int pitches = context.DrumRows is { } rows ? ClampRows(rows, notes, semitones) : ClampPitches(notes, semitones);
         return (ClampTicks(model, notes, ticks), pitches);
+    }
+
+    /// <summary>The range of pitches is counted from the sounding notes: a muted note keeps its place.</summary>
+    private static int ClampPitches(List<RollNote> notes, int semitones)
+    {
+        var sounding = notes.Where(note => !note.IsMuted).ToList();
+        return sounding.Count == 0 ? 0 : Math.Clamp(semitones, -sounding.Min(note => note.Pitch), RollViewport.MaxPitch - sounding.Max(note => note.Pitch));
     }
 
     /// <summary>The place of notes that have not moved.</summary>
@@ -259,8 +266,13 @@ public static class RollKeyEdits
         return context.DrumRows.SlotOf(sound) is null ? NoSuchDrum : "";
     }
 
-    internal static string WhyNotMoved(long ticks, int semitones, bool isDrumStaff)
+    internal static string WhyNotMoved(List<RollNote> notes, long ticks, int semitones, bool isDrumStaff)
     {
+        if (ticks == 0 && notes.All(note => note.IsMuted))
+        {
+            return MovePlanner.DeadNotesSentence;
+        }
+
         if (ticks != 0)
         {
             return ticks < 0 ? AtTheStart : AtTheEnd;
@@ -277,7 +289,9 @@ public static class RollKeyEdits
     /// <summary>The note moved by ticks and by semitones (by rows on a drum staff: its drum is then the one of the row it lands on).</summary>
     private static RollNoteChange MovedNote(RollNote note, long ticks, int semitones, RollDrumRows? drumRows)
     {
-        int pitch = drumRows is null ? note.Pitch + semitones : drumRows.SoundAtSlot((drumRows.SlotOf(note.Pitch) ?? 0) + semitones) ?? note.Pitch;
+        int pitch = note.IsMuted ? note.Pitch
+            : drumRows is null ? note.Pitch + semitones
+            : drumRows.SoundAtSlot((drumRows.SlotOf(note.Pitch) ?? 0) + semitones) ?? note.Pitch;
         return new RollNoteChange(note.Start + ticks, note.WrittenTicks, note.SoundTicks, pitch, note.Item, WrittenStart: note.WrittenStart + ticks);
     }
 

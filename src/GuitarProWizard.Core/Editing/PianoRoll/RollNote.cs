@@ -39,6 +39,9 @@ public sealed record RollNote(
     bool HasBend,
     bool HasVibrato)
 {
+    /// <summary>True for a muted note on a string (x): it has no pitch, so no change of pitch moves it. A muted drum hit is still a hit on its drum.</summary>
+    public bool IsMuted => IsDead && StringNumber is not null;
+
     /// <summary>The selection item that addresses this note.</summary>
     public SelectedItem Item => new(Position, NoteKey);
 

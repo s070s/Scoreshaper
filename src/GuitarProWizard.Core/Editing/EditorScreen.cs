@@ -35,7 +35,6 @@ public sealed class EditorScreen : IDisposable
     private const string NotDrawn = "These bars could not be drawn. Your song is not changed. Scroll to other bars to go on.";
 
     private readonly Score score;
-    private readonly StepSelections stepSelections = new();
     private List<int> shownTracks;
     private List<Track> knownTracks;
     private EditorPage? page;
@@ -1047,14 +1046,17 @@ public sealed class EditorScreen : IDisposable
     {
         var place = Cursor.Place;
         var cursorTrack = score.Tracks.ElementAtOrDefault(place.Track);
+        var moment = Cursor.Moment();
         var selectedBefore = Selection.Items;
         var anchorBefore = Selection.Anchor;
         var result = KeepingSelection(() => DoAndFinish(command));
         if (result.Success)
         {
             StayWithTrack(cursorTrack, place);
+            Cursor.ReturnTo(moment);
             // The history may keep the command inside a step of its own, and Undo asks for that one.
-            stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
+            var written = (command as IRollEditCommand)?.Placed;
+            History.StepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items, written);
         }
         else if (command is ReplaceLastStepCommand replaced)
         {
@@ -1086,19 +1088,29 @@ public sealed class EditorScreen : IDisposable
         var cursorTrack = place is null ? null : score.Tracks.ElementAtOrDefault(place.Track);
         var selectedBefore = Selection.Items;
         var anchorBefore = Selection.Anchor;
+        var rollStep = History.StepSelections.OfRollStep(History.NextRedoCommand);
+        List<TimedSelection.Timed> byTime = rollStep is null ? [] : TimedSelection.Capture(score, selectedBefore);
+        var moment = MomentAt(place);
         var result = KeepingSelection(() => FinishWholeSong(History.Redo()));
         if (result.Success)
         {
             StayWithTrack(cursorTrack, place);
+            Cursor.ReturnTo(moment);
+            if (rollStep is not null)
+            {
+                SelectAfterRollStep(SameItems(selectedBefore, rollStep.Before), rollStep.Written!, null, byTime);
+                return result;
+            }
+
             // The notes the change worked on stay selected; only notes picked somewhere else are let go.
-            bool isOnItsSelection = stepSelections.StartedFrom(History.LastCommand!, selectedBefore);
+            bool isOnItsSelection = History.StepSelections.StartedFrom(History.LastCommand!, selectedBefore);
             if (!isOnItsSelection && LetGoOfOneBeatOffTheChange())
             {
                 // A later Undo must not pick the let-go note again.
                 selectedBefore = [];
             }
 
-            stepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
+            History.StepSelections.Remember(History.LastCommand!, selectedBefore, anchorBefore, Selection.Items);
         }
 
         return result;
@@ -1109,22 +1121,63 @@ public sealed class EditorScreen : IDisposable
         var command = History.LastCommand;
         var selectedAtUndo = Selection.Items;
         int barsBefore = score.MasterBars.Count;
+        var rollStep = History.StepSelections.OfRollStep(command);
+        // Read before the song changes: what was picked since the step is found again by its time.
+        List<TimedSelection.Timed> byTime = rollStep is null ? [] : TimedSelection.Capture(score, selectedAtUndo);
         var result = KeepingSelection(() => FinishWholeSong(History.Undo()));
         if (!result.Success)
         {
             return result;
         }
 
+        if (rollStep is not null)
+        {
+            // The song is exactly as before the step, so each item from then names its own note again.
+            SelectAfterRollStep(SameItems(selectedAtUndo, rollStep.Written!), rollStep.Before, rollStep.Anchor, byTime);
+            return result;
+        }
+
         // Bars put in or taken out move the music: there the selection only follows its notes, so a note of a deleted bar stays unselected.
         bool isItsSelection = command is not null && (score.MasterBars.Count == barsBefore
-            ? stepSelections.PutBack(command, selectedAtUndo, Selection, score)
-            : stepSelections.LeftAs(command, selectedAtUndo));
+            ? History.StepSelections.PutBack(command, selectedAtUndo, Selection, score)
+            : History.StepSelections.LeftAs(command, selectedAtUndo));
         if (!isItsSelection)
         {
             LetGoOfOneBeatOffTheChange();
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// After the undo or redo of a step of the roll: with the step's own notes still selected, the ones of the other side of the step are selected; else
+    /// what was picked since stays on the same time, pitch and string.
+    /// </summary>
+    private void SelectAfterRollStep(bool isItsSelection, IReadOnlyList<SelectedItem> itsNotes, BeatPosition? anchor, List<TimedSelection.Timed> byTime)
+    {
+        Selection.Restore(isItsSelection ? itsNotes : TimedSelection.Find(score, byTime), anchor);
+        Selection.Refresh(score);
+        if (!isItsSelection)
+        {
+            LetGoOfOneBeatOffTheChange();
+        }
+    }
+
+    private static bool SameItems(IReadOnlyList<SelectedItem> first, IReadOnlyList<SelectedItem> second) => first.ToHashSet().SetEquals(second);
+
+    /// <summary>The moment of a kept cursor place in the song as it is now; the cursor stays where it is.</summary>
+    private CursorMoment? MomentAt(CursorPlace? place)
+    {
+        if (place is null)
+        {
+            return null;
+        }
+
+        var current = Cursor.Place;
+        Cursor.Restore(place);
+        var moment = Cursor.Moment();
+        Cursor.Restore(current);
+        return moment;
     }
 
     /// <summary>

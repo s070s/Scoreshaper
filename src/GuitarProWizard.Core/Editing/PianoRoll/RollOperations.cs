@@ -80,13 +80,19 @@ public static partial class RollOperations
             return RollOperationResult.Refused($"A pitch must be 0 to {HighestPitch}: {pitch} is not.");
         }
 
-        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => ReasonNotToSetPitch(beat, note, pitch), keepsTupletNotes: true);
+        var chosen = RollOperationSupport.Choose(score, selection, model, (beat, note) => note.IsMuted ? null : ReasonNotToSetPitch(beat, note, pitch), keepsTupletNotes: true);
         if (chosen.Refusal.Length > 0)
         {
             return RollOperationResult.Refused(chosen.Refusal);
         }
 
         var changing = chosen.Notes.Where(note => note.Pitch != pitch).ToList();
+        changing.RemoveAll(note => note.IsMuted);
+        if (chosen.Notes.All(note => note.IsMuted))
+        {
+            return RollOperationResult.Refused(MovePlanner.DeadNotesSentence);
+        }
+
         if (changing.Count == 0)
         {
             return RollOperationResult.Refused("The selected notes already have that pitch.");

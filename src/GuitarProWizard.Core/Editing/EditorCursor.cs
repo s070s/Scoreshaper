@@ -11,6 +11,9 @@ public enum StaffKind
     Standard,
 }
 
+/// <summary>When the beat under the cursor starts in its bar, and how many grace notes of that moment stand before its main beat from the cursor on.</summary>
+internal sealed record CursorMoment(int Bar, double Start, int GraceBeatsAfter);
+
 /// <summary>Where the cursor was: the history keeps one for each change, so an undo or redo can bring the cursor back to it.</summary>
 public sealed record CursorPlace(int Track, StaffKind Kind, int Bar, int Beat, int StringNumber, int Pitch, bool IsAtEnd, int Staff);
 
@@ -515,10 +518,10 @@ public sealed class EditorCursor
     }
 
     /// <summary>The beat of the cursor's bar that sounds at this start: the beat left before, else the last that starts there or earlier, else the first.</summary>
-    private int BeatAt(double start, Beat left)
+    private int BeatAt(double start, Beat? left)
     {
         var beats = CurrentStaff.Bars[Bar].Voices[VoiceIndexIn(Bar)].Beats;
-        if (beats.Contains(left))
+        if (left is not null && beats.Contains(left))
         {
             return beats.IndexOf(left);
         }
@@ -526,6 +529,44 @@ public sealed class EditorCursor
         var withTime = beats.Where(beat => beat.GraceType == GraceType.None).ToList();
         var sounding = withTime.LastOrDefault(beat => TupletTime.StartInBar(beat) <= start + HalfTick) ?? withTime.FirstOrDefault();
         return sounding is null ? 0 : beats.IndexOf(sounding);
+    }
+
+    /// <summary>The moment of the beat under the cursor, to find it again after an edit that makes more or fewer beats before it; null at the end.</summary>
+    internal CursorMoment? Moment()
+    {
+        if (isAtEnd || Bar >= BarCount() || Beat >= BeatCount(Bar))
+        {
+            return null;
+        }
+
+        var beats = CurrentStaff.Bars[Bar].Voices[VoiceIndexIn(Bar)].Beats;
+        // A grace note begins with the beat it leads into: how far before that beat it stands is kept too.
+        var sounding = beats.Skip(Beat).FirstOrDefault(beat => beat.GraceType == GraceType.None) ?? beats[Beat];
+        return new CursorMoment(Bar, TupletTime.StartInBar(sounding), (int)sounding.Index - Beat);
+    }
+
+    /// <summary>
+    /// Puts the cursor on the beat of its voice that begins at the moment (or as many grace notes before it as it stood), else on the last beat that
+    /// begins before it. A cursor at the end, or now in another bar, stays.
+    /// </summary>
+    internal void ReturnTo(CursorMoment? moment)
+    {
+        if (moment is null || isAtEnd || Bar != moment.Bar || BeatCount(Bar) == 0)
+        {
+            return;
+        }
+
+        var beats = CurrentStaff.Bars[Bar].Voices[VoiceIndexIn(Bar)].Beats;
+        int main = BeatAt(moment.Start, left: null);
+        bool beginsThere = Math.Abs(TupletTime.StartInBar(beats[main]) - moment.Start) <= HalfTick;
+        int first = main;
+        while (first > 0 && beats[first - 1].GraceType != GraceType.None)
+        {
+            first--;
+        }
+
+        Beat = beginsThere ? Math.Max(main - moment.GraceBeatsAfter, first) : main;
+        keptMoment = null;
     }
 
     // A track can leave the song before Refresh runs; reading the cursor then must not fail.

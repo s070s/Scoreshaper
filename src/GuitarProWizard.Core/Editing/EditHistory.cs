@@ -20,6 +20,9 @@ public sealed class EditHistory(Score score)
     // The list from before the first press of a run, for the step that replaced the press before (the next press takes it back to there).
     private readonly ConditionalWeakTable<IEditCommand, ReviewState> marksBeforeRuns = new();
     private int savedSteps;
+
+    /// <summary>The selection from before each step, kept beside its cursor place (<see cref="EditorScreen"/> fills and reads it).</summary>
+    internal StepSelections StepSelections { get; } = new();
     // The notes outside their track's range as the song is now (null when not known: after an undo or redo); an edit needs it twice and the song has 64,000 notes.
     private HashSet<(int Track, int Bar, int Voice, int Beat, int Pitch)>? outsideKeys;
     private IEditCommand? savedLastCommand;
@@ -66,6 +69,9 @@ public sealed class EditHistory(Score score)
 
     /// <summary>The command the next undo takes back (null when there is none).</summary>
     public IEditCommand? LastCommand => undoList.Count == 0 ? null : undoList[^1];
+
+    /// <summary>The command the next redo makes again (null when there is none).</summary>
+    public IEditCommand? NextRedoCommand => redoList.Count == 0 ? null : redoList[^1];
 
     /// <summary>Where the cursor was when the next redo's change was first made (null when there is none or the history did not know).</summary>
     public CursorPlace? NextRedoPlace => redoList.Count == 0 ? null : PlaceOf(redoList[^1]);
@@ -214,6 +220,7 @@ public sealed class EditHistory(Score score)
             places.AddOrUpdate(joined, firstPlace);
         }
 
+        StepSelections.Join(steps[0], steps[^1], joined);
         var changes = steps.Select(MarksOf).OfType<MarkStep>().ToList();
         if (changes.Count > 0)
         {

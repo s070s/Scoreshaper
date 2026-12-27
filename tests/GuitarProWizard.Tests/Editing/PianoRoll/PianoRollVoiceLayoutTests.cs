@@ -858,4 +858,103 @@ public class PianoRollVoiceLayoutTests
 
         Assert.Equal(before, Describe(score, 0));
     }
+
+    // ----- A long note added where a tied note ends (R11-VM04-001) -----
+
+    // The low E is struck on the last eighth of bar 1 and held for an eighth of bar 2.
+    private const string HeldOverTheBar = ":4 r r r :8 r 0.6 | -.6 r :4 r r r |";
+
+    private static EditorScreen ScreenOf(string alphaTex) =>
+        new(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . " + alphaTex), "", SongPlace.New, [], []));
+
+    private static RollChangeCommand AddNotes(long start, int ticks, params int[] pitches) =>
+        new(0, 0, 0, [], [.. pitches.Select(pitch => new RollNoteChange(start, ticks, ticks, pitch))], "Add notes", Eighth);
+
+    private static List<(int Written, int Sound)> LengthsOf(EditorScreen screen, int pitch)
+    {
+        var model = RollModel.Build(screen.Score, 0, 0);
+        return [.. Enumerable.Range(0, model.Time.BarCount).SelectMany(model.NotesInBar).Where(note => note.Pitch == pitch).Select(note => (note.WrittenTicks, note.SoundTicks))];
+    }
+
+    private static void AssertAdded(EditorScreen screen, RollChangeCommand command, int bar, string expected)
+    {
+        var saved = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(expected, Describe(screen.Score, bar), StringComparison.Ordinal);
+        screen.Undo();
+        Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+        screen.Redo();
+    }
+
+    [Fact]
+    public void ALongNoteOnTheTiedEnd_OverABarLine_LeavesTheHeldNoteAsLong()
+    {
+        var screen = ScreenOf(HeldOverTheBar);
+
+        AssertAdded(screen, AddNotes(BarTicks, 2 * Quarter, SomeHigherPitch), 1, "0+480:~40,52 480+1440:~52");
+
+        Assert.Equal([(Quarter, Quarter)], LengthsOf(screen, OpenLowE));
+    }
+
+    [Fact]
+    public void ALongNoteOnTheTiedEnd_InsideOneBar_LeavesTheHeldNoteAsLong()
+    {
+        var screen = ScreenOf(":4 r 0.6 :8 -.6 r :4 r |");
+
+        AssertAdded(screen, AddNotes(2 * Quarter, 2 * Quarter, SomeHigherPitch), 0, "0+960:r 960+960:40 1920+480:~40,52 2400+1440:~52");
+
+        Assert.Equal([(3 * Eighth, 3 * Eighth)], LengthsOf(screen, OpenLowE));
+    }
+
+    [Fact]
+    public void ALongNoteOnTheTiedEnd_OfAPianoTrack_LeavesTheHeldNoteAsLong()
+    {
+        var screen = ScreenOf("\\track \"P\" \\instrument piano \\tuning piano :4 r r r :8 r c3 | c3{t} r :4 r r r |");
+        int held = RollModel.Build(screen.Score, 0, 0).NotesInBar(0).Single().Pitch;
+
+        var result = screen.Apply(AddNotes(BarTicks, 2 * Quarter, held + 12));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(Quarter, Quarter)], LengthsOf(screen, held));
+        Assert.Equal([(2 * Quarter, 2 * Quarter)], LengthsOf(screen, held + 12));
+    }
+
+    [Fact]
+    public void ALongNoteOverTwoHeldNotes_EndsItsPiecesWhereEachOfThemEnds()
+    {
+        var screen = ScreenOf(":4 r r r :8 r (0.6 0.5) | (-.6 -.5) -.5 :4 r r r |");
+
+        AssertAdded(screen, AddNotes(BarTicks, 2 * Quarter, SomeHigherPitch), 1, "0+480:~40,~45,52 480+480:~45,~52 960+960:~52");
+
+        Assert.Equal([(Quarter, Quarter)], LengthsOf(screen, OpenLowE));
+        Assert.Equal([(3 * Eighth, 3 * Eighth)], LengthsOf(screen, OpenLowA));
+    }
+
+    [Fact]
+    public void APastedChordOnTheTiedEnd_LeavesTheHeldNoteAsLong()
+    {
+        var screen = ScreenOf(HeldOverTheBar);
+
+        var result = screen.Apply(AddNotes(BarTicks, 2 * Quarter, SomeHigherPitch, SomeHigherPitch + 7));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(Quarter, Quarter)], LengthsOf(screen, OpenLowE));
+        Assert.Equal([(2 * Quarter, 2 * Quarter)], LengthsOf(screen, SomeHigherPitch + 7));
+    }
+
+    [Theory]
+    [InlineData(Eighth / 2, "0+240:~40,52 240+240:~40")]
+    [InlineData(Eighth, "0+480:~40,52")]
+    public void ANoteNoLongerThanTheHeldEnd_IsWrittenAsBefore(int ticks, string start)
+    {
+        var screen = ScreenOf(HeldOverTheBar);
+
+        var result = screen.Apply(AddNotes(BarTicks, ticks, SomeHigherPitch));
+
+        Assert.True(result.Success, result.Message);
+        Assert.StartsWith(start, Describe(screen.Score, 1), StringComparison.Ordinal);
+    }
 }
