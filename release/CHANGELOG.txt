@@ -578,6 +578,7 @@ Editing
 - The line that says a recording is running stays while you play chords, and a drum track shows no chord names.
 - A longer length chosen on a rest without room is kept for the next note, with a sentence that says so.
 - One note cut or copied out of a chord leaves the chord name, text and syllable with the chord.
+- Chord boxes of Guitar Pro files show a barre that the ring finger holds.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1095,6 +1096,10 @@ Files
 - A short first bar of a text tab stays short, so the upbeat stands before bar 1.
 - A MIDI file made for dragging is not used again after a clock change or a restored older file.
 - A MusicXML file hides tempo marks that only repeat the tempo.
+- A text tab that a run writes has the bar numbers of the song, or a first line that names them.
+- Track names that hold line breaks or tabs open as one line.
+- The bar number rule inside a MusicXML file no longer wins over View, Bar numbers.
+- A MIDI file or text tab is no longer called damaged when the mistake is ScoreShaper's.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -1372,6 +1377,11 @@ Results
 - In the Demo, the log points to the Skipped view for the songs over the limit.
 - When PDF sheets with lyrics are made, a verse with other words is not left out as a repeat.
 - Two quoted track names without a comma between them are refused with a sentence.
+- {bpm} in a file name is the tempo that sounds longest in the part; a whole song keeps its main tempo.
+- The notice about a tuning no song has also says how many songs could not be read.
+- The end notice names hidden folders that hold songs.
+- With Write out repeats, a pass that is left out reads "kept once" and no longer looks like missing bars.
+- With Keep repeats whole, silent bars at the start or end of a repeat stay, so its signs stay too.
 
 Windows
 - Windows contrast themes keep their colours in the app.
