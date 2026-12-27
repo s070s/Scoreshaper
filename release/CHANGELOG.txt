@@ -298,6 +298,8 @@ Editing
 - Drum roll at another speed changes the roll.
 - Notes you write into a bar that repeats the previous bar are now heard: the bar is written out first, and you are told.
 - Dead note on any part of a held note goes on and off for the whole note.
+- Older Guitar Pro songs: changing a note no longer changes the bends of other notes in the bar.
+- Two staves names the marks it has to leave out, and harmonics keep the height they sounded.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -818,6 +820,7 @@ Results
 - The warning about frets above 24 no longer names Guitar Pro, and pianos and singers no longer get it.
 - The tuning filter, the catalogue and file names no longer count a singer's or piano's tuning when the song has a guitar or bass.
 - Switching Playing techniques off removes all of them.
+- Without playing techniques, natural harmonics are written as plain notes of the same pitch; those with no place stay harmonics and the results say how many.
 
 Windows
 - Windows contrast themes keep their colours in the app.
