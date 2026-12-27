@@ -308,6 +308,8 @@ Editing
 - Transpose spells a moved chord name by the key of the bar.
 - A held note that is selected whole moves to another string when its own has no fret for the new note; the advice for half a held note is to untie it first.
 - Groove and swing says when no selected note could swing.
+- The loudness tools and the velocity lane start from how loud a ghost note, accent or hammer-on really plays: Decrease velocity no longer makes ghost notes louder, and Humanize and Randomize keep them soft.
+- A Guitar Pro save picks the loudness mark so that ghost notes and accents with an exact loudness come out as loud as they were.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -783,6 +785,7 @@ Sound
 - The bend you hear after OK plays at the song's tempo and swing, and Release and Hold on tied notes are heard.
 - Old songs (.gp3, .gp4, .gp5): notes and drums struck together keep their own loudness.
 - Sound, volume and pan changes in bars whose first voice is unused are heard now, also after Sound change on such a bar or on a repeat bar.
+- Bends of Guitar Pro 3, 4 and 5 songs that rise quickly and are then held play that way, instead of sliding over the whole note.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
