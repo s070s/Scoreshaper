@@ -222,6 +222,6 @@ public static class SongLevel
         if (note.IsPalmMute) found.Add("Palm mute");
         if (note.Vibrato != VibratoType.None) found.Add("Vibrato");
         if (note.IsTrill) found.Add("Trills");
-        if (note.HarmonicType == HarmonicType.Tap) found.Add("Tapping");
+        if (note.HarmonicType == HarmonicType.Tap || note.IsLeftHandTapped) found.Add("Tapping");
     }
 }

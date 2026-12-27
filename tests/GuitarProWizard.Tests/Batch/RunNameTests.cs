@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Batch;
+using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Settings;
 using GuitarProWizard.Tests.Tracks;
@@ -12,7 +13,7 @@ public sealed class RunNameTests : IDisposable
     private const string TooDeepSentence =
         "The save folder is too deep: the file's path would be longer than 259 characters. Choose a shorter save folder.";
 
-    // Cut to the same 60 letters, so the two songs get one folder and one file name.
+    // As long as a shortened name may be.
     private static readonly string LongName = new('a', 60);
 
     private readonly TempFolder temp = new("run-names");
@@ -36,6 +37,78 @@ public sealed class RunNameTests : IDisposable
         settings.Output.IfFileExists = mode;
         settings.Run.ParallelFiles = false;
         return settings;
+    }
+
+    // The number is in the middle, which a shortened name leaves out, so the two songs still get one name.
+    private static string LongNameOf(string number) => LongName + number + LongName;
+
+    // Longer than 60 letters, so the names are shortened; only the end tells the three songs apart.
+    private const string LongStart = "Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals and Guitar";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LongNamesThatDifferAtTheEnd_EachKeepTheirNumber(bool deepFolder)
+    {
+        var settings = Settings(ExistingFileMode.Skip);
+        if (deepFolder)
+        {
+            settings.Output.OutputFolder = Path.Combine(temp.Path, new string('d', Math.Max(1, 140 - temp.Path.Length)));
+        }
+
+        string[] numbers = ["01", "02", "03"];
+        foreach (string number in numbers)
+        {
+            AddSong($"{LongStart} - {number}", 1, 2, 3, 4);
+        }
+
+        var result = await Run(settings);
+
+        var names = result.Files.SelectMany(file => file.Parts).SelectMany(part => part.Outputs)
+            .Where(path => path.EndsWith(".gp", StringComparison.Ordinal)).Select(Path.GetFileNameWithoutExtension).ToList();
+        Assert.Equal(3, names.Count);
+        Assert.All(names, name => Assert.DoesNotContain("(2)", name, StringComparison.Ordinal));
+        Assert.All(numbers, number => Assert.Single(names, name => name!.Contains($"- {number} - 01", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task ASongThatAnOlderVersionSavedUnderTheFirstLetters_IsNotMadeAgain()
+    {
+        string fullName = $"{LongStart} - 01";
+        string oldName = FileNamer.Shorten(fullName, FileNamer.MaxSongNameLength);
+        string newName = FileNamer.ShortenKeepingEnd(fullName, FileNamer.MaxSongNameLength);
+        var settings = Settings(ExistingFileMode.Skip);
+        AddSong(fullName, 1, 2, 3, 4);
+        await Run(settings);
+        MakeAsTheOlderVersionDid(newName, oldName);
+        string[] before = SavedSongFiles();
+
+        await Run(settings);
+
+        Assert.Equal(before, SavedSongFiles());
+    }
+
+    private string[] SavedSongFiles() => [.. Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+
+    // Renames the results and the report to the old name, and takes away the list that older versions did not write.
+    private void MakeAsTheOlderVersionDid(string newName, string oldName)
+    {
+        foreach (string list in Directory.GetFiles(output, WrittenLines.FileName, SearchOption.AllDirectories))
+        {
+            File.Delete(list);
+        }
+
+        foreach (string report in Directory.GetFiles(Path.Combine(output, ReportWriter.ReportsFolderName), "*", SearchOption.AllDirectories))
+        {
+            File.WriteAllText(report, File.ReadAllText(report).Replace(newName, oldName, StringComparison.Ordinal));
+        }
+
+        foreach (string file in Directory.GetFiles(output, "*.gp", SearchOption.AllDirectories))
+        {
+            string renamed = file.Replace(newName, oldName, StringComparison.Ordinal);
+            Directory.CreateDirectory(Path.GetDirectoryName(renamed)!);
+            File.Move(file, renamed, overwrite: true);
+        }
     }
 
     private void AddSong(string name, params int[] fretPerBar) =>
@@ -74,9 +147,9 @@ public sealed class RunNameTests : IDisposable
     [Fact]
     public async Task TwoSongsWithOneName_AreNumberedByTheirOrder_AndASecondRunWithSkipWritesNothing()
     {
-        AddSong(LongName + "1", 1, 2);
+        AddSong(LongNameOf("1"), 1, 2);
         // The bigger file is started first.
-        AddSong(LongName + "2", [.. Enumerable.Range(0, 40).Select(bar => 3 + (bar % 5))]);
+        AddSong(LongNameOf("2"), [.. Enumerable.Range(0, 40).Select(bar => 3 + (bar % 5))]);
         var settings = Settings(ExistingFileMode.Skip);
         settings.Split.Method = SplitMethod.WholeSong;
 
@@ -92,14 +165,14 @@ public sealed class RunNameTests : IDisposable
     [Fact]
     public async Task AFileThatAReportNamesForAnotherSong_IsNotWrittenOverInALaterRun()
     {
-        AddSong(LongName + "2", 3, 4);
+        AddSong(LongNameOf("2"), 3, 4);
         var settings = Settings(ExistingFileMode.Overwrite);
         settings.Split.Method = SplitMethod.WholeSong;
         await Run(settings);
         string theirs = Assert.Single(SongFilesWritten());
-        AddSong(LongName + "1", 1, 2);
+        AddSong(LongNameOf("1"), 1, 2);
 
-        await Run(settings, [LongName + "1.gp"]);
+        await Run(settings, [LongNameOf("1") + ".gp"]);
 
         Assert.Equal(3, FirstFret(theirs));
         Assert.Equal(2, SongFilesWritten().Length);

@@ -5,7 +5,7 @@ public readonly record struct FileLook(bool Exists, bool Readable, long Size, Da
 
 /// <summary>
 /// Decides when a new or changed song file is complete: no change for a quiet time, the same size and write time on
-/// two looks in a row, and the file can be opened (a file still being copied or downloaded is locked or still growing).
+/// two looks in a row, it is not empty, and the file can be opened (a file still being copied or downloaded is locked or still growing).
 /// It also keeps the songs seen (size and write time), so a look through the folder notices only new or changed ones.
 /// Pure rules: the time and the looks are passed in, so they are easy to test. The time is one that never jumps: the clock on the wall goes back in
 /// autumn and when the PC corrects it, and a song noted just before would wait until it has caught up.
@@ -86,7 +86,8 @@ public sealed class WatchedFiles(TimeSpan quietTime)
             }
 
             bool unchanged = current.Size == seen.Size && current.WriteTime == seen.WriteTime;
-            if (unchanged && current.Readable)
+            // An empty file is the placeholder of a download that is still running: it is looked at again until it holds something.
+            if (unchanged && current.Readable && current.Size > 0)
             {
                 ready.Add(path);
                 files.Remove(path);

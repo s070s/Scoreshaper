@@ -1,23 +1,69 @@
 namespace GuitarProWizard.Core.Export;
 
+public enum DiskSpaceAnswer
+{
+    Fine,
+    Ask,
+    Refuse,
+}
+
+/// <summary>What the free space of the save drive means for a run, with the sentence that says so ("" when all is fine).</summary>
+public sealed record DiskSpaceCheck(DiskSpaceAnswer Answer, string Sentence);
+
 /// <summary>Checks before Process that the save drive has room, so a full drive gives one clear message instead of many failed songs.</summary>
 public static class DiskSpace
 {
-    /// <summary>Room for thousands of song files and the report; below this a big run would fail part way.</summary>
-    public const long LeastFreeBytes = 100L * 1024 * 1024;
+    private const long BytesPerMegabyte = 1024 * 1024;
 
-    /// <summary>A plain message when the save folder's drive is nearly full, otherwise "".</summary>
+    /// <summary>Room for thousands of song files and the report; below this a big run may fail part way, so the person is asked.</summary>
+    public const long LeastFreeForBigRunBytes = 100 * BytesPerMegabyte;
+
+    /// <summary>Below this not even a small run starts.</summary>
+    public const long LeastFreeBytes = 10 * BytesPerMegabyte;
+
+    /// <summary>A plain message when the save folder's drive is too full for any run, otherwise "".</summary>
     public static string ProblemFor(string outputFolder)
     {
-        long? freeBytes = FreeBytes(outputFolder);
-        if (freeBytes == null || freeBytes >= LeastFreeBytes)
+        var check = Of(FreeBytes(outputFolder));
+        return check.Answer == DiskSpaceAnswer.Refuse ? check.Sentence : "";
+    }
+
+    /// <summary>Unknown free space (null) is fine: the run reports any file that cannot be saved.</summary>
+    public static DiskSpaceCheck Of(long? freeBytes)
+    {
+        if (freeBytes == null || freeBytes >= LeastFreeForBigRunBytes)
         {
-            return "";
+            return new(DiskSpaceAnswer.Fine, "");
         }
 
-        long freeMegabytes = freeBytes.Value / (1024 * 1024);
-        return $"The drive of the save folder is nearly full ({freeMegabytes} MB free). " +
-            $"Free up at least {LeastFreeBytes / (1024 * 1024)} MB or choose another save folder, {Batch.CommandLineNotices.RunAgainAdvice.App}";
+        string full = $"The drive of the save folder is nearly full ({freeBytes.Value / BytesPerMegabyte} MB free).";
+        return freeBytes >= LeastFreeBytes
+            ? new(DiskSpaceAnswer.Ask, $"{full} A run over many songs may not fit.")
+            : new(DiskSpaceAnswer.Refuse,
+                $"{full} Free up at least {LeastFreeBytes / BytesPerMegabyte} MB or choose another save folder, {Batch.CommandLineNotices.RunAgainAdvice.App}");
+    }
+
+    /// <summary>False when the run must not start: see the other overload.</summary>
+    public static bool MayGoOn(string outputFolder, Func<string, bool>? ask, Action<string> log) => MayGoOn(Of(FreeBytes(outputFolder)), ask, log);
+
+    /// <summary>
+    /// Low space is a question for the person. <paramref name="ask"/> is null when nobody may be at the PC (watch folder, command line):
+    /// then one line goes into the log and the run goes on.
+    /// </summary>
+    public static bool MayGoOn(DiskSpaceCheck check, Func<string, bool>? ask, Action<string> log)
+    {
+        if (check.Answer != DiskSpaceAnswer.Ask)
+        {
+            return check.Answer == DiskSpaceAnswer.Fine;
+        }
+
+        if (ask != null)
+        {
+            return ask(check.Sentence);
+        }
+
+        log(check.Sentence);
+        return true;
     }
 
     /// <summary>Free bytes on the folder's drive, or null when it cannot be told (network paths, missing drives).</summary>

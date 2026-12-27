@@ -45,6 +45,15 @@ public sealed class LibraryTests
         Assert.Equal("Standard", Assert.Single(facts.TuningNames));
     }
 
+    [Fact]
+    public void Facts_ALeftHandTap_IsListedAsTapping()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"Tap\" . :4 3.6 5.6 3.6 5.6 |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].IsLeftHandTapped = true;
+
+        Assert.Equal(["Tapping"], SongFacts.Read(score).Techniques);
+    }
+
     private const string StandardStrings = "E4 B3 G3 D3 A2 E2";
     private const string DropCStrings = "D4 A3 F3 C3 G2 C2";
 

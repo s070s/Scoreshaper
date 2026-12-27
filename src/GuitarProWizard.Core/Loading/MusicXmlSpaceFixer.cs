@@ -32,5 +32,6 @@ internal static partial class MusicXmlSpaceFixer
         }
     }
 
-    private static string Plain(string text) => Blanks().Replace(text, " ").Trim();
+    /// <summary>The text with every run of spaces and line breaks as one space.</summary>
+    public static string Plain(string text) => Blanks().Replace(text, " ").Trim();
 }

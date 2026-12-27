@@ -21,7 +21,7 @@ public sealed class BarPool
         this.source = source;
         Template = firstCopy ?? source.LoadFresh();
         copies.Add(Template);
-        RememberSongBars(Template);
+        PrepareForMoving(Template);
         JumpPlaces = JumpFixer.ReadPlaces(Template.MasterBars);
         BarInfos = BarInfoReader.Read(Template);
         Sections = Template.MasterBars.Select(masterBar => masterBar.Section).ToList();
@@ -92,7 +92,7 @@ public sealed class BarPool
         while (copies.Count <= use)
         {
             var copy = source.LoadFresh();
-            RememberSongBars(copy);
+            PrepareForMoving(copy);
             copies.Add(copy);
         }
 
@@ -123,6 +123,13 @@ public sealed class BarPool
         }
 
         return total;
+    }
+
+    // Done before any bar moves: alphaTab keeps the beam groups only on the first bar of a passage.
+    private void PrepareForMoving(Score copy)
+    {
+        Editing.BeamGroups.KeepOwnOnEveryBar(copy);
+        RememberSongBars(copy);
     }
 
     // Read before any bar moves: a moved bar takes the number of its place in the part.

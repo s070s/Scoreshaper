@@ -155,6 +155,24 @@ public class SplitRuleTests
     }
 
     [Fact]
+    public void FourBarGroups_AreCountedFromTheSectionThatStartsInsideThePart()
+    {
+        var analysis = Analysis(9);
+        analysis.Sections =
+        [
+            new Section(0, 0, "Intro", BoundaryReason.Marker),
+            new Section(1, 8, "Verse", BoundaryReason.Marker),
+        ];
+        var settings = Settings(SplitMethod.BySections);
+        settings.MinimumBarsPerPart = 4;
+        settings.MaximumBarsPerPart = 8;
+
+        var result = Split(analysis, settings);
+
+        Assert.Equal([5, 4], PartSizes(result));
+    }
+
+    [Fact]
     public void EveryNBars_CountsFromTheFirstFullBarAfterAPickup()
     {
         var bars = PlainBars(9);

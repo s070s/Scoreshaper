@@ -829,7 +829,8 @@ public sealed partial class MainViewModel
     private async Task RunBatchAsync(bool previewOnly, IReadOnlyCollection<string>? onlyFiles = null, bool isWatchBatch = false, bool overwriteExisting = false)
     {
         askedBeforeRun = false;
-        if (!previewOnly && onlyFiles == null && !isWatchBatch && !ConfirmLargeRun())
+        // A drive too full for any run is refused below, before every question.
+        if (!previewOnly && onlyFiles == null && !isWatchBatch && DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder)).Length == 0 && !ConfirmLargeRun())
         {
             return;
         }
@@ -838,6 +839,11 @@ public sealed partial class MainViewModel
         if (diskProblem.Length > 0)
         {
             Dialogs.ShowProblem(diskProblem);
+            return;
+        }
+
+        if (!previewOnly && !DiskSpace.MayGoOn(FolderPaths.Clean(Settings.OutputFolder), isWatchBatch ? null : question => Dialogs.Ask(question, "Process anyway"), AddLog))
+        {
             return;
         }
 
@@ -1262,8 +1268,8 @@ public sealed partial class MainViewModel
     private Task RunAgainAndReplaceAsync()
     {
         var songs = ExistingFilesSkips.Songs(lastFiles);
-        // The old files are gone for good, so the button is red.
-        if (songs.Count == 0 || !Dialogs.Ask(ExistingFilesSkips.Question(songs.Count), "Replace files", removesFiles: true))
+        // The old files are gone for good, so the button is red. On a full drive nothing is asked: the run refuses with its sentence.
+        if (songs.Count == 0 || (DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder)).Length == 0 && !Dialogs.Ask(ExistingFilesSkips.Question(songs.Count), "Replace files", removesFiles: true)))
         {
             return Task.CompletedTask;
         }

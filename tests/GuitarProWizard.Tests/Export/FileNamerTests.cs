@@ -96,6 +96,46 @@ public class FileNamerTests
     }
 
     [Fact]
+    public void ShortenKeepingEnd_LeavesANameOfSixtyLetters()
+    {
+        string name = new string('a', 50) + " - bar 012";
+
+        Assert.Equal(name, FileNamer.ShortenKeepingEnd(name, FileNamer.MaxSongNameLength));
+    }
+
+    [Theory]
+    [InlineData("012")]
+    [InlineData("013")]
+    public void ShortenKeepingEnd_KeepsTheBarNumberOfARiff(string bar)
+    {
+        string name = $"Metallica-Battery-06-01-2026 - James Hetfield _ Lead Vocals - bar {bar}";
+
+        string shortened = FileNamer.ShortenKeepingEnd(name, FileNamer.MaxSongNameLength);
+
+        Assert.Equal($"Metallica-Battery-06-01-2026 - Ja … _ Lead Vocals - bar {bar}", shortened);
+    }
+
+    [Fact]
+    public void ShortenKeepingEnd_ASecondCut_HasOneEllipsisAndTheSameEnd()
+    {
+        string name = new string('a', 50) + " - " + new string('b', 21);
+
+        string twice = FileNamer.ShortenKeepingEnd(FileNamer.ShortenKeepingEnd(name, 60), 40);
+
+        Assert.Equal(new string('a', 13) + " … " + new string('b', 21), twice);
+    }
+
+    [Fact]
+    public void ShortenKeepingEnd_NeverStartsTheEndWithHalfAnEmoji()
+    {
+        string name = new string('a', 50) + "\U0001F3B8" + new string('b', 23);
+
+        string shortened = FileNamer.ShortenKeepingEnd(name, FileNamer.MaxSongNameLength);
+
+        Assert.Equal(new string('a', 33) + " … " + new string('b', 23), shortened);
+    }
+
+    [Fact]
     public void FitName_LeavesANameThatFitsAsItIs()
     {
         var values = new FileNameValues { Artist = "Demo Band", Song = "Song", Tuning = "Standard", Track = "Guitar", Part = 1 };

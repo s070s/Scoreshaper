@@ -1325,4 +1325,140 @@ public sealed class LoadFixTests
         Assert.Equal([36], SoundsInOrder(score.Tracks[0]));
         Assert.NotEmpty(warnings);
     }
+
+    [Theory]
+    [InlineData("P.M.", true)]
+    [InlineData("pm", true)]
+    [InlineData("let ring", false)]
+    [InlineData("LetRing", false)]
+    public void AMusicXmlLine_EndsAtItsStopWithoutText_AndStaysInItsPart(string words, bool isPalmMute)
+    {
+        var score = ScoreReader.Load(MusicXmlWithMarkLine(words));
+        var saved = ScoreReader.Load(TestSongs.ToGuitarProBytes(score));
+
+        foreach (var song in new[] { score, saved })
+        {
+            var beats = song.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).ToList();
+            Assert.Equal([true, true, true, true, false], beats.Select(beat => isPalmMute ? beat.IsPalmMute : beat.IsLetRing));
+            Assert.Equal([true, true, true, true, false], beats.Select(beat => isPalmMute ? beat.Notes[0].IsPalmMute : beat.Notes[0].IsLetRing));
+            var next = song.Tracks[1].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).ToList();
+            Assert.DoesNotContain(next, beat => beat.IsPalmMute || beat.IsLetRing || beat.Notes.Any(note => note.IsPalmMute || note.IsLetRing));
+        }
+    }
+
+    // Two guitar parts of two bars; the first has the line over its four quarter notes, and the stop has no text.
+    private static byte[] MusicXmlWithMarkLine(string words)
+    {
+        static string Note(int length, string type) =>
+            $"<note><pitch><step>C</step><octave>3</octave></pitch><duration>{length}</duration><voice>1</voice><type>{type}</type></note>";
+        const string attributes = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>";
+        string start = $"<direction><direction-type><words>{words}</words></direction-type><direction-type><dashes type=\"start\"/></direction-type></direction>";
+        const string stop = "<direction><direction-type><dashes type=\"stop\"/></direction-type></direction>";
+        string quarters = string.Concat(Enumerable.Repeat(Note(1, "quarter"), 4));
+        string whole = "<measure number=\"2\">" + Note(4, "whole") + "</measure>";
+        string song = "<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">"
+            + "<part-list><score-part id=\"P1\"><part-name>Guitar</part-name></score-part>"
+            + "<score-part id=\"P2\"><part-name>Guitar 2</part-name></score-part></part-list>"
+            + "<part id=\"P1\"><measure number=\"1\">" + attributes + start + quarters + stop + "</measure>" + whole + "</part>"
+            + "<part id=\"P2\"><measure number=\"1\">" + attributes + quarters + "</measure>" + whole + "</part></score-partwise>";
+        return System.Text.Encoding.UTF8.GetBytes(song);
+    }
+
+    private static string XmlNote(int length, string type, int staff = 1) =>
+        $"<note><pitch><step>C</step><octave>4</octave></pitch><duration>{length}</duration><voice>{staff}</voice><type>{type}</type><staff>{staff}</staff></note>";
+
+    private static string XmlClef(int staff, string sign) =>
+        $"<clef number=\"{staff}\"><sign>{sign}</sign><line>{(sign == "F" ? 4 : 2)}</line></clef>";
+
+    private static string XmlWords(string words, int staff = 1) =>
+        $"<direction><direction-type><words>{words}</words></direction-type><staff>{staff}</staff></direction>";
+
+    private const string XmlBackup = "<backup><duration>4</duration></backup>";
+
+    // One or two piano parts; each measure is its inner XML, and the first one of a part gets the divisions and the staves.
+    private static byte[] XmlPiano(params string[][] parts)
+    {
+        string list = string.Concat(parts.Select((_, part) => $"<score-part id=\"P{part + 1}\"><part-name>Piano</part-name></score-part>"));
+        string body = string.Concat(parts.Select((measures, part) => $"<part id=\"P{part + 1}\">"
+            + string.Concat(measures.Select((measure, bar) => $"<measure number=\"{bar + 1}\">{measure}</measure>")) + "</part>"));
+        return System.Text.Encoding.UTF8.GetBytes(
+            $"<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\"><part-list>{list}</part-list>{body}</score-partwise>");
+    }
+
+    private static string XmlHead(string clefs) =>
+        "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves>" + clefs + "</attributes>";
+
+    private static List<AlphaTab.Model.Clef> ClefsOf(AlphaTab.Model.Staff staff) => [.. staff.Bars.Select(bar => bar.Clef)];
+
+    [Fact]
+    public void AMusicXmlClefInsideABar_HoldsInThatBarOrFromTheNextOne()
+    {
+        string twoQuarters = XmlNote(1, "quarter") + XmlNote(1, "quarter");
+        string both = XmlNote(4, "whole") + XmlBackup + XmlNote(4, "whole", 2);
+        string first = XmlHead(XmlClef(1, "G") + XmlClef(2, "F")) + twoQuarters + "<attributes>" + XmlClef(1, "F") + "</attributes>" + twoQuarters
+            + XmlBackup + "<attributes>" + XmlClef(2, "G") + "</attributes>" + XmlNote(4, "whole", 2);
+        string third = "<attributes>" + XmlClef(1, "G") + "</attributes>" + both;
+
+        var score = ScoreReader.Load(XmlPiano([first, both, third]));
+
+        var staves = score.Tracks[0].Staves;
+        Assert.Equal([AlphaTab.Model.Clef.G2, AlphaTab.Model.Clef.F4, AlphaTab.Model.Clef.G2], ClefsOf(staves[0]));
+        Assert.Equal([AlphaTab.Model.Clef.G2, AlphaTab.Model.Clef.G2, AlphaTab.Model.Clef.G2], ClefsOf(staves[1]));
+    }
+
+    [Fact]
+    public void AMusicXmlSongWithClefsAtBarStarts_KeepsThem()
+    {
+        string both = XmlNote(4, "whole") + XmlBackup + XmlNote(4, "whole", 2);
+
+        var score = ScoreReader.Load(XmlPiano([XmlHead(XmlClef(1, "G") + XmlClef(2, "F")) + both,
+            "<attributes>" + XmlClef(1, "F") + "</attributes>" + both, both]));
+
+        Assert.Equal([AlphaTab.Model.Clef.G2, AlphaTab.Model.Clef.F4, AlphaTab.Model.Clef.F4], ClefsOf(score.Tracks[0].Staves[0]));
+        Assert.Equal([AlphaTab.Model.Clef.F4, AlphaTab.Model.Clef.F4, AlphaTab.Model.Clef.F4], ClefsOf(score.Tracks[0].Staves[1]));
+    }
+
+    [Fact]
+    public void AMusicXmlText_StaysWithItsPartStaffBarAndNote()
+    {
+        string head = XmlHead(XmlClef(1, "G") + XmlClef(2, "F"));
+        string quarters = string.Concat(Enumerable.Repeat(XmlNote(1, "quarter"), 4));
+        string lower = XmlBackup + XmlNote(4, "whole", 2);
+        string both = XmlNote(4, "whole") + lower;
+        // Two texts at the first note, one for the left hand written ahead of the right hand, and one behind the last note.
+        string first = head + XmlWords("one") + XmlWords("two") + XmlWords("left", 2) + quarters + XmlWords("end") + lower;
+
+        var score = ScoreReader.Load(XmlPiano([first, both], [head + both, both]));
+
+        Assert.Equal(["one, two", null, null, "end", null], TextsOf(score.Tracks[0].Staves[0]));
+        Assert.Equal(["left", null], TextsOf(score.Tracks[0].Staves[1]));
+        Assert.All(TextsOf(score.Tracks[1].Staves[0]), text => Assert.Null(text));
+    }
+
+    [Fact]
+    public void AMusicXmlPalmMuteLine_GivesNoText_AndATextBesideItStays()
+    {
+        const string line = "<direction><direction-type><words>P.M.</words></direction-type><direction-type><dashes type=\"start\"/></direction-type></direction>";
+
+        var score = ScoreReader.Load(XmlPiano([XmlHead("") + line + XmlWords("intro") + XmlNote(4, "whole") + XmlBackup + XmlNote(4, "whole", 2)]));
+
+        Assert.Equal(["intro"], TextsOf(score.Tracks[0].Staves[0]));
+    }
+
+    [Theory]
+    [InlineData("<words>play  softly\nhere</words>", "play softly here")]
+    [InlineData("<words>very</words><words font-style=\"italic\">soft</words>", "very soft")]
+    public void AMusicXmlTextInPiecesOrWithBreaks_IsOneTextAtItsPlace(string words, string expected)
+    {
+        string lower = XmlBackup + XmlNote(4, "whole", 2);
+        string direction = $"<direction><direction-type>{words}</direction-type></direction>";
+        string first = XmlHead("") + string.Concat(Enumerable.Repeat(XmlNote(1, "quarter"), 4)) + direction + XmlWords("now") + lower;
+
+        var score = ScoreReader.Load(XmlPiano([first, XmlNote(4, "whole") + lower]));
+
+        Assert.Equal([null, null, null, $"{expected}, now", null], TextsOf(score.Tracks[0].Staves[0]));
+    }
+
+    private static List<string?> TextsOf(AlphaTab.Model.Staff staff) =>
+        [.. staff.Bars.SelectMany(bar => bar.Voices[0].Beats).Select(beat => string.IsNullOrEmpty(beat.Text) ? null : beat.Text)];
 }

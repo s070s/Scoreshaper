@@ -307,7 +307,7 @@ public static class DragSelection
     internal static string JoinedName(IReadOnlyList<DragRow> rows)
     {
         var songs = rows.Select(row => row.SourcePath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        string song = FileNamer.SafeName(FileNamer.Shorten(Path.GetFileNameWithoutExtension(songs[0]), FileNamer.MaxSongNameLength));
+        string song = FileNamer.SafeName(FileNamer.ShortenKeepingEnd(Path.GetFileNameWithoutExtension(songs[0]), FileNamer.MaxSongNameLength));
         if (songs.Count > 1)
         {
             return $"{song} part {rows[0].PartNumber} and {rows.Count - 1} more";

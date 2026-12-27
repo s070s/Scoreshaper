@@ -333,7 +333,7 @@ public sealed partial class SettingsViewModel
             string? firstSong = Directory.EnumerateFiles(folder, "*", options)
                 .Take(MostFilesLookedAtForExample)
                 .FirstOrDefault(path => SourceScanner.IsSongFile(Path.GetFileName(path), File.GetAttributes(path), allowedTypes));
-            return firstSong == null ? null : FileNamer.Shorten(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
+            return firstSong == null ? null : FileNamer.ShortenKeepingEnd(Path.GetFileNameWithoutExtension(firstSong), FileNamer.MaxSongNameLength);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

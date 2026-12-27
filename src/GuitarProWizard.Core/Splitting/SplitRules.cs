@@ -317,8 +317,22 @@ public static class SplitRules
             return RepeatPriority;
         }
 
-        int gridPosition = position - CutRules.PickupOffset(context.Analysis, bars[0]);
+        int gridPosition = position - GridStart(bars, position, context);
         return gridPosition % CutRules.GridBars == 0 && LeavesNoCrumb(bars.Count, position, context) ? GridPriority : 0;
+    }
+
+    /// <summary>The 4-bar groups are counted from the last section that starts inside the part before the cut, else from its first full bar.</summary>
+    private static int GridStart(List<int> bars, int position, SplitContext context)
+    {
+        for (int start = position - 1; start > 0; start--)
+        {
+            if (context.Boundaries.StartsSection(bars[start - 1], bars[start]))
+            {
+                return start;
+            }
+        }
+
+        return CutRules.PickupOffset(context.Analysis, bars[0]);
     }
 
     /// <summary>False when a cut here would leave a rest that cannot be cut within both limits, although the whole stretch can.</summary>

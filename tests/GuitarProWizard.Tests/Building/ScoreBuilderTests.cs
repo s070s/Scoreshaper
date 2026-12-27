@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -21,6 +22,77 @@ public class ScoreBuilderTests
 
     private static BarPool PoolForFrets(params int[] frets) =>
         new(new ScoreSource(TestSongs.ToGuitarProBytes(TestSongs.FromBarFrets(frets))));
+
+    private const string SevenEighths = ":8 1.6 2.6 3.6 4.6 5.6 6.6 7.6";
+    private const string EightEighths = ":8 1.6 2.6 3.6 4.6 5.6 6.6 7.6 8.6";
+
+    // As a Guitar Pro 8 file: the groups stand at one bar and the bars behind it use them.
+    private static void SetEighths(MasterBar masterBar, params double[] eighths)
+    {
+        var rules = new BeamingRules();
+        rules.Groups.Set(Duration.Eighth, [.. eighths]);
+        masterBar.BeamingRules = rules;
+        masterBar.Finish(new AlphaTab.Collections.Map<string, object?>());
+    }
+
+    private static Score SevenEightSong()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"B\" . \\ts 7 8 " + string.Join(" | ", Enumerable.Repeat(SevenEighths, 8)) + " |");
+        SetEighths(score.MasterBars[0], 2, 2, 3);
+        return score;
+    }
+
+    // The eighth groups of every bar after the part is saved and opened again.
+    private static List<string> EighthGroups(Score score) => ScoreReader.Load(GuitarProWriter.ToBytes(score)).MasterBars
+        .Select(masterBar => BeamGroups.InForce(masterBar) is { } rules && rules.Groups.Has(Duration.Eighth)
+            ? string.Join("+", rules.Groups.Get(Duration.Eighth)!)
+            : "none")
+        .ToList();
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(0, 8)]
+    public void Build_APart_KeepsTheBeamGroupsOfItsBars(int firstBar, int barCount)
+    {
+        var pool = PoolFor(SevenEightSong());
+
+        var built = ScoreBuilder.Build(pool, [.. Enumerable.Range(firstBar, barCount)], [0], new KeepSettings()).Score;
+
+        Assert.Equal(Enumerable.Repeat("2+2+3", barCount), EighthGroups(built));
+    }
+
+    [Fact]
+    public void Build_BarsFromFarApart_EachKeepTheirBeamGroups()
+    {
+        var score = TestSongs.FromAlphaTex(string.Join(" | ", EightEighths, EightEighths, EightEighths, "\\ts 7 8 " + SevenEighths, SevenEighths) + " |");
+        SetEighths(score.MasterBars[0], 2, 2, 2, 2);
+        SetEighths(score.MasterBars[3], 2, 2, 3);
+
+        var built = ScoreBuilder.Build(PoolFor(score), [1, 4], [0], new KeepSettings()).Score;
+
+        Assert.Equal(["2+2+2+2", "2+2+3"], EighthGroups(built));
+    }
+
+    [Fact]
+    public void Build_ASongWithoutBeamGroups_GetsNone()
+    {
+        var pool = PoolFor(string.Join(" | ", Enumerable.Repeat(EightEighths, 4)) + " |");
+
+        var built = ScoreBuilder.Build(pool, [1, 2], [0], new KeepSettings()).Score;
+
+        Assert.All(built.MasterBars, masterBar => Assert.Null(masterBar.BeamingRules));
+        Assert.Equal(["none", "none"], EighthGroups(built));
+    }
+
+    [Fact]
+    public void Cut_PiecesOfABarWithBeamGroups_GetTheUsualOnesOfTheirSignature()
+    {
+        var score = ScoreReader.Load(GuitarProWriter.ToBytes(SevenEightSong()));
+
+        BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(["2", "2", "3"], EighthGroups(score).Take(3));
+    }
 
     [Fact]
     public void Build_TakesChosenBarsInOrder()

@@ -262,6 +262,59 @@ public class RobustnessTests
         return bytes;
     }
 
+    [Theory]
+    [InlineData(200, DiskSpaceAnswer.Fine)]
+    [InlineData(100, DiskSpaceAnswer.Fine)]
+    [InlineData(60, DiskSpaceAnswer.Ask)]
+    [InlineData(10, DiskSpaceAnswer.Ask)]
+    [InlineData(5, DiskSpaceAnswer.Refuse)]
+    public void DiskSpace_AsksBelow100MegabytesAndRefusesBelow10(long freeMegabytes, DiskSpaceAnswer expected)
+    {
+        Assert.Equal(expected, DiskSpace.Of(freeMegabytes * 1024 * 1024).Answer);
+    }
+
+    [Fact]
+    public void DiskSpace_UnknownFreeSpaceIsFine_AndTheSentencesSayTheNumber()
+    {
+        Assert.Equal(DiskSpaceAnswer.Fine, DiskSpace.Of(null).Answer);
+        Assert.Equal("The drive of the save folder is nearly full (60 MB free). A run over many songs may not fit.", DiskSpace.Of(60 * 1024 * 1024).Sentence);
+        Assert.StartsWith("The drive of the save folder is nearly full (5 MB free). Free up at least 10 MB", DiskSpace.Of(5 * 1024 * 1024).Sentence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiskSpace_WithNobodyAtThePc_GoesOnAndWritesALine()
+    {
+        var lines = new List<string>();
+
+        bool mayGoOn = DiskSpace.MayGoOn(DiskSpace.Of(60 * 1024 * 1024), null, lines.Add);
+
+        Assert.True(mayGoOn);
+        Assert.Contains("60 MB free", Assert.Single(lines), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DiskSpace_InTheWindow_TheAnswerDecides(bool isYes)
+    {
+        var lines = new List<string>();
+
+        bool mayGoOn = DiskSpace.MayGoOn(DiskSpace.Of(60 * 1024 * 1024), _ => isYes, lines.Add);
+
+        Assert.Equal(isYes, mayGoOn);
+        Assert.Empty(lines);
+    }
+
+    [Fact]
+    public void App_Process_AsksOnLowSpace_ButNotForTheWatchFolder()
+    {
+        string code = Editing.AppSource.File("ViewModels", "MainViewModel.Run.cs");
+
+        Assert.Contains("DiskSpace.MayGoOn(FolderPaths.Clean(Settings.OutputFolder), isWatchBatch ? null : question => Dialogs.Ask(question, \"Process anyway\"), AddLog)", code, StringComparison.Ordinal);
+        // A drive too full for any run is refused before the question whether to replace the files.
+        Assert.Contains("(DiskSpace.ProblemFor(FolderPaths.Clean(Settings.OutputFolder)).Length == 0 && !Dialogs.Ask(ExistingFilesSkips.Question(songs.Count)", code, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void DiskSpace_NoProblemOnADriveWithRoom()
     {

@@ -149,10 +149,11 @@ public static class ScoreReader
     //    UnknownFinger (only the old reader gives that value; changes only finger numbers).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
-    //    Harmony.ReplaceSigns, SectionName, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
+    //    Harmony.ReplaceSigns, SectionName, Clef (all staves of the file there), Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
     //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
     //    Muted (ties linked), BeatLength, Beam (written lengths done), LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
-    //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
+    //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio, MarkLine,
+    //    TextPlace.
     //    HeldBend stands after Muted (ties linked).
     // E  RepeatCount (changes only the repeat counts), VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
@@ -161,7 +162,7 @@ public static class ScoreReader
     // H  bends: LetRingAndPalmMute, BendSimplifier.
     // I  ChannelFixer (needs the drum tracks and the tracks that bend).
     // J  marks: HeardSound (after every step that adds marks), StartVolume (sees all volume changes).
-    // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MixedDrumTrackSplitter (the steps before match tracks to the file),
+    // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MusicXML written octave (StaffLines), MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
     //    RollSustainPedals (kinds of pedal marks), then SyncPointRule (the repeats are final), then UniqueIds (the last: after every step that makes a note or a beat).
@@ -290,6 +291,8 @@ public static class ScoreReader
                 MusicXmlJumpFixer.Fix(score, musicXml);
                 MusicXmlHarmonyFixer.ReplaceSigns(score);
                 MusicXmlSectionNameFixer.Fix(score);
+                // While every staff of the file is there.
+                MusicXmlClefFixer.Fix(score, musicXml);
             }
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.
@@ -339,6 +342,9 @@ public static class ScoreReader
                 MusicXmlSoundFixer.Fix(score, musicXml);
                 MusicXmlArpeggioFixer.Fix(score, musicXml);
                 MusicXmlEndingFixer.Fix(score, musicXml);
+                // After every repair that moves beats: the lines of palm mute and let ring are found by the places of the beats.
+                MusicXmlMarkLineFixer.Fix(score, musicXml);
+                MusicXmlTextPlaceFixer.Fix(score, bytes);
             }
 
             // E.
@@ -367,6 +373,12 @@ public static class ScoreReader
             // A slur saved on the last beat of the song leads nowhere, and the bar cannot be drawn with it.
             NewPart.TakeOffLastSlur(score);
             TrackViewFixer.Fix(score);
+            if (musicXml is not null)
+            {
+                // After the keys: the written octave of guitar and bass, which the file does not name for a tab staff.
+                StaffLinesFixer.GiveMusicXmlOctave(score);
+            }
+
             // The repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);
             // After every repair that changes a fret or a string.

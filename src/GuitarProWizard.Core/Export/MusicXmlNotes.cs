@@ -7,7 +7,7 @@ using GuitarProWizard.Core.Music;
 namespace GuitarProWizard.Core.Export;
 
 /// <summary>Where a beat is written: its length in units, the voice and staff numbers (0 = the part has one staff), the spelling of its bar and the bar itself (a bar with the percent sign holds beats of another bar).</summary>
-internal readonly record struct MusicXmlSlot(int VoiceNumber, int StaffNumber, bool UsesFlats, Bar WrittenBar, int Duration = 0);
+internal readonly record struct MusicXmlSlot(int VoiceNumber, int StaffNumber, Bar WrittenBar, int Duration = 0, bool StartsTuplet = false, bool EndsTuplet = false);
 
 /// <summary>The notes and rests of one part (<see cref="MusicXmlWriter"/> says what is written for a note).</summary>
 internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, int partNumber)
@@ -30,6 +30,32 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         WriteEmpty("rest");
         WriteNumber("duration", slot.Duration);
         WriteShape(beat, slot);
+        if (slot.StartsTuplet || slot.EndsTuplet)
+        {
+            writer.WriteStartElement("notations");
+            WriteTupletSigns(slot.StartsTuplet, slot.EndsTuplet);
+            writer.WriteEndElement();
+        }
+
+        writer.WriteEndElement();
+    }
+
+    // The sign of a tuplet on the page; its length is in time-modification.
+    private void WriteTupletSigns(bool starts, bool ends)
+    {
+        WriteTupletSign(starts, "start");
+        WriteTupletSign(ends, "stop");
+    }
+
+    private void WriteTupletSign(bool isThere, string type)
+    {
+        if (!isThere)
+        {
+            return;
+        }
+
+        writer.WriteStartElement("tuplet");
+        writer.WriteAttributeString("type", type);
         writer.WriteEndElement();
     }
 
@@ -62,7 +88,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
         else
         {
-            WritePitch(sounding, slot);
+            // A tied note is spelled as the note it is tied from, also across a change of key.
+            WritePitch(sounding, note.IsTieDestination ? sounding.Beat.Voice.Bar : slot.WrittenBar);
         }
 
         WriteNumber("duration", slot.Duration);
@@ -78,7 +105,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
         var drum = RimShots.DrumOf(note);
         WriteShape(beat, slot, drum is null ? null : KitMap.MusicXmlHeadOf(drum));
-        WriteNotations(note, sounding, ties);
+        WriteNotations(note, sounding, ties, (Starts: slot.StartsTuplet && !isChord, Ends: slot.EndsTuplet && !isChord));
         writer.WriteEndElement();
     }
 
@@ -92,7 +119,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
     // ----- Pitch -----
 
-    private void WritePitch(Note sounding, MusicXmlSlot slot)
+    private void WritePitch(Note sounding, Bar keyBar)
     {
         int pitch = (int)sounding.RealValue + WrittenShiftOf(sounding.Beat.Voice.Bar.Staff);
         if (pitch < LowestWrittenPitch || pitch > HighestWrittenPitch)
@@ -100,7 +127,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             throw new InvalidDataException(OutOfRange);
         }
 
-        var spelled = MusicXmlPitch.Spell(pitch, slot.UsesFlats);
+        var spelled = MusicXmlPitch.Spell(pitch, MusicXmlPart.FileKeyOf(keyBar), sounding.AccidentalMode);
         writer.WriteStartElement("pitch");
         writer.WriteElementString("step", spelled.Step);
         if (spelled.Alter != 0)
@@ -201,13 +228,13 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
 
     // ----- Notations: ties, slides, technical marks -----
 
-    private void WriteNotations(Note note, Note sounding, (bool Stops, bool Starts) ties)
+    private void WriteNotations(Note note, Note sounding, (bool Stops, bool Starts) ties, (bool Starts, bool Ends) tuplet)
     {
         bool isTied = ties.Stops || ties.Starts;
         var arriving = note.SlideOrigin is { } from && IsSlideStart(from) ? from : null;
         bool hasSlide = IsSlideStart(note) || arriving is not null;
         var technical = TechnicalMarksOf(note, sounding);
-        if (!isTied && !hasSlide && technical.Count == 0)
+        if (!isTied && !hasSlide && technical.Count == 0 && !tuplet.Starts && !tuplet.Ends)
         {
             return;
         }
@@ -215,6 +242,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         writer.WriteStartElement("notations");
         WriteTied(ties.Stops, "stop");
         WriteTied(ties.Starts, "start");
+        WriteTupletSigns(tuplet.Starts, tuplet.Ends);
         // The slide that arrives ends before the next one starts: in a run of slides both have the same number.
         WriteSlide(arriving, "stop");
         WriteSlide(IsSlideStart(note) ? note : null, "start");
@@ -296,7 +324,8 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         var marks = new List<Action>();
         var staff = sounding.Beat.Voice.Bar.Staff;
         int stringNumber = staff.Tuning.Count - (int)sounding.String + 1;
-        if (MusicXmlPart.IsTabStaff(staff) && sounding.IsStringed && stringNumber >= 1 && stringNumber <= staff.Tuning.Count)
+        // A file can give a fret below 0, which MusicXML cannot hold: the pitch stays, and another program finds a place for it.
+        if (MusicXmlPart.IsTabStaff(staff) && sounding.IsStringed && stringNumber >= 1 && stringNumber <= staff.Tuning.Count && sounding.Fret >= 0)
         {
             marks.Add(() => WriteNumber("string", stringNumber));
             marks.Add(() => WriteNumber("fret", (int)sounding.Fret));
@@ -416,8 +445,9 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         }
 
         CountIf(beat.Vibrato != VibratoType.None, "vibrato");
-        CountIf(beat.IsPalmMute, "palm mute");
-        CountIf(beat.IsLetRing, "let ring");
+        // The notes' own marks are counted above; a beat has them too, so only a mark that stands on the beat alone counts here.
+        CountIf(beat.IsPalmMute && !beat.Notes.Any(marked => marked.IsPalmMute), "palm mute");
+        CountIf(beat.IsLetRing && !beat.Notes.Any(marked => marked.IsLetRing), "let ring");
         CountIf(beat.Slap || beat.Pop || beat.Tap, "slap, pop or tap");
         CountIf(beat.HasWhammyBar, "whammy bar");
         CountIf(beat.BrushType != BrushType.None, "brush or arpeggio");

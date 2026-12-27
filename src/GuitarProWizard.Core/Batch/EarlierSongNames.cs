@@ -49,8 +49,15 @@ public sealed class EarlierSongNames
         }
 
         // A report without the name (version 2.10.0 and older): the files' paths hold it.
-        string onDisk = Export.FileNamer.SafeName(nameWithType);
-        bool hadType = files.Any(file => Path.GetRelativePath(saveFolder, file.FullPath).Contains(onDisk, StringComparison.OrdinalIgnoreCase));
-        return hadType ? nameWithType : plainName;
+        return PathsHold(files, nameWithType) ? nameWithType : plainName;
+    }
+
+    /// <summary>True when a file that a report names for this song has the name in its path.</summary>
+    public bool HoldsName(string song, string name) => newestFiles.TryGetValue(song, out var files) && PathsHold(files, name);
+
+    private bool PathsHold(List<SavedFile> files, string name)
+    {
+        string onDisk = Export.FileNamer.SafeName(name);
+        return files.Any(file => Path.GetRelativePath(saveFolder, file.FullPath).Contains(onDisk, StringComparison.OrdinalIgnoreCase));
     }
 }

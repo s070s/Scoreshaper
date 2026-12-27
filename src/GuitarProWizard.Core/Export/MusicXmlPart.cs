@@ -207,7 +207,7 @@ internal sealed class MusicXmlPart
         FileKeyOf(staff.Bars[barIndex]) != FileKeyOf(staff.Bars[barIndex - 1]) || staff.Bars[barIndex].KeySignatureType != staff.Bars[barIndex - 1].KeySignatureType;
 
     /// <summary>The key the file states for a bar: a staff whose notes are written at another height has its written key, as MusicXML counts.</summary>
-    private static KeySignature FileKeyOf(Bar bar) => MusicXmlNotes.WrittenShiftOf(bar.Staff) != 0 ? WrittenKeySignature.Shown(bar) : bar.KeySignature;
+    internal static KeySignature FileKeyOf(Bar bar) => MusicXmlNotes.WrittenShiftOf(bar.Staff) != 0 ? WrittenKeySignature.Shown(bar) : bar.KeySignature;
 
     private static bool ClefChanges(Staff staff, int barIndex) => ClefOf(staff, staff.Bars[barIndex]) != ClefOf(staff, staff.Bars[barIndex - 1]);
 
@@ -319,7 +319,7 @@ internal sealed class MusicXmlPart
 
     private void WriteTuning(int line, int pitch)
     {
-        var spelled = MusicXmlPitch.Spell(pitch, useFlats: false);
+        var spelled = MusicXmlPitch.Spell(pitch, KeySignature.C, NoteAccidentalMode.Default);
         writer.WriteStartElement("staff-tuning");
         writer.WriteAttributeString("line", line.ToString(CultureInfo.InvariantCulture));
         writer.WriteElementString("tuning-step", spelled.Step);
@@ -507,9 +507,9 @@ internal sealed class MusicXmlPart
         var slot = new MusicXmlSlot(
             VoiceNumber: staffIndex * VoicesPerStaff + voiceIndex + 1,
             StaffNumber: WritesStaffNumbers ? staffIndex + 1 : 0,
-            UsesFlats: (int)FileKeyOf(bar) < 0,
             WrittenBar: bar);
         int lastNote = beats.FindLastIndex(beat => beat.Notes.Count > 0);
+        var (tupletStarts, tupletEnds) = TupletEdgesOf(beats, lastNote, barEnd);
         int position = 0;
         for (int index = 0; index < beats.Count; index++)
         {
@@ -529,11 +529,33 @@ internal sealed class MusicXmlPart
                 continue;
             }
 
-            WriteBeat(beat, slot with { Duration = duration });
+            WriteBeat(beat, slot with { Duration = duration, StartsTuplet = tupletStarts.Contains(beat), EndsTuplet = tupletEnds.Contains(beat) });
             position += duration;
         }
 
         return position;
+    }
+
+    /// <summary>
+    /// The first and the last beat of each tuplet that come out as a note or a rest: empty space is only time, and so is the part of a tuplet
+    /// that goes past the end of the bar.
+    /// </summary>
+    private (HashSet<Beat> Starts, HashSet<Beat> Ends) TupletEdgesOf(List<Beat> beats, int lastNote, int? barEnd)
+    {
+        var written = new List<Beat>();
+        int position = 0;
+        for (int index = 0; index < beats.Count; index++)
+        {
+            position += timing.DurationOf(beats[index]);
+            bool isPastEnd = index > lastNote && barEnd is { } end && timing.IsLonger(position, end);
+            if (!isPastEnd && !beats[index].IsEmpty)
+            {
+                written.Add(beats[index]);
+            }
+        }
+
+        var groups = written.Where(beat => beat.HasTuplet && beat.TupletDenominator > 0).GroupBy(beat => beat.TupletGroup).ToList();
+        return (groups.Select(group => group.First()).ToHashSet(), groups.Select(group => group.Last()).ToHashSet());
     }
 
     private void WriteBeat(Beat beat, MusicXmlSlot slot)

@@ -76,6 +76,12 @@ public static class Program
             return CommandLineExit.BadArguments;
         }
 
+        if (!options.DryRun)
+        {
+            // Nobody may be at the PC, so low space is a line here and not a question.
+            DiskSpace.MayGoOn(settings.Output.OutputFolder, null, Console.Error.WriteLine);
+        }
+
         var onlyFiles = options.OnlyChosenKeys ? settings.Input.KeyChoices.Select(choice => choice.File).ToList() : null;
         return await RunAsync(settings, options, onlyFiles);
     }

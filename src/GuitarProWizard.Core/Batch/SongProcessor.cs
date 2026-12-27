@@ -1210,7 +1210,15 @@ public sealed partial class SongProcessor
     /// </summary>
     internal string SongNameOf(string sourcePath, string relativePath = "")
     {
-        string name = FileNamer.Shorten(Path.GetFileNameWithoutExtension(sourcePath), FileNamer.MaxSongNameLength);
+        string fullName = Path.GetFileNameWithoutExtension(sourcePath);
+        string name = FileNamer.ShortenKeepingEnd(fullName, FileNamer.MaxSongNameLength);
+        // Version 2.10.0 and older kept the first letters only. A song saved like that keeps the name, so it is not made a second time.
+        string oldName = FileNamer.Shorten(fullName, FileNamer.MaxSongNameLength);
+        if (oldName != name && earlierNames?.HoldsName(relativePath, oldName) == true)
+        {
+            name = oldName;
+        }
+
         string extension = Path.GetExtension(sourcePath);
         string nameWithType = $"{name} ({extension.TrimStart('.')})";
         var twinTypes = InputFileTypes.All

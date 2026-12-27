@@ -621,17 +621,116 @@ public sealed class MusicXmlWriterTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Spell_EveryPitchFromC0ToB9_ComesBackAsTheSameNumber(bool useFlats)
+    [InlineData(NoteAccidentalMode.Default)]
+    [InlineData(NoteAccidentalMode.ForceSharp)]
+    [InlineData(NoteAccidentalMode.ForceFlat)]
+    public void Spell_EveryPitchFromC0ToB9_ComesBackAsTheSameNumberInEveryKey(NoteAccidentalMode sign)
     {
-        for (int pitch = 12; pitch <= 131; pitch++)
+        for (int key = -7; key <= 7; key++)
         {
-            var spelled = MusicXmlPitch.Spell(pitch, useFlats);
-            int back = (spelled.Octave + 1) * 12 + "C.D.EF.G.A.B".IndexOf(spelled.Step, StringComparison.Ordinal) + spelled.Alter;
-            Assert.Equal(pitch, back);
-            Assert.True(spelled.Alter == 0 || spelled.Alter == (useFlats ? -1 : 1));
+            for (int pitch = 12; pitch <= 131; pitch++)
+            {
+                var spelled = MusicXmlPitch.Spell(pitch, (KeySignature)key, sign);
+                int back = (spelled.Octave + 1) * 12 + "C.D.EF.G.A.B".IndexOf(spelled.Step, StringComparison.Ordinal) + spelled.Alter;
+                Assert.Equal(pitch, back);
+                Assert.InRange(spelled.Octave, 0, 9);
+            }
         }
+    }
+
+    private static List<(string Step, string Alter, string Octave)> Names(Score score) => [.. Xml(score).Descendants("pitch")
+        .Select(pitch => (pitch.Element("step")!.Value, pitch.Element("alter")?.Value ?? "0", pitch.Element("octave")!.Value))];
+
+    [Theory]
+    [InlineData("F#", "1.1", "E", "1", "4")]
+    [InlineData("Gb", "0.2", "C", "-1", "4")]
+    [InlineData("C#", "1.2", "B", "1", "3")]
+    public void Spell_ANameOfTheKey_IsUsed(string key, string note, string step, string alter, string octave)
+    {
+        var score = Song($"\\ks {key} :4 {note} {note} {note} {note} |");
+
+        Assert.Equal((step, alter, octave), Names(score)[0]);
+    }
+
+    [Fact]
+    public void Spell_AForcedFlat_IsWrittenInASharpKey()
+    {
+        var score = Song("\\ks A :4 3.3 3.3 3.3 3.3 |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].AccidentalMode = NoteAccidentalMode.ForceFlat;
+
+        Assert.Equal([("B", "-1", "3"), ("A", "1", "3")], Names(score).Take(2));
+    }
+
+    [Fact]
+    public void Spell_ATiedNote_KeepsTheNameItIsTiedFrom()
+    {
+        var score = Song("\\ks Gb :4 0.6 0.6 0.6 2.1 | \\ks F# 2.1{t} 0.6 0.6 0.6 |");
+
+        var names = Names(score);
+
+        Assert.Equal([("G", "-1", "4"), ("G", "-1", "4")], names.Skip(3).Take(2));
+    }
+
+    [Theory]
+    [InlineData("pm")]
+    [InlineData("lr")]
+    public void Notices_CountEachMarkedNoteOnce_AndAMarkOfTheBeatAlone(string mark)
+    {
+        string words = mark == "pm" ? "palm mute" : "let ring";
+        var one = Song($":4 3.6{{{mark}}} 3.6 3.6 3.6 |");
+        var chord = Song($":4 (3.6{{{mark}}} 3.5{{{mark}}} 3.4{{{mark}}}) 3.6 3.6 3.6 |");
+        var beatAlone = Song(":4 3.6 3.6 3.6 3.6 |");
+        var beat = beatAlone.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.IsPalmMute = mark == "pm";
+        beat.IsLetRing = mark == "lr";
+
+        Assert.Contains($"{words} (1)", Assert.Single(Written(one).Notices), StringComparison.Ordinal);
+        Assert.Contains($"{words} (3)", Assert.Single(Written(chord).Notices), StringComparison.Ordinal);
+        Assert.Contains($"{words} (1)", Assert.Single(Written(beatAlone).Notices), StringComparison.Ordinal);
+    }
+
+    // For each tuplet sign in the file: "start" or "stop", and the place of its note or rest among all of them.
+    private static List<(string Type, int Note)> TupletSigns(Score score)
+    {
+        var notes = Xml(score).Descendants("note").ToList();
+        return [.. notes.SelectMany((note, index) => note.Descendants("tuplet").Select(sign => (sign.Attribute("type")!.Value, index)))];
+    }
+
+    [Fact]
+    public void Tuplets_EachGroupHasOneStartAndOneStop()
+    {
+        var two = Song(":8 (3.6 3.5){tu 3} 5.6{tu 3} 7.6{tu 3} 3.6{tu 3} 5.6{tu 3} 7.6{tu 3} :4 0.6 0.6 |");
+        var rests = Song(":8 r{tu 3} 5.6{tu 3} r{tu 3} :4 0.6 0.6 0.6 |");
+        var grace = Song(":8 3.6{tu 3} 4.6{gr} 5.6{tu 3} 7.6{tu 3} :4 0.6 0.6 0.6 |");
+        var none = Song(":4 0.6 0.6 0.6 0.6 |");
+
+        Assert.Equal([("start", 0), ("stop", 3), ("start", 4), ("stop", 6)], TupletSigns(two));
+        Assert.Equal([("start", 0), ("stop", 2)], TupletSigns(rests));
+        Assert.Equal([("start", 0), ("stop", 2)], TupletSigns(grace));
+        Assert.Empty(TupletSigns(none));
+    }
+
+    [Fact]
+    public void Tuplets_AGroupThatEndsInEmptySpace_IsClosedOnItsLastWrittenBeat()
+    {
+        var score = Song(":8 3.6{tu 3} 5.6{tu 3} r{tu 3} |");
+        score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[2].IsEmpty = true;
+
+        Assert.Equal([("start", 0), ("stop", 1)], TupletSigns(score));
+    }
+
+    [Fact]
+    public void Frets_BelowZero_AreLeftOutWithTheString_AndThePitchStays()
+    {
+        var score = Song(":4 0.6 3.6 3.6 3.6 |");
+        var note = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0];
+        note.Fret = -2;
+
+        var first = Xml(score).Descendants("note").First();
+
+        Assert.NotNull(first.Element("pitch"));
+        Assert.Empty(first.Descendants("fret"));
+        Assert.Empty(first.Descendants("string"));
     }
 
     [Fact]
@@ -687,6 +786,37 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Equal(65, (int)held.RealValue);
         Assert.Equal(65, (int)held.TieOrigin!.RealValue);
         Assert.Equal(Beats(score), Beats(read));
+    }
+
+    [Theory]
+    [InlineData(29, "E4 B3 G3 D3 A2 E2", AlphaTab.Model.Clef.G2, -12)]
+    [InlineData(33, "G2 D2 A1 E1", AlphaTab.Model.Clef.F4, -12)]
+    [InlineData(0, "E4 B3 G3 D3 A2 E2", AlphaTab.Model.Clef.G2, 0)]
+    public void Read_ATabStaff_HasTheWrittenOctaveOfItsSound(int program, string tuning, AlphaTab.Model.Clef clef, int shift)
+    {
+        var score = Song($"\\track \"T\" \\instrument {program} \\tuning {tuning} :4 0.4 2.4 3.4 5.4 | 0.3 2.3 3.3 5.3 |");
+
+        var read = ThroughMusicXml(score);
+
+        var staff = read.Tracks[0].Staves[0];
+        Assert.Equal(shift, (int)staff.DisplayTranspositionPitch);
+        Assert.All(staff.Bars, bar => Assert.Equal(clef, bar.Clef));
+        Assert.Equal(Pitches(score), Pitches(read));
+    }
+
+    private static List<int> Pitches(Score score) => [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices)
+        .SelectMany(voice => voice.Beats).SelectMany(beat => beat.Notes).Select(note => (int)note.RealValue)];
+
+    [Fact]
+    public void Read_AGuitarWithAnOctaveClef_KeepsWhatTheFileSays()
+    {
+        var score = Song("\\track \"T\" \\instrument 29 \\tuning E4 B3 G3 D3 A2 E2 :4 0.4 2.4 3.4 5.4 |");
+        string text = System.Text.RegularExpressions.Regex.Replace(Text(score), @"<sign>TAB</sign>\s*<line>\d+</line>",
+            "<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>");
+
+        var read = ScoreReader.Load(Encoding.UTF8.GetBytes(text));
+
+        Assert.Equal(0, (int)read.Tracks[0].Staves[0].DisplayTranspositionPitch);
     }
 
     private static int PitchNumber(XElement pitch)

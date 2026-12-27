@@ -361,7 +361,7 @@ public sealed class DragSelectionTests : IDisposable
 
         var list = DragSelection.Collect([PartRow(report, 0), PartRow(report, 1)], JobOf(settings));
 
-        Assert.Equal(new string('a', 59) + " parts 1-2.mid", Path.GetFileName(list.Paths.Single()));
+        Assert.Equal(new string('a', 33) + " … aaa " + new string('b', 20) + " parts 1-2.mid", Path.GetFileName(list.Paths.Single()));
     }
 
     [Fact]

@@ -82,6 +82,7 @@ public static class BeatChunker
         var outputSet = outputTracks.ToHashSet();
         ClearUnwrittenTracks(score, outputSet);
         SimileWriter.WriteOutEveryMark(score);
+        Editing.BeamGroups.KeepOwnOnEveryBar(score);
         var staves = score.Tracks.SelectMany(track => track.Staves).ToList();
         var oldMasterBars = score.MasterBars.ToList();
         var oldBars = staves.Select(staff => staff.Bars.ToList()).ToList();
@@ -351,7 +352,7 @@ public static class BeatChunker
         old.RepeatCount = 0;
         old.IsAnacrusis = false;
         old.TimeSignatureCommon = false;
-        old.BeamingRules = null;
+        bool hadBeamGroups = old.BeamingRules != null;
         MoveTempos(old, pieces, edges);
         MoveFermatas(old, pieces, edges);
         MoveJumps(old, last);
@@ -360,6 +361,8 @@ public static class BeatChunker
             var signature = TimeSignatureFor(edges[piece + 1] - edges[piece], (int)old.TimeSignatureDenominator)!.Value;
             pieces[piece].TimeSignatureNumerator = signature.Numerator;
             pieces[piece].TimeSignatureDenominator = signature.Denominator;
+            // The old groups belong to the old signature: the piece gets the usual ones of its own, and a song without groups none.
+            pieces[piece].BeamingRules = hadBeamGroups ? Editing.BeamGroups.Standard(pieces[piece]) : null;
         }
 
         return pieces;

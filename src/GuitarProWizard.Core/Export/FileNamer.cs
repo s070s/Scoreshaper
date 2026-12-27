@@ -41,6 +41,13 @@ public static partial class FileNamer
     // Windows normally allows 260 characters for a full path; this leaves room for the ".partial" temporary suffix.
     public const int MaxPathLength = 250;
     private const int MinimumFileNameLength = 12;
+
+    // What a name shortened in the middle keeps of its end: enough for " - bar 012" and " - 01 - Part 01 (70%)".
+    private const int KeptEndLength = 24;
+    private const int ShortestStartLength = 8;
+    private const string MiddleCut = " … ";
+    // Also the dots of an earlier cut of the same name.
+    private static readonly char[] LeadingCharacters = [' ', '-', '…'];
     private static readonly char[] TrailingCharacters = [' ', '.', '-', '_'];
     private const string EmptyNameReplacement = "_";
 
@@ -125,6 +132,30 @@ public static partial class FileNamer
     }
 
     /// <summary>
+    /// Cuts a song's name in the middle to at most maxLength characters, so the end stays: a bar, a part or a speed there tells
+    /// two files apart. A length too short for a start, the dots and an end keeps the start only.
+    /// </summary>
+    public static string ShortenKeepingEnd(string name, int maxLength)
+    {
+        if (name.Length <= maxLength)
+        {
+            return name;
+        }
+
+        if (maxLength < (ShortestStartLength * 2) + MiddleCut.Length)
+        {
+            return Shorten(name, maxLength);
+        }
+
+        int endLength = Math.Min(KeptEndLength, maxLength - MiddleCut.Length - ShortestStartLength);
+        string start = Shorten(name, maxLength - MiddleCut.Length - endLength);
+        int endStart = name.Length - endLength;
+        // Never half of a sign that takes two places, such as an emoji.
+        endStart += char.IsLowSurrogate(name[endStart]) ? 1 : 0;
+        return start + MiddleCut + name[endStart..].TrimStart(LeadingCharacters);
+    }
+
+    /// <summary>
     /// Shortens the file name (not the folder) so folder + name + extension stays within MaxPathLength. A folder that
     /// is already too deep is left as it is; Windows then reports a clear error for that part.
     /// </summary>
@@ -162,7 +193,7 @@ public static partial class FileNamer
     }
 
     /// <summary>A text value of the template that may be shortened.</summary>
-    private sealed record TextValue(string Variable, Func<FileNameValues, string> Read, Action<FileNameValues, string> Write);
+    private sealed record TextValue(string Variable, Func<FileNameValues, string> Read, Action<FileNameValues, string> Write, bool KeepsEnd = false);
 
     private static readonly TextValue[] LongValues =
     [
@@ -171,7 +202,7 @@ public static partial class FileNamer
         new("album", values => values.Album, (values, text) => values.Album = text),
         new("artist", values => values.Artist, (values, text) => values.Artist = text),
         new("title", values => values.Title, (values, text) => values.Title = text),
-        new("song", values => values.Song, (values, text) => values.Song = text),
+        new("song", values => values.Song, (values, text) => values.Song = text, KeepsEnd: true),
     ];
 
     private static readonly TextValue TrackValue = new("track", values => values.Track, (values, text) => values.Track = text);
@@ -195,7 +226,8 @@ public static partial class FileNamer
             // Down to the next longest at most, so the long values end up about equally long.
             int nextLength = texts.Where(text => text != longest).Select(text => text.Read(values).Length).Append(ShortestValueLength).Max();
             int cut = Math.Max(1, Math.Min(excess, value.Length - nextLength));
-            longest.Write(values, Shorten(value, value.Length - cut));
+            int length = value.Length - cut;
+            longest.Write(values, longest.KeepsEnd ? ShortenKeepingEnd(value, length) : Shorten(value, length));
             excess = Render(template, values).Length - room;
         }
     }
@@ -333,7 +365,7 @@ public static partial class FileNamer
     public static bool HasVariable(string template, string name) =>
         VariablePattern().Matches(template).Any(match => match.Groups[1].Value.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>True when a song name is longer than MaxSongNameLength, so its folder and file names use only the start of it.</summary>
+    /// <summary>True when a song name is longer than MaxSongNameLength, so its folder and file names leave out its middle.</summary>
     public static bool NeedsShortening(string songName) => songName.Length > MaxSongNameLength;
 
     /// <summary>How much of a file is looked at to tell that it holds nothing (a power cut leaves zeros).</summary>

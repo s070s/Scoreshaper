@@ -55,6 +55,19 @@ public class WatchTests
     }
 
     [Fact]
+    public void WatchedFiles_EmptyFile_WaitsUntilItHasContent()
+    {
+        var watched = new WatchedFiles(Quiet);
+        watched.Notice(Song, At(0));
+
+        Assert.Empty(watched.TakeSettled(At(3), _ => Present(0)));
+        Assert.Empty(watched.TakeSettled(At(4), _ => Present(0)));
+        Assert.Empty(watched.TakeSettled(At(5), _ => Present(1)));
+        Assert.Equal([Song], watched.TakeSettled(At(6), _ => Present(1)));
+        Assert.Empty(watched.TakeSettled(At(9), _ => Present(1)));
+    }
+
+    [Fact]
     public void WatchedFiles_LockedFile_WaitsUntilItCanBeOpened()
     {
         var watched = new WatchedFiles(Quiet);

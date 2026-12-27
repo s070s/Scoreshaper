@@ -90,11 +90,11 @@ public sealed class SongPdfTests : IDisposable
         var settings = SettingsFor(onePdfPerSong: true);
         settings.Output.IfFileExists = ExistingFileMode.Skip;
         settings.Run.ParallelFiles = false;
-        WriteSongOfEightBars($"{sameStart} one.gp", fret: 1);
+        WriteSongOfEightBars($"{sameStart} one {sameStart}.gp", fret: 1);
         await RunAllAsync(settings);
         // Without the reports of earlier runs only this run's own names can keep the two songs apart.
         Directory.Delete(Path.Combine(output, ReportWriter.ReportsFolderName), recursive: true);
-        WriteSongOfEightBars($"{sameStart} two.gp", fret: 3);
+        WriteSongOfEightBars($"{sameStart} two {sameStart}.gp", fret: 3);
 
         var second = await RunAllAsync(settings);
         var third = await RunAllAsync(settings);

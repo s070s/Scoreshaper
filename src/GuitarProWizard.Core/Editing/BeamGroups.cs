@@ -66,6 +66,18 @@ internal static class BeamGroups
         return () => PutBack(kept);
     }
 
+    /// <summary>
+    /// Every bar that uses the groups of an earlier one gets them as its own, so it keeps them when it is moved into another song or
+    /// cut. For a song that was just finished as a whole; the next finish takes the doubles off again.
+    /// </summary>
+    public static void KeepOwnOnEveryBar(Score score)
+    {
+        foreach (var masterBar in score.MasterBars)
+        {
+            KeepOwn(masterBar);
+        }
+    }
+
     private static void KeepOwn(MasterBar masterBar)
     {
         if (masterBar.BeamingRules is null && InForce(masterBar) is { } rules)
@@ -106,7 +118,7 @@ internal static class BeamGroups
     /// <summary>
     /// The usual groups: the quarter meters in pairs of eighths, 3/8, 6/8, 9/8 and 12/8 in threes, 5/8 as 3+2, 7/8 as 4+3. A signature in shorter notes counts in them.
     /// </summary>
-    private static BeamingRules Standard(MasterBar masterBar)
+    public static BeamingRules Standard(MasterBar masterBar)
     {
         int denominator = (int)masterBar.TimeSignatureDenominator;
         int unit = Math.Max(denominator, (int)Duration.Eighth);
