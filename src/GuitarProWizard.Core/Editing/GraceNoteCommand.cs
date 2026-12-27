@@ -25,6 +25,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
     private List<Voice> voices = [];
     private List<Bar> bars = [];
     private readonly List<Beat> added = [];
+    private HeldChanges? heldChanges;
 
     public string Description => "Add grace note";
 
@@ -75,6 +76,8 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
         }
 
         Write(plans);
+        // A sound change on the first beat of a bar moves to the grace note now in front of it.
+        heldChanges!.Place(isBehindLongNotes: false);
         BarRules.Finish(bars);
         string barProblem = BarRules.Check(bars, before: snapshot!.Faults);
         if (barProblem.Length > 0)
@@ -91,6 +94,8 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         foreach (var grace in added)
         {
             grace.Voice.Beats.Remove(grace);
@@ -157,6 +162,7 @@ public sealed class GraceNoteCommand(IReadOnlyList<SelectedItem> items, GraceSet
         voices = [.. plans.Select(plan => plan.Main.Voice).Distinct()];
         bars = [.. voices.Select(voice => voice.Bar).Distinct()];
         snapshot = BeatSnapshot.Take(voices.SelectMany(voice => voice.Beats));
+        heldChanges = HeldChanges.Take(bars);
         added.Clear();
         double nextBeatId = RhythmCommand.NextBeatId(plans[0].Main.Voice);
         double nextNoteId = NoteCommand.NextNoteId(plans[0].Main);

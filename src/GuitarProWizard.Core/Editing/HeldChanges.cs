@@ -96,7 +96,9 @@ internal sealed class HeldChanges
             return null;
         }
 
-        var exact = voice.Beats.FirstOrDefault(beat => beat.GraceType == GraceType.None && VoiceSlots.Span(beat).Start == change.Start);
+        // A change at the bar start goes to the very first beat, also a grace note: the sound is read and heard from there.
+        var exact = change.Start == 0 ? voice.Beats.FirstOrDefault()
+            : voice.Beats.FirstOrDefault(beat => beat.GraceType == GraceType.None && VoiceSlots.Span(beat).Start == change.Start);
         if (exact is not null)
         {
             return new Landing(change, exact, false);

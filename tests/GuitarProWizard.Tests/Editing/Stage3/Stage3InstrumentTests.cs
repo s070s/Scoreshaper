@@ -110,6 +110,46 @@ public class Stage3InstrumentTests
         Assert.Equal("This track is already a guitar.", result.Message);
     }
 
+    // Drop C with one muted hit on the open low string (C2, below a standard guitar) and sounding notes from E2 up.
+    private const string DropC = "\\title \"T\" . \\track \"G\" \\tuning D4 A3 F3 C3 G2 C2 :4 x.6 4.6 3.5 0.4 |";
+
+    private static List<int> SoundingPitches(Score score) => [.. NotesOf(score).Where(note => !note.IsDead).Select(note => (int)note.RealValue)];
+
+    [Fact]
+    public void AMutedHitBelowTheRange_DoesNotRefuseTheChange_AndStaysMutedOnItsString()
+    {
+        var score = TestSongs.FromAlphaTex(DropC);
+        var soundingBefore = SoundingPitches(score);
+        int mutedString = (int)NotesOf(score)[0].String;
+
+        var result = new ChangeInstrumentCommand(0, Setup("Guitar"), false).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(NotesOf(score)[0].IsDead);
+        Assert.Equal(mutedString, (int)NotesOf(score)[0].String);
+        Assert.Equal(soundingBefore, SoundingPitches(score));
+    }
+
+    [Fact]
+    public void AMutedHitBelowTheRange_DoesNotRefuseAnotherGuitarSound()
+    {
+        var score = TestSongs.FromAlphaTex(DropC);
+
+        var result = new SetInstrumentCommand(0, 29).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+    }
+
+    [Fact]
+    public void ASoundingNoteBelowTheRange_IsStillRefusedWithItsBar()
+    {
+        var score = TestSongs.FromAlphaTex(DropC.Replace("x.6", "0.6"));
+        const string Sentence = "Bar 1: C2 is outside the range of the new sound";
+
+        Assert.StartsWith(Sentence, new ChangeInstrumentCommand(0, Setup("Guitar"), false).Apply(score).Message);
+        Assert.StartsWith(Sentence, new SetInstrumentCommand(0, 29).Apply(score).Message);
+    }
+
     [Fact]
     public void ADrumTrack_AndATrackWithoutStrings_AreRefused()
     {

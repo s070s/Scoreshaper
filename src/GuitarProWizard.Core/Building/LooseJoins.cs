@@ -20,6 +20,28 @@ public static class LooseJoins
     }
 
     /// <summary>
+    /// For a change that is about to part a note from the note it leads to: takes mark and link off the first note now, so finishing the bars cannot
+    /// join it to a later note on the string. Gives back how many marks were taken off.
+    /// </summary>
+    public static int Cut(Note from)
+    {
+        int count = 0;
+        if (from.IsHammerPullOrigin)
+        {
+            CutHammerPull(from);
+            count++;
+        }
+
+        if (IsSlide(from))
+        {
+            CutSlide(from);
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
     /// <paramref name="joins"/> are the notes with a mark and the note each has to lead to now (the written copy of the old one). A note that leads
     /// elsewhere, or to a note that was taken out, loses mark and link; when the first note was taken out, the note that stays forgets it. Gives back
     /// how many marks were taken off.
@@ -38,17 +60,13 @@ public static class LooseJoins
             bool isGone = !to.Beat.Notes.Contains(to);
             if (from.IsHammerPullOrigin && (isGone || from.HammerPullDestination != to))
             {
-                Forget(from, from.HammerPullDestination);
-                from.IsHammerPullOrigin = false;
-                from.HammerPullDestination = null;
+                CutHammerPull(from);
                 count++;
             }
 
             if (IsSlide(from) && (isGone || from.SlideTarget != to))
             {
-                Forget(from, from.SlideTarget);
-                from.SlideOutType = SlideOutType.None;
-                from.SlideTarget = null;
+                CutSlide(from);
                 count++;
             }
         }
@@ -65,6 +83,20 @@ public static class LooseJoins
     };
 
     private static bool IsSlide(Note note) => note.SlideOutType is SlideOutType.Shift or SlideOutType.Legato;
+
+    private static void CutHammerPull(Note from)
+    {
+        Forget(from, from.HammerPullDestination);
+        from.IsHammerPullOrigin = false;
+        from.HammerPullDestination = null;
+    }
+
+    private static void CutSlide(Note from)
+    {
+        Forget(from, from.SlideTarget);
+        from.SlideOutType = SlideOutType.None;
+        from.SlideTarget = null;
+    }
 
     private static void Forget(Note from, Note? target)
     {

@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Core.Music;
 
@@ -26,10 +27,16 @@ internal static class TrackSplitting
     /// <summary>A held note goes where the first note of its tie goes, whatever kind of harmonic it has itself.</summary>
     public static int SoundingPitchOfTie(Note note) => (int)MusicReader.TieStart(note).RealValue;
 
-    /// <summary>The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest.</summary>
-    public static void KeepNotes(Staff staff, Func<int, bool> keeps)
+    /// <summary>
+    /// The staff keeps the notes whose sounding pitch passes the test; a beat left without a note is a rest. A note that stays and led to a note that
+    /// goes loses its hammer-on, pull-off or slide; gives back how many did.
+    /// </summary>
+    public static int KeepNotes(Staff staff, Func<int, bool> keeps)
     {
-        foreach (var beat in staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats))
+        var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).ToList();
+        // Before the notes go: finishing would join the mark to a later note on the string.
+        var parted = PartedJoins.ByRemoving([.. beats.SelectMany(beat => beat.Notes).Where(note => !keeps(SoundingPitchOfTie(note)))]);
+        foreach (var beat in beats)
         {
             var leaving = beat.Notes.Where(note => !keeps(SoundingPitchOfTie(note))).ToList();
             leaving.ForEach(beat.RemoveNote);
@@ -41,6 +48,7 @@ internal static class TrackSplitting
 
         EmptyGraceBeats.Drop(staff);
         AddVoiceCommand.Finish([.. staff.Bars]);
+        return parted.Count;
     }
 
     public static string Names(Score score, int trackIndex, int count) =>
@@ -207,12 +215,11 @@ public sealed class SplitChordByPitchCommand(int trackIndex, int splitPitch) : I
         bars = [.. staves.SelectMany(staff => staff.Bars)];
         voiceBeats = [.. bars.SelectMany(bar => bar.Voices).Select(voice => (voice, VoiceSlots.Beats(voice)))];
         snapshot = BeatSnapshot.Take(voiceBeats.SelectMany(entry => entry.Beats).Where(beat => beat.Notes.Count > 0));
-        staves.ForEach(staff => TrackSplitting.KeepNotes(staff, sounds => sounds < splitPitch));
-        foreach (var staff in score.Tracks[trackIndex + 1].Staves)
-        {
-            TrackSplitting.KeepNotes(staff, sounds => sounds >= splitPitch);
-        }
+        // Each parted pair is counted once: on the side its first note is on.
+        int dropped = staves.Sum(staff => TrackSplitting.KeepNotes(staff, sounds => sounds < splitPitch));
+        dropped += score.Tracks[trackIndex + 1].Staves.Sum(staff => TrackSplitting.KeepNotes(staff, sounds => sounds >= splitPitch));
         string made = $"Notes from {NoteNames.ToName(splitPitch)} up went to the new track {score.Tracks[trackIndex + 1].Name}.";
+        made = dropped > 0 ? $"{made} {LooseJoins.Sentence(dropped)}" : made;
         return EditResult.Done([.. Enumerable.Range(0, score.MasterBars.Count)]) with { Message = made };
     }
 

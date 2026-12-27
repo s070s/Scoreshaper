@@ -20,6 +20,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private NoteMarks? marks;
     private CutTies? ties;
     private List<(Beat Beat, BeamDirection? Stem)> stems = [];
+    private HeldChanges? heldChanges;
 
     public string Description => swap ? "Swap voices" : "Copy voice";
 
@@ -31,6 +32,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         automations = [];
         ties = null;
         stems = [];
+        heldChanges = null;
         string problem = CheckChoice();
         var bars = BarsOf(score);
         if (problem.Length == 0 && bars.Count == 0)
@@ -70,6 +72,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         saved.AddRange(worked.SelectMany(bar => new[] { bar.Voices[from], bar.Voices[to] }).Select(voice => (voice, VoiceSlots.Beats(voice))));
         automations = VoiceSlots.CaptureAutomations(worked);
         var oldStart = VoiceSlots.StartBeat(worked);
+        heldChanges = HeldChanges.Take(worked);
         // The voice written over goes, and in a swap both voices change their number.
         ties = CutTies.ReleaseAround([.. worked.SelectMany(bar => swap ? new[] { bar.Voices[from], bar.Voices[to] } : [bar.Voices[to]])]);
         if (swap)
@@ -83,6 +86,8 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         }
 
         VoiceSlots.HandOverStart(oldStart, worked);
+        // A sound, volume or pan change keeps its time, in the voice that is heard.
+        heldChanges.Place(isBehindLongNotes: false);
         AddVoiceCommand.Finish(worked);
         string wrong = BarRules.Check(worked, before: faults);
         if (wrong.Length == 0)
@@ -101,6 +106,8 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         VoiceSlots.RestoreStems(stems);
         VoiceSlots.RestoreAutomations(automations);

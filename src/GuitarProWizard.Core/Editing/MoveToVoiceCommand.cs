@@ -172,8 +172,13 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private BeatSnapshot? dividedBefore;
     private NoteMarks? marks;
     private List<(Beat Beat, BeamDirection? Stem)> stems = [];
+    private PartedJoins? parted;
+    private HeldChanges? heldChanges;
 
     public string Description => $"Move to voice {voiceNumber}";
+
+    /// <summary>How many hammer-ons, pull-offs and slides the move took off (valid after Apply).</summary>
+    internal int DroppedJoins => parted?.Count ?? 0;
 
     public EditResult Apply(Score score)
     {
@@ -183,6 +188,8 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         automations = [];
         dividedBefore = null;
         stems = [];
+        parted = null;
+        heldChanges = null;
         if (voiceNumber < 1 || voiceNumber > AddVoiceCommand.MostVoices)
         {
             return EditResult.Refused("Choose voice 1, 2, 3 or 4.");
@@ -219,11 +226,14 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
 
     public void Undo(Score score)
     {
+        heldChanges?.Undo();
+        heldChanges = null;
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         dividedBefore?.Restore();
         VoiceSlots.RestoreStems(stems);
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
+        parted?.Restore();
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
     }
@@ -319,7 +329,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         saved.AddRange(plan.Select(entry => (entry.Voice, VoiceSlots.Beats(entry.Voice))));
         automations = VoiceSlots.CaptureAutomations(bars);
         var oldStart = VoiceSlots.StartBeat(bars);
+        heldChanges = HeldChanges.Take(bars);
         dividedBefore = BeatSnapshot.Take(divided.Keys);
+        parted = PartedJoins.ByMoving(leaving);
         foreach (var (source, target) in divided)
         {
             MoveNotes(source, target, leaving);
@@ -331,6 +343,8 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         RhythmCommand.GiveRunningMarks(leftRests);
 
         VoiceSlots.HandOverStart(oldStart, bars);
+        // A sound, volume or pan change keeps its time, in the voice that is heard.
+        heldChanges.Place(isBehindLongNotes: false);
         AddVoiceCommand.Finish(bars);
         string wrong = BarRules.Check(bars, before: faults);
         if (wrong.Length == 0)
@@ -344,7 +358,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
             return EditResult.Refused(wrong);
         }
 
-        return EditResult.Done([.. bars.Select(bar => (int)bar.Index)]);
+        // The first note of a mark can stand in a bar before the changed ones.
+        var changed = bars.Concat(parted.Bars).Select(bar => (int)bar.Index).Distinct().Order().ToList();
+        return EditResult.Done(changed) with { Message = LooseJoins.Sentence(parted.Count) };
     }
 
     /// <summary>A beat of the same rhythm and effects with no notes yet; the words, chord name, fermata and sound changes stay on the beat it comes from.</summary>

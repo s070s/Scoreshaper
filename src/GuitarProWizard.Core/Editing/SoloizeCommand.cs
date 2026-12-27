@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -24,6 +25,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
 {
     private BeatSnapshot? snapshot;
     private DeleteBeatsCommand? graceStep;
+    private PartedJoins? parted;
 
     public string Description => "Soloize";
 
@@ -43,11 +45,21 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
 
         var plan = removed.GroupBy(note => note.Beat).Select(group => new BeatChange(group.Key, [.. group], [])).ToList();
         // Read before the notes go: a beat that loses all of them leaves its grace notes with nothing to lead to.
-        var graces = plan.Where(change => change.Beat.Notes.Count == change.Remove.Count)
-            .SelectMany(change => GraceNotesBefore.BeatsBefore(change.Beat)).Select(BeatPosition.Of).ToList();
+        var graceBeats = plan.Where(change => change.Beat.Notes.Count == change.Remove.Count)
+            .SelectMany(change => GraceNotesBefore.BeatsBefore(change.Beat)).ToList();
+        var graces = graceBeats.Select(BeatPosition.Of).ToList();
+        // Before the notes go: finishing would join a hammer-on or slide to a later note on the string.
+        parted = PartedJoins.ByRemoving([.. removed, .. graceBeats.SelectMany(beat => beat.Notes)]);
         var result = ChordWriting.Write(plan, out var before);
         snapshot = before;
-        if (!result.Success || graces.Count == 0)
+        if (!result.Success)
+        {
+            parted.Restore();
+            return result;
+        }
+
+        result = SayingParted(result);
+        if (graces.Count == 0)
         {
             return result;
         }
@@ -70,8 +82,23 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         graceStep?.Undo(score);
         graceStep = null;
         snapshot!.Restore();
+        parted!.Restore();
         BarRules.Finish(snapshot.Bars);
         NoteCommand.RefreshBars(snapshot.Bars);
+    }
+
+    /// <summary>The result with the sentence about the marks taken off, and their bars among the changed ones.</summary>
+    private EditResult SayingParted(EditResult result)
+    {
+        if (parted!.Count == 0)
+        {
+            return result;
+        }
+
+        var changed = result.ChangedBars.Concat(parted.Bars.Select(bar => (int)bar.Index)).Distinct().Order().ToList();
+        string sentence = LooseJoins.Sentence(parted.Count);
+        string message = result.Message.Length > 0 ? $"{result.Message} {sentence}" : sentence;
+        return result with { Message = message, ChangedBars = changed };
     }
 
     /// <summary>The notes that go: those of the selected notes that sound together with a note that has a better place in the order of <paramref name="keep"/>.</summary>

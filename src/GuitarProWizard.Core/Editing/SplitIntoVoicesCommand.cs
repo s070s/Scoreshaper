@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -106,7 +107,8 @@ public sealed class SplitIntoVoicesCommand(IReadOnlyList<SelectedItem> items) : 
             changedBars.AddRange(result.ChangedBars);
         }
 
-        return EditResult.Done([.. changedBars.Distinct().Order()]);
+        string dropped = LooseJoins.Sentence(steps.Sum(step => step.DroppedJoins));
+        return EditResult.Done([.. changedBars.Distinct().Order()]) with { Message = dropped };
     }
 
     /// <summary>

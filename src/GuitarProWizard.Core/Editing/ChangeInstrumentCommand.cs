@@ -37,7 +37,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     private SetTuningCommand? tuning;
     private double oldProgram;
     private double oldShift;
-    private List<double> oldFirstSounds = [];
+    private List<(Automation Automation, double Value)> oldOwnSounds = [];
 
     public string Description => $"Change instrument to {setup.Name.ToLowerInvariant()}";
 
@@ -61,7 +61,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
 
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, staff.DisplayTranspositionPitch);
         bool writtenAtCapo = staff.Capo > 0 && staff.DisplayTranspositionPitch == TrackLayout.DisplayShift((int)oldProgram) - staff.Capo;
-        oldFirstSounds = SetInstrumentCommand.FirstSounds(track).Select(sound => sound.Value).ToList();
+        int startingSound = SetInstrumentCommand.StartingSound(track); // before the track's number changes
         track.PlaybackInfo.Program = setup.Program; // before the strings move, so the tuning is named for the new instrument
 
         var changedBars = new List<int>();
@@ -82,21 +82,17 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
         // A staff written as played at the capo keeps showing the hand's shapes at the new sound's written pitch.
         double shift = TrackLayout.DisplayShift(setup.Program) - (writtenAtCapo ? capo : 0);
         SetInstrumentCommand.Set(track, setup.Program, shift);
-        // A sound set on the first beat follows. This comes after the strings moved: the tuning's undo puts back the beats as they were then.
-        SetInstrumentCommand.FirstSounds(track).ToList().ForEach(sound => sound.Value = setup.Program);
+        // The marks of the track's own sound follow. This comes after the strings moved: the tuning can write bars out.
+        oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, startingSound).Select(sound => (sound, sound.Value)).ToList();
+        oldOwnSounds.ForEach(old => old.Automation.Value = setup.Program);
         return EditResult.Done(changedBars);
     }
 
     public void Undo(Score score)
     {
+        oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
         tuning?.Undo(score);
-        var track = score.Tracks[trackIndex];
-        SetInstrumentCommand.Set(track, oldProgram, oldShift);
-        var sounds = SetInstrumentCommand.FirstSounds(track).ToList();
-        for (int index = 0; index < sounds.Count && index < oldFirstSounds.Count; index++)
-        {
-            sounds[index].Value = oldFirstSounds[index];
-        }
+        SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
     }
 
     private string Check(Score score)

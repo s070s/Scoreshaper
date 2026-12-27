@@ -58,7 +58,8 @@ internal static class TrackLayout
     /// <summary>"" when every note of the track is inside the range, else the first note that is not.</summary>
     public static string CheckRange(Track track, PitchRange range)
     {
-        foreach (var note in ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes))
+        // A muted hit has no pitch, so no range can refuse it (the red range marks leave it out too).
+        foreach (var note in ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsDead))
         {
             int pitch = (int)note.RealValue;
             if (!range.Contains(pitch))
@@ -370,14 +371,14 @@ public sealed class SetTrackNameCommand(int trackIndex, string name, string shor
 
 /// <summary>
 /// Changes the instrument (General MIDI program) of a track and keeps its notes. Refused when a note is outside the range
-/// of the new instrument. A sound set on the first beat of the song (some files store it there) is changed with it; later
-/// changes of sound in the song stay.
+/// of the new instrument. A sound set on the first beat of the song (some files store it there) is changed with it, and so are
+/// the marks that repeat it later (<see cref="SetInstrumentCommand.OwnSoundMarks"/>); later changes of sound in the song stay.
 /// </summary>
 public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCommand
 {
     private double oldProgram;
     private double oldShift;
-    private List<(Automation Automation, double Value)> oldFirstSounds = [];
+    private List<(Automation Automation, double Value)> oldOwnSounds = [];
     private StaffLook? oldLook;
     private List<(Note Note, NoteAccidentalMode Sign)> signsBefore = [];
     private List<Staff> takenStaves = [];
@@ -404,10 +405,10 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
 
         var track = score.Tracks[trackIndex];
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
-        oldFirstSounds = FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
+        oldOwnSounds = OwnSoundMarks(track, StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
         signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)TrackLayout.DisplayShift(program));
         Set(track, program, TrackLayout.DisplayShift(program));
-        oldFirstSounds.ForEach(old => old.Automation.Value = program);
+        oldOwnSounds.ForEach(old => old.Automation.Value = program);
         // A piano's two staves stay as they are under another keyboard sound.
         bool keepsStaves = track.Staves.Count > 1 && SetStavesCommand.IsKeyboard(track);
         oldLook = HasNotes(track) || keepsStaves ? null : LookOf(track.Staves[0]);
@@ -428,7 +429,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         takenStaves.ForEach(track.AddStaff);
         Set(track, oldProgram, oldShift);
         StaffPitch.GiveSignsBack(signsBefore);
-        oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
+        oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
         if (oldLook is not null)
         {
             SetLook(track.Staves[0], oldLook);
@@ -482,6 +483,26 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         track.Staves[0].Bars[0].Voices.Select(voice => voice.Beats.FirstOrDefault()).OfType<Beat>()
             .SelectMany(beat => beat.Automations).Where(automation => automation.Type == AutomationType.Instrument);
 
+    /// <summary>
+    /// The sound changes that are the track's own sound, which a new sound replaces: those on the first beat of the song, then, in the order of time over
+    /// every staff and voice, the ones that only repeat <paramref name="startingSound"/> (read it before the track's number changes). The list ends at
+    /// another sound and at a sound the musician set with Sound change.
+    /// </summary>
+    internal static List<Automation> OwnSoundMarks(Track track, int startingSound)
+    {
+        var marks = FirstSounds(track).ToList();
+        var later = track.Staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
+            .SelectMany(beat => beat.Automations.Where(SoundChangeSpot.IsSoundChange).Select(mark => (Beat: beat, Mark: mark)))
+            .Where(entry => !marks.Contains(entry.Mark))
+            .OrderBy(entry => entry.Beat.Voice.Bar.Index).ThenBy(entry => entry.Beat.PlaybackStart);
+        var repeated = later.TakeWhile(entry => (int)entry.Mark.Value == startingSound && !IsNamedChange(entry.Beat, entry.Mark));
+        marks.AddRange(repeated.Select(entry => entry.Mark).ToList());
+        return marks;
+    }
+
+    /// <summary>The sound's own name stands above the beat, as Sound change writes it.</summary>
+    private static bool IsNamedChange(Beat beat, Automation mark) => !string.IsNullOrEmpty(beat.Text) && SoundChangeSpot.IsOurText(beat, mark);
+
     internal static void Set(Track track, double newProgram, double shift)
     {
         track.PlaybackInfo.Program = newProgram;
@@ -494,13 +515,14 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
 
 /// <summary>
 /// Changes only the sound (General MIDI program, any of the 128) of a pitched track, as the Sound list does; the notes, strings, tuning and staff stay, and so do the
-/// sound changes at later bars. The sound on the first beat of the song (the one a Guitar Pro file keeps) follows. Drum tracks are refused.
+/// sound changes at later bars. The sound on the first beat of the song (the one a Guitar Pro file keeps) follows, and so do the marks
+/// that only repeat it. Drum tracks are refused.
 /// </summary>
 public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditCommand
 {
     private double oldProgram;
     private double oldShift;
-    private List<(Automation Automation, double Value)> oldFirstSounds = [];
+    private List<(Automation Automation, double Value)> oldOwnSounds = [];
     private Beat? firstBeat;
     private Automation? addedFirstSound;
 
@@ -526,15 +548,16 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
 
         var track = score.Tracks[trackIndex];
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
-        oldFirstSounds = SetInstrumentCommand.FirstSounds(track).Select(sound => (sound, sound.Value)).ToList();
+        bool hasFirstSound = SetInstrumentCommand.FirstSounds(track).Any();
+        oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, SetInstrumentCommand.StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
         // Guitar and bass are written an octave above they sound: a track that changes between those and the other sounds moves its staff by that octave.
         double shift = oldShift + TrackLayout.DisplayShift(program) - TrackLayout.DisplayShift((int)oldProgram);
         SetInstrumentCommand.Set(track, program, shift);
-        oldFirstSounds.ForEach(old => old.Automation.Value = program);
+        oldOwnSounds.ForEach(old => old.Automation.Value = program);
         // A Guitar Pro file keeps a track's sound only as the instrument change on its first beat (the writer ignores the track's own program number when one is there),
         // so a track that has none gets one; without it a Guitar Pro save would bring the old sound back.
         (firstBeat, addedFirstSound) = (track.Staves[0].Bars[0].Voices[0].Beats.FirstOrDefault(), null);
-        if (oldFirstSounds.Count == 0 && firstBeat is not null)
+        if (!hasFirstSound && firstBeat is not null)
         {
             addedFirstSound = Automation.BuildInstrumentAutomation(false, 0, program);
             firstBeat.Automations.Add(addedFirstSound);
@@ -546,7 +569,7 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
     public void Undo(Score score)
     {
         SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
-        oldFirstSounds.ForEach(old => old.Automation.Value = old.Value);
+        oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
         if (addedFirstSound is not null)
         {
             firstBeat!.Automations.Remove(addedFirstSound);
