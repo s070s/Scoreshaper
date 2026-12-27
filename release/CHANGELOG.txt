@@ -512,6 +512,9 @@ Editing
 - Refret opens with the strings of the track.
 - Custom notes and My scales name the twelve steps alike, with #4/b5.
 - Compare tells a held note from one that is struck again.
+- A click after a red or blue line above the music stays a click, and a refusal from a Details box stays on the screen.
+- The scroll bars follow Insert bar, Delete bar and wider bars at once.
+- While only the piano roll is shown the score is not drawn, so editing and playing need less work.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -700,6 +703,10 @@ Piano roll
 - Chord names over the roll stay clear in songs with repeat signs.
 - A changed scale of your own is read again at once.
 - The width of a beat stays as you set it when a short song was open before.
+- Flams and grace notes stand beside their main note, where they can be seen.
+- Rows of a scale can be seen in contrast themes, and the status line says why a note is red.
+- Vibrato waves, bend lines and tie marks stand out from the notes.
+- A harmonic that changes the pitch of a trilled note takes the trill off and says so.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
