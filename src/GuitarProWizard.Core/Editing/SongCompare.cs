@@ -5,8 +5,32 @@ using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Editing;
 
-/// <summary>What differs in one bar of one track name: the track of each song (0-based) and the bar (1-based, as the musician counts), with the plain words.</summary>
-public sealed record BarDifference(string TrackName, int FirstTrack, int SecondTrack, int BarNumber, string What);
+/// <summary>
+/// What differs in one bar of one track name: the track of each song (0-based) and the bar of each (1-based, as the musician counts), with the plain words.
+/// Bars that only one song has are one line for the whole song: it has no track name, the other song's bar is 0 and <see cref="BarCount"/> says how many.
+/// </summary>
+public sealed record BarDifference(string TrackName, int FirstTrack, int SecondTrack, int FirstBar, int SecondBar, string What, int BarCount = 1)
+{
+    public int BarNumber => FirstBar > 0 ? FirstBar : SecondBar;
+
+    /// <summary>The line as the list shows it.</summary>
+    public string Words
+    {
+        get
+        {
+            if (TrackName.Length == 0)
+            {
+                return What;
+            }
+
+            string moved = FirstBar == SecondBar ? "" : $" (bar {SecondBar} in the second song)";
+            return $"{TrackName}, bar {FirstBar}{moved}: {What}";
+        }
+    }
+}
+
+/// <summary>One link of the Compare list: its words, which song it opens, and the track and bar there (both from 0).</summary>
+public sealed record CompareLink(string Words, bool IsSecond, int Track, int Bar);
 
 /// <summary>The bars that differ between two songs, the tracks that only one of them has, and the sentence of a song that could not be read (then nothing else is set).</summary>
 public sealed record SongComparison(
@@ -27,17 +51,52 @@ public sealed record SongComparison(
         get
         {
             string tracks = Counts.Of(TracksCompared, "track");
-            string answer = Differences.Count == 0
-                ? $"No bar differs by pitch or length in the {tracks} that both songs have by name."
-                : $"{Counts.Of(Differences.Count, "bar", "differs", "differ")}, by pitch or length, in the {tracks} that both songs have by name.";
+            string bars = Counts.Of(BarsThatDiffer, "bar", "differs", "differ");
+            string answer = $"{bars}, by pitch or length, in the {tracks} that both songs have by name.";
+            if (Differences.Count == 0)
+            {
+                answer = $"No bar differs by pitch or length in the {tracks} that both songs have by name.";
+            }
+            else if (HasMorePlacesThanBars)
+            {
+                answer = $"{bars}, by pitch or length ({PlacesThatDiffer} places in the {tracks} that both songs have by name).";
+            }
+
             // Without a track of the same name nothing was compared.
             return TracksCompared == 0 ? answer : $"{answer} {WhatIsCompared}";
+        }
+    }
+
+    /// <summary>True when a bar differs in more than one track.</summary>
+    public bool HasMorePlacesThanBars => PlacesThatDiffer > BarsThatDiffer;
+
+    private int BarsInOneSongOnly => Differences.Where(difference => difference.TrackName.Length == 0).Sum(difference => difference.BarCount);
+
+    private int PlacesThatDiffer => Differences.Count(difference => difference.TrackName.Length > 0) + BarsInOneSongOnly;
+
+    private int BarsThatDiffer =>
+        Differences.Where(difference => difference.TrackName.Length > 0).DistinctBy(difference => (difference.FirstBar, difference.SecondBar)).Count() + BarsInOneSongOnly;
+
+    /// <summary>The links of the listed differences: one for each song that has the bar.</summary>
+    public IReadOnlyList<CompareLink> Links => [.. Differences.Take(SongCompare.MostDifferencesListed).SelectMany(LinksOf)];
+
+    private static IEnumerable<CompareLink> LinksOf(BarDifference difference)
+    {
+        if (difference.FirstBar > 0)
+        {
+            yield return new CompareLink(difference.Words, false, difference.FirstTrack, difference.FirstBar - 1);
+        }
+
+        if (difference.SecondBar > 0)
+        {
+            yield return new CompareLink(difference.Words, true, difference.SecondTrack, difference.SecondBar - 1);
         }
     }
 }
 
 /// <summary>
 /// Compare two songs (the files panel's Compare…): for every track name both songs have, each bar's notes are compared by pitch, place and length.
+/// The bars of the two songs are matched first, once for all tracks, so an inserted or deleted bar does not move every bar behind it.
 /// A copy that was transposed is different in every bar that has notes. Nothing is written or changed in either song: the songs are only read.
 /// </summary>
 public static class SongCompare
@@ -53,8 +112,6 @@ public static class SongCompare
     private const string PitchDiffers = "pitch differs";
     private const string LengthDiffers = "length or place differs";
     private const string PitchAndLengthDiffer = "pitch and length differ";
-    private const string BarMissingInSecond = "the second song has no such bar";
-    private const string BarMissingInFirst = "the first song has no such bar";
 
     /// <summary>Reads both song files (any kind the Editor opens) and compares them; a file that cannot be read gives its plain sentence in <see cref="SongComparison.Message"/>.</summary>
     public static SongComparison Run(string firstPath, string secondPath)
@@ -80,9 +137,8 @@ public static class SongCompare
         var firstMusic = MusicReader.Read(first, Enumerable.Range(0, first.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
         var secondMusic = MusicReader.Read(second, Enumerable.Range(0, second.Tracks.Count).ToList(), CompareMode.NotesAndRhythm);
         var secondTracks = secondMusic.Tracks.ToList();
-        var differences = new List<BarDifference>();
+        var pairs = new List<(TrackMusic First, TrackMusic Second)>();
         var onlyInFirst = new List<string>();
-        int compared = 0;
         foreach (var firstTrack in firstMusic.Tracks)
         {
             var partner = secondTracks.FirstOrDefault(track => SameName(track.Name, firstTrack.Name));
@@ -93,12 +149,11 @@ public static class SongCompare
             }
 
             secondTracks.Remove(partner);
-            compared++;
-            differences.AddRange(CompareTracks(firstTrack, partner));
+            pairs.Add((firstTrack, partner));
         }
 
-        differences.Sort((left, right) => left.BarNumber != right.BarNumber ? left.BarNumber.CompareTo(right.BarNumber) : left.FirstTrack.CompareTo(right.FirstTrack));
-        return new SongComparison(differences, onlyInFirst, secondTracks.Select(track => track.Name).ToList(), compared, "");
+        var differences = pairs.Count == 0 ? [] : CompareBars(pairs);
+        return new SongComparison(differences, onlyInFirst, secondTracks.Select(track => track.Name).ToList(), pairs.Count, "");
     }
 
     /// <summary>The sentences of the Compare window, each a paragraph of its own: track names come from the songs, so no sign in them is read as layout.</summary>
@@ -115,7 +170,8 @@ public static class SongCompare
         }
         else
         {
-            string shown = comparison.Differences.Count > MostDifferencesListed ? $" The first {MostDifferencesListed} are listed." : "";
+            string places = comparison.HasMorePlacesThanBars ? " places" : "";
+            string shown = comparison.Differences.Count > MostDifferencesListed ? $" The first {MostDifferencesListed}{places} are listed." : "";
             lines.Add($"{comparison.CountSentence}{shown} A link opens that song in the piano roll at the bar.");
         }
 
@@ -136,17 +192,114 @@ public static class SongCompare
 
     private static bool SameName(string first, string second) => first.Trim().Equals(second.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    private static IEnumerable<BarDifference> CompareTracks(TrackMusic first, TrackMusic second)
+    /// <summary>Bar by bar between the matched places; the bars the longer stretch has left over are only in that song.</summary>
+    private static List<BarDifference> CompareBars(List<(TrackMusic First, TrackMusic Second)> pairs)
     {
-        int barCount = Math.Max(first.Bars.Count, second.Bars.Count);
-        for (int bar = 0; bar < barCount; bar++)
+        int firstCount = pairs[0].First.Bars.Count;
+        int secondCount = pairs[0].Second.Bars.Count;
+        var differences = new List<BarDifference>();
+        int firstBar = 0;
+        int secondBar = 0;
+        // The end of both songs closes the last stretch.
+        foreach (var (matchFirst, matchSecond) in MatchedBars(pairs, firstCount, secondCount).Append((firstCount, secondCount)))
         {
-            string? what = bar >= second.Bars.Count ? BarMissingInSecond : bar >= first.Bars.Count ? BarMissingInFirst : WhatDiffers(first.Bars[bar], second.Bars[bar]);
-            if (what is not null)
+            int shared = Math.Min(matchFirst - firstBar, matchSecond - secondBar);
+            for (int step = 0; step < shared; step++)
             {
-                yield return new BarDifference(first.Name, first.TrackIndex, second.TrackIndex, bar + 1, what);
+                differences.AddRange(DifferencesOfBars(pairs, firstBar + step, secondBar + step));
+            }
+
+            if (matchFirst - firstBar > shared)
+            {
+                differences.Add(OnlyInOneSong(pairs[0], false, firstBar + shared, matchFirst));
+            }
+
+            if (matchSecond - secondBar > shared)
+            {
+                differences.Add(OnlyInOneSong(pairs[0], true, secondBar + shared, matchSecond));
+            }
+
+            // Matched bars may still differ in some tracks.
+            if (matchFirst < firstCount && matchSecond < secondCount)
+            {
+                differences.AddRange(DifferencesOfBars(pairs, matchFirst, matchSecond));
+            }
+
+            (firstBar, secondBar) = (matchFirst + 1, matchSecond + 1);
+        }
+
+        return differences;
+    }
+
+    /// <summary>
+    /// The pairs of bars (from 0), rising in both songs, that have the most points: one for each track with the same notes in both. At equal points the pairs
+    /// with the same bar number win.
+    /// </summary>
+    private static List<(int First, int Second)> MatchedBars(List<(TrackMusic First, TrackMusic Second)> pairs, int firstCount, int secondCount)
+    {
+        // A point weighs more than all equal bar numbers together, so the numbers only settle a tie.
+        int pointWeight = Math.Min(firstCount, secondCount) + 1;
+        int[][] best = [.. Enumerable.Range(0, firstCount + 1).Select(_ => new int[secondCount + 1])];
+        int[][] weights = [.. Enumerable.Range(0, firstCount).Select(_ => new int[secondCount])];
+        for (int first = 0; first < firstCount; first++)
+        {
+            for (int second = 0; second < secondCount; second++)
+            {
+                int points = pairs.Count(pair => HaveSameNotes(pair.First.Bars[first], pair.Second.Bars[second]));
+                weights[first][second] = points == 0 ? 0 : (points * pointWeight) + (first == second ? 1 : 0);
+                int skipped = Math.Max(best[first][second + 1], best[first + 1][second]);
+                best[first + 1][second + 1] = Math.Max(skipped, best[first][second] + weights[first][second]);
             }
         }
+
+        return ReadMatches(best, weights);
+    }
+
+    private static List<(int First, int Second)> ReadMatches(int[][] best, int[][] weights)
+    {
+        var matches = new List<(int First, int Second)>();
+        int first = weights.Length;
+        int second = best[0].Length - 1;
+        while (first > 0 && second > 0)
+        {
+            int weight = weights[first - 1][second - 1];
+            if (weight > 0 && best[first][second] == best[first - 1][second - 1] + weight)
+            {
+                matches.Add((--first, --second));
+            }
+            else if (best[first][second] == best[first - 1][second])
+            {
+                first--;
+            }
+            else
+            {
+                second--;
+            }
+        }
+
+        matches.Reverse();
+        return matches;
+    }
+
+    private static bool HaveSameNotes(BarMusic first, BarMusic second) => !first.IsEmpty && !second.IsEmpty && first.Notes.SequenceEqual(second.Notes);
+
+    private static IEnumerable<BarDifference> DifferencesOfBars(List<(TrackMusic First, TrackMusic Second)> pairs, int firstBar, int secondBar)
+    {
+        foreach (var (first, second) in pairs)
+        {
+            if (WhatDiffers(first.Bars[firstBar], second.Bars[secondBar]) is { } what)
+            {
+                yield return new BarDifference(first.Name, first.TrackIndex, second.TrackIndex, firstBar + 1, secondBar + 1, what);
+            }
+        }
+    }
+
+    private static BarDifference OnlyInOneSong((TrackMusic First, TrackMusic Second) track, bool isSecond, int from, int end)
+    {
+        string bars = end - from == 1 ? $"Bar {from + 1} is" : $"Bars {from + 1} to {end} are";
+        string song = isSecond ? "second" : "first";
+        return new BarDifference(
+            "", track.First.TrackIndex, track.Second.TrackIndex, isSecond ? 0 : from + 1, isSecond ? from + 1 : 0, $"{bars} only in the {song} song.", end - from);
     }
 
     /// <summary>Null when the two bars have the same notes (pitch, place and length); else the words for what differs.</summary>

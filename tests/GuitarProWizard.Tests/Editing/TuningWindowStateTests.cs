@@ -318,4 +318,73 @@ public class TuningWindowStateTests
         Assert.True(TuningWindowState.IsSaved(" sEVEN "));
         Assert.False(TuningWindowState.IsSaved("Eight"));
     }
+
+    // ----- Strings taken off and added again -----
+
+    private static TuningWindowState DropDWindow()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+        Assert.True(state.SetString(0, "D2").Success);
+        return state;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStringTakenOffAtTheLowEnd_ComesBackWithItsNote(bool isEveryStringSetInBetween)
+    {
+        var state = DropDWindow();
+        Assert.True(state.SetStringCount(5, atLowEnd: true).Success);
+        if (isEveryStringSetInBetween)
+        {
+            // The window writes every box back before it changes the count.
+            Assert.True(state.SetAll([.. Enumerable.Range(0, state.StringCount).Select(state.NoteName)]).Success);
+        }
+
+        Assert.True(state.SetStringCount(6, atLowEnd: true).Success);
+
+        Assert.Equal("D2", state.NoteName(0));
+    }
+
+    [Fact]
+    public void StringsTakenOffAtTheHighEnd_ComeBackInTheirOrder()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+
+        Assert.True(state.SetStringCount(4, atLowEnd: false).Success);
+        Assert.True(state.SetStringCount(6, atLowEnd: false).Success);
+
+        Assert.Equal(("B3", "E4"), (state.NoteName(4), state.NoteName(5)));
+    }
+
+    [Fact]
+    public void AfterAnotherTuningWasChosen_NoOldStringComesBack()
+    {
+        using var folder = new TempFolder("tuningtaken");
+        TuningTool.Store = new TuningStore(folder.Path);
+        Assert.Equal("", TuningTool.Store.Save("Five", [45, 50, 55, 59, 64]));
+        var chosen = DropDWindow();
+        var typed = DropDWindow();
+        Assert.True(chosen.SetStringCount(5, atLowEnd: true).Success);
+        Assert.True(typed.SetStringCount(5, atLowEnd: true).Success);
+        Assert.True(chosen.ChooseNamed("Five"));
+        Assert.True(typed.SetTuning([45, 50, 55, 59, 64]).Success);
+
+        Assert.True(chosen.SetStringCount(6, atLowEnd: true).Success);
+        Assert.True(typed.SetStringCount(6, atLowEnd: true).Success);
+
+        Assert.Equal(("E2", "E2"), (chosen.NoteName(0), typed.NoteName(0)));
+    }
+
+    [Fact]
+    public void AKeptStringThatNoLongerLiesBelowTheLowest_IsNotPutBack()
+    {
+        var state = new TuningWindowState(Open(Song).Score, 0);
+        Assert.True(state.SetStringCount(5, atLowEnd: true).Success);
+        Assert.True(state.SetString(0, "D2").Success);
+
+        Assert.True(state.SetStringCount(6, atLowEnd: true).Success);
+
+        Assert.Equal("A1", state.NoteName(0));
+    }
 }

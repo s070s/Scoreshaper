@@ -110,6 +110,14 @@ internal sealed class BarRebuild
         Remember(() => masterBar.TempoAutomations.Insert(place, tempo));
     }
 
+    /// <summary>The marks that tie a recording to the bar. <see cref="SyncPointRule"/> keeps the full list, so that is the one changed.</summary>
+    public void SetSyncPoints(MasterBar masterBar, IReadOnlyList<Automation> marks)
+    {
+        var before = SyncPointRule.FullListOf(masterBar).ToList();
+        SyncPointRule.SetFullList(masterBar, marks);
+        Remember(() => SyncPointRule.SetFullList(masterBar, before));
+    }
+
     public void SetPedalRatio(SustainPedalMarker pedal, double ratio)
     {
         // alphaTab makes a Hold of a press in a bar that begins with the pedal down, so Undo gives the kind back too.
@@ -514,6 +522,7 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
     private void JoinMasterBars(Score score, List<double> lengths, double total)
     {
         var joined = score.MasterBars[firstBar];
+        var syncPoints = new List<Automation>();
         double shift = 0;
         for (int part = 0; part < lengths.Count; part++)
         {
@@ -528,6 +537,12 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
                 }
             }
 
+            foreach (var mark in SyncPointRule.FullListOf(masterBar))
+            {
+                rebuild.SetRatio(mark, BarRebuild.Moved(mark.RatioPosition, lengths[part], shift, total));
+                syncPoints.Add(mark);
+            }
+
             foreach (double offset in masterBar.Fermata?.Keys().ToList() ?? [])
             {
                 if (part > 0)
@@ -537,6 +552,11 @@ public sealed class JoinBarsCommand(int firstBar, int lastBar) : IEditCommand, I
             }
 
             shift += lengths[part];
+        }
+
+        if (syncPoints.Count > 0)
+        {
+            rebuild.SetSyncPoints(joined, syncPoints);
         }
 
         var last = score.MasterBars[lastBar];
@@ -817,12 +837,30 @@ public sealed class SplitBarCommand(BeatPosition position) : IEditCommand, ICarr
             }
         }
 
+        SplitSyncPoints(first, second, cut, barTicks);
+
         foreach (double offset in first.Fermata?.Keys().Where(offset => offset >= cut - TickTolerance).ToList() ?? [])
         {
             rebuild.MoveFermata(first, offset, second, offset - cut);
         }
 
         MoveJumps(first, second);
+    }
+
+    private void SplitSyncPoints(MasterBar first, MasterBar second, int cut, int barTicks)
+    {
+        var marks = SyncPointRule.FullListOf(first).ToList();
+        if (marks.Count == 0)
+        {
+            return;
+        }
+
+        var earlier = marks.Where(mark => mark.RatioPosition * barTicks < cut - TickTolerance).ToList();
+        var later = marks.Except(earlier).ToList();
+        earlier.ForEach(mark => rebuild.SetRatio(mark, BarRebuild.Moved(mark.RatioPosition, barTicks, 0, cut)));
+        later.ForEach(mark => rebuild.SetRatio(mark, BarRebuild.Moved(mark.RatioPosition, barTicks, -cut, barTicks - cut)));
+        rebuild.SetSyncPoints(first, earlier);
+        rebuild.SetSyncPoints(second, later);
     }
 
     /// <summary>Jumps and Fine happen at the end of a bar, so they go to the second bar (the signs Segno and Coda mark where a bar starts and stay).</summary>

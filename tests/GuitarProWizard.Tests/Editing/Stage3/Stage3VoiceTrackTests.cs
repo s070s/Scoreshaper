@@ -440,17 +440,96 @@ public class Stage3VoiceTrackTests
         Assert.Single(score.Tracks);
     }
 
-    [Fact]
-    public void TheDialogs_ReadTrackNumbers_InTheOrderTyped_AndOpenOnTheCursorTrackAndTheNext()
-    {
-        Assert.Equal("", TrackVoiceTools.CheckTracks("2, 1 3"));
-        Assert.Equal<int>([1, 0, 2], TrackVoiceTools.ParseTracks("2, 1 3"));
-        Assert.NotEqual("", TrackVoiceTools.CheckTracks(""));
-        Assert.NotEqual("", TrackVoiceTools.CheckTracks("1 x"));
-        Assert.NotEqual("", TrackVoiceTools.CheckTracks("0 1"));
+    private const string ThreeTracks = Header + "\\track \"Lead\" :4 5.6 6.6 7.6 8.6 | \\track \"Rhythm\" :4 3.5 3.5 3.5 3.5 | \\track \"Bass\" :4 5.5 6.5 7.5 8.5 |";
 
-        var screen = Open(Song(Header + TrackA + TrackB));
-        Assert.Equal((TrackVoiceTools.TracksKey, "1 2"), Assert.Single(TrackVoiceTools.StartWith(screen)));
+    private static ToolValues MergeValues(string keep, string added) =>
+        new(new Dictionary<string, string> { [TrackVoiceTools.KeepKey] = keep, [TrackVoiceTools.AddKey] = added });
+
+    [Fact]
+    public void TheMergeWindow_NamesTheTracks_AndOpensOnTheCursorTrackAndTheNext()
+    {
+        var screen = Open(Song(ThreeTracks));
+
+        var choices = TrackVoiceTools.SongChoices(screen);
+
+        Assert.Equal(["1: Lead", "2: Rhythm", "3: Bass"], choices[TrackVoiceTools.KeepKey]);
+        Assert.Equal(choices[TrackVoiceTools.KeepKey], choices[TrackVoiceTools.AddKey]);
+        Assert.Equal([(TrackVoiceTools.KeepKey, "1: Lead"), (TrackVoiceTools.AddKey, "2")], TrackVoiceTools.StartWith(screen));
+        var tool = EditorTools.Registry.ForId("merge-tracks-as-voices")!;
+        Assert.NotNull(tool.SongChoices);
+        Assert.Equal(TrackVoiceTools.ForgottenKeys, tool.ForgottenKeys);
+    }
+
+    [Fact]
+    public void TheMergeWindow_KeepsTheChosenTrack_AndAddsTheTickedOne()
+    {
+        var screen = Open(Song(ThreeTracks));
+
+        var itself = TrackVoiceTools.MergeTracksRun(screen, MergeValues("3: Bass", "1 3"));
+        Assert.Equal("The track that stays cannot be added to itself.", itself.Message);
+        var result = TrackVoiceTools.MergeTracksRun(screen, MergeValues("3: Bass", "1"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("Rhythm: v1 3,3,3,3 || Bass: v1 5,6,7,8 ; v2 5,6,7,8", Read(screen.Score));
+    }
+
+    // ----- A first track without music -----
+
+    private const string EmptyFirst = Header + "\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :1 r | r | r | "
+        + "\\track \"A\" :4 5.6 6.6 7.6 8.6 | r.1 | :4 5.6 6.6 7.6 8.6 | "
+        + "\\track \"B\" :4 5.5 6.5 7.5 8.5 | 5.5 6.5 7.5 8.5 | 5.5 6.5 7.5 8.5 |";
+
+    private static Score EmptyPiano()
+    {
+        var score = Song(EmptyFirst);
+        score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Automations.Add(new Automation { Type = AutomationType.Volume, Value = 5 });
+        return score;
+    }
+
+    private static bool HasTheVolumeInBarThree(Score score) =>
+        score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Automations.Any(change => change.Type == AutomationType.Volume && change.Value == 5);
+
+    [Fact]
+    public void AnEmptyFirstTrack_GivesNoVoiceOfItsOwn_AndKeepsItsSoundAndVolume()
+    {
+        var score = EmptyPiano();
+
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2]).Apply(score).Success);
+
+        Assert.Equal("Piano: v1 5,6,7,8 ; v2 5,6,7,8 / v1 r ; v2 5,6,7,8 / v1 5,6,7,8 ; v2 5,6,7,8", Read(score));
+        Assert.Equal(0, (int)score.Tracks[0].PlaybackInfo.Program);
+        Assert.True(HasTheVolumeInBarThree(score));
+        // A Guitar Pro save leaves out every volume change inside a song (GuitarProSounds says so), so only the sound is read back.
+        Assert.Equal(0, (int)TestSongs.RoundTrip(score).Tracks[0].PlaybackInfo.Program);
+        EditTestHelper.AssertUndoAndRedo(EmptyPiano(), new MergeTracksAsVoicesCommand([0, 1, 2]));
+    }
+
+    [Fact]
+    public void AfterMergingIntoAnEmptyTrack_MergeVoicesIntoChords_JoinsEveryBeat()
+    {
+        var score = EmptyPiano();
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2]).Apply(score).Success);
+        List<SelectedItem> everyBeat = [.. score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices.SelectMany(voice =>
+            voice.Beats.Select(beat => Item(0, (int)bar.Index, (int)voice.Index, (int)beat.Index))))];
+
+        Assert.True(new MergeVoicesCommand(everyBeat).Apply(score).Success);
+
+        var bars = score.Tracks[0].Staves[0].Bars;
+        Assert.All(new[] { bars[0], bars[2] }, bar => Assert.All(bar.Voices[0].Beats, beat => Assert.Equal(2, beat.Notes.Count)));
+    }
+
+    [Fact]
+    public void AnEmptyFirstTrack_TakesFourTracks_ButOneWithAChordNameKeepsItsVoice()
+    {
+        const string more = " \\track \"C\" :4 5.4 6.4 7.4 8.4 | r.1 | r | \\track \"D\" :4 5.3 6.3 7.3 8.3 | r.1 | r |";
+
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2, 3, 4]).Apply(Song(EmptyFirst + more)).Success);
+
+        var named = Song(EmptyFirst);
+        var beat = named.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        beat.ChordId = ChordNaming.IdFor(beat, "Am", []);
+        Assert.True(new MergeTracksAsVoicesCommand([0, 1, 2]).Apply(named).Success);
+        Assert.StartsWith("Piano: v1 r ; v2 5,6,7,8 ; v3 5,6,7,8", Read(named), StringComparison.Ordinal);
     }
 
     [Fact]

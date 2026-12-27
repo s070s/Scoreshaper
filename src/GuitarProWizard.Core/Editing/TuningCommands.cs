@@ -33,6 +33,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
     private const int MostRetuned = 4; // semitones a string may be retuned and still count as the same string
     private const string KeepFretsQuestion = "Keep the frets instead?";
 
+    private const string CannotHelp = "Keep the frets cannot help";
+
     private const string NamesMoved = "The chord names moved with the notes.";
     private const string KeepFretsMeans = "With Keep the frets every note of this track stays on its fret, also the ones that would fit, so the track sounds different. Undo takes it back.";
 
@@ -55,9 +57,11 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         IsQuestion = false;
         string problem = Check(score);
         int shift = problem.Length == 0 ? lowEndStrings ?? MatchedShift(Tunings.LowToHigh(StaffOf(score)), lowToHigh) : 0;
+        // Read before the staff changes. Frets the song already uses above 24 stay usable, as in a batch run; a capo that is added takes them down.
+        int highestFret = problem.Length == 0 ? Repitcher.FretLimit(StaffOf(score)) - (capo - (int)StaffOf(score).Capo) : 0;
         if (problem.Length == 0)
         {
-            problem = keep == TuningKeep.Frets ? CheckStrings(StaffOf(score), shift) : "";
+            problem = keep == TuningKeep.Frets ? CheckStrings(StaffOf(score), shift, highestFret) : "";
         }
 
         if (problem.Length > 0)
@@ -68,13 +72,13 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         var track = score.Tracks[trackIndex];
         var staff = StaffOf(score);
         var beats = staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Where(beat => beat.Notes.Count > 0).ToList();
-        // Read before the staff changes. Frets the song already uses above 24 stay usable, as in a batch run; a capo that is added takes them down.
-        int highestFret = Repitcher.FretLimit(staff) - (capo - (int)staff.Capo);
         var placements = keep == TuningKeep.Sound ? PlaceAll(staff, track.Name, shift, highestFret) : null;
         if (keep == TuningKeep.Sound && placements is null)
         {
-            IsQuestion = true;
-            return EditResult.Refused(QuestionFor(staff, track.Name, shift, highestFret));
+            string whyNotFrets = WhyFretsCannotHelp(staff, shift, highestFret);
+            IsQuestion = whyNotFrets.Length == 0;
+            string cannot = StuckSentence(staff, track.Name, shift, highestFret);
+            return EditResult.Refused(IsQuestion ? $"{KeepFretsQuestion}\n\n{cannot} {KeepFretsMeans}" : $"{cannot} {whyNotFrets}");
         }
 
         // A dead note has no pitch, so it cannot sound wrong.
@@ -224,16 +228,57 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         return Differences(closest).All(semitones => semitones <= MostRetuned) ? closest : 0;
     }
 
-    /// <summary>Keep frets: a note must still have its string (a place is named by bar and beat), and the second note of a trill a fret.</summary>
-    private string CheckStrings(Staff staff, int shift)
+    /// <summary>Keep frets: a note must still have its string (a place is named by bar and beat) and a fret up to the limit, and so must the second note of a trill.</summary>
+    private string CheckStrings(Staff staff, int shift, int highestFret)
     {
-        var lost = AllNotes(staff).Where(note => note.String + shift < 1 || note.String + shift > lowToHigh.Count).ToList();
+        var lost = LostNotes(staff, shift);
         if (lost.Count > 0)
         {
             return $"{Count(lost.Count, "note is", "notes are")} on a string the new tuning does not have ({PlacesOf(lost)}).";
         }
 
-        // The second note keeps its fret too, so only a higher capo can take it away.
+        string tooHigh = TooHighSentence(staff, highestFret);
+        return tooHigh.Length > 0 ? $"With {tooHigh}" : TrillProblem(staff);
+    }
+
+    /// <summary>For notes that cannot keep their sound: why keeping the frets is refused too, or "" when it works and can be offered.</summary>
+    private string WhyFretsCannotHelp(Staff staff, int shift, int highestFret)
+    {
+        if (LostNotes(staff, shift).Count > 0)
+        {
+            return $"{CannotHelp}: these notes are on a string you take off. Move them to another octave first, or keep the string.";
+        }
+
+        string tooHigh = TooHighSentence(staff, highestFret);
+        if (tooHigh.Length > 0)
+        {
+            return $"{CannotHelp} either: with {tooHigh}";
+        }
+
+        string trill = TrillProblem(staff);
+        return trill.Length > 0 ? $"{CannotHelp} either. {trill}" : "";
+    }
+
+    private List<Note> LostNotes(Staff staff, int shift) =>
+        AllNotes(staff).Where(note => note.String + shift < 1 || note.String + shift > lowToHigh.Count).ToList();
+
+    /// <summary>"the capo on fret 2 the highest fret is 22, and 1 note lies above it (…). Put it …", or "" when every fret stays in reach.</summary>
+    private string TooHighSentence(Staff staff, int highestFret)
+    {
+        var high = AllNotes(staff).Where(note => note.Fret > highestFret).ToList();
+        if (high.Count == 0)
+        {
+            return "";
+        }
+
+        string lie = Count(high.Count, "note lies", "notes lie");
+        string them = high.Count == 1 ? "it" : "them";
+        return $"the capo on fret {capo} the highest fret is {highestFret}, and {lie} above it ({PlacesOf(high)}). Put {them} on a thinner string or an octave lower first.";
+    }
+
+    /// <summary>The second note keeps its fret too, so only a higher capo can take it away.</summary>
+    private string TrillProblem(Staff staff)
+    {
         var trills = AllNotes(staff).Where(note => note.IsTrill && IsNewlyTooHigh((int)(note.TrillValue - note.StringTuning), staff)).ToList();
         return trills.Count == 0 ? "" : $"The second note of a trill would be above fret {HighestFret} ({PlacesOf(trills)}).";
     }
@@ -272,11 +317,8 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
     }
 
-    /// <summary>
-    /// The question for the window: the title, then the number and the bars of the notes the placing rule could not place (a note whose string another
-    /// note holds is named as such), then what Keep the frets does.
-    /// </summary>
-    private string QuestionFor(Staff staff, string trackName, int shift, int highestFret)
+    /// <summary>The number and the bars of the notes the placing rule could not place; a note whose string another note holds is named as such.</summary>
+    private string StuckSentence(Staff staff, string trackName, int shift, int highestFret)
     {
         var stuck = new StringPlacer(staff, trackName ?? "", 0, Hear(), highestFret, shift).FindStuckNotes();
         var notes = stuck.SelectMany(group => group.Notes).ToList();
@@ -289,12 +331,16 @@ public sealed class SetTuningCommand(int trackIndex, IReadOnlyList<int> lowToHig
         }
 
         string some = held > 0 && held < notes.Count ? $" {held} of them only because another note holds the string." : "";
-        return $"{KeepFretsQuestion}\n\n{cannot}{why} ({PlacesOf(notes)}).{some} {KeepFretsMeans}";
+        return $"{cannot}{why} ({PlacesOf(notes)}).{some}";
     }
 
-    /// <summary>The question's sentence about the notes alone, for a caller that cannot ask.</summary>
-    internal static string WithoutQuestion(string question) =>
-        question.Replace($"{KeepFretsQuestion}\n\n", "", StringComparison.Ordinal).Replace($" {KeepFretsMeans}", "", StringComparison.Ordinal);
+    /// <summary>The sentence about the notes alone, for a caller that has no Keep the frets to offer.</summary>
+    internal static string WithoutQuestion(string question)
+    {
+        string notes = question.Replace($"{KeepFretsQuestion}\n\n", "", StringComparison.Ordinal).Replace($" {KeepFretsMeans}", "", StringComparison.Ordinal);
+        int help = notes.IndexOf($" {CannotHelp}", StringComparison.Ordinal);
+        return help < 0 ? notes : notes[..help];
+    }
 
     private int HighestFret => MusicLimits.HighestFret - capo;
 

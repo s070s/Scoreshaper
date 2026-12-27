@@ -1688,8 +1688,9 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = TrackVoiceTools.MergeFields,
+            SongChoices = TrackVoiceTools.SongChoices,
             StartWith = TrackVoiceTools.StartWith,
-            ForgottenKeys = [TrackVoiceTools.TracksKey],
+            ForgottenKeys = TrackVoiceTools.ForgottenKeys,
         })
         .Register(new EditorTool("split-into-tracks", "Split into tracks", TrackTools.Group,
             Key(EditorAction.SplitIntoTracks, EditorKeys.NoKey + EditorAction.SplitIntoTracks, false, false, "Put the voices, or the notes of a chord from a pitch up, in new tracks"),

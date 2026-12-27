@@ -75,8 +75,8 @@ public class SongCompareTests
     public void Find_CountsATransposedCopyAsDifferentInEveryBarWithNotes()
     {
         const string Higher =
-            "\\title \"Compare\" . \\track \"Guitar\" :4 2.6 2.6 2.6 2.6 | 4.6 4.6 4.6 4.6 | :2 5.6 :4 5.6 5.6 | 7.6 7.6 7.6 7.6 | " +
-            "\\track \"Bass\" :4 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 | 2.5 2.5 2.5 2.5 |";
+            "\\title \"Compare\" . \\track \"Guitar\" :4 1.6 1.6 1.6 1.6 | 3.6 3.6 3.6 3.6 | :2 4.6 :4 4.6 4.6 | 6.6 6.6 6.6 6.6 | " +
+            "\\track \"Bass\" :4 1.5 1.5 1.5 1.5 | 1.5 1.5 1.5 1.5 | 1.5 1.5 1.5 1.5 | 1.5 1.5 1.5 1.5 |";
 
         var comparison = SongCompare.Find(Song(Original), Song(Higher));
 
@@ -118,7 +118,7 @@ public class SongCompareTests
         var comparison = SongCompare.Find(Song(Short), Song(Longer));
 
         Assert.Equal(
-            [(2, "notes only in the second song"), (3, "the first song has no such bar")],
+            [(2, "notes only in the second song"), (3, "Bar 3 is only in the second song.")],
             comparison.Differences.Select(difference => (difference.BarNumber, difference.What)).ToList());
     }
 
@@ -158,5 +158,73 @@ public class SongCompareTests
         Assert.Equal(SongCompare.SameFile, SongCompare.Run(firstPath, firstPath.ToUpperInvariant()).Message);
         Assert.NotEqual("", SongCompare.Run(firstPath, brokenPath).Message);
         Assert.Empty(SongCompare.Run(brokenPath, firstPath).Differences);
+    }
+
+    // ----- Bars that moved -----
+
+    private const string BarA = "0.6 0.6 0.6 0.6";
+    private const string BarB = "2.6 2.6 2.6 2.6";
+    private const string BarC = "3.6 3.6 3.6 3.6";
+    private const string BassBar = "0.5 0.5 0.5 0.5";
+    private const string OtherBassBar = "2.5 2.5 2.5 2.5";
+    private const string RestBar = "r r r r";
+
+    private static Score TwoTrackSong(string[] guitar, string[] bass) =>
+        Song($"\\track \"Guitar\" :4 {string.Join(" | ", guitar)} | \\track \"Bass\" :4 {string.Join(" | ", bass)} |");
+
+    private static Score ThreeBars() => TwoTrackSong([BarA, BarB, BarC], [BassBar, BassBar, BassBar]);
+
+    [Fact]
+    public void ABarInsertedAtTheStart_IsOneLine_WithOneLink()
+    {
+        var comparison = SongCompare.Find(ThreeBars(), TwoTrackSong([RestBar, BarA, BarB, BarC], [RestBar, BassBar, BassBar, BassBar]));
+
+        Assert.Equal("Bar 1 is only in the second song.", Assert.Single(comparison.Differences).Words);
+        Assert.Equal([("Bar 1 is only in the second song.", true, 0, 0)], comparison.Links.Select(link => (link.Words, link.IsSecond, link.Track, link.Bar)));
+    }
+
+    [Fact]
+    public void ABarDeletedInTheMiddle_IsOneLine()
+    {
+        var comparison = SongCompare.Find(ThreeBars(), TwoTrackSong([BarA, BarC], [BassBar, BassBar]));
+
+        Assert.Equal("Bar 2 is only in the first song.", Assert.Single(comparison.Differences).Words);
+    }
+
+    [Fact]
+    public void AnInsertedBar_IsStillFound_WhenOneTrackDiffersEverywhere_AndEachLinkOpensItsOwnBar()
+    {
+        var comparison = SongCompare.Find(ThreeBars(), TwoTrackSong([RestBar, BarA, BarB, BarC], [RestBar, OtherBassBar, OtherBassBar, OtherBassBar]));
+
+        Assert.Equal(
+            [
+                "Bar 1 is only in the second song.",
+                "Bass, bar 1 (bar 2 in the second song): pitch differs",
+                "Bass, bar 2 (bar 3 in the second song): pitch differs",
+                "Bass, bar 3 (bar 4 in the second song): pitch differs",
+            ],
+            comparison.Differences.Select(difference => difference.Words));
+        Assert.Equal([(false, 0), (true, 1)], comparison.Links.Skip(1).Take(2).Select(link => (link.IsSecond, link.Bar)));
+        Assert.Contains("comparison.Links", AppSource.File("ViewModels", "EditorViewModel.Compare.cs"));
+    }
+
+    [Fact]
+    public void ABarThatDiffersInTwoTracks_IsOneBarAndTwoPlaces()
+    {
+        var comparison = SongCompare.Find(TwoTrackSong([BarA], [BassBar]), TwoTrackSong([BarB], [OtherBassBar]));
+
+        Assert.Equal(["Guitar", "Bass"], comparison.Differences.Select(difference => difference.TrackName));
+        Assert.Equal("1 bar differs, by pitch or length (2 places in the 2 tracks that both songs have by name)." + NotCompared, comparison.CountSentence);
+    }
+
+    [Fact]
+    public void TheListedLinesOfManyBars_AreNamedAsPlaces()
+    {
+        static string[] Bars(string bar) => [.. Enumerable.Repeat(bar, 31)];
+        var comparison = SongCompare.Find(TwoTrackSong(Bars(BarA), Bars(BassBar)), TwoTrackSong(Bars(BarB), Bars(OtherBassBar)));
+
+        var lines = SongCompare.Sentences(comparison, "a.gp", "b.gp");
+
+        Assert.Contains(lines, line => line.Text.Contains(" The first 60 places are listed.", StringComparison.Ordinal));
     }
 }

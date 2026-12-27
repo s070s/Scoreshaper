@@ -194,7 +194,7 @@ public class ChordBoxWindowTests
         state.Name = "Xyz";
         state.FillFromName();
         Assert.Equal([-1, -1, -1, -1, -1, -1], state.ToBox().Frets);
-        Assert.Equal("Looks like: no chord I know", state.LooksLike());
+        Assert.Equal("Looks like: no known chord", state.LooksLike());
     }
 
     [Fact]

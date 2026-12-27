@@ -29,7 +29,7 @@ public static class RollTrackTools
         ToolField.SongTicks(TracksKey, "Copy to tracks").ShownOnlyWhen(values => values.Flag(CopyKey)),
     ];
 
-    /// <summary>The tracks the notes may move to, by number (counted from 1 as the track list counts) and name: every track but the active one and the drum tracks.</summary>
+    /// <summary>The tracks the notes may move to, by number (counted from 1, in the order of the track list) and name: every track but the active one and the drum tracks.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
     {
         var tracks = screen.Score.Tracks;

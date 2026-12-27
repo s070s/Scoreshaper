@@ -32,16 +32,16 @@ public sealed partial class EditorViewModel
         Dialogs.ShowTextBeside("Compare songs", SongCompare.Sentences(comparison, firstName, secondName), extras);
     }
 
-    /// <summary>Two links for each difference: the first song and the second song, each opened in the piano roll at the bar.</summary>
+    /// <summary>A link for each song that has the bar of a difference, opened in the piano roll there.</summary>
     private List<PageLink> LinksOf(SongComparison comparison, string firstPath, string secondPath, string firstName, string secondName)
     {
         var links = new List<PageLink>();
-        foreach (var difference in comparison.Differences.Take(SongCompare.MostDifferencesListed))
+        foreach (var link in comparison.Links)
         {
-            string words = $"{difference.TrackName}, bar {difference.BarNumber}: {difference.What}";
-            int bar = difference.BarNumber - 1;
-            links.Add(new PageLink($"{words} - {firstName}", () => FollowLink(firstPath, (difference.FirstTrack, bar))));
-            links.Add(new PageLink($"{words} - {secondName}", () => FollowLink(secondPath, (difference.SecondTrack, bar))));
+            var place = (link.Track, link.Bar);
+            links.Add(link.IsSecond
+                ? new PageLink($"{link.Words} - {secondName}", () => FollowLink(secondPath, place))
+                : new PageLink($"{link.Words} - {firstName}", () => FollowLink(firstPath, place)));
         }
 
         return links;

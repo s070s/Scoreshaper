@@ -465,4 +465,26 @@ public sealed class SongCheckTests
     {
         Assert.Empty(TwoFretLines(voiceOne, voiceTwo));
     }
+
+    [Theory]
+    [InlineData(":4 3.6 3.6 3.6 5.6 {h} | -.6 7.6 3.6 3.6 |", 0)]
+    [InlineData(":4 3.6 3.6 3.6 5.6 {h} | -.6 5.6 3.6 3.6 |", 1)]
+    public void HammerOn_OfAHeldNote_LooksBehindItsLastTiedPiece(string bars, int expectedLines)
+    {
+        var score = TestSongs.FromAlphaTex(Header + bars);
+
+        Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HammerOn));
+    }
+
+    [Theory]
+    [InlineData("\\track \"Piano\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2", 0)]
+    [InlineData("\\track \"Guitar\" \\instrument 25", 1)]
+    [InlineData("\\track \"Bass\" \\instrument 33 \\tuning G2 D2 A1 E1", 1)]
+    [InlineData("\\track \"Guitar 2\" \\instrument 81 \\tuning E4 B3 G3 D3 A2 E2", 1)]
+    public void FretTooHigh_IsListedForPluckedInstrumentsOnly(string track, int expectedLines)
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"C\" . " + track + " :4 30.1 r r r |");
+
+        Assert.Equal(expectedLines, SongCheck.Run(score).Count(problem => problem.Kind == SongCheckKind.HighFret));
+    }
 }

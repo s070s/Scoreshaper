@@ -1,10 +1,11 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// After the music of a run of bars was laid out again, the marks of those bars follow it. A section marker goes to the bar that holds the start of its old
-/// bar, and a tempo change to its place in time. Repeats, endings, jumps, key changes and double lines move when their place is on a new bar line; one that
+/// bar, and a tempo change and a mark that ties a recording to the score to their places in time. Repeats, endings, jumps, key changes and double lines move when their place is on a new bar line; one that
 /// now falls inside a bar stays on its bar number, and <see cref="Message"/> names it. Kept for undo.
 /// </summary>
 internal sealed class MovedMarks
@@ -14,7 +15,7 @@ internal sealed class MovedMarks
     private sealed record BarMarks(
         MasterBar MasterBar, SectionMarker Marker, Section? Section, bool IsRepeatStart, double RepeatCount, double Endings, bool IsDouble, List<Direction> Jumps,
         KeySignature Key, KeySignatureType KeyType, List<(Bar Bar, KeySignature Key, KeySignatureType Type)> BarKeys,
-        List<(Automation Mark, double Ratio)> Tempos);
+        List<(Automation Mark, double Ratio)> Tempos, List<(Automation Mark, double Ratio)> SyncPoints);
 
     private readonly List<BarMarks> old;
     private readonly int first;
@@ -55,6 +56,7 @@ internal sealed class MovedMarks
         marks.MoveLinesAndJumps();
         marks.MoveKeys(score);
         marks.MoveTempos();
+        marks.MoveSyncPoints();
         score.RebuildRepeatGroups();
         return marks;
     }
@@ -79,6 +81,12 @@ internal sealed class MovedMarks
                 mark.RatioPosition = ratio;
                 masterBar.TempoAutomations.Add(mark);
             }
+
+            if (HasSyncPoints)
+            {
+                saved.SyncPoints.ForEach(entry => entry.Mark.RatioPosition = entry.Ratio);
+                SyncPointRule.SetFullList(masterBar, saved.SyncPoints.Select(entry => entry.Mark));
+            }
         }
 
         score.RebuildRepeatGroups();
@@ -88,7 +96,10 @@ internal sealed class MovedMarks
         masterBar, SectionMarker.Of(masterBar), masterBar.Section, masterBar.IsRepeatStart, masterBar.RepeatCount, masterBar.AlternateEndings,
         SetBarlineCommand.IsDouble(masterBar), JumpsOf(masterBar), masterBar.KeySignature, masterBar.KeySignatureType,
         BarLayout.StavesOf(score).Select(staff => staff.Bars[(int)masterBar.Index]).Select(bar => (bar, bar.KeySignature, bar.KeySignatureType)).ToList(),
-        masterBar.TempoAutomations.Select(mark => (mark, mark.RatioPosition)).ToList());
+        masterBar.TempoAutomations.Select(mark => (mark, mark.RatioPosition)).ToList(),
+        SyncPointRule.FullListOf(masterBar).Select(mark => (mark, mark.RatioPosition)).ToList());
+
+    private bool HasSyncPoints => old.Any(saved => saved.SyncPoints.Count > 0);
 
     /// <summary>The new bar (counted from the first of the run) that starts at the tick; -1 when the tick is inside a bar.</summary>
     private int BarStartingAt(double tick) => starts.Take(bars.Count).ToList().FindIndex(start => Math.Abs(start - tick) <= TickTolerance);
@@ -243,11 +254,39 @@ internal sealed class MovedMarks
 
     private void MoveTempos()
     {
+        var moved = PlacedInTime(saved => saved.Tempos);
+        for (int index = 0; index < bars.Count; index++)
+        {
+            bars[index].TempoAutomations.Clear();
+            moved[index].ForEach(bars[index].TempoAutomations.Add);
+        }
+    }
+
+    private void MoveSyncPoints()
+    {
+        if (!HasSyncPoints)
+        {
+            return;
+        }
+
+        var moved = PlacedInTime(saved => saved.SyncPoints);
+        for (int index = 0; index < bars.Count; index++)
+        {
+            SyncPointRule.SetFullList(bars[index], moved[index]);
+        }
+    }
+
+    /// <summary>
+    /// For each new bar, the marks of one kind that now lie in it, in their order, each with its new share of the bar set. A mark past the end of the
+    /// new bars stays on its old bar.
+    /// </summary>
+    private List<List<Automation>> PlacedInTime(Func<BarMarks, List<(Automation Mark, double Ratio)>> marksOf)
+    {
         var moved = bars.Select(_ => new List<(Automation Mark, double Ratio)>()).ToList();
         for (int index = 0; index < oldCount; index++)
         {
             double length = oldStarts[index + 1] - oldStarts[index];
-            foreach (var (mark, ratio) in old[index].Tempos)
+            foreach (var (mark, ratio) in marksOf(old[index]))
             {
                 double tick = oldStarts[index] + (ratio * length);
                 if (tick >= starts[^1] - TickTolerance)
@@ -262,15 +301,15 @@ internal sealed class MovedMarks
             }
         }
 
-        for (int index = 0; index < bars.Count; index++)
+        var placed = new List<List<Automation>>();
+        foreach (var inBar in moved)
         {
-            bars[index].TempoAutomations.Clear();
-            foreach (var (mark, ratio) in moved[index].OrderBy(entry => entry.Ratio))
-            {
-                mark.RatioPosition = ratio;
-                bars[index].TempoAutomations.Add(mark);
-            }
+            var ordered = inBar.OrderBy(entry => entry.Ratio).ToList();
+            ordered.ForEach(entry => entry.Mark.RatioPosition = entry.Ratio);
+            placed.Add([.. ordered.Select(entry => entry.Mark)]);
         }
+
+        return placed;
     }
 
     private static bool HasSameKeys(BarMarks one, BarMarks other) =>

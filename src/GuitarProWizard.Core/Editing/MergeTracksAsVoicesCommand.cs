@@ -6,7 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Merge tracks as voices: the other chosen tracks join the first chosen track as voices of its staff and leave the track list. Each voice that holds notes
-/// keeps its voice number from bar to bar (a tie finds its start in the same voice), after the voices the first track has. Every note sounds at the same time
+/// keeps its voice number from bar to bar (a tie finds its start in the same voice), after the voices the first track has (none when the first track has no note,
+/// text, chord name or lyrics: it then only gives a rest where the first joined voice has nothing, and its sound, volume and pan changes). Every note sounds at the same time
 /// and pitch: a note of another tuning, capo or instrument kind is put on a string of the first track (as the batch Merge does); on a track without strings
 /// harmonics become plain notes and the marks that need a string come off, and the message says how many. The first track keeps its
 /// name, sound and tuning; the sound, volume and pan changes of the joined tracks are dropped. A bar marked "repeat the previous bar" is written out in full
@@ -54,7 +55,9 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         var target = score.Tracks[trackIndexes[0]];
         var sources = trackIndexes.Skip(1).Select(index => score.Tracks[index]).ToList();
         var targetStaff = target.Staves[0];
-        int keptVoices = targetStaff.Bars.Max(AddVoiceCommand.VoiceCount);
+        // A first track without a note or a word of its own has no voice to keep: the first joined voice becomes voice 1.
+        bool isFirstEmpty = !targetStaff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats).Any(HasMusicOrWords);
+        int keptVoices = isFirstEmpty ? 0 : targetStaff.Bars.Max(AddVoiceCommand.VoiceCount);
         var lanes = sources.SelectMany(track => track.Staves).SelectMany(LanesOf).ToList();
         if (lanes.Count == 0)
         {
@@ -78,7 +81,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         }
 
         chordNames.Take(lanes.SelectMany(VoicesOf).SelectMany(voice => voice.Beats));
-        MoveVoices(score, targetStaff, lanes, keptVoices);
+        MoveVoices(score, targetStaff, lanes, keptVoices, isFirstEmpty);
         chordNames.Give(targetStaff);
         TrackLayout.SetOrder(score, score.Tracks.Where(track => !sources.Contains(track)));
         AddVoiceCommand.Finish(touchedBars);
@@ -190,7 +193,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     }
 
     /// <summary>Every bar of the first track's staff gets the joined voices after its own, and an empty voice where a joined voice has only rests.</summary>
-    private void MoveVoices(Score score, Staff targetStaff, List<Lane> lanes, int keptVoices)
+    private void MoveVoices(Score score, Staff targetStaff, List<Lane> lanes, int keptVoices, bool isFirstEmpty)
     {
         double nextVoiceId = AddVoiceCommand.NextVoiceId(score);
         // Scanned before the bars are emptied: a voice that is moved later is out of the song for a moment.
@@ -198,6 +201,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         foreach (var targetBar in targetStaff.Bars)
         {
             var own = targetBar.Voices.Take(keptVoices).ToList();
+            var ownFirst = targetBar.Voices[0];
             oldVoiceLists.Add((targetBar, [.. targetBar.Voices]));
             touchedBars.Add(targetBar);
             targetBar.Voices.Clear();
@@ -205,10 +209,25 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             foreach (var lane in lanes)
             {
                 var joined = lane.Staff.Bars[(int)targetBar.Index].Voices.ElementAtOrDefault(lane.VoiceIndex);
+                bool takesFirstPlace = isFirstEmpty && lane == lanes[0];
                 if (joined is null || joined.Beats.All(LengthenIntoGapsCommand.HasNothingToPlay))
                 {
-                    AddEmptyVoice(targetBar, nextVoiceId++, ids);
+                    // Voice 1 keeps the empty first track's rest, so it is never an empty space.
+                    if (takesFirstPlace)
+                    {
+                        targetBar.AddVoice(ownFirst);
+                    }
+                    else
+                    {
+                        AddEmptyVoice(targetBar, nextVoiceId++, ids);
+                    }
+
                     continue;
+                }
+
+                if (takesFirstPlace)
+                {
+                    CarryOwnSounds(ownFirst, joined);
                 }
 
                 movedVoices.Add((joined, joined.Bar, (int)joined.Index));
@@ -217,6 +236,18 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         }
 
         touchedBars.AddRange(lanes.SelectMany(lane => lane.Staff.Bars).Distinct());
+    }
+
+    private static bool HasMusicOrWords(Beat beat) =>
+        beat.Notes.Count > 0 || !string.IsNullOrEmpty(beat.Text) || !string.IsNullOrEmpty(beat.ChordId) || beat.Lyrics is { Count: > 0 };
+
+    /// <summary>The first track's changes of sound, volume and pan in the bar, the last of each kind, go on to the voice that takes its rest's place.</summary>
+    private static void CarryOwnSounds(Voice own, Voice joined)
+    {
+        foreach (var change in TrackSoundChanges.LastOfEachKind(own.Beats))
+        {
+            joined.Beats[0].Automations.Add(change);
+        }
     }
 
     /// <summary>An empty voice (never drawn or played) keeps every bar of the staff at the same number of voice slots.</summary>

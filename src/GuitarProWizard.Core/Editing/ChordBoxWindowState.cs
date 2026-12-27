@@ -213,7 +213,7 @@ public sealed class ChordBoxWindowState
         var pitches = PlayedPitches();
         bool useFlats = ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, ChordBuilderTool.SongKey(staff.Track.Score).UseFlats);
         string? name = ChordFit.NameOf(pitches, useFlats);
-        return name is null ? "Looks like: no chord I know" : $"Looks like: {name}";
+        return name is null ? "Looks like: no known chord" : $"Looks like: {name}";
     }
 
     /// <summary>The sounding pitch of each played string, lowest first.</summary>

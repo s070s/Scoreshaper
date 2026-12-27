@@ -194,7 +194,7 @@ public class TuningCommandTests
     public void KeepFrets_FretsBeyondTheCapoLimit_AreRefusedNamingTheBar()
     {
         const string highSong = Header + ":4 r r r r | 22.1 r r r |";
-        AssertRefused(highSong, new SetCapoCommand(0, 3, TuningKeep.Frets), "Bar 2: fret 22 cannot be played; frets go from 0 to 21.");
+        AssertRefused(highSong, new SetCapoCommand(0, 3, TuningKeep.Frets), "With the capo on fret 3 the highest fret is 21, and 1 note lies above it (bar 2, beat 1). Put it on a thinner string or an octave lower first.");
         Prove(highSong, () => new SetCapoCommand(0, 3, TuningKeep.Sound), [86], 3, 6);
     }
 
@@ -318,7 +318,7 @@ public class TuningCommandTests
         var result = new SetTuningCommand(0, [40, 45, 50, 55, 59, 64], 2, TuningKeep.Frets).Apply(score);
 
         Assert.False(result.Success);
-        Assert.Equal("Bar 1: fret 23 cannot be played; frets go from 0 to 22.", result.Message);
+        Assert.Equal("With the capo on fret 2 the highest fret is 22, and 1 note lies above it (bar 1, beat 1). Put it on a thinner string or an octave lower first.", result.Message);
     }
 
     // ----- Frets above 24 that the song already has (R6-U06-001) -----
@@ -533,6 +533,7 @@ public class TuningCommandTests
 
         Assert.False(result.Success);
         Assert.EndsWith("Nothing was changed.", result.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Keep the frets", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(score));
     }
 
@@ -557,5 +558,92 @@ public class TuningCommandTests
         beat.ChordId = ChordNaming.IdFor(beat, "Am", []);
         Assert.False(new SetTuningCommand(0, DStandard, 0, TuningKeep.Frets).Apply(drums).Success);
         Assert.Equal("Am", beat.Chord!.Name);
+    }
+
+    // ----- Change instrument on two tab staves: the clefs -----
+
+    [Fact]
+    public void ChangeInstrument_PutsTheUsualClefOnBothTabStaves_AndUndoPutsItBack()
+    {
+        var score = TestSongs.FromAlphaTex(TwoTabStaves);
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new ChangeInstrumentCommand(0, InstrumentSetups.Find("Bass")!, resetCapo: false)).Success);
+
+        Assert.All(score.Tracks[0].Staves, staff => Assert.Equal(Clef.F4, staff.Bars[0].Clef));
+        Assert.True(history.Undo().Success);
+        Assert.All(score.Tracks[0].Staves, staff => Assert.Equal(Clef.G2, staff.Bars[0].Clef));
+    }
+
+    // ----- The question: what it names, and when Keep the frets is offered -----
+
+    private const string FiveStrings = Header + "\\tuning G2 D2 A1 E1 B0 . ";
+    private static readonly int[] FourStrings = [28, 33, 38, 43];
+    private const string StringTakenOff = " Keep the frets cannot help: these notes are on a string you take off. Move them to another octave first, or keep the string.";
+
+    [Theory]
+    // An artificial harmonic on fret 12 of the D string has its place; only the low E has none.
+    [InlineData(":4 0.6 12.4{ah 12} r r |")]
+    // A natural harmonic on fret 12 of the low string has no place when that string goes up.
+    [InlineData(":4 12.6{nh} r r r |")]
+    public void TheQuestion_NamesOnlyTheNotesThatFindNoPlace_AlsoWithHarmonics(string bars)
+    {
+        var command = new SetTuningCommand(0, [41, 45, 50, 55, 59, 64], 0, TuningKeep.Sound);
+
+        AssertRefused(Header + bars, command, Question("1 note cannot keep its sound (bar 1, beat 1)."));
+    }
+
+    [Fact]
+    public void FewerStrings_WithANoteOnTheStringThatGoes_IsRefusedWithoutAQuestion()
+    {
+        var command = new SetTuningCommand(0, FourStrings, 0, TuningKeep.Sound);
+
+        AssertRefused(FiveStrings + ":4 0.5 r r r |", command, "1 note cannot keep its sound (bar 1, beat 1)." + StringTakenOff);
+        Assert.False(command.IsQuestion);
+    }
+
+    [Fact]
+    public void FewerStrings_WithNothingOnTheStringThatGoes_StillAsks()
+    {
+        var command = new SetTuningCommand(0, [29, 33, 38, 43], 0, TuningKeep.Sound);
+
+        AssertRefused(FiveStrings + ":4 0.4 r r r |", command, Question("1 note cannot keep its sound (bar 1, beat 1)."));
+        Assert.True(command.IsQuestion);
+    }
+
+    [Fact]
+    public void TheTuningWindowsWayWithoutAQuestion_DoesNotAdviseKeepTheFrets_WhenItWouldBeRefused()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex(FiveStrings + ":4 0.5 r r r |"), "", SongPlace.New, [], []));
+        var state = new TuningWindowState(screen.Score, 0);
+        Assert.True(state.SetStringCount(4, atLowEnd: true).Success);
+
+        var refused = state.ApplyWithoutQuestion(screen);
+
+        Assert.False(refused.Success);
+        Assert.Equal("1 note cannot keep its sound (bar 1, beat 1)." + StringTakenOff, refused.Message);
+    }
+
+    [Fact]
+    public void ACapo_WithANoteAboveItsHighestFret_IsNotAskedAbout_ButAsksOnceTheNoteIsLower()
+    {
+        var command = new SetCapoCommand(0, 2, TuningKeep.Sound);
+
+        AssertRefused(Header + ":4 0.6 24.1 r r |", command, "1 note cannot keep its sound (bar 1, beat 1). Keep the frets cannot help either: with the capo on fret 2 "
+            + "the highest fret is 22, and 1 note lies above it (bar 1, beat 2). Put it on a thinner string or an octave lower first.");
+        Assert.False(command.IsQuestion);
+
+        var lower = TestSongs.FromAlphaTex(Header + ":4 0.6 12.1 r r |");
+        var asked = new SetCapoCommand(0, 2, TuningKeep.Sound);
+        Assert.False(asked.Apply(lower).Success);
+        Assert.True(asked.IsQuestion);
+        Assert.True(new SetCapoCommand(0, 2, TuningKeep.Frets).Apply(lower).Success);
+    }
+
+    [Fact]
+    public void KeepFrets_WithACapo_NamesEveryNoteAboveTheHighestFret()
+    {
+        AssertRefused(Header + ":4 24.1 r r r | 23.1 r r r |", new SetCapoCommand(0, 2, TuningKeep.Frets),
+            "With the capo on fret 2 the highest fret is 22, and 2 notes lie above it (bar 1, beat 1; bar 2, beat 1). Put them on a thinner string or an octave lower first.");
     }
 }

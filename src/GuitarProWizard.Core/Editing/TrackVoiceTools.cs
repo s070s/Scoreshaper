@@ -8,19 +8,33 @@ namespace GuitarProWizard.Core.Editing;
 /// </summary>
 public static class TrackVoiceTools
 {
-    public const string TracksKey = "tracks";
+    public const string KeepKey = "keep";
+    public const string AddKey = "add";
     public const string SplitKey = "split";
     public const string PitchKey = "pitch";
     public const string VoicesChoice = "Voices";
     public const string ChordChoice = "Chord by pitch";
 
     private const string DefaultSplitPitch = "C4";
+    private const string ChooseKept = "Choose the track that stays.";
+    private const string KeptAddedToItself = "The track that stays cannot be added to itself.";
 
     public static IReadOnlyList<ToolField> MergeFields { get; } =
     [
-        ToolField.Text(TracksKey, "Tracks", "", CheckTracks)
-            .Explained("The numbers of the tracks in the track list, with spaces between, for example 1 3. The first track keeps the others as voices of its staff, and the others leave the song."),
+        ToolField.SongChoice(KeepKey, "Keep").Explained("This track keeps the others as voices of its staff."),
+        ToolField.SongTicks(AddKey, "Add as voices")
+            .Explained("The ticked tracks become voices of the kept track, in the order of the song, and leave the song as tracks."),
     ];
+
+    /// <summary>The window opens with the tracks of the open song, never with those chosen in another one.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [KeepKey, AddKey];
+
+    /// <summary>Every track by number and name, for the drop-down and for the tick boxes.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> SongChoices(EditorScreen screen)
+    {
+        var choices = screen.Score.Tracks.Select((track, index) => string.Create(CultureInfo.InvariantCulture, $"{index + 1}: {track.Name}")).ToList();
+        return new Dictionary<string, IReadOnlyList<string>> { [KeepKey] = choices, [AddKey] = choices };
+    }
 
     public static IReadOnlyList<ToolField> SplitFields { get; } =
     [
@@ -33,16 +47,28 @@ public static class TrackVoiceTools
     /// <summary>The window opens on the cursor's track and the next one (the last track alone: the one before it).</summary>
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        int count = screen.Score.Tracks.Count;
-        int first = Math.Min(screen.Cursor.Track, Math.Max(count - 2, 0));
-        return [(TracksKey, string.Join(' ', Enumerable.Range(first, Math.Min(2, count)).Select(index => (index + 1).ToString(CultureInfo.InvariantCulture))))];
+        var choices = SongChoices(screen)[KeepKey];
+        int first = Math.Min(screen.Cursor.Track, Math.Max(choices.Count - 2, 0));
+        string next = choices.Count > 1 ? (first + 2).ToString(CultureInfo.InvariantCulture) : "";
+        return [(KeepKey, choices[first]), (AddKey, next)];
     }
 
     public static EditResult MergeTracksRun(EditorScreen screen, ToolValues values)
     {
-        string text = values.Text(TracksKey);
-        string problem = CheckTracks(text);
-        return problem.Length > 0 ? EditResult.Refused(problem) : screen.Apply(new MergeTracksAsVoicesCommand(ParseTracks(text)));
+        // The choice is "2: Bass"; the ticks are numbers such as "1 3".
+        int kept = NumberAtStart(values.Text(KeepKey));
+        if (kept == 0)
+        {
+            return EditResult.Refused(ChooseKept);
+        }
+
+        var added = values.Text(AddKey).Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(NumberAtStart).Order().Distinct().ToList();
+        if (added.Contains(kept))
+        {
+            return EditResult.Refused(KeptAddedToItself);
+        }
+
+        return screen.Apply(new MergeTracksAsVoicesCommand([kept - 1, .. added.Select(number => number - 1)]));
     }
 
     public static EditResult MergeVoicesRun(EditorScreen screen) => screen.Apply(new MergeVoicesCommand(screen.Selection.Items));
@@ -52,16 +78,10 @@ public static class TrackVoiceTools
             ? screen.Apply(new SplitChordByPitchCommand(screen.Cursor.Track, values.Pitch(PitchKey)))
             : screen.Apply(new SplitVoicesIntoTracksCommand(screen.Cursor.Track));
 
-    /// <summary>"" when the text is track numbers (from 1) with spaces or commas between, else the sentence.</summary>
-    public static string CheckTracks(string text)
+    /// <summary>The number a text starts with; 0 when it does not start with one.</summary>
+    private static int NumberAtStart(string text)
     {
-        var words = Words(text);
-        bool allNumbers = words.All(word => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 0);
-        return words.Length > 0 && allNumbers ? "" : "Type the numbers of the tracks, for example 1 3.";
+        string digits = new([.. text.TakeWhile(char.IsAsciiDigit)]);
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
     }
-
-    /// <summary>The 0-based track numbers, in the order typed (the first is the track that is kept); the text must pass <see cref="CheckTracks"/>.</summary>
-    public static List<int> ParseTracks(string text) => [.. Words(text).Select(word => int.Parse(word, CultureInfo.InvariantCulture) - 1)];
-
-    private static string[] Words(string text) => text.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
 }

@@ -167,7 +167,8 @@ public static class SongCheck
                 continue;
             }
 
-            var next = note.Beat.NextBeat?.GetNoteOnString(note.String);
+            // A note held by ties is left only after its last tied piece.
+            var next = LastOfTie(note).Beat.NextBeat?.GetNoteOnString(note.String);
             if (next is null)
             {
                 problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} has no note on the same string after it"));
@@ -194,7 +195,9 @@ public static class SongCheck
     private static List<SongCheckProblem> HighFrets(Score score)
     {
         var problems = new List<SongCheckProblem>();
-        foreach (var note in AllNotes(score).Where(note => note.Beat.Voice.Bar.Staff.IsStringed))
+        // Guitar Pro files give strings to pianos and singers too, but only players of plucked instruments have frets.
+        var fretted = AllNotes(score).Where(note => note.Beat.Voice.Bar.Staff.IsStringed && InstrumentFamilies.PlaysOnStrings(note.Beat.Voice.Bar.Staff.Track));
+        foreach (var note in fretted)
         {
             int highest = BarRules.HighestFret(note.Beat.Voice.Bar.Staff);
             if (note.Fret > highest)
@@ -284,12 +287,18 @@ public static class SongCheck
     /// <summary>Where the note stops sounding: at the end of the last note tied to it.</summary>
     private static double EndOf(Note note)
     {
+        var last = LastOfTie(note);
+        return StartOf(last) + TupletTime.ExactDuration(last.Beat);
+    }
+
+    private static Note LastOfTie(Note note)
+    {
         while (note.TieDestination is { } tied)
         {
             note = tied;
         }
 
-        return StartOf(note) + TupletTime.ExactDuration(note.Beat);
+        return note;
     }
 
     // ----- Notes outside the track's range: the red notes -----

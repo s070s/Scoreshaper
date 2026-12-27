@@ -341,6 +341,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
         private List<(MasterBar Bar, List<Automation> Marks)> tempos = [];
         private List<(Automation Mark, double Ratio)> tempoPlaces = [];
         private List<(SustainPedalMarker Mark, double Ratio)> pedalPlaces = [];
+        private List<(Automation Mark, double Ratio)> syncPlaces = [];
         private List<(double Offset, Fermata Mark)> fermatas = [];
 
         public static BarMarks Take(Score score)
@@ -352,6 +353,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
                 tempos = [.. bars.Select(bar => (bar, bar.TempoAutomations.ToList()))],
                 tempoPlaces = [.. bars.SelectMany(bar => bar.TempoAutomations).Select(mark => (mark, mark.RatioPosition))],
                 pedalPlaces = [.. FirstBarPedals(score).Select(mark => (mark, mark.RatioPosition))],
+                syncPlaces = [.. SyncPointRule.FullListOf(first).Select(mark => (mark, mark.RatioPosition))],
                 fermatas = [.. FermataOffsets(first).Select(offset => (offset, first.Fermata!.Get(offset)!))],
             };
         }
@@ -367,6 +369,7 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             }
 
             var first = score.MasterBars[0];
+            MoveSyncPoints(first, oldTicks, newTicks, removedInFront);
             if (removedInFront != 0)
             {
                 MoveFermatas(first, removedInFront);
@@ -376,6 +379,26 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
             foreach (double offset in FermataOffsets(first).Where(offset => offset >= newTicks - TickTolerance))
             {
                 first.Fermata!.Delete(offset);
+            }
+        }
+
+        /// <summary>A mark that ties the recording to a place that is cut off goes; the others keep the time of their note.</summary>
+        private static void MoveSyncPoints(MasterBar first, double oldTicks, int newTicks, double removedInFront)
+        {
+            var marks = SyncPointRule.FullListOf(first).ToList();
+            if (marks.Count == 0)
+            {
+                return;
+            }
+
+            double NewTick(Automation mark) => (mark.RatioPosition * oldTicks) - removedInFront;
+            var kept = marks.Where(mark => NewTick(mark) > -TickTolerance && NewTick(mark) < newTicks - TickTolerance).ToList();
+            kept.ForEach(mark => mark.RatioPosition = Math.Max(0, NewTick(mark)) / newTicks);
+            SyncPointRule.SetFullList(first, kept);
+            if (kept.Count == 0)
+            {
+                // The rule leaves the bars alone when no list holds a mark, so this bar is emptied here.
+                first.SyncPoints = null;
             }
         }
 
@@ -397,6 +420,12 @@ public sealed class PickupBarCommand(int sixteenths) : IEditCommand, ICarriesMar
 
             pedalPlaces.ForEach(place => place.Mark.RatioPosition = place.Ratio);
             var first = score.MasterBars[0];
+            if (syncPlaces.Count > 0)
+            {
+                syncPlaces.ForEach(place => place.Mark.RatioPosition = place.Ratio);
+                SyncPointRule.SetFullList(first, syncPlaces.Select(place => place.Mark));
+            }
+
             // All again in the old order, which a saved file keeps.
             FermataOffsets(first).ForEach(offset => first.Fermata!.Delete(offset));
             fermatas.ForEach(fermata => first.AddFermata(fermata.Offset, fermata.Mark));

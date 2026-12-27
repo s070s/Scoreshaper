@@ -24,6 +24,10 @@ public sealed class TuningWindowState
     // number of strings: the command then matches the open pitches.
     private int? lowEndStrings = 0;
 
+    // The strings taken off at each end, the last one last. The number box passes through every count on the way, so a string added again is the one that went.
+    private readonly List<int> takenLow = [];
+    private readonly List<int> takenHigh = [];
+
     public TuningWindowState(Score score, int trackIndex, int staffIndex = 0)
     {
         this.trackIndex = trackIndex;
@@ -90,7 +94,8 @@ public sealed class TuningWindowState
 
     /// <summary>
     /// Makes the track have this many strings (3 to 10) by adding strings at, or taking them from, the low end or the high
-    /// end. A string added is tuned a fourth (5 semitones) beyond the end string, as a 7-string guitar adds its low B.
+    /// end. A string added is the one last taken off that end, when it still lies beyond the end string; else it is tuned a fourth (5 semitones) beyond that
+    /// string, as a 7-string guitar adds its low B.
     /// Refused with a plain sentence, and nothing changed, when the count is out of range or a new string would be out of the MIDI range.
     /// </summary>
     public EditResult SetStringCount(int count, bool atLowEnd)
@@ -106,9 +111,11 @@ public sealed class TuningWindowState
         }
 
         var changed = new List<int>(pitches);
+        var taken = atLowEnd ? takenLow : takenHigh;
+        var stillTaken = new List<int>(taken);
         while (changed.Count < count)
         {
-            int newPitch = atLowEnd ? changed[0] - NewStringStep : changed[^1] + NewStringStep;
+            int newPitch = AddedPitch(stillTaken, atLowEnd ? changed[0] : changed[^1], atLowEnd);
             if (newPitch < MusicLimits.LowestMidiNumber || newPitch > MusicLimits.HighestMidiNumber)
             {
                 return EditResult.Refused($"A string added at the {(atLowEnd ? "low" : "high")} end would be out of range. Add it at the other end.");
@@ -119,7 +126,9 @@ public sealed class TuningWindowState
 
         while (changed.Count > count)
         {
-            changed.RemoveAt(atLowEnd ? 0 : changed.Count - 1);
+            int end = atLowEnd ? 0 : changed.Count - 1;
+            stillTaken.Add(changed[end]);
+            changed.RemoveAt(end);
         }
 
         if (atLowEnd)
@@ -129,7 +138,30 @@ public sealed class TuningWindowState
 
         pitches.Clear();
         pitches.AddRange(changed);
+        taken.Clear();
+        taken.AddRange(stillTaken);
         return EditResult.Done([]);
+    }
+
+    /// <summary>The pitch of the string added beyond <paramref name="endPitch"/>; the kept string it looks at is used up.</summary>
+    private static int AddedPitch(List<int> stillTaken, int endPitch, bool atLowEnd)
+    {
+        int fourthBeyond = atLowEnd ? endPitch - NewStringStep : endPitch + NewStringStep;
+        if (stillTaken.Count == 0)
+        {
+            return fourthBeyond;
+        }
+
+        int kept = stillTaken[^1];
+        stillTaken.RemoveAt(stillTaken.Count - 1);
+        bool isBeyond = atLowEnd ? kept < endPitch : kept > endPitch;
+        return isBeyond ? kept : fourthBeyond;
+    }
+
+    private void ForgetTakenStrings()
+    {
+        takenLow.Clear();
+        takenHigh.Clear();
     }
 
     /// <summary>True when a saved tuning has this name, in any letter case and with any number of strings (saving then asks first).</summary>
@@ -158,6 +190,7 @@ public sealed class TuningWindowState
             lowEndStrings = null;
         }
 
+        ForgetTakenStrings();
         pitches.Clear();
         pitches.AddRange(lowToHigh);
         return EditResult.Done([]);
@@ -176,6 +209,7 @@ public sealed class TuningWindowState
             return false;
         }
 
+        ForgetTakenStrings();
         pitches.Clear();
         pitches.AddRange(found);
         return true;
