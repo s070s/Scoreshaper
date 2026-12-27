@@ -73,6 +73,30 @@ internal static class TrackLayout
     public static double DisplayShift(int program) =>
         InstrumentFamilies.OfProgram(program) is InstrumentFamily.Guitars or InstrumentFamily.Bass ? -OctaveSemitones : 0;
 
+    /// <summary>
+    /// A tuning's name depends on the instrument ("Standard" for a guitar is another set of strings than for a bass) and is stored with the strings. Call after a
+    /// change of sound: a name the app itself gives these strings for the old sound is worked out again, any other name stays. Returns the old tunings, for Undo.
+    /// </summary>
+    public static List<(Staff Staff, Tuning Tuning)> RenameTunings(Track track, bool wasBass)
+    {
+        var renamed = new List<(Staff Staff, Tuning Tuning)>();
+        foreach (var staff in track.Staves.Where(staff => staff.IsStringed))
+        {
+            var old = staff.StringTuning;
+            var lowToHigh = Tunings.LowToHigh(staff);
+            string name = Tunings.NameOf(lowToHigh, Tunings.IsBass(track));
+            if (old.Name != Tunings.NameOf(lowToHigh, wasBass) || old.Name == name)
+            {
+                continue;
+            }
+
+            renamed.Add((staff, old));
+            staff.StringTuning = new Tuning(name, [.. old.Tunings], name == "Standard");
+        }
+
+        return renamed;
+    }
+
     /// <summary>The first two MIDI channels no track uses (never the drum channel), the one channel twice when only one is left, or null when none is.</summary>
     public static (int Primary, int Secondary)? FreeChannels(Score score)
     {
@@ -380,6 +404,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     private StaffLook? oldLook;
     private List<(Note Note, NoteAccidentalMode Sign)> signsBefore = [];
     private List<Staff> takenStaves = [];
+    private List<(Staff Staff, Tuning Tuning)> renamed = [];
 
     /// <summary>What an empty track changes with its instrument: its strings, capo, staves shown and the clef of every bar.</summary>
     private sealed record StaffLook(Tuning Tuning, double Capo, bool ShowsTab, bool ShowsStandard, List<(Clef Clef, Ottavia Ottava)> Clefs);
@@ -405,12 +430,15 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, track.Staves[0].DisplayTranspositionPitch);
         oldOwnSounds = OwnSoundMarks(track, StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
         signsBefore = StaffPitch.DropSigns(track, (int)oldShift - (int)TrackLayout.DisplayShift(program));
+        bool wasBass = Tunings.IsBass(track);
         Set(track, program, TrackLayout.DisplayShift(program));
         oldOwnSounds.ForEach(old => old.Automation.Value = program);
         // A piano's two staves stay as they are under another keyboard sound.
         bool keepsStaves = track.Staves.Count > 1 && SetStavesCommand.IsKeyboard(track);
         oldLook = HasNotes(track) || keepsStaves ? null : LookOf(track.Staves[0]);
         takenStaves = [];
+        // An empty track gets the new instrument's strings below; one with notes keeps them, so only their name may change.
+        renamed = oldLook is null ? TrackLayout.RenameTunings(track, wasBass) : [];
         if (oldLook is not null)
         {
             takenStaves = [.. track.Staves.Skip(1)];
@@ -425,6 +453,7 @@ public sealed class SetInstrumentCommand(int trackIndex, int program) : IEditCom
     {
         var track = score.Tracks[trackIndex];
         takenStaves.ForEach(track.AddStaff);
+        renamed.ForEach(old => old.Staff.StringTuning = old.Tuning);
         Set(track, oldProgram, oldShift);
         StaffPitch.GiveSignsBack(signsBefore);
         oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
@@ -519,6 +548,7 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
     private List<(Automation Automation, double Value)> oldOwnSounds = [];
     private Beat? firstBeat;
     private Automation? addedFirstSound;
+    private List<(Staff Staff, Tuning Tuning)> renamed = [];
 
     public string Description => "Change sound";
 
@@ -546,7 +576,9 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
         oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, SetInstrumentCommand.StartingSound(track)).Select(sound => (sound, sound.Value)).ToList();
         // Guitar and bass are written an octave above they sound: a track that changes between those and the other sounds moves its staff by that octave.
         double shift = oldShift + TrackLayout.DisplayShift(program) - TrackLayout.DisplayShift((int)oldProgram);
+        bool wasBass = Tunings.IsBass(track);
         SetInstrumentCommand.Set(track, program, shift);
+        renamed = TrackLayout.RenameTunings(track, wasBass);
         oldOwnSounds.ForEach(old => old.Automation.Value = program);
         // A Guitar Pro file keeps a track's sound only as the instrument change on its first beat (the writer ignores the track's own program number when one is there),
         // so a track that has none gets one; without it a Guitar Pro save would bring the old sound back.
@@ -563,6 +595,7 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
     public void Undo(Score score)
     {
         SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
+        renamed.ForEach(old => old.Staff.StringTuning = old.Tuning);
         oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
         if (addedFirstSound is not null)
         {

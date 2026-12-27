@@ -10,6 +10,7 @@ namespace GuitarProWizard.Core.Editing;
 /// <paramref name="Name"/> is the plain lower-case name ("octave line"). <paramref name="Read"/> gives the mark's value as text, or null when the beat has
 /// none; the same text must come back from a reopened file. <paramref name="Write"/> sets a value <paramref name="Read"/> gave. <paramref name="Clear"/> takes the mark off.
 /// <paramref name="RoundedWhat"/> is null when the file keeps the mark exactly, else the end of the warning part ("became a plain slur").
+/// <paramref name="TipWords"/> gives the words the hover tip shows for a value of <paramref name="Read"/>; null when that text is shown as it is.
 /// </summary>
 public sealed record Stage3Mark(
     string Name,
@@ -17,7 +18,8 @@ public sealed record Stage3Mark(
     Action<Beat, string> Write,
     Action<Beat> Clear,
     bool AppliesToDrums = true,
-    string? RoundedWhat = null);
+    string? RoundedWhat = null,
+    Func<string, string>? TipWords = null);
 
 /// <summary>The stage 3 marks the Editor knows. A later mark task adds its <see cref="Stage3Mark"/> to <see cref="All"/> and nothing else is needed for the shared rules.</summary>
 public static class Stage3Marks
@@ -25,13 +27,13 @@ public static class Stage3Marks
     /// <summary>Every registered mark; the order is the order of the hover tip.</summary>
     public static readonly IReadOnlyList<Stage3Mark> All = [LoudnessTools.Dynamic, LoudnessTools.Hairpin, SlurTool.Slur, FermataTool.Fermata, OctaveTools.Octave, AccidentalTool.Hidden, StemTool.Stem, BeamTool.Beam, SlashTool.Slash];
 
-    /// <summary>The hover tip of a beat ("Octave line: _8va"), or "" when the beat has no stage 3 mark.</summary>
+    /// <summary>The hover tip of a beat ("Octave line: 8va"), or "" when the beat has no stage 3 mark.</summary>
     public static string TipFor(Beat beat, IReadOnlyList<Stage3Mark>? marks = null)
     {
         var tips = (marks ?? All)
-            .Select(mark => (mark.Name, Value: mark.Read(beat)))
+            .Select(mark => (Mark: mark, Value: mark.Read(beat)))
             .Where(entry => !string.IsNullOrEmpty(entry.Value))
-            .Select(entry => $"{Capitalised(entry.Name)}: {entry.Value}");
+            .Select(entry => $"{Capitalised(entry.Mark.Name)}: {entry.Mark.TipWords?.Invoke(entry.Value!) ?? entry.Value}");
         return string.Join("; ", tips);
     }
 

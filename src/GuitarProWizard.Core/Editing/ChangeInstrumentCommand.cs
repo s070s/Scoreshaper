@@ -41,6 +41,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     private double oldProgram;
     private double oldShift;
     private List<(Automation Automation, double Value)> oldOwnSounds = [];
+    private List<(Staff Staff, Tuning Tuning)> renamed = [];
 
     public string Description => $"Change instrument to {setup.Name.ToLowerInvariant()}";
 
@@ -65,6 +66,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
         (oldProgram, oldShift) = (track.PlaybackInfo.Program, staff.DisplayTranspositionPitch);
         bool writtenAtCapo = staff.Capo > 0 && staff.DisplayTranspositionPitch == TrackLayout.DisplayShift((int)oldProgram) - staff.Capo;
         int startingSound = SetInstrumentCommand.StartingSound(track); // before the track's number changes
+        bool wasBass = Tunings.IsBass(track);
         track.PlaybackInfo.Program = setup.Program; // before the strings move, so the tuning is named for the new instrument
 
         var changedBars = new List<int>();
@@ -85,6 +87,8 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
         // A staff written as played at the capo keeps showing the hand's shapes at the new sound's written pitch.
         double shift = TrackLayout.DisplayShift(setup.Program) - (writtenAtCapo ? capo : 0);
         SetInstrumentCommand.Set(track, setup.Program, shift);
+        // Strings that moved were named by the tuning change above; strings that stay are named here.
+        renamed = sameStrings ? TrackLayout.RenameTunings(track, wasBass) : [];
         // The marks of the track's own sound follow. This comes after the strings moved: the tuning can write bars out.
         oldOwnSounds = SetInstrumentCommand.OwnSoundMarks(track, startingSound).Select(sound => (sound, sound.Value)).ToList();
         oldOwnSounds.ForEach(old => old.Automation.Value = setup.Program);
@@ -95,6 +99,7 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
     {
         oldOwnSounds.ForEach(old => old.Automation.Value = old.Value);
         tuning?.Undo(score);
+        renamed.ForEach(old => old.Staff.StringTuning = old.Tuning);
         SetInstrumentCommand.Set(score.Tracks[trackIndex], oldProgram, oldShift);
     }
 

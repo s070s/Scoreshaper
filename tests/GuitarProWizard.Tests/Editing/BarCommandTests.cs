@@ -2154,4 +2154,47 @@ public class BarCommandTests
         Assert.True(result.Success, result.Message);
         Assert.Equal("0 1 1 2 2 2", Endings(score));
     }
+
+    [Fact]
+    public void TimeSignature_ADeadSlapPushedIntoANewBar_StaysThere_AndARealRestGoes()
+    {
+        const string song = ":4 0.6 r r r |";
+        var score = WithDeadSlaps(song, 3);
+
+        var result = new TimeSignatureCommand(0, 3, 4).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, score.MasterBars.Count);
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].DeadSlapped);
+        EditTestHelper.AssertUndoRestoresBytes(WithDeadSlaps(song, 3), new TimeSignatureCommand(0, 3, 4));
+        var rests = WithDeadSlaps(song);
+        Assert.True(new TimeSignatureCommand(0, 3, 4).Apply(rests).Success);
+        Assert.Single(rests.MasterBars);
+    }
+
+    [Fact]
+    public void RepeatStart_InsideALaterEnding_IsRefused_AlsoWhenAnotherRepeatWasWrongBefore()
+    {
+        var score = TestSongs.FromAlphaTex(Header + string.Join(" ", Enumerable.Repeat(":4 0.6 2.6 3.6 5.6 |", 9)));
+        var bars = score.MasterBars;
+        bars[0].IsRepeatStart = true;
+        bars[1].AlternateEndings = 1;
+        bars[2].AlternateEndings = 1;
+        bars[2].RepeatCount = 2;
+        bars[3].AlternateEndings = 2;
+        bars[4].AlternateEndings = 2;
+        bars[6].RepeatCount = 2;
+        // The older fault: an ending for a third pass of a repeat that plays twice.
+        bars[7].IsRepeatStart = true;
+        bars[8].AlternateEndings = 4;
+        bars[8].RepeatCount = 2;
+        score.RebuildRepeatGroups();
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = RepeatCommand.Start(4, true).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.StartsWith("The repeat that starts at bar 5 begins inside the ending at bar 2", result.Message, StringComparison.Ordinal);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }

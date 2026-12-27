@@ -162,4 +162,43 @@ public class JumpDialogTests
 
         Assert.Equal("bar 3: D.S.+Segno", Jumps(score));
     }
+
+    /// <summary>The window as it is after the person typed another bar: the lists that follow it are filled.</summary>
+    private static ToolValues TypedBar(EditorScreen screen, string bar)
+    {
+        var follow = EditorTools.Registry.ForAction(EditorAction.Jump)!.Following!(screen);
+        var values = Typed(screen, ("bar", bar));
+        return follow(values).Aggregate(values, (now, list) => now.With(list.Key, list.Text));
+    }
+
+    [Theory]
+    [InlineData("instruction", "D.C.", "bar 4: D.C.+Segno")]
+    [InlineData("target", "Coda", "bar 4: D.S.+Coda")]
+    public void ATypedBar_KeepsItsSignOrJump_InTheListThatWasNotChosen(string key, string chosen, string expected)
+    {
+        using var screen = Open();
+        var sign = key == "instruction" ? new SetJumpCommand(3, null, Direction.TargetSegno) : new SetJumpCommand(3, Direction.JumpDalSegno, null);
+        Assert.True(screen.Apply(sign).Success);
+        var tool = EditorTools.Registry.ForAction(EditorAction.Jump)!;
+
+        var result = tool.Run(screen, TypedBar(screen, "4").With(key, chosen));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, Jumps(screen.Score));
+    }
+
+    [Fact]
+    public void NoneChosenByHandForATypedBar_StillTakesTheSignOff_AndAChosenListIsNotFilledAgain()
+    {
+        using var screen = Open();
+        Assert.True(screen.Apply(new SetJumpCommand(3, null, Direction.TargetSegno)).Success);
+        var tool = EditorTools.Registry.ForAction(EditorAction.Jump)!;
+        var follow = tool.Following!(screen);
+
+        Assert.Empty(follow(Typed(screen, ("bar", "4"), ("target", "Fine"))));
+        var result = tool.Run(screen, TypedBar(screen, "4").With("target", "None"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", Jumps(screen.Score));
+    }
 }

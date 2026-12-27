@@ -138,14 +138,47 @@ public static class JumpTool
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
         int bar = screen.Cursor.BarInSong;
-        var masterBar = screen.Score.MasterBars[bar];
-        return
-        [
-            (BarKey, (bar + 1).ToString(CultureInfo.InvariantCulture)),
-            (InstructionKey, ChoiceOf(masterBar, JumpCheck.Instructions, Instructions)),
-            (TargetKey, ChoiceOf(masterBar, JumpCheck.Targets, Targets)),
-        ];
+        return [(BarKey, (bar + 1).ToString(CultureInfo.InvariantCulture)), .. ListsOf(screen.Score.MasterBars[bar])];
     }
+
+    /// <summary>
+    /// The two lists follow Bar: one that the person did not change shows what the typed bar holds, so OK does not take that away. Called once when the
+    /// window opens; the function it gives is asked after every change.
+    /// </summary>
+    public static Func<ToolValues, IReadOnlyList<(string Key, string Text)>> FollowBar(EditorScreen screen)
+    {
+        var bars = screen.Score.MasterBars;
+        // What the window itself put in the lists: a list that differs from it was chosen by the person.
+        var filled = StartWith(screen).ToDictionary(pair => pair.Key, pair => pair.Text);
+        return values =>
+        {
+            int bar = values.Int(BarKey) - 1;
+            // A number that is only half typed names no bar yet.
+            return bar < 0 || bar >= bars.Count ? [] : FillUntouched(bars[bar], values, filled);
+        };
+    }
+
+    private static List<(string Key, string Text)> FillUntouched(MasterBar masterBar, ToolValues values, Dictionary<string, string> filled)
+    {
+        var changed = new List<(string Key, string Text)>();
+        foreach (var (key, words) in ListsOf(masterBar))
+        {
+            if (words != filled[key] && values.Text(key) == filled[key])
+            {
+                filled[key] = words;
+                changed.Add((key, words));
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>The words of the two lists for a bar.</summary>
+    private static List<(string Key, string Text)> ListsOf(MasterBar masterBar) =>
+    [
+        (InstructionKey, ChoiceOf(masterBar, JumpCheck.Instructions, Instructions)),
+        (TargetKey, ChoiceOf(masterBar, JumpCheck.Targets, Targets)),
+    ];
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {

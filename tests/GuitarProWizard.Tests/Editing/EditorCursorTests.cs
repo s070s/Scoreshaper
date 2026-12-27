@@ -1058,4 +1058,35 @@ public class EditorCursorTests
 
         Assert.Equal("2240:6", Under(screen));
     }
+
+    [Fact]
+    public void AtTheEnd_TheSoundChangeNamesTheLastBar_AndPutsItThere()
+    {
+        using var screen = ScreenWithTheCursorAtTheEnd();
+        var values = ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Violin");
+
+        Assert.Contains("plays Violin from bar 2 ", TrackTools.SoundChangePreview(screen, values), StringComparison.Ordinal);
+        Assert.True(TrackTools.RunSoundChange(screen, values).Success);
+
+        Assert.Contains(screen.Score.Tracks[0].Staves[0].Bars[1].Voices[0].Beats[0].Automations, mark => mark.Type == AutomationType.Instrument && mark.Value == 40);
+        Assert.Equal([("sound", "Violin")], TrackTools.SoundChangeStartWith(screen));
+    }
+
+    [Fact]
+    public void AtTheEndOfAOneBarSong_TheSoundChangeSaysTheFirstBarHasTheTracksOwnSound()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 0.6 r r r |");
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        screen.SetViewport(900, 500, 1);
+        for (int beat = 0; beat < 4; beat++)
+        {
+            screen.Cursor.NextBeat();
+        }
+
+        Assert.True(screen.Cursor.IsAtEnd);
+        var values = ToolValues.Defaults(TrackTools.SoundChangeFields).With("sound", "Violin");
+
+        Assert.Equal("The first bar has the track's own sound: change it with Sound in the track's menu.", TrackTools.SoundChangePreview(screen, values));
+        Assert.Empty(TrackTools.SoundChangeStartWith(screen));
+    }
 }

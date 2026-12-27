@@ -597,4 +597,45 @@ public class Stage3PickupTests
 
         Assert.NotEmpty(PickupBarCommand.Lost(score, 4));
     }
+
+    private const string RestingSecondTrack = " \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 :4 0.4 r r r | 0.4 0.4 0.4 0.4 |";
+
+    [Theory]
+    [InlineData("{gr}", ":4 3.6 1.6.8GRACE 5.6.4 r r", "3", 2, 960)]
+    [InlineData("{gr ob}", ":4 3.6 1.6.8GRACE 5.6.4 r r", "3", 2, 960)]
+    [InlineData("{gr}", ":4 1.6.8GRACE 3.6.4 r r r", "1,3", 0, 1080)]
+    [InlineData("{gr ob}", ":4 1.6.8GRACE 3.6.4 r r r", "1,3", 0, 960)]
+    public void AGraceNote_TakesNoTimeInAPickup_AndGoesWithItsNote(string grace, string firstBar, string frets, int lostNotes, int drawnTicks)
+    {
+        string song = $"\\title \"T\" . \\track \"G\" {firstBar.Replace("GRACE", grace, StringComparison.Ordinal)} | :4 5.6 6.6 7.6 8.6 |" + RestingSecondTrack;
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.Equal(lostNotes, PickupBarCommand.Lost(score, 4).Sum(entry => entry.Notes));
+
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+
+        Assert.Equal(frets, string.Join(",", Frets(FirstBar(score))));
+        // alphaTab draws a grace note before the first note of a song in front of the bar's start; the written length stays the pickup's.
+        Assert.Equal($"pickup {drawnTicks} 3840", Lengths(score));
+        Assert.Empty(SongCheck.BarLengths(score));
+        Assert.Equal(Beat, FirstBar(score).Sum(BarRules.WrittenLength));
+        Assert.Equal(Beat, FirstBar(score, 1).Sum(BarRules.WrittenLength));
+        EditTestHelper.AssertUndoRestoresBytes(TestSongs.FromAlphaTex(song), new PickupBarCommand(4));
+    }
+
+    [Theory]
+    [InlineData(0.875, 3360, "0:0.5", 480)]
+    [InlineData(0.25, 960, "0:0", 0)]
+    public void RestsInFrontOfALeadIn_TakeATempoAndAFermataOfTheFirstBarAlong(double ratio, int fermataAt, string tempoPlace, int fermataPlace)
+    {
+        const string song = "\\title \"T\" . \\track \"G\" :2 r{d} :4 5.6 | :4 5.6 6.6 7.6 8.6 |";
+        var score = TestSongs.FromAlphaTex(song);
+        score.MasterBars[0].TempoAutomations.Add(Automation.BuildTempoAutomation(false, ratio, MarkTempo, 2));
+        score.MasterBars[0].AddFermata(fermataAt, new Fermata { Type = FermataType.Medium, Length = 1 });
+        EditTestHelper.AssertUndoRestoresBytes(score, new PickupBarCommand(4));
+
+        Assert.True(new PickupBarCommand(4).Apply(score).Success);
+
+        Assert.Equal(tempoPlace, MarkPlaces(score));
+        Assert.Equal([(double)fermataPlace], score.MasterBars[0].Fermata!.Keys().ToList());
+    }
 }

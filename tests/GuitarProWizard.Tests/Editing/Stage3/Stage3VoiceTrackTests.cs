@@ -719,4 +719,31 @@ public class Stage3VoiceTrackTests
         var reopened = TestSongs.RoundTrip(score);
         Assert.Equal((DynamicValue)expected, reopened.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Dynamics);
     }
+
+    private static string DrumLists(Score score) =>
+        string.Join(" | ", score.Tracks.Select(track => string.Join(",", track.PercussionArticulations.Select(drum => drum.OutputMidiNumber))));
+
+    [Fact]
+    public void MergeTracks_OfTwoDrumKits_UndoTakesTheAddedDrumOutOfTheFirstKitAgain()
+    {
+        // alphaTex gives each drum track a list of the drums it uses only, so the two kits differ.
+        const string song = Header + "\\track \"C\" \\instrument percussion :4 42 38 42 38 | \\track \"D\" \\instrument percussion :4 56 56 56 56 |";
+        var score = Song(song);
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+        string listsBefore = DrumLists(score);
+        int drumsBefore = score.Tracks[0].PercussionArticulations.Count;
+
+        Assert.True(history.Do(new MergeTracksAsVoicesCommand([0, 1])).Success);
+
+        Assert.Equal(drumsBefore + 1, score.Tracks[0].PercussionArticulations.Count);
+        var merged = EditTestHelper.SavedContent(score);
+        string mergedList = DrumLists(score);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(listsBefore, DrumLists(score));
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(mergedList, DrumLists(score));
+        Assert.Equal(merged, EditTestHelper.SavedContent(score));
+    }
 }

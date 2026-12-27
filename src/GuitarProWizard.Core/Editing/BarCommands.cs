@@ -1056,7 +1056,8 @@ public sealed class TimeSignatureCommand : IStretchCommand, ICarriesMarks
         return empty;
     }
 
-    private static bool HasNoNotes(Bar bar) => bar.Voices.SelectMany(voice => voice.Beats).All(beat => beat.Notes.Count == 0);
+    // A dead slap has no notes but is heard, so a bar that holds one is not empty.
+    private static bool HasNoNotes(Bar bar) => bar.Voices.SelectMany(voice => voice.Beats).All(LengthenIntoGapsCommand.HasNothingToPlay);
 
     /// <summary>"" when the bar carries nothing but rests, else what it carries (compared with the bar before it where a mark holds on).</summary>
     private static string OwnMarkOf(Score score, int index)

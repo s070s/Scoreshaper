@@ -127,7 +127,7 @@ public class Stage3StaffNamesTests
     {
         using var screen = new EditorScreen(new EditorSong(Song(), "", SongPlace.New, [], []));
         var tool = EditorTools.Registry.ForAction(EditorAction.StaffNames)!;
-        Assert.Equal([("names", "Short"), ("tunings", "Show")], tool.StartWith!(screen));
+        Assert.Equal([("names", "Keep as it is"), ("tunings", "Show")], tool.StartWith!(screen));
         var untouched = StaffNameStyle.Of(screen.Score);
 
         var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
@@ -160,5 +160,24 @@ public class Stage3StaffNamesTests
         var texts = Stage3Drawing.Texts(score);
         Assert.True(Shows(texts, LeadShort));
         Assert.Equal(showsFullName, Shows(texts, LeadName));
+    }
+
+    [Fact]
+    public void HidingTheTunings_OfASongWithoutAChoice_LeavesTheNamesAlone()
+    {
+        string bars = ":4 0.6 2.6 3.6 5.6 | 0.6 2.6 3.6 5.6 |";
+        var score = TestSongs.FromAlphaTex($"\\title \"T\" \\tuning E4 B3 G3 D3 A2 D2 . \\track \"{LeadName}\" {bars}");
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+        var tool = EditorTools.Registry.ForAction(EditorAction.StaffNames)!;
+        var untouched = StaffNameStyle.Of(score);
+        var values = new ToolValues(tool.StartWith!(screen).ToDictionary(pair => pair.Key, pair => pair.Text));
+
+        Assert.Equal("The track names and tunings are set like this already.", tool.Run(screen, values).Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(tool.Run(screen, values.With("tunings", "Hide")).Success);
+
+        Assert.Equal(untouched with { ShowTunings = false }, StaffNameStyle.Of(score));
+        // Still without a choice, so a print of this one track leaves its name out, as before.
+        Assert.Null(StaffNames.Of(score));
     }
 }

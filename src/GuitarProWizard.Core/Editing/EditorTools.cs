@@ -1686,6 +1686,7 @@ public static class EditorTools
             Needs = ToolNeeds.Song,
             Fields = JumpTool.Fields,
             StartWith = JumpTool.StartWith,
+            Following = JumpTool.FollowBar,
             PlaceKeys = [JumpTool.BarKey],
             ForgottenKeys = JumpTool.ForgottenKeys,
         })

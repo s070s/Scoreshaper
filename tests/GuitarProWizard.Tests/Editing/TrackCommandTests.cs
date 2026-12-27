@@ -845,4 +845,93 @@ public class TrackCommandTests
         command.Undo(score);
         Assert.All(bars, bar => Assert.Equal(Ottavia._8vb, bar.ClefOttava));
     }
+
+    [Fact]
+    public void DuplicateTrack_CopiesTheSetPitchRange_AndADefaultRangeStaysTheDefault()
+    {
+        var score = TestSongs.FromAlphaTex(ThreeTracks);
+        var set = new GuitarProWizard.Core.Editing.PitchRange(40, 72);
+        TrackRanges.Set(score.Tracks[0], set);
+
+        Assert.True(new DuplicateTrackCommand(0).Apply(score).Success);
+
+        Assert.Equal(set, TrackRanges.Custom(score.Tracks[1]));
+        TrackRanges.Set(score.Tracks[1], new GuitarProWizard.Core.Editing.PitchRange(45, 60));
+        Assert.Equal(set, TrackRanges.Custom(score.Tracks[0]));
+        Assert.True(new DuplicateTrackCommand(2).Apply(score).Success);
+        Assert.Null(TrackRanges.Custom(score.Tracks[3]));
+    }
+
+    // A six-string track whose strings carry the given tuning name.
+    private static Score WithTuning(int program, string tuning, int[] lowToHigh, string name, int fret = 0)
+    {
+        var score = TestSongs.FromAlphaTex($"{Header}\\track \"X\" \\instrument {program} \\tuning {tuning} :4 {fret}.6 {fret}.5 {fret}.4 {fret}.3 |");
+        score.Tracks[0].Staves[0].StringTuning = new Tuning(name, [.. lowToHigh.Reverse().Select(pitch => (double)pitch)], false);
+        return score;
+    }
+
+    private static IEditCommand ToGuitar(string command) => command switch
+    {
+        "instrument" => new ChangeInstrumentCommand(0, InstrumentSetups.Find("Guitar")!, false),
+        "sound" => new ChangeSoundCommand(0, 25),
+        _ => new SetInstrumentCommand(0, 25),
+    };
+
+    private static readonly int[] GuitarStrings = [40, 45, 50, 55, 59, 64];
+
+    [Theory]
+    [InlineData("instrument")]
+    [InlineData("sound")]
+    [InlineData("track list")]
+    public void ABassThatBecomesAGuitar_GetsTheGuitarsNameForTheSameStrings_AndUndoGivesTheOldOne(string command)
+    {
+        Score Bass() => WithTuning(33, "E4 B3 G3 D3 A2 E2", GuitarStrings, "E A D G B E");
+        var score = Bass();
+
+        Assert.True(ToGuitar(command).Apply(score).Success);
+
+        Assert.Equal("Standard", score.Tracks[0].Staves[0].StringTuning.Name);
+        Assert.Equal("Standard", Reopened(score).Tracks[0].Staves[0].StringTuning.Name);
+        var again = Bass();
+        EditTestHelper.AssertUndoRestoresBytes(again, ToGuitar(command));
+        Assert.Equal("E A D G B E", again.Tracks[0].Staves[0].StringTuning.Name);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGuitarThatGetsABassSound_CallsTheBassStringsStandard(bool isSoundOnly)
+    {
+        int[] lowStrings = [23, 28, 33, 38, 43, 48];
+        var score = WithTuning(25, "C3 G2 D2 A1 E1 B0", lowStrings, GuitarProWizard.Core.Pitch.Tunings.NameOf(lowStrings, isBass: false), fret: 5);
+        IEditCommand command = isSoundOnly ? new ChangeSoundCommand(0, ElectricBass) : new SetInstrumentCommand(0, ElectricBass);
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal("Standard", score.Tracks[0].Staves[0].StringTuning.Name);
+    }
+
+    [Theory]
+    [InlineData("instrument")]
+    [InlineData("sound")]
+    [InlineData("track list")]
+    public void ATuningNameThatWasTypedOrComesFromTheFile_Stays(string command)
+    {
+        var score = WithTuning(33, "E4 B3 G3 D3 A2 E2", GuitarStrings, "My six");
+
+        Assert.True(ToGuitar(command).Apply(score).Success);
+
+        Assert.Equal("My six", score.Tracks[0].Staves[0].StringTuning.Name);
+    }
+
+    [Fact]
+    public void AChangeBetweenTwoGuitarSounds_LeavesTheTuningAsItIs()
+    {
+        var score = WithTuning(25, "E4 B3 G3 D3 A2 E2", GuitarStrings, "Standard");
+        var tuning = score.Tracks[0].Staves[0].StringTuning;
+
+        Assert.True(new ChangeSoundCommand(0, OverdrivenGuitar).Apply(score).Success);
+
+        Assert.Same(tuning, score.Tracks[0].Staves[0].StringTuning);
+    }
 }

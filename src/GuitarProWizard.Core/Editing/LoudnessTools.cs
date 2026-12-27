@@ -29,7 +29,8 @@ public static class LoudnessTools
         "dynamic",
         DynamicCommand.MarkOf,
         (beat, value) => beat.Dynamics = Enum.Parse<DynamicValue>(value),
-        beat => beat.Dynamics = DynamicCommand.CarriedTo(beat));
+        beat => beat.Dynamics = DynamicCommand.CarriedTo(beat),
+        TipWords: value => Words(Enum.Parse<DynamicValue>(value)));
 
     /// <summary>Hairpin marks of a beat (alphaTab's crescendo type), as the hover tip and the save check read them.</summary>
     public static Stage3Mark Hairpin { get; } = new(

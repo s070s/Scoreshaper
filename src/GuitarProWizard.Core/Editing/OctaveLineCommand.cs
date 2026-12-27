@@ -67,7 +67,9 @@ public static class OctaveTools
         "octave line",
         beat => beat.Ottava == Ottavia.Regular ? null : beat.Ottava.ToString(),
         (beat, value) => beat.Ottava = Enum.Parse<Ottavia>(value),
-        beat => beat.Ottava = Ottavia.Regular);
+        beat => beat.Ottava = Ottavia.Regular,
+        // alphaTab's names are "_8va", "_15mb" and so on.
+        TipWords: value => value.TrimStart('_'));
 
     /// <summary>The line sets this octave line on the selected notes, or takes it off when every note of the line has it already (the toggle rule of the other marks).</summary>
     public static Func<EditorScreen, ToolValues, EditResult> Run(Ottavia line) => (screen, _) =>

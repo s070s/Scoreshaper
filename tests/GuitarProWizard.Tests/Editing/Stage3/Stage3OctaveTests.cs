@@ -118,7 +118,7 @@ public class Stage3OctaveTests
         var score = TestSongs.FromAlphaTex(TwoVoices);
         Assert.True(new OctaveLineCommand([Item(0, 0, 0), Item(0, 0, 1)], Ottavia._15mb).Apply(score).Success);
 
-        Assert.Equal("Octave line: _15mb", Stage3Marks.TipFor(BeatOf(score, 0, 0, 1)));
+        Assert.Equal("Octave line: 15mb", Stage3Marks.TipFor(BeatOf(score, 0, 0, 1)));
         Assert.Contains(OctaveTools.Octave, Stage3Marks.All);
         Assert.Null(OctaveTools.Octave.RoundedWhat);
     }

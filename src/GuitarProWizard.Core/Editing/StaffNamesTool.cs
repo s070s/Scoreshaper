@@ -77,8 +77,11 @@ public static class StaffNames
     }
 }
 
-/// <summary>Chooses the track names (full, short or none) and whether the tuning shows above the first line, for the whole song. One undo step.</summary>
-public sealed class StaffNamesCommand(StaffNameChoice names, bool showTunings) : IEditCommand
+/// <summary>
+/// Chooses the track names (full, short or none; null leaves the names as the song has them) and whether the tuning shows above the first line, for the whole
+/// song. One undo step.
+/// </summary>
+public sealed class StaffNamesCommand(StaffNameChoice? names, bool showTunings) : IEditCommand
 {
     private StaffNameStyle? before;
 
@@ -88,7 +91,7 @@ public sealed class StaffNamesCommand(StaffNameChoice names, bool showTunings) :
     public EditResult Apply(Score score)
     {
         before = StaffNameStyle.Of(score);
-        var wanted = StaffNameStyle.For(names, showTunings);
+        var wanted = names is { } choice ? StaffNameStyle.For(choice, showTunings) : before with { ShowTunings = showTunings };
         if (before == wanted)
         {
             return EditResult.Refused("The track names and tunings are set like this already.");
@@ -119,7 +122,8 @@ public static class StaffNamesTool
     /// <summary>The settings of the window.</summary>
     public static IReadOnlyList<ToolField> Fields { get; } =
     [
-        ToolField.Choice(NamesKey, "Track names", Choices[1].Words, [.. Choices.Select(choice => choice.Words)]).WithKeys([.. Choices.Select(choice => choice.Key)])
+        ToolField.Choice(NamesKey, "Track names", Choices[1].Words, [JumpTool.KeepChoice, .. Choices.Select(choice => choice.Words)])
+            .WithKeys(["keep", .. Choices.Select(choice => choice.Key)])
             .Explained("The names at the start of each line, on the sheet and in print. Full writes the whole name on the first line and the short name after it."),
         ToolField.Choice(TuningsKey, "Tunings", ShowWords, [ShowWords, HideWords]).WithKeys(["show", "hide"])
             .Explained("The tuning of a track with an unusual tuning, written above the first line."),
@@ -130,18 +134,22 @@ public static class StaffNamesTool
 
     public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
     {
-        var current = StaffNames.Of(screen.Score) ?? StaffNameChoice.Short;
-        return [(NamesKey, Choices.First(choice => choice.Choice == current).Words), (TuningsKey, screen.Score.Stylesheet.GlobalDisplayTuning ? ShowWords : HideWords)];
+        // A song without one of the three looks keeps its own: the window must not show it as one of them.
+        var current = StaffNames.Of(screen.Score);
+        string names = current is null ? JumpTool.KeepChoice : Choices.First(choice => choice.Choice == current).Words;
+        return [(NamesKey, names), (TuningsKey, screen.Score.Stylesheet.GlobalDisplayTuning ? ShowWords : HideWords)];
     }
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
-        var choice = Choices.FirstOrDefault(offered => offered.Words == values.Text(NamesKey));
-        if (choice.Words is null)
+        string words = values.Text(NamesKey);
+        var choice = Choices.FirstOrDefault(offered => offered.Words == words);
+        if (choice.Words is null && words != JumpTool.KeepChoice)
         {
             return EditResult.Refused("Choose full names, short names or no names.");
         }
 
-        return screen.Apply(new StaffNamesCommand(choice.Choice, values.Text(TuningsKey) != HideWords));
+        StaffNameChoice? names = choice.Words is null ? null : choice.Choice;
+        return screen.Apply(new StaffNamesCommand(names, values.Text(TuningsKey) != HideWords));
     }
 }

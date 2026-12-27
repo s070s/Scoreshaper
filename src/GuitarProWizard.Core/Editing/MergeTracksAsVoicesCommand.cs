@@ -19,6 +19,7 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
     private sealed record Lane(Staff Staff, int VoiceIndex);
 
     private List<Track> oldTracks = [];
+    private List<InstrumentArticulation> oldDrums = [];
     private IReadOnlyList<(SongPart Part, List<Track> Tracks)> partsBefore = [];
     private List<(Bar Bar, List<Voice> Voices)> oldVoiceLists = [];
     private List<(Voice Voice, Bar Bar, int Index)> movedVoices = [];
@@ -63,10 +64,13 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
             return EditResult.Refused($"The tracks need {keptVoices + lanes.Count} voices on one staff, but a staff has at most {AddVoiceCommand.MostVoices}.");
         }
 
+        // A drum of another kit is added to the first track's list, which Undo takes back.
+        oldDrums = [.. target.PercussionArticulations];
         writtenOut = SimileWriter.WriteOutForMerge([targetStaff, .. sources.SelectMany(track => track.Staves)]);
         problem = Refit(lanes, targetStaff);
         if (problem.Length > 0)
         {
+            RestoreDrums(target);
             SimileWriter.PutBack(writtenOut);
             return EditResult.Refused(problem);
         }
@@ -108,10 +112,17 @@ public sealed class MergeTracksAsVoicesCommand(IReadOnlyList<int> trackIndexes) 
         }
 
         snapshot?.Restore();
+        RestoreDrums(score.Tracks[trackIndexes[0]]);
         chordNames.Restore();
         VoiceSlots.RestoreAutomations(automations);
         SimileWriter.PutBack(writtenOut);
         AddVoiceCommand.Finish(touchedBars);
+    }
+
+    private void RestoreDrums(Track target)
+    {
+        target.PercussionArticulations.Clear();
+        oldDrums.ForEach(target.PercussionArticulations.Add);
     }
 
     /// <summary>"" when the tracks can be merged, else the sentence that says why not. Changes nothing.</summary>

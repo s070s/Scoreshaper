@@ -564,4 +564,47 @@ public class RhythmCommandTests
         // Two triplets and a rest behind each, in the first bar as in the last.
         Assert.All([0, Bars - 1], bar => Assert.Equal(8, score.Tracks[0].Staves[0].Bars[bar].Voices[0].Beats.Count));
     }
+
+    /// <summary>Bar 1: two half notes; bars 2 and 3: the second one held on. Fret 3 is held over two bar lines.</summary>
+    private const string HeldOverThreeBars = "\\title \"T\" . :2 5.6 3.6 | :1 -.6 | -.6 |";
+
+    private static string FretsOfAllBars(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats)
+        .SelectMany(beat => beat.Notes).Select(note => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{note.Fret}")));
+
+    [Fact]
+    public void Tie_OfANoteHeldOverThreeBars_GivesEveryPartTheFret_AndUndoAndRedoGiveTheSameSongs()
+    {
+        var score = TestSongs.FromAlphaTex(HeldOverThreeBars);
+        Assert.Equal("5 3 3 3", FretsOfAllBars(score));
+        var history = new EditHistory(score);
+
+        Assert.True(history.Do(new TieCommand(At(1))).Success);
+        Assert.Equal("5 5 5 5", FretsOfAllBars(score));
+        var tied = EditTestHelper.SavedContent(score);
+        Assert.True(history.Undo().Success);
+        Assert.Equal("5 3 3 3", FretsOfAllBars(score));
+        Assert.True(history.Redo().Success);
+        Assert.Equal(tied, EditTestHelper.SavedContent(score));
+
+        Assert.True(history.Do(new UntieCommand([Beat(2, 0)])).Success);
+        var last = score.Tracks[0].Staves[0].Bars[2].Voices[0].Beats[0].Notes[0];
+        Assert.False(last.IsTieDestination);
+        Assert.Equal(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes[0].RealValue, last.RealValue);
+    }
+
+    [Fact]
+    public void Tie_BeforeAHeldNote_HandsTheHarmonicToEveryPart_AndUndoTakesItOffAgain()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :2 5.5{nh} 7.5 | :1 -.5 | -.5 |");
+        var command = new TieCommand(At(1));
+        var before = EditTestHelper.SavedContent(score);
+        string Signs() => string.Join(",", score.Tracks[0].Staves[0].Bars.SelectMany(bar => bar.Voices[0].Beats).SelectMany(beat => beat.Notes).Select(note => note.HarmonicType));
+
+        Assert.True(command.Apply(score).Success);
+
+        Assert.Equal("Natural,Natural,Natural,Natural", Signs());
+        command.Undo(score);
+        Assert.Equal("Natural,None,None,None", Signs());
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
 }
