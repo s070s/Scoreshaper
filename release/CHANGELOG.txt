@@ -788,6 +788,14 @@ Piano roll
 - Clicking again on notes that lie on top of each other picks only notes under the mouse.
 - Change string says when the other direction has a string for the note.
 - Exact timing nudge says that only the first note goes to an exact place; Bend preset names a missing preset before OK.
+- The last note of a slowly strummed chord at the end of a bar can be deleted and moved.
+- Bars beside a bar of an odd length, for example after a short pickup, can be changed.
+- With Scale lock on, stretching the selection box and the Insert key keep to the scale; Ctrl leaves it out for the box.
+- Stamp and Stamp: build chord add only the notes that are not there yet, and one chord that cannot be played no longer stops the others.
+- The status line names a chord at the cursor by its written notes, also after Humanize or a strum.
+- Chop notes in 3, 6 or 12 parts writes triplets wherever the note starts.
+- Dragging a point of a pitch curve up or down no longer moves it in time or makes it jump.
+- Dragging drum hits with Alt keeps them on the grid.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1512,6 +1520,8 @@ Windows
 - Enter on a line reached with Tab in the Chord library and Find scale chooses that line.
 - The Pattern library names patterns of the whole library when you save, rename, move or delete.
 - Details, the track list and the Sound window call every sound by the same name.
+- No in the question after a tool window, also in Tuning, brings the window back with what you had set.
+- Only questions that remove something have a red button.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
