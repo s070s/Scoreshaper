@@ -419,6 +419,7 @@ Piano roll
 - Moving notes with the arrow keys no longer shortens the notes they pass; only where they end up counts, as with a drag.
 - A note that already sits above the highest fret no longer stops you moving other notes of its bar.
 - A part with another sound, such as a synth, no longer gets guitar advice when a note is out of reach.
+- With Fold on, the selection box stays on the rows that are shown.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -628,6 +629,7 @@ Files
 - Two songs whose long names begin the same now each keep their own song PDF.
 - Riffs saved by a run that was cut off are remembered by later runs.
 - The command line now refuses a --key it cannot use and says which typed keys a clear song did not need.
+- Save as template accepts songs with keyboard, strings or voice tracks, and keeps the capo and second staves.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -744,6 +746,7 @@ Sound
 - Arpeggio signs of MusicXML songs and of piano chords now play note after note, in the right direction.
 - Speed, mute, solo, metronome, volume and start place changed while the sounds load now apply when the song starts.
 - Tremolo picking and trills on muted and staccato notes play for the whole beat.
+- The song no longer starts again by itself when its audio file has been read, and a start time changed meanwhile is kept.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
@@ -821,6 +824,7 @@ Windows
 - On small screens the Editor hides the header and the overview strip, so the music and piano roll have room.
 - The catalogue preset and its summary are spelled Catalogue, and "Parts of 1 bar are shorter" is correct.
 - With "Catalogue only", "Write catalogue" shows as on and greyed.
+- Lines of the right-click menus that cannot work on the track are grey, and Compare songs shows track names exactly as they are.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
