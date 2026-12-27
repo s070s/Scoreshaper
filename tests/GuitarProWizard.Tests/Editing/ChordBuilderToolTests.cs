@@ -77,7 +77,9 @@ public class ChordBuilderToolTests
     public void Run_RomanNumeral_InASongWrittenInMinor_CountsFromTheMinorKeysFirstNote()
     {
         var screen = Open(InC);
+        // The Key signature command gives every bar of a stretch the same type.
         screen.Score.MasterBars[0].KeySignatureType = KeySignatureType.Minor;
+        screen.Score.MasterBars[1].KeySignatureType = KeySignatureType.Minor;
         SelectBar(screen, 0);
         var values = ToolValues.Defaults(Tool().Fields).With("root", "A").With("quality", "Minor").With("label", "Roman numeral");
 

@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using Note = AlphaTab.Model.Note;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
@@ -34,6 +35,78 @@ public sealed class KeyswitchTests : IDisposable
         Assert.Equal([(NoteTechnique.PalmMute, 24), (NoteTechnique.Staccato, 26)], map.Entries);
         var notes = Open(Techniques).Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.Select(beat => beat.Notes[0]).ToList();
         Assert.Equal([24, 26, null, null], notes.Select(map.PitchFor));
+    }
+
+    private const string Riff = "\\title \"K\" . \\track \"Guitar\" \\instrument 25 ";
+
+    private static List<Note> NotesOfBar(EditorScreen screen) =>
+        [.. screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats.SelectMany(beat => beat.Notes)];
+
+    private static List<int?> AddToBar(EditorScreen screen, KeyswitchMap map)
+    {
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var result = screen.Apply(new SetKeyswitchesCommand(0, screen.Selection.Items, map));
+        Assert.True(result.Success, result.Message);
+        return [.. NotesOfBar(screen).Select(note => NotePerformances.Get(note)?.Keyswitch)];
+    }
+
+    [Theory]
+    [InlineData(":4 3.6{pm} 5.6{pm} 7.6 8.6 |", new[] { 24, 24, 12, 12 })]
+    [InlineData(":4 3.6{st} 5.6{pm} 7.6{g} 8.6 |", new[] { 12, 24, 12, 12 })]
+    public void Add_WithANormalLine_GivesEveryOtherNoteTheNormalSwitch(string bar, int[] expected)
+    {
+        var screen = Open(Riff + bar);
+
+        Assert.Equal(expected.Cast<int?>(), AddToBar(screen, Map("Normal=C0, Palm mute=C1")));
+    }
+
+    [Fact]
+    public void AChordWithOneMutedNote_GetsNoNormalSwitch_AlsoWhenTheMuteCameLater()
+    {
+        var screen = Open(Riff + ":4 (3.6 5.5) r r r |");
+        var map = Map("Palm mute=C1, Normal=C0");
+        Assert.Equal([12, 12], AddToBar(screen, map));
+
+        NotesOfBar(screen)[0].IsPalmMute = true;
+
+        Assert.Equal([24, null], AddToBar(screen, map));
+    }
+
+    [Fact]
+    public void ATiedNote_GetsNoNormalSwitch_AndAMuteTakenOffGivesNormalOnTheNextRun()
+    {
+        var screen = Open(Riff + ":4 3.6{pm} -.6 r r |");
+        var map = Map("Palm mute=C1, Normal=C0");
+        Assert.Equal([24, null], AddToBar(screen, map));
+
+        NotesOfBar(screen)[0].IsPalmMute = false;
+        NotesOfBar(screen)[1].IsPalmMute = false;
+
+        Assert.Equal([12, null], AddToBar(screen, map));
+    }
+
+    [Fact]
+    public void TheNormalLine_IsReadLast_AndComesBackFromTheSavedMaps()
+    {
+        var map = Map("normal=C0, palm mute=C1");
+
+        Assert.Equal("Palm mute=C1, Normal=C0", map.Text);
+        Assert.Equal("", new KeyswitchMapStore(folder.Path).Save("Library", map));
+        Assert.Equal("Palm mute=C1, Normal=C0", new KeyswitchMapStore(folder.Path).Find("Library")!.Text);
+        var mapRow = KeyswitchTool.Fields.Single(field => field.Key == "map");
+        Assert.EndsWith("Tick Normal too, so that the instrument goes back to its usual sound.", mapRow.Explanation);
+    }
+
+    [Fact]
+    public void MidiOfAMutedAndAnOpenNote_HasTheNormalSwitchBeforeTheOpenNote()
+    {
+        var screen = Open(Riff + ":4 3.6{pm} 5.6 r r |");
+        _ = AddToBar(screen, Map("Palm mute=C1, Normal=C0"));
+
+        var notes = MidiNotes(GuitarProWizard.Core.Export.MidiWriter.ToBytes(screen.Score));
+
+        var normal = Assert.Single(notes, note => note.NoteNumber == 12);
+        Assert.Equal(960 - KeyswitchMap.DefaultLeadTicks, normal.Time);
     }
 
     [Theory]

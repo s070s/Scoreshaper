@@ -86,7 +86,7 @@ public static class PatternCapture
         }
 
         bool isDrum = beats[0].Beat.Voice.Bar.Staff.IsPercussion;
-        var key = DiatonicStep.SongScaleOf(score);
+        var key = DiatonicStep.SongScaleOf(score, [.. beats.Select(beat => (int)beat.Beat.Voice.Bar.Index)]);
         return new PatternNotes(beats[^1].End - beats[0].Start, isDrum, key.Root, key.Scale.Name, steps);
     }
 

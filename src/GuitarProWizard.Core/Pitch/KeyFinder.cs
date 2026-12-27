@@ -81,9 +81,13 @@ public static class KeyFinder
     private const int RelativeMinorTonic = 9;
     private const int SemitonesPerFifth = 7;
 
-    public static KeyResult Find(Score score)
+    public static KeyResult Find(Score score) => Find(score, null);
+
+    /// <summary>The key of these bars alone (counted from 0, of every track); null is the whole song.</summary>
+    public static KeyResult Find(Score score, IReadOnlySet<int>? onlyBars)
     {
-        long[] timePerPitchClass = PitchClassTime(score);
+        var countedBars = score.MasterBars.Where(masterBar => onlyBars is null || onlyBars.Contains((int)masterBar.Index)).ToList();
+        long[] timePerPitchClass = PitchClassTime(score, AllTracks, bar => onlyBars is null || onlyBars.Contains(bar));
         long totalTime = timePerPitchClass.Sum();
         if (totalTime == 0)
         {
@@ -102,7 +106,7 @@ public static class KeyFinder
             .Where(keyClass => best - timeInKey[keyClass] < totalTime * NearTieShare)
             .OrderByDescending(keyClass => timeInKey[keyClass])
             .ToList();
-        int fileSignature = MainSignature(score);
+        int fileSignature = MainSignature(countedBars);
         var candidates = bestClasses.Select(keyClass => SpelledKey(keyClass, fileSignature)).ToList();
         return new KeyResult
         {
@@ -199,7 +203,10 @@ public static class KeyFinder
     /// Sounding time per pitch class of the bars <paramref name="firstBar"/> to <paramref name="lastBar"/> (counted from 0, both included), of one track
     /// or of every track (<see cref="AllTracks"/>). The piano roll's key guess looks at its own track and at the bars it was asked about.
     /// </summary>
-    public static long[] PitchClassTime(Score score, int trackIndex, int firstBar, int lastBar)
+    public static long[] PitchClassTime(Score score, int trackIndex, int firstBar, int lastBar) =>
+        PitchClassTime(score, trackIndex, bar => bar >= firstBar && bar <= lastBar);
+
+    private static long[] PitchClassTime(Score score, int trackIndex, Func<int, bool> isCounted)
     {
         var time = new long[MusicLimits.SemitonesPerOctave];
         var tracks = score.Tracks.Where(track => !track.IsPercussion && (trackIndex == AllTracks || track.Index == trackIndex));
@@ -207,7 +214,7 @@ public static class KeyFinder
         {
             // A bar with the percent sign holds no notes of its own: what is heard there counts.
             var beats = track.Staves.SelectMany(staff => staff.Bars)
-                .Where(bar => bar.Index >= firstBar && bar.Index <= lastBar)
+                .Where(bar => isCounted((int)bar.Index))
                 .SelectMany(bar => Building.SimileWriter.PlayedBar(bar).Voices)
                 .SelectMany(voice => voice.Beats)
                 .Where(beat => !beat.IsRest);
@@ -238,11 +245,13 @@ public static class KeyFinder
     }
 
     /// <summary>The key signature that most bars use (the first one wins a tie).</summary>
-    public static int MainSignature(Score score)
+    public static int MainSignature(Score score) => MainSignature([.. score.MasterBars]);
+
+    private static int MainSignature(List<MasterBar> masterBars)
     {
         var barsPerSignature = new Dictionary<int, int>();
-        int firstSignature = score.MasterBars.Count > 0 ? (int)score.MasterBars[0].KeySignature : 0;
-        foreach (var masterBar in score.MasterBars)
+        int firstSignature = masterBars.Count > 0 ? (int)masterBars[0].KeySignature : 0;
+        foreach (var masterBar in masterBars)
         {
             int signature = (int)masterBar.KeySignature;
             barsPerSignature[signature] = barsPerSignature.GetValueOrDefault(signature) + 1;

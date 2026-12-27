@@ -127,6 +127,9 @@ public static class ProgressionTool
         var unplayable = new Dictionary<string, int>();
         // The chords repeat through the song, so each one is placed on the strings once (a search for every slot is slow for a whole song).
         var placedChords = new Dictionary<ChordSpec, IReadOnlyList<ChordPlace>?>();
+        // With "Song key" the numeral above a chord is counted in the key of its bar, as it is read again from there.
+        bool isSongKey = values.Text(ScaleKey) == ScaleRemapTool.SongKeyChoice && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
+        var songScales = new SongScales(screen.Score);
         int barStart = 0;
         for (int bar = 0; bar < span.BarTicks.Count; bar++)
         {
@@ -172,7 +175,7 @@ public static class ProgressionTool
                 }
 
                 starts.AddRange(tiedStarts);
-                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, key, useFlats), starts, tiedStarts));
+                slots.Add(new ProgressionSlot(spec, Label(values.Text(LabelKey), spec, isSongKey ? songScales.At(span.Start.Bar + bar) : key, useFlats), starts, tiedStarts));
             }
 
             barStart += span.BarTicks[bar];
@@ -210,7 +213,7 @@ public static class ProgressionTool
         }
 
         bool isScaleChosen = hasFlat || values.Text(RootKey) != ScaleRemapTool.SongKeyChoice;
-        return isScaleChosen ? ChordFit.UsesFlats(key) : ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        return isScaleChosen ? ChordFit.UsesFlats(key) : ChordBuilderTool.SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats;
     }
 
     private static int StepTicks(string rhythm, int slotTicks, int beatTicks)

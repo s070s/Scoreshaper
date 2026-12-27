@@ -131,6 +131,68 @@ public class RandomPatternToolTests
         Assert.Equal("8 random notes over 2 bars go into the selected bars.", RandomPatternTool.Preview(screen, Values()));
     }
 
+    private const string PlainBar = "3.5 2.4 0.3 1.2";
+    private const string NamedBar = "3.5{ch \"C\"} 2.4 0.3 1.2";
+
+    /// <summary>Four bars of 4/4 with the chord name C above one of them, all selected.</summary>
+    private static EditorScreen OpenWithCIn(int namedBar)
+    {
+        var bars = Enumerable.Range(0, 4).Select(bar => bar == namedBar ? NamedBar : PlainBar);
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex($"\\title \"T\" . \\track \"A\" :4 {string.Join(" | ", bars)}"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 3);
+        return screen;
+    }
+
+    private static ToolValues ChordToneValues(string chords = "") =>
+        Values(("source", "Chord tones only"), ("chords", chords), ("lowest", "C3"), ("highest", "C5"));
+
+    [Fact]
+    public void ChordTones_ABarWithoutAName_KeepsTheChordBefore()
+    {
+        var screen = OpenWithCIn(0);
+
+        var result = RandomPatternTool.Run(screen, ChordToneValues());
+
+        Assert.True(result.Success, result.Message);
+        Assert.All(Enumerable.Range(0, 4).SelectMany(bar => Pitches(screen, 0, bar)), pitch => Assert.Contains(pitch % 12, CClasses));
+    }
+
+    [Fact]
+    public void ChordTones_BarsBeforeTheFirstName_AreNamed()
+    {
+        var screen = OpenWithCIn(2);
+        const string Sentence = "Bars 1 and 2 have no chord yet: notes of the scale are used there.";
+
+        Assert.Contains(Sentence, RandomPatternTool.Preview(screen, ChordToneValues()));
+        Assert.Contains(Sentence, RandomPatternTool.Run(screen, ChordToneValues()).Message);
+
+        Assert.All(Pitches(screen, 0, 3), pitch => Assert.Contains(pitch % 12, CClasses));
+    }
+
+    [Fact]
+    public void ChordTones_ATypedDash_UsesTheScaleInItsBars()
+    {
+        var screen = OpenWithCIn(0);
+
+        Assert.Contains("Bars 2 and 4 have no chord yet", RandomPatternTool.Preview(screen, ChordToneValues("C -")));
+        Assert.True(RandomPatternTool.Run(screen, ChordToneValues("C -")).Success);
+
+        Assert.All(Pitches(screen, 0, 2), pitch => Assert.Contains(pitch % 12, CClasses));
+        Assert.Contains(Pitches(screen, 0, 1).Concat(Pitches(screen, 0, 3)), pitch => !CClasses.Contains(pitch % 12));
+    }
+
+    [Theory]
+    [InlineData("Scale notes", true)]
+    [InlineData("Chord tones only", true)]
+    [InlineData("Any note", false)]
+    public void TheScaleRows_AreShownWhereTheyDecideNotes(string source, bool isShown)
+    {
+        var values = Values(("source", source), ("scale", "Custom"));
+        var rows = RandomPatternTool.Fields.Where(field => field.Key is "scale" or "root" or "custom");
+
+        Assert.All(rows, field => Assert.Equal(isShown, field.ShownWhen!(values)));
+    }
+
     private static EditorTool Tool() => EditorTools.Registry.ForAction(EditorAction.RandomPattern)!;
 
     [Fact]

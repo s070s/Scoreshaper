@@ -90,8 +90,8 @@ public static class ChordLibrary
         }
 
         var places = fingering.Places(OpenPitches(board));
-        string label = ChordLabel.Name(spec, ChordBuilderTool.SongKey(screen.Score).UseFlats);
         screen.Selection.Clear();
+        string label = ChordLabel.Name(spec, ChordBuilderTool.SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats);
         return screen.Finish(screen.Entry.EnterNote(position => new ChordBuilderCommand([new SelectedItem(position, null)], spec, label, places)));
     }
 

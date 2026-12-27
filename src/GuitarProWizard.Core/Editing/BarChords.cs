@@ -175,18 +175,15 @@ public static partial class BarChords
     /// <summary>
     /// The chord of each of <paramref name="count"/> bars from <paramref name="firstBar"/> of <paramref name="staff"/>'s track. <paramref name="unknown"/> gets a
     /// sentence part for each name that is not a chord. <paramref name="typedKey"/> is the key the tool uses: with it, typed words may be Roman numerals
-    /// counted in that key (see <see cref="NumeralScale"/>), and numerals above the beats are read in the key of the song. <paramref name="severalChords"/>,
+    /// counted in that key (see <see cref="NumeralScale"/>), and numerals above the beats are read in the key of their bar. <paramref name="severalChords"/>,
     /// when given, gets the number of each bar that has more than one different chord name (none with typed chords).
     /// </summary>
     public static List<ChordSpec?> Read(
         Score score, Staff staff, int firstBar, int count, string typed, List<string> unknown, ScaleChoice? typedKey = null, List<int>? severalChords = null)
     {
         var tokens = typed.Split(Separators, StringSplitOptions.RemoveEmptyEntries);
-        ScaleChoice? numeralKey = null;
-        if (typedKey is { } key)
-        {
-            numeralKey = tokens.Length > 0 ? NumeralScale(score, key) : DiatonicStep.SongScaleOf(score);
-        }
+        ScaleChoice? typedNumeralKey = typedKey is { } key && tokens.Length > 0 ? NumeralScale(score, key, [.. Enumerable.Range(firstBar, count)]) : null;
+        var songScales = new SongScales(score);
 
         var chords = new List<ChordSpec?>();
         for (int offset = 0; offset < count; offset++)
@@ -199,6 +196,9 @@ public static partial class BarChords
 
             string? name = tokens.Length > 0 ? tokens[offset % tokens.Length] : written.FirstOrDefault();
             bool isNoChord = name is not null && IsNoChord(name);
+            // A numeral above a beat is counted in the key of that beat's bar.
+            bool isAboveBeat = typedKey is not null && tokens.Length == 0 && name is not null;
+            var numeralKey = isAboveBeat ? songScales.At(firstBar + offset) : typedNumeralKey;
             var chord = name is null || isNoChord ? null : ParseIn(name, numeralKey);
             if (name is not null && !isNoChord && chord is null)
             {
@@ -226,9 +226,9 @@ public static partial class BarChords
     /// The sentence about the first typed numeral with "b" whose step is lower in the key than in major already (bVI in a minor key), or "": such a numeral
     /// gives one semitone less than the major key would, which the person who typed it may not expect.
     /// </summary>
-    internal static string LoweredNumeralNote(Score score, string typed, ScaleChoice key, bool useFlats)
+    internal static string LoweredNumeralNote(Score score, string typed, ScaleChoice key, bool useFlats, IReadOnlyCollection<int> touchedBars)
     {
-        var scale = NumeralScale(score, key);
+        var scale = NumeralScale(score, key, touchedBars);
         foreach (string word in ChordNames.WithTypedSigns(typed).Split(Separators, StringSplitOptions.RemoveEmptyEntries))
         {
             var match = RomanPattern().Match(word);
@@ -252,8 +252,8 @@ public static partial class BarChords
     }
 
     /// <summary>The scale numerals are counted in: the key's own when it has seven notes, else major, or natural minor in a song written in minor.</summary>
-    private static ScaleChoice NumeralScale(Score score, ScaleChoice key) =>
-        key.Scale.Intervals.Count == NotesOfANumeralScale ? key : new ScaleChoice(DiatonicStep.SongScaleOf(score).Scale, key.Root);
+    private static ScaleChoice NumeralScale(Score score, ScaleChoice key, IReadOnlyCollection<int> touchedBars) =>
+        key.Scale.Intervals.Count == NotesOfANumeralScale ? key : new ScaleChoice(DiatonicStep.SongScaleOf(score, touchedBars).Scale, key.Root);
 
     private static ChordSpec? ParseIn(string name, ScaleChoice? key) =>
         key is { } scale ? Parse(name, scale.Root, scale.Scale.Intervals) : Parse(name);

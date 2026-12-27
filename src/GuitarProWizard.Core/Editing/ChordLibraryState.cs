@@ -20,7 +20,7 @@ public sealed class ChordLibraryState
     {
         this.screen = screen;
         this.board = board;
-        useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        useFlats = ChordBuilderTool.SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats;
         RunEdit = edit => edit(screen);
         Refresh();
     }

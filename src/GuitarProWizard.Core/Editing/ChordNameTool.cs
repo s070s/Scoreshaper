@@ -384,7 +384,7 @@ public static class ChordNameTool
 }
 
 /// <summary>
-/// Writes the chord name that fits the notes of each selected beat (<see cref="ChordFit.NameOf"/>), spelled with the song key's sharps or flats, as one undo step named
+/// Writes the chord name that fits the notes of each selected beat (<see cref="ChordFit.NameOf"/>), spelled with the sharps or flats of its bar (else of the song key), as one undo step named
 /// "Name chord from notes". A beat whose notes fit no chord kind, or has no notes, is left as it is and counted in the result; when no beat fits, nothing changes and the
 /// result says so in a plain sentence.
 /// </summary>
@@ -404,10 +404,11 @@ public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IE
             return EditResult.Refused(problem);
         }
 
-        bool useFlats = ChordBuilderTool.SongKey(score).UseFlats;
+        bool songUsesFlats = ChordBuilderTool.SongKey(score).UseFlats;
         var named = new List<(Beat Beat, string Name)>();
         foreach (var beat in beats.Where(beat => beat.Notes.Count > 0))
         {
+            bool useFlats = ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, songUsesFlats);
             // A muted note (x) is no tone of the chord.
             string? name = ChordFit.NameOf([.. beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.RealValue)], useFlats);
             if (name is not null)

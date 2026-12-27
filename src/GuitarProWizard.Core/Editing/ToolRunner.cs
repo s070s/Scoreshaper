@@ -223,8 +223,8 @@ public sealed class ToolRunner(ToolSettingsStore settings, Func<ToolRequest, Too
             Found = tool.Found?.Invoke(screen) ?? [],
             FoundDrums = tool.FoundDrums?.Invoke(screen) ?? [],
             SongChoices = tool.SongChoices?.Invoke(screen) ?? new Dictionary<string, IReadOnlyList<string>>(),
-            SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score),
-            SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score).Scale.Name,
+            SongRoot = GuitarProWizard.Core.Pitch.DiatonicStep.SongRoot(screen.Score, ScaleRemapTool.TouchedBars(screen)),
+            SongScaleName = GuitarProWizard.Core.Pitch.DiatonicStep.SongScaleOf(screen.Score, ScaleRemapTool.TouchedBars(screen)).Scale.Name,
         });
         if (chosen is null)
         {

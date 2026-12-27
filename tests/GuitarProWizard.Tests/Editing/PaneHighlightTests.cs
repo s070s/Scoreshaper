@@ -25,7 +25,7 @@ public class PaneHighlightTests
     [Fact]
     public void SongKey_IsTheMajorScaleOfTheKeyTheNotesSuggest()
     {
-        var songScale = PaneHighlight.SongScaleOf(TestSongs.FromAlphaTex(GMajorSong));
+        var songScale = DiatonicStep.SongScaleOf(TestSongs.FromAlphaTex(GMajorSong));
 
         Assert.Equal(new ScaleChoice(ScaleTable.Find("Major")!, G), songScale);
     }

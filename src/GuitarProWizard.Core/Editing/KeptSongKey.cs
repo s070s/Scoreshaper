@@ -11,9 +11,11 @@ public sealed class KeptSongKey
 {
     private Score? readSong;
     private int readRevision;
+    private SongScales? scales;
+    private EditorScreen? readScreen;
 
-    /// <summary>The scale read last; C major before the first read.</summary>
-    public ScaleChoice Scale { get; private set; } = new(ScaleTable.All[0], 0);
+    /// <summary>The scale read last for the key signature of the cursor's bar; C major before the first read.</summary>
+    public ScaleChoice Scale => scales is null ? new ScaleChoice(ScaleTable.All[0], 0) : scales.At(readScreen?.Cursor.Position?.Bar ?? 0);
 
     /// <summary>True while a scale of this very song is kept, also one that an edit has made old since.</summary>
     public bool IsOfSong(Score song) => readSong == song;
@@ -23,7 +25,9 @@ public sealed class KeptSongKey
 
     public void Read(EditorScreen screen)
     {
-        Scale = PaneHighlight.SongScaleOf(screen.Score);
+        scales = new SongScales(screen.Score);
+        scales.ReadAll();
+        readScreen = screen;
         readSong = screen.Score;
         readRevision = screen.History.SongRevision;
     }

@@ -1,4 +1,3 @@
-using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -53,7 +52,7 @@ public sealed class PaneHighlight
     }
 
     /// <summary>
-    /// The highlight for the choices of the drop-downs. <paramref name="songScale"/> is what "Song key" shows (<see cref="SongScaleOf"/>, worked out
+    /// The highlight for the choices of the drop-downs. <paramref name="songScale"/> is what "Song key" shows (<see cref="DiatonicStep.SongScaleOf"/>, worked out
     /// once, since it reads the whole song). <paramref name="selectedScale"/> is what "Selected notes" shows (<see cref="ScaleFinder.ScaleOfNotes"/>; null shows nothing).
     /// A scale or chord name that is not listed shows nothing.
     /// </summary>
@@ -71,9 +70,6 @@ public sealed class PaneHighlight
         SelectedNotes => selectedScale,
         _ => ScaleCatalog.Find(scaleName) is { } found ? new ScaleChoice(found, scaleRoot) : null,
     };
-
-    /// <summary>The scale "Song key" shows: the major scale of the song's key, natural minor for a song written in minor (C major for a song without notes).</summary>
-    public static ScaleChoice SongScaleOf(Score score) => DiatonicStep.SongScaleOf(score);
 
     /// <summary>The root (0-11, C = 0) of a root name of <see cref="RootChoices"/>; C for any other text.</summary>
     public static int RootOf(string name) => Math.Max(0, RootChoices.ToList().IndexOf(name));

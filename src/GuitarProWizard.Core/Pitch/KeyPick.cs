@@ -100,14 +100,17 @@ public readonly record struct KeyPick(string Root, KeyQuality Quality)
 /// <summary>The key a song is written in: the key signature and type of its first bar.</summary>
 public static class SongKey
 {
-    public static KeyPick Of(Score score)
+    public static KeyPick Of(Score score) => OfBar(score, 0);
+
+    /// <summary>The key signature and type of the bar (counted from 0); C major for a bar the song does not have.</summary>
+    public static KeyPick OfBar(Score score, int bar)
     {
-        if (score.MasterBars.Count == 0)
+        if (bar < 0 || bar >= score.MasterBars.Count)
         {
             return KeyPick.CMajor;
         }
 
-        var first = score.MasterBars[0];
-        return KeyPick.Of((int)first.KeySignature, first.KeySignatureType == KeySignatureType.Minor);
+        var masterBar = score.MasterBars[bar];
+        return KeyPick.Of((int)masterBar.KeySignature, masterBar.KeySignatureType == KeySignatureType.Minor);
     }
 }

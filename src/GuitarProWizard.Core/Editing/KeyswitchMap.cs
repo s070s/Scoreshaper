@@ -31,6 +31,8 @@ public sealed class KeyswitchMap
         (NoteTechnique.Ghost, "Ghost"),
         (NoteTechnique.Dead, "Dead"),
         (NoteTechnique.Harmonic, "Harmonic"),
+        // Last: the sound for a note that has none of the others.
+        (NoteTechnique.None, "Normal"),
     ];
 
     private KeyswitchMap(IReadOnlyList<(NoteTechnique Technique, int Pitch)> entries, int leadTicks)
@@ -46,8 +48,27 @@ public sealed class KeyswitchMap
     /// <summary>"Palm mute=C1, Staccato=D1" (the lead time is not part of the text).</summary>
     public string Text => string.Join(", ", Entries.Select(entry => $"{WordsOf(entry.Technique)}={NoteNames.ToName(entry.Pitch)}"));
 
-    /// <summary>The keyswitch note of the first technique in the map that the note has, or null when it has none of them.</summary>
+    /// <summary>The note of the "Normal" line, or null when the map has none.</summary>
+    public int? NormalPitch => Entries.Where(entry => entry.Technique == NoteTechnique.None).Select(entry => (int?)entry.Pitch).FirstOrDefault();
+
+    /// <summary>
+    /// The keyswitch note of the first technique in the map that the note has. A struck note of a chord without any such technique gets the "Normal" note, when
+    /// the map has one; else null.
+    /// </summary>
     public int? PitchFor(Note note)
+    {
+        int? own = TechniquePitchFor(note);
+        if (own is not null || note.IsTieDestination)
+        {
+            return own;
+        }
+
+        // In a chord with only some notes muted, a second switch would contradict the first.
+        bool hasSwitchInChord = note.Beat.Notes.Any(other => !other.IsTieDestination && TechniquePitchFor(other) is not null);
+        return hasSwitchInChord ? null : NormalPitch;
+    }
+
+    private int? TechniquePitchFor(Note note)
     {
         var has = NoteFilter.TechniquesOf(note);
         foreach (var (technique, pitch) in Entries)
@@ -94,7 +115,7 @@ public sealed class KeyswitchMap
 
         if (error.Length == 0)
         {
-            map = new KeyswitchMap([.. entries.OrderBy(entry => entry.Item1)], leadTicks);
+            map = new KeyswitchMap([.. entries.OrderBy(entry => entry.Item1 == NoteTechnique.None).ThenBy(entry => entry.Item1)], leadTicks);
         }
 
         return error.Length == 0;

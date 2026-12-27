@@ -163,6 +163,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private List<FullBarRest> rewritten = [];
     private readonly WrittenRepeats repeats = new();
 
+    /// <summary>The label of each beat, where it differs from beat to beat (a Roman numeral in the key of the bar); null uses the one label.</summary>
+    public Func<Beat, string>? LabelOf { get; init; }
+
     /// <summary>A chord written on exactly these strings and frets (a fingering of the Chord library) instead of the shape the spec's voicing finds.</summary>
     internal ChordBuilderCommand(IReadOnlyList<SelectedItem> items, ChordSpec spec, string? label, IReadOnlyList<ChordPlace> exactPlaces)
         : this(items, spec, label)
@@ -222,7 +225,7 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
         var ids = sharedIds ?? new IdSource(score);
         plan = [.. plan.Select(change => OnEmptySpace(change, ids))];
         rewritten = [.. plan.Select(change => FullBarRest.Write(change.Beat, ids)).OfType<FullBarRest>()];
-        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) ? ClearLabel : WriteLabel, ids);
+        var result = ChordWriting.Write(plan, out var before, string.IsNullOrEmpty(label) && LabelOf is null ? ClearLabel : WriteLabel, ids);
         snapshot = before;
         if (!result.Success)
         {
@@ -288,8 +291,9 @@ public sealed class ChordBuilderCommand(IReadOnlyList<SelectedItem> items, Chord
     private void WriteLabel(Beat beat)
     {
         var staff = beat.Voice.Bar.Staff;
-        var chord = new Chord { Name = label ?? "", ShowDiagram = false };
-        beat.ChordId = ChordNaming.IdHolding(staff, LabelIdStart + label, chord, addedChords);
+        string words = LabelOf?.Invoke(beat) ?? label ?? "";
+        var chord = new Chord { Name = words, ShowDiagram = false };
+        beat.ChordId = ChordNaming.IdHolding(staff, LabelIdStart + words, chord, addedChords);
     }
 
     /// <summary>The rebuilt beat shows no chord name (the snapshot puts the old one back on undo).</summary>

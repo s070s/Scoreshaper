@@ -77,11 +77,12 @@ public static class OstinatoTool
 
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
-        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
+        var touched = ScaleRemapTool.TouchedBars(screen);
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score, touched).UseFlats;
         int chordsNotNamed = plan.Value.Chords.Count - MostChordsNamed;
         string chords = BarChords.Names(plan.Value.Chords.Take(MostChordsNamed), useFlats) + (chordsNotNamed > 0 ? $" and {chordsNotNamed} more" : "");
         var key = ScaleRemapTool.ReadChoice(screen, values, ScaleKey, RootKey, CustomKey);
-        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats);
+        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), key, useFlats, touched);
         string sentence = $"The motif repeats over {bars} {(bars == 1 ? "bar" : "bars")} on the chords {chords} and goes into {where}.";
         return string.Join(" ", new[] { sentence, plan.Value.Several, note }.Where(part => part.Length > 0));
     }
@@ -121,7 +122,7 @@ public static class OstinatoTool
     }
 
     /// <summary>"Bars 1 and 2 have no chord yet" (five bars named at most, then "and 3 more"); "Bar 4 has no chord yet" for one.</summary>
-    private static string BarsWithoutChord(List<int> bars)
+    internal static string BarsWithoutChord(List<int> bars)
     {
         if (bars.Count == 0)
         {

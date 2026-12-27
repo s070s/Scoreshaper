@@ -44,9 +44,9 @@ public static class RandomPatternTool
         ToolField.Pitch(LowestKey, "Lowest note", "E2"),
         ToolField.Pitch(HighestKey, "Highest note", "E4"),
         ToolField.Choice(SourceKey, "Notes allowed", ScaleNotes, SourceChoices).WithKeys("scale", "chord-tones", "any"),
-        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SourceKey, ScaleNotes),
-        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes),
-        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SourceKey, ScaleNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
+        ToolField.Choice(ScaleKey, "Scale", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.ScaleNames).NamesAreData().ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
+        ToolField.Choice(RootKey, "Root note", ScaleRemapTool.SongKeyChoice, ScaleRemapTool.RootChoices).WithKeys(ScaleRemapTool.RootKeys).ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes),
+        ToolField.NoteSet(CustomKey, "Custom notes", ScaleRemapTool.MajorScaleMask).Explained("The steps above the root, for example 0 2 4 5 7 9 11.").ShownOnlyWhen(SourceKey, ScaleNotes, ChordNotes).ShownOnlyWhen(ScaleKey, ScaleTable.CustomName),
         ToolField.ChordList(ChordsKey, "Chords for chord tones", "", BarChords.TypedProblem, (ScaleKey, RootKey, CustomKey), true).Explained("With no chords added, the chord names of the song are used.").ShownOnlyWhen(SourceKey, ChordNotes),
         GeneratorSpan.TargetField,
         HumanizeNotes.SeedField,
@@ -90,7 +90,8 @@ public static class RandomPatternTool
         int bars = plan.Value.Span.BarTicks.Count;
         string where = GeneratorSpan.IsNewTrack(values) ? "a new track" : "the selected bars";
         var (onChords, note) = ChordSentences(screen, values, plan.Value.Chords);
-        return $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")}{onChords} go into {where}. {note}".TrimEnd();
+        string sentence = $"{count} random {(count == 1 ? "note" : "notes")} over {bars} {(bars == 1 ? "bar" : "bars")}{onChords} go into {where}.";
+        return string.Join(" ", new[] { sentence, plan.Value.BareBars, note }.Where(part => part.Length > 0));
     }
 
     /// <summary>For chord tones: the words that name the chords, and the sentence about a numeral with "b" (both "" for the other sources).</summary>
@@ -101,13 +102,15 @@ public static class RandomPatternTool
             return ("", "");
         }
 
-        bool useFlats = ChordBuilderTool.SongKey(screen.Score).UseFlats;
-        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), DiatonicStep.SongScaleOf(screen.Score), useFlats);
+        var touched = ScaleRemapTool.TouchedBars(screen);
+        bool useFlats = ChordBuilderTool.SongKey(screen.Score, touched).UseFlats;
+        var songScale = DiatonicStep.SongScaleOf(screen.Score, touched);
+        string note = BarChords.LoweredNumeralNote(screen.Score, values.Text(ChordsKey), songScale, useFlats, touched);
         return ($" on the chords {BarChords.Names(chords, useFlats)}", note);
     }
 
     /// <summary>The pattern the settings make over the selected bars and the sentences about the chord names, or null with the sentence that says why not.</summary>
-    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?>? Chords, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
+    private static (PatternNotes Pattern, GeneratorSpan Span, IReadOnlyList<ChordSpec?>? Chords, string BareBars, string Notes)? Plan(EditorScreen screen, ToolValues values, out string problem)
     {
         var span = GeneratorSpan.From(screen.Score, screen.Selection.Items, out problem);
         if (span is null)
@@ -142,15 +145,30 @@ public static class RandomPatternTool
         var source = values.Text(SourceKey) switch { ChordNotes => PitchSource.ChordTones, AnyNotes => PitchSource.AnyNote, _ => PitchSource.Scale };
         var unknown = new List<string>();
         var severalChords = new List<int>();
+        var songScale = DiatonicStep.SongScaleOf(screen.Score, ScaleRemapTool.TouchedBars(screen));
         var chords = source == PitchSource.ChordTones
-            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, DiatonicStep.SongScaleOf(screen.Score), severalChords)
+            ? BarChords.Read(screen.Score, span.Staff, span.Start.Bar, span.BarTicks.Count, values.Text(ChordsKey), unknown, songScale, severalChords)
             : [.. span.BarTicks.Select(_ => (ChordSpec?)null)];
+        // A song names a chord where it changes, so it holds until the next name; a typed "-" asks for no chord in its bar.
+        if (string.IsNullOrWhiteSpace(values.Text(ChordsKey)))
+        {
+            chords = BarChords.CarryForward(chords);
+        }
+
         IReadOnlyList<int> InBar(int bar) => RandomPitches.Candidates(lowest, highest, source, scale, chords[bar], pitch => GeneratorSpan.IsPlayable(span.Staff, pitch));
 
         var steps = RandomPitches.Assign(rhythm, span.BarTicks, InBar, seed, out problem, span.Start.Bar);
-        string notChords = unknown.Count == 0 ? "" : $"Not chords, so the scale was used: {string.Join(", ", unknown)}.";
-        string notes = string.Join(" ", new[] { notChords, OstinatoTool.SeveralChords(severalChords) }.Where(part => part.Length > 0));
         var named = source == PitchSource.ChordTones ? chords : null;
-        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, named, notes);
+        string bareBars = BareBarsSentence(named, span.Start.Bar);
+        string notChords = unknown.Count == 0 ? "" : $"Not chords, so the bars keep the chord before: {string.Join(", ", unknown)}.";
+        string notes = string.Join(" ", new[] { notChords, OstinatoTool.SeveralChords(severalChords), bareBars }.Where(part => part.Length > 0));
+        return steps is null ? null : (new PatternNotes(span.Ticks, false, 0, "Major", steps), span, named, bareBars, notes);
+    }
+
+    /// <summary>The sentence about the bars of a chord tone run that have no chord, or "" (also when the run uses no chords).</summary>
+    private static string BareBarsSentence(List<ChordSpec?>? chords, int firstBar)
+    {
+        var bare = Enumerable.Range(0, chords?.Count ?? 0).Where(bar => chords![bar] is null).Select(bar => firstBar + bar + 1).ToList();
+        return bare.Count == 0 ? "" : $"{OstinatoTool.BarsWithoutChord(bare)}: notes of the scale are used there.";
     }
 }

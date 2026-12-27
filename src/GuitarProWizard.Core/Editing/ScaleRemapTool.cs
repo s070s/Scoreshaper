@@ -69,8 +69,14 @@ public static class ScaleRemapTool
         return (source, target, Enum.Parse<OutOfScaleRule>(values.Text(RuleKey)), match);
     }
 
-    internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey) =>
-        ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score), DiatonicStep.SongScaleOf(screen.Score).Scale.Name);
+    internal static ScaleChoice ReadChoice(EditorScreen screen, ToolValues values, string scaleKey, string rootKey, string customKey)
+    {
+        var bars = TouchedBars(screen);
+        return ReadChoice(values, scaleKey, rootKey, customKey, DiatonicStep.SongRoot(screen.Score, bars), DiatonicStep.SongScaleOf(screen.Score, bars).Scale.Name);
+    }
+
+    /// <summary>The bars (counted from 0) whose key "Song key" means: those the selection touches, else the cursor's bar.</summary>
+    internal static List<int> TouchedBars(EditorScreen screen) => [.. ChordNameTool.Positions(screen).Select(position => position.Bar).Distinct()];
 
     /// <summary>
     /// The scale and root the values name; <paramref name="songRoot"/> is the root "Song key" stands for and <paramref name="songScaleName"/> the

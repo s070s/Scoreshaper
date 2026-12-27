@@ -76,7 +76,10 @@ public sealed class SetKeyswitchesCommand(int trackIndex, IReadOnlyList<Selected
         foreach (var note in notes)
         {
             int? pitch = map is null ? null : note.IsTieDestination ? null : map.PitchFor(note);
-            bool isChange = map is null ? NotePerformances.Get(note)?.Keyswitch is not null : pitch is not null && NotePerformances.Get(note)?.Keyswitch != pitch;
+            int? current = NotePerformances.Get(note)?.Keyswitch;
+            // A "Normal" switch of an earlier run would now contradict the switch of another note of the chord.
+            bool isOutdatedNormal = map is not null && pitch is null && !note.IsTieDestination && current is not null && current == map.NormalPitch;
+            bool isChange = map is null ? current is not null : isOutdatedNormal || (pitch is not null && current != pitch);
             if (isChange)
             {
                 var before = NotePerformances.Get(note);

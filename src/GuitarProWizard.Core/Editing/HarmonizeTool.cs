@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -70,8 +71,19 @@ public static class HarmonizeTool
         string leftText = left > 0 ? $", {left} {(left == 1 ? "chord is" : "chords are")} left as {(left == 1 ? "it is" : "they are")}" : "";
         // Several keys can fit the notes, so the sentence says which one "Song key" stands for.
         bool namesKey = harmonized > 0 && values.Text(RootKey) == ScaleRemapTool.SongKeyChoice;
-        string keyText = namesKey ? $" in {DiatonicStep.KeyOfSong(screen.Score).Text}" : "";
-        return $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{keyText}{leftText}. {skipped}".TrimEnd();
+        var bars = ScaleRemapTool.TouchedBars(screen);
+        string keyText = namesKey ? $" in {DiatonicStep.KeyOfSong(screen.Score, bars).Text}" : "";
+        string sentence = $"{harmonized} {(harmonized == 1 ? "beat gets" : "beats get")} {phrase}{direction}{keyText}{leftText}.";
+        string keyChange = namesKey ? KeyChangeSentence(screen.Score, bars) : "";
+        return string.Join(" ", new[] { sentence, skipped, keyChange }.Where(part => part.Length > 0));
+    }
+
+    /// <summary>Where the key signature changes inside the touched bars, or "" when they all have one.</summary>
+    private static string KeyChangeSentence(Score score, List<int> bars)
+    {
+        var inOrder = bars.Order().ToList();
+        var changed = inOrder.Where(bar => score.MasterBars[bar].KeySignature != score.MasterBars[inOrder[0]].KeySignature).ToList();
+        return changed.Count == 0 ? "" : $"The key changes in bar {changed[0] + 1}. For the key of each part, select the bars before and after it on their own.";
     }
 
     private static (HarmonyKind Kind, bool Above, bool Rebuild, ScaleChoice Scale, OutsideDirection Outside) Read(EditorScreen screen, ToolValues values)

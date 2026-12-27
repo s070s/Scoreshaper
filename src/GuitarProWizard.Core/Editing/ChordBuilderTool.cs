@@ -66,16 +66,23 @@ public static class ChordBuilderTool
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
         var spec = Read(screen, values);
-        bool useFlats = SongKey(screen.Score).UseFlats;
-        // A song written in minor counts its numerals from the minor key's first note (Am is "i" in A minor), as "Song key" does.
-        var songScale = DiatonicStep.SongScaleOf(screen.Score);
-        string label = values.Text(LabelKey) switch
-        {
-            NameLabel => ChordLabel.Name(spec, useFlats),
-            RomanLabel => ChordLabel.Roman(spec, songScale, useFlats),
-            _ => "",
-        };
-        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec, label));
+        var bars = ScaleRemapTool.TouchedBars(screen);
+        bool useFlats = SongKey(screen.Score, bars).UseFlats;
+        string label = values.Text(LabelKey) == NameLabel ? ChordLabel.Name(spec, useFlats) : "";
+        var numeral = values.Text(LabelKey) == RomanLabel ? NumeralOfEachBar(screen.Score, bars, spec, useFlats) : null;
+        return screen.Apply(new ChordBuilderCommand(screen.Selection.Items, spec, label) { LabelOf = numeral });
+    }
+
+    /// <summary>
+    /// The Roman numeral above each beat, counted in the key of its bar. A song written in minor counts from the minor key's first note (Am is "i" in A minor),
+    /// as "Song key" does.
+    /// </summary>
+    private static Func<Beat, string> NumeralOfEachBar(Score score, List<int> bars, ChordSpec spec, bool useFlats)
+    {
+        var scales = new SongScales(score);
+        // Read before the command writes, so that a redo names the same numerals.
+        bars.ForEach(bar => scales.At(bar));
+        return beat => ChordLabel.Roman(spec, scales.At((int)beat.Voice.Bar.Index), useFlats);
     }
 
     /// <summary>The sentence under the settings: the chord's name and how many selected beats can get it.</summary>
@@ -112,7 +119,7 @@ public static class ChordBuilderTool
             }
         }
 
-        string name = ChordLabel.Name(spec, SongKey(screen.Score).UseFlats);
+        string name = ChordLabel.Name(spec, SongKey(screen.Score, ScaleRemapTool.TouchedBars(screen)).UseFlats);
         string skipped = playable < beats.Count ? $", {beats.Count - playable} cannot be played there" : "";
         return $"{playable} {(playable == 1 ? "beat becomes" : "beats become")} {name}{(fallback.Length > 0 ? " " + fallback : "")}{skipped}.";
     }
@@ -132,7 +139,7 @@ public static class ChordBuilderTool
     private static ChordSpec Read(EditorScreen screen, ToolValues values)
     {
         string rootText = values.Text(RootKey);
-        int root = rootText == ScaleRemapTool.SongKeyChoice ? DiatonicStep.SongRoot(screen.Score) : Array.IndexOf(ScaleRemapTool.RootChoices, rootText) - 1;
+        int root = rootText == ScaleRemapTool.SongKeyChoice ? DiatonicStep.SongRoot(screen.Score, ScaleRemapTool.TouchedBars(screen)) : Array.IndexOf(ScaleRemapTool.RootChoices, rootText) - 1;
         string bassText = values.Text(BassKey);
         return new ChordSpec(root, ChordQualities.Find(values.Text(QualityKey)) ?? ChordQualities.All[0])
         {
@@ -148,9 +155,12 @@ public static class ChordBuilderTool
     }
 
     /// <summary>The song's key as a chord tool uses it: the note of its major key (0-11) and whether its notes are written with flats.</summary>
-    internal static (int Class, bool UseFlats) SongKey(Score score)
+    internal static (int Class, bool UseFlats) SongKey(Score score, IReadOnlyCollection<int>? touchedBars = null)
     {
-        var key = DiatonicStep.KeyOfSong(score);
+        var key = DiatonicStep.KeyOfSong(score, touchedBars);
         return (key.Class, key.Signature < 0);
     }
+
+    /// <summary>A chord name is spelled with the sharps or flats of its own bar; a bar without either follows the song's key.</summary>
+    internal static bool UsesFlatsAt(Bar bar, bool songUsesFlats) => (int)bar.MasterBar.KeySignature == 0 ? songUsesFlats : KeySpelling.UsesFlats(bar);
 }

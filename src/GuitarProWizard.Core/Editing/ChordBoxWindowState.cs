@@ -211,7 +211,7 @@ public sealed class ChordBoxWindowState
     public string LooksLike()
     {
         var pitches = PlayedPitches();
-        bool useFlats = ChordBuilderTool.SongKey(staff.Track.Score).UseFlats;
+        bool useFlats = ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, ChordBuilderTool.SongKey(staff.Track.Score).UseFlats);
         string? name = ChordFit.NameOf(pitches, useFlats);
         return name is null ? "Looks like: no chord I know" : $"Looks like: {name}";
     }
