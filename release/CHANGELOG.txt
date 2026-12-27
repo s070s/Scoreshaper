@@ -282,6 +282,8 @@ Editing
 - A bar that was already too long, too short or had a very high fret no longer stops Copy voice, Move to voice, Paste, Join bars, Split bar, New track, Quantize, Retrograde and other tools.
 - Keyboard, strings and choir parts can be pasted between tracks with and without strings.
 - After a new key signature, sharps and flats that only repeated the old key are written by the new key.
+- Transpose diatonically, Remap and Harmonize fit bends to the scale, so bent notes stay in key.
+- The Bend window shows a very quick bend as it is, and OK without a change leaves it alone.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
