@@ -727,6 +727,9 @@ Piano roll
 - Rows of a scale can be seen in contrast themes, and the status line says why a note is red.
 - Vibrato waves, bend lines and tie marks stand out from the notes.
 - A harmonic that changes the pitch of a trilled note takes the trill off and says so.
+- A chosen track colour also shows in the track list and in the faint notes of other tracks.
+- Drums that were renamed or added in the Kit map have their names on the rows and in Remap pitches.
+- The chord name no longer stays after the keyboard is unplugged or the roll is hidden.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -1329,6 +1332,16 @@ Windows
 - Special note heads stay when the voices are drawn in colours.
 - When several files are dropped, a sentence names the one that was taken.
 - On the staff the status line names the string of the note at the cursor, or the pitch.
+- Undo after Delete results stays until it is closed.
+- The keyboard keeps its place when a message, a page or the preset list closes.
+- The filters read new, changed and unread songs of the folder again and say how many could not be read.
+- F5 and Ctrl+Enter say why they cannot start.
+- Greyed lines and buttons of the Editor say why they are off.
+- Cancel is the last button in every window.
+- The window fits a smaller screen it is moved to.
+- Fine tuning can be closed again, and Space types in the preset list.
+- Screen readers hear the state of each step, the key of each action and what a small window asks for.
+- Dropped songs say that their whole folder is read.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
