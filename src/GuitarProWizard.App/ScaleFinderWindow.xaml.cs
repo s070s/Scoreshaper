@@ -36,7 +36,8 @@ public partial class ScaleFinderWindow : Window
     /// <summary>Enter on a line chooses it, as the Chord library does: without it the window could only be used with a mouse.</summary>
     private void OnListKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Enter && FitList.SelectedItem is ScaleFit fit)
+        // Tab gives a line the keyboard without choosing it, so the line that has the keyboard counts first.
+        if (eventArgs.Key == Key.Enter && (eventArgs.OriginalSource is ListBoxItem line ? line.DataContext : FitList.SelectedItem) is ScaleFit fit)
         {
             eventArgs.Handled = true;
             Choose(fit);

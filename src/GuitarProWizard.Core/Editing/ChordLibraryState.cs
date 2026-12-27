@@ -86,10 +86,23 @@ public sealed class ChordLibraryState
     {
         if (WriteInRoll is { } writeInRoll)
         {
-            return writeInRoll(fingering.Pitches);
+            var written = writeInRoll(fingering.Pitches);
+            return written.Success && written.Message.Length == 0
+                ? written with { Message = $"Wrote {ChordName} at the play line." }
+                : written;
         }
 
-        return RunEdit(song => ChordLibrary.WriteAtCursor(song, Spec, fingering));
+        // Read before the write: the cursor goes on to the next beat.
+        int bar = screen.Cursor.BarInSong + 1;
+        int beat = EditorToolbar.BeatNumber(screen.Cursor.CurrentBeat);
+        var result = RunEdit(song => ChordLibrary.WriteAtCursor(song, Spec, fingering));
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        string done = $"Wrote {ChordName} at bar {bar}, beat {beat}.";
+        return result with { Message = $"{done} {result.Message}".TrimEnd() };
     }
 
     /// <summary>The short MIDI that strums the fingering with the sound of the track under the cursor, lowest string first; null when a pitch is no MIDI key.</summary>

@@ -105,7 +105,9 @@ public static class MusicReader
 
                 string tie = TieText(note, playedInThisBar);
                 lastOnLine[line] = notes.Count;
-                notes.Add(new NoteEvent(start, duration, pitchOf(note), technique + tie));
+                // The fret under an x is a number nobody sees or hears, so it is no pitch. A drum keeps its sound.
+                int pitch = note.IsDead && !note.IsPercussion ? NoteEvent.MutedPitch : pitchOf(note);
+                notes.Add(new NoteEvent(start, duration, pitch, technique + tie));
             }
         }
     }

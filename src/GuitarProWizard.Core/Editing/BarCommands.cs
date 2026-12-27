@@ -1,3 +1,4 @@
+using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Music;
@@ -1357,7 +1358,9 @@ public sealed class TempoCommand(int barIndex, double? beatsPerMinute, double ra
     public static TempoCommand Remove(int barIndex, double ratioPosition = 0) => new(barIndex, null, ratioPosition);
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
-    public string Description => beatsPerMinute is { } tempo ? $"Set tempo {tempo}" : "Remove tempo";
+    public string Description => beatsPerMinute is { } tempo
+        ? $"Set tempo {tempo.ToString(EditorSidePanel.TempoFormat, CultureInfo.InvariantCulture)}"
+        : "Remove tempo";
 
     public EditResult Apply(Score score)
     {

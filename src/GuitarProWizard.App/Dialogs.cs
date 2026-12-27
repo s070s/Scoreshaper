@@ -189,7 +189,7 @@ public static class Dialogs
     {
         var window = new NewSongWindow(defaultTitle, transcriber, copyright, templates, lastTemplate) { Owner = CurrentOwner() };
         bool isCreated = window.ShowDialog() == true;
-        lastTemplate = isCreated ? window.TemplateName : lastTemplate;
+        lastTemplate = isCreated ? window.TemplateName : window.LastTemplate;
         return isCreated ? window.Result : null;
     }
 

@@ -288,6 +288,84 @@ public class TempoToolTests
         Assert.Equal([60.0, 80.0, 100.0, 120.0], StartTempos(screen.Score).Take(4));
     }
 
+    [Theory]
+    [InlineData("", "one tempo for each bar; rit. is written above bar 1.", "rit.", "")]
+    [InlineData("accel.", "one tempo for each bar; rit. is written above bar 1.", "rit.", "")]
+    [InlineData("Intro", "one tempo for each bar; your text above bar 1 stays, so rit. is not written.", "Intro", "Your text above bar 1 stays, so rit. is not written.")]
+    public void Ramp_SaysWhetherItsWordIsWritten(string before, string lineEnd, string after, string message)
+    {
+        var screen = Open();
+        var firstBeat = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        firstBeat.Text = before;
+        var values = Values("tempo-ramp", ("start", "120"), ("end", "60"));
+
+        string line = Tool("tempo-ramp").Preview!(screen, values);
+        var result = Tool("tempo-ramp").Run(screen, values);
+
+        Assert.Contains(lineEnd, line);
+        Assert.Equal(message, result.Message);
+        Assert.Equal(after, firstBeat.Text);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(24, 20)]
+    [InlineData(39, 40)]
+    [InlineData(59, 40)]
+    public void ChangesWindow_OpensOnTheTempoInForceAtTheCursor(int cursorBar, int expectedBar)
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromBarFrets(new int[60]), "", SongPlace.New, [], []));
+        Assert.True(screen.Apply(new TempoCommand(19, 90)).Success);
+        Assert.True(screen.Apply(new TempoCommand(39, 100)).Success);
+        screen.Cursor.GoToBar(cursorBar);
+
+        Assert.Equal(expectedBar, new TempoChangesWindowState(screen).StartRow?.Bar);
+    }
+
+    [Fact]
+    public void ChangesWindow_WithMoreMarksThanItLists_OpensOnTheLastListedRow()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromBarFrets(new int[410]), "", SongPlace.New, [], []));
+        foreach (var masterBar in screen.Score.MasterBars.Skip(1))
+        {
+            masterBar.TempoAutomations.Add(Mark(90, 0));
+        }
+
+        screen.Cursor.GoToBar(405);
+
+        Assert.Equal(TempoChangesWindowState.MostRows, new TempoChangesWindowState(screen).StartRow?.Bar);
+    }
+
+    [Fact]
+    public void ChangesWindow_SaysWhatItDid()
+    {
+        var state = new TempoChangesWindowState(Open());
+
+        Assert.StartsWith("Bar 5 now has tempo 130.", state.Edit(5, "130").Message);
+        Assert.StartsWith("Took the tempo off bar 5.", state.Remove(5).Message);
+    }
+
+    [Fact]
+    public void TheUndoTextAndTheTypedTempo_TakeAPointOnGreekWindows()
+    {
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("el-GR");
+        try
+        {
+            Assert.True(EditorSidePanel.TryReadTempo("120.5", out double pointed));
+            Assert.True(EditorSidePanel.TryReadTempo("120,5", out double comma));
+            var screen = Open();
+            Assert.True(screen.Apply(new TempoCommand(0, pointed)).Success);
+
+            Assert.Equal((120.5, 120.5), (pointed, comma));
+            Assert.Equal("Undo Set tempo 120.5", screen.History.UndoText);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
     [Fact]
     public void Ramp_ATextTheMusicianWroteAboveTheFirstBarStays_AndRitReplacesAnOldRit()
     {

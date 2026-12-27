@@ -18,7 +18,9 @@ public partial class TempoChangesWindow : Window
         this.state = state;
         this.changed = changed;
         InitializeComponent();
-        ShowRows(null);
+        ShowRows(state.StartRow);
+        // The list can scroll to the row only once it is on screen.
+        Loaded += (sender, eventArgs) => TempoGrid.ScrollIntoView(TempoGrid.SelectedItem);
         Loaded += (sender, eventArgs) => TempoBox.Focus();
     }
 
@@ -40,7 +42,24 @@ public partial class TempoChangesWindow : Window
         {
             TempoBox.Text = row.TempoText;
             TempoBox.SelectAll();
+            // The red line spoke of the row before.
+            ShowProblem("");
         }
+    }
+
+    private void OnTempoChanged(object sender, TextChangedEventArgs eventArgs) => DoneText.Text = "";
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    private void ShowDone(string sentence)
+    {
+        ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, sentence);
     }
 
     private void OnTempoKeyDown(object sender, System.Windows.Input.KeyEventArgs eventArgs)
@@ -61,16 +80,17 @@ public partial class TempoChangesWindow : Window
     {
         if (TempoGrid.SelectedItem is not TempoChangeRow row)
         {
-            ProblemText.Text = "Pick a bar in the list first.";
+            ShowProblem("Pick a bar in the list first.");
             return;
         }
 
         var result = change(row);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {
             ShowRows(row);
             changed();
+            ShowDone(result.Message);
         }
     }
 }

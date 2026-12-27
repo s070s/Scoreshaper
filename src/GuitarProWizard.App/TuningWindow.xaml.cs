@@ -68,7 +68,7 @@ public partial class TuningWindow : Window, IDisposable
         }
 
         var result = state.SetStringCount(count, EndBox.SelectedIndex == 0);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         BuildRows();
         ShowTuning();
     }
@@ -89,6 +89,7 @@ public partial class TuningWindow : Window, IDisposable
         var box = new TextBox { VerticalContentAlignment = VerticalAlignment.Center };
         System.Windows.Automation.AutomationProperties.SetName(box, $"String {number}");
         box.LostFocus += (sender, eventArgs) => Commit(index);
+        box.TextChanged += (sender, eventArgs) => DoneText.Text = "";
         hear.Click += (sender, eventArgs) => Hear(index);
         var label = new TextBlock { Text = $"String {number}", Width = 70, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(label, Dock.Left);
@@ -102,6 +103,15 @@ public partial class TuningWindow : Window, IDisposable
         hear.TabIndex = 1;
         boxes.Add(box);
         return row;
+    }
+
+    private void OnSaveNameChanged(object sender, TextChangedEventArgs eventArgs) => DoneText.Text = "";
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
     }
 
     private TextBox BoxOf(int index) => boxes[state.StringCount - 1 - index];
@@ -137,7 +147,11 @@ public partial class TuningWindow : Window, IDisposable
         }
 
         var result = state.SetString(index, BoxOf(index).Text);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        // A box that is only left changes nothing, so it keeps the sentence of what was just done.
+        if (!result.Success || ProblemText.Text.Length > 0)
+        {
+            ShowProblem(result.Success ? "" : result.Message);
+        }
         if (result.Success)
         {
             // Only this box: another one may hold a note that is typed but not handed over yet.
@@ -153,7 +167,7 @@ public partial class TuningWindow : Window, IDisposable
     {
         var texts = Enumerable.Range(0, state.StringCount).Select(index => BoxOf(index).Text).ToList();
         var result = state.SetAll(texts);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {
             ShowTuning();
@@ -166,7 +180,7 @@ public partial class TuningWindow : Window, IDisposable
     {
         if (!isRefreshing && NamedBox.SelectedItem is string name && state.ChooseNamed(name))
         {
-            ProblemText.Text = "";
+            ShowProblem("");
             ShowTuning();
         }
     }
@@ -186,11 +200,12 @@ public partial class TuningWindow : Window, IDisposable
         }
 
         var result = state.SaveAs(name);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {
             NamedBox.ItemsSource = state.NamedTunings;
             ShowTuning();
+            LiveText.SayAgain(DoneText, $"Saved the tuning {name}.");
         }
     }
 
@@ -216,7 +231,7 @@ public partial class TuningWindow : Window, IDisposable
         byte[]? bytes = state.HearMidi(index);
         if (bytes is null)
         {
-            ProblemText.Text = "This string is out of the range that can be played.";
+            ShowProblem("This string is out of the range that can be played.");
             return;
         }
 

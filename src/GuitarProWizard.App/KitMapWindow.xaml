@@ -17,7 +17,7 @@
       <DataGrid x:Name="KitGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" CanUserReorderColumns="False"
                 SelectionMode="Single" SelectionUnit="FullRow" Height="260" AutomationProperties.Name="Kit map list" KeyboardNavigation.TabNavigation="Once"
                 ToolTip="Edit a cell to rename a drum or change its MIDI number, staff line (0 to 12) or head. Click a heading to sort by it."
-                CellEditEnding="OnCellEditEnding">
+                CellEditEnding="OnCellEditEnding" SelectionChanged="OnPicked">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Name" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="*" SortMemberPath="Name" />
           <DataGridTextColumn Header="MIDI number" Binding="{Binding Sound, UpdateSourceTrigger=LostFocus}" Width="100" SortMemberPath="Sound" />
@@ -40,15 +40,16 @@
       <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,12,0,0">
         <Button DockPanel.Dock="Right" Content="Save as my kit" Margin="8,0,0,0" Click="OnSaveClick" TabIndex="1" AutomationProperties.Name="Save as my kit"
                 ToolTip="Keep the drums above under the name you type, so you can load them into another song." />
-        <TextBox x:Name="SaveNameBox" TabIndex="0" VerticalContentAlignment="Center" AutomationProperties.Name="Name for my kit" ToolTip="The name of the kit to save." />
+        <TextBox x:Name="SaveNameBox" TabIndex="0" VerticalContentAlignment="Center" TextChanged="OnSaveNameChanged" AutomationProperties.Name="Name for my kit" ToolTip="The name of the kit to save." />
       </DockPanel>
       <DockPanel KeyboardNavigation.TabNavigation="Local" Margin="0,8,0,0">
         <Button DockPanel.Dock="Right" Content="Delete kit" Margin="8,0,0,0" Click="OnDeleteKitClick" TabIndex="2" AutomationProperties.Name="Delete kit" ToolTip="Delete the saved kit picked in the list." />
         <Button DockPanel.Dock="Right" Content="Load kit" Margin="8,0,0,0" Click="OnLoadClick" TabIndex="1" AutomationProperties.Name="Load kit"
                 ToolTip="Put the saved kit in the list. The hits of the song follow their drums by name; a drum the saved kit does not have stays as it is." />
-        <ComboBox x:Name="SavedBox" TabIndex="0" AutomationProperties.Name="Saved kits" />
+        <ComboBox x:Name="SavedBox" TabIndex="0" AutomationProperties.Name="Saved kits" SelectionChanged="OnPicked" />
       </DockPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" TextWrapping="Wrap" />
+      <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,12,0,0" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

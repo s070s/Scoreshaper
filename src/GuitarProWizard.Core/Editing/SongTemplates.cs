@@ -87,6 +87,10 @@ public static class SongTemplates
     public static SongTemplate Choose(IReadOnlyList<SongTemplate> all, string lastUsed) =>
         all.FirstOrDefault(template => template.Name.Equals(lastUsed, StringComparison.OrdinalIgnoreCase)) ?? all[0];
 
+    /// <summary>The remembered name after a rename: the new one when the renamed template is the remembered one.</summary>
+    public static string RememberedName(string remembered, string oldName, string newName) =>
+        remembered.Equals(oldName, StringComparison.OrdinalIgnoreCase) ? newName : remembered;
+
     /// <summary>Whether a name belongs to a ready template (a saved template may not take it).</summary>
     public static bool IsBuiltInName(string name) => BuiltIn.Any(template => template.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 }

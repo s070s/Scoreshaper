@@ -212,7 +212,7 @@ public sealed class PatternMatcher : IMusicComparer
             var noteB = notesB[indexB];
             int order = noteA.Start != noteB.Start
                 ? noteA.Start.CompareTo(noteB.Start)
-                : (noteA.Pitch + shift).CompareTo(noteB.Pitch);
+                : ShiftedPitch(noteA, shift).CompareTo(noteB.Pitch);
             if (order < 0)
             {
                 indexA++;
@@ -233,6 +233,9 @@ public sealed class PatternMatcher : IMusicComparer
 
         return matched;
     }
+
+    /// <summary>A muted hit has no pitch, so no shift moves it.</summary>
+    private static int ShiftedPitch(NoteEvent note, int shift) => note.IsMuted ? note.Pitch : note.Pitch + shift;
 
     /// <summary>
     /// One shift for the whole block: the most common pitch difference between notes that start together, over all
@@ -276,6 +279,14 @@ public sealed class PatternMatcher : IMusicComparer
         int indexB = 0;
         while (indexA < notesA.Count && indexB < notesB.Count)
         {
+            // A muted hit casts no vote and takes no partner from a note that has a pitch.
+            if (notesA[indexA].IsMuted || notesB[indexB].IsMuted)
+            {
+                indexA += notesA[indexA].IsMuted ? 1 : 0;
+                indexB += notesB[indexB].IsMuted ? 1 : 0;
+                continue;
+            }
+
             int startA = notesA[indexA].Start;
             int startB = notesB[indexB].Start;
             if (startA != startB)
@@ -348,19 +359,20 @@ public sealed class PatternMatcher : IMusicComparer
         }
 
         bool relativePitches = TranspositionAllowed && !track.IsDrums;
-        int basePitch = relativePitches ? notes[0].Pitch : 0;
+        int firstPitch = notes.FirstOrDefault(note => !note.IsMuted).Pitch;
+        int basePitch = relativePitches ? firstPitch : 0;
         var hash = new HashCode();
         hash.Add(Music.Meters[barIndex]);
         if (relativePitches && !Settings.TransposedCopiesMatch)
         {
-            hash.Add(((notes[0].Pitch % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave);
+            hash.Add(((firstPitch % MusicLimits.SemitonesPerOctave) + MusicLimits.SemitonesPerOctave) % MusicLimits.SemitonesPerOctave);
         }
 
         foreach (var note in notes)
         {
             hash.Add(note.Start);
             hash.Add(note.Duration);
-            hash.Add(note.Pitch - basePitch);
+            hash.Add(note.IsMuted ? note.Pitch : note.Pitch - basePitch);
             hash.Add(note.Technique);
         }
 

@@ -105,6 +105,12 @@ public partial class AddTrackWindow : Window, IDisposable
 
     private void OnSoundChanged(object sender, SelectionChangedEventArgs eventArgs)
     {
+        // A chosen sound answers the red line; an empty list keeps the sentence that no sound matches.
+        if (Selected is not null)
+        {
+            ProblemText.Text = "";
+        }
+
         if (!IsNewTrack || Selected?.Choice is not { } instrument)
         {
             return;
@@ -128,6 +134,7 @@ public partial class AddTrackWindow : Window, IDisposable
         if (!isSettingName)
         {
             isNameTyped = NameBox.Text.Trim().Length > 0;
+            ProblemText.Text = "";
         }
     }
 

@@ -94,9 +94,10 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
             insideMarks += TakeOutInsideMarks(score.MasterBars[firstBar + index]);
         }
 
-        WriteText(score);
+        bool isWritten = WriteText(score);
         var done = EditResult.Done([.. Enumerable.Range(firstBar, barCount)]);
-        string message = string.Join(" ", new[] { insideMarks == 0 ? "" : TakenOutSentence(insideMarks), repeats }.Where(part => part.Length > 0));
+        string left = isWritten ? "" : $"Your text above bar {firstBar + 1} stays, so {WordOf(slowsDown)} is not written.";
+        string message = string.Join(" ", new[] { insideMarks == 0 ? "" : TakenOutSentence(insideMarks), repeats, left }.Where(part => part.Length > 0));
         return message.Length == 0 ? done : done with { Message = message };
     }
 
@@ -121,16 +122,31 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
         ? "1 tempo change inside these bars was taken out."
         : $"{count} tempo changes inside these bars were taken out.";
 
-    /// <summary>The word goes above the first bar; a text the musician wrote on that beat is theirs and stays.</summary>
-    private void WriteText(Score score)
+    internal static string WordOf(bool slowsDown) => slowsDown ? SlowDownText : SpeedUpText;
+
+    /// <summary>True when the word can go above the bar: a text the musician wrote on that beat is theirs and stays.</summary>
+    internal static bool IsWordPlaceFree(Score score, int trackIndex, int firstBar)
+    {
+        string? text = SoundPlace.HeardBeat(score.Tracks[trackIndex].Staves[0].Bars[firstBar])?.Text;
+        return string.IsNullOrEmpty(text) || text == SlowDownText || text == SpeedUpText;
+    }
+
+    /// <summary>Writes the word above the first bar; false when the musician's own text stands there.</summary>
+    private bool WriteText(Score score)
     {
         textBeat = SoundPlace.HeardBeat(score.Tracks[trackIndex].Staves[0].Bars[firstBar]);
         oldText = textBeat?.Text;
-        bool isFree = string.IsNullOrEmpty(oldText) || oldText == SlowDownText || oldText == SpeedUpText;
-        if (textBeat is not null && isFree)
+        if (!IsWordPlaceFree(score, trackIndex, firstBar))
         {
-            textBeat.Text = slowsDown ? SlowDownText : SpeedUpText;
+            return false;
         }
+
+        if (textBeat is not null)
+        {
+            textBeat.Text = WordOf(slowsDown);
+        }
+
+        return true;
     }
 }
 
@@ -188,9 +204,12 @@ public static class TempoRampTool
             return problem;
         }
 
-        string word = settings.SlowsDown ? TempoRampCommand.SlowDownText : TempoRampCommand.SpeedUpText;
+        string word = TempoRampCommand.WordOf(settings.SlowsDown);
+        string wordEnd = TempoRampCommand.IsWordPlaceFree(screen.Score, screen.ActiveTrack, settings.FirstBar)
+            ? $"{word} is written above bar {settings.FirstBar + 1}."
+            : $"your text above bar {settings.FirstBar + 1} stays, so {word} is not written.";
         string ramp = string.Create(CultureInfo.InvariantCulture,
-            $"Bars {settings.FirstBar + 1} to {settings.FirstBar + settings.Bars} go from {settings.Start} to {settings.End} beats per minute, one tempo for each bar; {word} is written above bar {settings.FirstBar + 1}.");
+            $"Bars {settings.FirstBar + 1} to {settings.FirstBar + settings.Bars} go from {settings.Start} to {settings.End} beats per minute, one tempo for each bar; {wordEnd}");
         double tempoBefore = RollPlayLine.TempoAtStartOf(screen.Score, settings.FirstBar);
         string repeats = TempoRepeats.Reach(screen.Score, settings.FirstBar + settings.Bars - 1, tempoBefore, settings.End).Sentence;
         return repeats.Length == 0 ? ramp : $"{ramp} {repeats}";

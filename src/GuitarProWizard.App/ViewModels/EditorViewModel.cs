@@ -1548,11 +1548,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         string template = editorSettings().NewSongTemplate;
         var result = Dialogs.AskNewSong(NewSongTitle, editorSettings().NewSongTranscriber, editorSettings().NewSongCopyright, templateStore, ref template);
-        if (result is not null)
+        // The last template used is the one the list starts on next time; a rename in the window counts also after Cancel.
+        if (template != editorSettings().NewSongTemplate)
         {
-            // The last template used is the one the list starts on next time.
             editorSettings().NewSongTemplate = template;
             saveSettings();
+        }
+
+        if (result is not null)
+        {
             // A song still being read would replace this new song when it arrives.
             openings.DropAll();
             IsOpening = false;

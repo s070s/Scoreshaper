@@ -34,7 +34,7 @@
         </StackPanel>
         <StackPanel>
           <TextBlock Text="Tempo" Margin="0,0,0,6" />
-          <TextBox x:Name="TempoBox" Width="100" AutomationProperties.Name="Tempo" ToolTip="Beats per minute." />
+          <TextBox x:Name="TempoBox" Width="100" AutomationProperties.Name="Tempo" ToolTip="Beats per minute." TextChanged="OnTempoChanged" />
         </StackPanel>
       </StackPanel>
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />

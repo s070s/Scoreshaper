@@ -24,6 +24,11 @@ public sealed record BarInfo(
 
 public static class BarInfoReader
 {
+    // A pickup whose signature turns up again later: the bars 2 to 5 agree, and fewer than one in ten later bars have it.
+    private const int SettledBars = 4;
+    private const int FewestSettledBars = 2;
+    private const int RarelyOneIn = 10;
+
     public static IReadOnlyList<BarInfo> Read(Score score)
     {
         var bars = new List<BarInfo>(score.MasterBars.Count);
@@ -80,8 +85,9 @@ public static class BarInfoReader
         index >= 2 && !HasSameTime(score.MasterBars[index - 1], score.MasterBars[index]) && HasSameTime(score.MasterBars[index - 2], score.MasterBars[index]);
 
     /// <summary>
-    /// A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not. A song
-    /// that comes back to the first bar's time signature (7/8 and 4/4 alternating) simply changes meter.
+    /// A first bar that is shorter than the second one (a 1/4 bar before 4/4 bars) is a pickup, flagged or not, when its time
+    /// signature does not come back, or comes back only here and there after the song has settled on another one. A song that
+    /// keeps coming back to it (7/8 and 4/4 alternating) simply changes meter.
     /// </summary>
     internal static bool IsShortFirstBar(Score score, MasterBar masterBar)
     {
@@ -90,8 +96,16 @@ public static class BarInfoReader
             return false;
         }
 
-        return !score.MasterBars.Skip(1).Any(other =>
-            other.TimeSignatureNumerator == masterBar.TimeSignatureNumerator && other.TimeSignatureDenominator == masterBar.TimeSignatureDenominator);
+        var laterBars = score.MasterBars.Skip(1).ToList();
+        int comebacks = laterBars.Count(other => HasSameTime(other, masterBar));
+        return comebacks == 0 || (SettlesOnOneTime(laterBars) && comebacks * RarelyOneIn < laterBars.Count);
+    }
+
+    /// <summary>True when the bars right after the first one, two at least, all have one time signature.</summary>
+    private static bool SettlesOnOneTime(List<MasterBar> laterBars)
+    {
+        var opening = laterBars.Take(SettledBars).ToList();
+        return opening.Count >= FewestSettledBars && opening.All(bar => HasSameTime(bar, opening[0]));
     }
 
     /// <summary>The tempo a bar sets right at its start, or null when it starts with the tempo before it.</summary>

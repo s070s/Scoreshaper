@@ -37,6 +37,7 @@ public partial class ChordBoxWindow : Window, IDisposable
         NameBox.Text = state.Name;
         BoxGrid.State = state;
         BoxGrid.Changed += Refresh;
+        BoxGrid.Changed += () => ProblemText.Text = "";
         BoxGrid.Changed += () => LiveText.SayAgain(CellText, state.CellSentence());
         player.Finished += _ => player.Stop();
         Closed += (sender, eventArgs) => Dispose();
@@ -82,6 +83,16 @@ public partial class ChordBoxWindow : Window, IDisposable
         if (!isRefreshing)
         {
             state.Name = NameBox.Text;
+            ProblemText.Text = "";
+        }
+    }
+
+    // Not in Refresh: the sentence of a wrong first fret is written just before it runs.
+    private void OnFirstFretTyped(object sender, TextChangedEventArgs eventArgs)
+    {
+        if (!isRefreshing)
+        {
+            ProblemText.Text = "";
         }
     }
 

@@ -136,18 +136,18 @@ public class UnchangedChoiceTests
     {
         var (screen, toolbar) = WithRedo(Quarters);
         var panel = new EditorSidePanel(screen, toolbar);
-        Assert.True(panel.Set(PanelField.Instrument, shortName, confirm: _ => true).Success);
+        string listed = Assert.Single(EditorSidePanel.InstrumentNames, name => name.Equals(longName, StringComparison.OrdinalIgnoreCase));
+        Assert.True(panel.Set(PanelField.Instrument, listed, confirm: _ => true).Success);
         int steps = screen.History.UndoSteps;
         var questions = new List<string>();
 
-        var result = panel.Set(PanelField.Instrument, longName, confirm: question =>
+        var result = panel.Set(PanelField.Instrument, shortName, confirm: question =>
         {
             questions.Add(question);
             return true;
         });
 
-        Assert.Contains(shortName, EditorSidePanel.InstrumentNames);
-        Assert.DoesNotContain(longName, EditorSidePanel.InstrumentNames);
+        Assert.DoesNotContain(shortName, EditorSidePanel.InstrumentNames);
         Assert.Empty(questions);
         Assert.Equal(steps, screen.History.UndoSteps);
         Assert.Equal("This track has this sound already.", result.Message);

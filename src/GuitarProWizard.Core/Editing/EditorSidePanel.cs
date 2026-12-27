@@ -2,7 +2,7 @@ using System.Globalization;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
-using GuitarProWizard.Core.Midi;
+
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
@@ -74,11 +74,13 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     public static readonly IReadOnlyList<string> RepeatChoices = [RepeatNone, RepeatStart, RepeatEnd, RepeatBoth];
 
-    /// <summary>The Instrument list: the short list of the New song dialog on top, then the other General MIDI sounds: each sound stands under one name.</summary>
+    /// <summary>
+    /// The Instrument list: the sounds of the New song dialog's short list on top, then the other General MIDI sounds, each once and
+    /// under the name the track list and the Sound window use.
+    /// </summary>
     public static readonly IReadOnlyList<string> InstrumentNames =
-        [.. NewSongChoices.PitchedInstruments.Select(choice => choice.Name)
-            .Concat(MidiFileReader.GeneralMidiInstruments.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program)))
-            .Distinct()];
+        [.. NewSongChoices.PitchedInstruments.Select(choice => InstrumentFamilies.SoundName(choice.Program)),
+            .. InstrumentFamilies.SoundNames.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program))];
 
     private static readonly (string Name, Duration Length)[] Lengths =
         [("Whole", Duration.Whole), ("1/2", Duration.Half), ("1/4", Duration.Quarter), ("1/8", Duration.Eighth),
@@ -513,8 +515,9 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
 
     private EditResult SetInstrument(string text, Func<string, bool>? confirm)
     {
+        // The short names of the New song window and the older capitals ("Overdriven Guitar") still name their sounds.
         var choice = NewSongChoices.PitchedInstruments.FirstOrDefault(candidate => candidate.Name == text);
-        int program = choice?.Program ?? MidiFileReader.GeneralMidiInstruments.ToList().IndexOf(text);
+        int program = choice?.Program ?? InstrumentFamilies.SoundNames.ToList().FindIndex(name => name.Equals(text, StringComparison.OrdinalIgnoreCase));
         if (program < 0)
         {
             return EditResult.Refused("Choose a sound from the list.");
@@ -625,7 +628,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
     }
 
     /// <summary>Reads a typed tempo (a comma or a point for the decimals); false when the text is not a number.</summary>
-    internal static bool TryReadTempo(string text, out double tempo) =>
+    public static bool TryReadTempo(string text, out double tempo) =>
         double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out tempo);
 
     /// <summary>
@@ -845,10 +848,7 @@ public sealed class EditorSidePanel(EditorScreen screen, EditorToolbar toolbar)
             return "Drums";
         }
 
-        int program = SetInstrumentCommand.StartingSound(CurrentTrack);
-        string? shortName = NewSongChoices.PitchedInstruments.FirstOrDefault(choice => choice.Program == program)?.Name;
-        bool isGeneralMidi = program >= 0 && program < MidiFileReader.GeneralMidiInstruments.Count;
-        return shortName ?? (isGeneralMidi ? MidiFileReader.GeneralMidiInstruments[program] : $"Sound {program}");
+        return InstrumentFamilies.SoundName(SetInstrumentCommand.StartingSound(CurrentTrack));
     }
 
     private static KeyPick KeyOf(MasterBar masterBar) =>

@@ -149,7 +149,9 @@ public static class PatternLibraryTool
             MoveAction => values.Text(FolderKey).Trim().Length == 0 ? $"Takes {name} out of its folder." : $"Moves {name} to the folder {values.Text(FolderKey).Trim()}.",
             _ => $"Deletes {name} from the library.",
         };
-        var found = Store.Search(values.Text(SearchKey), PatternKinds.Notes);
+        // The search box is on the screen for an insert only; a text left in it must not narrow the list of the other actions.
+        string search = values.Text(ActionKey) == InsertAction ? values.Text(SearchKey) : "";
+        var found = Store.Search(search, PatternKinds.Notes);
         string listed = string.Join(", ", found.Take(MostListed).Select(pattern => pattern.Folder.Length == 0 ? pattern.Name : $"{pattern.Name} ({pattern.Folder})"));
         string more = found.Count > MostListed ? $" and {found.Count - MostListed} more" : "";
         return $"{what} {(found.Count == 0 ? "No pattern matches the search." : $"Patterns: {listed}{more}.")}";

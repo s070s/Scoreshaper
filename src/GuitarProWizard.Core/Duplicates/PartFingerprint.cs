@@ -41,6 +41,7 @@ public static class PartFingerprint
     {
         var pitches = music.Tracks.Where(track => !track.IsDrums)
             .SelectMany(track => bars.SelectMany(bar => track.Bars[bar].Notes))
+            .Where(note => !note.IsMuted)
             .Select(note => note.Pitch).ToList();
         if (pitches.Count == 0 || !(match.TransposedCopiesMatch || match.OctaveCopiesMatch))
         {
@@ -69,10 +70,14 @@ public static class PartFingerprint
             foreach (var note in track.Bars[bars[position]].Notes)
             {
                 string technique = isCutHere ? note.Technique.Replace(MusicReader.HeldOverMark, "", StringComparison.Ordinal) : note.Technique;
-                text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{note.Pitch - pitchBase},{technique};");
+                text.Append(CultureInfo.InvariantCulture, $"{note.Start},{note.Duration},{PitchText(note, pitchBase)},{technique};");
             }
         }
 
         return text.ToString();
     }
+
+    /// <summary>"x" for a muted hit, which has no pitch to count from the base.</summary>
+    private static string PitchText(NoteEvent note, int pitchBase) =>
+        note.IsMuted ? "x" : (note.Pitch - pitchBase).ToString(CultureInfo.InvariantCulture);
 }

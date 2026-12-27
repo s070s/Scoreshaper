@@ -24,7 +24,7 @@
       <TextBlock x:Name="PreviewText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Preview: {0}'}" />
     </StackPanel>
     <StackPanel Grid.Row="2">
-      <TextBlock x:Name="DoneText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Result: {0}'}" />
+      <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,8,0,0" />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,8,0,0" />
     </StackPanel>
     <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

@@ -43,7 +43,6 @@ public partial class ScreenReaderNamesTests
 
     [Theory]
     [InlineData("ToolDialog.xaml", "Preview: {0}")]
-    [InlineData("ToolDialog.xaml", "Result: {0}")]
     [InlineData("TuningWindow.xaml", "Tuning name: {0}")]
     [InlineData("ChordBoxWindow.xaml", "Looks like: {0}")]
     [InlineData("SongCheckWindow.xaml", "Song check result: {0}")]

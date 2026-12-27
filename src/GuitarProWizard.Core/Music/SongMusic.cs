@@ -7,7 +7,14 @@ namespace GuitarProWizard.Core.Music;
 /// a bar are one long note; in both choices Technique ends with a mark when the note is tied to an earlier note that it
 /// does not follow straight on (see <see cref="MusicReader"/>).
 /// </summary>
-public readonly record struct NoteEvent(int Start, int Duration, int Pitch, string Technique);
+public readonly record struct NoteEvent(int Start, int Duration, int Pitch, string Technique)
+{
+    /// <summary>The one value every muted hit (x) is written with: it has no pitch, and it sorts before every real note.</summary>
+    public const int MutedPitch = -1000;
+
+    /// <summary>A muted hit of a pitched track: no shift moves it and it says nothing about the key.</summary>
+    public bool IsMuted => Pitch == MutedPitch;
+}
 
 /// <summary>All notes of one track in one bar, sorted by Start, then Pitch, Duration and Technique.</summary>
 public sealed class BarMusic

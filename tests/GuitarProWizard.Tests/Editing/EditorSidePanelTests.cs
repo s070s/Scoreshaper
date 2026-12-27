@@ -28,7 +28,7 @@ public class EditorSidePanelTests
         var shown = Enum.GetValues<PanelField>().ToDictionary(field => field, panel.Value);
 
         Assert.Equal(("6", "3", "A", "2", "1/4"), (shown[PanelField.String], shown[PanelField.Fret], shown[PanelField.Pitch], shown[PanelField.Octave], shown[PanelField.Length]));
-        Assert.Equal(("Guitar", "Acoustic guitar", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
+        Assert.Equal(("Guitar", "Acoustic guitar (steel)", "Standard", "2"), (shown[PanelField.TrackName], shown[PanelField.Instrument], shown[PanelField.Tuning], shown[PanelField.Capo]));
         Assert.Equal(("3/4", "D", "Major", "Starts here", "100"), (shown[PanelField.TimeSignature], shown[PanelField.Key], shown[PanelField.KeyQuality], shown[PanelField.Repeat], shown[PanelField.Tempo]));
         Assert.Equal("Bar 1 of 4", panel.BarText);
     }
@@ -155,14 +155,20 @@ public class EditorSidePanelTests
 
         Assert.Equal(128, general.Count);
         Assert.Equal(128, general.Distinct().Count());
-        Assert.Equal(NewSongChoices.PitchedInstruments.Select(choice => choice.Name), choices.Take(NewSongChoices.PitchedInstruments.Count));
+        Assert.Equal(NewSongChoices.PitchedInstruments.Select(choice => InstrumentFamilies.SoundName(choice.Program)), choices.Take(NewSongChoices.PitchedInstruments.Count));
         Assert.DoesNotContain("Drums", choices);
-        // Every sound is offered once: a sound of the short list stands under its short name only.
-        var otherNames = general.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program));
+        // Every sound is offered once, under the name the track list and the Sound window use.
+        var otherNames = InstrumentFamilies.SoundNames.Where((_, program) => NewSongChoices.PitchedInstruments.All(choice => choice.Program != program));
         Assert.Equal(otherNames, choices.Skip(NewSongChoices.PitchedInstruments.Count));
-        Assert.Equal(choices.Count, choices.Distinct().Count());
+        Assert.Equal((128, 128), (choices.Count, choices.Distinct().Count()));
+        foreach (int program in new[] { 0, 25, 27, 33, 48 })
+        {
+            Assert.Contains(InstrumentFamilies.SoundName(program), choices);
+        }
+
+        // A name saved with the older capitals still names its sound.
         Assert.True(panel.Set(PanelField.Instrument, "Overdriven Guitar").Success);
-        Assert.Equal("Overdriven Guitar", panel.Value(PanelField.Instrument));
+        Assert.Equal("Overdriven guitar", panel.Value(PanelField.Instrument));
     }
 
     [Theory]
@@ -172,7 +178,7 @@ public class EditorSidePanelTests
     [InlineData(PanelField.Length, "1/8")]
     [InlineData(PanelField.Velocity, "100")]
     [InlineData(PanelField.TrackName, "Lead")]
-    [InlineData(PanelField.Instrument, "Bass")]
+    [InlineData(PanelField.Instrument, "Electric bass (finger)")]
     [InlineData(PanelField.Capo, "None")]
     [InlineData(PanelField.TimeSignature, "4/4")]
     [InlineData(PanelField.Key, "G")]

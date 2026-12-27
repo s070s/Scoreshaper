@@ -126,6 +126,13 @@ public class NewSongChoicesTemplateTests
         Assert.Equal("The template has no track.", result.Message);
     }
 
+    [Theory]
+    [InlineData("Band live", "band LIVE", "Band 2027")]
+    [InlineData("Band live", "Other", "Band live")]
+    [InlineData("", "Other", "")]
+    public void ARenameMovesTheRememberedName_OnlyForTheRememberedTemplate(string remembered, string renamed, string expected) =>
+        Assert.Equal(expected, SongTemplates.RememberedName(remembered, renamed, "Band 2027"));
+
     [Fact]
     public void TheLastTemplateUsed_IsTheDefault_AndAnUnknownOrEmptyNameStartsOnTheFirst()
     {

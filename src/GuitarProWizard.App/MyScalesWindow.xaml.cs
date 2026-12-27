@@ -26,6 +26,7 @@ public partial class MyScalesWindow : Window
         foreach (var box in noteBoxes)
         {
             AutomationProperties.SetName(box, $"Note {box.Content}");
+            box.Click += (sender, eventArgs) => ShowProblem("");
         }
 
         NoteBoxes.ItemsSource = noteBoxes;
@@ -57,7 +58,22 @@ public partial class MyScalesWindow : Window
             noteBoxes[step].IsChecked = scale.Intervals.Contains(step);
         }
 
+        ShowProblem("");
+    }
+
+    private void OnNameChanged(object sender, TextChangedEventArgs eventArgs) => ShowProblem("");
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    private void ShowDone(string sentence)
+    {
         ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, sentence);
     }
 
     private void TickNotes(int mask)
@@ -77,7 +93,13 @@ public partial class MyScalesWindow : Window
             return;
         }
 
-        Report(store.Save(NameBox.Text, TickedMask), NameBox.Text.Trim());
+        string name = NameBox.Text.Trim();
+        string result = store.Save(NameBox.Text, TickedMask);
+        Report(result, name);
+        if (result.Length == 0)
+        {
+            ShowDone($"Saved the scale {name}.");
+        }
     }
 
     private void OnRenameClick(object sender, RoutedEventArgs eventArgs)
@@ -87,32 +109,45 @@ public partial class MyScalesWindow : Window
         // Showing the list again ticks the saved notes, so the ticks the musician changed are remembered first.
         int ticked = TickedMask;
         Report(result, newName);
-        string unsaved = result.Length == 0 ? store.UnsavedNotesSentence(newName, ticked) : "";
+        if (result.Length > 0)
+        {
+            return;
+        }
+
+        string unsaved = store.UnsavedNotesSentence(newName, ticked);
         if (unsaved.Length > 0)
         {
             TickNotes(ticked);
-            ProblemText.Text = unsaved;
         }
+
+        ShowDone(unsaved.Length > 0 ? unsaved : $"Renamed the scale to {newName}.");
     }
 
     private void OnDeleteClick(object sender, RoutedEventArgs eventArgs)
     {
         if (PickedName is not string name)
         {
-            Report("Pick the scale to delete in the list first.", null);
+            ShowProblem("Pick the scale to delete in the list first.");
             return;
         }
 
-        if (Dialogs.Ask($"Delete the scale {name}?\n\nThis cannot be undone.", "Delete", removesFiles: true))
+        if (!Dialogs.Ask($"Delete the scale {name}?\n\nThis cannot be undone.", "Delete", removesFiles: true))
         {
-            Report(store.Delete(name), null);
+            return;
+        }
+
+        string result = store.Delete(name);
+        Report(result, null);
+        if (result.Length == 0)
+        {
+            ShowDone($"Deleted the scale {name}.");
         }
     }
 
     /// <summary>Shows the sentence of a refusal, or the list again after a change (with the changed scale picked).</summary>
     private void Report(string problem, string? pick)
     {
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             ShowSaved(pick);

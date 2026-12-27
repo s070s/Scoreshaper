@@ -65,24 +65,47 @@ public partial class KitMapWindow : Window
 
         // CellEditEnding came before the text was checked: the drawing it asked for would empty the sentence at once.
         waitingShow?.Abort();
-        ProblemText.Text = KitMapWindowState.NumberNeeded(column);
+        ShowProblem(KitMapWindowState.NumberNeeded(column));
         return false;
     }
 
     private void ShowKit()
     {
-        ProblemText.Text = state.Show();
+        ShowProblem(state.Show());
         changed();
     }
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    /// <summary>Says what was done, unless the rows hold a fault: then its sentence stays.</summary>
+    private void ShowDone(string sentence)
+    {
+        if (state.Problem.Length == 0)
+        {
+            ProblemText.Text = "";
+            LiveText.SayAgain(DoneText, sentence);
+        }
+    }
+
+    /// <summary>Another drum or saved kit is picked: a red line about the choice before goes, one about a fault in the rows stays.</summary>
+    private void OnPicked(object sender, SelectionChangedEventArgs eventArgs) => ShowProblem(state.Problem);
+
+    private void OnSaveNameChanged(object sender, TextChangedEventArgs eventArgs) => DoneText.Text = "";
 
     private void OnAddClick(object sender, RoutedEventArgs eventArgs)
     {
         var result = state.Add(KitMap.GeneralMidi[Math.Max(0, AddBox.SelectedIndex)].Sound);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {
             ShowKit();
             KitGrid.ScrollIntoView(state.Rows[^1]);
+            ShowDone($"Added the drum {state.Rows[^1].Name}.");
         }
     }
 
@@ -90,15 +113,17 @@ public partial class KitMapWindow : Window
     {
         if (KitGrid.SelectedItem is not KitRow row)
         {
-            ProblemText.Text = "Pick a drum in the list first.";
+            ShowProblem("Pick a drum in the list first.");
             return;
         }
 
+        string drum = row.Name;
         var result = state.Delete(row);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        ShowProblem(result.Success ? "" : result.Message);
         if (result.Success)
         {
             ShowKit();
+            ShowDone($"Deleted the drum {drum}.");
         }
     }
 
@@ -106,6 +131,7 @@ public partial class KitMapWindow : Window
     {
         state.UseStandardKit();
         ShowKit();
+        ShowDone("Set the standard kit.");
     }
 
     /// <summary>Keeps the rows under the typed name; an existing name asks the Replace question first.</summary>
@@ -123,25 +149,34 @@ public partial class KitMapWindow : Window
         }
 
         var result = state.SaveAs(name);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        // The list first: filling it again empties the lines.
         SavedBox.ItemsSource = KitMapWindowState.SavedKits;
+        ShowProblem(result.Success ? "" : result.Message);
+        if (result.Success)
+        {
+            ShowDone($"Saved the kit {name}.");
+        }
     }
 
     private void OnLoadClick(object sender, RoutedEventArgs eventArgs)
     {
         if (SavedBox.SelectedItem is not string name)
         {
-            ProblemText.Text = "Pick a saved kit in the list first.";
+            ShowProblem("Pick a saved kit in the list first.");
             return;
         }
 
         var result = state.Load(name);
-        ProblemText.Text = result.Message;
-        if (result.Success)
+        if (!result.Success)
         {
-            string problem = state.Show();
-            ProblemText.Text = problem.Length > 0 ? problem : result.Message;
-            changed();
+            ShowProblem(result.Message);
+            return;
+        }
+
+        ShowKit();
+        if (result.Message.Length > 0)
+        {
+            ShowDone(result.Message);
         }
     }
 
@@ -149,7 +184,7 @@ public partial class KitMapWindow : Window
     {
         if (SavedBox.SelectedItem is not string name)
         {
-            ProblemText.Text = "Pick a saved kit in the list first.";
+            ShowProblem("Pick a saved kit in the list first.");
             return;
         }
 
@@ -159,8 +194,12 @@ public partial class KitMapWindow : Window
         }
 
         var result = KitMapWindowState.DeleteSaved(name);
-        ProblemText.Text = result.Success ? "" : result.Message;
         SavedBox.ItemsSource = KitMapWindowState.SavedKits;
+        ShowProblem(result.Success ? "" : result.Message);
+        if (result.Success)
+        {
+            ShowDone($"Deleted the kit {name}.");
+        }
     }
 
     private void OnOkClick(object sender, RoutedEventArgs eventArgs)
@@ -171,7 +210,7 @@ public partial class KitMapWindow : Window
         }
 
         string problem = state.Problem;
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             DialogResult = true;

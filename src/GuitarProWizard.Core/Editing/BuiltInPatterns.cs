@@ -45,7 +45,7 @@ public static class BuiltInPatterns
         Strum("Folk strum", (StrumTool.RhythmKey, "D-DU-UDU")),
         Strum("Down strokes", (StrumTool.RhythmKey, "D-D-D-D-")),
         Strum("Steady strum", (StrumTool.RhythmKey, "D-U-D-U-"), (StrumTool.SpeedKey, "Fast")),
-        Strum("Bass-note strum", (StrumTool.RhythmKey, "D-DU-UDU"), (StrumTool.OrderKey, "6 5 4 3 2 1"), (StrumTool.SpeedKey, "Slow")),
+        Strum("Slow folk strum", (StrumTool.RhythmKey, "D-DU-UDU"), (StrumTool.SpeedKey, "Slow")),
     ];
 
     /// <summary>A bar written as equal grid steps, each a list of pitches that sounds for the whole step (none = a rest).</summary>

@@ -12,7 +12,7 @@
   <app:WindowFrame>
     <StackPanel Margin="24" Width="480">
       <TextBlock Text="Name" Margin="0,0,0,6" />
-      <TextBox x:Name="NameBox" Margin="0,0,0,12" AutomationProperties.Name="Part name"
+      <TextBox x:Name="NameBox" Margin="0,0,0,12" AutomationProperties.Name="Part name" TextChanged="OnNameChanged"
                ToolTip="The name of a new part, or the new name of the picked part. It is printed on the first page under the song's title." />
       <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
         <Button Content="New" MinWidth="90" Click="OnNewClick" AutomationProperties.Name="New part"
@@ -45,6 +45,7 @@
       <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"
                  Text="Choose a part in the View menu to see only its tracks. A Guitar Pro file cannot hold parts, so they are kept beside the song when you save it." />
       <TextBlock x:Name="ProblemText" Style="{StaticResource ErrorText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <TextBlock x:Name="DoneText" Style="{StaticResource DoneText}" Margin="0,8,0,0" />
     </StackPanel>
     <app:WindowFrame.Footer>
       <Border Padding="20,16" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">

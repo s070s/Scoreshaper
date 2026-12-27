@@ -332,6 +332,7 @@ public class ChordFitLibraryTests
         Assert.Equal([(2, 3), (3, 2), (4, 0), (5, 1), (6, 0)], beat.Notes.Select(note => ((int)note.String, (int)note.Fret)).OrderBy(pair => pair.Item1));
         Assert.Equal([48, 52, 55, 60, 64], beat.Notes.Select(note => (int)note.RealValue).Order());
         Assert.Equal("C", beat.Chord?.Name);
+        Assert.Equal("Wrote C at bar 1, beat 1.", result.Message);
         Assert.Equal(1, screen.History.UndoSteps);
 
         Assert.True(screen.Undo().Success);

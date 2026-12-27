@@ -39,7 +39,7 @@ public partial class PartsWindow : Window
         RenameButton.IsEnabled = isAPart;
         DuplicateButton.IsEnabled = isAPart;
         DeleteButton.IsEnabled = isAPart;
-        ProblemText.Text = "";
+        ShowProblem("");
         if (isAPart)
         {
             NameBox.Text = part!.Name;
@@ -63,17 +63,33 @@ public partial class PartsWindow : Window
         }
 
         string problem = SongParts.SetTrack(part, track, box.IsChecked == true);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         box.IsChecked = part.Tracks.Contains(track);
+    }
+
+    private void OnNameChanged(object sender, TextChangedEventArgs eventArgs) => DoneText.Text = "";
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    private void ShowDone(string sentence)
+    {
+        ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, sentence);
     }
 
     private void OnNewClick(object sender, RoutedEventArgs eventArgs)
     {
         string problem = SongParts.Add(score, NameBox.Text, out var added);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             ShowParts(added);
+            ShowDone($"Made the part {added!.Name}.");
         }
     }
 
@@ -85,10 +101,11 @@ public partial class PartsWindow : Window
         }
 
         string problem = SongParts.Rename(score, part, NameBox.Text);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             ShowParts(part);
+            ShowDone($"Renamed the part to {part.Name}.");
         }
     }
 
@@ -102,10 +119,11 @@ public partial class PartsWindow : Window
         // The name box holds the picked part's own name, so a copy needs a name typed over it.
         string name = NameBox.Text.Trim().Equals(part.Name, StringComparison.OrdinalIgnoreCase) ? "" : NameBox.Text;
         string problem = SongParts.Duplicate(score, part, name, out var added);
-        ProblemText.Text = problem;
+        ShowProblem(problem);
         if (problem.Length == 0)
         {
             ShowParts(added);
+            ShowDone($"Made the part {added!.Name}.");
         }
     }
 
@@ -116,8 +134,10 @@ public partial class PartsWindow : Window
             return;
         }
 
+        string name = part.Name;
         SongParts.Delete(score, part);
         ShowParts(null);
         NameBox.Text = "";
+        ShowDone($"Deleted the part {name}.");
     }
 }

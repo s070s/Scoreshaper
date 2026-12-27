@@ -43,7 +43,20 @@ public partial class ChordLibraryWindow : Window
     {
         SentenceText.Text = state.Sentence;
         FingeringList.ItemsSource = state.Rows;
+        ShowProblem("");
+    }
+
+    /// <summary>Shows why nothing was done (or nothing, for an empty text); only one of the two lines is ever filled.</summary>
+    private void ShowProblem(string problem)
+    {
+        DoneText.Text = "";
+        ProblemText.Text = problem;
+    }
+
+    private void ShowDone(string sentence)
+    {
         ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, sentence);
     }
 
     private void OnChordChanged(object sender, SelectionChangedEventArgs eventArgs)
@@ -83,7 +96,8 @@ public partial class ChordLibraryWindow : Window
 
     private void OnListKeyDown(object sender, KeyEventArgs eventArgs)
     {
-        if (eventArgs.Key == Key.Enter && FingeringList.SelectedItem is ChordFingering fingering)
+        // Tab gives a line the keyboard without choosing it, so the line that has the keyboard counts first.
+        if (eventArgs.Key == Key.Enter && (eventArgs.OriginalSource is ListBoxItem line ? line.DataContext : FingeringList.SelectedItem) is ChordFingering fingering)
         {
             eventArgs.Handled = true;
             Write(fingering);
@@ -93,7 +107,13 @@ public partial class ChordLibraryWindow : Window
     private void Write(ChordFingering fingering)
     {
         var result = state.Write(fingering);
-        ProblemText.Text = result.Success ? "" : result.Message;
+        if (result.Success)
+        {
+            ShowDone(result.Message);
+            return;
+        }
+
+        ShowProblem(result.Message);
     }
 
     private void OnHearClick(object sender, RoutedEventArgs eventArgs)
@@ -104,6 +124,6 @@ public partial class ChordLibraryWindow : Window
         }
 
         byte[]? bytes = state.HearMidi(fingering);
-        ProblemText.Text = bytes is null ? "This fingering cannot be played as sound here." : hear(bytes);
+        ShowProblem(bytes is null ? "This fingering cannot be played as sound here." : hear(bytes));
     }
 }

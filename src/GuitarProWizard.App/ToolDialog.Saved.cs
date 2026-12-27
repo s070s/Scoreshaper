@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using GuitarProWizard.Core.Editing;
 
 namespace GuitarProWizard.App;
@@ -20,6 +21,9 @@ public partial class ToolDialog
         savedNames = new ComboBox { ItemsSource = saved.Names, IsEditable = true, MinWidth = 160 };
         System.Windows.Automation.AutomationProperties.SetName(savedNames, $"Saved {plural}");
         EnterInNameBox.Runs(savedNames, () => SaveSaved(saved, savedNames.Text.Trim()));
+        // Another name typed or chosen: the lines spoke of the one before.
+        savedNames.SelectionChanged += (sender, eventArgs) => ClearLines();
+        savedNames.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((sender, eventArgs) => ClearLines()));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         foreach (var (label, act) in new (string, Action<ISavedToolItems, string>)[] { ("Load", LoadSaved), ("Save", SaveSaved), ("Rename…", RenameSaved), ("Delete", DeleteSaved) })
         {
@@ -51,7 +55,7 @@ public partial class ToolDialog
         }
 
         OnChanged();
-        DoneText.Text = saved.LoadedSentence(name);
+        LiveText.SayAgain(DoneText, saved.LoadedSentence(name));
     }
 
     /// <summary>Shows why an item cannot be changed, before anything is asked about it.</summary>
@@ -131,13 +135,21 @@ public partial class ToolDialog
             return;
         }
 
-        DoneText.Text = done;
-        ProblemText.Text = "";
         if (savedNames is not null)
         {
             savedNames.ItemsSource = saved.Names;
             savedNames.Text = nameAfter;
         }
+
+        // Said last: showing the name above empties both lines.
+        ProblemText.Text = "";
+        LiveText.SayAgain(DoneText, done);
+    }
+
+    private void ClearLines()
+    {
+        DoneText.Text = "";
+        ProblemText.Text = "";
     }
 
     /// <summary>Only the red sentence stays: the green one of an earlier action would contradict it.</summary>

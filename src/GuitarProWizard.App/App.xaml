@@ -112,6 +112,18 @@
         </Style.Triggers>
       </Style>
 
+      <!-- Says what a window that stays open has just done, under its red line; hidden while empty. -->
+      <Style x:Key="DoneText" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+        <Setter Property="app:LiveText.Announces" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Style.Triggers>
+          <Trigger Property="Text" Value="">
+            <Setter Property="Visibility" Value="Collapsed" />
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+
       <!--
         The one notice (InfoBar): an icon, the content and an optional button in its Action slot. Four kinds: Info (blue),
         Success (green), Warning (amber), Error (red). The text stays in the primary colour; only the icon is coloured.

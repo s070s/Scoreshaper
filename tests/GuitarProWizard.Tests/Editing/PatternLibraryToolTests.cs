@@ -485,13 +485,48 @@ public class PatternLibraryToolTests
         WithLibrary(_ =>
         {
             var fresh = ToolValues.Defaults(StrumTool.Fields);
-            var bassNote = StrumTool.Saved.Load("Bass-note strum", fresh).Values;
+            var bassNote = StrumTool.Saved.Load("Slow folk strum", fresh).Values;
 
             var after = StrumTool.Saved.Load("Folk strum", bassNote).Values;
             var alone = StrumTool.Saved.Load("Folk strum", fresh).Values;
 
             string[] keys = ["direction", "speed", "ring", "rhythm", "order"];
             Assert.Equal(keys.Select(alone.Text), keys.Select(after.Text));
+        });
+    }
+
+    [Fact]
+    public void NoReadyStrumHasAStringOrder_AndSlowFolkStrumBrushesDownSlowly()
+    {
+        WithLibrary(_ =>
+        {
+            Assert.All(BuiltInPatterns.All.Where(pattern => pattern.Kind == PatternKinds.Strum), pattern => Assert.Equal("", pattern.Settings["order"]));
+            var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"S\" . :1 (0.6 2.5 2.4) |"), "", SongPlace.New, [], []));
+            screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+            var strum = EditorTools.Registry.ForAction(EditorAction.Strum)!;
+
+            var result = strum.Run(screen, StrumTool.Saved.Load("Slow folk strum", ToolValues.Defaults(strum.Fields)).Values);
+
+            Assert.True(result.Success, result.Message);
+            var first = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+            Assert.Equal((AlphaTab.Model.BrushType.BrushDown, StrumSettings.SlowTicks), (first.BrushType, (int)first.BrushDuration));
+        });
+    }
+
+    [Theory]
+    [InlineData("Save the selection as the pattern")]
+    [InlineData("Rename the pattern")]
+    [InlineData("Move the pattern to the folder")]
+    [InlineData("Delete the pattern")]
+    public void ASearchLeftInTheHiddenBox_DoesNotNarrowTheListOfAnotherAction(string action)
+    {
+        WithLibrary(_ =>
+        {
+            var screen = Open();
+            var values = LibraryValues(action, "Mine", "Other").With("search", "zzz");
+
+            Assert.Contains("Patterns: ", Tool().Preview!(screen, values));
+            Assert.EndsWith("No pattern matches the search.", Tool().Preview!(screen, values.With("action", "Insert the pattern")));
         });
     }
 

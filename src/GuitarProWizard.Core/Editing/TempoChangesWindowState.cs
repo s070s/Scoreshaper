@@ -55,6 +55,12 @@ public sealed class TempoChangesWindowState
     /// <summary>How many tempo marks the song has, also those that are not listed.</summary>
     public int Total { get; private set; }
 
+    /// <summary>
+    /// The row the window opens on: the last listed one whose bar is not after the cursor's bar, the tempo in force there. A typed
+    /// tempo then changes the place the user is at, not the start of the song.
+    /// </summary>
+    public TempoChangeRow? StartRow => Rows.LastOrDefault(row => row.Bar <= TempoTool.BarOf(screen) + 1);
+
     /// <summary>The sentence above the list: how many marks there are, and that only the first ones are shown when there are more than the window lists.</summary>
     public string Heading => Total > MostRows
         ? $"The song has {Total} tempo marks; showing the first {MostRows}."
@@ -76,11 +82,12 @@ public sealed class TempoChangesWindowState
             return TempoAlready.Refusal(bar - 1);
         }
 
-        return Run(new TempoCommand(bar - 1, tempo, ratioPosition));
+        string tempoText = tempo.ToString(EditorSidePanel.TempoFormat, CultureInfo.InvariantCulture);
+        return Run(new TempoCommand(bar - 1, tempo, ratioPosition), $"Bar {bar} now has tempo {tempoText}.");
     }
 
     /// <summary>Takes the tempo off the bar (counted from 1), so it plays the tempo of the bar before; the first bar cannot be taken off.</summary>
-    public EditResult Remove(int bar, double ratioPosition = 0) => Run(TempoCommand.Remove(bar - 1, ratioPosition));
+    public EditResult Remove(int bar, double ratioPosition = 0) => Run(TempoCommand.Remove(bar - 1, ratioPosition), $"Took the tempo off bar {bar}.");
 
     /// <summary>
     /// The row to choose once the list is read again: the one of the same mark, else the next one after it (after a Remove), else the last one;
@@ -98,15 +105,17 @@ public sealed class TempoChangesWindowState
         return atOrBehind ?? (Rows.Count > 0 ? Rows[^1] : null);
     }
 
-    private EditResult Run(TempoCommand command)
+    /// <summary>Runs the change; when it worked, the message starts with what was done, so the window can say it.</summary>
+    private EditResult Run(TempoCommand command, string done)
     {
         var result = screen.Apply(command);
-        if (result.Success)
+        if (!result.Success)
         {
-            Refresh();
+            return result;
         }
 
-        return result;
+        Refresh();
+        return result with { Message = $"{done} {result.Message}".TrimEnd() };
     }
 
     private void Refresh()

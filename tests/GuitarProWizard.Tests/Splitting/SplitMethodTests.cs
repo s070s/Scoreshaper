@@ -549,6 +549,37 @@ public class SplitMethodTests
         return TestSongs.FromAlphaTex("\\track \"G\" " + firstBar + string.Concat(Enumerable.Repeat(fullBar, fullBars)));
     }
 
+    private static AlphaTab.Model.Score SongOfBars(params string[] signatures) =>
+        TestSongs.FromAlphaTex("\\track \"G\" " + string.Join(" ", signatures.Select(signature => signature == "1 4" ? "\\ts 1 4 :4 3.6 |" : $"\\ts {signature} :4 3.6 3.6 3.6 |")));
+
+    private static string[] Times(string signature, int count) => [.. Enumerable.Repeat(signature, count)];
+
+    [Fact]
+    public void APickup_StaysOneWhenOneLaterBarHasItsSignature()
+    {
+        var score = TestSongs.FromAlphaTex("\\track \"G\" \\ts 1 4 :4 3.6 |" + string.Concat(Enumerable.Repeat(" \\ts 4 4 :4 3.6 3.6 3.6 3.6 |", 10))
+            + " \\ts 1 4 :4 3.6 |" + string.Concat(Enumerable.Repeat(" \\ts 4 4 :4 3.6 3.6 3.6 3.6 |", 10)));
+        var settings = Settings(SplitMethod.EveryNBars);
+        settings.BarsPerPart = 4;
+
+        var result = Split(Analysis(BarInfoReader.Read(score)), settings);
+
+        Assert.True(BarInfoReader.Read(score)[0].IsAnacrusis);
+        Assert.Equal([5, 4, 4], PartSizes(result).Take(3));
+    }
+
+    [Fact]
+    public void APickup_IsNoneWhenItsSignatureKeepsComingBack_AndOneNeverSeenAgainStays()
+    {
+        var often = SongOfBars(["1 4", .. Times("3 4", 4), "1 4", .. Times("3 4", 4), "1 4", "3 4"]);
+        var changing = SongOfBars("1 4", "3 4", "3 4", "2 4", "3 4");
+        var full = SongOfBars(Times("3 4", 8));
+
+        Assert.False(BarInfoReader.Read(often)[0].IsAnacrusis);
+        Assert.True(BarInfoReader.Read(changing)[0].IsAnacrusis);
+        Assert.False(BarInfoReader.Read(full)[0].IsAnacrusis);
+    }
+
     [Fact]
     public void EveryNBars_ShortFirstBar_IsCountedWithTheNextBar()
     {

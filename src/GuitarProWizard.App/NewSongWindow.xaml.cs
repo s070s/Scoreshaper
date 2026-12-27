@@ -26,12 +26,13 @@ public partial class NewSongWindow : Window
         this.transcriber = transcriber;
         this.copyright = copyright;
         this.templates = templates;
+        LastTemplate = lastTemplate;
         InitializeComponent();
         TitleBox.Text = defaultTitle;
         ShowTemplates(lastTemplate);
         TimeBox.ItemsSource = NewSongChoices.TimeSignatures.Select(NewSongChoices.TimeSignatureText).ToList();
         TimeBox.SelectedIndex = 0;
-        TempoBox.Text = EditorSongs.DefaultTempo.ToString(CultureInfo.CurrentCulture);
+        TempoBox.Text = EditorSongs.DefaultTempo.ToString(CultureInfo.InvariantCulture);
         Loaded += (sender, eventArgs) => TitleBox.SelectAll();
         Loaded += (sender, eventArgs) => TitleBox.Focus();
     }
@@ -41,6 +42,9 @@ public partial class NewSongWindow : Window
 
     /// <summary>The name of the template that was chosen.</summary>
     public string TemplateName => (TemplateBox.SelectedItem as SongTemplate)?.Name ?? "";
+
+    /// <summary>The name of the template used last, under its new name when it was renamed here; it is kept also after Cancel.</summary>
+    public string LastTemplate { get; private set; }
 
     private void ShowTemplates(string select)
     {
@@ -92,6 +96,11 @@ public partial class NewSongWindow : Window
 
         string problem = templates.Rename(template, newName);
         ProblemText.Text = problem;
+        if (problem.Length == 0)
+        {
+            LastTemplate = SongTemplates.RememberedName(LastTemplate, template.Name, newName);
+        }
+
         ShowTemplates(problem.Length == 0 ? newName : template.Name);
     }
 
@@ -110,9 +119,11 @@ public partial class NewSongWindow : Window
     private static SongTemplate? TemplateOf(object sender) =>
         ((sender as MenuItem)?.Parent as ContextMenu)?.PlacementTarget is FrameworkElement { DataContext: SongTemplate template } ? template : null;
 
+    private void OnTempoChanged(object sender, TextChangedEventArgs eventArgs) => ProblemText.Text = "";
+
     private void OnCreateClick(object sender, RoutedEventArgs eventArgs)
     {
-        if (!double.TryParse(TempoBox.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double tempo))
+        if (!EditorSidePanel.TryReadTempo(TempoBox.Text, out double tempo))
         {
             ProblemText.Text = "Type the tempo as a number, for example 120.";
             return;
