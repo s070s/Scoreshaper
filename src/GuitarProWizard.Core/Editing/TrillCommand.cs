@@ -55,7 +55,7 @@ public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSetting
     /// <summary>A held note can be a trill, so the tie is never the reason.</summary>
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
     {
-        var reason = SkipRules.PitchReasonFor(beat);
+        var reason = SkipRules.PitchReasonFor(beat, chosen: notes);
         if (reason != SkipReason.Tied)
         {
             return reason;

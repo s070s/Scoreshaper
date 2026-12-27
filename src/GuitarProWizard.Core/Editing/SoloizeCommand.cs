@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -165,7 +166,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
     private static int Compare(Note first, Note second, SoloizeKeep keep)
     {
         int byLoudness = VelocityNotes.Of(second).CompareTo(VelocityNotes.Of(first));
-        int byHeight = second.RealValue.CompareTo(first.RealValue);
+        int byHeight = MusicReader.SoundingPitch(second).CompareTo(MusicReader.SoundingPitch(first));
         int byStart = WrittenNoteSpan.StartOf(first.Beat).CompareTo(WrittenNoteSpan.StartOf(second.Beat));
         return keep switch
         {

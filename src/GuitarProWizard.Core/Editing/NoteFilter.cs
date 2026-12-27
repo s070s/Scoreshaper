@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -63,7 +64,7 @@ public enum NoteTechnique
 /// The picked items are normal <see cref="SelectedItem"/>s (a note item per note, a whole-beat item per rest), so a filter
 /// result can go into a <see cref="Selection"/> and every editor command accepts it. Choices where the task left room:
 /// - Range: the beats of the selection given to <see cref="Find"/>; with no selection, the whole song.
-/// - Pitch is the sounding MIDI note (<c>RealValue</c>); an interval is this note minus the highest note of the nearest earlier
+/// - Pitch is the sounding MIDI note (a drum hit: its drum sound); an interval is this note minus the highest note of the nearest earlier
 ///   beat with notes in the same voice (the first note of a voice has none and never matches an interval rule).
 /// - Duration is the written length of the beat in ticks (a quarter note is 960).
 /// - Velocity is the note's exact MIDI velocity, else the one its dynamics give (ppp 15 ... fff 127, 16 apart).
@@ -267,7 +268,7 @@ public sealed record NoteFilter
 
     private bool MatchesPitch(Note note)
     {
-        int pitch = (int)note.RealValue;
+        int pitch = MusicReader.SoundingPitch(note);
         bool rangeOk = (LowestPitch is null || pitch >= LowestPitch) && (HighestPitch is null || pitch <= HighestPitch);
         return rangeOk && (PitchClasses is null || PitchClasses.Contains(((pitch % 12) + 12) % 12));
     }
@@ -291,7 +292,7 @@ public sealed record NoteFilter
             return false;
         }
 
-        int step = (int)note.RealValue - before.Notes.Max(other => (int)other.RealValue);
+        int step = MusicReader.SoundingPitch(note) - before.Notes.Max(MusicReader.SoundingPitch);
         bool directionOk = Direction == IntervalDirection.Any || (Direction == IntervalDirection.Up ? step > 0 : step < 0);
         int size = Math.Abs(step);
         return directionOk && (SmallestInterval is null || size >= SmallestInterval) && (LargestInterval is null || size <= LargestInterval);

@@ -92,5 +92,5 @@ public sealed class StringNumberCommand(IReadOnlyList<SelectedItem> items, bool 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes) =>
         beat.Voice.Bar.Staff.IsStringed && !beat.Voice.Bar.Staff.IsPercussion ? base.Plan(beat, notes) : EffectPlan.Skip;
 
-    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipRules.PitchReasonFor(beat);
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipRules.PitchReasonFor(beat, chosen: notes);
 }

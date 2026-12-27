@@ -630,7 +630,7 @@ usual head of that drum.
   Each is one undo step. They are described under **Drums** in the roll chapter as well.
 - **Two snares and two kicks**: General MIDI has the snare on 38 and on 40, and the kick on 36 and on 35. The buttons **Snare** and **Kick** use the one the track plays (38 and 36 when it plays both or none), and a track that plays both shows the second one as a button of its own. **Rim shot** works on either snare.
 - **Paste** keeps the rhythm between drum and other tracks. Melodic music pasted into a drum track asks **Piece**: the rhythm becomes hits of the drum you choose (a chord
-  is one hit, rests stay rests). Drum music pasted into a track with strings or keys becomes rests of the same lengths; drums copied together with other tracks are not pasted there at all. Drum music pasted into another drum track keeps its
+  is one hit, rests stay rests, and a held note is one hit). Drum music pasted into a track with strings or keys becomes rests of the same lengths; drums copied together with other tracks are not pasted there at all. Drum music pasted into another drum track keeps its
   drums: each is found in the new kit by its number, then by its name, and the paste is refused, naming the drums the kit lacks. For a drum that the **Add** list does not have (a MIDI number below 35 or above 81), open the **Kit map**, give a drum that you do not use the missing number, and paste again.
 - A Guitar Pro save keeps the kit, the heads, flams, rim shots and hi-hat states; a roll in the buzz style comes back as a normal roll (see **What a Guitar Pro save keeps** under **Score tools**).
 
@@ -677,7 +677,7 @@ While you hold keys, the message line names the chord they make.
   its bar.
 - The **Select** switch in the toolbar (**New**, **Add**, **Subtract**; **F7** goes to the next one) says whether a click, a drag or a select
   tool replaces the selection, joins it or takes from it. See **Score tools** below.
-- **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor. The copy buffer is ScoreShaper's own: it is not the
+- **Ctrl+C** copies, **Ctrl+X** cuts and **Ctrl+V** pastes at the cursor, or at the start of the marked passage the cursor stands in. The copy buffer is ScoreShaper's own: it is not the
   Windows clipboard, so it does not exchange music with other programs, and it keeps its music while you open another song, also after you close this one.
   A pasted note keeps its sound; on a track with other strings it goes on a string that plays the same note, and when that
   is not possible the paste is refused; notes joined by a hammer-on, pull-off or slide stay together on one string, and the message names the bar where no string holds both. On a track without strings (a piano, strings or a flute) it keeps its pitch, but not its harmonic, slide or hammer-on, and the message names what was left out. A harmonic that has no place on the other strings becomes a plain note at the same pitch, and the message after the paste names its bar. Music copied from one voice goes into the voice you have chosen; music copied from several voices keeps its voices. Copied bars with more than one voice can go into bars that have fewer, also past the end of the song: the paste adds the missing voices, and one Undo takes all of it back.
@@ -1014,7 +1014,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
 - **Transpose diatonically**: **Scale steps** (a negative number moves down), **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E. A bend between notes of the scale moves with them, so its height can change.
 - **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
-  otherwise it takes a free string. A chord that would become too wide for one hand is put on other strings.
+  otherwise it takes a free string. A chord that would become too wide for one hand is put on other strings. A beat that no string can play keeps its old notes and then sounds in the old key. To play a whole track lower or higher, change its tuning in Details and choose Keep the frets.
 
 #### Melodic
 

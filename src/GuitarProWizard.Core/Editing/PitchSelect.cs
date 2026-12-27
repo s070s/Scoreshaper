@@ -149,7 +149,7 @@ public static class PitchSelect
             var notes = beat?.Notes.Where(note => item.IsWholeBeat || Selection.NoteKey(note) == item.NoteKey).ToList();
             if (notes is { Count: > 0 })
             {
-                return notes.Max(note => (int)note.RealValue);
+                return notes.Max(MusicReader.SoundingPitch);
             }
         }
 

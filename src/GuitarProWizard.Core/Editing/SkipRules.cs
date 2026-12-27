@@ -126,12 +126,14 @@ public sealed class SkipReport
     /// The same for a tool that writes pitches on tracks without strings too; <paramref name="withEqualNotes"/> are the beats of those where two notes
     /// would get one pitch, <paramref name="withoutPlace"/> the beats of whole selected ties that no string can play.
     /// </summary>
-    public static SkipReport ForWrittenPitches(IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes, IReadOnlySet<Beat> withoutPlace, bool hasTieSelectedInPart)
+    public static SkipReport ForWrittenPitches(
+        IEnumerable<Beat> beats, IReadOnlySet<Beat> withEqualNotes, IReadOnlySet<Beat> withoutPlace, bool hasTieSelectedInPart,
+        IReadOnlyDictionary<Beat, List<Note>> chosenByBeat)
     {
         var report = new SkipReport { hasTieSelectedInPart = hasTieSelectedInPart };
         foreach (var beat in beats)
         {
-            var reason = withoutPlace.Contains(beat) ? SkipReason.NoPlayablePlace : SkipRules.PitchReasonFor(beat, needsStrings: false);
+            var reason = withoutPlace.Contains(beat) ? SkipReason.NoPlayablePlace : SkipRules.PitchReasonFor(beat, needsStrings: false, chosenByBeat.GetValueOrDefault(beat));
             report.Add(beat, withEqualNotes.Contains(beat) ? SkipReason.EqualNotes : reason);
         }
 
@@ -160,9 +162,9 @@ public static class SkipRules
 {
     /// <summary>
     /// Why a pitch tool could not change the beat: the first of drums, no strings (only for a tool that <paramref name="needsStrings"/>), a tie, a harmonic;
-    /// else no playable place.
+    /// else no playable place. Only the <paramref name="chosen"/> notes are looked at for a tie or a harmonic (null: every note of the beat).
     /// </summary>
-    public static SkipReason PitchReasonFor(Beat beat, bool needsStrings = true)
+    public static SkipReason PitchReasonFor(Beat beat, bool needsStrings = true, IReadOnlyList<Note>? chosen = null)
     {
         var staff = beat.Voice.Bar.Staff;
         if (staff.IsPercussion)
@@ -175,12 +177,13 @@ public static class SkipRules
             return SkipReason.NoStrings;
         }
 
-        if (!beat.Notes.All(ChordWriting.IsRemovable))
+        IEnumerable<Note> notes = chosen is null ? beat.Notes : chosen;
+        if (!notes.All(ChordWriting.IsRemovable))
         {
             return SkipReason.Tied;
         }
 
-        return beat.Notes.All(StaffPitch.IsPlain) ? SkipReason.NoPlayablePlace : SkipReason.Harmonic;
+        return notes.All(StaffPitch.IsPlain) ? SkipReason.NoPlayablePlace : SkipReason.Harmonic;
     }
 
     /// <summary>Why a beat cannot be cut into shorter notes: drums, a tuplet, a grace note or a tie; null when it can be.</summary>

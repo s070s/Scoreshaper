@@ -44,6 +44,9 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     /// <summary>Whether the last run left beats out because their new pitches could not be played.</summary>
     public bool LeftBeatsOut { get; private set; }
 
+    /// <summary>Whether the last run left a beat of a track with strings out because no string and fret plays its new pitches.</summary>
+    private protected bool HasBeatsWithoutPlace { get; private set; }
+
     /// <summary>Whether a note that finds no free string of its beat may go to voice 2 of the bar (only when voice 2 is empty).</summary>
     protected virtual bool CanUseSecondVoice => false;
 
@@ -79,6 +82,7 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
 
         var (newPitches, plan, overflow, secondNotes, skipped, bends) = Plan(notesByBeat);
         LeftBeatsOut = skipped.Count > 0;
+        HasBeatsWithoutPlace = skipped.Any(beat => IsWithoutPlace(beat, notesByBeat));
         if (plan.Count == 0)
         {
             return EditResult.Refused(skipped.Count > 0 ? PitchSkipSentence(skipped, notesByBeat) : NothingChangesSentence);
@@ -157,12 +161,17 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
         return new PitchPreview("", covered.Count, noteCount, changing, skipped);
     }
 
+    private bool IsWithoutPlace(Beat beat, Dictionary<Beat, List<Note>> notesByBeat) =>
+        beat.Voice.Bar.Staff.IsStringed && !EqualNoteBeats.Contains(beat)
+        && (unplayableTieBeats.Contains(beat)
+            || SkipRules.PitchReasonFor(beat, needsStrings: false, notesByBeat.GetValueOrDefault(beat)) == SkipReason.NoPlayablePlace);
+
     private string PitchSkipSentence(List<Beat> skipped, Dictionary<Beat, List<Note>> notesByBeat)
     {
         var selected = notesByBeat.Values.SelectMany(notes => notes).ToHashSet();
         var heldNotes = skipped.Where(notesByBeat.ContainsKey).SelectMany(beat => notesByBeat[beat]).Where(note => !ChordWriting.IsRemovable(note));
         bool hasTieSelectedInPart = heldNotes.Any(note => !SkipRules.TieOf(note).All(selected.Contains));
-        return SkipReport.ForWrittenPitches(skipped, EqualNoteBeats, unplayableTieBeats, hasTieSelectedInPart).Sentence();
+        return SkipReport.ForWrittenPitches(skipped, EqualNoteBeats, unplayableTieBeats, hasTieSelectedInPart, notesByBeat).Sentence();
     }
 
     private PitchPlan Plan(Dictionary<Beat, List<Note>> notesByBeat)
@@ -583,6 +592,11 @@ public sealed class TransposeNotesCommand(IReadOnlyList<SelectedItem> items, int
     private protected override void WrittenBeats(IReadOnlyList<Beat> beats) => names.Move(beats, semitones);
 
     private protected override void UndoWrittenBeats() => names.Undo();
+
+    /// <summary>A whole track moved below its lowest string keeps many beats, so what they do now and the way round are said.</summary>
+    private protected override string SkippedTail => HasBeatsWithoutPlace
+        ? "These beats keep their old notes and now sound in the old key. To play a whole track lower or higher, change its tuning in Details and choose Keep the frets."
+        : "";
 
     protected override string NothingChangesSentence => "No selected note changes with this amount.";
 

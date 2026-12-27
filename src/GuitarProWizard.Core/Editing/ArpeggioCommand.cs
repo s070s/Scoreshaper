@@ -1,6 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -222,7 +223,7 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
 
         var timing = TimingOf(beat);
         // The chord's notes by pitch, each as its index in the beat's own list.
-        var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => beat.Notes[index].RealValue).ToList();
+        var lowestFirst = Enumerable.Range(0, beat.Notes.Count).OrderBy(index => MusicReader.SoundingPitch(beat.Notes[index])).ToList();
         int roundLength = RoundLength(pattern, lowestFirst.Count, custom.Count);
         int swingDelay = SwingMarks.DelayTicks(noteTicks, swingAmount);
         bool isSwingUnit = subdivision is ArpeggioSubdivision.Eighth or ArpeggioSubdivision.Sixteenth;

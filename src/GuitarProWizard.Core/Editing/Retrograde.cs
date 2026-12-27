@@ -334,7 +334,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
                 left -= take;
             }
 
-            string problem = AddPieces(beat, segments, perBar);
+            string problem = AddPieces(beat, segments, range.Bars, perBar);
             if (problem.Length > 0)
             {
                 return problem;
@@ -344,9 +344,9 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         return "";
     }
 
-    private static string AddPieces(Beat beat, List<(int Bar, double Ticks)> segments, List<List<Piece>> perBar)
+    private static string AddPieces(Beat beat, List<(int Bar, double Ticks)> segments, List<Bar> bars, List<List<Piece>> perBar)
     {
-        if (segments.Count <= 1)
+        if (segments.Count <= 1 && !IsRestToSpell(beat, segments, bars))
         {
             perBar[segments.Count == 0 ? 0 : segments[0].Bar].Add(new Piece(beat, beat.Duration, (int)beat.Dots, false));
             return "";
@@ -376,6 +376,12 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
 
         return "";
     }
+
+    /// <summary>A whole-bar rest is written as a whole rest whatever its bar; moved into a bar of another length it is spelled out like a cut note.</summary>
+    private static bool IsRestToSpell(Beat beat, List<(int Bar, double Ticks)> segments, List<Bar> bars) =>
+        segments.Count == 1 && beat.IsFullBarRest && !beat.IsEmpty
+        && RhythmCommand.Ticks(beat.Duration, (int)beat.Dots) != (int)Math.Round(segments[0].Ticks)
+        && Math.Abs(BarRules.LengthOf(bars[segments[0].Bar].MasterBar) - segments[0].Ticks) > TickTolerance;
 
     private void Commit(VoiceRange range, List<List<Piece>> perBar, Dropped dropped, List<Beat> continuations, ref double nextBeatId)
     {

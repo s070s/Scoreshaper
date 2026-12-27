@@ -173,8 +173,8 @@ public class PitchToolsNoStringsTests
         const string Skipped = "Skipped 4 beats on a drum track:";
 
         Assert.StartsWith("0 notes move 1 semitone up. " + Skipped, Preview(EditorAction.Transpose, screen));
-        // The first hit is the mirror's axis, so it keeps its value and is not a skipped beat.
-        Assert.Contains("Skipped 3 beats on a drum track:", Preview(EditorAction.InvertIntervals, screen));
+        // The mirror's axis is the sound of the first hit, so the hit counts as a skipped beat like the others.
+        Assert.Contains(Skipped, Preview(EditorAction.InvertIntervals, screen));
         Assert.StartsWith("0 beats get a third above. " + Skipped, Preview(EditorAction.Harmonize, screen));
         var result = new TransposeNotesCommand(screen.Selection.Items, 1).Apply(screen.Score);
         Assert.False(result.Success);

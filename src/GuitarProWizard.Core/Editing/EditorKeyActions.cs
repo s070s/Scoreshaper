@@ -373,10 +373,7 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
             return EditResult.Refused(NothingCopied);
         }
 
-        // After the last bar the cursor is on no beat: the paste adds the bars it needs there and starts at the first of them.
-        var cursor = screen.Cursor;
-        var position = cursor.Position ?? new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.Bar, cursor.ActiveVoice, 0);
-
+        var position = PastePosition();
         DrumPiece? piece = null;
         if (Clipboard.PieceStaff(screen.Score, position) is { } drumStaff && ChoosePiece is not null)
         {
@@ -390,6 +387,26 @@ public sealed class EditorKeyActions(EditorScreen screen, EditorToolbar toolbar)
         var result = screen.Apply(new PasteCommand(Clipboard, position, piece, screen.Cursor.ActiveVoice));
         string unchecked_ = UncheckedNotes.Sentence(Clipboard.UncheckedCount, "song");
         return result.Success && unchecked_.Length > 0 ? result with { Message = $"{result.Message} {unchecked_}".TrimStart() } : result;
+    }
+
+    /// <summary>
+    /// The paste starts at the cursor; when the cursor stands in a marked passage, at the first beat of that passage on its topmost track. A passage the
+    /// cursor has left (after playing or an undo) does not count.
+    /// </summary>
+    private BeatPosition PastePosition()
+    {
+        // After the last bar the cursor is on no beat: the paste adds the bars it needs there and starts at the first of them.
+        var cursor = screen.Cursor;
+        var position = cursor.Position ?? new BeatPosition(cursor.Track, cursor.StaffIndex, cursor.Bar, cursor.ActiveVoice, 0);
+        var marked = screen.Selection.Items.Select(item => item.Position).Distinct().ToList();
+        if (marked.Count < 2 || !marked.Contains(position))
+        {
+            return position;
+        }
+
+        return marked.OrderBy(place => place.Track).ThenBy(place => place.Staff).ThenBy(place => place.Bar)
+            .ThenBy(place => Selection.Find(screen.Score, place)?.DisplayStart ?? 0).ThenBy(place => place.Beat)
+            .First();
     }
 
     private void NoteUnchecked(ClipboardContent? copied, IReadOnlyList<SelectedItem> targets)

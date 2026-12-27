@@ -25,6 +25,12 @@ internal sealed record ClipBeat(Beat Copy, int[] Pitches, ClipDrum[]? Drums = nu
 
     /// <summary>A later piece of a cut beat: its notes are held, not struck again.</summary>
     public bool IsHeldPiece { get; init; }
+
+    /// <summary>Every note of the beat is held from a note that was copied too, so nothing is struck there.</summary>
+    public bool IsAllHeld { get; init; }
+
+    /// <summary>The hold sign above the copied beat; null for none. A file keeps it on the bar, so the paste writes it there.</summary>
+    public Fermata? Fermata { get; init; }
 }
 
 /// <summary>The strings of the staff the music was copied from; equal strings let a paste keep every string and fret.</summary>
@@ -98,6 +104,12 @@ public sealed partial class ClipboardContent
 
     /// <summary>The bars that were copied whole (silent ones too), by bar offset.</summary>
     internal Dictionary<int, ClipBar> WholeBars { get; private init; } = [];
+
+    /// <summary>The sustain pedal of the keyboard staves that were copied as whole bars; empty for any other copy.</summary>
+    internal List<ClipPedals> Pedals { get; private init; } = [];
+
+    /// <summary>How many bars <see cref="Pedals"/> were read over.</summary>
+    internal int PedalBars { get; private init; }
 
     /// <summary>Content made from beats a command built itself (a library pattern), one group per bar.</summary>
     internal static ClipboardContent FromGroups(List<ClipGroup> groups) => new(groups);
@@ -189,8 +201,12 @@ public sealed partial class ClipboardContent
             .Distinct()
             .ToDictionary(bar => (int)bar.Index - firstBar, ClipBar.Of);
         int beatTicks = BeatChunker.TicksPerWhole / (int)score.MasterBars[firstBar].TimeSignatureDenominator;
+        int barCount = (int)selectedBars.Max(bar => bar.Index) - firstBar + 1;
+        bool isWholeBars = choosesBeats && firstStart == 0 && Enumerable.Range(0, barCount).All(wholeBars.ContainsKey);
         return new ClipboardContent(ordered, WholeBarMarkers(pieces, firstBar))
         {
+            Pedals = isWholeBars ? PastedPedals.Read(score, selectedBars, firstTrack, firstBar, barCount) : [],
+            PedalBars = barCount,
             WholeBars = wholeBars,
             LostJoinCount = copiedNotes.Count(note => NewTrackCommand.LeadsOutOf(note, copiedNotes)),
             FirstStart = firstStart,
@@ -291,8 +307,15 @@ public sealed partial class ClipboardContent
 
         copy.Automations.Clear();
         copy.ChordId = null; // a chord diagram belongs to the track it was written in; only the name travels with the beat
+        var fermata = beat.Fermata is { } mark ? new Fermata { Type = mark.Type, Length = mark.Length } : null;
+        copy.Fermata = null;
         var drums = beat.Voice.Bar.Staff.IsPercussion ? kept.Select(DrumOf).ToArray() : null;
-        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord)) { SwingUnit = KeptSwing.SwungUnitOf(beat) };
+        return new ClipBeat(copy, kept.Select(note => (int)note.RealValue).ToArray(), drums, beat.Chord?.Name ?? "", ChordBox.Of(beat.Chord))
+        {
+            SwingUnit = KeptSwing.SwungUnitOf(beat),
+            IsAllHeld = kept.Count > 0 && kept.All(note => IsHeldFromCopiedNote(note, copiedNotes)),
+            Fermata = fermata,
+        };
     }
 
     /// <summary>A tie stays only when the note it holds on from is copied too and stands directly before it.</summary>
@@ -310,10 +333,13 @@ public sealed partial class ClipboardContent
     /// The staff a copied group is pasted into. In the cursor's track, music copied from one staff goes to the cursor's staff; music copied from several
     /// staves keeps its staves, and a further track of the copy keeps the staff it was copied from.
     /// </summary>
-    internal int TargetStaff(ClipGroup group, BeatPosition cursor)
+    internal int TargetStaff(ClipGroup group, BeatPosition cursor) => TargetStaff(group.TrackOffset, group.Staff, cursor);
+
+    /// <summary>The same for a copied staff named by its track and place.</summary>
+    internal int TargetStaff(int trackOffset, int staff, BeatPosition cursor)
     {
         bool isFromOneStaff = Groups.Where(other => other.TrackOffset == 0).Select(other => other.Staff).Distinct().Count() == 1;
-        return group.TrackOffset == 0 && isFromOneStaff ? cursor.Staff : group.Staff;
+        return trackOffset == 0 && isFromOneStaff ? cursor.Staff : staff;
     }
 
     /// <summary>
@@ -415,6 +441,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     private readonly List<string> droppedMarks = [];
     private readonly List<int> lostJoinBars = [];
     private HandLosses handLosses = new();
+    private PastedFermatas fermatas = new();
+    private PastedPedals pedals = new();
 
     /// <summary>The bars in which the stand-in of an unused voice gave way to empty space, and how to put the stand-ins back.</summary>
     private BarRebuild standIns = new();
@@ -445,6 +473,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         droppedMarks.Clear();
         lostJoinBars.Clear();
         handLosses = new HandLosses();
+        fermatas = new PastedFermatas();
+        pedals = new PastedPedals();
         standIns = new BarRebuild();
         standInBars.Clear();
         addedVoices.Clear();
@@ -519,8 +549,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
-        // The beats that are written, each with the swing unit it was copied with.
-        var newBeats = new Dictionary<Beat, int>();
+        // The beats that are written, each with the copied beat it was made from.
+        var newBeats = new Dictionary<Beat, ClipBeat>();
         // The beats that get other strings: they are placed when all are written, so joined notes are seen over bar lines.
         var unplaced = new List<(Beat Beat, int[] Pitches, ClipStaff Source)>();
         foreach (var target in targets)
@@ -549,12 +579,14 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             return Fail(score, problem);
         }
 
-        keptSwing.Settle(bars, pasted: newBeats);
+        keptSwing.Settle(bars, pasted: newBeats.ToDictionary(entry => entry.Key, entry => entry.Value.SwingUnit));
         NoteCommand.RefreshBars(bars);
         PasteMarkers(score);
         PasteTempos(score);
+        var fermataBars = fermatas.Place(score, newBeats);
+        var pedalBars = arranged is null ? pedals.Write(score, content, cursor, voices) : [];
         string drumsAsRests = DrumsAsRestsSentence(score);
-        var barsChanged = bars.Select(bar => (int)bar.Index).ToList();
+        var barsChanged = bars.Select(bar => (int)bar.Index).Union(fermataBars).Union(pedalBars).ToList();
         string boxes = boxesNotKept == 0 ? "" : NotKeptSentence(boxesNotKept);
         string harmonics = plainedHarmonicBars.Count == 0 ? "" : PlainedSentence(plainedHarmonicBars);
         // Repeat signs hold for all tracks, so they are never pasted.
@@ -777,6 +809,8 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
     public void Undo(Score score)
     {
+        pedals.Undo(score);
+        var fermataBars = fermatas.Undo(score);
         markedBars.ForEach(SectionMarker.None.WriteTo);
         markedBars = [];
         addedTempos.ForEach(added => added.Bar.TempoAutomations.Remove(added.Mark));
@@ -815,6 +849,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         var changed = bars.Union(standInBars).Where(IsStillInSong).ToList();
         BarRules.Finish(changed);
         NoteCommand.RefreshBars(changed);
+        FermataCommand.Refinish(score, [.. fermataBars.Where(index => index < score.MasterBars.Count)]);
         repeats.Undo();
     }
 
@@ -1122,7 +1157,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, List<(Beat Beat, int[] Pitches, ClipStaff Source)> unplaced,
         List<(Beat? Source, Beat Piece)> cutBeats, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept,
-        List<string> droppedMarks, Dictionary<Beat, int> newBeats)
+        List<string> droppedMarks, Dictionary<Beat, ClipBeat> newBeats)
     {
         var (group, voice, start) = target;
         double covered = 0;
@@ -1169,7 +1204,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             }
 
             written.Add((beat, clip.Pitches));
-            newBeats[beat] = clip.SwingUnit;
+            newBeats[beat] = clip;
             at++;
         }
 
@@ -1179,6 +1214,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             return gapProblem;
         }
 
+        if (written.Count > 0 && IsGraceBeforeHeldNote(voice, written[^1].Beat))
+        {
+            return $"Bar {(int)voice.Bar.Index + 1}: a held note has no grace note, so nothing was pasted. Paste at a note that is struck.";
+        }
+
+        at += SpellLoneRest(voice, group, start, ids);
         KeepSounds(removed, voice.Beats.Skip(start).Take(at - start).ToList());
         VoiceSlots.HandOverStart(oldStart, [voice.Bar]);
 
@@ -1207,8 +1248,43 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         return "";
     }
 
+    /// <summary>A grace note before a held note would become the note it is held from, and give it its fret.</summary>
+    private static bool IsGraceBeforeHeldNote(Voice voice, Beat last) =>
+        last.GraceType != GraceType.None
+        && voice.Beats.ElementAtOrDefault(voice.Beats.IndexOf(last) + 1) is { } after && after.Notes.Any(note => note.IsTieDestination);
+
+    /// <summary>
+    /// A whole-bar rest counts with the length of its own bar but is written as a whole rest, which is right only while it is alone in a bar. Beside other
+    /// beats it is written as rests of the length it counts with. Returns how many rests were added after it.
+    /// </summary>
+    private static int SpellLoneRest(Voice voice, ClipGroup group, int index, IdSource ids)
+    {
+        if (group.Beats.Count != 1 || voice.Beats.Count == 1)
+        {
+            return 0;
+        }
+
+        var rest = voice.Beats[index];
+        bool isPlainRest = rest.Notes.Count == 0 && !rest.IsEmpty && SkipRules.TupletOrGraceReasonFor(rest) is null;
+        int ticks = (int)Math.Round(group.Ticks);
+        if (!isPlainRest || RhythmCommand.Ticks(rest.Duration, (int)rest.Dots) == ticks || !IsExactInRests(group.Ticks))
+        {
+            return 0;
+        }
+
+        var lengths = BeatChunker.RestPieces(ticks);
+        rest.Duration = lengths[0].Duration;
+        rest.Dots = lengths[0].Dots;
+        for (int place = 1; place < lengths.Count; place++)
+        {
+            RhythmCommand.InsertRest(voice, index + place, lengths[place].Duration, lengths[place].Dots, ids, rest.Dynamics);
+        }
+
+        return lengths.Count - 1;
+    }
+
     /// <summary>A pasted slur stays only where a pasted beat comes directly after it: gap rests and older music are not what it led to.</summary>
-    private static void CutLooseSlurs(Dictionary<Beat, int> newBeats)
+    private static void CutLooseSlurs(Dictionary<Beat, ClipBeat> newBeats)
     {
         foreach (var beat in newBeats.Keys.Where(beat => beat.IsLegatoOrigin))
         {
@@ -1340,12 +1416,14 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     {
         if (!source.IsPercussion && target.IsPercussion)
         {
-            bool hasNotes = beat.Notes.Count > 0;
+            // A beat that is only held from the copied note before is no new stroke: it becomes a rest.
+            bool isStruck = beat.Notes.Count > 0 && !clip.IsAllHeld;
             // Read before the notes go: the one hit is as loud as the loudest of them, and a ghost note only when all were.
             int? velocity = beat.Notes.Max(note => NotePerformances.Get(note)?.Velocity);
             bool isGhost = beat.Notes.All(note => note.IsGhost);
             beat.Notes.ToList().ForEach(beat.RemoveNote);
-            if (hasNotes)
+            BeatEffects.ClearNoteMarks(beat);
+            if (isStruck)
             {
                 var hit = new Note { PercussionArticulation = DrumKit.IndexOf(target, piece!.Sound), IsGhost = isGhost };
                 NotePerformances.Set(hit, new NotePerformance(Velocity: velocity));
@@ -1356,6 +1434,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         else if (source.IsPercussion && !target.IsPercussion)
         {
             beat.Notes.ToList().ForEach(beat.RemoveNote);
+            BeatEffects.ClearNoteMarks(beat);
         }
         else if (source.IsPercussion && clip.Drums is { } drums)
         {

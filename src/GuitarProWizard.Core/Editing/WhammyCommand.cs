@@ -136,7 +136,7 @@ public sealed class WhammyCommand(IReadOnlyList<SelectedItem> items, WhammySetti
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) =>
-        beat.Voice.Bar.Staff is { IsPercussion: false, IsStringed: true } ? SkipReason.NoWhammyBefore : SkipRules.PitchReasonFor(beat);
+        beat.Voice.Bar.Staff is { IsPercussion: false, IsStringed: true } ? SkipReason.NoWhammyBefore : SkipRules.PitchReasonFor(beat, chosen: notes);
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {

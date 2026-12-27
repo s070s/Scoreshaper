@@ -47,7 +47,7 @@ public abstract class NoteEffectCommand(IReadOnlyList<SelectedItem> items) : IEd
     protected abstract EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes);
 
     /// <summary>Why a beat planned as <see cref="EffectPlan.Skip"/> was skipped, for the sentence that says how to fix it.</summary>
-    protected virtual SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipRules.PitchReasonFor(beat);
+    protected virtual SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => SkipRules.PitchReasonFor(beat, chosen: notes);
 
     /// <summary>Writes the technique on the notes of a beat that was planned as <see cref="EffectPlan.Write"/> (the beat is the song's own beat).</summary>
     protected abstract void Write(Beat beat, IReadOnlyList<Note> notes);

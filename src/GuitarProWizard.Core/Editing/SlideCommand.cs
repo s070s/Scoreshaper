@@ -51,7 +51,7 @@ public sealed class SlideCommand(IReadOnlyList<SelectedItem> items, SlideKind ki
     {
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
-            return SkipRules.PitchReasonFor(beat);
+            return SkipRules.PitchReasonFor(beat, chosen: notes);
         }
 
         return notes.Any(note => Note.NextNoteOnSameLine(StruckFrom(note)) is null) ? SkipReason.NoNoteAfter : SkipReason.SlideTooFar;

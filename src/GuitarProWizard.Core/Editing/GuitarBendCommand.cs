@@ -177,7 +177,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
-            return SkipRules.PitchReasonFor(beat);
+            return SkipRules.PitchReasonFor(beat, chosen: notes);
         }
 
         if (settings.Kind is { IsContinuation: true })

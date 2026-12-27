@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
@@ -393,8 +394,15 @@ public sealed class EditorToolbar(EditorScreen screen)
             return "";
         }
 
-        string text = $"String {stringCount - cursor.StringNumber + 1}";
         var note = cursor.MatchingNote;
+        // On the staff the cursor stands on a pitch, not on a string.
+        if (note is null && cursor.Kind != StaffKind.Tab)
+        {
+            return NoteNames.ToName(cursor.Pitch);
+        }
+
+        int stringNumber = note is null ? cursor.StringNumber : (int)note.String;
+        string text = $"String {stringCount - stringNumber + 1}";
         return note is null ? text : $"{text}, fret {note.Fret}";
     }
 

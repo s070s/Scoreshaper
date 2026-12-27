@@ -95,7 +95,7 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
         }
     }
 
-    private static bool FileCanKeep(double offset) =>
+    internal static bool FileCanKeep(double offset) =>
         Enumerable.Range(1, LargestBottomNumber).Any(bottom => offset * bottom % QuarterTicks == 0);
 
     public void Undo(Score score)
@@ -108,10 +108,10 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
         Refinish(score, changed.Select(entry => entry.MasterBar).Distinct().ToList());
     }
 
-    private static Fermata? FermataAt(MasterBar masterBar, double offset) => masterBar.Fermata is { } map && map.Has(offset) ? map.Get(offset) : null;
+    internal static Fermata? FermataAt(MasterBar masterBar, double offset) => masterBar.Fermata is { } map && map.Has(offset) ? map.Get(offset) : null;
 
     /// <summary>Sets or takes off the fermata in the bar's list and on every beat of every track that starts at that time (a Guitar Pro file keeps both the same).</summary>
-    private static void Set(Score score, int masterBarIndex, double offset, Fermata? fermata)
+    internal static void Set(Score score, int masterBarIndex, double offset, Fermata? fermata)
     {
         var masterBar = score.MasterBars[masterBarIndex];
         if (fermata is null)
@@ -136,7 +136,7 @@ public sealed class FermataCommand(IReadOnlyList<SelectedItem> items, FermataTyp
             .SelectMany(bar => bar.Voices)
             .SelectMany(voice => voice.Beats);
 
-    private static void Refinish(Score score, IReadOnlyList<int> barIndexes)
+    internal static void Refinish(Score score, IReadOnlyList<int> barIndexes)
     {
         var bars = score.Tracks.SelectMany(track => track.Staves).SelectMany(staff => barIndexes.Select(index => staff.Bars[index])).ToList();
         BarRules.Finish(bars);
