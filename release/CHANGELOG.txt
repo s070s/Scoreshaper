@@ -349,6 +349,8 @@ Editing
 - After an open string, the next note stays near where your hand was.
 - Refret no longer pulls a chord apart around a held note or a harmonic.
 - Harmonize keeps chords within one hand's reach, moving your note to another string if needed.
+- Beams follow a new time signature, Join bars and Split bar, and added bars keep special groups.
+- Tracks with notes above fret 24 can get a new tuning or capo.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
