@@ -297,6 +297,7 @@ Editing
 - Ending refuses a bar that is in no repeat.
 - Drum roll at another speed changes the roll.
 - Notes you write into a bar that repeats the previous bar are now heard: the bar is written out first, and you are told.
+- Dead note on any part of a held note goes on and off for the whole note.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -649,6 +650,8 @@ Files
 - Old Guitar Pro songs: a muted note without a fret, or a false note beside a grace note, no longer blocks changes in its bar or sounds too low.
 - MIDI files: palm-muted, muted, staccato and slightly short notes keep their note length instead of turning into tiny notes and rests.
 - Text tabs saved as UTF-16 open, and bass and drum tracks from MIDI files and text tabs get their own clefs.
+- Old songs: the held part of a harmonic or muted note keeps its harmonic sign or x, so it shows, splits and plays as the right note.
+- A Guitar Pro save gives a beat the loudness of its loudest note, and keeps the written mark when fewer than half the notes were changed.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -767,6 +770,7 @@ Sound
 - Tremolo picking and trills on muted and staccato notes play for the whole beat.
 - The song no longer starts again by itself when its audio file has been read, and a start time changed meanwhile is kept.
 - The bend you hear after OK plays at the song's tempo and swing, and Release and Hold on tied notes are heard.
+- Old songs (.gp3, .gp4, .gp5): notes and drums struck together keep their own loudness.
 
 Results
 - 'Skip same music' no longer leaves a song out for a song that was never saved.
