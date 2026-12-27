@@ -224,6 +224,10 @@ internal sealed class MusicXmlDropped
     public const string Jump = "jump";
 
     private readonly Dictionary<string, int> counts = [];
+    private readonly SortedSet<int> longBars = [];
+
+    /// <summary>A bar (counted from 1) whose notes, or rests before a note, go past its end; the file keeps them all.</summary>
+    public void AddLongBar(int barNumber) => longBars.Add(barNumber);
 
     public void Add(string what) => Add(what, 1);
 
@@ -237,14 +241,37 @@ internal sealed class MusicXmlDropped
 
     public IReadOnlyList<string> Notices()
     {
-        if (counts.Count == 0)
+        var notices = new List<string>();
+        if (counts.Count > 0)
         {
-            return [];
+            notices.Add(LeftOutNotice());
         }
 
+        if (longBars.Count > 0)
+        {
+            notices.Add(LongBarsNotice());
+        }
+
+        return notices;
+    }
+
+    private string LongBarsNotice()
+    {
+        var numbers = longBars.Select(number => number.ToString(CultureInfo.InvariantCulture)).ToList();
+        if (numbers.Count == 1)
+        {
+            return $"Bar {numbers[0]} holds more music than its time signature, so other programs may show it longer.";
+        }
+
+        string list = $"{string.Join(", ", numbers.SkipLast(1))} and {numbers[^1]}";
+        return $"Bars {list} hold more music than their time signature, so other programs may show them longer.";
+    }
+
+    private string LeftOutNotice()
+    {
         // Jumps come first: without them the song plays in another order.
         string list = string.Join(", ", counts.OrderByDescending(pair => pair.Key == Jump).Select(pair => $"{pair.Key} ({pair.Value})"));
         string playsStraight = counts.ContainsKey(Jump) ? " Without the jumps the song plays straight through." : "";
-        return [$"The MusicXML file does not hold: {list}.{playsStraight} It keeps hammer-ons, pull-offs, slides between two notes, bends and harmonics."];
+        return $"The MusicXML file does not hold: {list}.{playsStraight} It keeps hammer-ons, pull-offs, slides between two notes, bends and harmonics.";
     }
 }

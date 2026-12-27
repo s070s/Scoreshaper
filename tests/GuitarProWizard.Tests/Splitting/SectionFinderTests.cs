@@ -219,6 +219,58 @@ public class SectionFinderTests
     }
 
     [Fact]
+    public void Music_AOneBarBreak_BelongsToTheSectionBeforeIt()
+    {
+        var analysis = Analysis(16);
+        analysis.EmptyBars[8] = true;
+
+        var sections = FindSections(analysis, SectionSettings(false, true, 4, 16));
+
+        Assert.Equal([0, 9], sections.Select(section => section.StartBar));
+        Assert.Equal(BoundaryReason.EmptyBars, sections[1].Reason);
+    }
+
+    [Fact]
+    public void Music_ABreakOfFourBars_IsCutAtBothEnds()
+    {
+        var analysis = Analysis(16);
+        for (int bar = 8; bar < 12; bar++)
+        {
+            analysis.EmptyBars[bar] = true;
+        }
+
+        var sections = FindSections(analysis, SectionSettings(false, true, 4, 16));
+
+        Assert.Equal([0, 8, 12], sections.Select(section => section.StartBar));
+    }
+
+    [Fact]
+    public void Music_AShortBreakThatStartsWithANewTempo_IsStillCutThere()
+    {
+        var bars = PlainBars(16);
+        bars[8] = bars[8] with { TempoChange = true };
+        var analysis = Analysis(bars);
+        analysis.EmptyBars[8] = true;
+
+        var starts = FindSections(analysis, SectionSettings(false, true, 4, 16)).Select(section => section.StartBar).ToList();
+
+        Assert.Contains(8, starts);
+        Assert.DoesNotContain(9, starts);
+    }
+
+    [Fact]
+    public void Music_AShortBreakAtTheEndOfTheSong_StaysWithTheLastSection()
+    {
+        var analysis = Analysis(11);
+        analysis.EmptyBars[9] = true;
+        analysis.EmptyBars[10] = true;
+
+        var sections = FindSections(analysis, SectionSettings(false, true, 2, 16));
+
+        Assert.DoesNotContain(9, sections.Select(section => section.StartBar));
+    }
+
+    [Fact]
     public void Music_PatternStart_CountsOnlyWhenLongEnough()
     {
         var analysis = Analysis(8);

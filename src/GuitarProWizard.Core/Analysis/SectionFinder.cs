@@ -250,8 +250,18 @@ public static class SectionFinder
             return false;
         }
 
-        return emptyBars[candidate] != emptyBars[candidate - 1];
+        if (emptyBars[candidate] == emptyBars[candidate - 1])
+        {
+            return false;
+        }
+
+        // A short break belongs to the section before it: the new one starts where the music comes back.
+        return !emptyBars[candidate] || IsLongSilence(emptyBars, candidate);
     }
+
+    /// <summary>True when the silence that begins at this bar lasts a whole count of bars.</summary>
+    private static bool IsLongSilence(bool[] emptyBars, int firstBar) =>
+        firstBar + CutRules.GridBars <= emptyBars.Length && Enumerable.Range(firstBar, CutRules.GridBars).All(bar => emptyBars[bar]);
 
     private static bool StartsPattern(SongAnalysis analysis, MatchSettings match, int candidate) =>
         analysis.Patterns.Any(pattern => pattern.StartBar == candidate && pattern.BarCount >= match.MinimumPatternBars);

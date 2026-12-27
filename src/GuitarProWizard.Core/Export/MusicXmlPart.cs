@@ -34,7 +34,9 @@ internal sealed class MusicXmlPart
         staves = [.. track.Staves];
         var beats = staves.SelectMany(staff => staff.Bars).SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats);
         var tempoTicks = Enumerable.Range(0, score.MasterBars.Count).SelectMany(TemposOfPart).Select(tempo => tempo.Ticks);
-        timing = new MusicXmlTiming(beats, tempoTicks);
+        var barTicks = score.MasterBars.Where(masterBar => !masterBar.IsAnacrusis).Select(BarTicksOf);
+        var cutRestTicks = Enumerable.Range(0, score.MasterBars.Count).SelectMany(CutRestTicksOf);
+        timing = new MusicXmlTiming(beats, barTicks.Concat(cutRestTicks), tempoTicks);
         endings = MusicXmlEndings.Of(score.MasterBars);
         notes = new MusicXmlNotes(writer, dropped, partNumber);
     }
@@ -352,10 +354,15 @@ internal sealed class MusicXmlPart
 
     // ----- Voices -----
 
-    /// <summary>Every voice of every staff of the bar one after another, each back at the start of the bar; the first part also holds the bar's tempo.</summary>
+    /// <summary>
+    /// Every voice of every staff of the bar one after another, each back at the start of the bar; the first part also holds the bar's tempo. Other programs
+    /// take a measure to be as long as its content, so it is filled up to the length of its bar; a pickup bar stays as long as its content.
+    /// </summary>
     private void WriteVoices(int barIndex)
     {
         var tempos = TemposOfPart(barIndex);
+        var masterBar = score.MasterBars[barIndex];
+        int? barEnd = masterBar.IsAnacrusis ? null : timing.UnitsOf(BarTicksOf(masterBar));
         int previousLength = -1;
         for (int staffIndex = 0; staffIndex < staves.Count; staffIndex++)
         {
@@ -380,14 +387,23 @@ internal sealed class MusicXmlPart
                     WriteDuration("backup", previousLength);
                 }
 
-                previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, tempos);
+                previousLength = WriteVoice(beats, bar, staffIndex, voiceIndex, tempos, barEnd);
+                if (barEnd is { } end && timing.IsLonger(previousLength, end))
+                {
+                    dropped.AddLongBar(barIndex + 1);
+                }
             }
 
             CountNotesOfHighVoices(played);
         }
 
-        WriteTemposWithoutBeat(tempos, end: Math.Max(previousLength, 0));
+        // The voice written last counts, not the longest: each voice begins with a "backup".
+        int voiceEnd = Math.Max(previousLength, 0);
+        bool isShort = barEnd is { } wanted && timing.IsLonger(wanted, voiceEnd);
+        WriteTemposWithoutBeat(tempos, voiceEnd, to: isShort ? barEnd!.Value : voiceEnd);
     }
+
+    private static double BarTicksOf(MasterBar masterBar) => masterBar.CalculateDuration(respectAnacrusis: false);
 
     /// <summary>MusicXML keeps four voices for a staff here; the notes of any further one are named in the notice.</summary>
     private void CountNotesOfHighVoices(Bar bar)
@@ -398,22 +414,17 @@ internal sealed class MusicXmlPart
         }
     }
 
-    /// <summary>The beats that are written: no grace notes (counted as left out) and no empty space at the end of the voice.</summary>
+    /// <summary>The beats that are written; the grace notes are counted as left out.</summary>
     private List<Beat> ContentBeatsOf(Voice voice)
     {
-        var beats = new List<Beat>();
-        foreach (var beat in voice.Beats)
-        {
-            if (beat.GraceType == GraceType.None)
-            {
-                beats.Add(beat);
-            }
-            else
-            {
-                dropped.Add(GraceNoteName);
-            }
-        }
+        dropped.Add(GraceNoteName, voice.Beats.Count(beat => beat.GraceType != GraceType.None));
+        return WrittenBeatsOf(voice);
+    }
 
+    /// <summary>The beats of the voice without its grace notes and without empty space at its end.</summary>
+    private static List<Beat> WrittenBeatsOf(Voice voice)
+    {
+        var beats = voice.Beats.Where(beat => beat.GraceType == GraceType.None).ToList();
         while (beats.Count > 0 && beats[^1].IsEmpty)
         {
             beats.RemoveAt(beats.Count - 1);
@@ -422,19 +433,102 @@ internal sealed class MusicXmlPart
         return beats;
     }
 
-    /// <summary>Writes the beats of one voice; returns their length in units.</summary>
-    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, List<BarTempo> tempos)
+    // ----- Rests past the end of the bar -----
+
+    // Ticks: less than this is what alphaTab's rounding of a tuplet leaves over.
+    private const double SmallestDifference = 2;
+
+    /// <summary>The plain rests that make up these ticks of the rest; none for empty space, for a rest of a tuplet, or when no rests make them up.</summary>
+    private static List<(int Ticks, Duration Duration, int Dots)> PlainRestsOf(Beat beat, double ticks)
+    {
+        if (beat.IsEmpty || beat.HasTuplet)
+        {
+            return [];
+        }
+
+        var pieces = BeatChunker.RestPieces((int)Math.Round(ticks));
+        return Math.Abs(pieces.Sum(piece => piece.Ticks) - ticks) < SmallestDifference ? pieces : [];
+    }
+
+    /// <summary>The lengths of the plain rests that rests across the end of this bar are cut into: the part's unit has to hold them.</summary>
+    private List<double> CutRestTicksOf(int barIndex)
+    {
+        var masterBar = score.MasterBars[barIndex];
+        var lengths = new List<double>();
+        if (masterBar.IsAnacrusis)
+        {
+            return lengths;
+        }
+
+        double barTicks = BarTicksOf(masterBar);
+        var voices = staves.Where(staff => barIndex < staff.Bars.Count)
+            .SelectMany(staff => SimileWriter.PlayedBar(staff.Bars[barIndex]).Voices.Take(VoicesPerStaff));
+        foreach (var beats in voices.Select(WrittenBeatsOf))
+        {
+            int lastNote = beats.FindLastIndex(beat => beat.Notes.Count > 0);
+            double position = 0;
+            for (int index = 0; index < beats.Count; index++)
+            {
+                double length = MusicXmlTiming.TicksOf(beats[index]);
+                if (index > lastNote && position < barTicks && position + length > barTicks)
+                {
+                    lengths.AddRange(PlainRestsOf(beats[index], barTicks - position).Select(piece => (double)piece.Ticks));
+                }
+
+                position += length;
+            }
+        }
+
+        return lengths;
+    }
+
+    /// <summary>Writes a rest up to the end of the bar: in plain rests, else as empty time.</summary>
+    private void WriteCutRest(Beat beat, MusicXmlSlot slot, int units)
+    {
+        var pieces = PlainRestsOf(beat, timing.TicksOfUnits(units));
+        if (pieces.Count == 0)
+        {
+            WriteDuration("forward", units);
+            return;
+        }
+
+        foreach (var (ticks, duration, dots) in pieces)
+        {
+            notes.WritePlainRest(duration, dots, slot with { Duration = timing.UnitsOf(ticks) });
+        }
+    }
+
+    /// <summary>
+    /// Writes the beats of one voice; returns their length in units. Behind the last note, rests and empty space past <paramref name="barEnd"/> are left
+    /// out; a rest before a later note stays, or the note would move.
+    /// </summary>
+    private int WriteVoice(List<Beat> beats, Bar bar, int staffIndex, int voiceIndex, List<BarTempo> tempos, int? barEnd)
     {
         var slot = new MusicXmlSlot(
             VoiceNumber: staffIndex * VoicesPerStaff + voiceIndex + 1,
             StaffNumber: WritesStaffNumbers ? staffIndex + 1 : 0,
             UsesFlats: (int)FileKeyOf(bar) < 0,
             WrittenBar: bar);
+        int lastNote = beats.FindLastIndex(beat => beat.Notes.Count > 0);
         int position = 0;
-        foreach (var beat in beats)
+        for (int index = 0; index < beats.Count; index++)
         {
-            WriteTemposAt(beat, tempos);
+            var beat = beats[index];
             int duration = timing.DurationOf(beat);
+            int? cutAt = index > lastNote ? barEnd : null;
+            if (cutAt is { } over && !timing.IsLonger(over, position))
+            {
+                continue;
+            }
+
+            WriteTemposAt(beat, tempos);
+            if (cutAt is { } end && timing.IsLonger(position + duration, end))
+            {
+                WriteCutRest(beat, slot, end - position);
+                position = end;
+                continue;
+            }
+
             WriteBeat(beat, slot with { Duration = duration });
             position += duration;
         }
@@ -510,12 +604,12 @@ internal sealed class MusicXmlPart
     }
 
     /// <summary>
-    /// The tempos that no beat starts at, each at its exact place: the file goes back or forward to it, and ends where the last voice ended
-    /// (<paramref name="end"/>, in units; 0 in a bar with nothing written).
+    /// The tempos that no beat starts at, each at its exact place: from where the last voice ended (<paramref name="from"/>, in units; 0 in a bar with
+    /// nothing written) the file goes back or forward to it, and ends at <paramref name="to"/>.
     /// </summary>
-    private void WriteTemposWithoutBeat(List<BarTempo> tempos, int end)
+    private void WriteTemposWithoutBeat(List<BarTempo> tempos, int from, int to)
     {
-        int position = end;
+        int position = from;
         foreach (var tempo in tempos)
         {
             int place = timing.UnitsOf(tempo.Ticks);
@@ -524,9 +618,9 @@ internal sealed class MusicXmlPart
             position = place;
         }
 
-        if (position < end)
+        if (position < to)
         {
-            Move(position, end);
+            Move(position, to);
         }
     }
 

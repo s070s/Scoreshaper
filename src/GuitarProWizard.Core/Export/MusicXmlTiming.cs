@@ -17,12 +17,16 @@ internal sealed class MusicXmlTiming
     /// <summary>A length that differs from the beat's note value by less than this is only alphaTab's rounding; a bigger difference is a length of its own (a whole-bar rest).</summary>
     private const double RoundingTicks = 1;
 
+    /// <summary>Two places closer than this are the same place: the sum of rounded tuplet lengths is a tick off.</summary>
+    private const double SmallestDifference = 2;
+
     private readonly long tupletScale;
     private readonly long ticksPerUnit;
 
     /// <param name="beats">Every beat of the part.</param>
+    /// <param name="lengthTicks">The lengths of the bars and of the rests cut at their ends: the unit holds them, when a sensible unit can.</param>
     /// <param name="tempoTicks">The places in their bars of the tempos the part writes: the unit is fine enough to reach them, when a sensible unit can.</param>
-    public MusicXmlTiming(IEnumerable<Beat> beats, IEnumerable<double> tempoTicks)
+    public MusicXmlTiming(IEnumerable<Beat> beats, IEnumerable<double> lengthTicks, IEnumerable<double> tempoTicks)
     {
         var timed = beats.Where(beat => beat.GraceType == GraceType.None).ToList();
         long exactScale = timed.Select(TupletNotesOf).Aggregate(1L, LeastCommonMultiple);
@@ -33,12 +37,8 @@ internal sealed class MusicXmlTiming
             (tupletScale, ticksPerUnit) = Measure(timed, 1);
         }
 
-        long finer = tempoTicks.Select(ticks => (long)Math.Round(ticks * tupletScale)).Aggregate(ticksPerUnit, GreatestCommonDivisor);
-        if (TicksPerQuarter * tupletScale / finer <= MostDivisions)
-        {
-            ticksPerUnit = finer;
-        }
-
+        ticksPerUnit = Finer(ticksPerUnit, lengthTicks);
+        ticksPerUnit = Finer(ticksPerUnit, tempoTicks);
         Divisions = (int)(TicksPerQuarter * tupletScale / ticksPerUnit);
     }
 
@@ -51,6 +51,19 @@ internal sealed class MusicXmlTiming
     /// <summary>A place in a bar in units, counted from the bar's start.</summary>
     public int UnitsOf(double ticks) => (int)Math.Round(ticks * tupletScale / ticksPerUnit);
 
+    /// <summary>The ticks of a length in units.</summary>
+    public double TicksOfUnits(int units) => (double)units * ticksPerUnit / tupletScale;
+
+    /// <summary>True when the first place in units is past the second by more than alphaTab's rounding leaves over.</summary>
+    public bool IsLonger(int units, int thanUnits) => TicksOfUnits(units - thanUnits) >= SmallestDifference;
+
+    /// <summary>The unit that also holds these ticks; the given one when that would be too fine.</summary>
+    private long Finer(long unit, IEnumerable<double> ticks)
+    {
+        long finer = ticks.Select(value => (long)Math.Round(value * tupletScale)).Aggregate(unit, GreatestCommonDivisor);
+        return TicksPerQuarter * tupletScale / finer <= MostDivisions ? finer : unit;
+    }
+
     /// <summary>The finest unit that holds every length: the scale (ticks are counted in 1/scale) and how many of those fine ticks one unit is.</summary>
     private static (long Scale, long TicksPerUnit) Measure(List<Beat> beats, long scale)
     {
@@ -61,7 +74,7 @@ internal sealed class MusicXmlTiming
     private static long Scaled(Beat beat, long scale) => Math.Max(1, (long)Math.Round(TicksOf(beat) * scale));
 
     /// <summary>The length of the beat in ticks, from its note value, dots and tuplet; the length alphaTab gives it when that is not the same thing.</summary>
-    private static double TicksOf(Beat beat)
+    public static double TicksOf(Beat beat)
     {
         double noteTicks = beat.Duration > 0 ? TicksPerWholeNote / (int)beat.Duration : TicksPerWholeNote * -(int)beat.Duration;
         double dotted = noteTicks * (2 - Math.Pow(0.5, beat.Dots));

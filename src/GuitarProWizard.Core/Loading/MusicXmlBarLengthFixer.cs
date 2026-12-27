@@ -21,7 +21,7 @@ internal static class MusicXmlBarLengthFixer
 
     public static void Fix(Score score, MusicXmlContent content)
     {
-        // The app's own writer leaves empty space at the end of a bar out, so its bars are shorter than they are meant.
+        // The app's own bars mean their time signature: files of earlier versions and bars with notes past the end can have another length.
         if (IsWrittenByApp(content.Document))
         {
             return;

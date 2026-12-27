@@ -33,6 +33,17 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
         writer.WriteEndElement();
     }
 
+    /// <summary>A rest of a plain length, in place of a longer one.</summary>
+    public void WritePlainRest(Duration length, int dots, MusicXmlSlot slot)
+    {
+        writer.WriteStartElement("note");
+        WriteEmpty("rest");
+        WriteNumber("duration", slot.Duration);
+        WriteWrittenLength(length, dots, slot);
+        WriteStaff(slot);
+        writer.WriteEndElement();
+    }
+
     public void WriteNote(Beat beat, Note note, bool isChord, MusicXmlSlot slot)
     {
         CountLeftOut(beat, note, isFirstNote: !isChord);
@@ -118,13 +129,7 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
     /// <summary>The voice, the kind of note, its dots, its tuplet, its head and its staff, in the order the format asks for.</summary>
     private void WriteShape(Beat beat, MusicXmlSlot slot, string? noteHead = null)
     {
-        WriteNumber("voice", slot.VoiceNumber);
-        writer.WriteElementString("type", TypeNameOf(beat.Duration));
-        for (int dot = 0; dot < (int)beat.Dots; dot++)
-        {
-            WriteEmpty("dot");
-        }
-
+        WriteWrittenLength(beat.Duration, (int)beat.Dots, slot);
         if (beat.HasTuplet && beat.TupletDenominator > 0)
         {
             writer.WriteStartElement("time-modification");
@@ -138,6 +143,21 @@ internal sealed class MusicXmlNotes(XmlWriter writer, MusicXmlDropped dropped, i
             writer.WriteElementString("notehead", noteHead);
         }
 
+        WriteStaff(slot);
+    }
+
+    private void WriteWrittenLength(Duration length, int dots, MusicXmlSlot slot)
+    {
+        WriteNumber("voice", slot.VoiceNumber);
+        writer.WriteElementString("type", TypeNameOf(length));
+        for (int dot = 0; dot < dots; dot++)
+        {
+            WriteEmpty("dot");
+        }
+    }
+
+    private void WriteStaff(MusicXmlSlot slot)
+    {
         if (slot.StaffNumber > 0)
         {
             WriteNumber("staff", slot.StaffNumber);

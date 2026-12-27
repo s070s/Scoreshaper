@@ -62,6 +62,7 @@ public static class ScoreReader
             RepairChannelsAndSoundMarks(score);
             MixedDrumTrackSplitter.Fix(score);
             HeldNoteFixer.Fix(score);
+            UniqueIds.Ensure(score);
             return score;
         }
     }
@@ -118,8 +119,8 @@ public static class ScoreReader
     }
 
     // The one order of the repairs: put a new step into its block, and keep every "before" and "after" comment true.
-    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlSoundName, MusicXmlTremolo (every later step sees its
-    //    short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
+    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlNoteOrder, MusicXmlSoundName,
+    //    MusicXmlTremolo (every later step sees its short notes), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue, MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
     //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
     //    TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
@@ -127,13 +128,13 @@ public static class ScoreReader
     //    OldChordBox (no whole-song finish).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
-    //    Harmony.ReplaceSigns, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
+    //    Harmony.ReplaceSigns, SectionName, Note (first of the notes: file order; also the falls, scoops and short notes and instrument changes), HiddenNote (before the
     //    voices), RepeatSign (the notes are matched, and it empties bars), Voice,
     //    Muted (ties linked), BeatLength, LinkedStaff, ChordPlace, Space, Instrument, Finger (sound known), LaterPickup (note lengths done),
     //    then after every finish and with the bar lengths done: Tempo, Loudness, Sound, Arpeggio.
     // E  VoicelessBar. From here on nothing finishes the whole song again: that would cut bends a second time.
     // F  drums: DrumKit, StaffLines (strings already off drum staves).
-    // G  strings: MissingStrings (drums known), Transposition (at the end: needs all strings).
+    // G  strings: Capo (first: the steps after it see the real strings), MissingStrings (drums known), Transposition (at the end: needs all strings).
     //    After F and G, MusicXML only: StemDirection (drum staves known).
     // H  bends: LetRingAndPalmMute, BendSimplifier.
     // I  ChannelFixer (needs the drum tracks and the tracks that bend).
@@ -141,12 +142,14 @@ public static class ScoreReader
     // K  ConcertKey, MissingChord, DoubleBar, TakeOffLastSlur, TrackView, MixedDrumTrackSplitter (the steps before match tracks to the file),
     //    ChordBox.StartAtTheLowestDot (frets and strings done).
     // L  OldHarmonic, HeldNote (needs the harmonics), OldRestLoudness (after every step that takes notes out or moves them), then only
-    //    RollSustainPedals (kinds of pedal marks).
+    //    RollSustainPedals (kinds of pedal marks), then UniqueIds (the last: after every step that makes a note or a beat).
     private static Score Import(byte[] bytes, int pcCodePage)
     {
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
         bytes = MusicXmlTextFixer.Fix(bytes);
         bytes = MusicXmlTimewiseFixer.Fix(bytes);
+        // MusicXML: the marks and words of a note that stand before its length go behind it.
+        bytes = MusicXmlNoteOrderFixer.Fix(bytes);
         // MusicXML: a part that names its instrument in words only gets the MIDI numbers, which alphaTab and the steps below read.
         (bytes, var pianoNames) = MusicXmlSoundNameFixer.Fix(bytes);
         // MusicXML: a tremolo between two notes is written out as short notes.
@@ -244,6 +247,7 @@ public static class ScoreReader
                 MusicXmlPedalFixer.Fix(score, musicXml);
                 MusicXmlJumpFixer.Fix(score, musicXml);
                 MusicXmlHarmonyFixer.ReplaceSigns(score);
+                MusicXmlSectionNameFixer.Fix(score);
             }
 
             // First of the MusicXML note repairs: it matches the notes to the file while they are still the ones alphaTab read.
@@ -329,6 +333,8 @@ public static class ScoreReader
 
             // After everything: each finishing of the song can make a held pedal of a press again. Changes only the kind of pedal marks.
             RollSustainPedals.TurnPressingHoldsIntoDowns(score);
+            // alphaTab numbers from counters that every thread shares, so a note or beat made elsewhere can double a number.
+            UniqueIds.Ensure(score);
             return score;
         }
     }
@@ -339,6 +345,7 @@ public static class ScoreReader
         DrumKitFixer.Fix(score, fileBytes);
         // After the drum repair, which takes the strings off drum staves.
         StaffLinesFixer.Fix(score);
+        CapoFixer.Fix(score);
         // After the drum repairs, and before the steps that work with strings.
         MissingStringsFixer.Fix(score);
         TranspositionFixer.Fix(score);
@@ -508,6 +515,8 @@ public static class AlphaTabBytes
     {
         // Here and not only after opening: alphaTab leaves held pedal marks out of the file.
         RollSustainPedals.TurnPressingHoldsIntoDowns(score);
+        // The file links bars, voices, beats and notes by id.
+        UniqueIds.Ensure(score);
         return ToArray(new Gp7Exporter().Export(score, ScoreReader.CreateAlphaTabSettings()));
     }
 }

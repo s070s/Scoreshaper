@@ -95,7 +95,6 @@ internal static class TrackListEditor
     /// Every alphaTab load restarts its id counters, so tracks taken from copies repeat ids, and the
     /// Guitar Pro writer links bars, voices, beats and notes by id. Links between notes are object references.
     /// </summary>
-    /// <summary>Each alphaTab load numbers from zero, so mixed copies need fresh unique numbers before export.</summary>
     public static void RenumberIds(Score score)
     {
         var bars = Building.ScoreFacts.AllBars(score).ToList();

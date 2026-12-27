@@ -376,6 +376,146 @@ public sealed class MusicXmlWriterTests : IDisposable
         Assert.Equal(45, (int)second.RealValue);
     }
 
+    // ----- The length of a measure -----
+
+    private static List<XElement> Measures(XDocument document, int part) => [.. document.Root!.Elements("part").ElementAt(part).Elements("measure")];
+
+    private static double DivisionsOf(XDocument document, int part) =>
+        double.Parse(Measures(document, part)[0].Element("attributes")!.Element("divisions")!.Value, CultureInfo.InvariantCulture);
+
+    private static double UnitsOf(XElement element) => double.Parse(element.Element("duration")!.Value, CultureInfo.InvariantCulture);
+
+    /// <summary>In quarter notes: the furthest place the measure reaches, and the place where the voice written last ends.</summary>
+    private static (double Furthest, double End) LengthOf(XDocument document, int part, int measure)
+    {
+        double place = 0;
+        double furthest = 0;
+        foreach (var element in Measures(document, part)[measure].Elements().Where(element => element.Element("duration") is not null))
+        {
+            if (element.Name.LocalName == "backup")
+            {
+                place -= UnitsOf(element);
+            }
+            else if (element.Element("chord") is null)
+            {
+                place += UnitsOf(element);
+            }
+
+            furthest = Math.Max(furthest, place);
+        }
+
+        return (furthest / DivisionsOf(document, part), place / DivisionsOf(document, part));
+    }
+
+    private static List<string> Sounding(Score score) => Beats(score).Where(beat => !beat.EndsWith("[rest]", StringComparison.Ordinal)).ToList();
+
+    [Fact]
+    public void Measure_ARestTooManyInOneTrack_IsLeftOut()
+    {
+        var score = Song("\\track \"A\" :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 | \\track \"B\" :4 0.6 0.6 0.6 0.6 r | 0.6 0.6 0.6 0.6 |");
+
+        var document = Xml(score);
+
+        Assert.Equal((4, 4), LengthOf(document, 1, 0));
+        Assert.DoesNotContain(Written(score).Notices, notice => notice.Contains("more music", StringComparison.Ordinal));
+        Assert.Equal(Sounding(score), Sounding(ThroughMusicXml(score)));
+    }
+
+    [Fact]
+    public void Measure_ARestThatCrossesTheEnd_IsWrittenUpToTheEnd()
+    {
+        var document = Xml(Song(":4 0.6 0.6 0.6 :2 r |"));
+
+        Assert.Equal((4, 4), LengthOf(document, 0, 0));
+        Assert.Equal("quarter", Measures(document, 0)[0].Elements("note").Last().Element("type")!.Value);
+    }
+
+    [Fact]
+    public void Measure_RestsBeforeALaterNote_Stay_AndTheBarIsNamed()
+    {
+        var score = Song(":4 0.6 0.6 0.6 0.6 r r 5.6 | 0.6 0.6 0.6 0.6 |");
+
+        Assert.Equal((7, 7), LengthOf(Xml(score), 0, 0));
+        Assert.Contains("Bar 1 holds more music than its time signature, so other programs may show it longer.", Written(score).Notices);
+    }
+
+    [Fact]
+    public void Measure_TwoLongBars_AreNamedInOneSentence()
+    {
+        var score = Song(":4 0.6 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 0.6 |");
+
+        Assert.Contains("Bars 1 and 2 hold more music than their time signature, so other programs may show them longer.", Written(score).Notices);
+    }
+
+    [Fact]
+    public void Measure_ARestWithFortyTicksLeft_IsEmptyTime()
+    {
+        var score = Song(":2 0.6 :4 0.6 :8 0.6 :16 0.6 :32 0.6 :64 0.6 {tu 3} 0.6 {tu 3} :4 r |");
+
+        var document = Xml(score);
+
+        var last = Measures(document, 0)[0].Elements().Last();
+        Assert.Equal("forward", last.Name.LocalName);
+        Assert.Equal(40, UnitsOf(last) * 960 / DivisionsOf(document, 0));
+        Assert.DoesNotContain(Measures(document, 0)[0].Elements("note"), note => note.Element("rest") is not null);
+    }
+
+    [Theory]
+    [InlineData("\\ts 5 16 :16 0.6 0.6 0.6 0.6 |")]
+    [InlineData("\\ts 5 16 :4 0.6 |")]
+    public void Measure_AFiveSixteenthBarWithFourSixteenths_GetsOneSixteenthOfEmptyTime(string bars)
+    {
+        var document = Xml(Song(bars));
+
+        var last = Measures(document, 0)[0].Elements().Last();
+        Assert.Equal("forward", last.Name.LocalName);
+        Assert.Equal(240, UnitsOf(last) * 960 / DivisionsOf(document, 0));
+    }
+
+    [Fact]
+    public void Measure_TheSecondVoiceShorter_IsFilledUpToTheEnd()
+    {
+        var score = Song("\\voice :4 0.6 0.6 0.6 0.6 \\voice :4 5.1 5.1");
+
+        Assert.Equal((4, 4), LengthOf(Xml(score), 0, 0));
+        Assert.Equal(Beats(score), Beats(ThroughMusicXml(score)));
+    }
+
+    [Fact]
+    public void Measure_ABarWithoutAnything_IsOneStretchOfEmptyTime()
+    {
+        var score = Song(":4 0.6 0.6 0.6 0.6 | r.1 |");
+        var bar = score.Tracks[0].Staves[0].Bars[1];
+        bar.Voices[0].Beats[0].IsEmpty = true;
+        BarRules.Finish([bar]);
+
+        var document = Xml(score);
+
+        Assert.Equal((4, 4), LengthOf(document, 0, 1));
+        Assert.Equal("forward", Assert.Single(Measures(document, 0)[1].Elements()).Name.LocalName);
+        var read = ThroughMusicXml(score);
+        Assert.Equal(2, read.MasterBars.Count);
+        Assert.Equal(Beats(score), Beats(read));
+    }
+
+    [Fact]
+    public void Measure_APickup_IsNotFilled()
+    {
+        var document = Xml(Song("\\ac :4 0.6 | 0.6 0.6 0.6 0.6 |"));
+
+        Assert.Empty(Measures(document, 0)[0].Elements("forward"));
+    }
+
+    [Fact]
+    public void Measure_TheBarLineOfAnEnding_StaysAfterTheEmptyTime()
+    {
+        var document = Xml(Song(". \\ro :4 0.6 0.6 0.6 0.6 | \\ae 1 \\rc 2 :4 0.6 0.6 |"));
+
+        var elements = Measures(document, 0)[1].Elements().ToList();
+        Assert.Equal("barline", elements[^1].Name.LocalName);
+        Assert.Equal("forward", elements[^2].Name.LocalName);
+    }
+
     // ----- Key, time, tempo, repeats -----
 
     [Fact]
@@ -698,7 +838,7 @@ public sealed class MusicXmlWriterTests : IDisposable
     public void Notices_NameWhatTheFileDoesNotHold_AndAreEmptyForWhatItHolds()
     {
         var plain = Song(":4 0.6 2.6 3.6 0.6 |");
-        var marked = Song(":8 5.6{v} 7.6{pm} 7.6{x} 5.6{g} :4 5.6{ac} 7.6{st} 7.6{sib} 5.6 |");
+        var marked = Song(":8 5.6{v} 7.6{pm} 7.6{x} 5.6{g} :4 5.6{ac} 7.6{st} | 7.6{sib} 5.6 |");
 
         var notice = Assert.Single(Written(marked).Notices);
 
