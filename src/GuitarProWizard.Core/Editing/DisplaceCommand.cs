@@ -1014,6 +1014,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
         var sounds = ties.Keys.Where(note => ties[note] is not null).ToDictionary(note => note, HeldBend.Read);
         var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
         var inside = range.Beats.ToHashSet();
+        var slurred = range.Beats.Where(beat => beat.IsLegatoOrigin).ToHashSet();
         // The first beat may be held from before the range: that mark stays on it.
         var heldIntoFirst = range.Beats[0].Notes.Where(note => ties[note] is { } origin && !inside.Contains(origin)).ToHashSet();
 
@@ -1044,6 +1045,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             StrikeParted(piece, beat, sounds);
             DropLostLinks(piece, beat, next, followers);
         }
+
+        DropLostSlurs(placed, followers, slurred, beforeRange, range.Beats[0], afterRange);
 
         int placedIndex = 0;
         for (int index = 0; index < range.Bars.Count; index++)
@@ -1160,6 +1163,56 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
             note.SlideOutType = slidesIntoNext ? SlideOutType.None : note.SlideOutType;
             note.IsHammerPullOrigin = false;
             RetrogradeCommand.ClearLinks(note);
+        }
+    }
+
+    /// <summary>
+    /// A slur mark stays only where the beat after it is still the one it led to; the pieces of one cut beat inside a slur stay joined by it.
+    /// <paramref name="followers"/> names the beat after each beat before the change, <paramref name="slurred"/> the beats that had the mark.
+    /// </summary>
+    private static void DropLostSlurs(List<(Piece Piece, Beat Beat)> placed, Dictionary<Beat, Beat?> followers, HashSet<Beat> slurred, Beat? beforeRange,
+        Beat firstBefore, Beat? afterRange)
+    {
+        var sources = placed.Select(entry => entry.Piece.Source).OfType<Beat>().ToHashSet();
+        var inSlur = slurred.Concat(slurred.Select(beat => followers[beat]).OfType<Beat>()).ToHashSet();
+        if (beforeRange is { IsLegatoOrigin: true })
+        {
+            inSlur.Add(firstBefore);
+        }
+
+        // A rest inside a slur that was closed up is stepped over: the slur led to what stands behind it.
+        Beat? LedTo(Beat? next)
+        {
+            while (next is not null && slurred.Contains(next) && !sources.Contains(next))
+            {
+                next = followers[next];
+            }
+
+            return next;
+        }
+
+        for (int index = 0; index < placed.Count; index++)
+        {
+            var (piece, beat) = placed[index];
+            if (piece.Source is not { } source)
+            {
+                continue;
+            }
+
+            var next = index + 1 < placed.Count ? placed[index + 1].Piece : null;
+            if (next is { IsContinuation: true } && next.Source == source)
+            {
+                beat.IsLegatoOrigin = inSlur.Contains(source);
+                continue;
+            }
+
+            var nextSource = next is null ? afterRange : next.Source;
+            beat.IsLegatoOrigin = slurred.Contains(source) && nextSource is not null && nextSource == LedTo(followers[source]);
+        }
+
+        if (beforeRange is { IsLegatoOrigin: true })
+        {
+            beforeRange.IsLegatoOrigin = placed.Count > 0 && placed[0].Piece.Source == LedTo(firstBefore);
         }
     }
 

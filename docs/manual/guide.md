@@ -353,6 +353,8 @@ Nothing changes in a song file until you save.
 - **Compare…** (right-click a song in the files panel) asks for a second song, then lists the bars that differ, for every track name both songs
   have: **pitch differs**, **length or place differs**, or both. A copy that was transposed counts as different. A link beside each line opens the
   first or the second song in the piano roll at that bar; the list stays open beside the Editor. Neither song is changed. Tracks that only one song has are named, not compared.
+  Only the notes are compared: pitch, place and length. Strings, playing marks, the loudness of the notes, fingerings, texts, chord names, lyrics,
+  sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared.
 - **Reopen last song** (**All settings** > **Songs and files**, under **Editor start**; off at first) opens the song you had open last when ScoreShaper starts,
   if its file is still there; if the file is gone, nothing opens. A song restored from a backup copy comes first.
 - The plus icon next to **Find a song** starts a **New song**. Choose a **Title**, **Start from** (a template: **Guitar and bass**,
@@ -821,7 +823,7 @@ A staff can hold up to **four voices**: voice 1 and 3 have their stems up, voice
 
 #### Instrument, written pitch and double staff
 
-- **Change instrument** (**Tools** > **Strings and tuning**) turns the cursor's track into a guitar, bass, ukulele, banjo or mandolin: the strings and tuning follow and every note keeps its pitch. A note that cannot be played on the new strings refuses the change. Choose **Keep the capo** or **Reset to the instrument's defaults**.
+- **Change instrument** (**Tools** > **Strings and tuning**) turns the cursor's track into a guitar, bass, ukulele, banjo or mandolin: the strings and tuning follow and every note keeps its pitch. A note that cannot be played on the new strings refuses the change. Guitar and bass lie an octave apart, so a part for the one is often outside the range of the other; the refusal then names the way that works: **Tuning…** with every string an octave higher (for a bass that becomes a guitar) or lower, **Keep the frets** and **Apply**, then the new instrument with **Sound…**. When the part still has the usual clef of its old kind, set **Track clef…** (**Bar** menu) to **Treble** or **Bass** as the last step; it sets the clef up to the first clef change in the part. Choose **Keep the capo** or **Reset to the instrument's defaults**.
 - **Written pitch** (**Tools** > **Strings and tuning**) reads a track higher or lower than it sounds, in semitones (B flat +2, alto saxophone +9, F horn +7), as a transposing instrument is written. The notes and the sound never change, and a drum track has none. A letter typed on such a track means the note as the staff shows it (with **Concert pitch** on, the sounding note). **Concert pitch** (**View** menu) draws every staff at the sounding pitch instead, on the screen and in print.
 - **Double staff…** and **Parts…** are described above.
 
@@ -1211,7 +1213,7 @@ These tools change how long a note sounds or is written.
 - When a tool cuts one note into several (at a bar line or into shorter notes), the chord name, text and lyrics stay on the first
   piece, a slide out or hammer-on goes to the last, and a tied piece is not struck or bent again.
 - **Soloize**: **Note to keep** (**Highest note**, **Lowest note**, **Loudest note**, **First started note**). Where notes sound together one stays and
-  the others are taken out; a beat that loses all notes becomes a rest. A tied note is never taken out.
+  the others are taken out; a beat that loses all notes becomes a rest, and a muted hit (x) stays only where nothing else sounds. A tied note is never taken out.
 - **Split notes**: **Split at** (**At the cursor**, **At every beat** or **At every subdivision** with **Subdivision**) and **Pieces** (**Played
   again** or **Tied**). A tied note, a tuplet, a grace note and a drum note are skipped and named.
 

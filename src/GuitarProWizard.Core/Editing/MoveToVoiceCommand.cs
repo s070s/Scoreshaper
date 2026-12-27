@@ -174,6 +174,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
     private List<(Beat Beat, BeamDirection? Stem)> stems = [];
     private PartedJoins? parted;
     private HeldChanges? heldChanges;
+    private List<(Beat Beat, bool HadSlur)> slurMarks = [];
 
     public string Description => $"Move to voice {voiceNumber}";
 
@@ -190,6 +191,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         stems = [];
         parted = null;
         heldChanges = null;
+        slurMarks = [];
         if (voiceNumber < 1 || voiceNumber > AddVoiceCommand.MostVoices)
         {
             return EditResult.Refused("Choose voice 1, 2, 3 or 4.");
@@ -231,6 +233,7 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         dividedBefore?.Restore();
         VoiceSlots.RestoreStems(stems);
+        slurMarks.ForEach(entry => entry.Beat.IsLegatoOrigin = entry.HadSlur);
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
         parted?.Restore();
@@ -306,6 +309,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         var lengths = new Dictionary<Voice, double>();
         var plan = new List<(Voice Voice, List<Beat> Beats)>();
         var leftRests = new HashSet<Beat>();
+        // Read while the beats stand in their old places: a slur goes along only when the beat it leads to goes too.
+        var movingSet = moving.ToHashSet();
+        var slurGoesOn = moving.Where(beat => beat.IsLegatoOrigin && BarRules.BeatAfter(beat) is { } next && movingSet.Contains(next)).ToHashSet();
         // A chord of which only some notes leave stays in its voice; a new beat takes those notes to the target voice.
         var divided = moving.Where(beat => beat.Notes.Any(note => !leaving.Contains(note)))
             .ToDictionary(beat => beat, beat => BeatWithoutNotes(beat, ids));
@@ -338,6 +344,9 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
         }
 
         stems = VoiceSlots.TakeOffStems([.. moving.Select(source => divided.GetValueOrDefault(source, source))]);
+        slurMarks = [.. moving.Select(beat => (beat, beat.IsLegatoOrigin))];
+        // A divided chord keeps its own mark for the notes that stay.
+        moving.ForEach(source => divided.GetValueOrDefault(source, source).IsLegatoOrigin = slurGoesOn.Contains(source));
         plan.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         // A rest left in the place of a moved note stays on the hairpin or octave line that runs on both sides of it.
         RhythmCommand.GiveRunningMarks(leftRests);
@@ -464,6 +473,8 @@ public sealed class MoveToVoiceCommand(IReadOnlyList<SelectedItem> items, int vo
                 TupletDenominator = beat.TupletDenominator,
                 Id = ids.TakeBeatId(),
                 Dynamics = beat.Dynamics,
+                // The slur that went over the note goes on over the rest, as after Delete.
+                IsLegatoOrigin = beat.IsLegatoOrigin,
             };
             leftRests.Add(rest);
             return rest;

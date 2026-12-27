@@ -34,6 +34,9 @@ public static class InstrumentSetups
 /// </summary>
 public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setup, bool resetCapo) : IEditCommand, ICarriesMarks
 {
+    private const string GuitarName = "Guitar";
+    private const string BassName = "Bass";
+
     private SetTuningCommand? tuning;
     private double oldProgram;
     private double oldShift;
@@ -120,6 +123,39 @@ public sealed class ChangeInstrumentCommand(int trackIndex, InstrumentSetup setu
         // The range of the new strings: a mandolin, say, reaches higher than a guitar does.
         int capo = resetCapo ? 0 : (int)track.Staves[0].Capo;
         var range = TrackRanges.Reaching(TrackRanges.OfFamily(family), setup.LowToHigh.Min() + capo, setup.LowToHigh.Max());
-        return TrackLayout.CheckRange(track, range);
+        var outside = TrackLayout.FirstOutside(track, range);
+        return outside is null ? "" : RangeSentence(track, outside, range);
+    }
+
+    /// <summary>
+    /// Why the range refuses the part. Guitar and bass lie an octave apart, so a part that changes between them also gets the way that works: the strings
+    /// an octave away with the same frets, then the new sound, and the clef when the part still has the usual one of its old kind.
+    /// </summary>
+    private string RangeSentence(Track track, Note outside, PitchRange range)
+    {
+        int pitch = (int)outside.RealValue;
+        bool isTooLow = pitch < range.Low;
+        string kind = setup.Name.ToLowerInvariant();
+        string refusal = $"This part lies too {(isTooLow ? "low" : "high")} for a {kind} (bar {outside.Beat.Voice.Bar.Index + 1} has {NoteNames.ToName(pitch)}, "
+            + $"a {kind} goes from {NoteNames.ToName(range.Low)} to {NoteNames.ToName(range.High)}). Nothing was changed.";
+
+        bool wasBass = Tunings.IsBass(track);
+        bool becomesBass = setup.Name == BassName;
+        if ((!becomesBass && setup.Name != GuitarName) || wasBass == becomesBass)
+        {
+            return refusal;
+        }
+
+        int shift = isTooLow ? MusicLimits.SemitonesPerOctave : -MusicLimits.SemitonesPerOctave;
+        int[] strings = [.. Tunings.LowToHigh(track.Staves[0]).Select(open => open + shift)];
+        if (strings.Any(open => open < MusicLimits.LowestMidiNumber || open > MusicLimits.HighestMidiNumber))
+        {
+            return refusal;
+        }
+
+        string way = $"{refusal} To play it an octave {(isTooLow ? "higher" : "lower")} on the same frets: open Tuning…, type the strings "
+            + $"{string.Join(" ", strings.Select(NoteNames.ToName))}, choose Keep the frets and Apply, then choose a {kind} with Sound….";
+        var usualClef = wasBass ? Clef.F4 : Clef.G2;
+        return track.Staves[0].Bars[0].Clef == usualClef ? $"{way} Last, set Track clef… in the Bar menu to {(becomesBass ? "Bass" : "Treble")}." : way;
     }
 }

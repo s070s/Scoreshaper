@@ -15,7 +15,8 @@ public enum SoloizeKeep
 /// <summary>
 /// Soloize: one note at a time. Where selected notes of a staff sound together (a note starts before another one has ended; every voice of the staff counts,
 /// and a note lasts as long as it is written, with the notes tied after it), one stays and the others are taken out: the highest, the lowest, the loudest
-/// (exact MIDI velocity, else the dynamics) or the first started; a tie in that order goes to the first started, then the higher note. Notes are picked
+/// (exact MIDI velocity, else the dynamics) or the first started; a tie in that order goes to the first started, then the higher note. A muted note on a
+/// string (x) stays only where no sounding note does. Notes are picked
 /// one after the other in that order, and a note goes only when it sounds together with a note already kept, so as few notes as possible are taken out.
 /// A beat that loses all its notes becomes a rest of the same length, so the rhythm
 /// does not change. A tied note is never taken out (and always counts as kept); a grace note and a note that continues a tie are not looked at.
@@ -132,7 +133,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
         foreach (var staffNotes in candidates.GroupBy(note => note.Beat.Voice.Bar.Staff))
         {
             var keptSpans = new List<(int Start, int End)>();
-            // The muted notes come last and keep no time span: the note that stays is picked among the sounding ones.
+            // The muted notes come last: the note that stays is picked among the sounding ones, and of muted notes alone one stays.
             foreach (var note in staffNotes.OrderBy(note => IsMuted(note) ? 2 : IsRemovable(note) ? 1 : 0).ThenBy(note => note, Comparer<Note>.Create((first, second) => Compare(first, second, keep))))
             {
                 var written = WrittenNoteSpan.Of(note);
@@ -148,10 +149,7 @@ public sealed class SoloizeCommand(IReadOnlyList<SelectedItem> items, SoloizeKee
                     leftTied.Add(note);
                 }
 
-                if (!IsMuted(note))
-                {
-                    keptSpans.Add(written);
-                }
+                keptSpans.Add(written);
             }
         }
 

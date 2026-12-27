@@ -162,8 +162,9 @@ public sealed partial class ClipboardContent
 
         problem = "";
         var copiedNotes = chosen.SelectMany(entry => entry.Kept).ToHashSet();
+        var copiedBeats = chosen.Select(entry => entry.Beat).ToHashSet();
         var pieces = chosen
-            .Select(entry => new Piece(entry.Place, entry.Beat.Voice, Detach(entry.Beat, entry.Kept, copiedNotes), (int)entry.Beat.Index,
+            .Select(entry => new Piece(entry.Place, entry.Beat.Voice, Detach(entry.Beat, entry.Kept, copiedNotes, copiedBeats), (int)entry.Beat.Index,
                 TupletTime.StartInBar(entry.Beat), BarRules.WrittenLength(entry.Beat)))
             .ToList();
         int firstTrack = selectedBars.Min(bar => (int)bar.Staff.Track.Index);
@@ -237,9 +238,11 @@ public sealed partial class ClipboardContent
 
     private static bool IsWhole(MasterBar masterBar, double copiedTicks) => copiedTicks >= masterBar.CalculateDuration() - 1;
 
-    private static ClipBeat Detach(Beat beat, List<Note> kept, HashSet<Note> copiedNotes)
+    private static ClipBeat Detach(Beat beat, List<Note> kept, HashSet<Note> copiedNotes, HashSet<Beat> copiedBeats)
     {
         var copy = BeatSnapshot.Copy(beat);
+        // A slur leads to the next beat: when that one stays behind, the copy has no slur here.
+        copy.IsLegatoOrigin = beat.IsLegatoOrigin && BarRules.BeatAfter(beat) is { } next && copiedBeats.Contains(next);
         for (int index = copy.Notes.Count - 1; index >= 0; index--)
         {
             if (!kept.Contains(beat.Notes[index]))
@@ -509,11 +512,12 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         heldAfter.ForEach(beat => beat.Notes.ToList().ForEach(TieRelease.ReleaseFromBefore));
 
         var pasted = new List<(Beat Beat, int[] Pitches)>();
+        var newBeats = new HashSet<Beat>();
         // The beats that get other strings: they are placed when all are written, so joined notes are seen over bar lines.
         var unplaced = new List<(Beat Beat, int[] Pitches, ClipStaff Source)>();
         foreach (var target in targets)
         {
-            problem = Write(target, pasted, unplaced, cutBeats, ids, piece, addedChords, ref boxesNotKept, droppedMarks);
+            problem = Write(target, pasted, unplaced, cutBeats, ids, piece, addedChords, ref boxesNotKept, droppedMarks, newBeats);
             if (problem.Length > 0)
             {
                 return Fail(score, problem);
@@ -528,6 +532,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
 
         // The text, bend and slides of a note that was cut at a bar line stand once.
         CutPieces.ShareBySource(cutBeats);
+        CutLooseSlurs(newBeats);
         BarRules.Finish(bars);
         problem = CheckPitches(pasted);
         problem = problem.Length > 0 ? problem : BarRules.Check(bars, snapshot.PickupTicks, snapshot.Faults);
@@ -836,14 +841,23 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
                 continue;
             }
 
-            var staff = track.Staves.ElementAtOrDefault(Music.TargetStaff(group, cursor));
-            if (staff is null)
+            if (track.Staves.ElementAtOrDefault(Music.TargetStaff(group, cursor)) is null)
             {
-                return $"Track {trackIndex + 1} has only one staff, but the copied music needs two staves, so nothing was pasted.";
+                return MissingStaffSentence(track, group);
             }
         }
 
         return HasPitchedTracks() ? DrumsOnPitchedProblem(score) : "";
+    }
+
+    /// <summary>Why a track with one staff cannot take the group: both staves were copied, or only the lower one of a further track.</summary>
+    private string MissingStaffSentence(Track track, ClipGroup group)
+    {
+        string name = string.IsNullOrEmpty(track.Name) ? $"{(int)track.Index + 1}" : track.Name;
+        bool hasUpperStaff = Music.Groups.Any(other => other.TrackOffset == group.TrackOffset && other.Staff == 0 && !other.IsSilent);
+        return hasUpperStaff
+            ? $"The copied music has two staves, but the track {name} has one. Copy one staff only, or paste into a track with two staves."
+            : $"The copied music is from the lower staff, but the track {name} has only one staff. Copy from the upper staff, or paste into a track with two staves.";
     }
 
     private bool HasPitchedTracks() => Music.Groups.Any(group => !group.Source.IsPercussion);
@@ -1083,7 +1097,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
     /// <summary>Replaces the beats the copy covers with copies of the copied beats; "" or the refusal sentence.</summary>
     private static string Write(Target target, List<(Beat Beat, int[] Pitches)> pasted, List<(Beat Beat, int[] Pitches, ClipStaff Source)> unplaced,
         List<(Beat? Source, Beat Piece)> cutBeats, IdSource ids, DrumPiece? hitPiece, List<(Staff Staff, string Id)> addedChords, ref int boxesNotKept,
-        List<string> droppedMarks)
+        List<string> droppedMarks, HashSet<Beat> newBeats)
     {
         var (group, voice, start) = target;
         double covered = 0;
@@ -1133,6 +1147,7 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
             at++;
         }
 
+        newBeats.UnionWith(written.Select(entry => entry.Beat));
         string gapProblem = FillGap(voice, start, ref at, covered - group.Ticks, ids);
         if (gapProblem.Length > 0)
         {
@@ -1165,6 +1180,15 @@ public sealed class PasteCommand(ClipboardContent content, BeatPosition cursor, 
         MoveSecondNotes(written, (int)voice.Bar.Staff.TranspositionPitch - group.Source.Transposition);
         unplaced.AddRange(written.Select(entry => (entry.Beat, entry.Pitches, group.Source)));
         return "";
+    }
+
+    /// <summary>A pasted slur stays only where a pasted beat comes directly after it: gap rests and older music are not what it led to.</summary>
+    private static void CutLooseSlurs(HashSet<Beat> newBeats)
+    {
+        foreach (var beat in newBeats.Where(beat => beat.IsLegatoOrigin))
+        {
+            beat.IsLegatoOrigin = BarRules.BeatAfter(beat) is { } next && newBeats.Contains(next);
+        }
     }
 
     /// <summary>

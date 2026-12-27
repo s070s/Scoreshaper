@@ -41,8 +41,24 @@ public class EditorLowerStaffRecordingAndPasteTests
         var result = screen.Apply(new PasteCommand(copied!, new BeatPosition(1, 0, 0, 0, 0)));
 
         Assert.False(result.Success);
-        Assert.Equal("Track 2 has only one staff, but the copied music needs two staves, so nothing was pasted.", result.Message);
+        Assert.Equal("The copied music has two staves, but the track Solo has one. Copy one staff only, or paste into a track with two staves.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void TheLowerStaffOfAFurtherTrack_IsRefusedForATrackWithOneStaff()
+    {
+        var source = Open(TestSongs.FromAlphaTex("\\title \"P\" . \\track \"Solo\" \\instrument 73 :4 c5 c5 c5 c5 | \\track \"Piano\" \\instrument 0 :4 c5 c3 e4 g2 |"));
+        var screen = Open(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Solo\" \\instrument 73 :4 c5 c5 c5 c5 | \\track \"Flute\" \\instrument 73 :4 c5 c5 c5 c5 |"));
+        Assert.True(new SetStavesCommand(1, true).Apply(source.Score).Success);
+        var copied = ClipboardContent.Copy(source.Score, [.. BarOf(Upper), .. BarOf(Lower, track: 1)], out string problem);
+        Assert.Equal("", problem);
+
+        var result = screen.Apply(new PasteCommand(copied!, new BeatPosition(0, 0, 0, 0, 0)));
+
+        Assert.False(result.Success);
+        Assert.Equal("The copied music is from the lower staff, but the track Flute has only one staff. "
+            + "Copy from the upper staff, or paste into a track with two staves.", result.Message);
     }
 
     [Fact]

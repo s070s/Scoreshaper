@@ -16,16 +16,22 @@ public sealed record SongComparison(
     int TracksCompared,
     string Message)
 {
-    /// <summary>The sentence over the list, with the counts in agreement: "1 bar differs, by pitch or length, in the 1 track that both songs have by name.",
-    /// "No bar differs in the 2 tracks that both songs have by name."</summary>
+    private const string WhatIsCompared =
+        "Only the notes are compared: pitch, place and length. Strings, playing marks, the loudness of the notes, fingerings, texts, chord names, lyrics, "
+        + "sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared.";
+
+    /// <summary>The sentences over the list, with the counts in agreement: "1 bar differs, by pitch or length, in the 1 track that both songs have by name.",
+    /// "No bar differs by pitch or length in the 2 tracks that both songs have by name.", each followed by what is not compared.</summary>
     public string CountSentence
     {
         get
         {
             string tracks = Counts.Of(TracksCompared, "track");
-            return Differences.Count == 0
-                ? $"No bar differs in the {tracks} that both songs have by name."
+            string answer = Differences.Count == 0
+                ? $"No bar differs by pitch or length in the {tracks} that both songs have by name."
                 : $"{Counts.Of(Differences.Count, "bar", "differs", "differ")}, by pitch or length, in the {tracks} that both songs have by name.";
+            // Without a track of the same name nothing was compared.
+            return TracksCompared == 0 ? answer : $"{answer} {WhatIsCompared}";
         }
     }
 }

@@ -21,6 +21,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
     private CutTies? ties;
     private List<(Beat Beat, BeamDirection? Stem)> stems = [];
     private HeldChanges? heldChanges;
+    private readonly List<Beat> cutSlurs = [];
 
     public string Description => swap ? "Swap voices" : "Copy voice";
 
@@ -33,6 +34,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         ties = null;
         stems = [];
         heldChanges = null;
+        cutSlurs.Clear();
         string problem = CheckChoice();
         var bars = BarsOf(score);
         if (problem.Length == 0 && bars.Count == 0)
@@ -85,6 +87,7 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
             Copy(score, worked, from, to);
         }
 
+        CutSlursAtTheEnds(worked, swap ? [from, to] : [to]);
         VoiceSlots.HandOverStart(oldStart, worked);
         // A sound, volume or pan change keeps its time, in the voice that is heard.
         heldChanges.Place(isBehindLongNotes: false);
@@ -110,12 +113,32 @@ public sealed class CopyVoiceCommand(int track, int staff, int firstBar, int las
         heldChanges = null;
         saved.ForEach(entry => VoiceSlots.Place(entry.Voice, entry.Beats));
         VoiceSlots.RestoreStems(stems);
+        cutSlurs.ForEach(beat => beat.IsLegatoOrigin = true);
         VoiceSlots.RestoreAutomations(automations);
         marks?.Restore();
         ties?.Undo();
         ties = null;
         AddVoiceCommand.Finish(changedBars);
         VoiceSlots.UndoAll(score, addedVoices);
+    }
+
+    /// <summary>
+    /// A slur cannot go between a bar whose voices changed and one that stays as it is: the last beat on either side of that bar line loses its mark.
+    /// </summary>
+    private void CutSlursAtTheEnds(List<Bar> worked, int[] changedVoices)
+    {
+        var changed = worked.ToHashSet();
+        var lastBars = worked.Where(bar => bar.NextBar is not { } next || !changed.Contains(next));
+        var barsBefore = worked.Select(bar => bar.PreviousBar).OfType<Bar>().Where(bar => !changed.Contains(bar));
+        foreach (var bar in lastBars.Concat(barsBefore))
+        {
+            var lastBeats = changedVoices.Where(voice => voice < bar.Voices.Count).Select(voice => bar.Voices[voice].Beats.LastOrDefault()).OfType<Beat>();
+            foreach (var beat in lastBeats.Where(beat => beat.IsLegatoOrigin))
+            {
+                beat.IsLegatoOrigin = false;
+                cutSlurs.Add(beat);
+            }
+        }
     }
 
     /// <summary>How long both voices of each bar must be afterwards: a copied or swapped voice is as long as its source was.</summary>

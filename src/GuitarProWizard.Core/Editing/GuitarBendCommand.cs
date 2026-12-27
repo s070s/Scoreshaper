@@ -89,7 +89,7 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         { IsContinuation: true } => "",
         { IsUnison: true } => "",
         { IsCustom: true } custom => BendGraph.Problem(custom.Points(settings.Quarters)),
-        { IsPreBend: true } when !GuitarBendSettings.PreBendHeights.Contains(settings.Quarters) => "A pre-bend is 1/2, 1 or 1 1/2 tones; other heights are drawn with the Point tool in the roll.",
+        { IsPreBend: true } when !GuitarBendSettings.PreBendHeights.Contains(settings.Quarters) => "A pre-bend is 1/2, 1 or 1 1/2 tones. For another height choose the type Custom curve and shape it on the graph.",
         _ => GuitarBendSettings.Heights.Contains(settings.Quarters) ? "" : "A bend is 1/4 to 3 tones high.",
     };
 

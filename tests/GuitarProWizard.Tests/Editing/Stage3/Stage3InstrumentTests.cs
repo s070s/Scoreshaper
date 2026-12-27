@@ -95,8 +95,75 @@ public class Stage3InstrumentTests
         var result = screen.Apply(new ChangeInstrumentCommand(0, Setup("Bass"), false));
 
         Assert.False(result.Success);
-        Assert.Contains("is outside the range of the new sound", result.Message);
+        Assert.StartsWith("This part lies too high for a bass (bar 1 has C6, a bass goes from E1 to G4). Nothing was changed.", result.Message);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    private const string LowBass = "\\title \"T\" . \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 \\clef F4 :4 3.3 3.2 0.1 3.4 |";
+    private const string FiveStringBass = "\\title \"T\" . \\track \"B\" \\instrument 33 \\tuning G2 D2 A1 E1 B0 \\clef F4 :4 1.5 3.2 0.1 3.4 |";
+    private const string HighGuitar = "\\title \"T\" . \\track \"G\" \\instrument 25 \\tuning E4 B3 G3 D3 A2 E2 :4 24.1 0.6 3.1 0.2 |";
+
+    [Theory]
+    [InlineData(LowBass, "Guitar", "This part lies too low for a guitar (bar 1 has C2, a guitar goes from E2 to E6). Nothing was changed. "
+        + "To play it an octave higher on the same frets: open Tuning…, type the strings E2 A2 D3 G3, choose Keep the frets and Apply, "
+        + "then choose a guitar with Sound…. Last, set Track clef… in the Bar menu to Treble.")]
+    [InlineData(HighGuitar, "Bass", "This part lies too high for a bass (bar 1 has E6, a bass goes from E1 to G4). Nothing was changed. "
+        + "To play it an octave lower on the same frets: open Tuning…, type the strings E1 A1 D2 G2 B2 E3, choose Keep the frets and Apply, "
+        + "then choose a bass with Sound…. Last, set Track clef… in the Bar menu to Bass.")]
+    public void APartAnOctaveOff_IsRefusedWithTheWayThatWorks(string song, string instrument, string sentence)
+    {
+        using var screen = Open(song);
+        var before = EditTestHelper.SavedContent(screen.Score);
+
+        var result = screen.Apply(new ChangeInstrumentCommand(0, Setup(instrument), false));
+
+        Assert.False(result.Success);
+        Assert.Equal(sentence, result.Message);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Theory]
+    [InlineData(LowBass, "E2 A2 D3 G3", 25, Clef.G2)]
+    [InlineData(FiveStringBass, "B1 E2 A2 D3 G3", 25, Clef.G2)]
+    [InlineData(HighGuitar, "E1 A1 D2 G2 B2 E3", 33, Clef.F4)]
+    public void TheWayOfTheSentence_GoesThrough_AndKeepsEveryStringAndFret(string song, string typed, int program, Clef clef)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        var placesBefore = NotesOf(score).Select(note => ((int)note.String, (int)note.Fret)).ToList();
+        Assert.True(Tunings.TryParseCustom(typed, out int[] strings, out string error), error);
+
+        var tuning = new SetTuningCommand(0, strings, 0, TuningKeep.Frets).Apply(score);
+        var sound = new ChangeSoundCommand(0, program).Apply(score);
+        var clefSet = new SetClefCommand(0, 0, clef, Ottavia.Regular).Apply(score);
+
+        Assert.True(tuning.Success, tuning.Message);
+        Assert.True(sound.Success, sound.Message);
+        Assert.True(clefSet.Success, clefSet.Message);
+        Assert.Equal(placesBefore, NotesOf(score).Select(note => ((int)note.String, (int)note.Fret)).ToList());
+        Assert.All(StaffOf(score).Bars, bar => Assert.Equal((clef, Ottavia.Regular), (bar.Clef, bar.ClefOttava)));
+    }
+
+    [Theory]
+    [InlineData(LowBass, "Ukulele")]
+    [InlineData(LowBass, "Mandolin")]
+    public void ASmallInstrument_GetsNoWay(string song, string instrument)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+
+        var problem = new ChangeInstrumentCommand(0, Setup(instrument), false).ProblemOf(score);
+
+        Assert.EndsWith("Nothing was changed.", problem);
+    }
+
+    [Fact]
+    public void ATenorClef_GetsNoClefStep()
+    {
+        var score = TestSongs.FromAlphaTex(LowBass);
+        Assert.True(new SetClefCommand(0, 0, Clef.C4, Ottavia.Regular).Apply(score).Success);
+
+        var problem = new ChangeInstrumentCommand(0, Setup("Guitar"), false).ProblemOf(score);
+
+        Assert.EndsWith("then choose a guitar with Sound….", problem);
     }
 
     [Fact]
@@ -146,7 +213,9 @@ public class Stage3InstrumentTests
         var score = TestSongs.FromAlphaTex(DropC.Replace("x.6", "0.6"));
         const string Sentence = "Bar 1: C2 is outside the range of the new sound";
 
-        Assert.StartsWith(Sentence, new ChangeInstrumentCommand(0, Setup("Guitar"), false).Apply(score).Message);
+        // A guitar stays in its octave, so there is no way to name.
+        Assert.Equal("This part lies too low for a guitar (bar 1 has C2, a guitar goes from E2 to E6). Nothing was changed.",
+            new ChangeInstrumentCommand(0, Setup("Guitar"), false).Apply(score).Message);
         Assert.StartsWith(Sentence, new SetInstrumentCommand(0, 29).Apply(score).Message);
     }
 

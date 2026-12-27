@@ -23,6 +23,37 @@ public class GuitarBendDetailTests
     private static string BendOf(Note note) => note.BendPoints is { Count: > 0 } points ? $"{points[0].Value}>{points[^1].Value}" : "none";
 
     [Fact]
+    public void APreBendOfTwoTones_IsRefused_WithTheTypeThatTakesIt()
+    {
+        var score = TestSongs.FromAlphaTex(Slides);
+
+        var result = new GuitarBendCommand([Beat(GuitarTrack, 0, 1)], new GuitarBendSettings(GuitarBendKind.PreBend, 8)).Apply(score);
+
+        Assert.False(result.Success);
+        Assert.Equal("A pre-bend is 1/2, 1 or 1 1/2 tones. For another height choose the type Custom curve and shape it on the graph.", result.Message);
+    }
+
+    [Fact]
+    public void TheCustomCurveOfATwoTonePreBend_IsAccepted_WhereTheTracksBendLimitReachesIt()
+    {
+        var score = TestSongs.FromAlphaTex(Slides);
+        var command = new GuitarBendCommand([Beat(GuitarTrack, 0, 1)], GuitarBendSettings.ForCurve(GuitarBendKind.PreBend.Points(8)));
+        var oldLimits = RollBendLimits.OfTrack;
+        // Two tones are four semitones: more than the guitar's usual Bend up limit of two.
+        RollBendLimits.OfTrack = _ => new RollCurveLimit(4, 1);
+        try
+        {
+            var result = command.Apply(score);
+
+            Assert.True(result.Success, result.Message);
+        }
+        finally
+        {
+            RollBendLimits.OfTrack = oldLimits;
+        }
+    }
+
+    [Fact]
     public void ANoteShorterThanASixteenth_IsRefusedWithItsLengthInTheSentence_AndASixteenthTakesTheBend()
     {
         var score = TestSongs.FromAlphaTex(Sixteenths);

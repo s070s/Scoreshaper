@@ -326,6 +326,7 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         // A note is tied to the note after it in the old order; in the new order that note comes first, so it is the one that is tied to the other.
         var endsTie = range.Beats.SelectMany(beat => beat.Notes).ToDictionary(note => note, note => note.TieDestination is not null);
         var ids = new Queue<double>(range.Beats.Select(beat => beat.Id));
+        var slurred = range.Beats.Where(beat => beat.IsLegatoOrigin).ToHashSet();
         DropOutsideLinks(beforeRange, afterRange, inside, dropped);
         foreach (var beat in range.Beats)
         {
@@ -355,6 +356,31 @@ public sealed class RetrogradeCommand(IReadOnlyList<SelectedItem> items) : IEdit
         }
 
         CutPieces.ShareBySource(cut);
+        // One beat alone stays where it is, and so does its slur.
+        if (range.Beats.Count > 1)
+        {
+            TurnSlurs(range.Beats, cut, slurred, beforeRange);
+        }
+    }
+
+    /// <summary>
+    /// A beat has the slur mark when the beat that now follows it had it before; the pieces of one cut beat inside a slur are joined by it. No slur leads
+    /// into or out of the turned music. <paramref name="slurred"/> are the beats that had the mark.
+    /// </summary>
+    private static void TurnSlurs(List<Beat> oldOrder, List<(Beat? Source, Beat Piece)> pieces, HashSet<Beat> slurred, Beat? beforeRange)
+    {
+        var inSlur = slurred.Concat(oldOrder.Zip(oldOrder.Skip(1)).Where(pair => slurred.Contains(pair.First)).Select(pair => pair.Second)).ToHashSet();
+        for (int index = 0; index < pieces.Count; index++)
+        {
+            var (source, piece) = pieces[index];
+            var next = index + 1 < pieces.Count ? pieces[index + 1].Source : null;
+            piece.IsLegatoOrigin = next is not null && (next == source ? inSlur.Contains(next) : slurred.Contains(next));
+        }
+
+        if (beforeRange is not null)
+        {
+            beforeRange.IsLegatoOrigin = false;
+        }
     }
 
     /// <summary>The beat of a piece: the original beat for the first piece of it, a copy for the rest; its tie flags are those of the new order.</summary>

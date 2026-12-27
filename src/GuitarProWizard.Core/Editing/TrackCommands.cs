@@ -58,18 +58,16 @@ internal static class TrackLayout
     /// <summary>"" when every note of the track is inside the range, else the first note that is not.</summary>
     public static string CheckRange(Track track, PitchRange range)
     {
-        // A muted hit has no pitch, so no range can refuse it (the red range marks leave it out too).
-        foreach (var note in ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsDead))
-        {
-            int pitch = (int)note.RealValue;
-            if (!range.Contains(pitch))
-            {
-                return $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName(pitch)} is outside the range of the new sound ({range.Words}).";
-            }
-        }
-
-        return "";
+        var note = FirstOutside(track, range);
+        return note is null
+            ? ""
+            : $"Bar {note.Beat.Voice.Bar.Index + 1}: {NoteNames.ToName((int)note.RealValue)} is outside the range of the new sound ({range.Words}).";
     }
+
+    /// <summary>The first note of the track that is outside the range; null when every note is inside.</summary>
+    public static Note? FirstOutside(Track track, PitchRange range) =>
+        // A muted hit has no pitch, so no range can refuse it (the red range marks leave it out too).
+        ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).FirstOrDefault(note => !note.IsDead && !range.Contains((int)note.RealValue));
 
     /// <summary>The display shift for standard notation: guitar and bass are written an octave above they sound (as Guitar Pro files hold it).</summary>
     public static double DisplayShift(int program) =>

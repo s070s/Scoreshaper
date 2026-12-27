@@ -114,13 +114,44 @@ public class SoloizeCommandTests
     }
 
     [Fact]
-    public void Lowest_PicksAmongTheSoundingNotes_AndABeatOfMutedNotesStays()
+    public void Lowest_PicksAmongTheSoundingNotes_AndOfMutedNotesAloneOneStays()
     {
         var score = TestSongs.FromAlphaTex(Song("(0.6{x} 5.5) (0.6{x} 0.5{x}) r.2 | r.1 |"));
 
         Assert.True(Run(score, SoloizeKeep.Lowest).Success);
 
-        Assert.Equal([(0, 0, 0, 2, 5), (0, 0, 1, 1, 0), (0, 0, 1, 2, 0)], NotesOf(score).Order().ToList());
+        Assert.Equal([(0, 0, 0, 2, 5), (0, 0, 1, 1, 0)], NotesOf(score).Order().ToList());
+    }
+
+    // The muted hit is the highest of the first chord and the lowest of the second.
+    [Theory]
+    [InlineData("(0.1{x} 5.3 3.5)", SoloizeKeep.Highest, 4, 5)]
+    [InlineData("(0.1{x} 5.3 3.5)", SoloizeKeep.Lowest, 2, 3)]
+    [InlineData("(0.1{x} 5.3 3.5)", SoloizeKeep.Loudest, 4, 5)]
+    [InlineData("(0.1{x} 5.3 3.5)", SoloizeKeep.FirstStarted, 4, 5)]
+    [InlineData("(5.2 3.4 0.6{x})", SoloizeKeep.Highest, 5, 5)]
+    [InlineData("(5.2 3.4 0.6{x})", SoloizeKeep.Lowest, 3, 3)]
+    [InlineData("(5.2 3.4 0.6{x})", SoloizeKeep.Loudest, 5, 5)]
+    [InlineData("(5.2 3.4 0.6{x})", SoloizeKeep.FirstStarted, 5, 5)]
+    public void AMutedHit_GoesWhereANoteSounds(string chord, SoloizeKeep keep, int stringNumber, int fret)
+    {
+        var score = TestSongs.FromAlphaTex(Song($"{chord} 0.6{{x}} r.2 | r.1 |"));
+
+        var result = Run(score, keep);
+
+        Assert.True(result.Success, result.Message);
+        // The muted hit alone on the second beat stays.
+        Assert.Equal([(0, 0, 0, stringNumber, fret), (0, 0, 1, 1, 0)], NotesOf(score));
+    }
+
+    [Fact]
+    public void OnADrumTrack_OneHitStays_AsBefore()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 (36 38) r r r |");
+
+        Assert.True(Run(score, SoloizeKeep.Highest).Success);
+
+        Assert.Single(score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes);
     }
 
     private const string TiedSentence = "The selected notes that sound together are tied, and a tied note is not taken out: remove the tie first.";

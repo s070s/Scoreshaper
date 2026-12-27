@@ -36,6 +36,28 @@ public class SongCompareTests
         Assert.Empty(SongCompare.Find(Song(Original), Song(Original)).Differences);
     }
 
+    private const string NotCompared =
+        " Only the notes are compared: pitch, place and length. Strings, playing marks, the loudness of the notes, fingerings, texts, chord names, lyrics, "
+        + "sections, tempo, key and time signatures, repeats, endings, jumps, tuning, sounds and volume are not compared.";
+
+    [Theory]
+    [InlineData("\\tempo 90 . \\track \"Guitar\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 |")]
+    [InlineData("\\track \"Guitar\" \\ro :4 0.6 0.6 0.6 0.6 | \\rc 2 2.6 2.6 2.6 2.6 |")]
+    public void CountSentence_OfSongsThatDifferOnlyInTempoOrRepeats_SaysWhatIsNotCompared(string other)
+    {
+        var comparison = SongCompare.Find(Song("\\track \"Guitar\" :4 0.6 0.6 0.6 0.6 | 2.6 2.6 2.6 2.6 |"), Song(other));
+
+        Assert.Equal("No bar differs by pitch or length in the 1 track that both songs have by name." + NotCompared, comparison.CountSentence);
+    }
+
+    [Fact]
+    public void CountSentence_WithNoTrackOfTheSameName_LeavesOutWhatIsCompared()
+    {
+        var comparison = SongCompare.Find(Song("\\track \"Guitar\" :4 0.6 0.6 0.6 0.6 |"), Song("\\track \"Piano\" :4 0.6 0.6 0.6 0.6 |"));
+
+        Assert.DoesNotContain("compared", comparison.CountSentence);
+    }
+
     [Fact]
     public void CountSentence_AgreesWithTheCounts_OneBarDiffers_TwoBarsDiffer()
     {
@@ -44,9 +66,9 @@ public class SongCompareTests
         var threeBars = SongCompare.Find(Song(Original), Song(Changed));
         var none = SongCompare.Find(Song(Original), Song(Original));
 
-        Assert.Equal("1 bar differs, by pitch or length, in the 1 track that both songs have by name.", oneBar.CountSentence);
-        Assert.Equal("3 bars differ, by pitch or length, in the 2 tracks that both songs have by name.", threeBars.CountSentence);
-        Assert.Equal("No bar differs in the 2 tracks that both songs have by name.", none.CountSentence);
+        Assert.Equal("1 bar differs, by pitch or length, in the 1 track that both songs have by name." + NotCompared, oneBar.CountSentence);
+        Assert.Equal("3 bars differ, by pitch or length, in the 2 tracks that both songs have by name." + NotCompared, threeBars.CountSentence);
+        Assert.Equal("No bar differs by pitch or length in the 2 tracks that both songs have by name." + NotCompared, none.CountSentence);
     }
 
     [Fact]

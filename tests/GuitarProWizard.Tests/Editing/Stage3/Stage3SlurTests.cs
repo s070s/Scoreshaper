@@ -301,4 +301,168 @@ public class Stage3SlurTests
         }
     }
 
+    // Two bars with music, one plain bar and one that starts with a rest.
+    private const string PasteSong = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | r 6.6 7.6 8.6 |";
+
+    private const string TwoBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private const string TwoVoicesInBothBars =
+        "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | \\voice :4 7.5 7.5 7.5 7.5 | 7.5 7.5 7.5 7.5 |";
+
+    private const string ThreeBars = "\\title \"T\" . \\track \"G\" :4 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 | 5.6 6.6 7.6 8.6 |";
+
+    private static EditorScreen SlurredScreen(string song, SelectedItem from, SelectedItem to)
+    {
+        var score = TestSongs.FromAlphaTex(song);
+        Assert.True(new SlurCommand([from, to], false).Apply(score).Success);
+        return new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+    }
+
+    private static string VoiceMarks(Score score, int bar, int voice) =>
+        string.Join("", score.Tracks[0].Staves[0].Bars[bar].Voices[voice].Beats.Select(beat => beat.IsLegatoOrigin ? "s" : "-"));
+
+    private static string Everything(Score score) => string.Join(" ", score.Tracks[0].Staves[0].Bars
+        .SelectMany(bar => bar.Voices).Select(voice => string.Join("", voice.Beats.Select(beat => beat.IsLegatoOrigin ? "s" : "-"))));
+
+    /// <summary>Applies the command in the editor: the marks, the page, a save and reopen, then Undo (the same song) and Redo (the same result).</summary>
+    private static void AssertSlurs(EditorScreen screen, IEditCommand command, Func<Score, string> read, string expected)
+    {
+        var before = EditTestHelper.SavedContent(screen.Score);
+        var result = screen.Apply(command);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, read(screen.Score));
+        Assert.NotEmpty(Stage3Drawing.Symbols(screen.Score));
+        var reopened = TestSongs.RoundTrip(screen.Score);
+        Assert.Equal(expected.Count(mark => mark == 's'), Everything(reopened).Count(mark => mark == 's'));
+        Assert.NotEmpty(Stage3Drawing.Symbols(reopened));
+        var after = EditTestHelper.SavedContent(screen.Score);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+        Assert.True(screen.Redo().Success);
+        Assert.Equal(after, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    private static PasteCommand PasteOf(EditorScreen screen, IReadOnlyList<SelectedItem> copied, int bar, int beat)
+    {
+        var content = ClipboardContent.Copy(screen.Score, copied, out string problem);
+        Assert.Equal("", problem);
+        return new PasteCommand(content!, new BeatPosition(0, 0, bar, 0, beat));
+    }
+
+    [Theory]
+    [InlineData(2, 1)] // in the middle of a bar
+    [InlineData(3, 0)] // before a rest
+    [InlineData(3, 3)] // on the last beat of the song
+    public void TheFirstNoteOfASlur_PastedAlone_HasNoSlur(int bar, int beat)
+    {
+        using var screen = SlurredScreen(PasteSong, Item(0, 0, 0), Item(0, 0, 1));
+
+        AssertSlurs(screen, PasteOf(screen, [Item(0, 0, 0)], bar, beat), score => Marks(score).TrimEnd('-'), "s");
+    }
+
+    [Theory]
+    [InlineData(2, 0)] // over a whole bar
+    [InlineData(2, 1)] // in the middle of a bar
+    [InlineData(3, 3)] // on the last beat of the song
+    public void ABarSlurredIntoTheNext_PastedAlone_HasNoSlur(int bar, int beat)
+    {
+        using var screen = SlurredScreen(PasteSong, Item(0, 0, 3), Item(1, 0, 0));
+        var wholeBar = Enumerable.Range(0, 4).Select(index => Item(0, 0, index)).ToList();
+
+        AssertSlurs(screen, PasteOf(screen, wholeBar, bar, beat), score => Marks(score).TrimEnd('-'), "---s");
+    }
+
+    [Fact]
+    public void AWholeSlur_Pasted_KeepsItsSlur_AndItsHammerOn()
+    {
+        using var screen = SlurredScreen(PasteSong.Replace(":4 5.6 6.6", ":4 5.6{h} 6.6"), Item(0, 0, 0), Item(0, 0, 1));
+
+        AssertSlurs(screen, PasteOf(screen, [Item(0, 0, 0), Item(0, 0, 1)], 2, 1), Marks, "s--------s------");
+        Assert.True(BeatOf(screen.Score, 2, 0, 1).Notes[0].IsHammerPullOrigin);
+    }
+
+    [Theory]
+    [InlineData(new[] { 0 }, "-ss- ----")] // the first note: the slur starts at the next one
+    [InlineData(new[] { 1 }, "sss- ----")] // a middle note: the slur stays in one piece over the rest
+    [InlineData(new[] { 3 }, "ss-- ----")] // the last note: the slur ends before it
+    [InlineData(new[] { 0, 1, 2, 3 }, "---- sss-")] // all of them: the slur goes along
+    [InlineData(new[] { 1, 2 }, "sss- -s--")] // two of the middle: their own slur between them
+    public void MoveToVoice_KeepsSlursOnTheNotes(int[] beats, string expected)
+    {
+        using var screen = SlurredScreen(TwoBars, Item(0, 0, 0), Item(0, 0, 3));
+        var command = new MoveToVoiceCommand([.. beats.Select(beat => Item(0, 0, beat))], 2);
+
+        AssertSlurs(screen, command, score => VoiceMarks(score, 0, 0) + " " + VoiceMarks(score, 0, 1).PadRight(4, '-'), expected);
+    }
+
+    [Theory]
+    [InlineData(false, "---s ---- ---- ----")] // the copy of bar 1 leads nowhere
+    [InlineData(true, "---- ---- ---- ----")] // the slur cannot go from voice 1 into the swapped bar
+    public void CopyVoice_OfABarSlurredIntoTheNext_LeavesNoLooseSlur(bool swap, string expected)
+    {
+        using var screen = SlurredScreen(TwoVoicesInBothBars, Item(0, 0, 3), Item(1, 0, 0));
+        static string Read(Score score) => string.Join(" ", VoiceMarks(score, 0, 0), VoiceMarks(score, 1, 0), VoiceMarks(score, 0, 1), VoiceMarks(score, 1, 1));
+
+        AssertSlurs(screen, new CopyVoiceCommand(0, 0, 0, 0, 1, 2, swap), Read, expected);
+    }
+
+    [Fact]
+    public void SwappingTheBarASlurLeadsInto_CutsItAtTheBarBefore()
+    {
+        using var screen = SlurredScreen(TwoVoicesInBothBars, Item(0, 0, 3), Item(1, 0, 0));
+
+        AssertSlurs(screen, new CopyVoiceCommand(0, 0, 1, 1, 1, 2, true), score => VoiceMarks(score, 0, 0), "----");
+    }
+
+    [Fact]
+    public void ASlurredNote_ClickedAway_TakesTheSlurOff()
+    {
+        using var screen = SlurredScreen(TwoBars, Item(0, 0, 0), Item(0, 0, 1));
+        var note = BeatOf(screen.Score, 0, 0, 1).Notes[0];
+
+        AssertSlurs(screen, new RemoveNoteCommand(new BeatPosition(0, 0, 0, 0, 1), Selection.NoteKey(note)), Marks, "--------");
+    }
+
+    [Fact]
+    public void ASlurredDrumHit_ClickedAway_TakesTheSlurOff()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"D\" \\instrument percussion :4 36 38 42 38 |");
+        BeatOf(score, 0, 0, 0).IsLegatoOrigin = true;
+        using var screen = new EditorScreen(new EditorSong(score, "", SongPlace.New, [], []));
+
+        AssertSlurs(screen, new RemoveDrumHitCommand(new BeatPosition(0, 0, 0, 0, 1), 38), Marks, "----");
+    }
+
+    private static List<SelectedItem> SecondBar => [.. Enumerable.Range(0, 4).Select(beat => Item(1, 0, beat))];
+
+    [Theory]
+    [InlineData(TwoBars, "------s-")] // at the end of the song
+    [InlineData(ThreeBars, "------s-----")]
+    public void Retrograde_TurnsTheSlurRound(string song, string expected)
+    {
+        using var screen = SlurredScreen(song, Item(1, 0, 0), Item(1, 0, 1));
+
+        AssertSlurs(screen, new RetrogradeCommand(SecondBar), Marks, expected);
+    }
+
+    [Fact]
+    public void Retrograde_LeavesNoSlurIntoOrOutOfTheTurnedBar()
+    {
+        using var into = SlurredScreen(ThreeBars, Item(0, 0, 3), Item(1, 0, 0));
+        using var outOf = SlurredScreen(ThreeBars, Item(1, 0, 3), Item(2, 0, 0));
+
+        AssertSlurs(into, new RetrogradeCommand(SecondBar), Marks, "------------");
+        AssertSlurs(outOf, new RetrogradeCommand(SecondBar), Marks, "------------");
+    }
+
+    [Theory]
+    [InlineData(TwoBars, 960, "-----s--")] // later: both notes move on together
+    [InlineData(ThreeBars, -960, "------------")] // earlier: the first note comes round to the end of the bar
+    [InlineData(TwoBars, -960, "--------")]
+    public void Displacement_DropsASlurThatNoLongerLeadsToItsNote(string song, int shift, string expected)
+    {
+        using var screen = SlurredScreen(song, Item(1, 0, 0), Item(1, 0, 1));
+
+        AssertSlurs(screen, new DisplaceCommand(SecondBar, shift, DisplaceEdge.Wrap), Marks, expected);
+    }
 }
