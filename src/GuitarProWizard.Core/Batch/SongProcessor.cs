@@ -629,6 +629,11 @@ public sealed partial class SongProcessor
         byte[] bytes = ScoreReader.ReadSongFile(report.SourcePath);
         isFromMidi = MidiImporter.IsMidi(bytes);
         var score = ReadScore(bytes, report.Warnings, out bool changedOnLoad);
+        if (!settings.Keep.Lyrics)
+        {
+            report.Warnings.Remove(OldSongWords.Warning);
+        }
+
         if (changedOnLoad)
         {
             // A converted MIDI song or a song with fixed tempos differs from its file, so copies of bars must come
@@ -665,6 +670,12 @@ public sealed partial class SongProcessor
         var tempoWarnings = TempoFixer.RemoveBrokenTempos(score);
         warnings.AddRange(tempoWarnings);
         warnings.AddRange(OldLyricsFixer.WarningsFor(score));
+        if (OldSongWords.Of(bytes, OldTextCodePage.OfThisPc).Length > 0)
+        {
+            warnings.Add(OldSongWords.Warning);
+        }
+
+        warnings.AddRange(MusicXmlSoundNameFixer.WarningsFor(score));
         warnings.AddRange(LaterPickupFixer.WarningsFor(score));
         warnings.AddRange(MusicXmlBarLengthFixer.WarningsFor(score));
         warnings.AddRange(MixedDrumTrackSplitter.WarningsFor(score));

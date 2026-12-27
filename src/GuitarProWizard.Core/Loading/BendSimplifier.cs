@@ -23,17 +23,16 @@ public static class BendSimplifier
     // An old file counts a quarter tone as 25; the places are alphaTab's own, 0 to 60.
     private const int FileQuarterTone = 25;
 
-    public static void Fix(Score score)
+    public static void Fix(Score score) => Fix(score, isOldFile: false);
+
+    private static void Fix(Score score, bool isOldFile)
     {
         foreach (var beat in Building.ScoreFacts.AllBeats(score))
         {
-            if (beat.WhammyBarPoints != null && !FitsGuitarPro7(beat.WhammyBarPoints))
+            // Newer Guitar Pro files hold curves that fit, with their own flat starts: those stay as they are.
+            if (beat.WhammyBarPoints is { Count: > 0 } whammy && (isOldFile || !FitsGuitarPro7(whammy)))
             {
-                var kept = KeyPoints(beat.WhammyBarPoints);
-                beat.WhammyBarPoints.Clear();
-                beat.MaxWhammyPoint = null;
-                beat.MinWhammyPoint = null;
-                kept.ForEach(beat.AddWhammyBarPoint);
+                ReduceWhammy(beat);
             }
 
             foreach (var note in beat.Notes.Where(note => note.BendPoints != null && note.BendPoints.Count > 0))
@@ -47,9 +46,9 @@ public static class BendSimplifier
     }
 
     /// <summary>Like <see cref="Fix(Score)"/>, then every bend of an old Guitar Pro song is made again from its file; null for any other song.</summary>
-    internal static void Fix(Score score, OldFileSong? oldSong)
+    internal static void Fix(Score score, OldFileSong? oldSong, bool isOldFile)
     {
-        Fix(score);
+        Fix(score, isOldFile);
         if (oldSong is null)
         {
             return;
@@ -63,6 +62,32 @@ public static class BendSimplifier
             Reduce(entry.Note);
         }
     }
+
+    /// <summary>
+    /// The same form for a whammy bar curve: without the flat start and end, which alphaTab would cut together with the place where the move
+    /// begins, then its start, peak and end.
+    /// </summary>
+    private static void ReduceWhammy(Beat beat)
+    {
+        List<BendPoint> points = [.. beat.WhammyBarPoints!];
+        var trimmed = BendGraph.WithoutFlatEnds(points, point => point.Value);
+        var kept = IsHeldTurn(trimmed) ? trimmed : BendGraph.WithoutFlatEnds(KeyPoints(trimmed), point => point.Value);
+        // The kept points are some of the old ones, so the same number means the same curve.
+        if (kept.Count == points.Count)
+        {
+            return;
+        }
+
+        beat.WhammyBarPoints!.Clear();
+        beat.MaxWhammyPoint = null;
+        beat.MinWhammyPoint = null;
+        kept.ForEach(beat.AddWhammyBarPoint);
+    }
+
+    /// <summary>A move that is held in the middle and then turns back is Guitar Pro 7's own form, which the Whammy bar window writes: it stays whole.</summary>
+    private static bool IsHeldTurn(List<BendPoint> points) =>
+        points.Count == MostPoints && points[FirstMiddle].Value == points[SecondMiddle].Value
+        && (points[FirstMiddle].Value - points[0].Value) * (points[^1].Value - points[SecondMiddle].Value) < 0;
 
     /// <summary>Gives a bend that cannot be saved as it is its lasting form: the points and the type alphaTab itself would give them.</summary>
     private static void Reduce(Note note)

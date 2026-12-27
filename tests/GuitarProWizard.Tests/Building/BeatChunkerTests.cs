@@ -3,6 +3,7 @@ using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Tests.Export;
+using GuitarProWizard.Tests.Loading;
 
 namespace GuitarProWizard.Tests.Building;
 
@@ -109,6 +110,28 @@ public class BeatChunkerTests
         Assert.Equal(4, score.MasterBars[0].TimeSignatureNumerator);
         Assert.Equal("", song.Chunks[0].Label);
         Assert.Contains("1 cuts were left out", Assert.Single(song.Warnings));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 4)]
+    public void Cut_NeverCutsAHeldNoteThatAnOldFileWritesBarsOfBeatsLater(bool isHeld, int bars)
+    {
+        var last = new TestNote(1, 0) { Kind = isHeld ? (byte)2 : (byte)1 };
+        TestBeat[] beats =
+        [
+            new TestBeat { Notes = [new TestNote(1, 5)] }, new TestBeat { Notes = [new TestNote(6, 0)] },
+            new TestBeat { Notes = [new TestNote(6, 0)] }, new TestBeat { Notes = [last] },
+        ];
+        var score = ScoreReader.Load(new OldSongBuilder().Build([beats]));
+
+        var song = BeatChunker.Cut(score, 1, [0]);
+
+        Assert.Equal(bars, score.MasterBars.Count);
+        if (isHeld)
+        {
+            Assert.Contains("3 cuts were left out", Assert.Single(song.Warnings));
+        }
     }
 
     [Fact]

@@ -20,7 +20,10 @@ public sealed class MusicXmlMarksTests
 
     private static byte[] Song(params string[] parts)
     {
-        string list = string.Concat(parts.Select((_, index) => $"<score-part id=\"P{index + 1}\"><part-name>Part {index + 1}</part-name></score-part>"));
+        // With their MIDI sound, or a run also says that the file does not name the instruments.
+        string list = string.Concat(parts.Select((_, index) => $"<score-part id=\"P{index + 1}\"><part-name>Part {index + 1}</part-name>"
+            + $"<score-instrument id=\"P{index + 1}-I1\"><instrument-name>Piano</instrument-name></score-instrument>"
+            + $"<midi-instrument id=\"P{index + 1}-I1\"><midi-program>1</midi-program></midi-instrument></score-part>"));
         string bodies = string.Concat(parts.Select((part, index) => $"<part id=\"P{index + 1}\">{part}</part>"));
         return Encoding.UTF8.GetBytes(
             $"<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\"><part-list>{list}</part-list>{bodies}</score-partwise>");

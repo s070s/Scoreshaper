@@ -58,6 +58,14 @@ internal sealed class OldGuitarProCursor(byte[] bytes)
     /// <summary>A number with the size of what follows it: a byte with the length, then the letters.</summary>
     public void SkipSizedText() => Skip(Int32());
 
+    /// <summary>The letters of a text whose size stands in front of it.</summary>
+    public byte[] SizedText()
+    {
+        int length = Int32();
+        Skip(length);
+        return bytes[(position - length)..position];
+    }
+
     /// <summary>A number that is not needed, a byte with the length, then the letters.</summary>
     public void SkipText()
     {

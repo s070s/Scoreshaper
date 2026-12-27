@@ -19,6 +19,12 @@ public static class OptionalContentFilter
             }
         }
 
+        // The words of an old song that belong to no track stand in the Notice.
+        if (!keep.Lyrics)
+        {
+            OldSongWords.TakeOutOfNotices(score);
+        }
+
         bool keepsEverything = keep.Lyrics && keep.ChordNames && keep.Dynamics && keep.PlayingTechniques;
         if (keepsEverything)
         {

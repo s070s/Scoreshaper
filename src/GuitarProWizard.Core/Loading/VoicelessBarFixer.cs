@@ -40,7 +40,7 @@ internal static class VoicelessBarFixer
         return true;
     }
 
-    private static void AddEmptyVoices(Bar bar, int voiceCount)
+    internal static void AddEmptyVoices(Bar bar, int voiceCount)
     {
         for (int number = 0; number < voiceCount; number++)
         {

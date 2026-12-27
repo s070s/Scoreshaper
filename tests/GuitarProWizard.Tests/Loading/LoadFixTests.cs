@@ -992,10 +992,12 @@ public sealed class LoadFixTests
         Assert.Equal([(1, 3)], StringsAndFrets(beats[0]));
         Assert.Equal([(2, 5), (3, 7)], StringsAndFrets(beats[1]));
         Assert.Equal([0, 1], beats[1].Notes.Select(note => (int)note.Index).Order());
-        // The second beat had nothing but the note that goes: it is a rest behind its grace note.
+        // The second beat had nothing but the note that goes. It lies between the held note and its start, so it shows that note held.
         Assert.NotEqual(AlphaTab.Model.GraceType.None, beats[2].GraceType);
-        Assert.True(beats[3].IsRest);
+        Assert.Equal([(3, 7)], StringsAndFrets(beats[3]));
+        Assert.True(beats[3].Notes[0].IsTieDestination);
         Assert.Equal(AlphaTab.Model.GraceType.None, beats[3].GraceType);
+        Assert.Equal([(2, 5), (3, 7)], StringsAndFrets(beats[4]));
         Assert.Empty(BarRules.FindLengthProblems(score));
         Assert.True(beats[5].Notes[0].IsTieDestination);
         Assert.Equal([(3, 7)], StringsAndFrets(beats[5]));

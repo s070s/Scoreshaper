@@ -20,7 +20,10 @@ public sealed class MusicXmlLostMarksTests
     {
         int quarters = notes.Split("</note>").Length - 1;
         return Encoding.UTF8.GetBytes(
-            $"<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">{head}<part-list><score-part id=\"P1\"><part-name>Horn</part-name></score-part></part-list>"
+            $"<?xml version=\"1.0\" encoding=\"utf-8\"?><score-partwise version=\"4.0\">{head}<part-list><score-part id=\"P1\"><part-name>Horn</part-name>"
+            // With its MIDI sound, or a run also says that the file does not name the instrument.
+            + "<score-instrument id=\"I1\"><instrument-name>Horn</instrument-name></score-instrument>"
+            + "<midi-instrument id=\"I1\"><midi-program>61</midi-program></midi-instrument></score-part></part-list>"
             + $"<part id=\"P1\"><measure number=\"1\"><attributes><divisions>1</divisions><time><beats>{quarters}</beats><beat-type>4</beat-type></time></attributes>"
             + $"{notes}</measure></part></score-partwise>");
     }

@@ -118,11 +118,13 @@ public static class ScoreReader
     }
 
     // The one order of the repairs: put a new step into its block, and keep every "before" and "after" comment true.
-    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue,
+    // A  before alphaTab reads: MusicXmlText, MusicXmlTimewise (one form for every later step), MusicXmlSoundName, BendPlace, MusicXmlJump.RemoveSignWords, MusicXmlCue,
     //    MusicXmlLeadingSkip, MusicXmlHarmony (only change bytes).
     // B  old Guitar Pro: OldGuitarProText (makes a new song, so first), OldGuitarProReader (matches before notes go), ChannelFixer.KeepOldTrackMarks,
-    //    OldLyrics, DottedAccent, OldBeatMark, OldLoudness, OldTempo, TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix,
-    //    OldMutedGrace (take notes out: after the reader's values), OldChordBox (no whole-song finish).
+    //    OldHeldNote.LinkHeldNotes (before the words), OldLyrics, OldSongWords, DottedAccent, OldBeatMark, OldLoudness, OldTempo,
+    //    TempoFixer.MakeOldMarksJumps, PutTempoMarksInTimeOrder, OldMix, OldHeldNote.FillHeldNotes (words and loudness laid),
+    //    OldMutedGrace (take notes out: after the reader's values), OldGraceChordJoiner (false notes gone, drum notes still on strings),
+    //    OldChordBox (no whole-song finish).
     // C  .gp/.gpx: SoundChangePlaces, MixChange, GpifPlayingTimes and StemDirection (beats still where the score text has them), ChordBox.OpenTheOpenStrings.
     // D  MusicXML: BarLength (first: the steps after it place marks by the length of the bar), Pedal, Jump,
     //    Harmony.ReplaceSigns, Note (first of the notes: file order; also the falls, scoops and short notes), HiddenNote (before the voices), Voice,
@@ -144,6 +146,8 @@ public static class ScoreReader
         // A. Before anything looks into a MusicXML file: its text as UTF-8, with every letter written out.
         bytes = MusicXmlTextFixer.Fix(bytes);
         bytes = MusicXmlTimewiseFixer.Fix(bytes);
+        // MusicXML: a part that names its instrument in words only gets the MIDI numbers, which alphaTab and the steps below read.
+        (bytes, var pianoNames) = MusicXmlSoundNameFixer.Fix(bytes);
         lock (ImportLock)
         {
             Score score;
@@ -161,15 +165,20 @@ public static class ScoreReader
                 score = OldGuitarProText.ReadAgainWhenBroken(score, bytes, pcCodePage);
             }
 
+            MusicXmlSoundNameFixer.Remember(score, pianoNames);
+
             // Old Guitar Pro files: right after the reading, on the song with the right letters.
             // Read before any repair takes a note out or moves it; null for any other file.
             var oldSong = OldGuitarProReader.Read(score, bytes);
             if (oldSong is not null)
             {
                 ChannelFixer.KeepOldTrackMarks(score, oldSong);
+                // Before the words are laid: a held note gets no syllable.
+                OldHeldNoteFixer.LinkHeldNotes(oldSong);
             }
 
             OldLyricsFixer.Fix(score, bytes);
+            OldSongWords.AddToNotices(score, bytes, pcCodePage);
             DottedAccentFixer.Fix(score, bytes);
             if (oldSong is not null)
             {
@@ -185,6 +194,8 @@ public static class ScoreReader
             OldMixFixer.Fix(score, oldSong);
             if (oldSong is not null)
             {
+                // After the words, accents and loudness are laid, and before muted and false notes go.
+                OldHeldNoteFixer.FillHeldNotes(score);
                 // Before the drum repair, which would make a drum of the note.
                 OldMutedGraceFixer.Fix(oldSong);
             }
@@ -195,6 +206,8 @@ public static class ScoreReader
             // Also for an old file that could not be followed: a chord without finger positions has no box.
             if (FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5)
             {
+                // After the false notes are gone, and before the drum repair takes the strings off drum notes.
+                OldGraceChordJoiner.Join(score);
                 OldChordBoxFixer.Fix(score, oldSong);
             }
 
@@ -283,7 +296,7 @@ public static class ScoreReader
 
             // H.
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
-            BendSimplifier.Fix(score, oldSong);
+            BendSimplifier.Fix(score, oldSong, FileSignatures.OldGuitarProVersion(bytes) is >= 3 and <= 5);
             // I and J.
             RepairChannelsAndSoundMarks(score);
 

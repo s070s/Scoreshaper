@@ -406,13 +406,23 @@ public static class MidiFileReader
             return drumSounds >= notes.Count * SmallestDrumShare ? new InstrumentKey(true, DefaultProgram, JoinedChannels) : null;
         }
 
-        int? program = InstrumentFamilies.FamilyNamedBy(name) switch
+        return ProgramNamedBy(name) is { } found ? new InstrumentKey(false, found, JoinedChannels) : null;
+    }
+
+    /// <summary>The sound of a bass or a guitar a track name names; null for every other name, also that of a singer or a wind instrument.</summary>
+    internal static int? ProgramNamedBy(string name)
+    {
+        if (InstrumentFamilies.NamesSingerOrWind(name))
+        {
+            return null;
+        }
+
+        return InstrumentFamilies.FamilyNamedBy(name) switch
         {
             InstrumentFamily.Bass => FingeredBassProgram,
             InstrumentFamily.Guitars => Editing.AddTrackChoices.DefaultProgram,
             _ => null,
         };
-        return program is { } found ? new InstrumentKey(false, found, JoinedChannels) : null;
     }
 
     private static void WarnAboutUnknownInstruments(MidiSong song, List<string> warnings)
@@ -423,9 +433,14 @@ public static class MidiFileReader
             return;
         }
 
+        warnings.Add(UnknownInstrumentSentence(names));
+    }
+
+    internal static string UnknownInstrumentSentence(List<string> names)
+    {
         string which = names.Count == 1 ? names[0] : $"{string.Join(", ", names.SkipLast(1))} and {names[^1]}";
         string rest = names.Count == 1 ? "is, so it is" : "are, so they are";
-        warnings.Add($"The file does not say which instrument {which} {rest} written as piano notes without a tab.");
+        return $"The file does not say which instrument {which} {rest} written as piano notes without a tab.";
     }
 
     /// <summary>Channel = JoinedChannels when channels that set this instrument are one part.</summary>

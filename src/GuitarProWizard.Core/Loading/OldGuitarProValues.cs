@@ -35,6 +35,9 @@ internal sealed record OldFileBeat(Beat Beat, IReadOnlyList<OldFileNote> Notes)
 /// <param name="StringLine">The string as alphaTab counts it, 1 for the lowest; drum notes lose it in alphaTab's song.</param>
 internal sealed record OldFileNote(Note Note, int StringLine)
 {
+    /// <summary>1 a normal note, 2 held from the note before, 3 muted; 0 when the file gives the note effects only.</summary>
+    public int Kind { get; init; }
+
     /// <summary>The loudness the file gives this note (1 to 8), null when it gives none.</summary>
     public int? Loudness { get; init; }
 

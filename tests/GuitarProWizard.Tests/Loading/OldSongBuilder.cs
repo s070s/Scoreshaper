@@ -7,7 +7,11 @@ internal sealed record TestMix(int Tempo = -1, int Volume = -1, int Pan = -1, by
     byte AllTracks = 0, bool IsTempoHidden = false, sbyte Instrument = -1);
 
 /// <summary>A grace note before a note: its fret and how it goes over into the note (2 is a bend).</summary>
-internal sealed record TestGrace(byte Fret, byte Transition);
+internal sealed record TestGrace(byte Fret, byte Transition)
+{
+    /// <summary>Version 5 only: the grace note is played on the beat, not before it.</summary>
+    public bool IsOnBeat { get; init; }
+}
 
 /// <summary>One note. <see cref="Line"/> counts from the lowest of the six strings, which is 1. <see cref="Harmonic"/> is the kind and the bytes after it.</summary>
 internal sealed record TestNote(int Line, byte Fret)
@@ -63,6 +67,9 @@ internal sealed record TestBeat
     /// <summary>A whammy bar dive of version 3, or (with any number) a whammy bar curve of the later versions.</summary>
     public int? Dive { get; init; }
 
+    /// <summary>Versions 4 and 5: the points of the curve of <see cref="Dive"/>: places from 0 to 60 and heights of 100 for a whole tone.</summary>
+    public (int Offset, int Value)[] DivePoints { get; init; } = [];
+
     /// <summary>Version 5: the second byte pair of beat marks; 2 is a stem set down, 8 a stem set up.</summary>
     public short SecondFlags { get; init; }
 
@@ -94,6 +101,16 @@ internal sealed class OldSongBuilder
     public string TempoWords { get; init; } = "";
     public bool IsStartTempoHidden { get; init; }
     public int Key { get; init; }
+
+    /// <summary>The number of the track the words belong to, counted from 1; 0 for none. Versions 4 and 5 have words.</summary>
+    public int LyricsTrack { get; init; }
+
+    /// <summary>The five texts of the words with the bar each starts in, written with the Windows code page 1252 when not UTF-8.</summary>
+    public (int FirstBar, byte[] Text)[] Lyrics { get; init; } = [];
+
+    /// <summary>One line of the song's notice.</summary>
+    public string NoticeLine { get; init; } = "";
+
     public TestTrack[] Tracks { get; init; } = [new TestTrack()];
 
     /// <summary>The beats of the second voice of every bar of every track; version 5 has one.</summary>
@@ -138,7 +155,12 @@ internal sealed class OldSongBuilder
             WriteText(writer, "");
         }
 
-        writer.Write(0); // no notice lines
+        writer.Write(NoticeLine.Length > 0 ? 1 : 0);
+        if (NoticeLine.Length > 0)
+        {
+            WriteText(writer, NoticeLine);
+        }
+
         if (Version < 500)
         {
             writer.Write((byte)0); // no triplet feel
@@ -191,13 +213,15 @@ internal sealed class OldSongBuilder
         writer.Write(0); // unused
     }
 
-    private static void WriteLyrics(BinaryWriter writer)
+    private void WriteLyrics(BinaryWriter writer)
     {
-        writer.Write(0); // no track has lyrics
+        writer.Write(LyricsTrack);
         for (int line = 0; line < 5; line++)
         {
-            writer.Write(1); // first bar
-            writer.Write(0); // no letters
+            var (firstBar, text) = line < Lyrics.Length ? Lyrics[line] : (1, []);
+            writer.Write(firstBar);
+            writer.Write(text.Length);
+            writer.Write(text);
         }
     }
 
@@ -392,7 +416,13 @@ internal sealed class OldSongBuilder
 
         writer.Write((byte)1); // kind of curve
         writer.Write(beat.Dive!.Value);
-        writer.Write(0); // no points
+        writer.Write(beat.DivePoints.Length);
+        foreach (var (offset, value) in beat.DivePoints)
+        {
+            writer.Write(offset);
+            writer.Write(value);
+            writer.Write((byte)0); // no vibrato
+        }
     }
 
     private void WriteMix(BinaryWriter writer, TestMix mix)
@@ -502,7 +532,7 @@ internal sealed class OldSongBuilder
         if (note.Grace is { } grace)
         {
             writer.Write(new byte[] { grace.Fret, 6, grace.Transition, 1 });
-            writer.Write(Version >= 500 ? new byte[1] : []);
+            writer.Write(Version >= 500 ? new byte[] { (byte)(grace.IsOnBeat ? 2 : 0) } : []);
         }
 
         // Version 3 has none of the marks below.

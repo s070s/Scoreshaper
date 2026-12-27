@@ -78,6 +78,13 @@ ScoreShaper cannot read Capella files (`.capx`): in Capella, export the song as 
 Guitar Pro 3 to 5 files do not say which alphabet their texts use. Accented, Greek and other such letters are read in the
 alphabet of this Windows PC, as Guitar Pro 5 did (Western when that would mix two alphabets inside words).
 
+Words of a `.gp4` or `.gp5` song that belong to no track do not stand under the notes. They are kept at the end of the
+song's **Notice** (**File > Song information…**) under **Words of the song:**, and a notice says so. With the lyrics switched
+off, a run leaves them out.
+
+A MusicXML part that names its instrument in words only (a sound name, or a part title with guitar or bass) gets that
+sound. A notice names the parts that stay a piano.
+
 Other files (documents, pictures, hidden files, Office temporary files starting with `~$`, and the small companion files
 starting with `._` that a Mac puts into a zip) are not songs and are ignored.
 
