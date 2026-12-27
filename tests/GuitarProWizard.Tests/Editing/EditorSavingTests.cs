@@ -344,6 +344,8 @@ public class EditorSavingTests
         }
 
         File.WriteAllText(path, "new");
+        // Two writes can fall into one tick of the clock, and "new" is as long as "old".
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddHours(2));
         Assert.True(stamp.IsChanged(path));
     }
 
