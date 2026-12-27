@@ -28,6 +28,15 @@ public sealed record SongCheckProblem(
     /// <summary>The words of the kind, as the list names it.</summary>
     public string KindName => SongCheck.NameOf(Kind);
 
+    /// <summary>The beat's place in its voice; -1 for a bar length, which is about the whole voice.</summary>
+    public int BeatIndex { get; init; } = -1;
+
+    /// <summary>The beat's number as the status line counts it.</summary>
+    public int BeatNumber { get; init; }
+
+    /// <summary>The string of the note at fault (1 = lowest); 0 when the fault is not one note on a string.</summary>
+    public int NoteString { get; init; }
+
     /// <summary>A wrong bar length only: the voice's length and the bar's, in ticks.</summary>
     public double ActualTicks { get; init; }
 
@@ -134,10 +143,15 @@ public static class SongCheck
         };
     }
 
-    private static SongCheckProblem At(SongCheckKind kind, Beat beat, string detail)
+    private static SongCheckProblem At(SongCheckKind kind, Beat beat, string detail, Note? note = null)
     {
         var bar = beat.Voice.Bar;
-        return new SongCheckProblem(kind, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)beat.Voice.Index, detail);
+        return new SongCheckProblem(kind, (int)bar.Staff.Track.Index, (int)bar.Staff.Index, (int)bar.Index, (int)beat.Voice.Index, detail)
+        {
+            BeatIndex = (int)beat.Index,
+            BeatNumber = EditorToolbar.BeatNumber(beat),
+            NoteString = note is { IsStringed: true } ? (int)note.String : 0,
+        };
     }
 
     // ----- Tuplets: the beats of each tuplet group must fill it -----
@@ -177,19 +191,39 @@ public static class SongCheck
             }
 
             // A note held by ties is left only after its last tied piece.
-            var next = LastOfTie(note).Beat.NextBeat?.GetNoteOnString(note.String);
+            var nextBeat = LastOfTie(note).Beat.NextBeat;
+            var next = nextBeat?.GetNoteOnString(note.String);
             if (next is null)
             {
-                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} has no note on the same string after it"));
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, NothingNextDetail(note, nextBeat), note));
             }
             else if (HammerFrets.GoesToSameFret(note, next))
             {
                 // A lower fret is a pull-off, which Guitar Pro's H covers too.
-                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} goes to the same fret"));
+                problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} goes to the same fret", note));
             }
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// Why the next beat takes no hammer-on. alphaTab looks further than that beat for the note the mark goes to, so there may well be one later.
+    /// </summary>
+    private static string NothingNextDetail(Note note, Beat? nextBeat)
+    {
+        string place = $"fret {note.Fret} on string {StringOf(note)}";
+        if (note.HammerPullDestination is { } target && target.String == note.String && HammerFrets.GoesToSameFret(note, target))
+        {
+            return $"{place} goes to the same fret";
+        }
+
+        if (nextBeat is null)
+        {
+            return $"{place} has no note on the same string after it";
+        }
+
+        return nextBeat.Notes.Count > 0 ? $"the next note after {place} is on another string" : $"a rest follows {place}";
     }
 
     /// <summary>In two-hand tapping the left hand may tap the note a hammer-on goes to on another string.</summary>
@@ -211,7 +245,7 @@ public static class SongCheck
             int highest = BarRules.HighestFret(note.Beat.Voice.Bar.Staff);
             if (note.Fret > highest)
             {
-                problems.Add(At(SongCheckKind.HighFret, note.Beat, $"fret {note.Fret} on string {StringOf(note)}; this track's frets go up to {highest}"));
+                problems.Add(At(SongCheckKind.HighFret, note.Beat, $"fret {note.Fret} on string {StringOf(note)}; this track's frets go up to {highest}", note));
             }
         }
 
@@ -225,7 +259,7 @@ public static class SongCheck
             .Where(pair => pair.Earlier.Fret != pair.Later.Fret)
             .DistinctBy(pair => pair.Later)
             .Select(pair => At(SongCheckKind.TwoFretsOnOneString, pair.Later.Beat,
-                $"string {StringOf(pair.Later)} has fret {pair.Earlier.Fret} and fret {pair.Later.Fret} at the same time"));
+                $"string {StringOf(pair.Later)} has fret {pair.Earlier.Fret} and fret {pair.Later.Fret} at the same time", pair.Later));
 
     // ----- Notes of the same pitch that sound at once in one staff -----
 
@@ -270,7 +304,7 @@ public static class SongCheck
             if (!isUnison && start < endOfSounding - TickTolerance)
             {
                 string fault = startsTogether ? "is written twice at the same time" : "starts while the same note is still sounding";
-                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} {fault}");
+                yield return At(SongCheckKind.OverlappingNotes, note.Beat, $"{NoteNames.ToName(pitch)} {fault}", note);
             }
 
             lastStart = start;
@@ -315,7 +349,7 @@ public static class SongCheck
     private static List<SongCheckProblem> OutOfRange(Score score) =>
     [
         .. TrackRanges.OutsideNotes(score).Select(note => At(SongCheckKind.OutOfRange, note.Beat,
-            $"{NoteNames.ToName((int)note.RealValue)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})")),
+            $"{NoteNames.ToName((int)note.RealValue)} is outside the range of {note.Beat.Voice.Bar.Staff.Track.Name} ({TrackRanges.Of(note.Beat.Voice.Bar.Staff.Track)!.Words})", note)),
     ];
 
     private static IEnumerable<Note> AllNotes(Score score) =>

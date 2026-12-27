@@ -106,7 +106,7 @@ public static class Tunings
 
     /// <summary>
     /// The name for a retune report, in the buyer's own wording. A drop tuning keeps the name of the 6-string guitar (or
-    /// 4-string bass) it comes from: "Drop D" on a 7-string guitar is "Drop D (7-string: low A)", not NameOf's "Drop A".
+    /// 4-string bass) it comes from, with NameOf's name beside it: "Drop D" on a 7-string guitar is "Drop D (7-string: Drop A)".
     /// </summary>
     public static string RetuneName(IReadOnlyList<int> lowToHigh, bool isBass)
     {
@@ -121,8 +121,7 @@ public static class Tunings
 
         int offset = lowToHigh[^1] - standard[^1];
         string usualName = KeyNames.PitchClassName(PitchClassE + offset - DropStep, useFlats: false);
-        string lowString = name[DropPrefix.Length..];
-        return $"{DropPrefix}{usualName} ({lowToHigh.Count}-string: low {lowString})";
+        return $"{DropPrefix}{usualName} ({lowToHigh.Count}-string: {name})";
     }
 
     /// <summary>"Standard"/"Eb standard" for a standard tuning moved evenly, "Drop D"/"Drop C#" for its drop form, else null.</summary>

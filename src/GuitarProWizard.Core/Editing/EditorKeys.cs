@@ -416,8 +416,10 @@ public static class EditorKeys
     /// <summary>The heading of the piano roll's keys in the shortcuts window and the guide (BR-GI32).</summary>
     public const string RollGroup = "Piano roll";
 
-    /// <summary>The key of a row for an action that has no key (it is run from its menu line or button): not the name of any key, so no key press finds it.</summary>
-    /// <summary>The placeholder key of a row for an action without a key; a tool row adds its action's name, so no two rows share a key.</summary>
+    /// <summary>
+    /// The key of a row for an action that has no key (it is run from its menu line or button): not the name of any key, so no key press finds it.
+    /// A tool row adds its action's name, so no two rows share a key.
+    /// </summary>
     public const string NoKey = "NoKey";
 
     /// <summary>

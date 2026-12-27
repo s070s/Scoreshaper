@@ -260,7 +260,9 @@ unless the song already had them there.
 ### Retune to Drop D, Eb or your own tuning
 
 **All settings** → **Pitch** → **New tuning**. Every note keeps its pitch; only strings and frets change. **Same frets** moves the
-strings together with a transpose, so every note keeps its string and fret.
+strings together with a transpose, so every note keeps its string and fret. A custom tuning changes only tracks with that many strings;
+when another track changed, the song is marked **Done, check**. On a guitar or bass with more strings than usual the results name both
+words, such as "Drop D (7-string: Drop A)"; the library's tuning list says Drop A.
 
 ### MIDI to tab
 
@@ -385,7 +387,7 @@ Nothing changes in a song file until you save.
   (too short) above the number of every bar that does not fill its time signature and opens the list; **F4** again takes the marks away. **Check song…** (no key) opens the same list with more kinds,
   each line naming its kind: **Bar length**, **Tuplet** (a tuplet that is not complete), **Hammer-on** (the next note is on another string or on the same fret; a lower fret is a pull-off and is fine, and so is a note on another string that the left hand taps), **Fret too high** (above the
   track's highest fret, less the capo; only for guitars, basses and other plucked instruments), **Overlapping notes** (the same pitch starting while it still sounds in one staff; two strings struck together on one pitch are no fault), **Out of range** (the red notes) and **Two frets on one string** (two voices hold different frets of one string at the same time). Each line shows the kind, track, bar and voice; a click
-  on it puts the cursor in that bar. The list shows at most 500 lines and then says "Showing the first 500". A short first bar counts as a pickup, but in a bar made a pickup with **Pickup bar…** every track must be as long as the pickup; a short bar that ends a repeat is allowed, and empty space left on purpose
+  on it puts the cursor on that note (for a bar length on the first beat of the bar). The list shows at most 500 lines and then says "Showing the first 500". A short first bar counts as a pickup, but in a bar made a pickup with **Pickup bar…** every track must be as long as the pickup; a short bar that ends a repeat is allowed, and empty space left on purpose
   is not a wrong length. A red box on a bar in the music marks the same wrong bar lengths. **Fix all** adds rests to the bars that are too short and takes the rests at the end off the bars that are too long, as one undo step (**Ctrl+Z**); it never removes a note, and a long bar that
   ends with a note, or whose end is not whole rests, stays as it is with the reason in its line. Saving does not run the check.
 
@@ -1052,7 +1054,7 @@ These tools turn a melody round. A chord moves as one unit.
   nothing in the song changes and there is no undo step.
 - **Chord library…** (**Tools** menu, **Harmony** group; no key) opens a window that stays open for the next chord: **Root**, **Chord** (the kinds of **Chord builder**) and
   **Inversion** (which tone is the lowest). Under them are the fingerings of that chord on the strings of the track under the cursor, found from the track's
-  tuning and capo (not from a stored table) within a hand span of 4 frets, the easiest first (the smallest span, then the lowest fret), at most 30. A line reads like
+  tuning and capo (not from a stored table) within a hand span of 4 frets and for at most four fingers (more only when a chord has no other shape), the easiest first (the smallest span, then the lowest fret), at most 30. A line reads like
   "x32010   frets 1 to 3" (the lowest string first, **x** not played). **Hear** on a line strums it with the track's sound. A click on a line writes the chord at the cursor
   as one undo step, with its name above (as **Chord builder** names it) and the notes of the beat replaced; while the piano roll is on screen the same click writes the chord's pitches at the roll's play line instead.
   Every note's pitch is the string's pitch plus its fret, so a fingering is right on guitar, drop D, bass and 7 strings. A chord the strings cannot play within 4 frets says so under the list;
@@ -2755,7 +2757,7 @@ Tick **MusicXML as .xml** under **File types** (the line under the songs folder 
 
 **Why does Retune or Move to C/Am refuse so many songs?** Every note of a guitar or bass must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
-and nothing is written for it. Songs in low tunings with high solos fail most often. For a move to another key try
+and nothing is written for it. Songs in low tunings with high solos fail most often. A chord that one hand could reach before and cannot after the change does not fail the song: the song is written, and its row names the track, the number of such chords and the first bar. For a move to another key try
 **Same frets** under **Retune**, or another key; for a retune choose a tuning that is not higher than the song's own. See [Move every song to one key](#move-every-song-to-one-key).
 
 **What does "Same music as Part 9" mean?** The part has exactly the same music as Part 9, so it is left out and you

@@ -42,6 +42,34 @@ public sealed class PitchRangeTests : IDisposable
         Assert.Equal(new PitchRange(36, 88), TrackRanges.Of(score.Tracks[0]));
     }
 
+    [Theory]
+    [InlineData("David", 40)]
+    [InlineData("Lead Vocals", 36)]
+    public void Default_DoesNotChangeWithTheSongsWords_AndASingersNameStillGivesTheVoiceRange(string name, int low)
+    {
+        var screen = Open(TestSongs.FromAlphaTex("\\title \"R\" . \\track \"" + name + "\" \\instrument 25 :4 22.1 20.1 19.1 17.1 |"));
+        var expected = new PitchRange(low, 88);
+        Assert.Equal(expected, TrackRanges.DefaultOf(screen.Score.Tracks[0]));
+
+        Assert.True(screen.Apply(new SetLyricsCommand(0, 0, 0, "la la la la")).Success);
+        Assert.Equal(expected, TrackRanges.DefaultOf(TestSongs.RoundTrip(screen.Score).Tracks[0]));
+
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(expected, TrackRanges.DefaultOf(TestSongs.RoundTrip(screen.Score).Tracks[0]));
+    }
+
+    [Fact]
+    public void Default_DoesNotChangeWithTheSongsWords_OnATrackWithoutStringsWithAVoiceSoundAndAnInstrumentName()
+    {
+        // Sound 53 is a voice and the name an instrument: only there do the words still say which family it is elsewhere.
+        var screen = Open(TestSongs.FromAlphaTex("\\title \"R\" . \\track \"Piano\" \\instrument 53 :4 c4 d4 e4 f4 |"));
+        var expected = TrackRanges.DefaultOf(screen.Score.Tracks[0]);
+
+        Assert.True(screen.Apply(new SetLyricsCommand(0, 0, 0, "la la la la")).Success);
+
+        Assert.Equal(expected, TrackRanges.DefaultOf(TestSongs.RoundTrip(screen.Score).Tracks[0]));
+    }
+
     [Fact]
     public void Set_StoresTheRangeAndUndoGivesTheDefaultBack_RedoSetsItAgain()
     {

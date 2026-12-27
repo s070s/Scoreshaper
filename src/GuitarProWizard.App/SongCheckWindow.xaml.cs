@@ -5,7 +5,7 @@ using GuitarProWizard.Core.Editing;
 namespace GuitarProWizard.App;
 
 /// <summary>
-/// The Song check window (Check menu): the problems of the song, one line each with its kind, track, bar and voice. A click on a line moves the cursor to its bar
+/// The Song check window (Check menu): the problems of the song, one line each with its kind, track, bar and voice. A click on a line moves the cursor to the note at fault
 /// (<paramref name="goTo"/> shows it); Fix all adds and takes off rests as one undo step (<paramref name="fixedAll"/> draws the music again). SongCheckWindowState does the work.
 /// </summary>
 public partial class SongCheckWindow : Window

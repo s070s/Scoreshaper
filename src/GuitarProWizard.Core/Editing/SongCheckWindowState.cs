@@ -9,15 +9,17 @@ public sealed record SongCheckRow(SongCheckProblem Problem, string TrackName)
 
     public int Voice => Problem.VoiceIndex + 1;
 
-    /// <summary>What is wrong, and for a long bar that Fix all cannot change, why it is left.</summary>
-    public string Text => Problem.NotFixedReason.Length > 0 ? $"{Problem.Detail}. {Problem.NotFixedReason}" : Problem.Detail;
+    /// <summary>The beat and what is wrong there, and for a long bar that Fix all cannot change, why it is left.</summary>
+    public string Text => Problem.NotFixedReason.Length > 0 ? $"{Where}{Problem.Detail}. {Problem.NotFixedReason}" : $"{Where}{Problem.Detail}";
+
+    private string Where => Problem.BeatIndex < 0 ? "" : $"beat {Problem.BeatNumber}: ";
 
     /// <summary>What a screen reader reads for the row.</summary>
     public override string ToString() => $"{Kind}, {TrackName}, bar {Bar}, voice {Voice}, {Text}";
 }
 
 /// <summary>
-/// The logic of the Song check window (Check menu): the problems of the open song as rows, at most <see cref="SongCheck.MostLines"/>, a click goes to the bar,
+/// The logic of the Song check window (Check menu): the problems of the open song as rows, at most <see cref="SongCheck.MostLines"/>, a click goes to the note,
 /// and Fix all runs <see cref="FixBarLengthsCommand"/> (one undo step) and reads the rows again. With <paramref name="onlyBarLengths"/> (Check bar lengths, F4)
 /// only the wrong bar lengths are listed. The song is only read until Fix all.
 /// </summary>
@@ -59,11 +61,24 @@ public sealed class SongCheckWindowState
         }
     }
 
-    /// <summary>Puts the cursor at the start of the row's bar, in its track and staff.</summary>
+    /// <summary>
+    /// Puts the cursor on the row's beat and string, in its track, staff and voice; for a bar length on the first beat of the voice. At the start
+    /// of the bar when the voice or the beat is not there any more.
+    /// </summary>
     public void GoTo(SongCheckRow row)
     {
         screen.Selection.Clear();
         screen.Cursor.GoToBar(row.Problem.BarIndex, row.Problem.TrackIndex, row.Problem.StaffIndex);
+        int beatIndex = Math.Max(row.Problem.BeatIndex, 0);
+        var voice = SongCheck.VoiceOf(screen.Score, row.Problem);
+        if (voice is null || beatIndex >= voice.Beats.Count)
+        {
+            return;
+        }
+
+        screen.Cursor.SetVoice(row.Voice);
+        int? noteString = row.Problem.NoteString > 0 ? row.Problem.NoteString : null;
+        screen.Cursor.MoveTo(voice.Beats[beatIndex], null, noteString, null);
     }
 
     /// <summary>Fixes every wrong bar length that can be fixed, as one undo step; refused with a plain sentence when none can.</summary>

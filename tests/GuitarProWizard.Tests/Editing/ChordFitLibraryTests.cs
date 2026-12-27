@@ -144,6 +144,9 @@ public class ChordFitLibraryTests
             }
 
             var found = ChordShapes.FindEasiest(open, SimpleSearchFrets, classes, 0, standsOnItsRoot: true, ChordLibrary.MostFingerings);
+            // Shapes of five fingers count only when no shape needs four or fewer.
+            var playable = expected.Where(shape => ChordFingerTests.Fingers(shape) <= 4).ToList();
+            expected = playable.Count > 0 ? playable : expected;
 
             var sorted = expected.OrderBy(ChordShapes.Span).ThenBy(ChordShapes.LowestFret).ThenByDescending(shape => shape.Count(fret => fret >= 0))
                 .ThenBy(shape => string.Join(',', shape.Select(fret => fret.ToString("D2", System.Globalization.CultureInfo.InvariantCulture))), StringComparer.Ordinal);

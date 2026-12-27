@@ -165,13 +165,13 @@ public sealed class RepitchTests
     [Fact]
     public void Retune_ToDropD_SaysAlreadyInInTheBuyersWordingOnASevenString()
     {
-        // 7-string in Drop D (low A): NameOf calls it "Drop A", the buyer chose "Drop D".
+        // 7-string in Drop D (Drop A): NameOf calls it "Drop A", the buyer chose "Drop D".
         var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tuning E4 B3 G3 D3 A2 E2 A1 :4 0.7 3.7 5.7 r |");
         var settings = new PitchSettings { Retune = RetuneTarget.DropD };
 
         var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
 
-        Assert.Contains(planned.Warnings, warning => warning.StartsWith("Already in Drop D (7-string: low A) tuning", StringComparison.Ordinal));
+        Assert.Contains(planned.Warnings, warning => warning.StartsWith("Already in Drop D (7-string: Drop A) tuning", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -610,10 +610,10 @@ public sealed class RepitchTests
     }
 
     [Theory]
-    [InlineData(RetuneTarget.DropD, 7, false, "Drop D (7-string: low A)")]
-    [InlineData(RetuneTarget.DropC, 8, false, "Drop C (8-string: low D)")]
-    [InlineData(RetuneTarget.DropCSharp, 8, false, "Drop C# (8-string: low D#)")]
-    [InlineData(RetuneTarget.DropD, 5, true, "Drop D (5-string: low A)")]
+    [InlineData(RetuneTarget.DropD, 7, false, "Drop D (7-string: Drop A)")]
+    [InlineData(RetuneTarget.DropC, 8, false, "Drop C (8-string: Drop D)")]
+    [InlineData(RetuneTarget.DropCSharp, 8, false, "Drop C# (8-string: Drop D#)")]
+    [InlineData(RetuneTarget.DropD, 5, true, "Drop D (5-string: Drop A)")]
     [InlineData(RetuneTarget.DropD, 6, false, "Drop D")]
     [InlineData(RetuneTarget.DropC, 4, true, "Drop C")]
     [InlineData(RetuneTarget.EbStandard, 7, false, "Eb standard")]

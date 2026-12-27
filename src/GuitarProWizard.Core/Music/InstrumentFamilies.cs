@@ -93,7 +93,12 @@ public static class InstrumentFamilies
         [InstrumentFamily.Synth] = "synth",
     };
 
-    public static InstrumentFamily Of(Track track)
+    public static InstrumentFamily Of(Track track) => FamilyOf(track, readsLyrics: true);
+
+    /// <summary>The rules of <see cref="Of"/> without the song's words: what an instrument can play does not change with them.</summary>
+    internal static InstrumentFamily OfNameAndSound(Track track) => FamilyOf(track, readsLyrics: false);
+
+    private static InstrumentFamily FamilyOf(Track track, bool readsLyrics)
     {
         if (track.IsPercussion)
         {
@@ -114,7 +119,7 @@ public static class InstrumentFamilies
         if (namesInstrument && isVoiceSound)
         {
             // Sung words still say it is a singer; else it is a keyboard or a sound layer.
-            return SingsLyrics(track) ? InstrumentFamily.Vocals : InstrumentFamily.Synth;
+            return readsLyrics && SingsLyrics(track) ? InstrumentFamily.Vocals : InstrumentFamily.Synth;
         }
 
         if (namesInstrument || soundFamily == InstrumentFamily.Vocals)
@@ -123,7 +128,7 @@ public static class InstrumentFamilies
         }
 
         // Guitar Pro has no real voice sound, so many files store the singer's melody with another sound.
-        bool singsMelody = program == VoiceLeadProgram || SingsLyrics(track);
+        bool singsMelody = program == VoiceLeadProgram || (readsLyrics && SingsLyrics(track));
         return singsMelody ? InstrumentFamily.Vocals : soundFamily;
     }
 

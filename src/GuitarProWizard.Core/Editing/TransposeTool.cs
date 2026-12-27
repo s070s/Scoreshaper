@@ -28,6 +28,7 @@ public static class TransposeTool
         int semitones = Amount(values);
         // Asked before the run, which changes the selection's notes.
         bool isWholeStretch = semitones % MusicLimits.SemitonesPerOctave != 0 && MovesWholeStretch(screen, semitones);
+        var reaches = screen.Score.Tracks.Where(track => !track.IsPercussion).Select(ChordReach.Before).ToList();
         var command = new TransposeNotesCommand(screen.Selection.Items, semitones);
         var result = screen.Apply(command);
         if (!result.Success)
@@ -35,7 +36,8 @@ public static class TransposeTool
             return result;
         }
 
-        result = result with { Message = $"{result.Message} {command.NotMovedSentence}".Trim() };
+        var sentences = reaches.Select(reach => reach.Sentence()).Prepend(result.Message).Append(command.NotMovedSentence);
+        result = result with { Message = string.Join(" ", sentences.Where(sentence => sentence.Length > 0)) };
         if (!isWholeStretch)
         {
             return result;

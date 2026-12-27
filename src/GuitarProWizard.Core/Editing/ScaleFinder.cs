@@ -10,7 +10,7 @@ public sealed record ScaleFit(ScaleChoice Choice, double Share, double RootShare
     public string Name => $"{KeyNames.PitchClassName(Choice.Root, false)} {Choice.Scale.Name}";
 
     /// <summary>"100%".</summary>
-    public string ShareText => $"{Math.Round(Share * 100)}%";
+    public string ShareText => KeyFinder.PercentOf(Share);
 
     /// <summary>The line of the list: "A Natural Minor (100% of the notes)".</summary>
     public string Label => $"{Name} ({ShareText} of the notes)";

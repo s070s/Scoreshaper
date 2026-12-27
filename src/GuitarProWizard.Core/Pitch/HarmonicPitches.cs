@@ -15,6 +15,7 @@ public static class HarmonicPitches
         [19] = 7,
         [24] = 5,
         [28] = 4,
+        [31] = 3,
     };
 
     /// <summary>Harmonic places, in frets above the held fret → the value alphaTab and Guitar Pro keep for that place.</summary>

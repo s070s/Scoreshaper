@@ -113,7 +113,7 @@ public static class TrackRanges
             return null;
         }
 
-        // Finding the family can read the whole track (a sung line), so it is kept until the track's name, sound, lowest or highest string changes.
+        // The range is kept until the track's name, sound, lowest or highest string changes.
         var staff = track.Staves[0];
         bool hasStrings = staff.IsStringed && staff.Tuning.Count > 0;
         int lowestString = hasStrings ? (int)staff.Tuning.Min() + (int)staff.Capo : int.MaxValue;
@@ -125,7 +125,8 @@ public static class TrackRanges
             return known.Range;
         }
 
-        var range = Reaching(OfFamily(InstrumentFamilies.Of(track)), lowestString, highestString);
+        // Never from the song's words: they would change the range while nothing in the key does.
+        var range = Reaching(OfFamily(InstrumentFamilies.OfNameAndSound(track)), lowestString, highestString);
         Defaults.Remove(track);
         Defaults.Add(track, new DefaultBox(key, range));
         return range;

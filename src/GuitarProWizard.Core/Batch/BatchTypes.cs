@@ -139,7 +139,9 @@ public static class UnchangedNote
     public static DoneKind KindOf(IReadOnlyList<string> notes, bool somethingChanged, int partCount)
     {
         var deciding = notes.Where(note => !InformationNote.Is(note)).ToList();
-        if (deciding.Any(note => !Is(note)))
+        // A track that could not follow the others is worth a look; in a song where nothing changed it is not.
+        bool wasLeftBehind = somethingChanged && deciding.Any(note => note.Contains(LeftAsItIs, StringComparison.Ordinal));
+        if (wasLeftBehind || deciding.Any(note => !Is(note)))
         {
             return DoneKind.Check;
         }

@@ -35,7 +35,7 @@ public sealed class KeyResult
     /// <summary>"C/Am", or every tied key ("C/Am | G/Em"), or "" when the song has no pitched notes.</summary>
     public string Text => Key?.Text ?? string.Join(" | ", Candidates.Select(candidate => candidate.Text));
 
-    public string CoverageText => HasNotes ? $"{Math.Round(Coverage * 100)}%" : "";
+    public string CoverageText => HasNotes ? KeyFinder.PercentOf(Coverage) : "";
 
     private const string FitEnding = "equally or almost equally well";
 
@@ -69,6 +69,16 @@ public sealed class KeyResult
 /// </summary>
 public static class KeyFinder
 {
+    // Shares are sums of note times, so "all of them" can come out a hair under 1.
+    private const double ShareTolerance = 0.000000001;
+
+    /// <summary>A share (0 to 1) as "98%"; "100%" only when it is all, so 99.5% is "99%".</summary>
+    internal static string PercentOf(double share)
+    {
+        double percent = share >= 1 - ShareTolerance ? 100 : Math.Min(Math.Round(share * 100), 99);
+        return $"{percent}%";
+    }
+
     /// <summary>The track number that asks for the notes of every track.</summary>
     public const int AllTracks = -1;
 

@@ -1012,6 +1012,6 @@ public sealed class NewFeatureRunTests : IDisposable
         var file = (await Run(settings)).Files.Single();
 
         Assert.Equal(FileStatus.Success, file.Status);
-        Assert.Equal(["Guitar: Standard → Drop D", "Guitar: Standard → Drop D (7-string: low A)"], file.Changes);
+        Assert.Equal(["Guitar: Standard → Drop D", "Guitar: Standard → Drop D (7-string: Drop A)"], file.Changes);
     }
 }

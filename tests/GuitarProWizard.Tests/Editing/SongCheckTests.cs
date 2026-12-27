@@ -360,8 +360,8 @@ public sealed class SongCheckTests
         var details = SongCheck.Run(score).Where(problem => problem.Kind is SongCheckKind.HammerOn or SongCheckKind.HighFret)
             .Select(problem => problem.Detail).ToList();
 
-        Assert.Contains("fret 0 on string 6 has no note on the same string after it", details);
-        Assert.Contains("fret 0 on string 1 has no note on the same string after it", details);
+        Assert.Contains("a rest follows fret 0 on string 6", details);
+        Assert.Contains("a rest follows fret 0 on string 1", details);
         Assert.Contains(details, detail => detail.StartsWith("fret 30 on string 5; ", StringComparison.Ordinal));
     }
 

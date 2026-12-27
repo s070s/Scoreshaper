@@ -10,7 +10,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{StaticResource WindowStyle}">
-  <!-- Every problem of the song with its kind, track, bar and voice, at most 500 lines with a scroll bar. A click on a line puts the cursor in its bar. Fix all runs one undo step. -->
+  <!-- Every problem of the song with its kind, track, bar and voice, at most 500 lines with a scroll bar. A click on a line puts the cursor on the note at fault. Fix all runs one undo step. -->
   <app:WindowFrame>
     <StackPanel Margin="24">
       <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}, StringFormat='Song check result: {0}'}" />

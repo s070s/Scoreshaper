@@ -8,13 +8,17 @@ namespace GuitarProWizard.Core.Pitch;
 /// Where every string is higher than the one before (guitar, bass), the lowest string played has the bass pitch class and nothing sounds
 /// below it. Elsewhere (ukulele, banjo) a chord on its root may have any tone lowest and prefers to play every string, and an inversion
 /// or a slash bass sounds its tone lowest. The fretted notes (open strings are free) stay within a hand span of
-/// <see cref="MostHandSpan"/> frets. Of the shapes that do, the one with the smallest sum of its highest fret and its silent strings wins
-/// (a low hand position and a full sound weigh the same), then the one with the lowest frets.
+/// <see cref="MostHandSpan"/> frets and need at most four fingers; a chord that has no such shape takes one that needs more. Of the shapes
+/// that do, the one with the smallest sum of its highest fret and its silent strings wins (a low hand position and a full sound weigh the
+/// same), then the one with the lowest frets.
 /// </summary>
 public static class ChordShapes
 {
     /// <summary>The most frets between the lowest and the highest fretted note.</summary>
     public const int MostHandSpan = 4;
+
+    // The fingers that press strings; the thumb is not counted.
+    private const int MostFingers = 4;
 
     private const int NotPlayed = -1;
     // One step of the highest fret or one silent string costs this; the sum of the frets (at most 6 x 24) only breaks ties.
@@ -46,7 +50,7 @@ public static class ChordShapes
             return found?.ToArray();
         }
 
-        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, null, lowestPitch, accepts);
+        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, lowestPitch: lowestPitch, accepts: accepts);
         search.RunFromEveryString();
 
         if (key is not null)
@@ -70,9 +74,46 @@ public static class ChordShapes
         IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, int wanted)
     {
         var easiest = new EasiestShapes(wanted);
-        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, easiest);
+        var needingMoreFingers = new EasiestShapes(wanted);
+        var search = new Search(openPitches, highestFret, pitchClasses, bassClass, standsOnItsRoot, easiest, needingMoreFingers);
         search.RunFromEveryString();
-        return easiest;
+        return easiest.Total > 0 ? easiest : needingMoreFingers;
+    }
+
+    /// <summary>
+    /// The fingers a shape needs. One finger holds several strings at one fret when every string between them is not played or is pressed at
+    /// that fret or higher; an open string or a lower fret between them needs a new finger.
+    /// </summary>
+    private static int FingersOf(int[] shape)
+    {
+        int fingers = 0;
+        for (int index = 0; index < shape.Length; index++)
+        {
+            if (shape[index] > 0 && !IsHeldByAnEarlierFinger(shape, index))
+            {
+                fingers++;
+            }
+        }
+
+        return fingers;
+    }
+
+    private static bool IsHeldByAnEarlierFinger(int[] shape, int index)
+    {
+        for (int earlier = index - 1; earlier >= 0; earlier--)
+        {
+            if (shape[earlier] == shape[index])
+            {
+                return true;
+            }
+
+            if (shape[earlier] != NotPlayed && shape[earlier] < shape[index])
+            {
+                return false;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>How many frets lie between the lowest and the highest fretted note of a shape (open and silent strings are free); 0 for a shape with one fretted note or none.</summary>
@@ -151,15 +192,19 @@ public static class ChordShapes
     private static int BitOf(int pitch) => 1 << KeyNames.Modulo(pitch, MusicLimits.SemitonesPerOctave);
 
     private sealed class Search(
-        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot, EasiestShapes? all = null,
-        int? lowestPitch = null, Func<int[], bool>? accepts = null)
+        IReadOnlyList<int> openPitches, int highestFret, IReadOnlyCollection<int> pitchClasses, int bassClass, bool standsOnItsRoot,
+        EasiestShapes? all = null, EasiestShapes? allNeedingMoreFingers = null, int? lowestPitch = null, Func<int[], bool>? accepts = null)
     {
         private readonly int[] frets = Enumerable.Repeat(NotPlayed, openPitches.Count).ToArray();
         private readonly bool stringsRise = openPitches.Zip(openPitches.Skip(1)).All(pair => pair.Second >= pair.First);
         private readonly int wantedTones = pitchClasses.Aggregate(0, (tones, pitchClass) => tones | BitOf(pitchClass));
         private int bestCost = int.MaxValue;
+        private int bestCostWithMoreFingers = int.MaxValue;
+        private int[]? bestShape;
+        private int[]? bestShapeWithMoreFingers;
 
-        public int[]? Best { get; private set; }
+        /// <summary>The best shape of four fingers or fewer; only when there is none, the best of the others.</summary>
+        public int[]? Best => bestShape ?? bestShapeWithMoreFingers;
 
         public void RunFromEveryString()
         {
@@ -221,21 +266,34 @@ public static class ChordShapes
             }
 
             int silentStrings = openPitches.Count - (last - start + 1);
+            bool needsMoreFingers = FingersOf(frets) > MostFingers;
             if (all is not null)
             {
-                all.Offer(hand.Span, hand.LowestFret, silentStrings, frets);
+                var list = needsMoreFingers ? allNeedingMoreFingers! : all;
+                list.Offer(hand.Span, hand.LowestFret, silentStrings, frets);
                 return;
             }
 
             int silentCost = silentStrings * (anyToneMayBeLowest ? EveryStringWeight : StepWeight);
             int cost = (hand.HighestFret * StepWeight) + silentCost + hand.FretSum;
-            if (cost >= bestCost)
+            if (needsMoreFingers)
+            {
+                KeepIfCheaper(cost, ref bestCostWithMoreFingers, ref bestShapeWithMoreFingers);
+                return;
+            }
+
+            KeepIfCheaper(cost, ref bestCost, ref bestShape);
+        }
+
+        private void KeepIfCheaper(int cost, ref int cheapest, ref int[]? shape)
+        {
+            if (cost >= cheapest)
             {
                 return;
             }
 
-            bestCost = cost;
-            Best = [.. frets];
+            cheapest = cost;
+            shape = [.. frets];
         }
     }
 }

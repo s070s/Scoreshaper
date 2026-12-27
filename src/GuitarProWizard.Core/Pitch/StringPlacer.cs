@@ -665,6 +665,7 @@ internal sealed class StringPlacer
         else
         {
             placement = new Placement(stringNumber, written - open - harmonicAbove, heldNote.HarmonicType, heldNote.HarmonicValue);
+            placement = NaturalAgain(heldNote, placement, harmonicAbove);
         }
 
         bool hasTheHeldHarmonic = note.HarmonicType == heldNote.HarmonicType && note.HarmonicValue == heldNote.HarmonicValue;
@@ -690,6 +691,22 @@ internal sealed class StringPlacer
         }
 
         return new Placement(stringNumber, aboveOpen - harmonicAbove, HarmonicType.Artificial, note.HarmonicValue);
+    }
+
+    /// <summary>
+    /// An artificial harmonic that comes down to the open string would be fretted nowhere, so it is a natural one, touched at the fret its value
+    /// names (3.2 gives 3). This is how a natural harmonic comes back when the old tuning is set again. One that stood on fret 0 already stays.
+    /// </summary>
+    private Placement NaturalAgain(Note note, Placement placement, int harmonicAbove)
+    {
+        bool comesToTheOpenString = note.HarmonicType == HarmonicType.Artificial && placement.Fret == 0 && note.Fret != 0 && harmonicAbove > 0;
+        int touchedFret = (int)Math.Round(note.HarmonicValue, MidpointRounding.AwayFromZero);
+        if (!comesToTheOpenString || !IsOnTheFrets(touchedFret))
+        {
+            return placement;
+        }
+
+        return placement with { Fret = touchedFret, HarmonicType = HarmonicType.Natural };
     }
 
     private bool FitsFrets(Placement placement, Note note, int open)

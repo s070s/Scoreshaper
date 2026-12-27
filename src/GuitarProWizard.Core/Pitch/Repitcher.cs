@@ -48,7 +48,9 @@ public static class Repitcher
         }
 
         // Every note fits, so now the song changes.
+        var reaches = score.Tracks.Where(track => !track.IsPercussion).Select(ChordReach.Before).ToList();
         changes.ForEach(change => change());
+        warnings.AddRange(reaches.Select(reach => reach.Sentence()).Where(sentence => sentence.Length > 0));
         string notMoved = ChordNames.NotMovedSentence(unreadNames);
         if (notMoved.Length > 0)
         {
