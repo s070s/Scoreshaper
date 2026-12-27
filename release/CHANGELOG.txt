@@ -303,6 +303,11 @@ Editing
 - Bar > Ending… opens a window with ticks 1. to 8., so second and third endings can be written; taking all ticks off removes the ending.
 - The Details panel has a Plays box for how often a repeat plays, and it goes up by itself when an ending needs more rounds.
 - Choosing Starts here and then Ends here makes one repeat; the first bar no longer plays twice. Starts here also works on the bar with the last repeat end.
+- Pasting onto a guitar in another tuning keeps hammer-ons, pull-offs and slides on one string, and says so when one has to be left out.
+- Play backwards refuses a selection that cuts a triplet or other tuplet.
+- Transpose spells a moved chord name by the key of the bar.
+- A held note that is selected whole moves to another string when its own has no fret for the new note; the advice for half a held note is to untie it first.
+- Groove and swing says when no selected note could swing.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
