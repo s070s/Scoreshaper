@@ -72,6 +72,13 @@ public static class Repitcher
         Staff staff, string trackName, PitchPlan plan, NewTuning? newTuning, HashSet<Chord> movedChords, List<string> warnings)
     {
         int[] oldLowToHigh = staff.IsStringed ? Tunings.LowToHigh(staff) : [];
+        if (newTuning is { GoesWithSong: true } && staff.IsStringed)
+        {
+            // A track with two staves may have two tunings: each moves its own strings.
+            var shifted = oldLowToHigh.Select(pitch => pitch + plan.Semitones).ToArray();
+            newTuning = newTuning with { LowToHigh = shifted, Name = Tunings.NameOf(shifted, Tunings.IsBass(staff.Track)) };
+        }
+
         // A tuning only fits a staff with the same number of strings.
         bool retunes = newTuning != null && staff.IsStringed && newTuning.LowToHigh.Length == oldLowToHigh.Length;
         int[] newLowToHigh = retunes ? newTuning!.LowToHigh : oldLowToHigh;

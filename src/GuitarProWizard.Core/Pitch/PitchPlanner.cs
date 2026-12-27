@@ -31,7 +31,7 @@ public static class PitchPlanner
             return new PlannedPitch { NeedsKeyChoice = waitReason, Warnings = warnings };
         }
 
-        var tunings = settings.Retune == RetuneTarget.Off ? [] : PlanRetune(score, settings, semitones, warnings);
+        var tunings = PlanRetune(score, settings, semitones, warnings);
         bool isKeyAsked = settings.Mode == TransposeMode.ToKey && toKey is not null;
         var plan = new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = fromKey, ToKey = toKey, IsKeyAsked = isKeyAsked };
         return new PlannedPitch { Plan = plan, Warnings = warnings };
@@ -113,18 +113,24 @@ public static class PitchPlanner
         };
     }
 
-    /// <summary>The new tunings; with Same frets every retuned track's strings move by the song's semitones.</summary>
+    /// <summary>
+    /// The new tunings; with Same frets every retuned track's strings move by the song's semitones. A track that is not played on strings
+    /// (a piano or singer written as tab) goes with the song in the same way, unless the retune rule names it, so it never blocks a move.
+    /// </summary>
     public static Dictionary<int, NewTuning> PlanRetune(Score score, PitchSettings settings, int semitones, List<string> warnings)
     {
         var tunings = new Dictionary<int, NewTuning>();
-        var rule = TrackRule.Parse(settings.RetuneTracks);
+        var rule = settings.Retune == RetuneTarget.Off ? null : TrackRule.Parse(settings.RetuneTracks);
         _ = Tunings.TryParseCustom(settings.CustomTuning, out int[] custom, out _);
         for (int trackIndex = 0; trackIndex < score.Tracks.Count; trackIndex++)
         {
             var track = score.Tracks[trackIndex];
             var staff = track.Staves.FirstOrDefault(candidate => candidate.IsStringed && !candidate.IsPercussion);
             // Same frets moves the strings of every tab track (keys and vocals written as tab too), so each move fits.
-            bool chosen = settings.Retune == RetuneTarget.SameFrets || rule.Matches(track);
+            bool isNamed = rule?.Matches(track) == true;
+            bool goesWithSong = semitones != 0 && !isNamed && !InstrumentFamilies.PlaysOnStrings(track);
+            bool isShifted = settings.Retune == RetuneTarget.SameFrets || goesWithSong;
+            bool chosen = isShifted || isNamed;
             // A track without tab notes (keys written as plain notes) has nothing to keep on its strings.
             bool hasTabNotes = staff != null && Building.ScoreFacts.AllBeats(track).Any(beat => beat.Notes.Any(note => note.IsStringed));
             if (track.IsPercussion || staff == null || !chosen || !hasTabNotes)
@@ -133,7 +139,7 @@ public static class PitchPlanner
             }
 
             bool isBass = Tunings.IsBass(track);
-            int[]? target = settings.Retune == RetuneTarget.SameFrets
+            int[]? target = isShifted
                 ? Tunings.LowToHigh(staff).Select(pitch => pitch + semitones).ToArray()
                 : Tunings.TargetFor(settings.Retune, staff.Tuning.Count, isBass, custom);
             if (target == null)
@@ -142,13 +148,13 @@ public static class PitchPlanner
                 continue;
             }
 
-            if (settings.Retune != RetuneTarget.SameFrets && target.SequenceEqual(Tunings.LowToHigh(staff)))
+            if (!isShifted && target.SequenceEqual(Tunings.LowToHigh(staff)))
             {
                 string name = Tunings.RetuneName(target, isBass);
                 warnings.Add($"Already in {(name == "Standard" ? "standard" : name)} tuning ({track.Name})");
             }
 
-            tunings[trackIndex] = new NewTuning(target, Tunings.NameOf(target, isBass));
+            tunings[trackIndex] = new NewTuning(target, Tunings.NameOf(target, isBass)) { GoesWithSong = goesWithSong };
         }
 
         return tunings;

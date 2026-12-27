@@ -1,6 +1,10 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Pitch;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Note = AlphaTab.Model.Note;
 using static GuitarProWizard.Tests.Editing.NoteCommandTests;
 
 namespace GuitarProWizard.Tests.Editing;
@@ -134,6 +138,163 @@ public class PitchCommandTests
         score.MasterBars[0].KeySignature = (KeySignature)(-1);
         Assert.Equal("Bb", KeySpelling.NameOf(70, bar));
         Assert.Equal((2, 4, 60), (KeySpelling.OctaveOf(LowE), KeySpelling.OctaveOf(60), KeySpelling.PitchOf(0, 4)));
+    }
+
+    // ----- A held note under the Pitch and Octave boxes -----
+
+    private const string UntiedOne = "Untied 1 held note: only a part of it was selected.";
+
+    private static List<int> MidiStarts(Score score) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Select(note => (int)note.NoteNumber)];
+
+    [Fact]
+    public void SetNotePitch_AHeldNoteSelectedWhole_StaysHeld_AndIsStruckOnce()
+    {
+        string song = Song("3.6 -.6 r r |");
+
+        AssertProven(song, () => new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1)], null, 3), "15.6 -.6 r r |");
+        var score = TestSongs.FromAlphaTex(song);
+        var result = new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1)], null, 3).Apply(score);
+        Assert.Equal("", result.Message);
+        Assert.Equal([55], MidiStarts(score));
+    }
+
+    [Fact]
+    public void SetNotePitch_ATieOverTheBarLineSelectedWhole_StaysHeld()
+    {
+        AssertProven(Song("r r r 3.6 | -.6 r r r |"), () => new SetNotePitchCommand([WholeBeat(0, 3), WholeBeat(1, 0)], null, 3),
+            "r r r 15.6 | -.6 r r r |");
+    }
+
+    [Fact]
+    public void SetNotePitch_AChainOfThreeSelectedWhole_StaysHeld()
+    {
+        AssertProven(Song("3.6 -.6 -.6 r |"), () => new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1), WholeBeat(0, 2)], null, 3),
+            "15.6 -.6 -.6 r |");
+    }
+
+    [Fact]
+    public void SetNotePitch_TheMiddleOfAChainAlone_IsUntiedOnBothSides_AndSaysSo()
+    {
+        var score = TestSongs.FromAlphaTex(Song("3.6 -.6 -.6 r |"));
+        var before = EditTestHelper.SavedContent(score);
+        var command = new SetNotePitchCommand([WholeBeat(0, 1)], null, 3);
+
+        var result = command.Apply(score);
+
+        Assert.Equal(UntiedOne, result.Message);
+        Assert.Equal([43, 55, 43], MidiStarts(score));
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Fact]
+    public void SetNotePitch_AHeldPianoNoteSelectedWhole_StaysHeld()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"P\" \\instrument 0 :4 c4 c4 r r |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[1].Notes[0].IsTieDestination = true;
+        BarRules.Finish(score.Tracks[0].Staves[0].Bars);
+
+        var result = new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1)], null, 5).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.True(beats[1].Notes[0].IsTieDestination);
+        Assert.Equal([72], MidiStarts(score));
+    }
+
+    [Fact]
+    public void SetNotePitch_AHeldNoteThatMustChangeString_GoesToOneStringWithBothHalves()
+    {
+        // G3 held on the open G string; G2 is only on the low E string.
+        AssertProven(Song("0.3 -.3 r r |"), () => new SetNotePitchCommand([WholeBeat(0, 0), WholeBeat(0, 1)], null, 2), "3.6 -.6 r r |");
+    }
+
+    [Fact]
+    public void SetNotePitch_AHeldNoteWithNoStringForBothHalves_IsRefused()
+    {
+        // G#5 fits on the two highest strings only, and each half has one of them taken.
+        AssertRefused(Song("(5.3 0.1) (-.3 0.2) r r |"), new SetNotePitchCommand([OneNote(0, 0, 4), OneNote(0, 1, 4)], 8, 5),
+            "The held note in bar 1 has no string that plays all of it, so nothing was changed.");
+    }
+
+    // ----- A moved chord that one hand can hold -----
+
+    private static List<int> StretchAndPitches(Score score, out int stretch)
+    {
+        var notes = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes;
+        var fretted = notes.Where(note => note.Fret > 0).Select(note => (int)note.Fret).ToList();
+        stretch = fretted.Count == 0 ? 0 : fretted.Max() - fretted.Min();
+        return [.. notes.Select(note => (int)note.RealValue).Order()];
+    }
+
+    private static List<(int String, int Fret)> ChordPlaces(Score score) =>
+        [.. score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes.Select(note => ((int)note.String, (int)note.Fret)).Order()];
+
+    private static void AssertMovedWithinTheHand(string chord, int semitones)
+    {
+        var score = TestSongs.FromAlphaTex(Song(chord + " r r r |"));
+        var before = EditTestHelper.SavedContent(score);
+        var expected = StretchAndPitches(score, out _).Select(pitch => pitch + semitones).ToList();
+        var command = new TransposeNotesCommand([WholeBeat(0, 0)], semitones);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, StretchAndPitches(score, out int stretch));
+        Assert.InRange(stretch, 0, 4);
+        command.Undo(score);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+    }
+
+    [Theory]
+    [InlineData("(3.5 2.4 0.3 1.2 0.1)", -1)]
+    [InlineData("(3.5 2.4 0.3 1.2 0.1)", -2)]
+    [InlineData("(0.5 2.4 2.3 2.2 0.1)", -1)]
+    [InlineData("(0.5 2.4 2.3 2.2 0.1)", -2)]
+    [InlineData("(0.5 2.4 2.3 1.2 0.1)", -1)]
+    [InlineData("(0.5 2.4 2.3 1.2 0.1)", -2)]
+    [InlineData("(0.5 2.4 0.3 1.2 0.1)", -1)]
+    [InlineData("(0.5 2.4 0.3 1.2 0.1)", -2)]
+    [InlineData("(0.5 7.4)", 1)]
+    public void AMovedChord_StaysWithinFourFrets(string chord, int semitones) => AssertMovedWithinTheHand(chord, semitones);
+
+    [Fact]
+    public void AMovedBassChord_WhoseOpenStringMustGoWhereAnotherNoteIs_IsNotRefused()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\tuning G2 D2 A1 E1 :4 (9.4 0.3) r r r |");
+
+        var result = new TransposeNotesCommand([WholeBeat(0, 0)], -1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, 4), (2, 3)], ChordPlaces(score));
+    }
+
+    [Theory]
+    // A chord that stays narrow, and one that was too wide for one hand before, keep their strings.
+    [InlineData("(3.5 2.4)", 1, new[] { 2, 3 }, new[] { 4, 3 })]
+    [InlineData("(1.6 3.5 3.4 2.3 1.2 1.1)", 2, new[] { 1, 2, 3, 4, 5, 6 }, new[] { 3, 5, 5, 4, 3, 3 })]
+    [InlineData("(1.6 9.4)", 1, new[] { 1, 3 }, new[] { 2, 10 })]
+    public void AMovedChord_ThatNeedsNoOtherStrings_KeepsThem(string chord, int semitones, int[] strings, int[] frets)
+    {
+        var score = TestSongs.FromAlphaTex(Song(chord + " r r r |"));
+
+        var result = new TransposeNotesCommand([WholeBeat(0, 0)], semitones).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(strings.Zip(frets), ChordPlaces(score));
+    }
+
+    [Fact]
+    public void AMovedNoteOfAChord_GoesElsewhere_AndTheNoteThatIsNotSelectedStays()
+    {
+        var score = TestSongs.FromAlphaTex(Song("(0.5 7.4) r r r |"));
+
+        var result = new TransposeNotesCommand([OneNote(0, 0, 2)], 1).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(1, 6), (3, 7)], ChordPlaces(score));
     }
 
     // ----- SetPitch -----

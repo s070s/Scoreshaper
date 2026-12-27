@@ -574,8 +574,9 @@ public sealed class TransposeSelectionCommand(IReadOnlyList<SelectedItem> items,
 /// <summary>
 /// Gives the selected notes a new note name, a new octave, or both (the Pitch and Octave boxes of the side panel): a new name keeps
 /// the octave number (C4 to B gives B4), a new octave keeps the name. Each note goes to a playable string as in
-/// <see cref="TransposeSelectionCommand"/> (on a track without strings the note simply gets the new pitch); a tied note is untied
-/// first (a tie never blocks a direct edit). A note that would leave the instrument's range refuses the whole change with the reason.
+/// <see cref="TransposeSelectionCommand"/> (on a track without strings the note simply gets the new pitch). A held (tied) note that is
+/// selected whole stays held, on one string; where only a part of it is selected, the tie is taken off there and the message says so
+/// (a tie never blocks a direct edit). A note that would leave the instrument's range refuses the whole change with the reason.
 /// </summary>
 public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? pitchClass, int? octave) : IEditCommand
 {
@@ -622,16 +623,43 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
         var tied = moved.Where(TieRelease.IsTied).ToList();
         var partners = tied.SelectMany(TieRelease.PartnersOf).Select(partner => partner.Beat);
         before = BeatSnapshot.Take(plan.Select(entry => entry.Beat).Concat(partners).Distinct());
-        tied.ForEach(TieRelease.Release);
+        int untied = ReleaseParted(tied, plan);
         var result = MovePlanner.Write(plan, out _, SetPitchedNotes);
         if (!result.Success)
         {
             before.Restore();
             BarRules.Finish(before.Bars);
+            return result;
         }
 
-        return result;
+        return untied == 0 ? result : result with { Message = $"{UntiedSentence(untied)} {result.Message}".TrimEnd() };
     }
+
+    /// <summary>
+    /// Takes a tie off only where its two notes no longer go together: one of them is not changed, or gets another pitch or string.
+    /// The number of held notes that lost a tie.
+    /// </summary>
+    private int ReleaseParted(List<Note> tied, List<(Beat Beat, List<NoteMove> Moves)> plan)
+    {
+        var places = plan.SelectMany(entry => entry.Moves).ToDictionary(move => move.Note, move => (move.Pitch, move.String));
+        foreach (var (note, pitch) in pitchedNotes)
+        {
+            places[note] = (pitch, 0);
+        }
+
+        bool GoTogether(Note first, Note second) =>
+            places.TryGetValue(first, out var one) && places.TryGetValue(second, out var other) && one == other;
+        var cutBefore = tied.Where(note => note.IsTieDestination && (note.TieOrigin is not { } origin || !GoTogether(origin, note))).ToList();
+        var cutAfter = tied.Where(note => note.TieDestination is { } next && !GoTogether(note, next)).ToList();
+        int held = cutBefore.Where(note => note.TieOrigin is not null).Concat(cutAfter).Select(SkipRules.FirstOfTie).Distinct().Count();
+        cutBefore.ForEach(TieRelease.ReleaseFromBefore);
+        cutAfter.ForEach(TieRelease.ReleaseToAfter);
+        return held;
+    }
+
+    private static string UntiedSentence(int count) => count == 1
+        ? "Untied 1 held note: only a part of it was selected."
+        : $"Untied {count} held notes: only a part of each was selected.";
 
     public void Undo(Score score)
     {
@@ -681,9 +709,11 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
     private string PlanMoves(Dictionary<Beat, List<Note>> notesByBeat, List<(Beat Beat, List<NoteMove> Moves)> plan)
     {
         var placed = new Dictionary<Note, int>();
+        var newPitches = notesByBeat.Values.SelectMany(notes => notes).ToDictionary(note => note, NewPitch);
+        var oneString = OneStringForTies(newPitches);
         foreach (var (beat, notes) in notesByBeat)
         {
-            var targets = notes.Select(note => (Note: note, Pitch: NewPitch(note))).Where(target => target.Pitch != (int)target.Note.RealValue).ToList();
+            var targets = notes.Select(note => (Note: note, Pitch: newPitches[note])).Where(target => target.Pitch != (int)target.Note.RealValue).ToList();
             if (targets.Count == 0)
             {
                 continue;
@@ -695,7 +725,7 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             }
 
             var moves = new List<NoteMove>();
-            string problem = beat.Voice.Bar.Staff.IsStringed ? MovePlanner.PlanBeat(beat, targets, moves, placed: placed) : PlanPitchedBeat(beat, targets);
+            string problem = beat.Voice.Bar.Staff.IsStringed ? MovePlanner.PlanBeat(beat, targets, moves, fixedStrings: oneString, placed: placed) : PlanPitchedBeat(beat, targets);
             if (problem.Length > 0)
             {
                 return problem;
@@ -705,7 +735,59 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
             moves.ForEach(move => placed[move.Note] = move.String);
         }
 
-        return "";
+        return CheckTiesOnOneString(placed);
+    }
+
+    /// <summary>
+    /// A tie that is selected whole and cannot keep its string gets one other string that has the pitch and is free in all its beats,
+    /// when there is one.
+    /// </summary>
+    private static Dictionary<Note, int> OneStringForTies(Dictionary<Note, int> newPitches)
+    {
+        var chosen = new Dictionary<Note, int>();
+        var tied = newPitches.Keys.Where(note => note.Beat.Voice.Bar.Staff.IsStringed && TieRelease.IsTied(note));
+        foreach (var note in tied)
+        {
+            var staff = note.Beat.Voice.Bar.Staff;
+            int pitch = newPitches[note];
+            var tie = SkipRules.TieOf(note);
+            bool isWhole = tie.All(part => newPitches.TryGetValue(part, out int other) && other == pitch);
+            if (chosen.ContainsKey(note) || !isWhole || StaffPitch.FretFits(staff, StaffPitch.FretFor(staff, (int)note.String, pitch)))
+            {
+                continue;
+            }
+
+            bool CanHold(int number)
+            {
+                int fret = StaffPitch.FretFor(staff, number, pitch);
+                return StaffPitch.FretFits(staff, fret) && tie.All(part => StaffPitch.TrillFits(part, staff, fret) && IsStringFree(part, number, newPitches, chosen));
+            }
+
+            int free = Enumerable.Range(1, staff.Tuning.Count).Where(CanHold).OrderBy(number => Math.Abs(number - (int)note.String)).FirstOrDefault();
+            if (free > 0)
+            {
+                tie.ForEach(part => chosen[part] = free);
+            }
+        }
+
+        return chosen;
+    }
+
+    /// <summary>No note that stays, no other tie and no other voice has the string while this note sounds.</summary>
+    private static bool IsStringFree(Note part, int number, Dictionary<Note, int> newPitches, Dictionary<Note, int> chosen)
+    {
+        bool isHeldHere = part.Beat.Notes.Any(other => other != part
+            && (chosen.TryGetValue(other, out int shared) ? shared == number : !newPitches.ContainsKey(other) && (int)other.String == number));
+        return !isHeldHere && !MovePlanner.StringsOfOtherVoices(part.Beat, [part], null).Contains(number);
+    }
+
+    /// <summary>Both notes of a tie that move must land on one string, or the tie could not be kept.</summary>
+    private static string CheckTiesOnOneString(Dictionary<Note, int> placed)
+    {
+        var parted = placed.Keys.FirstOrDefault(note => note.TieDestination is { } next && placed.TryGetValue(next, out int number) && number != placed[note]);
+        return parted is null
+            ? ""
+            : $"The held note in bar {parted.Beat.Voice.Bar.Index + 1} has no string that plays all of it, so nothing was changed.";
     }
 
     /// <summary>A beat of a track without strings: two notes of different pitch never get the same one (<see cref="StaffPitch.MakesTwoEqual"/>). "" or the refusal sentence.</summary>
@@ -862,8 +944,30 @@ internal static class MovePlanner
         return "";
     }
 
-    /// <summary>The listed notes on their new strings and frets; the other notes of the beat, but for those in <paramref name="leaving"/>, keep their strings.</summary>
+    /// <summary>
+    /// The listed notes on their new strings and frets; the other notes of the beat, but for those in <paramref name="leaving"/>, keep their strings.
+    /// A chord that would get too wide for one hand is put on other strings (<see cref="MovedChordShape"/>).
+    /// </summary>
     private static string PlaceTargets(
+        Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves, IReadOnlyCollection<Note> leaving,
+        IReadOnlyDictionary<Note, int>? fixedStrings, List<int> otherVoices)
+    {
+        int before = moves.Count;
+        string problem = PlaceNoteByNote(beat, targets, moves, leaving, fixedStrings, otherVoices);
+        var planned = moves.GetRange(before, moves.Count - before);
+        var shape = MovedChordShape.Find(beat, targets, planned, leaving, fixedStrings, otherVoices, problem.Length == 0);
+        if (shape is null)
+        {
+            return problem;
+        }
+
+        moves.RemoveRange(before, moves.Count - before);
+        moves.AddRange(shape);
+        return "";
+    }
+
+    /// <summary>Each note keeps its string when the new fret fits; the others take free strings.</summary>
+    private static string PlaceNoteByNote(
         Beat beat, IReadOnlyList<(Note Note, int Pitch)> targets, List<NoteMove> moves, IReadOnlyCollection<Note> leaving,
         IReadOnlyDictionary<Note, int>? fixedStrings, List<int> otherVoices)
     {

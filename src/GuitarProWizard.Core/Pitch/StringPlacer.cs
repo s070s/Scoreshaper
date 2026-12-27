@@ -58,9 +58,7 @@ internal sealed class StringPlacer
     }
 
     private const int NoString = -1;
-    private const int HandStretch = 4;
     // The search for strings stops here, so no song hangs.
-    private const int MostTries = 20_000;
     private const int MostSearchedChains = 200;
 
     /// <param name="newOpenPitches">Open string pitches with the capo, lowest string first (index 0 = string 1).</param>
@@ -432,7 +430,8 @@ internal sealed class StringPlacer
     {
         bool hasMoved = starting.Any(chain => chain.AssignedString != chain.OriginalString);
         var present = CostOf(starting, [beat]);
-        bool grewTooWide = present.Stretch > HandStretch && StretchOf(beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.Fret)) <= HandStretch;
+        bool grewTooWide = present.Stretch > ChordSearch.HandStretch
+            && ChordSearch.StretchOf(beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.Fret)) <= ChordSearch.HandStretch;
         if (!hasMoved && !grewTooWide)
         {
             return;
@@ -456,40 +455,21 @@ internal sealed class StringPlacer
         }
 
         var choices = free.Select(chain => StringsByPreference(chain).Select(number => (Number: number, Placements: PlacementsOn(chain, number)!)).ToList()).ToList();
-        (ChordCost Cost, int[] Strings)? best = null;
-        int tries = 0;
-        void Try(int index)
-        {
-            if (index == free.Count)
+        var best = ChordSearch.Best(
+            choices,
+            (index, choice) =>
             {
-                var cost = CostOf(free, beats);
-                if (best is null || Comparer<ChordCost>.Default.Compare(cost, best.Value.Cost) < 0)
+                if (!IsFree(free[index], choice.Number))
                 {
-                    best = (cost, free.Select(chain => chain.AssignedString).ToArray());
+                    return false;
                 }
 
-                return;
-            }
-
-            foreach (var (number, placements) in choices[index])
-            {
-                if (tries >= MostTries)
-                {
-                    return;
-                }
-
-                tries++;
-                if (IsFree(free[index], number))
-                {
-                    Take(free[index], number, placements);
-                    Try(index + 1);
-                    Release(free[index]);
-                }
-            }
-        }
-
-        Try(0);
-        return best;
+                Take(free[index], choice.Number, choice.Placements);
+                return true;
+            },
+            (index, _) => Release(free[index]),
+            _ => CostOf(free, beats));
+        return best is { } found ? (found.Cost, found.Chosen.Select(choice => choice.Number).ToArray()) : null;
     }
 
     private void AssignAll(IReadOnlyList<Chain> group, int[] strings)
@@ -520,20 +500,13 @@ internal sealed class StringPlacer
                 }
             }
 
-            stretch = Math.Max(stretch, StretchOf(frets));
+            stretch = Math.Max(stretch, ChordSearch.StretchOf(frets));
             fretSum += frets.Sum();
         }
 
         int highestFret = chosen.Max(chain => chain.Placements.Max(placement => placement.Fret));
         int distance = chosen.Sum(chain => Math.Abs(chain.AssignedString - chain.OriginalString));
         return (harmonicsLost, stretch, highestFret, fretSum, distance);
-    }
-
-    /// <summary>The frets between the lowest and the highest fretted note; open strings (fret 0) need no finger.</summary>
-    private static int StretchOf(IEnumerable<int> frets)
-    {
-        var fretted = frets.Where(fret => fret > 0).ToList();
-        return fretted.Count == 0 ? 0 : fretted.Max() - fretted.Min();
     }
 
     // ----- One note on one string -----

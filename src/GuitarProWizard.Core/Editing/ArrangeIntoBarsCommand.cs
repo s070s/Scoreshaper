@@ -143,7 +143,7 @@ public sealed class ArrangeIntoBarsCommand(IReadOnlyList<SelectedItem> selected)
 
     private int LastBar => Items.Max(item => item.Position.Bar);
 
-    protected override (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (FirstBar, LastBar);
+    protected override (int First, int Last) BarsToFill(Staff staff, int voiceIndex, int firstSelectedBar, int lastSelectedBar) => (FirstBar, LastBar);
 
     protected override Beat FirstBeatOf(Beat firstSelected) => BarEdge(firstSelected, FirstBar, false) ?? firstSelected;
 

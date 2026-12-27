@@ -620,4 +620,37 @@ public sealed class RepitchTests
 
         Assert.Equal(ScoreFacts.CountNotes(score), ScoreFacts.CountNotes(changed));
     }
+
+    // ----- Parts that nobody plays on strings -----
+
+    private const string KeysAndDrums = "\\track \"Guitar\" :4 3.6 r r r | \\track \"Keys\" \\instrument 0 \\staff{tabs} \\tuning E4 B3 G3 D3 A2 E2 :4 24.1 r r r |"
+        + " \\staff{tabs} \\tuning G2 D2 A1 E1 :4 0.4 r r r | \\track \"Drums\" \\instrument percussion :4 38 r r r |";
+
+    [Fact]
+    public void Transpose_ThePianoStringsGoWithTheSong_EachStaffItsOwn()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + KeysAndDrums);
+        var settings = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = 2 };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Equal([1], planned.Plan.NewTunings.Keys);
+        var changed = ChangeAndCheck(score, planned.Plan);
+        var staves = changed.Tracks[1].Staves;
+        Assert.Equal([24, 0], staves.Select(staff => (int)staff.Bars[0].Voices[0].Beats[0].Notes[0].Fret));
+        Assert.Equal([90, 30], staves.Select(staff => (int)staff.Bars[0].Voices[0].Beats[0].Notes[0].RealValue));
+        Assert.Equal([45], Notes(changed).Select(note => (int)note.RealValue));
+        Assert.Equal(StandardSix, Tunings.LowToHigh(changed.Tracks[0].Staves[0]));
+    }
+
+    [Fact]
+    public void Retune_ARuleThatNamesThePiano_IsFollowed()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . \\track \"Keys\" \\instrument 0 \\tuning E4 B3 G3 D3 A2 E2 :4 3.5 r r r |");
+        var settings = new PitchSettings { Mode = TransposeMode.BySemitones, Semitones = 2, Retune = RetuneTarget.DropD, RetuneTracks = "Keys" };
+
+        var planned = PitchPlanner.Plan(score, KeyFinder.Find(score), settings, "");
+
+        Assert.Equal(DropDSix, planned.Plan.NewTunings[0].LowToHigh);
+    }
 }

@@ -10,7 +10,11 @@ public sealed class PitchException(string message, int barNumber = 0, int pitch 
 }
 
 /// <summary>A new tuning for one track (lowest string first, without capo) and its plain name.</summary>
-public sealed record NewTuning(int[] LowToHigh, string Name);
+public sealed record NewTuning(int[] LowToHigh, string Name)
+{
+    /// <summary>The strings of a track nobody plays on strings: each staff moves its own by the song's semitones, and no change is reported.</summary>
+    public bool GoesWithSong { get; init; }
+}
 
 /// <summary>
 /// What a pitch change does to a song: every pitched note moves by Semitones, and the tracks listed in NewTunings get

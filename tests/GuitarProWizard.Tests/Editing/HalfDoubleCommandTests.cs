@@ -44,7 +44,83 @@ public class HalfDoubleCommandTests
     [Fact]
     public void HalfTime_RefusesWhenNotesWouldBePushedOutOfTheSong_AndChangesNothing()
     {
-        AssertRefused(Song("1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |"), HalfTime(0, 0, 1, 2, 3), "The longer notes need more room than the bars after the selection have, so nothing was changed: select fewer notes, or add empty bars after them first (Ctrl+Insert).");
+        AssertRefused(Song("1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |"), HalfTime(0, 0, 1, 2, 3), NoRoom);
+    }
+
+    private const string NoRoom = "The longer notes need more room than the song has after them, so nothing was changed: select fewer notes, or add empty bars at the end of the song first (go to the last bar, Alt+Insert).";
+
+    /// <summary>The song with these bars of one voice unused, as Guitar Pro's own empty bars are.</summary>
+    private static AlphaTab.Model.Score WithEmptyBars(string song, int voice, params int[] bars)
+    {
+        var score = TestSongs.FromAlphaTex(Song(song));
+        foreach (int bar in bars)
+        {
+            var target = score.Tracks[0].Staves[0].Bars[bar];
+            target.Voices[voice].Beats[0].IsEmpty = true;
+            BarRules.Finish([target]);
+            Assert.True(target.Voices[voice].IsEmpty);
+        }
+
+        return score;
+    }
+
+    [Fact]
+    public void HalfTime_UsesTheEmptyBarBehind_AndTheLaterMusicKeepsItsPlace()
+    {
+        const string bars = "1.6 2.6 3.6 4.6 | r.1 | :4 5.6 6.6 7.6 8.6 |";
+
+        EditTestHelper.AssertSavedAs(WithEmptyBars(bars, 0, 1), HalfTime(0, 0, 1, 2, 3), Song("1.6.2 2.6.2 | 3.6.2 4.6.2 | :4 5.6 6.6 7.6 8.6 |"));
+        EditTestHelper.AssertUndoRestoresBytes(WithEmptyBars(bars, 0, 1), HalfTime(0, 0, 1, 2, 3));
+        EditTestHelper.AssertRedoRepeatsApply(WithEmptyBars(bars, 0, 1), HalfTime(0, 0, 1, 2, 3));
+    }
+
+    [Fact]
+    public void HalfTime_WithTooFewEmptyBars_MovesTheMusicBehindThemOnToTheNextOne()
+    {
+        const string bars = "1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 | r.1 | :4 9.6 r r r | r.1";
+        var command = new HalfDoubleCommand([.. Enumerable.Range(0, 8).Select(index => new SelectedItem(Beat(index / 4, index % 4), null))], true);
+
+        EditTestHelper.AssertSavedAs(WithEmptyBars(bars, 0, 2, 4), command, Song("1.6.2 2.6.2 | 3.6.2 4.6.2 | 5.6.2 6.6.2 | 7.6.2 8.6.2 | :4 9.6 r r r |"));
+        EditTestHelper.AssertUndoRestoresBytes(WithEmptyBars(bars, 0, 2, 4), command);
+    }
+
+    [Fact]
+    public void HalfTime_AnEmptyBarThatIsNotNeeded_StaysEmpty()
+    {
+        var score = WithEmptyBars("1.6 r r r | r.1", 0, 1);
+
+        var result = HalfTime(0, 0).Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        Assert.True(score.Tracks[0].Staves[0].Bars[1].Voices[0].IsEmpty);
+    }
+
+    [Fact]
+    public void HalfTime_UsesTheEmptyBarOfTheSecondVoice()
+    {
+        var score = WithEmptyBars("1.1 1.1 1.1 1.1 | 2.1 2.1 2.1 2.1 | \\voice 3.6 4.6 5.6 6.6 | r.1 |", 1, 1);
+        var command = new HalfDoubleCommand([.. Enumerable.Range(0, 4).Select(index => new SelectedItem(new BeatPosition(0, 0, 0, 1, index), null))], true);
+
+        var result = command.Apply(score);
+
+        Assert.True(result.Success, result.Message);
+        var bars = score.Tracks[0].Staves[0].Bars;
+        Assert.Equal([5, 6], bars[1].Voices[1].Beats.Select(beat => (int)beat.Notes[0].Fret));
+        Assert.Equal([2, 2, 2, 2], bars[1].Voices[0].Beats.Select(beat => (int)beat.Notes[0].Fret));
+        command.Undo(score);
+        Assert.True(bars[1].Voices[1].IsEmpty);
+    }
+
+    [Fact]
+    public void HalfTime_RefusedAtTheEndOfTheSong_RunsAfterABarIsAddedThere()
+    {
+        var score = TestSongs.FromAlphaTex(Song("1.6 2.6 3.6 4.6 | 5.6 6.6 7.6 8.6 |"));
+        Assert.False(HalfTime(0, 0, 1, 2, 3).Apply(score).Success);
+        Assert.True(new InsertBarsCommand(score.MasterBars.Count, 1).Apply(score).Success);
+
+        var result = HalfTime(0, 0, 1, 2, 3).Apply(score);
+
+        Assert.True(result.Success, result.Message);
     }
 
     [Fact]

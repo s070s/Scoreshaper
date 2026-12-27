@@ -683,7 +683,8 @@ clef, any other instrument a standard staff without strings. On a track with not
 sound changes.
 
 - **This note**: **String**, **Fret**, **Pitch**, **Octave**, **Length** and **Velocity**. **Pitch** shows the note name as the key
-  spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2).
+  spells it (Bb in F major, A# in E major); **Octave** counts from middle C, which is C4 (the low E string is E2). A held (tied) note
+  whose parts are all selected stays held under a new pitch or octave; where only a part is selected, its tie is taken off.
   Choosing a name keeps the octave, choosing an octave keeps the name; every selected note changes and moves to a string
   where it can be played. A new **Fret** on a natural harmonic (typed, clicked or chosen here) moves the harmonic to that fret, or makes a plain note where the
   string has no harmonic. On a drum track **Pitch** shows the drum, and choosing another drum changes the hit.
@@ -996,7 +997,7 @@ A dialog shows only the rows its other settings use: for example **Envelope atta
 - **Transpose diatonically**: **Scale steps** (a negative number moves down), **Scale**, **Root note**, **Custom notes** and **Notes outside
   the scale first go** (**Up** or **Down**). Two steps up in C major is a third: C becomes E. A bend between notes of the scale moves with them, so its height can change.
 - **Transpose**: **Octaves** and **Semitones** (each negative = down). A note keeps its string when the new fret fits,
-  otherwise it takes a free string.
+  otherwise it takes a free string. A chord that would become too wide for one hand is put on other strings.
 
 #### Melodic
 
@@ -1164,7 +1165,7 @@ Velocity is how hard a note is struck, 1 to 127. Guitar Pro has only eight dynam
   half the note value (at a bar line the note in the middle is tied over it). A bar line or edge anywhere else in a tuplet, a selection with only part of a tuplet, a tuplet
   that is not complete and a tie out of the range are refused. A first selected note with a grace note before it is refused.
 - **Half/double time**: **Change the selected lengths to** (**Half time (twice as long)** or **Double time (half as long)**). The swing delay of a note whose length changes grows or shrinks with it. The music after the selection is moved,
-  the bars are laid out again on the same bar lines. Pushed music may only leave the end of the song as rests, otherwise the change is refused. Selected tuplets are
+  the bars are laid out again on the same bar lines. **Half time** first uses the empty bars behind the selection as room, so the music behind them keeps its place when they are enough. Pushed music may only leave the end of the song as rests, otherwise the change is refused: add empty bars at the end of the song. Selected tuplets are
   refused. After the selection a tuplet, and a grace note with its note, move as one piece; a bar line inside one and a tuplet that is not complete are refused.
 - **Map to subdivision**: **Subdivision**. Each note keeps its pitch and start and gets this length; the rest of its old length
   becomes rests, so later music stays put. Example: a 1/4 note with 1/16 becomes a 1/16 note and three 1/16 rests. A beat the grid does not fit is left and named.
@@ -2722,7 +2723,7 @@ per run. Move the finished songs out of the songs folder, then press **Process**
 **Why are my .xml files ignored?** Plain `.xml` is off by default because many other programs use that ending too.
 Tick **MusicXML as .xml** under **File types** (the line under the songs folder on the **Your songs** card) to read MusicXML saved with that ending.
 
-**Why does Retune or Move to C/Am refuse so many songs?** Every note must still be playable after the change: on
+**Why does Retune or Move to C/Am refuse so many songs?** Every note of a guitar or bass must still be playable after the change: on
 the lowest string, and not above fret 24. A song with a note that cannot be placed fails with the bar and note named,
 and nothing is written for it. Songs in low tunings with high solos fail most often. For a move to another key try
 **Same frets** under **Retune**, or another key; for a retune choose a tuning that is not higher than the song's own. See [Move every song to one key](#move-every-song-to-one-key).

@@ -517,13 +517,11 @@ public sealed partial class SongProcessor
     private bool CanMoveTheOtherWay(PitchPlan plan) =>
         settings.Pitch.Mode == TransposeMode.ToKey && settings.Pitch.Direction == TransposeDirection.Nearest && plan.Semitones != 0;
 
-    /// <summary>The same move to the same key, the other way round; "Same frets" tunings follow the new direction.</summary>
+    /// <summary>The same move to the same key, the other way round; the tunings that move with the song follow the new direction.</summary>
     private PitchPlan OtherWay(PitchPlan plan, Score score)
     {
         int semitones = plan.Semitones > 0 ? plan.Semitones - MusicLimits.SemitonesPerOctave : plan.Semitones + MusicLimits.SemitonesPerOctave;
-        var tunings = settings.Pitch.Retune == RetuneTarget.SameFrets
-            ? PitchPlanner.PlanRetune(score, settings.Pitch, semitones, [])
-            : plan.NewTunings;
+        var tunings = PitchPlanner.PlanRetune(score, settings.Pitch, semitones, []);
         return new PitchPlan { Semitones = semitones, NewTunings = tunings, FromKey = plan.FromKey, ToKey = plan.ToKey, IsKeyAsked = plan.IsKeyAsked };
     }
 
@@ -537,12 +535,14 @@ public sealed partial class SongProcessor
             report.Changes.Add($"Moved {MoveText(plan.Semitones)}");
         }
 
-        if (plan.NewTunings.Count > 0)
+        // The strings of a piano or singer that go with the song are no retuning the musician asked for or has to do.
+        var retuned = plan.NewTunings.Where(pair => !pair.Value.GoesWithSong).Select(pair => pair.Key).Order().ToList();
+        if (retuned.Count > 0)
         {
             report.TuningsAfter = SongFacts.TuningTracks(changed).Select(SongFacts.TuningName).Distinct().ToList();
         }
 
-        foreach (int trackIndex in plan.NewTunings.Keys.Order())
+        foreach (int trackIndex in retuned)
         {
             var track = changed.Tracks[trackIndex];
             string newTuning = SongFacts.TuningName(track);

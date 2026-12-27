@@ -77,6 +77,9 @@ internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
 {
     /// <summary>The MIDI channel, 1 to 16; null gives each track the channel of its place.</summary>
     public int? Channel { get; init; }
+
+    /// <summary>The MIDI sound of the track's channel; 25 is a steel guitar.</summary>
+    public int Instrument { get; init; } = 25;
 }
 
 /// <summary>Writes small Guitar Pro 3, 4, 5.00 and 5.10 songs, byte by byte.</summary>
@@ -171,7 +174,7 @@ internal sealed class OldSongBuilder
 
         for (int channel = 0; channel < ChannelCount; channel++)
         {
-            writer.Write(25); // instrument
+            writer.Write(InstrumentOfChannel(channel + 1));
             writer.Write(new byte[] { 104, 64, 0, 0, 0, 0, 0, 0 });
         }
 
@@ -223,6 +226,9 @@ internal sealed class OldSongBuilder
 
         writer.Write(new byte[3]); // no endings, no triplet feel, a blank
     }
+
+    private int InstrumentOfChannel(int channel) =>
+        Tracks.Where((track, index) => (track.Channel ?? index + 1) == channel).Select(track => track.Instrument).FirstOrDefault(25);
 
     private void WriteTrack(BinaryWriter writer, TestTrack track, int channel)
     {

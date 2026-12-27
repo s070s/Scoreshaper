@@ -1,8 +1,11 @@
+using System.IO.Compression;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
 using GuitarProWizard.Core.Library;
 using GuitarProWizard.Core.Loading;
+using GuitarProWizard.Core.Pitch;
 using GuitarProWizard.Core.Settings;
+using GuitarProWizard.Tests.Loading;
 using GuitarProWizard.Tests.Tracks;
 
 namespace GuitarProWizard.Tests.Batch;
@@ -857,5 +860,89 @@ public sealed class NewFeatureRunTests : IDisposable
 
         Assert.Null(register.Claim("Guitars", "riff", new PartOrder(1, 0), "Alpha - Copy.gp"));
         Assert.Null(register.Claim("Guitars", "riff", new PartOrder(0, 0), "Alpha.gp"));
+    }
+
+    // ----- A piano written on six strings never blocks a move -----
+
+    private const string GuitarAndPiano = "\\title \"Band\" . \\track \"Guitar\" \\instrument 25 :4 3.6 5.5 r r |"
+        + " \\track \"Piano\" \\instrument piano \\tuning E4 B3 G3 D3 A2 E2 :4 24.1 3.5 r r |";
+
+    private static List<int> PitchesOfTrack(string path, int track) =>
+        TrackSongs.Notes(ScoreReader.LoadFile(path).Tracks[track]).Select(note => (int)note.RealValue).ToList();
+
+    private static byte[] GuitarAndPianoBytes(string extension)
+    {
+        if (extension == ".gp5")
+        {
+            var builder = new OldSongBuilder { Tracks = [new TestTrack("Guitar"), new TestTrack("Piano") { Instrument = 0 }] };
+            TestBeat[] guitar = [new() { Notes = [new TestNote(1, 3)] }, new() { Notes = [new TestNote(2, 5)] }, new(), new()];
+            TestBeat[] piano = [new() { Notes = [new TestNote(6, 24)] }, new() { Notes = [new TestNote(2, 3)] }, new(), new()];
+            return builder.Build([guitar, piano]);
+        }
+
+        byte[] zip = TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex(GuitarAndPiano));
+        if (extension == ".gp")
+        {
+            return zip;
+        }
+
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        using var entry = archive.GetEntry("Content/score.gpif")!.Open();
+        using var text = new MemoryStream();
+        entry.CopyTo(text);
+        return RseMixTests.ContainerOf(text.ToArray());
+    }
+
+    [Theory]
+    [InlineData(".gp")]
+    [InlineData(".gp5")]
+    [InlineData(".gpx")]
+    public async Task Transpose_APianoAtFretTwentyFour_MovesWithoutChangingTheGuitarsTuning(string extension)
+    {
+        File.WriteAllBytes(Path.Combine(input, "band" + extension), GuitarAndPianoBytes(extension));
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.True(file.Status == FileStatus.Success, file.Reason);
+        Assert.Equal(["Moved up 2 semitones"], file.Changes);
+        Assert.DoesNotContain(file.Warnings, warning => warning.Contains("tuning", StringComparison.OrdinalIgnoreCase));
+        string written = file.Parts.Single().Outputs.Single();
+        Assert.Equal([45, 52], PitchesOfTrack(written, 0));
+        Assert.Equal([90, 50], PitchesOfTrack(written, 1));
+        Assert.Equal([40, 45, 50, 55, 59, 64], Tunings.LowToHigh(ScoreReader.LoadFile(written).Tracks[0].Staves[0]));
+    }
+
+    [Fact]
+    public async Task MoveToKey_TheOtherWay_TakesThePianoStringsAlong()
+    {
+        AddSong("e.gp", "\\title \"E\" . \\track \"Guitar\" :4 0.6 2.5 4.5 2.4 | 4.4 1.4 1.3 2.3 |"
+            + " \\track \"Piano\" \\instrument piano \\tuning E4 B3 G3 D3 A2 E2 :4 24.1 r r r | r.1 |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.ToKey;
+        settings.Pitch.TargetKey = "C/Am";
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.True(file.Status == FileStatus.Success, file.Reason);
+        Assert.Equal(["Moved up 8 semitones"], file.Changes);
+        Assert.Equal([96], PitchesOfTrack(file.Parts.Single().Outputs.Single(), 1));
+    }
+
+    [Fact]
+    public async Task Transpose_AGuitarAboveItsLastFret_StillFailsTheSongWithAPiano()
+    {
+        AddSong("high.gp", "\\title \"H\" . \\track \"Guitar\" :4 24.1 r r r | \\track \"Piano\" \\instrument piano \\tuning E4 B3 G3 D3 A2 E2 :4 3.5 r r r |");
+        var settings = WholeSongSettings();
+        settings.Pitch.Mode = TransposeMode.BySemitones;
+        settings.Pitch.Semitones = 2;
+
+        var file = (await Run(settings)).Files.Single();
+
+        Assert.Equal(FileStatus.Failed, file.Status);
+        Assert.Contains("track \"Guitar\"", file.Reason);
+        Assert.Contains("would be higher than fret 24", file.Reason);
     }
 }

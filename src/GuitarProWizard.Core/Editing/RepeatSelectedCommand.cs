@@ -81,7 +81,8 @@ public sealed class RepeatSelectedCommand(IReadOnlyList<SelectedItem> selected, 
         insertedBars = null;
     }
 
-    protected override (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (firstSelectedBar, score.MasterBars.Count - 1);
+    protected override (int First, int Last) BarsToFill(Staff staff, int voiceIndex, int firstSelectedBar, int lastSelectedBar) =>
+        (firstSelectedBar, staff.Bars.Count - 1);
 
     /// <summary>The range of a voice runs to the last beat of the song's last bar, so the music after the selection moves on with it.</summary>
     protected override Beat LastBeatOf(Beat lastSelected)

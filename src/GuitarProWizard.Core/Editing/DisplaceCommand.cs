@@ -113,7 +113,7 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
                 continue;
             }
 
-            var (first, last) = BarsToFill(score, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
+            var (first, last) = BarsToFill(staff, voice.Key.Voice, voice.Min(position => position.Bar), voice.Max(position => position.Bar));
             // A bar with a percent sign among them would get the moved music and not play it.
             repeats.Write(staff.Bars.Skip(first).Take(last - first + 1));
             restVoices.Fill(staff, voice.Key.Voice, first, last);
@@ -130,7 +130,8 @@ public class DisplaceCommand(IReadOnlyList<SelectedItem> items, int shiftTicks, 
     }
 
     /// <summary>The bars the range of a voice takes in: the selected ones here; a command that reaches further says so.</summary>
-    protected virtual (int First, int Last) BarsToFill(Score score, int firstSelectedBar, int lastSelectedBar) => (firstSelectedBar, lastSelectedBar);
+    protected virtual (int First, int Last) BarsToFill(Staff staff, int voiceIndex, int firstSelectedBar, int lastSelectedBar) =>
+        (firstSelectedBar, lastSelectedBar);
 
     private EditResult Move(Score score)
     {

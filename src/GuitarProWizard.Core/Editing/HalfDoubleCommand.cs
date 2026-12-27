@@ -6,7 +6,8 @@ namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
 /// Half time doubles the length of every selected beat, double time halves it. Each voice is changed on its own: the music after its last selected
-/// beat, up to the next empty bar or the end of the song, is pushed later (half time) or pulled earlier (double time) by the difference, and the
+/// beat, up to the next empty bar or the end of the song, is pushed later (half time) or pulled earlier (double time) by the difference. Half time
+/// takes the empty bars behind it as room, as many as the longer notes need, and goes on through the music behind them when they are too few. The
 /// bars are laid out again on the same bar lines (a beat that crosses a bar line is cut at it into tied pieces; the space that opens at the end is
 /// filled with rests). Pushed music may only run out of the song's end as rests: music that would not fit refuses the change. A selected beat whose new
 /// length cannot be written stays as long as it was and is named after the run. Pitch, string and fret never change. A tuplet group, and a grace note
@@ -23,12 +24,18 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
     private readonly List<Beat> skipped = [];
     private readonly List<Beat> resized = [];
 
+    // Per voice, found before the empty bars get their rests: where its range ends, and which empty bars behind the selection are room.
+    private readonly Dictionary<(Staff Staff, int Voice), int> rangeEnds = [];
+    private readonly HashSet<(Bar Bar, int Voice)> roomBars = [];
+
     public override string Description => "Half/Double time";
 
     public override EditResult Apply(Score score)
     {
         skipped.Clear();
         resized.Clear();
+        rangeEnds.Clear();
+        roomBars.Clear();
         return base.Apply(score);
     }
 
@@ -38,18 +45,106 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
 
     protected override string CheckShift(int total) => "";
 
-    /// <summary>The range goes on over the bars after the selection, while the voice has notes or rests in them.</summary>
-    protected override Beat LastBeatOf(Beat lastSelected)
+    protected override (int First, int Last) BarsToFill(Staff staff, int voiceIndex, int firstSelectedBar, int lastSelectedBar)
     {
-        var bars = lastSelected.Voice.Bar.Staff.Bars;
-        int voiceIndex = (int)lastSelected.Voice.Index;
-        int barIndex = (int)lastSelected.Voice.Bar.Index;
-        while (barIndex + 1 < bars.Count && bars[barIndex + 1].Voices.ElementAtOrDefault(voiceIndex) is { IsEmpty: false })
+        int end = lastSelectedBar;
+        while (end + 1 < staff.Bars.Count && VoiceSlots.Exists(staff.Bars[end + 1], voiceIndex))
         {
-            barIndex++;
+            end++;
         }
 
-        return bars[barIndex].Voices[voiceIndex].Beats[^1];
+        if (halfTime)
+        {
+            end = TakeRoom(staff, voiceIndex, firstSelectedBar, lastSelectedBar, end);
+        }
+
+        rangeEnds[(staff, voiceIndex)] = end;
+        return (firstSelectedBar, end);
+    }
+
+    /// <summary>
+    /// Goes on behind <paramref name="end"/> while the longer notes do not fit before it: an empty bar is room, and a run of bars with
+    /// music behind one is pushed along as a whole. A bar with a percent sign plays music, so it is never room.
+    /// </summary>
+    private int TakeRoom(Staff staff, int voiceIndex, int firstSelectedBar, int lastSelectedBar, int end)
+    {
+        var score = staff.Track.Score;
+        var selected = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().ToHashSet();
+        var room = new NeededRoom(selected);
+        for (int index = firstSelectedBar; index <= end; index++)
+        {
+            room.Add(staff.Bars[index], voiceIndex);
+        }
+
+        while (room.IsTooSmall && end + 1 < staff.Bars.Count)
+        {
+            var next = staff.Bars[end + 1];
+            if (VoiceSlots.Exists(next, voiceIndex))
+            {
+                while (end + 1 < staff.Bars.Count && VoiceSlots.Exists(staff.Bars[end + 1], voiceIndex))
+                {
+                    room.Add(staff.Bars[++end], voiceIndex);
+                }
+            }
+            else if (next.SimileMark == SimileMark.None)
+            {
+                room.AddEmpty(next);
+                roomBars.Add((next, voiceIndex));
+                end++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return end;
+    }
+
+    /// <summary>The ticks of the bars taken so far, and where the last note ends when the selected beats are twice as long.</summary>
+    private sealed class NeededRoom(HashSet<Beat> selected)
+    {
+        private double position;
+        private double lastNoteEnd;
+        private double capacity;
+        private bool hasStarted;
+
+        public bool IsTooSmall => Math.Round(lastNoteEnd) > Math.Round(capacity);
+
+        public void AddEmpty(Bar bar) => capacity += BarRules.LengthOf(bar.MasterBar);
+
+        public void Add(Bar bar, int voiceIndex)
+        {
+            if (!VoiceSlots.Exists(bar, voiceIndex))
+            {
+                // An empty bar between two selected ones gets rests, which move on like any other.
+                position += BarRules.LengthOf(bar.MasterBar);
+                AddEmpty(bar);
+                return;
+            }
+
+            foreach (var beat in bar.Voices[voiceIndex].Beats)
+            {
+                hasStarted = hasStarted || selected.Contains(beat);
+                if (!hasStarted)
+                {
+                    continue;
+                }
+
+                double length = BarRules.WrittenLength(beat);
+                capacity += length;
+                position += selected.Contains(beat) && beat.GraceType == GraceType.None ? length * 2 : length;
+                lastNoteEnd = beat.Notes.Count > 0 ? position : lastNoteEnd;
+            }
+        }
+    }
+
+    /// <summary>The range goes to the end found by <see cref="BarsToFill(Staff, int, int, int)"/>.</summary>
+    protected override Beat LastBeatOf(Beat lastSelected)
+    {
+        var staff = lastSelected.Voice.Bar.Staff;
+        int voiceIndex = (int)lastSelected.Voice.Index;
+        return staff.Bars[rangeEnds[(staff, voiceIndex)]].Voices[voiceIndex].Beats[^1];
     }
 
     /// <summary>A selected tuplet is not made longer or shorter; the tuplets after the selection only move.</summary>
@@ -64,7 +159,9 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
         var selectedBeats = Items.Select(item => Selection.Find(score, item.Position)).OfType<Beat>().Where(beat => beat.GraceType == GraceType.None).ToHashSet();
         var stretched = new List<Span>();
         int start = 0;
-        foreach (var block in MovedBlocks.Of(beats))
+        // The rests that stand in for an empty bar behind the selection are room, not music that moves.
+        var music = beats.Where(beat => !roomBars.Contains((beat.Voice.Bar, (int)beat.Voice.Index)));
+        foreach (var block in MovedBlocks.Of(music))
         {
             start = AddBlock(stretched, block, start, beat => Resized(beat, selectedBeats.Contains(beat)));
         }
@@ -113,7 +210,8 @@ public sealed class HalfDoubleCommand(IReadOnlyList<SelectedItem> selected, bool
             bool hasNotes = span.Whole?.Any(piece => piece.Source!.Notes.Count > 0) ?? span.Source?.Notes.Count > 0;
             if (isCut && hasNotes)
             {
-                SpanProblem = $"The longer notes need more room than the bars after the selection have, so nothing was changed: select fewer notes, or add empty bars after them first ({EditorKeys.ShortcutOf(EditorAction.InsertBar)}).";
+                SpanProblem = "The longer notes need more room than the song has after them, so nothing was changed: select fewer notes, "
+                    + $"or add empty bars at the end of the song first (go to the last bar, {EditorKeys.ShortcutOf(EditorAction.InsertBarAfter)}).";
                 return [];
             }
 
