@@ -485,6 +485,13 @@ Editing
 - The loop stays on its music when a new time signature, a pickup bar or Join bars changes the bars, also without the piano roll.
 - In a bar that is too long the counter names the bar of the cursor, not the next one.
 - The Editor and the Audio page show that they take a file while it is dragged over them.
+- Join bars, Split bar, a new time signature and a pickup bar keep the marks that tie a recording to the song.
+- Compare matches the bars first: an inserted or deleted bar is one line, and a bar that differs in several tracks counts once.
+- Merge tracks as voices shows the tracks by name, and an empty first track takes no voice of its own.
+- Strings taken off in the Tuning window come back with their old notes.
+- Keep the frets is only offered when it can work; else the message says which notes stand in the way. The question no longer names harmonics that fit.
+- Keep the frets with a higher capo is refused when a note would lie above the last fret, and names the notes.
+- The Song check looks behind a held note for the end of a hammer-on, and lists high frets only for plucked instruments.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
