@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -92,7 +91,7 @@ public sealed partial class MainViewModel
         RunSizeNotice = string.Join(Environment.NewLine, lines.Where(line => line.Length > 0));
     }
 
-    private string SettingsKey() => JsonSerializer.Serialize(Settings.ToSettings());
+    private string SettingsKey() => PersonalSettings.RunKey(Settings.ToSettings());
 
     /// <summary>Called by a number box (see NumberBoxCheck) when its text becomes readable or unreadable.</summary>
     public void SetNumberReadable(string field, bool isReadable)

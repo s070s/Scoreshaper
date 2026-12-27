@@ -131,6 +131,7 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
         {
             shownStaff = null;
             shownTrack = null;
+            HearProblem = "";
             Board = null;
             Piano = null;
             Notes = [];
@@ -142,6 +143,12 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
 
         shownTrack = screen.Score.Tracks[screen.Cursor.Track];
         var staff = screen.Cursor.CurrentStaff;
+        // The answer of the Hear button was about the staff shown then.
+        if (staff != shownStaff)
+        {
+            HearProblem = "";
+        }
+
         MakeBoardWhenChanged(staff, screen.History.SongRevision);
         LowerNotesLine = PaneNotes.LowerThanOpenLine(screen);
         Notes = PaneNotes.SpotsAtCursor(screen);
@@ -219,11 +226,16 @@ public sealed partial class FretboardPaneViewModel(Action<Func<EditorScreen, Edi
         }
 
         keptScaleName = value;
+        HearProblem = "";
         songKey.Forget();
         RebuildHighlight();
     }
 
-    partial void OnScaleRootChanged(string value) => RebuildHighlight();
+    partial void OnScaleRootChanged(string value)
+    {
+        HearProblem = "";
+        RebuildHighlight();
+    }
 
     partial void OnChordNameChanged(string value) => RebuildHighlight();
 

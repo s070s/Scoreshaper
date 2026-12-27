@@ -232,7 +232,13 @@ public sealed partial class SettingsViewModel
     public bool FolderPerInstrument
     {
         get => settings.Output.FolderPerInstrument;
-        set => SetProperty(settings.Output.FolderPerInstrument, value, settings.Output, (output, newValue) => output.FolderPerInstrument = newValue);
+        set
+        {
+            if (SetProperty(settings.Output.FolderPerInstrument, value, settings.Output, (output, newValue) => output.FolderPerInstrument = newValue))
+            {
+                OnPropertyChanged(nameof(FileNameExample));
+            }
+        }
     }
 
     public bool FolderPerTrack
@@ -281,13 +287,7 @@ public sealed partial class SettingsViewModel
                 return "";
             }
 
-            // Files per track without a track folder name the track in the file (as the run does).
-            if (UsesFilePerTrack && !FolderPerTrack)
-            {
-                template = FileNamer.TemplateWithTrack(template);
-            }
-
-            return $"Example: {FileNamer.Example(template, FirstSongName())}";
+            return $"Example: {SettingRules.FileNameExample(settings, FirstSongName())}";
         }
     }
 

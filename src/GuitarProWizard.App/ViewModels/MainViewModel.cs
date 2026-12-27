@@ -6,6 +6,7 @@ using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GuitarProWizard.App.Sound;
+using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Settings;
 
@@ -92,8 +93,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsSaveFolderWrong => firstProblemField == OutputFolderField;
 
-    private const string RunIsGoingText = "Not ready yet: a run is going.";
-
     public string PreviewButtonHint => NotReadyReason() ?? AppKeys.WithKey("See what would happen; nothing is written", AppKeyAction.Preview);
 
     public string ProcessButtonHint => NotReadyReason() ?? AppKeys.WithKey("Make the new files", AppKeyAction.Process);
@@ -102,22 +101,15 @@ public sealed partial class MainViewModel : ObservableObject
         ? "Stop processing new songs."
         : NotReadyReason() ?? "Process new or finished songs as soon as they appear in the songs folder; settings lock, so keep this window open.";
 
-    /// <summary>Why Preview, Process and Watch folder are greyed, or null when they are ready.</summary>
-    private string? NotReadyReason()
-    {
-        if (IsRunning)
-        {
-            return RunIsGoingText;
-        }
-
-        return firstProblemMessage.Length > 0 ? $"Not ready yet: {firstProblemMessage}" : null;
-    }
+    /// <summary>Why the buttons that start a run are greyed, or null when they are ready; the buttons and their tooltips both ask this.</summary>
+    private string? NotReadyReason() => RunInfoTexts.NotReadyReason(IsRunning, IsWatching, firstProblemMessage);
 
     public string OpenResultsHint => SaveFolderExists ? "Open the save folder in Explorer." : SaveFolderMissingHint;
 
-    public string DeleteResultsHint => SaveFolderExists
+    // Delete results does not need right settings, only that nothing is being made.
+    public string DeleteResultsHint => RunInfoTexts.NotReadyReason(IsRunning, IsWatching, "") ?? (SaveFolderExists
         ? "Move the files and reports this app made in the save folder to the Recycle Bin; asks first, keeps other files."
-        : SaveFolderMissingHint;
+        : SaveFolderMissingHint);
 
     public MainViewModel()
     {
@@ -568,7 +560,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // "Reset to the preset" in All settings goes back to the preset the changes were made on.
-        presetToResetTo = SelectedPreset;
+        Settings.CurrentSettings.PresetBeforeCustom = SelectedPreset ?? "";
         SelectCustom();
     }
 
@@ -602,12 +594,14 @@ public sealed partial class MainViewModel : ObservableObject
             stoppingProblems.Insert(0, new SettingsProblem(InputFolderField, waiting));
         }
 
-        HasProblems = stoppingProblems.Count > 0;
+        // The message is set first: the buttons ask for it as soon as HasProblems changes.
         firstProblemMessage = stoppingProblems.Count > 0 ? stoppingProblems[0].Message : "";
         firstProblemField = stoppingProblems.Count > 0 ? stoppingProblems[0].Field : "";
+        HasProblems = stoppingProblems.Count > 0;
         OnPropertyChanged(nameof(PreviewButtonHint));
         OnPropertyChanged(nameof(ProcessButtonHint));
         OnPropertyChanged(nameof(WatchButtonHint));
+        RefreshResultsFolderButtons();
         ProblemsAreHidden = !IsSettingsOpen && listedProblems.Count > 0;
         if (folderAnswer is not null)
         {
@@ -635,26 +629,8 @@ public sealed partial class MainViewModel : ObservableObject
         touchedFields.Contains(field)
         || Settings.Operations.Where((row, index) => SettingsProblem.OperationField(index) == field).Any(row => row.IsTouched);
 
-    /// <summary>
-    /// The settings page (see SettingsPages) that shows the field's own red line; -1 when no page does. The pages are Songs and
-    /// files, Split, Repeats (with Match), Tracks, Pitch (with Practice speeds), Notation, Output, Library.
-    /// </summary>
-    private static int TabOf(string field)
-    {
-        string section = field.Split('.')[0];
-        return section switch
-        {
-            "Input" => SettingsPages.SongsAndFiles,
-            "Split" => SettingsPages.Split,
-            "Match" or "Duplicates" => SettingsPages.Repeats,
-            "Tracks" => SettingsPages.Tracks,
-            "Pitch" or "Practice" => SettingsPages.Pitch,
-            "Sheets" => SettingsPages.Notation,
-            "Output" => SettingsPages.Output,
-            "Library" => SettingsPages.Library,
-            _ => -1,
-        };
-    }
+    /// <summary>The settings page (see SettingsPages) that shows the field's own red line; -1 when no page does.</summary>
+    private static int TabOf(string field) => SettingFieldPages.Of(field);
 
     // ----- Folders -----
 

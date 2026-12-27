@@ -720,6 +720,33 @@ public class SettingsCompatibilityTests
     }
 
     [Fact]
+    public void TwoPresetsOfTheSameName_AreBothThere()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "presets.json"),
+            "{ \"Mine\": { \"PresetName\": \"Mine\", \"Split\": { \"BarsPerPart\": 7 } }, \"Mine\": { \"PresetName\": \"Mine\", \"Split\": { \"BarsPerPart\": 9 } } }");
+
+        var presets = new SettingsStore(temp.Path).LoadUserPresets();
+
+        Assert.Equal(["Mine", "Mine (saved)"], presets.Keys.Order());
+        Assert.Equal(7, presets["Mine"].Split.BarsPerPart);
+        Assert.Equal(9, presets["Mine (saved)"].Split.BarsPerPart);
+    }
+
+    [Fact]
+    public void ADamagedSettingsFileWithANameThatIsThereTwice_IsStillRescued()
+    {
+        using var temp = new TempFolder("compat");
+        File.WriteAllText(Path.Combine(temp.Path, "settings.json"),
+            "{ \"PresetName\": \"first\", \"PresetName\": \"Custom\", \"Split\": { \"Method\": \"Sideways\", \"BarsPerPart\": 7, \"BarsPerPart\": 9 } }");
+
+        WizardSettings settings = new SettingsStore(temp.Path).LoadLast();
+
+        Assert.Equal("Custom", settings.PresetName);
+        Assert.Equal(9, settings.Split.BarsPerPart);
+    }
+
+    [Fact]
     public void AFolderWithoutSuchAPreset_IsLeftAsItIs()
     {
         using var temp = new TempFolder("compat");

@@ -336,7 +336,7 @@ public static partial class FileNamer
     /// The name the template gives to a made-up first part of the song, for the grey example under the File name box.
     /// Only the song's name is real; the other values are plain samples.
     /// </summary>
-    public static string Example(string template, string songName) => Render(template, new FileNameValues
+    public static string Example(string template, string songName, string trackName = "Guitar") => Render(template, new FileNameValues
     {
         Song = songName,
         Title = songName,
@@ -345,7 +345,7 @@ public static partial class FileNamer
         Section = "Intro",
         Start = 1,
         End = 8,
-        Track = "Guitar",
+        Track = trackName,
         Pattern = "A",
         Artist = "Demo Band",
         Album = "Demo Album",

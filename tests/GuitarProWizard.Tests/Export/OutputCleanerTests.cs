@@ -1,4 +1,5 @@
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Tests.Export;
 
@@ -88,6 +89,17 @@ public sealed class OutputCleanerTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(output, "Song")));
         Assert.True(File.Exists(Path.Combine(output, "notes.txt")));
         Assert.True(Directory.Exists(output));
+    }
+
+    [Fact]
+    public void Clean_AFolderTypedWithForwardSlashes_NotesThePathsAsWindowsWritesThem()
+    {
+        var plan = OutputCleaner.Plan(FolderPaths.Clean(output.Replace('\\', '/')), input);
+
+        var result = OutputCleaner.Clean(plan, RemoveFiles, RemoveFile);
+
+        Assert.NotEmpty(result.Moved);
+        Assert.All(result.Moved, file => Assert.Equal(Path.GetFullPath(file.Path), file.Path));
     }
 
     [Fact]

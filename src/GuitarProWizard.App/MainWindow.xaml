@@ -137,6 +137,9 @@
                   <DataTrigger Binding="{Binding IsIdle}" Value="False">
                     <Setter Property="ToolTip" Value="Settings are locked during a run." />
                   </DataTrigger>
+                  <DataTrigger Binding="{Binding IsWatching}" Value="True">
+                    <Setter Property="ToolTip" Value="Settings are locked while the watch folder is on." />
+                  </DataTrigger>
                 </Style.Triggers>
               </Style>
             </StackPanel.Style>
@@ -681,6 +684,19 @@
                         </TextBlock.Style>
                       </TextBlock>
                     </Grid>
+                    <!-- How many songs a search leaves. The number follows the table; it is spoken only after a search or another view. -->
+                    <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" app:LiveText.Announces="True" app:LiveText.Watched="{Binding SpokenSearchCount}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding ResultSearch}" Value="">
+                              <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                      <Run Text="{Binding SearchCountText, Mode=OneWay}" />
+                    </TextBlock>
                     <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding AllChipText}" IsChecked="{Binding IsAllChipChosen}"
                                  AutomationProperties.Name="{Binding AllChipText}" ToolTip="Show every song." />
                     <RadioButton Style="{StaticResource FilterChip}" GroupName="ResultChips" Content="{Binding FailedChipText}" IsChecked="{Binding IsFailedChipChosen}"

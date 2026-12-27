@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace GuitarProWizard.Core.Settings;
 
 /// <summary>
@@ -13,6 +15,32 @@ public static class PersonalSettings
     /// </summary>
     public static bool DoesNotChangeRunOutput(string? propertyName) =>
         propertyName is "BackupMinutes" or "DragGapBars" or "ParallelFiles" or "NewSongTranscriber" or "NewSongCopyright" or "VelocityStep" or "ReopenLastSong";
+
+    /// <summary>
+    /// A text of the settings a run reads, and nothing else: two equal texts plan the same files. Tips, the look, the Editor's songs and
+    /// the like are not in it, nor the backup minutes and the drag gap.
+    /// </summary>
+    public static string RunKey(WizardSettings settings)
+    {
+        WizardSettings copy = settings.Clone();
+        copy.Output.BackupMinutes = 0;
+        copy.Output.DragGapBars = 0;
+        var run = new WizardSettings
+        {
+            Input = copy.Input,
+            Split = copy.Split,
+            Match = copy.Match,
+            Duplicates = copy.Duplicates,
+            Tracks = copy.Tracks,
+            Keep = copy.Keep,
+            Pitch = copy.Pitch,
+            Practice = copy.Practice,
+            Library = copy.Library,
+            Output = copy.Output,
+            Sheets = copy.Sheets,
+        };
+        return JsonSerializer.Serialize(run, SettingsJsonContext.Default.WizardSettings);
+    }
 
     /// <summary>
     /// True when a change of the paper size leaves the chosen preset as it is: the paper belongs to the printer, so a ready preset keeps the
@@ -38,6 +66,7 @@ public static class PersonalSettings
         preset.Look = current.Look;
         preset.MidiInput = current.MidiInput;
         preset.Sound = current.Sound;
+        preset.PresetBeforeCustom = current.PresetBeforeCustom;
         // Backup minutes, drag gap, processor cores, Verify files and the add-on check belong to the person and the PC.
         CopyInto(preset, current, presetName);
         preset.PresetName = presetName;

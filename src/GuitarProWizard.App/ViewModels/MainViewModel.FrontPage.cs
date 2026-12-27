@@ -240,15 +240,13 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ShowSettingsPage(string page) => SelectedSettingsTab = int.Parse(page, System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The preset the settings were last the same as; set when a change made them "Custom". Null when they were made by hand.</summary>
-    private string? presetToResetTo;
-
     /// <summary>The preset "Reset to the preset" goes back to; null when there is none or it was deleted since.</summary>
     private string? PresetToResetTo
     {
         get
         {
-            string? name = SelectedPreset != BuiltInPresets.CustomPresetName ? SelectedPreset : presetToResetTo;
+            // The one the settings were made from is kept with them, so it is known after a restart too.
+            string? name = SelectedPreset != BuiltInPresets.CustomPresetName ? SelectedPreset : Settings.CurrentSettings.PresetBeforeCustom;
             return name is not null && PresetExists(name) ? name : null;
         }
     }
@@ -258,9 +256,9 @@ public sealed partial class MainViewModel
     /// <summary>A saved preset was renamed or deleted: the preset to go back to follows the new name, or is forgotten.</summary>
     private void FollowSavedPresetChange(string oldName, string? newName)
     {
-        if (presetToResetTo == oldName)
+        if (Settings.CurrentSettings.PresetBeforeCustom == oldName)
         {
-            presetToResetTo = newName;
+            Settings.CurrentSettings.PresetBeforeCustom = newName ?? "";
         }
 
         OnPropertyChanged(nameof(ResetToPresetHint));
@@ -268,9 +266,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Why "Reset to the preset" is greyed, or the name of the preset it goes back to.</summary>
-    public string ResetToPresetHint => PresetToResetTo is { } name
-        ? $"Put the settings of \"{name}\" back. The songs folder and the save folder stay."
-        : "These settings were made by hand, so there is no preset to go back to. Choose a preset on the front page.";
+    public string ResetToPresetHint => RunInfoTexts.ResetToPresetHint(PresetToResetTo, IsIdle);
 
     private bool CanResetToPreset() => PresetToResetTo is not null && IsIdle;
 

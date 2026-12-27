@@ -30,6 +30,9 @@ public sealed class WizardSettings
     public SheetSettings Sheets { get; set; } = new();
     public RunSettings Run { get; set; } = new();
 
+    /// <summary>The preset the settings were made from before a change made them "Custom", for "Reset to the preset"; "" when there is none.</summary>
+    public string PresetBeforeCustom { get; set; } = "";
+
     /// <summary>Names of the teaching tips already shown, so each one appears once. Old settings files have none and load an empty list.</summary>
     public List<string> SeenTips { get; set; } = [];
 
@@ -65,7 +68,7 @@ public sealed class WizardSettings
     /// </summary>
     public bool HasAllParts()
     {
-        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, Sound, CheckedAddonVersion];
+        object?[] sections = [PresetName, Input, Split, Match, Duplicates, Tracks, Keep, Pitch, Practice, Library, Output, Sheets, Run, SeenTips, Editor, Look, MidiInput, Sound, CheckedAddonVersion, PresetBeforeCustom];
         if (sections.Any(section => section == null))
         {
             return false;

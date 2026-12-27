@@ -1197,7 +1197,7 @@ public sealed partial class SongProcessor
         string folder = OutputFolderFor(report.RelativePath, songName, job.Group.Name, instrument);
         var extensions = OutputExtensions(includeSheet);
         string longestExtension = extensions.MaxBy(extension => extension.Length) ?? "";
-        string template = FileTemplateFor(job.Group.Name, instrument);
+        string template = SettingRules.FileTemplateFor(settings, job.Group.Name, instrument);
         string renderedName = FileNamer.Render(template, values);
         // The speed suffix is kept whole; only the name before it is shortened when the path is too long.
         string fittedName = FileNamer.FitName(folder, template, values, nameSuffix + longestExtension);
@@ -1210,22 +1210,6 @@ public sealed partial class SongProcessor
         paths.ForEach(CheckPathLength);
         return paths;
     }
-
-    /// <summary>The file name template; files per track or family without a folder for the group name the group in the file instead.</summary>
-    private string FileTemplateFor(string groupName, string instrument)
-    {
-        string template = settings.Output.FileNameTemplate;
-        if (groupName.Length == 0 || GroupHasFolder(groupName, instrument))
-        {
-            return template;
-        }
-
-        return FileNamer.TemplateWithTrack(template);
-    }
-
-    /// <summary>True when the group's name is a folder of its own: the track folder, or the first folder for the instrument.</summary>
-    private bool GroupHasFolder(string groupName, string instrument) =>
-        UsesGroupFolder(groupName) || (settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true));
 
     private bool UsesGroupFolder(string groupName) =>
         settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether && groupName.Length > 0;

@@ -78,6 +78,49 @@ public sealed class ProblemLogTextTests
     }
 
     [Fact]
+    public void TakeUnseenCloseLog_ALogOfATimeAhead_IsReportedOnce()
+    {
+        using var temp = new TempFolder("problem-log-ahead");
+        string log = WriteCloseLog(temp.Path, "problem-2999-12-20_10-00-00-000.txt");
+        File.SetLastWriteTimeUtc(log, new DateTime(2999, 12, 20, 10, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(log, CrashLog.TakeUnseenCloseLog(temp.Path));
+        Assert.Equal("", CrashLog.TakeUnseenCloseLog(temp.Path));
+    }
+
+    [Fact]
+    public void TakeUnseenCloseLog_ALogDatedBeforeTheOthers_IsReportedOnce()
+    {
+        using var temp = new TempFolder("problem-log-back");
+        WriteCloseLog(temp.Path, "problem-2026-12-14_10-00-00-000.txt");
+        CrashLog.TakeUnseenCloseLog(temp.Path);
+        string log = WriteCloseLog(temp.Path, "problem-2025-01-01_10-00-00-000.txt");
+        File.SetLastWriteTimeUtc(log, new DateTime(2025, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(log, CrashLog.TakeUnseenCloseLog(temp.Path));
+        Assert.Equal("", CrashLog.TakeUnseenCloseLog(temp.Path));
+    }
+
+    [Fact]
+    public void TakeUnseenCloseLog_AfterAnEarlierVersion_ReportsNothing()
+    {
+        using var temp = new TempFolder("problem-log-earlier");
+        WriteCloseLog(temp.Path, "problem-2026-12-14_10-00-00-000.txt");
+        string marker = Path.Combine(temp.Path, "last-start.txt");
+        File.WriteAllText(marker, "2025-01-01T10:00:00.0000000+02:00");
+        File.SetLastWriteTimeUtc(marker, new DateTime(2025, 1, 1, 10, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal("", CrashLog.TakeUnseenCloseLog(temp.Path));
+    }
+
+    private static string WriteCloseLog(string folder, string name)
+    {
+        string path = Path.Combine(folder, name);
+        File.WriteAllText(path, $"Time: now\r\nWhere: {CrashLog.BackgroundCloseWhere}\r\n");
+        return path;
+    }
+
+    [Fact]
     public void HasProblemLogs_CountsProblemFilesOnly()
     {
         using var temp = new TempFolder("problem-logs");

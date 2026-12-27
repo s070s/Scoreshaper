@@ -27,13 +27,15 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowGettingStarted), nameof(ShowsGetStartedInTable), nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(CardTitle), nameof(ShowDemoRun))]
+    [NotifyPropertyChangedFor(nameof(DeleteResultsHint), nameof(ResetToPresetHint))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CancelCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand), nameof(ResetToPresetCommand))]
     private bool isRunning;
 
     /// <summary>The PC does not go to sleep by itself while a run goes on.</summary>
     partial void OnIsRunningChanged(bool value)
     {
+        RefreshResultsFolderButtons();
         if (value)
         {
             StayAwake.Wishes.BeginWork();
@@ -63,9 +65,8 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CardTitle))]
-    private string filesText = NoRunYet;
+    private string filesText = RunInfoTexts.NoRunYet;
 
-    private const string NoRunYet = "No run yet";
     private const string CountingText = "Counting the results…";
 
     [ObservableProperty]
@@ -126,7 +127,7 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private double demoRunPercent;
 
-    public bool ShowDemoRun => IsRunning && DemoRunText.Length > 0;
+    public bool ShowDemoRun => RunInfoTexts.ShowsDemoRun(IsRunning, IsMovingResults, DemoRunText);
 
     /// <summary>The chip chosen above the table: all rows, only the failed ones or only the skipped ones (not saved, like the boxes before it).</summary>
     [ObservableProperty]
@@ -237,6 +238,11 @@ public sealed partial class MainViewModel
     {
         get
         {
+            if (NotReadyReason() is { } reason)
+            {
+                return reason;
+            }
+
             if (!ResultsAreOfThisFolder)
             {
                 return OtherSongsFolderText;
@@ -254,7 +260,7 @@ public sealed partial class MainViewModel
     /// <summary>The buttons of a finished run work only while the songs folder is still the one of that run.</summary>
     private bool ResultsAreOfThisFolder => FolderPaths.IsSameFolder(resultsSettings.Input.InputFolder, Settings.InputFolder);
 
-    private string RunAgainActionHint => ResultsAreOfThisFolder ? RunAgainHint : OtherSongsFolderText;
+    private string RunAgainActionHint => NotReadyReason() ?? (ResultsAreOfThisFolder ? RunAgainHint : OtherSongsFolderText);
 
     private bool CanRunAgain() => CanRun() && ResultsAreOfThisFolder;
 
@@ -276,11 +282,26 @@ public sealed partial class MainViewModel
 
     private static bool IsPicked(KeyChoiceRow row) => !row.IsMoved && row.ChosenKey.Length > 0;
 
-    private bool CanRun() => !IsRunning && !IsWatching && !HasProblems;
+    private bool CanRun() => NotReadyReason() is null;
 
-    partial void OnChosenChipChanged(ResultChip value) => ApplyResultFilter();
+    partial void OnChosenChipChanged(ResultChip value)
+    {
+        ApplyResultFilter();
+        SearchOrViewChanged();
+    }
 
-    partial void OnResultSearchChanged(string value) => ApplyResultFilter();
+    partial void OnResultSearchChanged(string value)
+    {
+        ApplyResultFilter();
+        SearchOrViewChanged();
+    }
+
+    /// <summary>A new table shows all its rows: the chip and the search of the last one are not a setting.</summary>
+    private void ShowAllRows()
+    {
+        ChosenChip = ResultChip.All;
+        ResultSearch = "";
+    }
 
     partial void OnResultsChanged(ObservableCollection<ResultRow> value)
     {
@@ -387,6 +408,8 @@ public sealed partial class MainViewModel
         {
             view.Refresh();
         }
+
+        RefreshSearchCount();
     }
 
     /// <summary>A row is shown when it fits the chip and the search; a part row also needs its song to be open, unless a search is on.</summary>
@@ -447,10 +470,6 @@ public sealed partial class MainViewModel
 
     private const string FirstRunText = "Your parts will appear here.\n\nEach row is one part you can play, drag into your music program or open in the Editor.";
 
-    private const string NoFailedPartsText = "No failed songs.";
-    private const string NoSkippedSongsText = "No skipped songs.";
-    private const string NoMatchText = "No song or part matches.";
-
     /// <summary>Shown over the table once a setting changed after the results were made.</summary>
     public const string StaleResultsText = "These results are from the earlier settings";
 
@@ -477,6 +496,7 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StoppingText))]
     [NotifyPropertyChangedFor(nameof(StopRunHint))]
+    [NotifyPropertyChangedFor(nameof(ShowDemoRun))]
     private bool isMovingResults;
 
     /// <summary>What the stop label says: Delete results stops after its current group of files, a run after its current part.</summary>
@@ -496,11 +516,8 @@ public sealed partial class MainViewModel
     /// <summary>When a stopped run ends: the Stop run tooltip and the closing question say it in these words.</summary>
     public const string AfterThePartBeingWritten = "after the part being written";
 
-    /// <summary>What the empty table says: that watching waits for songs, that no part failed, or the how-to, the outcome of a run or of Delete results.</summary>
-    public string EmptyTableText => IsWatching ? WaitingForSongsText : FilterHidesEverything ? NothingShownText : EmptyResultsText;
-
-    /// <summary>Says why a filter left the table empty: a search comes first, then the chip.</summary>
-    private string NothingShownText => ResultSearch.Trim().Length > 0 ? NoMatchText : ChosenChip == ResultChip.Skipped ? NoSkippedSongsText : NoFailedPartsText;
+    /// <summary>What the empty table says: why a filter hides the rows, that watching waits for songs, or the how-to, the outcome of a run or of Delete results.</summary>
+    public string EmptyTableText => RunInfoTexts.EmptyTableText(IsWatching, FilterHidesEverything, ResultSearch, ChosenChip, EmptyResultsText);
 
     public string AllChipText => $"All {ChipCounts.All}";
 
@@ -555,13 +572,25 @@ public sealed partial class MainViewModel
         Results = [];
         lastFiles = [];
         savedFiles = [];
+        EmptyPage(RunInfoTexts.NoRunYet, tableText);
+        HasRun = false;
+        LastReportFolder = "";
+        keptWaitingRows = [];
+        movedKeyChoices.Clear();
+    }
+
+    /// <summary>
+    /// Takes every line of the last run off the results page: counts, notices, plan and size lines and the card's text. The table and
+    /// what is remembered beside it are the caller's, as a watch batch keeps them.
+    /// </summary>
+    private void EmptyPage(string cardText, string tableText)
+    {
         waitingRows.Clear();
         ResetCounts();
         SkippedChips = [];
         ResultsAreStale = false;
         FoundNoSongs = false;
-        HasRun = false;
-        FilesText = NoRunYet;
+        FilesText = cardText;
         CurrentFile = "";
         TimeText = "";
         ProgressPercent = 0;
@@ -569,11 +598,8 @@ public sealed partial class MainViewModel
         RunNotices.Clear();
         PlanText = "";
         RunSizeNotice = "";
-        LastReportFolder = "";
-        keptWaitingRows = [];
-        movedKeyChoices.Clear();
-        KeyChoiceRows.Clear();
         IsKeysViewOpen = false;
+        KeyChoiceRows.Clear();
         OnPropertyChanged(nameof(HasKeyChoices));
     }
 
@@ -792,10 +818,13 @@ public sealed partial class MainViewModel
 
     /// <summary>The second pass of "Move to key": processes only the songs whose unclear key was picked.</summary>
     [RelayCommand(CanExecute = nameof(CanMoveChosenSongs))]
-    private Task MoveChosenSongsAsync()
+    private async Task MoveChosenSongsAsync()
     {
         var pickedRows = KeyChoiceRows.Where(IsPicked).ToList();
-        foreach (var row in pickedRows)
+        // A picked song may have been renamed or moved since the run that listed it.
+        var songs = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), pickedRows.Select(row => row.File));
+        var goneSongs = pickedRows.Select(row => row.File).Except(songs).ToList();
+        foreach (var row in pickedRows.Where(row => songs.Contains(row.File)))
         {
             // A key filled in from the file's signature is saved only now, when the buyer confirms it by pressing the button.
             Settings.SetKeyChoice(row.File, row.ChosenKey);
@@ -803,7 +832,19 @@ public sealed partial class MainViewModel
             movedKeyChoices.Add((row.File, row.ChosenKey));
         }
 
-        return RunBatchAsync(previewOnly: false, pickedRows.Select(row => row.File).ToList());
+        if (songs.Count > 0)
+        {
+            await RunBatchAsync(previewOnly: false, songs);
+        }
+        else
+        {
+            RunNotices.Clear();
+        }
+
+        if (goneSongs.Count > 0)
+        {
+            RunNotices.Add(new NoticeItem(RunInfoTexts.GoneSongsNotice(goneSongs), NoticeKind.Warning));
+        }
     }
 
     private bool CanMoveChosenSongs() => CanRun() && ResultsAreOfThisFolder && KeyChoiceRows.Any(IsPicked);
@@ -1045,41 +1086,27 @@ public sealed partial class MainViewModel
 
     private void PrepareForRun(bool previewOnly, bool isWatchBatch)
     {
-        // The table of a watch session grows: its rows, their open state and the selection stay.
+        // The table of a watch session grows: its rows, their open state, the selection, the chip and the search stay.
         if (!isWatchBatch)
         {
             Results = [];
+            ShowAllRows();
         }
 
-        RunNotices.Clear();
-        PlanText = "";
-        RunSizeNotice = "";
-        IsKeysViewOpen = false;
         RunningTitle = RunInfoTexts.MakingLine(previewOnly, 0, 0, 0, ProductInfo.SongsPerRunLimit);
         if (!isWatchBatch)
         {
             LogLines.Clear();
         }
 
-        ProgressPercent = 0;
-        FilesText = ResultWords.SongProgress(0, 0);
-        CurrentFile = "";
-        ResetCounts();
-        SkippedChips = [];
-        waitingRows.Clear();
+        EmptyPage(ResultWords.SongProgress(0, 0), FirstRunText);
         lastTableFill = tableClock.Elapsed;
-        ResultsAreStale = false;
-        FoundNoSongs = false;
-        EmptyResultsText = FirstRunText;
-        TimeText = "";
         ExpectedTimeText = "";
         ShowDemoCount(previewOnly, 0);
         IsStopping = false;
         IsRunning = true;
         HasRun = true;
         DoneLabel = previewOnly ? ReadyWord : DoneWord;
-        KeyChoiceRows.Clear();
-        OnPropertyChanged(nameof(HasKeyChoices));
         AddLog(previewOnly ? "Preview started (nothing is written)." : "Processing started.");
     }
 
@@ -1233,11 +1260,20 @@ public sealed partial class MainViewModel
         if (isCatalogRun && result.ReportFolder.Length > 0 && File.Exists(catalog))
         {
             catalogFile = catalog;
-            items.Add(new NoticeItem("The catalogue is ready. No song files were written.", NoticeKind.Success, "Open the catalogue", OpenCatalogCommand,
-                "Open the catalogue page in your web browser."));
+            items.Add(CatalogNotice(result));
         }
 
         return items;
+    }
+
+    /// <summary>"Ready" in green, or in the plain look how many songs the catalogue of a stopped run holds.</summary>
+    private NoticeItem CatalogNotice(BatchResult result)
+    {
+        bool isStoppedByUser = result.WasCancelled && result.StoppedBecause.Length == 0;
+        string stopped = isStoppedByUser ? Core.Library.CatalogWriter.StoppedSentence(result.Files) : "";
+        string text = stopped.Length > 0 ? stopped : "The catalogue is ready. No song files were written.";
+        NoticeKind kind = stopped.Length > 0 ? NoticeKind.Info : NoticeKind.Success;
+        return new NoticeItem(text, kind, "Open the catalogue", OpenCatalogCommand, "Open the catalogue page in your web browser.");
     }
 
     private NoticeItem NoticeItemFor(string text, NoticeAction action)

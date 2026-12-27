@@ -141,7 +141,7 @@ public sealed class SettingsStore
     {
         string path = Path.Combine(folder, PresetsFileName);
         string? json = ReadText(path, out _);
-        JsonObject? root = json == null ? null : ParseObject(json);
+        JsonObject? root = json == null ? null : ParsePresets(json);
         if (root == null)
         {
             return;
@@ -211,7 +211,7 @@ public sealed class SettingsStore
             return [];
         }
 
-        JsonObject? root = ParseObject(json);
+        JsonObject? root = ParsePresets(json);
         if (root == null)
         {
             KeepAndNote(path, DamagedCopyLabel);
@@ -494,17 +494,58 @@ public sealed class SettingsStore
     private static bool HasASettingsName(string json) =>
         ParseObject(json) is { } root && typeof(WizardSettings).GetProperties().Any(property => root.ContainsKey(property.Name));
 
-    private static JsonObject? ParseObject(string json)
+    /// <summary>
+    /// The text as an object; null when it is not one. It is built name by name, also inside: a name that is there twice takes its last
+    /// value, as in normal reading, instead of failing later when the names are used.
+    /// </summary>
+    private static JsonObject? ParseObject(string json) => ParseObject(json, ObjectOf);
+
+    /// <summary>presets.json: a preset name that is there twice keeps both presets, the later one under the next free "name (saved)".</summary>
+    private static JsonObject? ParsePresets(string json) => ParseObject(json, PresetsOf);
+
+    private static JsonObject? ParseObject(string json, Func<JsonElement, JsonObject> build)
     {
         try
         {
-            return JsonNode.Parse(json, documentOptions: HandEditedJson) as JsonObject;
+            using var document = JsonDocument.Parse(json, HandEditedJson);
+            return document.RootElement.ValueKind == JsonValueKind.Object ? build(document.RootElement) : null;
         }
         catch (JsonException)
         {
             return null;
         }
     }
+
+    private static JsonObject PresetsOf(JsonElement element)
+    {
+        var presets = new JsonObject();
+        foreach (JsonProperty property in element.EnumerateObject())
+        {
+            string name = presets.ContainsKey(property.Name) ? FreeSavedName(property.Name, presets, []) : property.Name;
+            presets[name] = NodeOf(property.Value);
+        }
+
+        return presets;
+    }
+
+    private static JsonObject ObjectOf(JsonElement element)
+    {
+        var result = new JsonObject();
+        foreach (JsonProperty property in element.EnumerateObject())
+        {
+            result[property.Name] = NodeOf(property.Value);
+        }
+
+        return result;
+    }
+
+    private static JsonNode? NodeOf(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Object => ObjectOf(value),
+        JsonValueKind.Array => new JsonArray(value.EnumerateArray().Select(NodeOf).ToArray()),
+        // The value outlives the document it was read from.
+        _ => JsonValue.Create(value.Clone()),
+    };
 
     private void KeepAndNote(string path, string label)
     {

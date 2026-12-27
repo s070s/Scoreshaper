@@ -886,8 +886,11 @@ public sealed partial class BatchProcessor
             }
 
             counts.Add($"{leftOutByLimit} not tried because of the Demo limit");
-            return $"Demo version: {string.Join("; ", counts)} ({limit} songs per run). " +
-                $"To go on, move the finished songs out of the songs folder, {CommandLineNotices.RunAgainAdvice.App} " + FullVersionSentence();
+            // Process is greyed while the folder is watched.
+            string howToGoOn = watchSession == null
+                ? $"To go on, move the finished songs out of the songs folder, {CommandLineNotices.RunAgainAdvice.App} "
+                : "To go on, press Stop, move the finished songs out of the songs folder, then press Process. ";
+            return $"Demo version: {string.Join("; ", counts)} ({limit} songs per run). {howToGoOn}{FullVersionSentence()}";
         }
 
         private void SaveReport(BatchResult result)
@@ -906,7 +909,7 @@ public sealed partial class BatchProcessor
                 ReportWriter.Write(result.ReportFolder, result.Files, log.Lines);
                 if (WantsCatalog)
                 {
-                    CatalogWriter.Write(result.ReportFolder, result.Files);
+                    CatalogWriter.Write(result.ReportFolder, result.Files, result.WasCancelled && result.StoppedBecause.Length == 0);
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -922,7 +925,7 @@ public sealed partial class BatchProcessor
         private void AddNotices(BatchResult result, List<string> unreadableFolders, string notReadText)
         {
             result.UnreadableFolders = unreadableFolders;
-            AddResultNotices(result, previewOnly);
+            AddResultNotices(result, previewOnly, SettingRules.WritesSongFiles(settings.Output.Format));
             // Only a run of the whole songs folder knows every song's tuning.
             bool sawAllSongs = onlyFiles == null && watchSession == null && leftOutByLimit == 0 && !token.IsCancellationRequested;
             string tuningNotice = sawAllSongs
@@ -965,7 +968,8 @@ public sealed partial class BatchProcessor
                 result.Notices.Add(notReadText);
             }
 
-            if (result.Files.Count == 0)
+            // A run of some songs only says nothing about the folder: its songs may have gone since they were picked.
+            if (result.Files.Count == 0 && onlyFiles == null)
             {
                 result.Notices.Add(NoSongsNotice.For(settings.Input, notRead));
             }
@@ -986,7 +990,7 @@ public sealed partial class BatchProcessor
         }
 
         /// <summary>The first notices after a run: songs that failed, a run that was stopped, and sheets that could not be made.</summary>
-        private static void AddResultNotices(BatchResult result, bool previewOnly)
+        private static void AddResultNotices(BatchResult result, bool previewOnly, bool writesSongFiles)
         {
             if (result.Failed > 0)
             {
@@ -999,7 +1003,8 @@ public sealed partial class BatchProcessor
             }
             else if (result.WasCancelled && result.Cancelled > 0)
             {
-                result.Notices.Add(RunSizeNotices.StoppedNotice(result, previewOnly));
+                string stopped = RunSizeNotices.StoppedNotice(result, previewOnly);
+                result.Notices.Add(writesSongFiles ? stopped : stopped.Replace(FilesStaySentence, "", StringComparison.Ordinal));
             }
 
             if (result.SheetsMissing > 0)
@@ -1008,12 +1013,14 @@ public sealed partial class BatchProcessor
             }
         }
 
+        private const string FilesStaySentence = " Finished files are kept.";
+
         /// <summary>The one notice about a disk that is full or gone.</summary>
         private static string DiskStoppedNotice(BatchResult result)
         {
             var sentences = RunSizeNotices.StoppedSongs(result, "written");
             string songs = sentences.Count > 0 ? $" {string.Join(", ", sentences)}." : "";
-            return $"The run stopped: {result.StoppedBecause}{songs} Finished files are kept.";
+            return $"The run stopped: {result.StoppedBecause}{songs}{FilesStaySentence}";
         }
 
         private void LogEstimateAccuracy(TimeSpan actual, bool wasCancelled)

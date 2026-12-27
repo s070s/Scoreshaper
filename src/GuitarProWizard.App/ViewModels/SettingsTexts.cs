@@ -16,6 +16,8 @@ public sealed class SettingsTexts : ObservableObject
     {
         this.owner = owner;
         owner.PropertyChanged += (_, _) => OnPropertyChanged(string.Empty);
+        // The Look sentence also follows Windows, which changes no setting.
+        AppLook.ScoreColoursChanged += () => OnPropertyChanged(nameof(ResultLook));
     }
 
     private WizardSettings Current => owner.CurrentSettings;

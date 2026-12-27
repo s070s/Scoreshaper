@@ -15,8 +15,29 @@ public static class FolderPaths
             path = path[1..^1].Trim();
         }
 
-        return Environment.ExpandEnvironmentVariables(path);
+        path = Environment.ExpandEnvironmentVariables(path);
+        return Path.IsPathFullyQualified(path) ? InWindowsForm(path) : path;
     }
+
+    /// <summary>
+    /// A whole path as Windows writes it (backslashes, no ".."), so it compares equal to the paths Windows gives back. It never throws,
+    /// because it also runs while the folder is typed.
+    /// </summary>
+    private static string InWindowsForm(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
+    /// <summary>The songs, given by their paths inside the folder, that are still there.</summary>
+    public static List<string> FilesStillThere(string folder, IEnumerable<string> relativePaths) =>
+        relativePaths.Where(path => File.Exists(Path.Combine(folder, path))).ToList();
 
     /// <summary>True when both texts name one folder: letter case and a closing backslash do not count.</summary>
     public static bool IsSameFolder(string first, string second) =>

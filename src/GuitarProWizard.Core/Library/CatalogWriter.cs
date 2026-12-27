@@ -29,11 +29,28 @@ public static class CatalogWriter
     private static readonly int KeyFitColumn = Array.IndexOf(Header, "Key fit");
     private static readonly int TempoColumn = Array.IndexOf(Header, "Tempo (BPM)");
 
-    public static void Write(string reportFolder, IEnumerable<FileReport> files)
+    /// <param name="isStoppedByUser">The run was stopped with Stop run: the page then says when songs are missing from it.</param>
+    public static void Write(string reportFolder, IEnumerable<FileReport> files, bool isStoppedByUser = false)
     {
-        var rows = files.OrderBy(file => file.RelativePath, ShownText.Order).Select(Cells).ToList();
+        var reports = files.ToList();
+        var rows = reports.OrderBy(file => file.RelativePath, ShownText.Order).Select(Cells).ToList();
+        string stoppedSentence = isStoppedByUser ? StoppedSentence(reports) : "";
         SafeFile.WriteAllText(Path.Combine(reportFolder, CsvFileName), BuildCsv(rows), new UTF8Encoding(true));
-        SafeFile.WriteAllText(Path.Combine(reportFolder, HtmlFileName), BuildHtml(rows), new UTF8Encoding(false));
+        SafeFile.WriteAllText(Path.Combine(reportFolder, HtmlFileName), BuildHtml(rows, stoppedSentence), new UTF8Encoding(false));
+    }
+
+    /// <summary>"The catalogue holds 262 of 1,162 songs, because you stopped the run."; "" when the stop left no song out.</summary>
+    public static string StoppedSentence(IReadOnlyCollection<FileReport> files)
+    {
+        int leftOut = files.Count(file => file.Status == FileStatus.Cancelled && file.Facts == null);
+        if (leftOut == 0)
+        {
+            return "";
+        }
+
+        string held = (files.Count - leftOut).ToString("N0", CultureInfo.InvariantCulture);
+        string all = files.Count.ToString("N0", CultureInfo.InvariantCulture);
+        return $"The catalogue holds {held} of {all} songs, because you stopped the run.";
     }
 
     private static string[] Cells(FileReport file)
@@ -101,7 +118,7 @@ public static class CatalogWriter
         return isGuarded ? cell[1..] : cell;
     }
 
-    private static string BuildHtml(List<string[]> rows)
+    private static string BuildHtml(List<string[]> rows, string stoppedSentence)
     {
         var html = new StringBuilder();
         html.AppendLine("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
@@ -110,6 +127,11 @@ public static class CatalogWriter
         html.AppendLine("</head><body>");
         // The count is a status line of its own, so a screen reader says how many songs a search leaves.
         html.AppendLine(CultureInfo.InvariantCulture, $"<h1>Song catalogue</h1><p><span id=\"count\" role=\"status\">{SongCount(rows.Count)}</span>. Press or click a column heading to sort, or type in the box to find songs.</p>");
+        if (stoppedSentence.Length > 0)
+        {
+            html.AppendLine(CultureInfo.InvariantCulture, $"<p><strong>{WebUtility.HtmlEncode(stoppedSentence)}</strong></p>");
+        }
+
         html.AppendLine("<p><input type=\"search\" id=\"search\" placeholder=\"Search songs\" aria-label=\"Search songs\"></p>");
         html.AppendLine("<table aria-label=\"Song catalogue\"><thead><tr>");
         foreach (string heading in Header)

@@ -20,7 +20,6 @@ public sealed partial class MainViewModel : IDisposable
     private const string StopWatchingText = "Stop watching";
     private const string WatchingNotice = "Watching the songs folder: new or changed songs are processed as soon as they are complete. " +
         "Settings are locked until you stop watching. Watching works only while this window is open.";
-    private const string WaitingForSongsText = "Waiting for new songs…";
 
     private FolderWatcher? folderWatcher;
     private WatchSession? watchSession;
@@ -29,9 +28,16 @@ public sealed partial class MainViewModel : IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowsGetStartedInTable), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(DeleteResultsHint), nameof(ResetToPresetHint))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
-        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand))]
+        nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand), nameof(ResetToPresetCommand))]
     private bool isWatching;
+
+    partial void OnIsWatchingChanged(bool value)
+    {
+        ShowExpectedTime();
+        RefreshResultsFolderButtons();
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WatchingDetailText))]
@@ -51,7 +57,7 @@ public sealed partial class MainViewModel : IDisposable
         "Settings stay locked until you stop; keep this window open.";
 
     /// <summary>The big line of the progress card: the folder while watching, else the file count of the run.</summary>
-    public string CardTitle => IsWatching ? $"Watching {watchedFolderName}" : IsRunning && !IsMovingResults && RunningTitle.Length > 0 ? RunningTitle : FilesText;
+    public string CardTitle => RunInfoTexts.CardTitle(IsWatching, watchedFolderName, IsRunning && !IsMovingResults, RunningTitle, FilesText);
 
     private bool CanToggleWatch() => IsWatching || (!IsRunning && !HasProblems);
 
@@ -107,24 +113,11 @@ public sealed partial class MainViewModel : IDisposable
     {
         lastFiles = [];
         movedKeyChoices.Clear();
-        KeyChoiceRows.Clear();
-        OnPropertyChanged(nameof(HasKeyChoices));
         Results = [];
-        FilesText = ResultWords.SongProgress(0, 0);
-        CurrentFile = "";
-        ProgressPercent = 0;
-        TimeText = "";
-        ResetCounts();
-        SkippedChips = [];
-        FoundNoSongs = false;
-        ResultsAreStale = false;
-        waitingRows.Clear();
-        EmptyResultsText = FirstRunText;
+        ShowAllRows();
+        EmptyPage(ResultWords.SongProgress(0, 0), FirstRunText);
         DoneLabel = DoneWord;
         HasRun = true;
-        RunNotices.Clear();
-        PlanText = "";
-        IsKeysViewOpen = false;
         LastReportFolder = "";
     }
 
@@ -135,6 +128,9 @@ public sealed partial class MainViewModel : IDisposable
         waitingSongs.Clear();
         EndWatchSession();
         IsWatching = false;
+        bool wasSongProcessed = lastFiles.Count > 0 || IsRunning;
+        FilesText = RunInfoTexts.CardTextAfterWatching(FilesText, wasSongProcessed);
+        HasRun = wasSongProcessed;
         cancellation?.Cancel();
         AddLog("Stopped watching the songs folder.");
     }
@@ -192,8 +188,14 @@ public sealed partial class MainViewModel : IDisposable
 
         while (IsWatching && waitingSongs.Count > 0)
         {
-            var batch = waitingSongs.ToList();
+            // A song renamed or moved while it waited is gone; under its new name it is reported again.
+            var batch = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), waitingSongs);
             waitingSongs.Clear();
+            if (batch.Count == 0)
+            {
+                return;
+            }
+
             AddLog(batch.Count == 1 ? $"New or changed song: {batch[0]}" : $"{batch.Count} new or changed songs.");
             await RunBatchAsync(previewOnly: false, batch, isWatchBatch: true);
         }

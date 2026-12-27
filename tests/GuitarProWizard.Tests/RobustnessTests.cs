@@ -67,6 +67,30 @@ public class RobustnessTests
     }
 
     [Fact]
+    public void CrashLog_WithLogsFromATimeAhead_KeepsTheNewOne()
+    {
+        using var temp = new TempFolder("crash");
+        string oldFolder = CrashLog.Folder;
+        CrashLog.Folder = temp.Path;
+        try
+        {
+            for (int count = 0; count < CrashLog.LogsToKeep; count++)
+            {
+                File.WriteAllText(Path.Combine(temp.Path, $"problem-2999-01-01_00-00-{count:00}-000.txt"), "old");
+            }
+
+            string path = CrashLog.Write(new InvalidOperationException("Test problem"), "test");
+
+            Assert.True(File.Exists(path));
+            Assert.Equal(CrashLog.LogsToKeep, Directory.GetFiles(temp.Path).Length);
+        }
+        finally
+        {
+            CrashLog.Folder = oldFolder;
+        }
+    }
+
+    [Fact]
     public void CrashLog_AnOldLogThatCannotBeRemoved_StillGivesTheNewLogsPath()
     {
         using var temp = new TempFolder("crash");

@@ -13,4 +13,16 @@ public sealed class SameFolderTests
     [InlineData(@"C:\Songs", @"C:\Songs\Sub", false)]
     public void IsSameFolder_IgnoresCaseAndAClosingBackslash(string first, string second, bool expected) =>
         Assert.Equal(expected, FolderPaths.IsSameFolder(first, second));
+
+    [Theory]
+    [InlineData("C:/Music/Songs", @"C:\Music\Songs")]
+    [InlineData(@"C:\Music\X\..\Songs", @"C:\Music\Songs")]
+    [InlineData("Songs", "Songs")]
+    [InlineData("E:", "E:")]
+    [InlineData(@"\\server\share\Songs", @"\\server\share\Songs")]
+    [InlineData(@"C:\Music\a<b", @"C:\Music\a<b")]
+    public void Clean_GivesAWholePathInWindowsForm(string typed, string expected) => Assert.Equal(expected, FolderPaths.Clean(typed));
+
+    [Fact]
+    public void Clean_AVeryLongText_GivesNoError() => Assert.NotEmpty(FolderPaths.Clean(@"C:\" + new string('a', 40_000)));
 }

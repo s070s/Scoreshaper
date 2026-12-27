@@ -1,3 +1,7 @@
+using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Tracks;
+
 namespace GuitarProWizard.Core.Settings;
 
 public enum SplitMethod { WholeSong, EveryNBars, BySections, ByRepeats, EqualParts, ByEmptyBars, EveryNBeats }
@@ -94,4 +98,34 @@ public static class SettingRules
 
     /// <summary>A catalogue-only run is made for its catalogue, so it writes one also with the switch off.</summary>
     public static bool WantsCatalog(bool writeCatalog, OutputFormat format) => writeCatalog || format == OutputFormat.CatalogOnly;
+
+    /// <summary>The family the example under the File name box plays in.</summary>
+    private const string ExampleFamily = nameof(InstrumentFamily.Guitars);
+
+    private const string ExampleTrack = "Guitar";
+
+    /// <summary>
+    /// The file name template of a group's file: files per track or family name the group in the file, unless its own folder or its
+    /// family folder names it already.
+    /// </summary>
+    public static string FileTemplateFor(WizardSettings settings, string groupName, string instrument)
+    {
+        string template = settings.Output.FileNameTemplate;
+        bool hasTrackFolder = settings.Output.FolderPerTrack && settings.Tracks.OutputFiles != OutputFilesMode.AllTogether;
+        bool isNamedByFamilyFolder = settings.Output.FolderPerInstrument && OutputFileGroups.InstrumentFolderNamesGroup(groupName, instrument, true);
+        return groupName.Length == 0 || hasTrackFolder || isNamedByFamilyFolder ? template : FileNamer.TemplateWithTrack(template);
+    }
+
+    /// <summary>The name a run gives a made-up first part of a guitar song, with these settings.</summary>
+    public static string FileNameExample(WizardSettings settings, string songName)
+    {
+        string groupName = settings.Tracks.OutputFiles switch
+        {
+            OutputFilesMode.AllTogether => "",
+            OutputFilesMode.OnePerFamily => ExampleFamily,
+            _ => ExampleTrack,
+        };
+        string trackName = groupName.Length > 0 ? groupName : ExampleTrack;
+        return FileNamer.Example(FileTemplateFor(settings, groupName, ExampleFamily), songName, trackName);
+    }
 }

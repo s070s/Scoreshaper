@@ -53,8 +53,8 @@ public static class CrashLog
     }
 
     /// <summary>
-    /// At start: the path of the newest problem log when it is newer than the last start and says the app had to close, else "".
-    /// Marks this start, so the same log is reported once; never throws.
+    /// At start: the path of the newest problem log that no earlier start saw and that says the app had to close, else "".
+    /// Notes the logs that are there, so the same log is reported once; never throws. No date is compared, so a wrong clock does not matter.
     /// </summary>
     public static string TakeUnseenCloseLog() => TakeUnseenCloseLog(Folder);
 
@@ -64,19 +64,36 @@ public static class CrashLog
         {
             Directory.CreateDirectory(folder);
             string markerPath = Path.Combine(folder, LastStartFileName);
-            DateTime lastStart = File.Exists(markerPath) ? File.GetLastWriteTimeUtc(markerPath) : DateTime.MinValue;
-            string newestLog = Directory.GetFiles(folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).LastOrDefault() ?? "";
-            SafeFile.WriteAllText(markerPath, DateTime.Now.ToString("O", CultureInfo.InvariantCulture), new UTF8Encoding(false));
-            bool isUnseenClose = newestLog.Length > 0
-                && File.GetLastWriteTimeUtc(newestLog) > lastStart
-                && File.ReadLines(newestLog).Take(3).Any(line => line.Contains(BackgroundCloseWhere, StringComparison.Ordinal));
-            return isUnseenClose ? newestLog : "";
+            string[] logs = Directory.GetFiles(folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).ToArray();
+            string[] unseenLogs = UnseenLogs(markerPath, logs);
+            SafeFile.WriteAllText(markerPath, string.Join(Environment.NewLine, logs.Select(Path.GetFileName)), new UTF8Encoding(false));
+            return unseenLogs.LastOrDefault(SaysTheAppClosed) ?? "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return "";
         }
     }
+
+    private static string[] UnseenLogs(string markerPath, string[] logs)
+    {
+        if (!File.Exists(markerPath))
+        {
+            return logs;
+        }
+
+        string[] seenNames = File.ReadAllLines(markerPath);
+        // An earlier version kept one line with the time of the start: the logs that are there count as seen.
+        if (seenNames.Length > 0 && !seenNames[0].StartsWith(FilePrefix, StringComparison.Ordinal))
+        {
+            return [];
+        }
+
+        return logs.Where(log => !seenNames.Contains(Path.GetFileName(log), StringComparer.OrdinalIgnoreCase)).ToArray();
+    }
+
+    private static bool SaysTheAppClosed(string log) =>
+        File.ReadLines(log).Take(3).Any(line => line.Contains(BackgroundCloseWhere, StringComparison.Ordinal));
 
     /// <summary>Writes one log and returns its path, or "" when it could not be saved; never throws.</summary>
     public static string Write(Exception problem, string where)
@@ -87,7 +104,7 @@ public static class CrashLog
             string time = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss-fff", CultureInfo.InvariantCulture);
             string path = Path.Combine(Folder, $"{FilePrefix}{time}.txt");
             SafeFile.WriteAllText(path, Describe(problem, where), new UTF8Encoding(false));
-            RemoveOldLogs();
+            RemoveOldLogs(path);
             return path;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -145,20 +162,23 @@ public static class CrashLog
     }
 
     /// <summary>Tidying never throws, so the log just saved is named even when an old one cannot be removed.</summary>
-    private static void RemoveOldLogs()
+    private static void RemoveOldLogs(string justWritten)
     {
-        foreach (string oldLog in OldLogs())
+        foreach (string oldLog in OldLogs(justWritten))
         {
             TryRemove(oldLog);
         }
     }
 
-    private static List<string> OldLogs()
+    private static List<string> OldLogs(string justWritten)
     {
         try
         {
             // The names hold the time, so sorting by name sorts by age.
-            return Directory.GetFiles(Folder, FilePrefix + "*.txt").Order(StringComparer.Ordinal).SkipLast(LogsToKeep).ToList();
+            // The log just written stays also when the clock puts its name before the others.
+            return Directory.GetFiles(Folder, FilePrefix + "*.txt")
+                .Where(log => !log.Equals(justWritten, StringComparison.OrdinalIgnoreCase))
+                .Order(StringComparer.Ordinal).SkipLast(LogsToKeep - 1).ToList();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -98,6 +98,9 @@
               <DataTrigger Binding="{Binding IsIdle}" Value="False">
                 <Setter Property="ToolTip" Value="Settings are locked during a run." />
               </DataTrigger>
+              <DataTrigger Binding="{Binding IsWatching}" Value="True">
+                <Setter Property="ToolTip" Value="Settings are locked while the watch folder is on." />
+              </DataTrigger>
             </Style.Triggers>
           </Style>
         </Grid.Style>
@@ -296,7 +299,7 @@
                          Visibility="{Binding Settings.HasMethodSwitchNote, Converter={StaticResource ShowWhenTrue}}" />
               <TextBlock Style="{StaticResource SettingsHint}" Visibility="{Binding Settings.WholeSongLeavesOutRepeats, Converter={StaticResource ShowWhenTrue}}">
                 <Run Text="Repeated bars are left out (Repeats page)." />
-                <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" ToolTip="Stop leaving out repeated bars, so the whole song is kept.">Keep every bar?</Hyperlink>
+                <Hyperlink Command="{Binding Settings.KeepEveryBarCommand}" Focusable="{Binding Settings.WholeSongLeavesOutRepeats, Mode=OneWay}" ToolTip="Stop leaving out repeated bars, so the whole song is kept.">Keep every bar?</Hyperlink>
               </TextBlock>
 
               <TextBlock Text="Sections" Style="{StaticResource GroupTitle}" />
