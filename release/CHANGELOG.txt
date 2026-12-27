@@ -310,6 +310,10 @@ Editing
 - Groove and swing says when no selected note could swing.
 - The loudness tools and the velocity lane start from how loud a ghost note, accent or hammer-on really plays: Decrease velocity no longer makes ghost notes louder, and Humanize and Randomize keep them soft.
 - A Guitar Pro save picks the loudness mark so that ghost notes and accents with an exact loudness come out as loud as they were.
+- Selecting a range over several tracks no longer leaves out notes behind a group of seven, nine, eleven or thirteen.
+- Join keeps the slide or hammer-on of the last note.
+- Drum hits played together on a MIDI keyboard or pads make one beat in the score, as in the piano roll.
+- On a track with only a staff or only a tab, switching between them says why it cannot, and your choice for other tracks stays.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -447,6 +451,7 @@ Piano roll
 - A part with another sound, such as a synth, no longer gets guitar advice when a note is out of reach.
 - With Fold on, the selection box stays on the rows that are shown.
 - Drum hits nudged later keep their full length, and a note cut by a moved note keeps its palm mute, dead note, staccato or let ring.
+- Editing near a drum hit that rings into the next bar keeps that second part, and a hit that sounds a little early keeps its length.
 
 Files
 - A text tab keeps every note of a fast run (32nd notes, fast triplets, runs of seven).
@@ -868,6 +873,7 @@ Windows
 - The catalogue preset and its summary are spelled Catalogue, and "Parts of 1 bar are shorter" is correct.
 - With "Catalogue only", "Write catalogue" shows as on and greyed.
 - Lines of the right-click menus that cannot work on the track are grey, and Compare songs shows track names exactly as they are.
+- Repeat last tool is on when the last tool needs no selection.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
