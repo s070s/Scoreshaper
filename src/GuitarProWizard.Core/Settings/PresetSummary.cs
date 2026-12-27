@@ -52,7 +52,7 @@ public static class PresetSummary
         SplitMethod.WholeSong => "whole songs",
         SplitMethod.EveryNBars => split.BarsPerPart == 1 ? "every bar" : $"every {split.BarsPerPart} bars",
         SplitMethod.BySections => "by sections",
-        SplitMethod.ByRepeats => "by repeats",
+        SplitMethod.ByRepeats => "between repeat signs",
         SplitMethod.EqualParts => split.NumberOfParts == 1 ? "1 part" : $"{split.NumberOfParts} equal parts",
         SplitMethod.ByEmptyBars => "cut at empty bars",
         SplitMethod.EveryNBeats => split.BeatsPerPart == 1 ? "every beat" : $"every {split.BeatsPerPart} beats",

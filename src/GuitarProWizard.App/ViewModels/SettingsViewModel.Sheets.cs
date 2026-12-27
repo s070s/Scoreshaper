@@ -15,6 +15,7 @@ public sealed partial class SettingsViewModel
             {
                 OnPropertyChanged(nameof(UsesSheets));
                 OnPropertyChanged(nameof(UsesFitTwoBars));
+                OnNotationRulesChanged();
             }
         }
     }

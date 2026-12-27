@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -31,7 +32,7 @@ public sealed record ShortcutRow(string Group, string Words, string Caption);
 /// which key does what outside the Editor. The window binds the Everywhere keys from here and looks the Start keys up here, and
 /// the shortcuts window shows these lists with the Editor keys.
 /// </summary>
-public static class AppKeys
+public static partial class AppKeys
 {
     public const string EverywhereGroup = "Everywhere";
     public const string StartGroup = "Start and results";
@@ -40,7 +41,9 @@ public static class AppKeys
     public const string EditorSection = "In the Editor";
     public const string RollSection = "In the piano roll (click the roll first)";
 
-    private static readonly char[] WordBreaks = [' ', ',', '.', '-'];
+    /// <summary>A comma, dot or hyphen directly after a plus sign is the key itself ("Ctrl+."), so it cuts no words.</summary>
+    [GeneratedRegex(@" |(?<!\+)[,.\-]")]
+    private static partial Regex WordBreaks();
 
     public static readonly IReadOnlyList<AppKey> All =
     [
@@ -140,12 +143,13 @@ public static class AppKeys
 
     /// <summary>
     /// The lines that hold every typed word in their action, key or group (letters of any case); an empty search keeps every line.
-    /// Words are split at spaces, commas, dots and hyphens; a search of only such signs ("." or "+") is looked for as typed.
+    /// Words are split at spaces, commas, dots and hyphens, but not at the key after a plus sign; a search of only such signs ("." or "+") is looked for as typed.
     /// </summary>
     public static IReadOnlyList<ShortcutRow> Filter(IEnumerable<ShortcutRow> rows, string search)
     {
         string text = search.Trim();
-        string[] typedWords = text.Split(WordBreaks, StringSplitOptions.RemoveEmptyEntries);
+        // The list writes the minus key as a word.
+        string[] typedWords = [.. WordBreaks().Split(text.Replace("+-", "+Minus", StringComparison.Ordinal)).Where(word => word.Length > 0)];
         if (typedWords.Length == 0)
         {
             typedWords = text.Length == 0 ? [] : [text];

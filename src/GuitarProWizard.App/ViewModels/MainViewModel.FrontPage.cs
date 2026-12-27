@@ -45,6 +45,7 @@ public sealed partial class MainViewModel
     [NotifyPropertyChangedFor(nameof(ShowAudioArea))]
     [NotifyPropertyChangedFor(nameof(IsAudioSelected))]
     [NotifyPropertyChangedFor(nameof(ShowAudioTip))]
+    [NotifyPropertyChangedFor(nameof(ShowEditorTip))]
     private AppArea selectedArea = AppArea.Start;
 
     public bool ShowStartArea => ShowSteps && SelectedArea == AppArea.Start;
@@ -208,7 +209,7 @@ public sealed partial class MainViewModel
     private const string EditorRailTip = "editor-rail";
 
     /// <summary>The tip shows until Got it; it is saved with the settings, so it never comes back.</summary>
-    public bool ShowEditorTip => ShowSteps && !Settings.CurrentSettings.HasSeenTip(EditorRailTip);
+    public bool ShowEditorTip => ShowStartArea && !Settings.CurrentSettings.HasSeenTip(EditorRailTip);
 
     [RelayCommand]
     private void DismissEditorTip()

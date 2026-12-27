@@ -397,7 +397,6 @@ public sealed class SettingsValidatorTests : IDisposable
         var settings = SettingsWith(songs, Path.Combine(temp.Path, "out"));
         settings.Split.Method = SplitMethod.EqualParts;
         settings.Duplicates.Mode = DuplicateRemovalMode.Off;
-        settings.Output.Format = OutputFormat.CatalogOnly;
         switch (field)
         {
             case "Split.MaximumBarsPerPart":

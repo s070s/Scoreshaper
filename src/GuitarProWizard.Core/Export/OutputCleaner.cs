@@ -143,6 +143,11 @@ public sealed class CleanResult
     /// <summary>The planned files nobody could reach any more. They are only counted: there can be tens of thousands.</summary>
     public int NotReached { get; set; }
 
+    /// <summary>The sentence when the musician stopped it before anything was moved, else "": nothing else would say so.</summary>
+    public string StoppedAtOnceText => WasStopped && Removed == 0 && NotMoved.Count == 0 && !FolderGone
+        ? "You stopped it before anything was moved. All files are still in the save folder."
+        : "";
+
     /// <summary>The one sentence for a save folder that went away.</summary>
     public static string FolderGoneText(int notReached)
     {

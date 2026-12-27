@@ -165,8 +165,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>False for Whole song and Every N beats, which name no parts: the two section settings then do nothing.</summary>
     public bool UsesSections => SectionRules.MethodUsesSections(Method);
 
-    /// <summary>False for "Whole song": a song that is not cut has no "before split" or "after split" for a track change.</summary>
-    public bool IsCutIntoParts => Method != SplitMethod.WholeSong;
+    /// <summary>Whether a track change has a "When" box.</summary>
+    public bool ShowsWhen => SettingRules.ShowsWhen(Method, settings.Tracks.Operations);
+
+    /// <summary>In which order the track changes are done.</summary>
+    public string ChangeOrderText => SettingRules.ChangeOrderText(settings.Tracks.Operations);
+
+    /// <summary>False also once repeats are written out: no repeat signs are left to keep whole.</summary>
+    public bool UsesKeepRepeats => PartRulesAreUsed && !WriteOutRepeats;
 
     /// <summary>
     /// One line for "Every N bars" asking for parts shorter than "Shortest part": the shortest part then follows the
@@ -295,6 +301,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (SetProperty(settings.Split.WriteOutRepeats, value, settings.Split, (split, newValue) => split.WriteOutRepeats = newValue))
             {
                 OnPropertyChanged(nameof(CanUseByRepeats));
+                OnPropertyChanged(nameof(UsesKeepRepeats));
                 SwitchAwayFromByRepeats();
             }
         }
@@ -383,7 +390,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Operations[index].Number = index + 1;
         }
 
-        OnPropertyChanged(nameof(Operations));
+        OnOperationListChanged();
         MoveOperationUpCommand.NotifyCanExecuteChanged();
         MoveOperationDownCommand.NotifyCanExecuteChanged();
     }
@@ -396,7 +403,14 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        OnOperationListChanged();
+    }
+
+    private void OnOperationListChanged()
+    {
         OnPropertyChanged(nameof(Operations));
+        OnPropertyChanged(nameof(ShowsWhen));
+        OnPropertyChanged(nameof(ChangeOrderText));
     }
 
     // ----- Helpers -----
@@ -412,7 +426,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         Method = SplitMethod.EveryNBars;
-        methodSwitchNote = "\"By repeats\" cannot be used while \"Write out repeats\" is on, so \"Every N bars\" is chosen.";
+        methodSwitchNote = "\"Between repeat signs\" cannot be used while \"Write out repeats\" is on, so \"Every N bars\" is chosen.";
         OnMethodSwitchNoteChanged();
     }
 

@@ -31,12 +31,17 @@ public static class SettingsValidator
             CheckFolders(settings, problems);
         }
 
-        CheckSplit(settings.Split, problems);
-        CheckMatch(settings.Match, problems);
-        CheckDuplicates(settings.Duplicates, problems);
-        CheckTracks(settings.Tracks, problems);
-        CheckPitch(settings.Pitch, problems);
-        CheckPractice(settings.Practice, problems);
+        // A catalogue-only run switches these pages off, so a wrong value there must not stop it: it could not be corrected.
+        if (SettingRules.WritesSongFiles(settings.Output.Format))
+        {
+            CheckSplit(settings.Split, problems);
+            CheckMatch(settings.Match, problems);
+            CheckDuplicates(settings.Duplicates, problems);
+            CheckTracks(settings.Tracks, problems);
+            CheckPitch(settings.Pitch, problems);
+            CheckPractice(settings.Practice, problems);
+        }
+
         CheckLibrary(settings.Library, problems);
         CheckOutput(settings.Output, problems);
         if (SettingRules.UsesSheets(settings.Sheets.MakeSheets, settings.Output.Format))
@@ -251,7 +256,7 @@ public static class SettingsValidator
 
         if (split.Method == SplitMethod.ByRepeats && !SettingRules.AllowsByRepeats(split.WriteOutRepeats))
         {
-            problems.Add(new("Split.Method", "\"By repeats\" cannot be used while \"Write out repeats\" is on."));
+            problems.Add(new("Split.Method", "\"Between repeat signs\" cannot be used while \"Write out repeats\" is on."));
         }
     }
 

@@ -40,6 +40,12 @@ public static class ResultSentences
         return $"A song you changed in the Editor and have not saved is copied every {Count(output.BackupMinutes, "minute")}; the last {EditorBackups.KeepPerSong} copies are kept until you save or close it.";
     }
 
+    /// <summary>The Result line of the pages about the song files while none are written.</summary>
+    public const string NoSongFiles = "no song files are written while Save as is Catalogue only.";
+
+    /// <summary>The sentence of a page about the song files, or that there are none.</summary>
+    public static string ForSongFiles(OutputFormat format, string sentence) => SettingRules.WritesSongFiles(format) ? sentence : NoSongFiles;
+
     public static string Split(SplitSettings split)
     {
         string cut = split.Method switch
@@ -48,7 +54,7 @@ public static class ResultSentences
             SplitMethod.EveryNBars => $"every song is cut into parts of {Count(split.BarsPerPart, "bar")}.",
             SplitMethod.EveryNBeats => $"bars are cut into pieces of {Count(split.BeatsPerPart, "beat")}; beats left over stay with the piece before them.",
             SplitMethod.BySections => "every song is cut where a section starts (verse, chorus ...).",
-            SplitMethod.ByRepeats => "every section between repeat signs becomes a part.",
+            SplitMethod.ByRepeats => "every stretch between repeat signs becomes a part.",
             SplitMethod.EqualParts => $"every song is cut into {Count(split.NumberOfParts, "part")} of about the same length.",
             SplitMethod.ByEmptyBars when split.EmptyBarsInRow == 1 => "every song is cut at every empty bar; the empty bars are left out.",
             SplitMethod.ByEmptyBars => $"every song is cut where {Count(split.EmptyBarsInRow, "empty bar")} come in a row; the empty bars are left out.",
@@ -76,7 +82,7 @@ public static class ResultSentences
         AddIf(sentences, split.WriteOutRepeats, "Repeats are written out.");
         bool hasOwnLongest = split.MaximumBarsPerPart != new SplitSettings().MaximumBarsPerPart;
         AddIf(sentences, SettingRules.UsesLongestPart(split.Method) && hasOwnLongest, $"No part is longer than {Count(split.MaximumBarsPerPart, "bar")}.");
-        AddIf(sentences, SettingRules.UsesPartRules(split.Method) && !split.KeepRepeatBlocksWhole, "Cuts may fall between repeat signs.");
+        AddIf(sentences, SettingRules.UsesPartRules(split.Method) && !split.WriteOutRepeats && !split.KeepRepeatBlocksWhole, "Cuts may fall between repeat signs.");
     }
 
     /// <summary>The one-line meaning of each Remove choice, shown under the choice.</summary>
@@ -202,8 +208,9 @@ public static class ResultSentences
         return allTracks ? $"every track is retuned to {target}" : $"the tracks {trimmed} are retuned to {target}";
     }
 
-    public static string Notation(KeepSettings keep, SheetSettings sheets, bool formatWritesSongs)
+    public static string Notation(KeepSettings allSwitches, SheetSettings sheets, OutputFormat format)
     {
+        KeepSettings keep = SettingRules.KeptIn(allSwitches, format, sheets.MakeSheets);
         var kept = new List<string>();
         AddIf(kept, keep.Lyrics, "lyrics");
         AddIf(kept, keep.ChordNames, "chords");
@@ -213,7 +220,7 @@ public static class ResultSentences
         string keeps = kept.Count == 0
             ? "the new files keep the notes only."
             : $"the new files keep the notes and {Counts.Listed(kept)}.";
-        string pdf = sheets.MakeSheets && formatWritesSongs ? "PDF sheets are made." : "No PDF sheets are made.";
+        string pdf = sheets.MakeSheets && SettingRules.WritesSongFiles(format) ? "PDF sheets are made." : "No PDF sheets are made.";
         return $"{keeps} {pdf}";
     }
 

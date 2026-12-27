@@ -37,7 +37,7 @@ public sealed partial class MainViewModel : IDisposable
     private NoticeItem? noRoomNotice;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowsGetStartedInTable), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowsGetStartedInTable), nameof(WatchButtonText), nameof(WatchingTitle), nameof(CardTitle), nameof(EmptyTableText), nameof(StopRunHint))]
     [NotifyPropertyChangedFor(nameof(PreviewButtonHint), nameof(ProcessButtonHint), nameof(WatchButtonHint), nameof(DeleteResultsHint), nameof(ResetToPresetHint))]
     [NotifyCanExecuteChangedFor(nameof(PreviewCommand), nameof(ProcessCommand), nameof(CleanOutputFolderCommand),
         nameof(MoveChosenSongsCommand), nameof(ToggleWatchCommand), nameof(RunAgainAndReplaceCommand), nameof(ResetToPresetCommand))]
@@ -219,26 +219,25 @@ public sealed partial class MainViewModel : IDisposable
             return;
         }
 
-        while (IsWatching && !IsRunning && waitingSongs.Count > 0)
+        long? freeWhenTooFull = await waitingSongs.RunGroupsAsync(
+            () => IsWatching && !IsRunning,
+            () => WaitingSongs.FreeBytes(FolderPaths.Clean(Settings.OutputFolder)),
+            async waited =>
+            {
+                StopWaitingForRoom();
+                // A song renamed or moved while it waited is gone; under its new name it is reported again.
+                var batch = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), waited);
+                if (batch.Count == 0)
+                {
+                    return;
+                }
+
+                AddLog(batch.Count == 1 ? $"New or changed song: {batch[0]}" : $"{batch.Count} new or changed songs.");
+                await RunBatchAsync(previewOnly: false, batch, isWatchBatch: true);
+            });
+        if (freeWhenTooFull is long freeBytes)
         {
-            long? freeBytes = WaitingSongs.FreeBytes(FolderPaths.Clean(Settings.OutputFolder));
-            IReadOnlyList<string> waited = waitingSongs.Take(WaitingSongs.HasRoom(freeBytes));
-            if (waited.Count == 0)
-            {
-                WaitForRoom(freeBytes.GetValueOrDefault());
-                return;
-            }
-
-            StopWaitingForRoom();
-            // A song renamed or moved while it waited is gone; under its new name it is reported again.
-            var batch = FolderPaths.FilesStillThere(FolderPaths.Clean(Settings.InputFolder), waited);
-            if (batch.Count == 0)
-            {
-                return;
-            }
-
-            AddLog(batch.Count == 1 ? $"New or changed song: {batch[0]}" : $"{batch.Count} new or changed songs.");
-            await RunBatchAsync(previewOnly: false, batch, isWatchBatch: true);
+            WaitForRoom(freeBytes);
         }
     }
 

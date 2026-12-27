@@ -162,7 +162,7 @@ MIDI outputs are standard files: notes that ring past a part's end keep their "n
 - A pickup bar does not count in "Every N bars" or the 4-bar grid, so parts start on the first full bar of a phrase. A section that starts inside a part starts the 4-bar grid again.
 - **Trim empty bars** removes only silent bars before the first note and after the last one; silent bars in the middle stay, so backing tracks and per-track files keep the song's timing. "By empty bars" cuts at long silent runs; bars where an output track still plays are kept. With **Keep repeats whole** a repeat that plays somewhere inside is neither trimmed nor cut at its silent bars, unless it is longer than a part may be.
 - A bar marked "repeat the previous bar" (or the previous two) counts as the bars it repeats when the song is analysed (empty bars, same music, patterns). In a part it stays a mark only when those bars come right before it; otherwise `SimileWriter` writes the repeated notes into it, so the part never plays an empty bar. A slur (Guitar Pro "legato") from the part's last note is removed, like a tie out of the part.
-- A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "By repeats", "Write out repeats" and the checks).
+- A repeat end without a start sign repeats from the song start (the first one) or from just after the previous repeat, everywhere in the app (parts, "Between repeat signs", "Write out repeats" and the checks).
 
 ## Known limits
 

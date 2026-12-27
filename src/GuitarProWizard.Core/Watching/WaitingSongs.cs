@@ -32,6 +32,27 @@ public sealed class WaitingSongs
         return taken;
     }
 
+    /// <summary>
+    /// Runs the waiting songs group by group, songs that arrive meanwhile in the next one, while <paramref name="mayGoOn"/> says so:
+    /// stopping the watching ends it. Gives the free bytes when the drive is too full for the next group, else null.
+    /// </summary>
+    public async Task<long?> RunGroupsAsync(Func<bool> mayGoOn, Func<long?> freeBytes, Func<IReadOnlyList<string>, Task> run)
+    {
+        while (mayGoOn() && Count > 0)
+        {
+            long? free = freeBytes();
+            IReadOnlyList<string> group = Take(HasRoom(free));
+            if (group.Count == 0)
+            {
+                return free.GetValueOrDefault();
+            }
+
+            await run(group);
+        }
+
+        return null;
+    }
+
     /// <summary>Unknown free space counts as room, as it does before every run.</summary>
     public static bool HasRoom(long? freeBytes) => DiskSpace.Of(freeBytes).Answer != DiskSpaceAnswer.Refuse;
 

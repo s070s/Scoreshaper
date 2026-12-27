@@ -644,17 +644,18 @@
 
             <!-- The table: one row for each song (its parts open under it) and a row for each part with a play icon. -->
             <Grid x:Name="ResultsArea" Grid.Row="1" Margin="8,0,8,0" PreviewKeyDown="OnResultsAreaKeyDown">
-              <!-- The table is out of the way while the key choices show. -->
-              <DockPanel>
-                <DockPanel.Style>
-                  <Style TargetType="DockPanel">
+              <!-- The table, its two lines and the tip are out of the way together while the key choices show. -->
+              <Grid>
+                <Grid.Style>
+                  <Style TargetType="Grid">
                     <Style.Triggers>
                       <DataTrigger Binding="{Binding IsKeysViewOpen}" Value="True">
                         <Setter Property="Visibility" Value="Collapsed" />
                       </DataTrigger>
                     </Style.Triggers>
                   </Style>
-                </DockPanel.Style>
+                </Grid.Style>
+              <DockPanel>
                 <!-- Find a song or part (Ctrl+F while the keyboard is in this area) and the All / Failed / Skipped chips. -->
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding ShowCounts, Converter={StaticResource ShowWhenTrue}}">
                   <Grid.ColumnDefinitions>
@@ -757,6 +758,8 @@
                     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
                       <Setter Property="Padding" Value="8,0" />
                       <Setter Property="VerticalContentAlignment" Value="Center" />
+                      <!-- The keyboard stands on a cell: it tells what there is to check. -->
+                      <Setter Property="AutomationProperties.HelpText" Value="{Binding SpokenHelp, Mode=OneWay}" />
                       <!-- The chosen row: a soft grey in the theme (the grid's own colour is light grey with black text in dark mode, which hides the white play and stop icons).
                            High contrast keeps the grid's own highlight colour; the focused cell keeps a visible border. -->
                       <Style.Triggers>
@@ -990,6 +993,14 @@
                   </StackPanel>
                 </StackPanel>
               </Grid>
+              <!-- Points at the drag handle of the first part once, after the first finished run; Got it saves that in the settings (SeenTips). The window places it (PlaceDragTip). -->
+              <Grid x:Name="DragTipPlace">
+                <app:TeachingTip x:Name="DragTip" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                 TipName="drag-parts" Title="Drag parts out" ArrowMargin="10,0,0,0" GotIt="OnDragTipGotIt"
+                                 Visibility="{Binding ShowDragTip, Converter={StaticResource ShowWhenTrue}}"
+                                 Content="Drag a part from this table into your music program." />
+              </Grid>
+              </Grid>
               <!-- The key choices: the Choose keys button of the notice opens them in place of the table. -->
               <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" Visibility="{Binding IsKeysViewOpen, Converter={StaticResource ShowWhenTrue}}">
                 <DockPanel Margin="8,0,8,0" AutomationProperties.Name="Choose keys">
@@ -1051,11 +1062,6 @@
                   </DataGrid>
                 </DockPanel>
               </Border>
-              <!-- Points at the drag handle of the first part once, after the first finished run; Got it saves that in the settings (SeenTips). The window places it (PlaceDragTip). -->
-              <app:TeachingTip x:Name="DragTip" HorizontalAlignment="Left" VerticalAlignment="Top"
-                               TipName="drag-parts" Title="Drag parts out" ArrowMargin="10,0,0,0" GotIt="OnDragTipGotIt"
-                               Visibility="{Binding ShowDragTip, Converter={StaticResource ShowWhenTrue}}"
-                               Content="Drag a part from this table into your music program." />
             </Grid>
 
             <!-- The details strip: the other columns of the selected row. -->
@@ -1063,7 +1069,8 @@
                     Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" AutomationProperties.Name="Details of the selected row"
                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource ShowWhenTrue}}">
               <!-- Focusable, so Tab reaches the strip and the arrow keys scroll it when the details are longer than it. -->
-              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" AutomationProperties.Name="Details of the selected row">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" IsTabStop="True" AutomationProperties.Name="Details of the selected row"
+                            AutomationProperties.HelpText="{Binding SelectedDetailsHelp, Mode=OneWay}">
                 <ItemsControl ItemsSource="{Binding SelectedDetails}" IsTabStop="False" AutomationProperties.Name="Details list">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>

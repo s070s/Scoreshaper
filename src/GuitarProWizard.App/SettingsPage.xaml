@@ -208,6 +208,8 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultSplit, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultSplit, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
+              <!-- Switched off as a whole while no song files are written. -->
+              <StackPanel IsEnabled="{Binding Settings.WritesSongFiles}">
 
               <TextBlock Text="How each song is cut" Style="{StaticResource GroupTitle}" />
               <Border Style="{StaticResource Card}" Padding="16,6" Margin="0,0,0,4">
@@ -251,10 +253,10 @@
                       <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="One part per section (verse, chorus…)." />
                     </StackPanel>
                   </RadioButton>
-                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsByRepeats}" IsEnabled="{Binding Settings.CanUseByRepeats}" AutomationProperties.Name="By repeats">
+                  <RadioButton GroupName="SplitMethod" Margin="0,4" IsChecked="{Binding Settings.IsByRepeats}" IsEnabled="{Binding Settings.CanUseByRepeats}" AutomationProperties.Name="Between repeat signs">
                     <StackPanel>
-                      <TextBlock Text="By repeats" />
-                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Each section between repeat signs is a part." />
+                      <TextBlock Text="Between repeat signs" />
+                      <TextBlock Style="{StaticResource SettingsCaption}" TextWrapping="Wrap" Text="Each stretch of music between repeat signs is a part. Riffs that come back are on the Repeats page." />
                       <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Settings.Texts.ByRepeatsReason}">
                         <TextBlock.Style>
                           <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
@@ -316,7 +318,7 @@
               <app:SettingRow Title="Trim empty bars" Description="Empty bars before the first and after the last note are left out; silent bars in the middle stay. A repeat that plays but starts or ends with silent bars stays whole while Keep repeats whole is on, unless it is longer than a part may be.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.LeaveOutEmptyBars}" />
               </app:SettingRow>
-              <app:SettingRow Title="Leave out silent parts" Description="A part in which the saved tracks play no note at all is not written (useful for short parts such as 1-bar riffs).">
+              <app:SettingRow Title="Leave out silent parts" Description="A part in which the saved tracks play no note at all is not written, also a single bar in which a note only rings on (useful for short parts such as 1-bar riffs).">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.LeaveOutSilentParts}" />
               </app:SettingRow>
               <app:SettingRow Title="Write out repeats" Description="Turn repeat signs and alternate endings into plain bars first (D.C., D.S. and Coda jumps are not written out).">
@@ -332,7 +334,7 @@
                   </StackPanel>
                 </Expander.Header>
                 <StackPanel Margin="0,8,0,0">
-                  <app:SettingRow Title="Shortest part (bars)" Description="A shorter part joins the part before it (the first part joins the next one)."
+                  <app:SettingRow Title="Shortest part (bars)" Description="A shorter part joins the part before it (the first part joins the next one). With At empty bars, a phrase between two silences stays on its own."
                                   IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}" Error="{Binding Errors[Split.MinimumBarsPerPart]}">
                     <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MinimumBarsPerPart" Text="{Binding Settings.MinimumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </app:SettingRow>
@@ -340,8 +342,8 @@
                                   IsEnabled="{Binding Settings.LongestPartIsUsed}" Reason="{Binding Settings.Texts.LongestPartReason}" Error="{Binding Errors[Split.MaximumBarsPerPart]}">
                     <TextBox Style="{StaticResource CardNumberBox}" app:NumberBoxCheck.Field="Split.MaximumBarsPerPart" Text="{Binding Settings.MaximumBarsPerPart, UpdateSourceTrigger=PropertyChanged}" />
                   </app:SettingRow>
-                  <app:SettingRow Title="Keep repeats whole" Description="Never cut between repeat signs, unless that section is longer than the longest part."
-                                  IsEnabled="{Binding Settings.PartRulesAreUsed}" Reason="{Binding Settings.Texts.PartRulesReason}">
+                  <app:SettingRow Title="Keep repeats whole" Description="Never cut between repeat signs, unless that stretch is longer than the longest part."
+                                  IsEnabled="{Binding Settings.UsesKeepRepeats}" Reason="{Binding Settings.Texts.KeepRepeatsReason}">
                     <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepRepeatBlocksWhole}" />
                   </app:SettingRow>
                   <app:SettingRow Title="Shorter last part" Description="Allow a last part shorter than the others; when off, it joins the part before it."
@@ -350,6 +352,7 @@
                   </app:SettingRow>
                 </StackPanel>
               </Expander>
+              </StackPanel>
               </StackPanel>
             </Grid>
           </ScrollViewer>
@@ -365,6 +368,8 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultRepeats, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
+              <!-- Switched off as a whole while no song files are written. -->
+              <StackPanel IsEnabled="{Binding Settings.WritesSongFiles}">
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0"
                          Text="Music that comes back is a repeat (P1, P2 … in the results). Here you choose when bars count as the same and whether repeats are left out." />
 
@@ -375,7 +380,8 @@
               <app:SettingRow Title="Match transposed" Description="The same music moved up or down by any number of semitones.">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.TransposedCopiesMatch}" />
               </app:SettingRow>
-              <app:SettingRow Title="Match octaves" Description="The same music moved up or down by whole octaves only.">
+              <app:SettingRow Title="Match octaves" Description="The same music moved up or down by whole octaves only."
+                              IsEnabled="{Binding Settings.UsesOctaveMatch}" Reason="{Binding Settings.Texts.OctaveMatchReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.OctaveCopiesMatch}" />
               </app:SettingRow>
               <app:SettingRow Title="How alike" Description="How many of the notes of each bar must match. 100% = exactly the same notes." Error="{Binding Errors[Match.SimilarityPercent]}">
@@ -434,6 +440,7 @@
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.AcrossSongs}" />
               </app:SettingRow>
               </StackPanel>
+              </StackPanel>
             </Grid>
           </ScrollViewer>
 
@@ -448,13 +455,15 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultTracks, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultTracks, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
+              <!-- Switched off as a whole while no song files are written. -->
+              <StackPanel IsEnabled="{Binding Settings.WritesSongFiles}">
 
               <TextBlock Text="Which tracks" Style="{StaticResource GroupTitle}" />
               <!-- The tracks of the first song as tick boxes; ticking one writes the Keep tracks rule below, and typing the rule ticks the boxes. -->
               <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,4">
                 <StackPanel>
                   <TextBlock Text="Tracks of the first song" />
-                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Check the tracks that go into the new files." />
+                  <TextBlock Style="{StaticResource SettingsCaption}" Margin="0,2,0,6" TextWrapping="Wrap" Text="Tick the tracks that go into the new files." />
                   <TextBlock Text="{Binding Settings.Songs.SongTracksText}" Style="{StaticResource SettingsHint}" FontWeight="SemiBold" app:LiveText.Announces="True" />
                   <ItemsControl ItemsSource="{Binding Settings.Songs.SongTracks}" IsTabStop="False" AutomationProperties.Name="Tracks of the first song">
                     <ItemsControl.ItemTemplate>
@@ -495,7 +504,7 @@
               </app:SettingRow>
 
               <TextBlock Text="Track changes" Style="{StaticResource GroupTitle}" />
-              <TextBlock Style="{StaticResource SettingsHint}" Text="Changes are done from top to bottom." />
+              <TextBlock Style="{StaticResource SettingsHint}" Text="{Binding Settings.ChangeOrderText}" />
               <!-- Shown only while the list below has no rows. -->
               <TextBlock Text="None yet. Examples: take out the drums, merge two guitar tracks, put vocals first.">
                 <TextBlock.Style>
@@ -540,7 +549,7 @@
                         </WrapPanel>
                         <!-- Before or after the cut only matters when the song is cut. -->
                         <DockPanel Style="{StaticResource Field}"
-                                   Visibility="{Binding DataContext.Settings.IsCutIntoParts, RelativeSource={RelativeSource AncestorType=app:SettingsPage}, Converter={StaticResource ShowWhenTrue}}"
+                                   Visibility="{Binding DataContext.Settings.ShowsWhen, RelativeSource={RelativeSource AncestorType=app:SettingsPage}, Converter={StaticResource ShowWhenTrue}}"
                                    ToolTip="Before split: cutting and repeat finding see the changed tracks; after split: each finished part is changed.">
                           <TextBlock Text="When" Style="{StaticResource FieldLabel}" />
                           <ComboBox HorizontalAlignment="Left" ItemsSource="{x:Static viewModels:Choices.OperationTimings}"
@@ -590,6 +599,7 @@
               <Button x:Name="AddTrackChangeButton" Content="Add track change" HorizontalAlignment="Left" Margin="0,6,0,0" Command="{Binding Settings.AddOperationCommand}"
                       ToolTip="Add a row: remove, keep only, copy, rename, reorder, merge or split tracks by pitch." />
               </StackPanel>
+              </StackPanel>
             </Grid>
           </ScrollViewer>
 
@@ -604,6 +614,8 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultPitch, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultPitch, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
+              <!-- Switched off as a whole while no song files are written. -->
+              <StackPanel IsEnabled="{Binding Settings.WritesSongFiles}">
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Change the key or the tuning." />
 
               <TextBlock Text="Transpose" Style="{StaticResource GroupTitle}" />
@@ -651,6 +663,7 @@
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.SpeedUpFile}" />
               </app:SettingRow>
               </StackPanel>
+              </StackPanel>
             </Grid>
           </ScrollViewer>
 
@@ -665,22 +678,29 @@
               <app:InfoBar Kind="Info" Margin="0,0,0,4">
                 <TextBlock TextWrapping="Wrap" app:LiveText.Announces="True" app:LiveText.Watched="{Binding Settings.Texts.ResultNotation, Mode=OneWay}"><Run Text="Result:" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Settings.Texts.ResultNotation, Mode=OneWay}" /></TextBlock>
               </app:InfoBar>
+              <!-- Switched off as a whole while no song files are written. -->
+              <StackPanel IsEnabled="{Binding Settings.WritesSongFiles}">
               <TextBlock Style="{StaticResource SettingsHint}" Margin="0,8,0,0" Text="Notes, tuning and tempo are always kept." />
 
               <TextBlock Text="Keep in files" Style="{StaticResource GroupTitle}" />
-              <app:SettingRow Title="Lyrics" Description="Keep the lyrics (also on the printed sheets).">
+              <app:SettingRow Title="Lyrics" Description="Keep the lyrics (also on the printed sheets)."
+                              IsEnabled="{Binding Settings.UsesLyrics}" Reason="{Binding Settings.Texts.LyricsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepLyrics}" />
               </app:SettingRow>
-              <app:SettingRow Title="Chords" Description="Keep chord names and chord diagrams.">
+              <app:SettingRow Title="Chords" Description="Keep chord names and chord diagrams."
+                              IsEnabled="{Binding Settings.UsesChordNames}" Reason="{Binding Settings.Texts.ChordNamesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepChordNames}" />
               </app:SettingRow>
-              <app:SettingRow Title="Section markers" Description="Keep section markers such as Verse or Chorus.">
+              <app:SettingRow Title="Section markers" Description="Keep section markers such as Verse or Chorus."
+                              IsEnabled="{Binding Settings.UsesSectionMarkers}" Reason="{Binding Settings.Texts.SectionMarkersReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepSectionMarkers}" />
               </app:SettingRow>
-              <app:SettingRow Title="Dynamics" Description="Keep loudness marks such as p, mf and ff.">
+              <app:SettingRow Title="Dynamics" Description="Keep loudness marks such as p, mf and ff."
+                              IsEnabled="{Binding Settings.UsesDynamics}" Reason="{Binding Settings.Texts.DynamicsReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepDynamics}" />
               </app:SettingRow>
-              <app:SettingRow Title="Playing techniques" Description="Keep bends, slides, hammer-ons, palm mute, harmonics and similar marks.">
+              <app:SettingRow Title="Playing techniques" Description="Keep bends, slides, hammer-ons, palm mute, harmonics and similar marks."
+                              IsEnabled="{Binding Settings.UsesPlayingTechniques}" Reason="{Binding Settings.Texts.PlayingTechniquesReason}">
                 <CheckBox Style="{StaticResource SwitchBox}" IsChecked="{Binding Settings.KeepPlayingTechniques}" />
               </app:SettingRow>
 
@@ -746,6 +766,7 @@
                   </app:SettingRow>
                 </StackPanel>
               </Expander>
+              </StackPanel>
               </StackPanel>
             </Grid>
           </ScrollViewer>

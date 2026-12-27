@@ -93,13 +93,15 @@ public sealed partial class MainViewModel
     private void RestartPlaying(bool withCountIn)
     {
         ResultRow? row = PlayingRow;
-        if (row == null || row != SelectedResult)
+        if (row == null || row != controlsRow)
         {
             return;
         }
 
+        isRestartingPart = true;
         StopPlaying("");
         _ = StartPlayAsync(row, withCountIn);
+        isRestartingPart = false;
     }
 
     /// <summary>Seeks back to the loop's start when the sound is about to reach its end.</summary>

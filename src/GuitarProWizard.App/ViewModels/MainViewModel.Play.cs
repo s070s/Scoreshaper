@@ -114,6 +114,7 @@ public sealed partial class MainViewModel
         }
 
         RefreshLineTimer();
+        FollowControlsRow();
     }
 
     /// <summary>The button stops the sound when the selected part is the one playing (or nothing is selected).</summary>
@@ -160,8 +161,8 @@ public sealed partial class MainViewModel
         }
 
         // The old sound stops now; the new part starts once the selection has settled (see ShowPreviewAsync).
-        StopPlaying("");
         switchPending = row.WhyNotPlayable.Length == 0;
+        StopPlaying("");
     }
 
     /// <summary>Plays the selected part, or stops the sound. A part saved only as Guitar Pro is converted off the window's thread.</summary>
@@ -227,7 +228,7 @@ public sealed partial class MainViewModel
         }
 
         // The line may have been moved while nothing played: the sound starts from there.
-        double startSeconds = SelectedResult == row ? PreviewSeconds : 0;
+        double startSeconds = controlsRow == row ? PreviewSeconds : 0;
         activeTimeMap = new PracticeTimeMap(practice.SpeedPercent);
         activeLoop = result!.Loop;
         TimeSpan start = PracticeStart(result, startSeconds);

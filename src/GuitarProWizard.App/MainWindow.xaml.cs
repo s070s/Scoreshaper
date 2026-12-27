@@ -93,6 +93,8 @@ public partial class MainWindow : Window
         LeftPanel.SizeChanged += (_, _) => QueueFitCompactPage();
         RunArea.SizeChanged += (_, _) => QueueFitCompactPage();
         ResultsArea.SizeChanged += (_, _) => PlaceDragTip();
+        // Scrolling, filtering and opening a song move the rows under the tip.
+        ResultsGrid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => PlaceDragTip()));
         NowPlayingBar.SizeChanged += (_, _) => OnNowPlayingBarResized();
         ResultsHeader.SizeChanged += (_, _) => QueueFitCompactPage();
         DetailsStrip.SizeChanged += (_, _) => QueueFitCompactPage();
@@ -1109,10 +1111,31 @@ public partial class MainWindow : Window
     /// <summary>The row whose drag handle the tip points at (the first one that can be dragged), so its handle shows while the tip does.</summary>
     private ResultRow? dragTipRow;
 
-    /// <summary>Puts the "New: drag parts out" tip under the drag handle of the first part that can be dragged.</summary>
+    private ResultRow? FirstDragRow() =>
+        viewModel.ShowDragTip ? ResultsGrid.Items.OfType<ResultRow>().FirstOrDefault(row => row.CanDrag) : null;
+
+    /// <summary>Brings the row into sight when the tip appears, and only then: the table must not jump while it is used.</summary>
+    private void ShowDragTipRow()
+    {
+        if (FirstDragRow() is { } row)
+        {
+            ResultsGrid.ScrollIntoView(row);
+            ResultsGrid.UpdateLayout();
+        }
+
+        PlaceDragTip();
+    }
+
+    /// <summary>Puts the "New: drag parts out" tip under the drag handle of the first part that can be dragged, or hides it while that row is out of sight.</summary>
     private void PlaceDragTip()
     {
-        ResultRow? firstRow = viewModel.ShowDragTip ? ResultsGrid.Items.OfType<ResultRow>().FirstOrDefault(row => row.CanDrag) : null;
+        // Scrolling costs nothing once the tip is gone.
+        if (!viewModel.ShowDragTip && dragTipRow == null)
+        {
+            return;
+        }
+
+        ResultRow? firstRow = FirstDragRow();
         if (dragTipRow != firstRow)
         {
             if (dragTipRow != null)
@@ -1127,19 +1150,21 @@ public partial class MainWindow : Window
             }
         }
 
-        if (firstRow == null)
-        {
-            return;
-        }
-
-        ResultsGrid.ScrollIntoView(firstRow);
-        ResultsGrid.UpdateLayout();
-        if (ResultsGrid.ItemContainerGenerator.ContainerFromItem(firstRow) is not DataGridRow gridRow)
+        // Hidden on the wrapper, so the binding on the tip itself stays.
+        DragTipPlace.Visibility = Visibility.Hidden;
+        if (firstRow == null || ResultsGrid.ItemContainerGenerator.ContainerFromItem(firstRow) is not DataGridRow { IsVisible: true } gridRow)
         {
             return;
         }
 
         Point belowRow = gridRow.TransformToAncestor(ResultsArea).Transform(new Point(0, gridRow.ActualHeight));
+        double tableTop = ResultsGrid.TransformToAncestor(ResultsArea).Transform(new Point(0, 0)).Y;
+        if (belowRow.Y <= tableTop || belowRow.Y > tableTop + ResultsGrid.ActualHeight)
+        {
+            return;
+        }
+
+        DragTipPlace.Visibility = Visibility.Visible;
         DragTip.Margin = new Thickness(Math.Max(0, belowRow.X), belowRow.Y, 0, 0);
     }
 
@@ -1374,9 +1399,11 @@ public partial class MainWindow : Window
             KeepKeyboardForKeysView();
         }
 
-        if (eventArgs.PropertyName == nameof(MainViewModel.ShowDragTip))
+        bool isKeysViewClosed = eventArgs.PropertyName == nameof(MainViewModel.IsKeysViewOpen) && !viewModel.IsKeysViewOpen;
+        if (eventArgs.PropertyName == nameof(MainViewModel.ShowDragTip) || isKeysViewClosed)
         {
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, PlaceDragTip);
+            // The tip could not be placed while the table was hidden.
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, ShowDragTipRow);
         }
 
         if (eventArgs.PropertyName == nameof(MainViewModel.PlayProblem) && viewModel.PlayProblem.Length > 0)
@@ -1408,7 +1435,12 @@ public partial class MainWindow : Window
         bool runEnded = eventArgs.PropertyName == nameof(MainViewModel.IsRunning) && !viewModel.IsRunning;
         if (runEnded)
         {
-            AnnounceRunEnd();
+            // Delete results ends the same switch; it is no run, and the old run's counts must not be told again.
+            if (!viewModel.IsMovingResults)
+            {
+                AnnounceRunEnd();
+            }
+
             runKeyboard.RunEnded();
         }
 

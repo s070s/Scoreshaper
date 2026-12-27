@@ -173,7 +173,7 @@ public sealed class ResultRowMergeTests
 
         Assert.Contains("if (!isWatchBatch)\n        {\n            Results = [];", AppSource.Method(run, "private void PrepareForRun("));
         Assert.Contains("ResultRowMerge.Replace(Results, newRows, chosen)", AppSource.Method(run, "private void ReplaceRows("));
-        Assert.Contains("isWatchBatch ? batchFiles : null", run);
+        Assert.Contains("isWatchBatch ? batchFiles : result.Files", run);
         Assert.Contains("isWatchBatch ? [] : rows", run);
     }
 }

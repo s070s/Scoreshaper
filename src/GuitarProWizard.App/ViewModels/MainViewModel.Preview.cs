@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Midi;
 using GuitarProWizard.Core.Playback;
 
@@ -57,8 +58,11 @@ public sealed partial class MainViewModel
 
     /// <summary>The other columns of the selected row, for the details strip under the table.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedDetails))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedDetails), nameof(SelectedDetailsHelp))]
     private IReadOnlyList<DetailLine> selectedDetails = [];
+
+    /// <summary>All lines of the details strip for a screen reader, which is otherwise only told the strip's name.</summary>
+    public string SelectedDetailsHelp => SpokenLines.Join(SelectedDetails.Select(line => line.ToString()));
 
     public bool HasSelectedDetails => SelectedDetails.Count > 0;
 
@@ -78,15 +82,34 @@ public sealed partial class MainViewModel
     [ObservableProperty]
     private string previewBarText = "";
 
+    /// <summary>The row the marked bars, the line and the picture belong to: the chosen one, else the playing one.</summary>
+    private ResultRow? controlsRow;
+
+    /// <summary>True while the playing part starts again, when no row plays for a moment.</summary>
+    private bool isRestartingPart;
+
     partial void OnSelectedResultChanged(ResultRow? value)
     {
-        MarkedBars = null;
-        PreviewSeconds = 0;
         PlayProblem = "";
         SelectedDetails = value?.Details() ?? [];
         RefreshRowMenu();
         SwitchSoundToSelection(value);
-        _ = ShowPreviewAsync(value);
+        FollowControlsRow();
+    }
+
+    /// <summary>Empties the controls only when their row really changes: a search that hides the chosen row leaves a playing part its loop.</summary>
+    private void FollowControlsRow()
+    {
+        ResultRow? row = PracticeRow.Of(SelectedResult, PlayingRow, controlsRow, isRestartingPart);
+        if (row == controlsRow)
+        {
+            return;
+        }
+
+        controlsRow = row;
+        MarkedBars = null;
+        PreviewSeconds = 0;
+        _ = ShowPreviewAsync(row);
     }
 
     partial void OnPreviewSecondsChanged(double value)
@@ -114,7 +137,7 @@ public sealed partial class MainViewModel
         }
 
         PreviewSeconds = Math.Clamp(seconds, 0, Preview.DurationSeconds);
-        if (PlayingRow != null && PlayingRow == SelectedResult)
+        if (PlayingRow != null && PlayingRow == controlsRow)
         {
             player.Seek(activeTimeMap.ToPractice(PreviewSeconds));
         }
@@ -271,7 +294,7 @@ public sealed partial class MainViewModel
 
     private void OnLineTick(object? sender, EventArgs eventArgs)
     {
-        if (Preview == null || PlayingRow == null || PlayingRow != SelectedResult || !player.HasSound)
+        if (Preview == null || PlayingRow == null || PlayingRow != controlsRow || !player.HasSound)
         {
             return;
         }
@@ -283,7 +306,7 @@ public sealed partial class MainViewModel
     /// <summary>The sound ended by itself: the line goes back to the start, so the next Play starts from the beginning.</summary>
     private void OnPlayerFinished(string problem)
     {
-        if (PlayingRow == SelectedResult)
+        if (PlayingRow == controlsRow)
         {
             PreviewSeconds = 0;
         }

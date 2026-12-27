@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Export;
+using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Playback;
 
 namespace GuitarProWizard.App.ViewModels;
@@ -140,6 +141,9 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
     public bool NeedsAttention { get; init; }
     public string Notes { get; init; } = "";
 
+    /// <summary>What a screen reader adds to the row's name: what there is to check, or why it failed.</summary>
+    public string SpokenHelp => SpokenLines.Join(Notes.Split(NoteSeparator, StringSplitOptions.RemoveEmptyEntries));
+
     /// <summary>The full paths of the files this row wrote (FileNames shows only their names); empty for a song row.</summary>
     public IReadOnlyList<string> OutputPaths { get; init; } = [];
 
@@ -193,8 +197,13 @@ public sealed partial class ResultRow : ObservableObject, IResultRow
         }
     }
 
-    /// <summary>The row as the search box and the chips see it: the song's name, and what the page and the folder call the part.</summary>
-    public ResultLine ToLine() => new(SongName, IsSongRow ? "" : SearchText(), IsSongRow, IsFailed, IsSkipped, IsSongSkipped, PartNumber);
+    private ResultLine? line;
+
+    /// <summary>
+    /// The row as the search box and the chips see it: the song's name, and what the page and the folder call the part. Made once, as
+    /// nothing it is made from changes.
+    /// </summary>
+    public ResultLine ToLine() => line ??= new(SongName, IsSongRow ? "" : SearchText(), IsSongRow, IsFailed, IsSkipped, IsSongSkipped, PartNumber);
 
     private string SearchText()
     {

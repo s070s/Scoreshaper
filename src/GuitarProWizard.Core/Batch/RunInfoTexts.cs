@@ -107,6 +107,16 @@ public static class RunInfoTexts
         return isMakingRun && runningTitle.Length > 0 ? runningTitle : filesText;
     }
 
+    /// <summary>The time line under the card. A run of only some songs (moved songs, the watch folder, Run again and replace) counts them too, as the card counts more.</summary>
+    public static string TimeLine(int? songsOfSmallRun, TimeSpan elapsed) => songsOfSmallRun is int songs
+        ? $"Last run: {ResultWords.Songs(songs)} in {TimeEstimator.FormatDuration(elapsed)}"
+        : $"Total time {TimeEstimator.FormatDuration(elapsed)}";
+
+    /// <summary>How the summary line of the log ends.</summary>
+    public static string SummaryTime(int? songsOfSmallRun, TimeSpan elapsed) => songsOfSmallRun is int songs
+        ? $" (last run: {ResultWords.Songs(songs)} in {TimeEstimator.FormatDuration(elapsed)})."
+        : $", in {TimeEstimator.FormatDuration(elapsed)}.";
+
     /// <summary>The card's own text once watching stops: a session that processed no song is as if nothing had run.</summary>
     public static string CardTextAfterWatching(string filesText, bool wasSongProcessed) => wasSongProcessed ? filesText : NoRunYet;
 

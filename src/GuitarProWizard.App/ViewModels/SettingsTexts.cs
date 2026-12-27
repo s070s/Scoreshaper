@@ -29,16 +29,36 @@ public sealed class SettingsTexts : ObservableObject
     /// <summary>The Demo Editor keeps no backup copies, so the interval is greyed there.</summary>
     public string BackupReason => ProductInfo.IsDemo ? "The Demo Editor does not save, so it keeps no backup copies." : "";
 
-    public string ResultSplit => ResultSentences.Split(Current.Split);
+    public string ResultSplit => ForSongFiles(ResultSentences.Split(Current.Split));
 
-    public string ResultRepeats => ResultSentences.Duplicates(Current);
+    public string ResultRepeats => ForSongFiles(ResultSentences.Duplicates(Current));
 
-    public string ResultTracks => ResultSentences.Tracks(Current.Tracks);
+    public string ResultTracks => ForSongFiles(ResultSentences.Tracks(Current.Tracks));
 
-    public string ResultPitch => ResultSentences.Pitch(Current.Pitch, Current.Practice);
+    public string ResultPitch => ForSongFiles(ResultSentences.Pitch(Current.Pitch, Current.Practice));
 
-    public string ResultNotation => ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format != OutputFormat.CatalogOnly)
-        + Core.Sheets.SheetWriter.ConcertPitchSentence(Current.Sheets, Current.Editor.ConcertPitch, Current.Output.Format != OutputFormat.CatalogOnly);
+    public string ResultNotation => ForSongFiles(ResultSentences.Notation(Current.Keep, Current.Sheets, Current.Output.Format)
+        + Core.Sheets.SheetWriter.ConcertPitchSentence(Current.Sheets, Current.Editor.ConcertPitch, Current.Output.Format != OutputFormat.CatalogOnly));
+
+    private string ForSongFiles(string sentence) => ResultSentences.ForSongFiles(Current.Output.Format, sentence);
+
+    // ----- Why a switch changes nothing ("" when it does) -----
+
+    public string OctaveMatchReason => SettingRules.OctaveMatchReason(owner.TransposedCopiesMatch);
+
+    public string KeepRepeatsReason => owner.PartRulesAreUsed ? SettingRules.KeepRepeatsReason(owner.WriteOutRepeats) : PartRulesReason;
+
+    public string LyricsReason => NotationReason(KeepSwitch.Lyrics);
+
+    public string ChordNamesReason => NotationReason(KeepSwitch.ChordNames);
+
+    public string SectionMarkersReason => NotationReason(KeepSwitch.SectionMarkers);
+
+    public string DynamicsReason => NotationReason(KeepSwitch.Dynamics);
+
+    public string PlayingTechniquesReason => NotationReason(KeepSwitch.PlayingTechniques);
+
+    private string NotationReason(KeepSwitch keepSwitch) => SettingRules.NotationReason(keepSwitch, owner.Format, owner.MakeSheets);
 
     public string ResultOutput => ResultSentences.Output(Current.Output, Current.Sheets, Current.Tracks);
 

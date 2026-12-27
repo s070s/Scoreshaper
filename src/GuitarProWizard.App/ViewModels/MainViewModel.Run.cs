@@ -290,8 +290,23 @@ public sealed partial class MainViewModel
         SearchOrViewChanged();
     }
 
-    partial void OnResultSearchChanged(string value)
+    partial void OnResultSearchChanged(string value) => _ = FilterAfterPauseAsync(value);
+
+    /// <summary>A word typed quickly is searched once: going through a big table at every letter holds the window.</summary>
+    private static readonly TimeSpan ResultSearchPause = TimeSpan.FromMilliseconds(250);
+
+    private async Task FilterAfterPauseAsync(string typed)
     {
+        // An emptied box shows every row at once.
+        if (typed.Length > 0)
+        {
+            await Task.Delay(ResultSearchPause);
+            if (ResultSearch != typed)
+            {
+                return;
+            }
+        }
+
         ApplyResultFilter();
         SearchOrViewChanged();
     }
@@ -386,7 +401,10 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void CountResults(IEnumerable<ResultRow> rows) => ChipCounts = ResultFilter.Count(rows.Select(row => row.ToLine()));
+    private void CountResults(IEnumerable<ResultRow> rows) => ChipCounts = ResultFilter.Count(SongLinesOf(rows));
+
+    /// <summary>The chips count songs, so no line is made for a part.</summary>
+    private static IEnumerable<ResultLine> SongLinesOf(IEnumerable<ResultRow> rows) => rows.Where(row => row.IsSongRow).Select(row => row.ToLine());
 
     private void RegisterOpenSongs(IEnumerable<ResultRow> rows)
     {
@@ -511,7 +529,7 @@ public sealed partial class MainViewModel
         ? "Stop after the current file; files not put back stay in the Recycle Bin."
         : IsMovingResults
         ? "Stop after the current group of files; files already moved stay in the Recycle Bin."
-        : $"Stop {AfterThePartBeingWritten}; files already written stay.";
+        : $"Stop {AfterThePartBeingWritten}{(IsWatching ? " and stop watching" : "")}; files already written stay.";
 
     /// <summary>When a stopped run ends: the Stop run tooltip and the closing question say it in these words.</summary>
     public const string AfterThePartBeingWritten = "after the part being written";
@@ -531,6 +549,9 @@ public sealed partial class MainViewModel
     private readonly Stopwatch tableClock = Stopwatch.StartNew();
     private TimeSpan lastTableFill;
 
+    /// <summary>The settings the results on screen were made with (<see cref="PersonalSettings.ResultsKey"/>); "" when two runs with different ones made them.</summary>
+    private string resultsKey = "";
+
     /// <summary>A change of any setting that a run uses makes the results on screen stale; picking a key, showing more tabs, the gap between dragged parts, the minutes between backups and the processor cores do not (a run's output does not use them).</summary>
     private void MarkResultsStale(string? propertyName)
     {
@@ -539,7 +560,8 @@ public sealed partial class MainViewModel
             && !PersonalSettings.DoesNotChangeRunOutput(propertyName) && !SettingsViewModel.IsLookProperty(propertyName);
         if (isAboutTheResults && !IsRunning && Results.Count > 0)
         {
-            ResultsAreStale = true;
+            // Put back to what the results were made with, they are up to date again.
+            ResultsAreStale = PersonalSettings.ResultsKey(Settings.ToSettings()) != resultsKey;
         }
     }
 
@@ -561,7 +583,8 @@ public sealed partial class MainViewModel
             Results.Add(row);
         }
 
-        CountResults(Results);
+        // Only the new rows are counted: counting the whole table twice a second holds the window with a big folder.
+        ChipCounts = ResultFilter.CountAfter(ChipCounts, [], SongLinesOf(waitingRows));
         waitingRows.Clear();
         lastTableFill = tableClock.Elapsed;
     }
@@ -688,6 +711,13 @@ public sealed partial class MainViewModel
         }
 
         string where = result.DeletedForGood ? "deleted" : "moved to the Recycle Bin";
+        if (result.StoppedAtOnceText.Length > 0)
+        {
+            SetRunNotices([new NoticeItem(result.StoppedAtOnceText, NoticeKind.Info)]);
+            AddLog(result.StoppedAtOnceText);
+            return;
+        }
+
         string stopped = result.WasStopped ? " (you stopped it, so some files are still in the save folder)" : "";
         if (result.Removed > 0)
         {
@@ -887,6 +917,12 @@ public sealed partial class MainViewModel
     private void Cancel()
     {
         IsStopping = true;
+        // Whoever presses Stop wants the work to end, so no further group of a watched folder starts.
+        if (IsWatching)
+        {
+            StopWatching();
+        }
+
         cancellation?.Cancel();
     }
 
@@ -930,6 +966,8 @@ public sealed partial class MainViewModel
         }
 
         WizardSettings runSettings = Settings.ToSettings();
+        // Taken before the run changes its own copy.
+        string screenKey = PersonalSettings.ResultsKey(runSettings);
         if (isWatchBatch)
         {
             WatchBatch.Apply(runSettings);
@@ -948,6 +986,9 @@ public sealed partial class MainViewModel
         // The files stay where this run puts them, even when the save folder setting is changed later.
         resultsSaveFolder = FolderPaths.Clean(Settings.OutputFolder);
         resultsSettings = runSettings.Clone();
+        // A run of some songs keeps the rows of the others: the table is up to date only when both runs had the same settings.
+        bool keepsOtherRows = onlyFiles != null && !isWatchBatch;
+        resultsKey = keepsOtherRows && resultsKey != screenKey ? "" : screenKey;
         resultsStartedUtc = DateTime.UtcNow;
         DragJob runJob = NewDragJob() with { IsPreview = previewOnly };
         memoryBeforeRun = onlyFiles == null || isWatchBatch ? null : RowMemory.Note(Results, SelectedResult);
@@ -981,7 +1022,7 @@ public sealed partial class MainViewModel
             }
 
             // Taken before the merge adds the other songs to the result.
-            IReadOnlyList<FileReport> batchFiles = result.Files;
+            List<FileReport> batchFiles = result.Files;
             songsMade = batchFiles.Count(file => file.Status == FileStatus.Success);
             bool isSecondPass = onlyFiles != null;
             if (isSecondPass)
@@ -999,10 +1040,12 @@ public sealed partial class MainViewModel
                 RememberSavedFiles(result.Files.Where(file => !SecondPass.IsOnlyPlanned(file)).ToList(), isWholeFolder: !isSecondPass);
             }
 
-            ShowResult(result, isCatalogRun, isSecondPass, isWatchBatch ? batchFiles : null);
+            // Built off the window's thread: a big folder has hundreds of thousands of rows.
+            List<FileReport> tableFiles = isWatchBatch ? batchFiles : result.Files;
+            List<ResultRow> newRows = await Task.Run(() => RowsOf(tableFiles, isWatchBatch));
+            ShowResult(result, isCatalogRun, isSecondPass, isWatchBatch, newRows, isSecondPass ? batchFiles.Count : null);
             isResultShown = true;
-            // The songs that were not moved still have the settings they had.
-            ResultsAreStale = isSecondPass && before.ResultsAreStale;
+            ResultsAreStale = resultsKey != screenKey;
             ShowRunSizeNotices(result, previewOnly, sizeGuard);
             RememberSpeed(result, previewOnly, runSettings);
         }
@@ -1047,12 +1090,12 @@ public sealed partial class MainViewModel
         ObservableCollection<ResultRow> Results, List<KeyChoiceRow> KeyRows, List<NoticeItem> Notices, List<(string File, string Key)> MovedKeys,
         IReadOnlyList<ReasonChip> SkippedChips, string PlanText, string DoneLabel, bool ResultsAreStale, bool FoundNoSongs,
         (int Successful, int Failed, int Skipped, int Check, int Unchanged, int SheetsMissing, int Stopped) Counts,
-        (string SaveFolder, WizardSettings Settings, DateTime StartedUtc) Run);
+        (string SaveFolder, WizardSettings Settings, DateTime StartedUtc, string Key) Run);
 
     private PageBeforeRun RememberPage() => new(
         Results, [.. KeyChoiceRows], [.. RunNotices], [.. movedKeyChoices], [.. SkippedChips], PlanText, DoneLabel, ResultsAreStale, FoundNoSongs,
         (SuccessfulCount, FailedCount, SkippedCount, CheckCount, UnchangedCount, SheetsMissingCount, StoppedCount),
-        (resultsSaveFolder, resultsSettings, resultsStartedUtc));
+        (resultsSaveFolder, resultsSettings, resultsStartedUtc, resultsKey));
 
     private void ShowStoppedRun(Exception problem, PageBeforeRun before, bool isResultShown)
     {
@@ -1071,7 +1114,7 @@ public sealed partial class MainViewModel
 
     private void ShowPageAgain(PageBeforeRun before, StoppedRun<ResultRow, KeyChoiceRow> page)
     {
-        (resultsSaveFolder, resultsSettings, resultsStartedUtc) = before.Run;
+        (resultsSaveFolder, resultsSettings, resultsStartedUtc, resultsKey) = before.Run;
         movedKeyChoices.Clear();
         movedKeyChoices.AddRange(before.MovedKeys);
         keptWaitingRows = [];
@@ -1239,18 +1282,26 @@ public sealed partial class MainViewModel
         savedFiles = [.. kept, .. runFiles];
     }
 
-    /// <param name="watchBatchFiles">The songs of a watch batch: only their rows change. Null = the table is built anew.</param>
-    private void ShowResult(BatchResult result, bool isCatalogRun, bool isSecondPass, IReadOnlyList<FileReport>? watchBatchFiles)
+    /// <summary>The rows of the finished table, each with the line the search reads. Songs that could not be made come first, so they are never below the fold.</summary>
+    private static List<ResultRow> RowsOf(List<FileReport> files, bool isWatchBatch)
     {
-        if (watchBatchFiles is null)
+        IEnumerable<FileReport> ordered = isWatchBatch ? files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase) : files;
+        var rows = ReportRows.FailedFirst(ordered).SelectMany(ResultRow.FromFileReport).ToList();
+        rows.ForEach(row => row.ToLine());
+        return rows;
+    }
+
+    /// <param name="isWatchBatch">Only the rows of the batch's songs change; otherwise the table is built anew.</param>
+    /// <param name="songsOfSmallRun">How many songs a run of only some songs had; null for a run of the whole folder.</param>
+    private void ShowResult(BatchResult result, bool isCatalogRun, bool isSecondPass, bool isWatchBatch, List<ResultRow> newRows, int? songsOfSmallRun)
+    {
+        if (isWatchBatch)
         {
-            // Songs that could not be made come first, so they are never below the fold.
-            ShowNewRows(ReportRows.FailedFirst(result.Files).SelectMany(ResultRow.FromFileReport).ToList());
+            ReplaceRows(newRows);
         }
         else
         {
-            var sorted = watchBatchFiles.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase);
-            ReplaceRows(ReportRows.FailedFirst(sorted).SelectMany(ResultRow.FromFileReport).ToList());
+            ShowNewRows(newRows);
         }
 
         // Counted from the table, so it also fits after "Move chosen songs" updated some rows.
@@ -1280,9 +1331,9 @@ public sealed partial class MainViewModel
         SheetsMissingCount = result.SheetsMissing;
         StoppedCount = result.Cancelled;
         CurrentFile = "";
-        TimeText = $"Total time {FormatDuration(result.Elapsed)}";
+        TimeText = RunInfoTexts.TimeLine(songsOfSmallRun, result.Elapsed);
         ProgressPercent = result.WasCancelled ? ProgressPercent : PercentScale;
-        AddSummaryToLog(result);
+        AddSummaryToLog(result, songsOfSmallRun);
         RefreshDragHints(true);
         RecordFinishedRun(result, isCatalogRun);
     }
@@ -1517,12 +1568,12 @@ public sealed partial class MainViewModel
         return candidates.Contains(choice.Key) ? choice.Key : "";
     }
 
-    private void AddSummaryToLog(BatchResult result)
+    private void AddSummaryToLog(BatchResult result, int? songsOfSmallRun)
     {
         // One summary line, in the words of the screen's chips.
         string ending = result.WasCancelled ? "Stopped early" : "Summary";
         AddLog($"{ending}: {DoneLabel.ToLowerInvariant()} {result.Successful}, failed {result.Failed}, skipped {result.Skipped}, " +
-            $"stopped {result.Cancelled}, in {FormatDuration(result.Elapsed)}.");
+            $"stopped {result.Cancelled}{RunInfoTexts.SummaryTime(songsOfSmallRun, result.Elapsed)}");
         result.Notices.ForEach(AddLog);
         if (result.ReportFolder.Length > 0)
         {
@@ -1539,7 +1590,4 @@ public sealed partial class MainViewModel
             LogLines.RemoveAt(0);
         }
     }
-
-    /// <summary>The same wording as the command line tool and the time estimate.</summary>
-    private static string FormatDuration(TimeSpan duration) => TimeEstimator.FormatDuration(duration);
 }

@@ -19,8 +19,16 @@ public sealed partial class SettingsViewModel
     public bool TransposedCopiesMatch
     {
         get => settings.Match.TransposedCopiesMatch;
-        set => SetProperty(settings.Match.TransposedCopiesMatch, value, settings.Match, (match, newValue) => match.TransposedCopiesMatch = newValue);
+        set
+        {
+            if (SetProperty(settings.Match.TransposedCopiesMatch, value, settings.Match, (match, newValue) => match.TransposedCopiesMatch = newValue))
+            {
+                OnPropertyChanged(nameof(UsesOctaveMatch));
+            }
+        }
     }
+
+    public bool UsesOctaveMatch => SettingRules.OctaveMatchReason(TransposedCopiesMatch).Length == 0;
 
     public bool OctaveCopiesMatch
     {
@@ -156,6 +164,27 @@ public sealed partial class SettingsViewModel
 
     // ----- Notation -----
 
+    public bool UsesLyrics => Uses(KeepSwitch.Lyrics);
+
+    public bool UsesChordNames => Uses(KeepSwitch.ChordNames);
+
+    public bool UsesSectionMarkers => Uses(KeepSwitch.SectionMarkers);
+
+    public bool UsesDynamics => Uses(KeepSwitch.Dynamics);
+
+    public bool UsesPlayingTechniques => Uses(KeepSwitch.PlayingTechniques);
+
+    private bool Uses(KeepSwitch keepSwitch) => SettingRules.NotationReason(keepSwitch, Format, MakeSheets).Length == 0;
+
+    private void OnNotationRulesChanged()
+    {
+        OnPropertyChanged(nameof(UsesLyrics));
+        OnPropertyChanged(nameof(UsesChordNames));
+        OnPropertyChanged(nameof(UsesSectionMarkers));
+        OnPropertyChanged(nameof(UsesDynamics));
+        OnPropertyChanged(nameof(UsesPlayingTechniques));
+    }
+
     public bool KeepLyrics
     {
         get => settings.Keep.Lyrics;
@@ -216,6 +245,7 @@ public sealed partial class SettingsViewModel
                 OnPropertyChanged(nameof(UsesFolderPerTrack));
                 OnPropertyChanged(nameof(WritesCatalog));
                 OnPropertyChanged(nameof(CanChooseCatalogue));
+                OnNotationRulesChanged();
             }
         }
     }

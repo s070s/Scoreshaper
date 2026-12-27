@@ -73,6 +73,9 @@ public static class TrackOperationNames
     };
 }
 
+/// <summary>The switches of the Notation page.</summary>
+public enum KeepSwitch { Lyrics, ChordNames, SectionMarkers, Dynamics, PlayingTechniques }
+
 /// <summary>Rules about which settings apply, shared by the checks and the app's screen.</summary>
 public static class SettingRules
 {
@@ -90,6 +93,67 @@ public static class SettingRules
 
     /// <summary>Equal parts are as long as the number of parts makes them.</summary>
     public static bool UsesLongestPart(SplitMethod method) => UsesPartRules(method) && method != SplitMethod.EqualParts;
+
+    /// <summary>"Match transposed" includes octaves. "" while "Match octaves" is used.</summary>
+    public static string OctaveMatchReason(bool transposedCopiesMatch) =>
+        transposedCopiesMatch ? "Match transposed is on, which includes octaves." : "";
+
+    /// <summary>No repeat signs are left once repeats are written out. "" while nothing but the method decides about "Keep repeats whole".</summary>
+    public static string KeepRepeatsReason(bool writeOutRepeats) =>
+        writeOutRepeats ? "Not used while \"Write out repeats\" is on." : "";
+
+    /// <summary>
+    /// Why a Notation switch changes no new file, or "". A printed sheet shows them all, so this is only said while no PDF sheets are made.
+    /// A catalogue-only run switches the whole page off, which says it itself.
+    /// </summary>
+    public static string NotationReason(KeepSwitch keepSwitch, OutputFormat format, bool makeSheets)
+    {
+        if (makeSheets || !WritesSongFiles(format) || Reaches(keepSwitch, format))
+        {
+            return "";
+        }
+
+        string file = format switch
+        {
+            OutputFormat.MusicXml => "A MusicXML file",
+            OutputFormat.TextTab => "A text tab",
+            _ => "A MIDI file",
+        };
+        return $"{file} does not hold them.";
+    }
+
+    /// <summary>Which switch changes which kind of song file.</summary>
+    private static bool Reaches(KeepSwitch keepSwitch, OutputFormat format) => format switch
+    {
+        OutputFormat.Midi => keepSwitch is KeepSwitch.Dynamics or KeepSwitch.PlayingTechniques,
+        OutputFormat.MusicXml => keepSwitch == KeepSwitch.PlayingTechniques,
+        OutputFormat.TextTab => keepSwitch is KeepSwitch.ChordNames or KeepSwitch.PlayingTechniques,
+        _ => true,
+    };
+
+    /// <summary>The switches that are on and change the new files or their sheets.</summary>
+    public static KeepSettings KeptIn(KeepSettings keep, OutputFormat format, bool makeSheets)
+    {
+        bool IsUsed(KeepSwitch keepSwitch) => NotationReason(keepSwitch, format, makeSheets).Length == 0;
+        return new KeepSettings
+        {
+            Lyrics = keep.Lyrics && IsUsed(KeepSwitch.Lyrics),
+            ChordNames = keep.ChordNames && IsUsed(KeepSwitch.ChordNames),
+            SectionMarkers = keep.SectionMarkers && IsUsed(KeepSwitch.SectionMarkers),
+            Dynamics = keep.Dynamics && IsUsed(KeepSwitch.Dynamics),
+            PlayingTechniques = keep.PlayingTechniques && IsUsed(KeepSwitch.PlayingTechniques),
+        };
+    }
+
+    /// <summary>A song that is not cut has no before or after the cut, so "When" shows only while a row is saved with "After split".</summary>
+    public static bool ShowsWhen(SplitMethod method, IEnumerable<TrackOperationSettings> operations) =>
+        method != SplitMethod.WholeSong || operations.Any(operation => operation.When == OperationTiming.AfterSplit);
+
+    /// <summary>The changes run in two rounds, so rows with a different "When" are not done from top to bottom alone.</summary>
+    public static string ChangeOrderText(IEnumerable<TrackOperationSettings> operations) =>
+        operations.Select(operation => operation.When).Distinct().Count() > 1
+            ? "Changes are done from top to bottom: first the ones before the split, then the ones after it."
+            : "Changes are done from top to bottom.";
 
     /// <summary>A catalogue-only run writes no song files.</summary>
     public static bool WritesSongFiles(OutputFormat format) => format != OutputFormat.CatalogOnly;

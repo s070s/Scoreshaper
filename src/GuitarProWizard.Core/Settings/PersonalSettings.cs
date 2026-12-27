@@ -45,6 +45,17 @@ public static class PersonalSettings
     }
 
     /// <summary>
+    /// What the results on screen belong to: two equal texts give the same results, so a setting that is changed and put back leaves them
+    /// up to date. As <see cref="RunKey"/>, without the picked keys and with Verify files, which can fail a song.
+    /// </summary>
+    public static string ResultsKey(WizardSettings settings)
+    {
+        WizardSettings copy = settings.Clone();
+        copy.Input.KeyChoices.Clear();
+        return RunKey(copy) + (copy.Run.ValidateOutputs ? " verified" : "");
+    }
+
+    /// <summary>
     /// What a measured speed of a run belongs to: the settings a run reads, without the folders and the chosen keys, so the same work in another
     /// folder takes it over.
     /// </summary>
