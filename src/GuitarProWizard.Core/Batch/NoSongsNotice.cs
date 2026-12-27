@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
 
 namespace GuitarProWizard.Core.Batch;
@@ -35,12 +36,12 @@ public static class NoSongsNotice
     public static string For(InputSettings input, bool filesOfOtherTypesWereLeftOut)
     {
         var (kindNames, endings) = ChosenKinds(input);
-        string sentence = $"No songs found in this folder. ScoreShaper reads {JoinWithAnd(kindNames)} files ({string.Join(", ", endings)}).";
+        string sentence = $"No songs found in this folder. ScoreShaper reads {Counts.Listed(kindNames)} files ({string.Join(", ", endings)}).";
         return filesOfOtherTypesWereLeftOut ? $"{sentence} {OtherFormatsText}" : sentence;
     }
 
     /// <summary>The kinds of file the File types setting reads, for example "Guitar Pro, MIDI and MusicXML"; "" when none is chosen.</summary>
-    public static string KindsText(InputSettings input) => JoinWithAnd(ChosenKinds(input).KindNames);
+    public static string KindsText(InputSettings input) => Counts.Listed(ChosenKinds(input).KindNames);
 
     private static (List<string> KindNames, List<string> Endings) ChosenKinds(InputSettings input)
     {
@@ -66,8 +67,4 @@ public static class NoSongsNotice
 
         return (kindNames, endings);
     }
-
-    private static string JoinWithAnd(List<string> names) => names.Count <= 1
-        ? string.Join("", names)
-        : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
 }

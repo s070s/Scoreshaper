@@ -229,7 +229,8 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
         double chordStart = TupletTime.StartInMeasure(beat);
         // The chord's own swing is counted in eighths from a second eighth, in sixteenths from a second sixteenth.
         int ownUnit = SwingMarks.IsOffBeatPlace(chordStart, SwingMarks.EighthTicks) ? SwingMarks.EighthTicks : SwingMarks.SixteenthTicks;
-        bool fitsOwnUnit = length.TupletNumerator <= 1 && noteTicks >= ownUnit;
+        var masterBar = beat.Voice.Bar.MasterBar;
+        bool fitsOwnUnit = length.TupletNumerator <= 1 && noteTicks >= ownUnit && SwingMarks.FitsBar(masterBar, ownUnit);
 
         // The delay one note of the arpeggio gets, and how much of it is swing.
         (int Delay, int Swing) LateOf(int slot)
@@ -237,7 +238,7 @@ public sealed class ArpeggioCommand(IReadOnlyList<SelectedItem> items, ArpeggioP
             double place = chordStart + (slot * noteTicks);
             if (swingDelay > 0 && isSwingUnit)
             {
-                int swung = SwingMarks.IsOffBeatPlace(place, noteTicks) ? swingDelay : 0;
+                int swung = SwingMarks.FitsBar(masterBar, noteTicks) && SwingMarks.IsOffBeatPlace(place, noteTicks) ? swingDelay : 0;
                 return (swung, swung);
             }
 

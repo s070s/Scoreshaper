@@ -16,7 +16,7 @@ public class DrumKitTests
     private static readonly string[] Names =
     [
         "Kick", "Side stick", "Snare", "Hand clap", "Closed hi-hat", "Pedal hi-hat", "Low tom", "Open hi-hat", "Mid tom", "Crash", "High tom", "Ride",
-        "Crash 2", "Ride bell", "Floor tom", "Cowbell", "Tambourine", "Hi-hat splash",
+        "Crash 2", "Ride bell", "Floor tom", "Cowbell", "Tambourine", "Splash cymbal",
     ];
 
     private static EditorScreen OpenWithDrumTrack(int drumTracks = 1)

@@ -54,7 +54,7 @@ public class GuitarBendDetailTests
     }
 
     [Fact]
-    public void ANoteShorterThanASixteenth_IsRefusedWithItsLengthInTheSentence_AndASixteenthTakesTheBend()
+    public void ANoteShorterThanASixteenth_IsRefusedByPlace_AndASixteenthTakesTheBend()
     {
         var score = TestSongs.FromAlphaTex(Sixteenths);
 
@@ -63,7 +63,7 @@ public class GuitarBendDetailTests
 
         Assert.True(sixteenth.Success, sixteenth.Message);
         Assert.False(thirtySecond.Success);
-        Assert.Contains("1/32", thirtySecond.Message);
+        Assert.Contains("shorter than 1/16", thirtySecond.Message);
         Assert.Contains("bar 1, beat 2", thirtySecond.Message);
         Assert.Equal("none", BendOf(BeatAt(score, 4).Notes[0]));
     }

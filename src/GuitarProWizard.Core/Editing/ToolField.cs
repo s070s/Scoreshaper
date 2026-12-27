@@ -249,7 +249,7 @@ public sealed record ToolField(string Key, string Label, ToolFieldKind Kind, str
     public string ShownTextOf(string savedText)
     {
         int index = ChoiceKeys is null || Choices is null ? -1 : IndexOf(ChoiceKeys, savedText);
-        return index < 0 ? savedText : Choices![index];
+        return index < 0 ? EuclidTool.NewWordsOf(savedText) : Choices![index];
     }
 
     private static int IndexOf(IReadOnlyList<string> texts, string text)

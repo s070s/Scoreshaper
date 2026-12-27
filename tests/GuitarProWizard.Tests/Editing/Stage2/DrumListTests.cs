@@ -14,7 +14,7 @@ public class DrumListTests
     private const int Crash2 = 57;
     private const int Cowbell = 56;
     private const int OpenHiHat = 46;
-    private static readonly string[] NewPieces = ["Crash 2", "Ride bell", "Floor tom", "Cowbell", "Tambourine", "Hi-hat splash"];
+    private static readonly string[] NewPieces = ["Crash 2", "Ride bell", "Floor tom", "Cowbell", "Tambourine", "Splash cymbal"];
 
     private static EditorScreen Open()
     {

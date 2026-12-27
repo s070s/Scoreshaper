@@ -1,5 +1,7 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Music;
+using GuitarProWizard.Core.Sheets;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -56,7 +58,8 @@ public static class SwingMarks
 
     /// <summary>
     /// True when the note swings: it is the second of a pair of <paramref name="unitTicks"/> notes and at least that long. A shorter note and a note
-    /// in a tuplet stay straight, as with a swing sign: delayed alone it would run into the next note.
+    /// in a tuplet stay straight, as with a swing sign: delayed alone it would run into the next note. So does every note of a bar whose beat does
+    /// not hold whole pairs (<see cref="FitsBar"/>).
     /// </summary>
     internal static bool IsOffBeat(Note note, int unitTicks)
     {
@@ -66,7 +69,14 @@ public static class SwingMarks
             return false;
         }
 
-        return IsOffBeatPlace(TupletTime.StartInMeasure(note.Beat), unitTicks);
+        return FitsBar(note.Beat.Voice.Bar.MasterBar, unitTicks) && IsOffBeatPlace(TupletTime.StartInMeasure(note.Beat), unitTicks);
+    }
+
+    /// <summary>False where a beat of three cannot hold whole pairs: 1/8 in 6/8, 9/8 and 12/8, 1/8 and 1/16 in 6/16, 9/16 and 12/16.</summary>
+    internal static bool FitsBar(MasterBar bar, int unitTicks)
+    {
+        bool isBeatOfThree = (int)bar.TimeSignatureNumerator is 6 or 9 or 12 && MeterGrid.IsCompound(bar);
+        return !isBeatOfThree || MeterGrid.BeatTicks(bar) % (unitTicks * 2) == 0;
     }
 
     /// <summary>True when the place (ticks from the start of the measure) is the second of a pair of <paramref name="unitTicks"/>.</summary>
@@ -127,7 +137,7 @@ public static class SwingMarks
 /// notation stays as it is, so pitch, string and rhythm never change and no beat can be skipped. The note remembers the delay
 /// (<see cref="NotePerformance.SwingTicks"/>), from which <see cref="SwingMarks"/> works out the triplet feel a Guitar Pro save carries. A second Apply
 /// swing first takes off what the note carries, so the amount set is the amount heard (50 takes the swing away). Notes shorter than the unit, in a tuplet or off the pair
-/// grid are left alone. A triplet-feel sign on a bar it works on is first turned into such delays in every track and voice, so it is not counted twice.
+/// grid are left alone, and so are bars whose beat does not hold whole pairs (50 percent takes their swing and sign away too). A triplet-feel sign on a bar it works on is first turned into such delays in every track and voice, so it is not counted twice.
 /// Undo puts every note's earlier values and the signs back.
 /// </summary>
 public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit unit, int amount) : IEditCommand
@@ -142,6 +152,9 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
 
     /// <summary>After a refusal: true when no selected note could swing, false when they have this swing already.</summary>
     internal bool FoundNoOffBeatNote { get; private set; }
+
+    /// <summary>After a refusal: true when the beat of no chosen bar holds this swing.</summary>
+    internal bool RefusedForBars { get; private set; }
 
     public EditResult Apply(Score score)
     {
@@ -160,7 +173,22 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         int delay = SwingMarks.DelayTicks(unitTicks, amount);
         changes.Clear();
         clearedSigns.Clear();
+        var mainNotes = notes.Where(note => note.Beat.GraceType == GraceType.None).ToList();
+        var unfit = mainNotes.Where(note => !SwingMarks.FitsBar(note.Beat.Voice.Bar.MasterBar, unitTicks)).ToList();
+        bool isStraight = amount == SwingMarks.Straight;
+        RefusedForBars = !isStraight && unfit.Count > 0 && unfit.Count == mainNotes.Count;
+        if (RefusedForBars)
+        {
+            return EditResult.Refused(NoFitSentence(unfit));
+        }
+
         var offBeat = notes.Where(note => SwingMarks.IsOffBeat(note, unitTicks)).ToList();
+        if (isStraight)
+        {
+            // Straight takes swing away, so in a bar without pairs every chosen note loses what it carries.
+            offBeat.AddRange(unfit);
+        }
+
         FoundNoOffBeatNote = offBeat.Count == 0;
         var signedBars = offBeat.Select(note => note.Beat.Voice.Bar.MasterBar).Where(bar => bar.TripletFeel != TripletFeel.NoTripletFeel).Distinct().ToList();
         signedBars.ForEach(bar => TurnSignIntoDelays(score, bar));
@@ -176,7 +204,20 @@ public sealed class SwingCommand(IReadOnlyList<SelectedItem> items, SwingUnit un
         }
 
         var changedBars = changes.Bars.Concat(clearedSigns.Select(sign => (int)sign.Bar.Index)).Distinct().Order().ToList();
-        return EditResult.Done(changedBars);
+        int leftBars = isStraight ? 0 : unfit.Select(note => note.Beat.Voice.Bar.MasterBar).Distinct().Count();
+        string left = leftBars == 0 ? "" : $"{Counts.Of(leftBars, "bar", "was left as it is: this swing does not fit its beats", "were left as they are: this swing does not fit their beats")}.";
+        return EditResult.Done(changedBars) with { Message = left };
+    }
+
+    private string NoFitSentence(List<Note> unfit)
+    {
+        var bar = unfit.Select(note => note.Beat.Voice.Bar.MasterBar).MinBy(masterBar => masterBar.Index)!;
+        if (unit == SwingUnit.Eighth && (int)bar.TimeSignatureDenominator == 8)
+        {
+            return "In 6/8, 9/8 and 12/8 a beat has three eighths, so 1/8 swing does not fit. Choose 1/16.";
+        }
+
+        return $"Bar {bar.Index + 1} is in {bar.TimeSignatureNumerator}/{bar.TimeSignatureDenominator}: this swing does not fit its beats.";
     }
 
     public void Undo(Score score)

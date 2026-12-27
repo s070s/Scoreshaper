@@ -104,11 +104,12 @@ internal sealed class HeldRunMarks
     }
 
     /// <summary>
-    /// The same for the first bar after it became shorter or longer: a text past the end of a pickup goes on its last beat, and a sound, volume or pan
-    /// change there goes on the first beat of bar 2 when that has none of its own.
+    /// The same for the first bar of the run after it became shorter or longer: a text past its end goes on its last beat, and a sound, volume or pan
+    /// change there goes on the first beat of the next bar when that has none of its own.
     /// </summary>
     /// <param name="removedInFront">By how many ticks the music of the bar moved earlier.</param>
-    public List<string> PlaceInPickup(int newTicks, double removedInFront = 0)
+    /// <param name="removedWith">What the sentences say a mark without a place went with.</param>
+    public List<string> PlaceInPickup(int newTicks, double removedInFront = 0, string removedWith = "the rest")
     {
         var said = new List<string>();
         var gone = Gone().Select(entry => entry with { Offset = Math.Max(0, entry.Offset - removedInFront) }).ToList();
@@ -116,16 +117,16 @@ internal sealed class HeldRunMarks
         {
             bool isPastEnd = entry.Offset >= newTicks - SameTime;
             double time = Math.Min(entry.Offset, newTicks - SameTime - 1);
-            if (BeatAt([entry.Staff.Bars[0]], entry.Voice, time) is { } target)
+            if (BeatAt([entry.Staff.Bars[firstBar]], entry.Voice, time) is { } target)
             {
-                said.AddRange(HandTo(entry.Rest, target, withSounds: !isPastEnd));
+                said.AddRange(HandTo(entry.Rest, target, withSounds: !isPastEnd, removedWith));
             }
         }
 
         // The latest first: it takes the place, and an earlier one of its kind finds it taken.
         foreach (var entry in Enumerable.Reverse(gone).Where(entry => entry.Offset >= newTicks - SameTime))
         {
-            MoveSoundsToSecondBar(entry);
+            MoveSoundsToNextBar(entry);
         }
 
         return said;
@@ -199,7 +200,7 @@ internal sealed class HeldRunMarks
         return found;
     }
 
-    private List<string> HandTo(Beat rest, Beat target, bool withSounds)
+    private List<string> HandTo(Beat rest, Beat target, bool withSounds, string removedWith = "the rest")
     {
         Remember(target);
         foreach (var mark in withSounds ? rest.Automations.Where(IsKept).ToList() : [])
@@ -214,17 +215,17 @@ internal sealed class HeldRunMarks
             target.Automations.Add(mark);
         }
 
-        return RemovedBeatMarks.HandOver(rest, target, "the rest", withSounds: false);
+        return RemovedBeatMarks.HandOver(rest, target, removedWith, withSounds: false);
     }
 
-    private void MoveSoundsToSecondBar(Held entry)
+    private void MoveSoundsToNextBar(Held entry)
     {
-        if (entry.Staff.Bars.Count < 2)
+        if (entry.Staff.Bars.Count <= firstBar + 1)
         {
             return;
         }
 
-        var second = entry.Staff.Bars[1];
+        var second = entry.Staff.Bars[firstBar + 1];
         var target = BeatAt([second], entry.Voice, 0) ?? SoundPlace.HeardBeat(second);
         if (target is null)
         {

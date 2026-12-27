@@ -69,7 +69,7 @@ public class VelocityToolTests
         Assert.True(percent.IsShown(percentMode));
         Assert.NotEqual("", percent.Problem("-50"));
         Assert.NotEqual("", points.Problem("400"));
-        Assert.Equal("4 notes are scaled to 100%.", Tool(EditorAction.ChangeVelocity).Preview!(OpenWithVelocities(), percentMode));
+        Assert.Equal("Nothing changes: 100% keeps the velocities.", Tool(EditorAction.ChangeVelocity).Preview!(OpenWithVelocities(), percentMode));
     }
 
     [Fact]

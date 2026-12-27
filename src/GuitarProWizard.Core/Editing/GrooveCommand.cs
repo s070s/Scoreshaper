@@ -61,6 +61,11 @@ public sealed class GrooveCommand(IReadOnlyList<SelectedItem> items, SwingUnit u
             {
                 swing = swung;
                 bars.AddRange(swingResult.ChangedBars);
+                message = swingResult.Message;
+            }
+            else if (swung.RefusedForBars)
+            {
+                message = swingResult.Message;
             }
             else if (swung.FoundNoOffBeatNote)
             {

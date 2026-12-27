@@ -90,10 +90,13 @@ public sealed class LengthByCommand(IReadOnlyList<BeatPosition> positions, bool 
 
     protected override NewLength LengthFor(Beat beat)
     {
-        int target = TicksAfter(Ticks(beat.Duration, (int)beat.Dots), longer, unit, amount, TempoFor(beat));
+        int now = Ticks(beat.Duration, (int)beat.Dots);
+        int target = TicksAfter(now, longer, unit, amount, TempoFor(beat));
         // Halfway between two lengths, the one in the asked direction wins, so the amount is not lost.
         var closest = ValidLengths.MinBy(candidate => (Math.Abs(candidate.Ticks - target), longer ? -candidate.Ticks : candidate.Ticks));
-        return new NewLength(closest.Duration, closest.Dots, false);
+        // A double or quadruple whole note is longer than every length written here: lengthening leaves it as it is.
+        bool wouldShorten = longer && closest.Ticks < now;
+        return wouldShorten ? new NewLength(beat.Duration, (int)beat.Dots, false) : new NewLength(closest.Duration, closest.Dots, false);
     }
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);

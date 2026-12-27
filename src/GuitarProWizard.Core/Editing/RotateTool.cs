@@ -23,6 +23,11 @@ public static class RotateTool
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         int places = values.Int(PlacesKey);
+        if (places == 0)
+        {
+            return "Nothing changes: give an amount.";
+        }
+
         var preview = new RotatePitchesCommand(screen.Selection.Items, places).Preview(screen.Score);
         int count = preview.Beats;
         return preview.Sentence($"The pitches of {count} {(count == 1 ? "beat" : "beats")} move {Math.Abs(places)} {(Math.Abs(places) == 1 ? "place" : "places")} {(places < 0 ? "earlier" : "later")}.");

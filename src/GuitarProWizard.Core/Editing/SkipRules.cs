@@ -83,6 +83,12 @@ public enum SkipReason
 
     /// <summary>A bent note whose harmony note would need a bend of another height, which one track cannot play.</summary>
     HarmonyNeedsOtherBend,
+
+    /// <summary>A beat whose grid place another note has already.</summary>
+    PlaceTaken,
+
+    /// <summary>A note that is too short for a bend.</summary>
+    TooShortToBend,
 }
 
 /// <summary>Which beats a tool skipped and why: one sentence per reason, naming the places and saying how to fix it.</summary>
@@ -259,6 +265,8 @@ public static class SkipRules
         SkipReason.EqualNotes => "where two notes would get the same pitch",
         SkipReason.AtLengthLimit => "already at the shortest or longest length",
         SkipReason.HarmonyNeedsOtherBend => "with a bent note",
+        SkipReason.PlaceTaken => "whose place on the grid is already taken by another note",
+        SkipReason.TooShortToBend => "shorter than 1/16",
         _ => "with a note that cannot be played there",
     };
 
@@ -291,6 +299,8 @@ public static class SkipRules
         SkipReason.EqualNotes => "A track without strings has each pitch once in a chord: choose another setting, or select only one of the two notes.",
         SkipReason.SlideTooFar => "A Guitar Pro file keeps a slide only to a note in the same bar or on the first beat of the next bar: put the note to slide to there, or choose a slide in or out.",
         SkipReason.HammerTooFar => "A Guitar Pro file keeps a hammer-on or pull-off only to a note in the same bar or on the first beat of the next bar: put the note it goes to there.",
+        SkipReason.PlaceTaken => "Choose a finer grid, or delete one of the two notes first.",
+        SkipReason.TooShortToBend => "Make the note 1/16 or longer.",
         _ => "Choose a smaller step or another octave, or a track whose strings reach that pitch.",
     };
 }

@@ -89,14 +89,14 @@ public class RandomizeCommandTests
     }
 
     [Fact]
-    public void Randomize_TheMostKeepsVelocitiesInside1To127_AndLengthsAtLeastOneTick()
+    public void Randomize_TheMostKeepsVelocitiesInside1To127_AndLengthsAtLeastThirtyTicks()
     {
         var score = VelocityTestSong.Make();
 
         Assert.True(Randomize(new RandomizeSettings(100, 63), 21).Apply(score).Success);
 
         Assert.All(VelocityTestSong.Velocities(score), velocity => Assert.InRange(velocity, 1, 127));
-        Assert.All(Lengths(score), length => Assert.InRange(length, 1, 2 * QuarterTicks));
+        Assert.All(Lengths(score), length => Assert.InRange(length, 30, 2 * QuarterTicks));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class RandomizeCommandTests
     }
 
     [Fact]
-    public void Randomize_ASoundNeverGetsShorterThanOneTick()
+    public void Randomize_AShortNoteNeverGetsShorterThanItWas()
     {
         var score = VelocityTestSong.Make();
         foreach (var note in ScoreFacts.AllNotes(score).Take(4))
@@ -166,7 +166,7 @@ public class RandomizeCommandTests
         Assert.True(Randomize(new RandomizeSettings(EndTicks: 400), 19).Apply(score).Success);
 
         var (starts, ends) = Edges(score);
-        Assert.All(starts.Zip(ends), edge => Assert.True(edge.Second - edge.First >= 1));
+        Assert.All(starts.Zip(ends), edge => Assert.True(edge.Second - edge.First >= 5));
     }
 
     [Fact]

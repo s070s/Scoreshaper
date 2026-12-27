@@ -39,7 +39,19 @@ public static class BendRampTool
             return problem;
         }
 
-        string direction = values.Int(EndKey) >= values.Int(StartKey) ? "up" : "down";
+        int end = values.Int(EndKey);
+        int influence = values.Int(InfluenceKey);
+        if (influence == 0)
+        {
+            return RampVelocityTool.NothingRampedSentence;
+        }
+
+        if (end == values.Int(StartKey))
+        {
+            return RampVelocityTool.EqualEndsSentence(notes.Count, $"{end} cents of bend", influence);
+        }
+
+        string direction = end > values.Int(StartKey) ? "up" : "down";
         return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)} cents of bend, {values.Int(InfluenceKey)}% ramp.";
     }
 

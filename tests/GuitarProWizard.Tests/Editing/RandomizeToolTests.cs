@@ -25,7 +25,7 @@ public class RandomizeToolTests
         var defaults = ToolValues.Defaults(tool.Fields);
 
         Assert.Equal("4 notes get a random velocity.", tool.Preview!(screen, defaults));
-        Assert.Equal("4 notes get a random length, velocity, note starts, note ends, pitch.",
+        Assert.Equal("4 notes get a random length, velocity, note starts, note ends and pitch.",
             tool.Preview!(screen, defaults.With("lengthOn", "true").With("startsOn", "true").With("endsOn", "true").With("pitchOn", "true")));
         Assert.Equal("Nothing changes: switch a property on.", tool.Preview!(screen, defaults.With("velocityOn", "false")));
     }

@@ -677,9 +677,29 @@ public abstract class RhythmCommand(IReadOnlyList<BeatPosition> positions) : IEd
 
     protected internal static int Ticks(Duration duration, int dots)
     {
-        int plain = BeatChunker.TicksPerWhole / (int)duration;
+        int plain = PlainTicks(duration);
         return plain * 2 - plain / (1 << dots);
     }
+
+    /// <summary>The ticks of a length without dots. alphaTab writes the double and the quadruple whole note as -2 and -4: that many whole notes.</summary>
+    internal static int PlainTicks(Duration duration) =>
+        (int)duration < 0 ? BeatChunker.TicksPerWhole * -(int)duration : BeatChunker.TicksPerWhole / (int)duration;
+
+    /// <summary>One length longer: a half, a whole, a double whole, a quadruple whole.</summary>
+    protected static Duration OneLonger(Duration duration) => duration switch
+    {
+        Duration.Whole => Duration.DoubleWhole,
+        Duration.DoubleWhole => Duration.QuadrupleWhole,
+        _ => (Duration)((int)duration / 2),
+    };
+
+    /// <summary>One length shorter: a quadruple whole, a double whole, a whole, a half.</summary>
+    protected static Duration OneShorter(Duration duration) => duration switch
+    {
+        Duration.QuadrupleWhole => Duration.DoubleWhole,
+        Duration.DoubleWhole => Duration.Whole,
+        _ => (Duration)((int)duration * 2),
+    };
 }
 
 /// <summary>
@@ -835,8 +855,8 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
 
     protected override string Check(Beat beat)
     {
-        string problem = CheckLength(Scaled(beat), (int)beat.Dots);
-        if (CheckLength(Scaled(beat), 0).Length > 0)
+        string problem = LengthProblem(Scaled(beat), (int)beat.Dots);
+        if (LengthProblem(Scaled(beat), 0).Length > 0)
         {
             return longer ? "This note is already a 1/1 note, the longest length." : "This note is already a 1/64 note, the shortest length.";
         }
@@ -849,13 +869,17 @@ public sealed class ScaleLengthsCommand(IReadOnlyList<BeatPosition> positions, b
         return base.Check(beat);
     }
 
-    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, CheckLength(Scaled(beat), 0).Length > 0);
+    protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, LengthProblem(Scaled(beat), 0).Length > 0);
+
+    // Four whole notes made shorter are two: more than a length that can be chosen, but one a file holds.
+    private string LengthProblem(Duration result, int resultDots) =>
+        !longer && result == Duration.DoubleWhole ? "" : CheckLength(result, resultDots);
 
     protected override NewLength LengthFor(Beat beat) => new(Scaled(beat), (int)beat.Dots, false);
 
     protected override void ReleaseTies(Beat beat) => ReleaseTiesOfShorterBeat(beat);
 
-    private Duration Scaled(Beat beat) => longer ? (Duration)((int)beat.Duration / 2) : (Duration)((int)beat.Duration * 2);
+    private Duration Scaled(Beat beat) => longer ? OneLonger(beat.Duration) : OneShorter(beat.Duration);
 }
 
 /// <summary>Turns beats into rests of the chosen length, or puts a new rest in front of a beat.</summary>
@@ -1069,18 +1093,28 @@ public sealed class SplitCommand(IReadOnlyList<BeatPosition> positions) : Rhythm
 
     protected override SkipReason? LeftOutReason(Beat beat) => LengthSkipReason(beat, beat.Duration == Duration.SixtyFourth);
 
+    /// <summary>The beat keeps its start and its end, so its ties stay: <see cref="Change"/> moves the one into the next note to the second half.</summary>
+    protected override void ReleaseTies(Beat beat)
+    {
+    }
+
     protected override void Prepare(List<Beat> beats) => secondHalves.Clear();
 
     protected override IEnumerable<Beat> ResultBeats(List<Beat> beats) => beats.Concat(secondHalves);
 
     protected override void Change(Beat beat)
     {
-        var half = (Duration)((int)beat.Duration * 2);
+        var half = OneShorter(beat.Duration);
         beat.Duration = half;
         var voice = beat.Voice;
         var second = InsertCopy(voice, voice.Beats.IndexOf(beat) + 1, beat, half, (int)beat.Dots, false, Ids);
         secondHalves.Add(second);
         CutPieces.Share([beat, second]);
+        // The second half is struck, and a note that was held from this beat is held from it now: finishing the bars makes that link.
+        foreach (var note in beat.Notes)
+        {
+            note.TieDestination = null;
+        }
     }
 }
 
@@ -1396,6 +1430,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
     private readonly List<FullBarRest> rewritten = [];
     private IdSource ids = null!;
     private readonly WrittenRepeats repeats = new();
+    private int droppedJoins;
 
     /// <summary>Valid after Apply: the undo list shows only commands that were applied.</summary>
     public string Description => "Tie notes";
@@ -1419,6 +1454,7 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         snapshot = BeatSnapshot.Take(touched.Concat(TieRelease.Partners(touched)));
         made.Clear();
         rewritten.Clear();
+        droppedJoins = 0;
         ids = new IdSource(score);
         foreach (var beat in tied)
         {
@@ -1439,7 +1475,8 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
 
         made.ForEach(ForgetExactLengthsOfTie);
         NoteCommand.RefreshBars(snapshot.Bars);
-        return repeats.AddTo(result);
+        var said = droppedJoins > 0 ? result with { Message = LooseJoins.Sentence(droppedJoins) } : result;
+        return repeats.AddTo(said);
     }
 
     // The held note sounds from the first note of the tie on, for as long as the tie is written.
@@ -1521,6 +1558,12 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
         made.AddRange(notes.Where(note => !note.IsTieDestination));
         foreach (var (note, origin) in notes.Zip(origins))
         {
+            // A hammer-on or slide from the note before would now lead into that note's own held part.
+            if (!note.IsTieDestination && LooseJoins.TargetOf(origin!) == note)
+            {
+                droppedJoins += LooseJoins.Cut(origin!);
+            }
+
             note.Fret = origin!.Fret;
             CopyHarmonicAndMute(origin, note);
             note.IsTieDestination = true;
@@ -1602,10 +1645,20 @@ public sealed class TieCommand(IReadOnlyList<BeatPosition> positions, int? onlyS
             var held = new Note { Id = ids.TakeNoteId(), IsTieDestination = true, TieOrigin = origin };
             CopyPlace(origin, held);
             beat.AddNote(held);
+            MoveEndMarks(origin, held);
         }
 
         NoteCommand.NumberNotes(beat);
         made.AddRange(beat.Notes);
+    }
+
+    // The sound ends on the held note now, so a hammer-on or slide leaves from there; finishing the bars finds its next note.
+    private static void MoveEndMarks(Note origin, Note held)
+    {
+        held.IsHammerPullOrigin = origin.IsHammerPullOrigin;
+        held.SlideOutType = origin.SlideOutType;
+        LooseJoins.Cut(origin);
+        origin.SlideOutType = SlideOutType.None;
     }
 
     private static void CopyPlace(Note from, Note to)

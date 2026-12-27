@@ -49,14 +49,14 @@ public static class ArpeggioTool
         ToolField.Choice(SubdivisionKey, "Note length", Subdivisions[1].Words, [.. Subdivisions.Select(entry => entry.Words)]).WithKeys("eighth", "sixteenth", "thirty-second", "eighth-triplet", "sixteenth-triplet"),
         ToolField.OrderList(CustomKey, "Custom order", DefaultCustom, ArpeggioCommand.MostCustomNumber, CheckCustom).Explained("Type note numbers; 1 is the lowest note.").ShownOnlyWhen(PatternKey, "Custom"),
         ToolField.Choice(VelocityKey, "Velocity", FromSourceWords, FromSourceWords, FixedWords, AccentedWords).WithKeys("from-source", "fixed", "accented"),
-        ToolField.Number(VelocityValueKey, "Velocity", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).Explained("The velocity of the accented notes when Accented is chosen.").ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
+        ToolField.Number(VelocityValueKey, "Velocity value", DefaultVelocityValue, NotePerformance.MinVelocity, NotePerformance.MaxVelocity).Explained("The velocity of the accented notes when Accented is chosen.").ShownOnlyWhen(VelocityKey, FixedWords, AccentedWords),
         ToolField.Number(SwingKey, "Swing amount (%)", DefaultSwing, SwingMarks.Straight, SwingMarks.Hardest).Explained("50 is straight."),
         HumanizeNotes.SeedField.ShownOnlyWhen(PatternKey, Patterns[4].Words),
         .. ToolLibrary.Fields,
     ];
 
     /// <summary>The settings a saved arpeggio pattern holds (the seed belongs to one run, not to the pattern).</summary>
-    private static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey];
+    private static readonly string[] SettingKeys = [PatternKey, SubdivisionKey, CustomKey, VelocityKey, VelocityValueKey, SwingKey];
 
     /// <summary>The tool's patterns in the library, for the dialog's Load, Save, Rename and Delete buttons.</summary>
     public static ISavedToolItems Saved => ToolLibrary.Saved(PatternKinds.Arpeggio, LibraryFolder, Fields, SettingKeys);

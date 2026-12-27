@@ -5,13 +5,15 @@ namespace GuitarProWizard.Core.Editing;
 /// <summary>
 /// Fix all of the Song check's bar lengths in one undo step: a bar that is too short gets rests at its end (grouped by the time signature, by
 /// <see cref="FillBarCommand"/>), a bar that is too long loses the rests at its end when they are exactly the extra length. A note is never removed: a long bar
-/// that ends with a note, or whose rests are longer than the extra length, is left as it is (<see cref="WhyNotFixed"/> says why in the list).
+/// that ends with a note, or whose rests are longer than the extra length, is left as it is (<see cref="WhyNotFixed"/> says why in the list). A sound change
+/// on a rest that goes moves to the next bar, a text, chord name or lyric to the last beat that stays.
 /// A bar whose fix is refused stays, with its sentence in <see cref="Refusals"/>, and the other bars are fixed. Refused when no bar could be fixed. Undo puts every bar back as it was.
 /// </summary>
 public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problems) : IEditCommand, ICarriesMarks
 {
     private readonly List<Action<Score>> undoSteps = [];
     private int struckNotes;
+    private readonly List<string> lostMarks = [];
 
     public string Description => "Fix bar lengths";
 
@@ -23,6 +25,7 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
         undoSteps.Clear();
         Refusals.Clear();
         struckNotes = 0;
+        lostMarks.Clear();
         var changedBars = new SortedSet<int>();
         foreach (var problem in problems.Where(item => item.Kind == SongCheckKind.BarLength))
         {
@@ -46,7 +49,8 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
             return EditResult.Refused(Refusals.Values.FirstOrDefault() ?? "No bar could be fixed.");
         }
 
-        return EditResult.Done([.. changedBars]) with { Message = HeldNotes.StruckSentence(struckNotes) };
+        var said = lostMarks.Append(HeldNotes.StruckSentence(struckNotes)).Where(sentence => sentence.Length > 0);
+        return EditResult.Done([.. changedBars]) with { Message = string.Join(" ", said) };
     }
 
     public void Undo(Score score)
@@ -127,13 +131,23 @@ public sealed class FixBarLengthsCommand(IReadOnlyList<SongCheckProblem> problem
             return null;
         }
 
+        var bar = voice.Bar;
+        var marks = HeldRunMarks.Take([bar.Staff], (int)bar.Index, 1);
         var removed = voice.Beats.Skip(voice.Beats.Count - count).ToList();
         removed.ForEach(_ => voice.Beats.RemoveAt(voice.Beats.Count - 1));
         // Taking rests off the end cannot make a new fault, and a fault of another voice is no reason to leave this one.
-        var bar = voice.Bar;
         BarRules.Finish([bar]);
-        NoteCommand.RefreshBars([bar]);
-        undoSteps.Add(_ => PutBack(voice, removed));
+        int length = (int)Math.Round(BarRules.LengthOf(bar.MasterBar));
+        lostMarks.AddRange(marks.PlaceInPickup(length, removedWith: $"the extra rest in bar {bar.Index + 1}"));
+        // A sound change may have moved on into the next bar.
+        List<Bar> changed = bar.NextBar is { } next ? [bar, next] : [bar];
+        NoteCommand.RefreshBars(changed);
+        undoSteps.Add(_ =>
+        {
+            marks.Undo();
+            PutBack(voice, removed);
+            NoteCommand.RefreshBars(changed);
+        });
         return EditResult.Done([(int)bar.Index]);
     }
 

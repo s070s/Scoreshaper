@@ -212,7 +212,7 @@ public static class ResultSentences
         AddIf(kept, keep.PlayingTechniques, "playing techniques");
         string keeps = kept.Count == 0
             ? "the new files keep the notes only."
-            : $"the new files keep the notes and {JoinWithAnd(kept)}.";
+            : $"the new files keep the notes and {Counts.Listed(kept)}.";
         string pdf = sheets.MakeSheets && formatWritesSongs ? "PDF sheets are made." : "No PDF sheets are made.";
         return $"{keeps} {pdf}";
     }
@@ -315,9 +315,6 @@ public static class ResultSentences
             list.Add(text);
         }
     }
-
-    private static string JoinWithAnd(List<string> items) =>
-        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
     private static string Count(int number, string unit) => Counts.Of(number, unit);
 }

@@ -1009,17 +1009,21 @@ public sealed class NoteEntry(Score score, EditHistory history, EditorCursor cur
 
     /// <summary>
     /// Goes on from the entered beat. A note longer than the rest of its bar goes on as held parts, which the cursor passes:
-    /// else the next entry would cut the note off.
+    /// else the next entry would cut the note off. It passes grace notes too: one is no place in the bar, and an entry would take its main
+    /// note's turn.
     /// </summary>
     private void MovePastEntry()
     {
         var entered = cursor.CurrentBeat;
         cursor.NextBeat();
-        while (cursor.CurrentBeat is { Notes.Count: > 0 } beat && beat.Notes.All(note => IsHeldFrom(note, entered)))
+        while (cursor.CurrentBeat is { } beat && IsPassedOver(beat, entered))
         {
             cursor.NextBeat();
         }
     }
+
+    private static bool IsPassedOver(Beat beat, Beat? entered) =>
+        beat.GraceType != GraceType.None || (beat.Notes.Count > 0 && beat.Notes.All(note => IsHeldFrom(note, entered)));
 
     private static bool IsHeldFrom(Note note, Beat? entered) => note.IsTieDestination && SkipRules.FirstOfTie(note).Beat == entered;
 

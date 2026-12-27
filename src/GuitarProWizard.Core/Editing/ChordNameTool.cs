@@ -123,7 +123,7 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
     }
 
     // An empty name also takes off a diagram that has no name.
-    private static bool WouldChange(Beat beat, string chordName) =>
+    internal static bool WouldChange(Beat beat, string chordName) =>
         chordName.Length == 0
             ? !string.IsNullOrEmpty(beat.Chord?.Name) || ChordWriting.HasDiagram(beat.Chord)
             : (beat.Chord?.Name ?? "") != chordName;
@@ -297,7 +297,14 @@ public static class ChordNameTool
         }
 
         string name = ChordName.Normalised(chosen);
-        int beats = Positions(screen).Select(position => Selection.Find(screen.Score, position)).Count(beat => beat is { IsEmpty: false });
+        var chosenBeats = Positions(screen).Select(position => Selection.Find(screen.Score, position)).OfType<Beat>().Where(beat => !beat.IsEmpty).ToList();
+        // Taking a name off changes only the beats that have one.
+        int beats = name.Length == 0 ? chosenBeats.Count(beat => SetChordNameCommand.WouldChange(beat, name)) : chosenBeats.Count;
+        if (name.Length == 0 && beats == 0)
+        {
+            return "These beats have no chord name to delete.";
+        }
+
         string where = beats == 1 ? "1 beat" : $"{beats} beats";
         if (name.Length == 0)
         {
@@ -395,10 +402,16 @@ public static class ChordNameTool
 /// <summary>
 /// Writes the chord name that fits the notes of each selected beat (<see cref="ChordFit.NameOf"/>), spelled with the sharps or flats of its bar (else of the song key), as one undo step named
 /// "Name chord from notes". A beat whose notes fit no chord kind, or has no notes, is left as it is and counted in the result; when no beat fits, nothing changes and the
-/// result says so in a plain sentence.
+/// result says so in a plain sentence. With several beats a name stands only where the chord changes, as on a song sheet.
 /// </summary>
 public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IEditCommand
 {
+    private const int FewestChordNotes = 3;
+
+    private static List<Beat> InSongOrder(List<Beat> beats) =>
+        [.. beats.OrderBy(beat => beat.Voice.Bar.Staff.Track.Index).ThenBy(beat => beat.Voice.Bar.Staff.Index)
+            .ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index)];
+
     private readonly List<(Beat Beat, string? ChordId)> before = [];
     private readonly List<(Staff Staff, string Id)> addedChords = [];
 
@@ -423,18 +436,45 @@ public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IE
             return EditResult.Refused("Drum hits have no chord name.");
         }
 
-        foreach (var beat in pitched)
+        // One chosen beat is asked for by itself and gets its name; in a run the chord that sounds already is not named again.
+        bool isRun = beats.Count > 1;
+        var sounding = new Dictionary<(Staff Staff, int Voice), string>();
+        int repeated = 0;
+        foreach (var beat in InSongOrder(pitched))
         {
-            bool useFlats = ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, songUsesFlats);
-            // A muted note (x) is no tone of the chord.
-            string? name = ChordFit.NameOf([.. beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.RealValue)], useFlats);
-            if (name is not null)
+            if (isRun && beat.Notes.All(note => note.IsTieDestination))
             {
-                named.Add((beat, name));
+                repeated++;
+                continue;
             }
+
+            // A muted note (x) is no tone of the chord.
+            List<int> pitches = [.. beat.Notes.Where(note => !note.IsDead).Select(note => (int)note.RealValue)];
+            // A bass note or an interval between two strums does not end the chord.
+            if (isRun && pitches.Select(pitch => pitch % 12).Distinct().Count() < FewestChordNotes)
+            {
+                continue;
+            }
+
+            var voice = (beat.Voice.Bar.Staff, (int)beat.Voice.Index);
+            string? name = ChordFit.NameOf(pitches, ChordBuilderTool.UsesFlatsAt(beat.Voice.Bar, songUsesFlats));
+            if (name is null)
+            {
+                sounding.Remove(voice);
+                continue;
+            }
+
+            if (isRun && sounding.GetValueOrDefault(voice) == name)
+            {
+                repeated++;
+                continue;
+            }
+
+            sounding[voice] = name;
+            named.Add((beat, name));
         }
 
-        int unfitted = beats.Count - named.Count;
+        int unfitted = beats.Count - named.Count - repeated;
         if (named.Count == 0)
         {
             return EditResult.Refused(beats.Any(beat => beat.Notes.Count > 0)
@@ -457,7 +497,10 @@ public sealed class NameFromNotesCommand(IReadOnlyList<SelectedItem> items) : IE
         }
 
         string left = unfitted == 0 ? "" : $"{unfitted} {(unfitted == 1 ? "beat has" : "beats have")} no notes or notes that fit no chord and got no name.";
-        return new EditResult(true, left, changing.Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList());
+        string repeats = repeated == 0 ? ""
+            : $"{Counts.Of(repeated, "beat", "repeats the chord before it", "repeat the chord before them")} and got no name.";
+        string message = string.Join(" ", new[] { repeats, left }.Where(sentence => sentence.Length > 0));
+        return new EditResult(true, message, changing.Select(entry => (int)entry.Beat.Voice.Bar.Index).Distinct().ToList());
     }
 
     public void Undo(Score score)

@@ -79,9 +79,6 @@ internal sealed class PerformanceChanges
 /// </summary>
 public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int velocityRange, int startMilliseconds, int endMilliseconds, int seed) : IEditCommand
 {
-    /// <summary>The shortest a note may be made to sound (a note that was shorter already keeps its own length).</summary>
-    private const int ShortestSoundTicks = 30;
-
     private readonly PerformanceChanges changes = new();
 
     public string Description => "Humanize";
@@ -137,7 +134,7 @@ public sealed class HumanizeCommand(IReadOnlyList<SelectedItem> items, int veloc
         }
 
         int length = NoteLength.SoundTicks(note);
-        int shortest = Math.Min(length, ShortestSoundTicks);
+        int shortest = NoteLength.ShortestSound(length);
         return NoteLength.StoredTicks(note, Math.Max(length + change, shortest));
     }
 }

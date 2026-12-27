@@ -15,6 +15,7 @@ public static class ChangeVelocityTool
     private const string PercentChoice = "Scale by percent";
     private const int DefaultPoints = 10;
     private const int DefaultPercent = 100;
+    private const int UnchangedPercent = 100;
     private const int MostPoints = NotePerformance.MaxVelocity - NotePerformance.MinVelocity;
     private const int LeastPercent = 1;
     private const int MostPercent = 400;
@@ -41,6 +42,11 @@ public static class ChangeVelocityTool
         }
 
         int amount = AmountOf(values);
+        if (amount == (IsPercent(values) ? UnchangedPercent : 0))
+        {
+            return IsPercent(values) ? "Nothing changes: 100% keeps the velocities." : "Nothing changes: give the points an amount.";
+        }
+
         bool isOne = notes.Count == 1;
         string get = isOne ? "gets" : "get";
         string what = IsPercent(values) ? $"{(isOne ? "is" : "are")} scaled to {amount}%" : amount < 0 ? $"{get} {-amount} points softer" : $"{get} {amount} points louder";

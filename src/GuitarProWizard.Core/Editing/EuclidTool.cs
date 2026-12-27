@@ -31,12 +31,17 @@ public static class EuclidTool
         "crash-2", "ride-bell", "floor-tom", "cowbell", "tambourine", "hi-hat-splash",
     ];
 
-    /// <summary>The standard kit of 18 drums with their General MIDI numbers: the 12 the Percussion pane always had, then Crash 2, Ride bell, Floor tom, Cowbell, Tambourine and Hi-hat splash (the splash cymbal, which General MIDI has no hi-hat splash for).</summary>
+    private const string SplashWords = "Splash cymbal";
+
+    /// <summary>The words a file may hold for a drum that has another name now; any other text stays as it is.</summary>
+    internal static string NewWordsOf(string savedWords) => savedWords == "Hi-hat splash" ? SplashWords : savedWords;
+
+    /// <summary>The standard kit of 18 drums with their General MIDI numbers: the 12 the Percussion pane always had, then Crash 2, Ride bell, Floor tom, Cowbell, Tambourine and Splash cymbal.</summary>
     public static readonly (string Words, int Sound)[] DrumSounds =
     [
         ("Kick", 36), ("Side stick", 37), ("Snare", 38), ("Hand clap", 39), ("Closed hi-hat", 42), ("Pedal hi-hat", 44),
         ("Low tom", 45), ("Open hi-hat", 46), ("Mid tom", 47), ("Crash", 49), ("High tom", 50), ("Ride", 51),
-        ("Crash 2", 57), ("Ride bell", 53), ("Floor tom", 43), ("Cowbell", 56), ("Tambourine", 54), ("Hi-hat splash", 55),
+        ("Crash 2", 57), ("Ride bell", 53), ("Floor tom", 43), ("Cowbell", 56), ("Tambourine", 54), (SplashWords, 55),
     ];
 
     /// <summary>The settings a saved Euclidean pattern holds: everything.</summary>

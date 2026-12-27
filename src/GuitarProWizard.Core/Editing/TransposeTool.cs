@@ -69,6 +69,11 @@ public static class TransposeTool
     public static string Preview(EditorScreen screen, ToolValues values)
     {
         int semitones = Amount(values);
+        if (semitones == 0)
+        {
+            return "Nothing changes: give an amount.";
+        }
+
         var preview = new TransposeNotesCommand(screen.Selection.Items, semitones).Preview(screen.Score);
         int count = preview.Notes;
         string direction = semitones < 0 ? "down" : "up";

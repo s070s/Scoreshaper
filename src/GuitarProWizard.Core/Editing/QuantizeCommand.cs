@@ -47,7 +47,7 @@ public sealed record QuantizeSettings(int GridTicks, int Strength, bool IncludeE
 /// - With written notes, a beat that starts off the grid is moved onto the nearest grid point in the notation (always the whole way): the
 ///   beat before it gets longer or shorter by the same distance, so the bar keeps its length; the sound stays where it was and is then
 ///   quantized by the strength. A beat that is in a tuplet, a grace note, first in its bar, or whose own or earlier beat could not be written
-///   as one length is left where it is and named in the message. Beats on the grid are untouched.
+///   as one length is left where it is and named in the message, and its sound stays too. Beats on the grid are untouched.
 /// - A grace note has no grid place of its own: it gets the same shift as the sound of its main note.
 /// Undo puts every note's earlier values and every changed beat back.
 /// </summary>
@@ -82,14 +82,15 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         var before = mainNotes.ToDictionary(note => note, note => (Start: TupletTime.StartInBar(note.Beat), Length: NoteLength.WrittenTicks(note)));
         var graces = GraceNotesBefore.Of(mainNotes).Select(grace => (Note: grace, Start: grace.Beat.PlaybackStart, Main: MainNoteOf(grace, mainNotes))).ToList();
         var soundBefore = graces.Select(grace => grace.Main).Distinct().ToDictionary(main => main, SoundStartOf);
-        var skipped = new List<Beat>();
+        var skipped = new List<(Beat Beat, SkipReason Reason)>();
         string moveProblem = settings.MoveWritten ? MoveWrittenBeats(mainNotes, skipped) : "";
         if (moveProblem.Length > 0)
         {
             return EditResult.Refused(moveProblem);
         }
 
-        foreach (var note in mainNotes)
+        var leftBeats = skipped.Select(entry => entry.Beat).ToHashSet();
+        foreach (var note in mainNotes.Where(note => !leftBeats.Contains(note.Beat)))
         {
             QuantizeSound(note, before[note].Start, before[note].Length);
         }
@@ -182,7 +183,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
     }
 
     /// <summary>Moves the selected beats that start off the grid onto it, in the notation. "" or the refusal sentence; the beats left where they are go in <paramref name="skipped"/>.</summary>
-    private string MoveWrittenBeats(List<Note> notes, List<Beat> skipped)
+    private string MoveWrittenBeats(List<Note> notes, List<(Beat Beat, SkipReason Reason)> skipped)
     {
         var beats = notes.Select(note => note.Beat).Distinct()
             .OrderBy(beat => beat.Voice.Bar.Staff.Track.Index).ThenBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Voice.Index).ThenBy(beat => beat.Index).ToList();
@@ -216,7 +217,7 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
     }
 
     /// <summary>The new written length of every beat that changes: each off-grid beat takes the distance to its grid point from the beat before it. Changes nothing.</summary>
-    private Dictionary<Beat, (Duration Duration, int Dots)> PlanMoves(List<Beat> beats, List<Beat> skipped)
+    private Dictionary<Beat, (Duration Duration, int Dots)> PlanMoves(List<Beat> beats, List<(Beat Beat, SkipReason Reason)> skipped)
     {
         var written = new Dictionary<Beat, (Duration Duration, int Dots)>();
         var starts = new Dictionary<Beat, double>();
@@ -239,7 +240,9 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
             var previousLength = WrittenLength(previousTicks);
             if (previous is null || !IsPlain(beat) || !IsPlain(previous) || beatLength is null || previousLength is null)
             {
-                skipped.Add(beat);
+                bool isTaken = previous is not null && IsPlain(beat) && IsPlain(previous) && (beatTicks <= 0 || previousTicks <= 0);
+                var reason = isTaken ? SkipReason.PlaceTaken : SkipRules.TupletOrGraceReasonFor(beat) ?? SkipReason.NoWrittenLength;
+                skipped.Add((beat, reason));
                 continue;
             }
 
@@ -262,13 +265,13 @@ public sealed class QuantizeCommand(IReadOnlyList<SelectedItem> items, QuantizeS
         return pieces.Count == 1 && pieces[0].Ticks == ticks ? (pieces[0].Duration, pieces[0].Dots) : null;
     }
 
-    /// <summary>The beats left where they are, by reason (a tuplet, a grace note, or no written length fits), each with its fix.</summary>
-    private static string SkippedSentence(List<Beat> skipped)
+    /// <summary>The beats left where they are, by reason (a tuplet, a grace note, a taken place, or no written length fits), each with its fix.</summary>
+    private static string SkippedSentence(List<(Beat Beat, SkipReason Reason)> skipped)
     {
         var report = new SkipReport();
-        foreach (var beat in skipped)
+        foreach (var (beat, reason) in skipped)
         {
-            report.Add(beat, SkipRules.TupletOrGraceReasonFor(beat) ?? SkipReason.NoWrittenLength);
+            report.Add(beat, reason);
         }
 
         return report.Sentence();

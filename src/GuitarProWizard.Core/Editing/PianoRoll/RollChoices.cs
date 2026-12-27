@@ -18,11 +18,6 @@ public static class RollChoices
     public static int PencilTicks(Duration length)
     {
         int divisor = (int)length;
-        if (divisor < 0)
-        {
-            return WholeTicks * -divisor;
-        }
-
-        return WholeTicks / (divisor == 0 ? QuarterDivisor : divisor);
+        return divisor == 0 ? WholeTicks / QuarterDivisor : RhythmCommand.PlainTicks(length);
     }
 }

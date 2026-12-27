@@ -61,7 +61,7 @@ public sealed partial class EditorViewModel
 
     public string BackingName => backingEntry is { } entry ? Path.GetFileName(entry.Path) : "";
 
-    public string BackingNameTip => backingEntry is { } entry ? $"{BackingAudioText.NameTip}\nFile: {entry.Path}\nStarts {BackingAudioStore.OffsetText(entry.OffsetSeconds)} s after the start of bar 1." : "";
+    public string BackingNameTip => backingEntry is { } entry ? $"{BackingAudioText.NameTip}\nFile: {entry.Path}\n{BackingAudioStore.StartText(entry.OffsetSeconds)}." : "";
 
     public string BackingVolumeText => BackingVolume.ToString(CultureInfo.InvariantCulture);
 

@@ -15,6 +15,12 @@ public static class NoteLength
     // Starts are whole ticks and the lengths of tuplet beats are not, so beats that meet may be a fraction apart.
     private const double RoundingTicks = 1;
 
+    /// <summary>The shortest a tool that moves sounds may make a note sound.</summary>
+    internal const int ShortestSoundTicks = 30;
+
+    /// <summary>The shortest a note of this sound length may be made to sound: a note that is shorter already keeps its own length.</summary>
+    internal static int ShortestSound(int soundTicks) => Math.Min(soundTicks, ShortestSoundTicks);
+
     /// <summary>
     /// How long the note is written: its beat, and the beats of the notes tied after it. A tie that goes on after other beats counts from the start of
     /// the first piece to the end of the last one, as the note sounds through them. Ticks (a quarter note is 960).
@@ -160,9 +166,15 @@ internal sealed class WrittenLengths
 /// <summary>The starts of the notes of each staff, in time order, so "the next note" of a note is found fast (every voice of the staff counts).</summary>
 internal sealed class NoteOnsets
 {
-    private readonly Dictionary<Staff, double[]> starts = [];
+    /// <summary>A beat that starts a sound: where it is played, its voice and where it is written.</summary>
+    private sealed record Onset(double Played, int Voice, double Written);
 
-    /// <summary>The start of the first beat after the note's beat that starts a sound in the same staff (any voice); null when there is none.</summary>
+    private readonly Dictionary<Staff, Onset[]> starts = [];
+
+    /// <summary>
+    /// The start of the first beat after the note's beat that starts a sound in the same staff (any voice); null when there is none. A beat of
+    /// another voice written at the note's own place is no next one, though a grace note or a group of seven may make it play a little later.
+    /// </summary>
     public double? NextAfter(Note note)
     {
         var staff = note.Beat.Voice.Bar.Staff;
@@ -172,9 +184,42 @@ internal sealed class NoteOnsets
             starts[staff] = onsets;
         }
 
-        int found = Array.BinarySearch(onsets, VelocityNotes.StartOf(note));
-        int next = found >= 0 ? found + 1 : ~found;
-        return next < onsets.Length ? onsets[next] : null;
+        double written = WrittenStartOf(note.Beat);
+        for (int index = FirstAfter(onsets, VelocityNotes.StartOf(note)); index < onsets.Length; index++)
+        {
+            if (!IsSamePlaceInOtherVoice(onsets[index], note.Beat, written))
+            {
+                return onsets[index].Played;
+            }
+        }
+
+        return null;
+    }
+
+    // A grace note has no place of its own: it stops at its own main note, which another voice may share.
+    private static bool IsSamePlaceInOtherVoice(Onset onset, Beat beat, double written) =>
+        beat.GraceType == GraceType.None && onset.Voice != (int)beat.Voice.Index && Math.Abs(onset.Written - written) <= 1;
+
+    private static double WrittenStartOf(Beat beat) => beat.Voice.Bar.MasterBar.Start + PianoRoll.TupletTime.WrittenSpan(beat).Start;
+
+    private static int FirstAfter(Onset[] onsets, double start)
+    {
+        int low = 0;
+        int high = onsets.Length;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (onsets[middle].Played <= start)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low;
     }
 
     /// <summary>The ticks from the sound's start (the note's start plus its timing offset) to the next note's start; at least 1. Null when no note follows.</summary>
@@ -189,9 +234,9 @@ internal sealed class NoteOnsets
         return Math.Max(1, (int)Math.Floor(next - soundStart));
     }
 
-    private static double[] StartsOf(Staff staff) =>
+    private static Onset[] StartsOf(Staff staff) =>
         [.. staff.Bars.SelectMany(bar => bar.Voices).SelectMany(voice => voice.Beats)
             .Where(beat => beat.Notes.Any(NoteLength.StartsSound))
-            .Select(beat => beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart)
-            .Distinct().Order()];
+            .Select(beat => new Onset(beat.Voice.Bar.MasterBar.Start + beat.PlaybackStart, (int)beat.Voice.Index, WrittenStartOf(beat)))
+            .Distinct().OrderBy(onset => onset.Played)];
 }

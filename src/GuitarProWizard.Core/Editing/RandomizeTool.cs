@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Pitch;
 
 namespace GuitarProWizard.Core.Editing;
@@ -82,7 +83,9 @@ public static class RandomizeTool
         // With the pitch alone on, only the notes that get another pitch change.
         bool isPitchOnly = pitch is not null && names.Count == 1;
         int count = isPitchOnly ? pitch!.Changing : notes.Count;
-        string sentence = $"{count} {(count == 1 ? "note gets" : "notes get")} a random {string.Join(", ", names)}.";
+        // One note has one start and one end.
+        var said = count == 1 ? names.Select(name => name.Replace("note starts", "note start").Replace("note ends", "note end")).ToList() : names;
+        string sentence = $"{Counts.Of(count, "note", "gets", "get")} a random {Counts.Listed(said)}.";
         return $"{sentence} {pitch?.Skipped}".TrimEnd();
     }
 

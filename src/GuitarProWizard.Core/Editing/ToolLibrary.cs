@@ -54,9 +54,9 @@ internal static class ToolLibrary
             var loaded = values;
             foreach (var field in fields.Where(field => settingKeys.Contains(field.Key)))
             {
-                if (pattern.Settings.TryGetValue(field.Key, out string? saved) && field.Problem(saved).Length == 0)
+                if (pattern.Settings.TryGetValue(field.Key, out string? saved) && field.Problem(EuclidTool.NewWordsOf(saved)).Length == 0)
                 {
-                    loaded = loaded.With(field.Key, saved);
+                    loaded = loaded.With(field.Key, EuclidTool.NewWordsOf(saved));
                 }
             }
 

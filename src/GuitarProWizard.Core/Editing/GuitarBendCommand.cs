@@ -61,7 +61,7 @@ public sealed record GuitarBendSettings(GuitarBendKind? Kind, int Quarters)
 /// <summary>
 /// Bend (the Bend dialog): the selected notes get a Guitar Pro bend of one shape and height; the fret stays and alphaTab draws the bend above it, a Guitar Pro save keeps it and
 /// the MIDI file plays it. A bend goes only on the first note of a tie; a release or hold goes on a note tied after a bent note and takes its height from where that bend ended. A
-/// height above the track's Bend up limit is refused with the sentence that names the limit, a note shorter than 1/16, a drum track and a keyboard track are refused. A pre-bend is 1/2, 1 or 1 1/2 tones.
+/// height above the track's Bend up limit is refused with the sentence that names the limit, a drum track and a keyboard track are refused. A note shorter than 1/16 is skipped and named. A pre-bend is 1/2, 1 or 1 1/2 tones.
 /// A bend replaces a slide on the same note (the message says so); a vibrato stays. A beat that cannot take the bend is skipped and named. One undo step.
 /// Only the selected notes of a chord bend (the others stay), each with the same height. A unison bend needs exactly two selected notes of one chord on neighbouring strings
 /// with different pitches: the lower one bends up to the pitch of the other, and the height is that gap.
@@ -111,12 +111,6 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
             return NeedsStringsSentence;
         }
 
-        var tooShort = beats.FirstOrDefault(beat => beat.Duration > Duration.Sixteenth);
-        if (tooShort is not null)
-        {
-            return $"A bend needs a note of 1/16 or longer; the note in {EditorToolbar.PlaceWords(tooShort)} is a 1/{(int)tooShort.Duration} note.";
-        }
-
         if (settings.Kind is not { IsContinuation: false })
         {
             return "";
@@ -127,8 +121,15 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
         return tooHigh?.Sentence ?? "";
     }
 
+    private static bool IsTooShort(Beat beat) => beat.Duration > Duration.Sixteenth;
+
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
+        if (IsTooShort(beat))
+        {
+            return EffectPlan.Skip;
+        }
+
         if (settings.Kind is { IsUnison: true })
         {
             return PlanUnison(beat);
@@ -167,6 +168,12 @@ public sealed class GuitarBendCommand(IReadOnlyList<SelectedItem> items, GuitarB
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
     {
+        // alphaTab writes a run of three or more grace notes as 1/32 notes.
+        if (IsTooShort(beat))
+        {
+            return beat.GraceType == GraceType.None ? SkipReason.TooShortToBend : SkipReason.Grace;
+        }
+
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
             return SkipRules.PitchReasonFor(beat);

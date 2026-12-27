@@ -55,6 +55,18 @@ public sealed class BackingAudioStore
     /// <summary>The offset as the dialog shows it: "0", "1.5", "-2.25".</summary>
     public static string OffsetText(double seconds) => seconds.ToString("0.###", CultureInfo.InvariantCulture);
 
+    /// <summary>The offset as a sentence part for the Audio row's tooltip: where the file begins, counted from bar 1.</summary>
+    public static string StartText(double seconds)
+    {
+        if (seconds == 0)
+        {
+            return "Starts at the start of bar 1";
+        }
+
+        string side = seconds < 0 ? "before" : "after";
+        return $"Starts {OffsetText(Math.Abs(seconds))} s {side} the start of bar 1";
+    }
+
     /// <summary>Remembers the audio file and offset under the song's path (replacing what was there). A song with no path (not saved yet) keeps nothing.</summary>
     public void Save(string songPath, string audioPath, double offsetSeconds)
     {

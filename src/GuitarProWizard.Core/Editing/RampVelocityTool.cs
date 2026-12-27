@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Music;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
@@ -39,8 +41,33 @@ public static class RampVelocityTool
             return problem;
         }
 
-        string direction = values.Int(EndKey) >= values.Int(StartKey) ? "up" : "down";
+        int end = values.Int(EndKey);
+        int influence = values.Int(InfluenceKey);
+        if (influence == 0)
+        {
+            return NothingRampedSentence;
+        }
+
+        if (end == values.Int(StartKey))
+        {
+            return EqualEndsSentence(notes.Count, $"velocity {end}", influence);
+        }
+
+        string direction = end > values.Int(StartKey) ? "up" : "down";
         return $"{notes.Count} {(notes.Count == 1 ? "note goes" : "notes go")} {direction} from {values.Int(StartKey)} to {values.Int(EndKey)}, {values.Int(InfluenceKey)}% ramp.";
+    }
+
+    internal const string NothingRampedSentence = "Nothing changes: 0% ramp keeps the notes as they are.";
+
+    /// <summary>The preview of a ramp (also the bend ramp) with equal ends: with less than the whole influence the old value keeps its share.</summary>
+    internal static string EqualEndsSentence(int notes, string target, int influence)
+    {
+        if (influence < FullInfluence)
+        {
+            return $"{Counts.Of(notes, "note", "moves", "move")} {influence}% of the way to {target}.";
+        }
+
+        return $"{Counts.Of(notes, "note", "gets", "all get")} {target}.";
     }
 
     private static RampCurve CurveOf(ToolValues values) => values.Text(CurveKey) switch

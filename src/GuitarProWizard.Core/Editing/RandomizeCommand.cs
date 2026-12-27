@@ -152,8 +152,8 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
 
     /// <summary>
     /// The note's timing values after the length percent, then the start and end moves: the start is the timing offset, the end is the offset
-    /// plus the sound length. A start that moves leaves the end where it is, and the other way round. The sound never gets shorter than one
-    /// tick: the edge that did not move gives way, or the end when both moved.
+    /// plus the sound length. A start that moves leaves the end where it is, and the other way round. The sound never gets shorter than
+    /// <see cref="NoteLength.ShortestSound"/>: the edge that did not move gives way, or the end when both moved.
     /// </summary>
     private NotePerformance WithTiming(Note note, NotePerformance now, double lengthFraction, int startChange, int endChange)
     {
@@ -169,18 +169,19 @@ public sealed class RandomizeCommand(IReadOnlyList<SelectedItem> items, Randomiz
         }
 
         int length = SoundLength(note, now);
-        int newLength = settings.LengthPercent is { } percent ? Math.Max(1, Scaled(length, percent, lengthFraction)) : length;
+        int shortest = NoteLength.ShortestSound(length);
+        int newLength = settings.LengthPercent is { } percent ? Math.Max(shortest, Scaled(length, percent, lengthFraction)) : length;
         int start = now.OffsetTicks + startChange;
         int end = now.OffsetTicks + newLength + endChange;
-        if (end - start < 1)
+        if (end - start < shortest)
         {
             if (settings.EndTicks is null)
             {
-                start = end - 1;
+                start = end - shortest;
             }
             else
             {
-                end = start + 1;
+                end = start + shortest;
             }
         }
 
