@@ -98,8 +98,8 @@ public class CutPiecesTests
         Apply(score, new LengthenIntoGapsCommand([Item(0, 2)]));
 
         Assert.Equal(FirstTied, Marks(BeatAt(score, 0, 2)));
-        // The hammer-on led into the rest that is gone now; the slide out leads nowhere, so it stays.
-        Assert.Equal("trem out", Marks(BeatAt(score, 1, 0)));
+        // The rest is gone, so the hammer-on leads straight to the next note on the string.
+        Assert.Equal(LastTied, Marks(BeatAt(score, 1, 0)));
     }
 
     [Fact]

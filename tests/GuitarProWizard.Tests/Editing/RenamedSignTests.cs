@@ -82,12 +82,13 @@ public sealed class RenamedSignTests
     }
 
     [Fact]
-    public void ANewInstrumentThatChangesTheWrittenPitch_DropsTheSigns()
+    public void ANewInstrument_KeepsAWrittenPitchOfTheTracksOwn_SoTheSignsStay()
     {
         var score = SavedSong();
         score.Tracks[0].Staves[0].DisplayTranspositionPitch = -2;
         const int SteelStringGuitar = 25;
 
-        AssertSigns(score, new SetInstrumentCommand(0, SteelStringGuitar), Dropped, Dropped, Dropped);
+        AssertSigns(score, new SetInstrumentCommand(0, SteelStringGuitar), Kept, Kept, Kept);
+        Assert.Equal(-2, score.Tracks[0].Staves[0].DisplayTranspositionPitch);
     }
 }

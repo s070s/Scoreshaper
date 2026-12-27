@@ -144,7 +144,7 @@ public class GuitarBendMenuTests
         var result = new GuitarBendCommand(Beats(PianoTrack, 0), GuitarBendSettings.Default).Apply(Make());
 
         Assert.False(result.Success);
-        Assert.Contains("no strings", result.Message);
+        Assert.Contains("needs a track with strings", result.Message);
     }
 
     [Fact]
