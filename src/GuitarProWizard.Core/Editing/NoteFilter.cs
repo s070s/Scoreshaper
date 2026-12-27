@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -257,7 +258,8 @@ public sealed record NoteFilter
             return true;
         }
 
-        double points = beat.DisplayStart / gridTicks;
+        // The exact start: alphaTab cuts the beats of a group of seven or nine to whole ticks, which puts the rest of the bar beside the grid.
+        double points = TupletTime.StartInBar(beat) / gridTicks;
         double nearest = Math.Round(points);
         bool onGrid = Math.Abs(points - nearest) * gridTicks < GridToleranceTicks;
         return onGrid && (long)nearest % GridStep == GridOffset;

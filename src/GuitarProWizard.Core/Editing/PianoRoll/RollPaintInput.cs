@@ -223,6 +223,13 @@ public sealed record RollPaintInput(
     /// <summary>The notes as they were before the tool whose settings are open changed them (FR-L07), drawn faintly where they differ from the notes now; null = none.</summary>
     public RollModel? Original { get; init; }
 
+    /// <summary>The bars of the shown staff with a wrong length (<see cref="WrongBarsOf"/>): the ruler tints their cells. Null = none.</summary>
+    public IReadOnlySet<int>? WrongBars { get; init; }
+
+    /// <summary>The bars of one staff that the score marks as too short or too long.</summary>
+    public static IReadOnlySet<int> WrongBarsOf(IEnumerable<BarLengthProblem> problems, int track, int staff) =>
+        problems.Where(problem => problem.TrackIndex == track && problem.StaffIndex == staff).Select(problem => problem.BarIndex).ToHashSet();
+
     /// <summary>True when the note is outside the track's range; the same rule as the score's red notes (<see cref="TrackRanges.IsOutside"/>): a dead note never is.</summary>
     public bool IsOutOfRange(RollNote note) => !note.IsDead && Range is not null && !Range.Contains(note.Pitch - note.HarmonicLift);
 }

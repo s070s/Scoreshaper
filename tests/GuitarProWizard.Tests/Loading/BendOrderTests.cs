@@ -85,7 +85,7 @@ public sealed class BendOrderTests
         var note = FirstNote(score);
         var copied = new RollCopiedCurve(RollCurves.PointsOf(note), RollCurves.CurveTicks(note, NotePerformances.Get(note)));
 
-        var paste = new RollCurvePasteCommand([new SelectedItem(NoteCommandTests.Beat(0, 1), null)], copied);
+        var paste = new RollCurvePasteCommand([new SelectedItem(NoteCommandTests.Beat(0, 1), null)], copied, RollCurveLimit.Guitar);
 
         Assert.True(paste.Apply(score).Success);
     }

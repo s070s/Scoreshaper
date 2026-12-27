@@ -530,7 +530,7 @@ public sealed partial class RollGestures(RollModel model, RollViewport view)
     private void UpdateMove(double x, double y)
     {
         long wantedTicks = SnappedMoveTicks(View.TickAt(x) - anchorTick);
-        moveTicks = Math.Max(wantedTicks, -movingNotes.Min(note => note.Start));
+        moveTicks = RollKeyEdits.NotBeforeSong(movingNotes, wantedTicks);
 
         int newMovePitch = pressedRows is { } rows ? RowsMoved(rows, y) : PitchesMoved(y);
         if (newMovePitch != movePitch && pressHit.Note is { } anchor)

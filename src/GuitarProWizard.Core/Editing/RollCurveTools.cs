@@ -98,7 +98,7 @@ public static class RollCurveTools
             return EditResult.Refused(name.Trim().Length == 0 ? "Choose a saved bend preset." : $"There is no saved preset called {name.Trim()}.");
         }
 
-        return Apply(screen, items => new RollBendPresetCommand(items, preset));
+        return Apply(screen, items => new RollBendPresetCommand(items, preset, RollBendLimits.OfActiveTrack(screen)));
     }
 
     /// <summary>Vibrato settings and the vibrato quick key: the selected notes get the vibrato of the settings.</summary>
@@ -148,9 +148,13 @@ public static class RollCurveTools
             return RollOperationSupport.NoneSelected;
         }
 
-        return values.Text(ActionKey) == PasteChoice
-            ? $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the copied curve."
-            : count == 1 ? "The curve of this note is copied." : "Select just one note to copy its curve.";
+        if (values.Text(ActionKey) != PasteChoice)
+        {
+            return count == 1 ? "The curve of this note is copied." : "Select just one note to copy its curve.";
+        }
+
+        string problem = RollCurveClipboard.Held is { } copied ? RollCurvePasteCommand.LimitProblem(copied, RollBendLimits.OfActiveTrack(screen)) : "";
+        return problem.Length > 0 ? problem : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the copied curve.";
     }
 
     /// <summary>The sentence under the preset name: how many notes get it, and the saved presets.</summary>
@@ -158,6 +162,13 @@ public static class RollCurveTools
     {
         string presets = BendTool.Store.Names.Count == 0 ? "No bend preset is saved yet." : $"Saved presets: {string.Join(", ", BendTool.Store.Names)}.";
         int count = SelectedCount(screen);
+        var chosen = BendTool.Store.Find(values.Text(PresetKey));
+        string problem = chosen is null ? "" : RollBendPresetCommand.LimitProblem(chosen, RollBendLimits.OfActiveTrack(screen));
+        if (count > 0 && problem.Length > 0)
+        {
+            return problem;
+        }
+
         return count == 0 ? $"{RollOperationSupport.NoneSelected} {presets}" : $"{RollOperationSupport.Plural(count, "note", "gets", "get")} the preset. {presets}";
     }
 
@@ -214,7 +225,7 @@ public static class RollCurveTools
             return EditResult.Refused("Copy the curve of a note first.");
         }
 
-        return Apply(screen, items => new RollCurvePasteCommand(items, copied));
+        return Apply(screen, items => new RollCurvePasteCommand(items, copied, RollBendLimits.OfActiveTrack(screen)));
     }
 
     /// <summary>The selected pitched notes, as the items a command takes (the sentences under the settings count them).</summary>

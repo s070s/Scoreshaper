@@ -639,4 +639,47 @@ public class TempoToolTests
         command.Undo(score);
         Assert.Equal(90, Assert.Single(marks, mark => mark.RatioPosition > 0).Value);
     }
+
+    private static (string Key, string Text)[] RampStart(EditorScreen screen) => [.. Tool("tempo-ramp").StartWith!(screen)];
+
+    private static (string Key, string Text)[] SlowingFrom(string start, string end) =>
+        [("start", start), ("end", end), ("direction", "Slow down (rit.)")];
+
+    [Theory]
+    [InlineData("60", "40")]
+    [InlineData("90", "60")]
+    [InlineData("120", "80")]
+    [InlineData("127", "85")]
+    public void TempoRamp_OpensWithTheTempoOfTheSong_SlowingToTwoThirds(string tempo, string end)
+    {
+        var screen = Open($"\\title \"T\" \\tempo {tempo} . :4 {Bar} | {Bar} |");
+
+        Assert.Equal(SlowingFrom(tempo, end), RampStart(screen));
+        Assert.Equal(["start", "end", "direction"], Tool("tempo-ramp").ForgottenKeys);
+    }
+
+    [Fact]
+    public void TempoRamp_OpensWithTheTempoAtTheStartOfTheCursorsBar()
+    {
+        var screen = Open();
+        screen.Score.MasterBars[0].TempoAutomations.Add(Mark(50, 0.5));
+        screen.Score.MasterBars[3].TempoAutomations.Add(Mark(90, 0));
+
+        Assert.Equal(SlowingFrom("100", "67"), RampStart(screen));
+        screen.Cursor.GoToBar(5);
+        Assert.Equal(SlowingFrom("90", "60"), RampStart(screen));
+        Assert.Equal(SlowingFrom("120", "80"), RampStart(Open("\\title \"T\" . r |")));
+    }
+
+    [Fact]
+    public void TempoRamp_AtTheLowestTempo_OpensAndSaysThatBothTemposAreTheSame()
+    {
+        var screen = Open($"\\title \"T\" \\tempo 20 . :4 {Bar} | {Bar} | {Bar} | {Bar} |");
+
+        Assert.Equal(SlowingFrom("20", "20"), RampStart(screen));
+        var values = Values("tempo-ramp", RampStart(screen));
+        string problem = TempoRampCommand.Check(screen.Score, 0, 4, 20, 20, true);
+        Assert.NotEqual("", problem);
+        Assert.Equal(problem, Tool("tempo-ramp").Preview!(screen, values));
+    }
 }

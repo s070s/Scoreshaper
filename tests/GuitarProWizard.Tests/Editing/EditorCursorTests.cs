@@ -1113,4 +1113,26 @@ public class EditorCursorTests
         AssertDone(screen.Redo());
         Assert.Equal((voice, beat), (screen.Cursor.ActiveVoice, screen.Cursor.Beat));
     }
+
+    [Theory]
+    [InlineData(":16", 3, "triplet sixteenth note")]
+    [InlineData(":16", 5, "quintuplet sixteenth note")]
+    [InlineData(":16", 6, "sextuplet sixteenth note")]
+    [InlineData(":16", 7, "septuplet sixteenth note")]
+    [InlineData(":16", 9, "9 in the time of 8 sixteenth note")]
+    public void Spoken_OfAGroup_NamesItByItsNumber(string length, int notes, string expected)
+    {
+        string group = string.Concat(Enumerable.Repeat($"3.6 {{tu {notes.ToString(System.Globalization.CultureInfo.InvariantCulture)}}} ", notes));
+
+        Assert.Contains($"fret 3, {expected}, G", Spoken($"{length} {group}|", 0, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Spoken_OfAGraceNote_SaysGraceNoteAndNoLength()
+    {
+        const string graced = ":4 3.6.8{gr} 5.6.4 r r r |";
+
+        Assert.Contains("fret 3, grace note, G", Spoken(graced, 0, 0), StringComparison.Ordinal);
+        Assert.Contains("fret 5, quarter note, A", Spoken(graced, 0, 1), StringComparison.Ordinal);
+    }
 }

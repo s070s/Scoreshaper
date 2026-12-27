@@ -611,6 +611,7 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
             LaneKind = LaneKind,
             DynamicsBeats = dynamicsBeats,
             Original = OriginalToShow(),
+            WrongBars = RollPaintInput.WrongBarsOf(screen.LengthProblems, ModelTrack, Model!.StaffIndex),
         };
         RefreshTrackItems();
         using SKBitmap frame = RollPainter.Render(input);

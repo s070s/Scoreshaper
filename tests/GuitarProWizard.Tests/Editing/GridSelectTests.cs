@@ -402,4 +402,29 @@ public class GridSelectTests
 
         Assert.Equal(["0:0", "0:2", "1:4", "1:6"], FoundEvery(screen, GridUnit.Eighth, 2));
     }
+
+    [Theory]
+    [InlineData(":16", 7)]
+    [InlineData(":32", 9)]
+    [InlineData(":32", 11)]
+    [InlineData(":32", 13)]
+    public void BeatGrid_AfterAGroupOfSevenOrMore_StillPicksTheBeatsOfTheBar(string length, int notes)
+    {
+        string group = string.Concat(Enumerable.Repeat($"0.6 {{tu ({notes.ToString(System.Globalization.CultureInfo.InvariantCulture)} {(notes == 7 ? "4" : "8")})}} ", notes));
+        var screen = Open($"\\ts 4 4 {length} {group}:4 1.6 2.6 3.6 |");
+
+        // The group fills beat 1; its notes beside the grid are picked neither way.
+        Assert.Equal(["0:0", "0:2"], Found(screen, GridUnit.Beat, GridParity.Odd));
+        Assert.Equal(["0:1", "0:3"], Found(screen, GridUnit.Beat, GridParity.Even));
+        var everySecond = GridSelect.FindEvery(screen.Score, screen.Selection, screen.ActiveTrack, GridUnit.Beat, NoteFilterTarget.Notes, 2);
+        Assert.Equal(["0:0", "0:2"], Describe(screen, everySecond));
+    }
+
+    [Fact]
+    public void BeatGrid_AfterAGraceNote_PicksTheBeatsAsBefore()
+    {
+        var screen = Open("\\ts 4 4 :4 0.6 9.6.8{gr} 1.6.4 2.6 3.6 |");
+
+        Assert.Equal(["0:0", "0:2"], Found(screen, GridUnit.Beat, GridParity.Odd).Where(item => item != "0:9"));
+    }
 }

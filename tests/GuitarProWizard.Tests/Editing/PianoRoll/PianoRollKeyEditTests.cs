@@ -1,3 +1,4 @@
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Editing.PianoRoll;
 using GuitarProWizard.Tests.Audio;
@@ -878,4 +879,21 @@ public class PianoRollKeyEditTests
     [InlineData("PianoRollViewModel.Scale.cs", "KeyContext(), semitones, MoveRun()")]
     public void TheArrowKeysOfTheRoll_PressTheRun(string file, string call) =>
         Assert.Contains(call, AppSource.File("ViewModels", file));
+
+    [Theory]
+    [InlineData(-40)]
+    [InlineData(40)]
+    public void ABeatLeft_WritesAnEarlyOrLateNoteOnBeatOne_AndItKeepsItsOffset(int offset)
+    {
+        var rig = new Rig(OneNote);
+        NotePerformances.Set(
+            ScoreFacts.AllNotes(rig.Screen.Score).Single(), new NotePerformance(OffsetTicks: offset));
+        var item = RollModel.Build(rig.Screen.Score, 0, 0).NotesInBar(0).Single().Item;
+        var model = RollModel.Build(rig.Screen.Score, 0, 0);
+
+        rig.Apply(RollKeyEdits.MoveInTime(model, [item], rig.Context, Back, byBeat: true));
+
+        var moved = Assert.Single(RollKeyEdits.EditedNotes(rig.Model));
+        Assert.Equal((0L, (long)offset), (moved.WrittenStart, moved.Start));
+    }
 }

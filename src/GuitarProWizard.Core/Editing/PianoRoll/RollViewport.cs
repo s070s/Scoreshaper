@@ -44,6 +44,9 @@ public sealed class RollViewport
     private double beatWidth = 60;
     private double rowHeight = 14;
     private long scrollTick;
+
+    // The part of a tick that scrolling rounded away, and the place and zoom it belongs to.
+    private (long Tick, double BeatWidth, double Ticks) scrollRest;
     private double topPitch = MaxPitch;
     private RollTimeMap time = RollTimeMap.From(new AlphaTab.Model.Score());
     private RollDrumRows? drumRows;
@@ -336,9 +339,16 @@ public sealed class RollViewport
     /// <summary>Scrolls by pixels: a positive dx moves later in the song, a positive dy moves down to lower pitches.</summary>
     public void ScrollBy(double dx, double dy)
     {
-        scrollTick += (long)Math.Round(dx / PixelsPerTick);
+        // A slow drag is many small steps: what one step rounds away goes to the next, unless the view was moved or zoomed another way since.
+        bool isSameView = scrollRest.Tick == scrollTick && scrollRest.BeatWidth == beatWidth;
+        double wanted = (dx / PixelsPerTick) + (isSameView ? scrollRest.Ticks : 0);
+        long whole = (long)Math.Round(wanted);
+        long target = scrollTick + whole;
+        scrollTick = target;
         topPitch -= dy / rowHeight;
         ClampAll();
+        // At the start or the end the rest is dropped, so the way back moves at once.
+        scrollRest = (scrollTick, beatWidth, scrollTick == target ? wanted - whole : 0);
     }
 
     /// <summary>

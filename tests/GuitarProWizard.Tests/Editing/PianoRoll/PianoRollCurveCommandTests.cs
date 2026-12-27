@@ -1200,4 +1200,82 @@ public sealed class PianoRollCurveCommandTests : IDisposable
         AssertRefusedWithoutChange(screen, Run(screen, EditorAction.BentToPlain), "The selected notes have no pitch curve.");
         AssertRefusedWithoutChange(screen, Run(screen, EditorAction.DeleteVibrato), "The selected notes have no vibrato.");
     }
+
+    [Theory]
+    [InlineData(BendDirection.Up, 3)]
+    [InlineData(BendDirection.Down, 2)]
+    public void BendPreset_OverTheBendLimit_IsRefusedWithTheSentence_AndGoesOnWithAWiderLimit(BendDirection direction, int semitones)
+    {
+        var settings = new BendSettings(direction, semitones, semitones * 100, BendShape.Triangle, 480);
+        Assert.Equal("", BendTool.Store.Save("Big", settings));
+        var screen = OpenSelected(OneNote);
+        var tool = Tool(EditorAction.ApplyBendPreset);
+        string sentence = RollCurveLimit.Guitar.Sentence;
+
+        Assert.Equal(sentence, tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With("presetName", "Big")));
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.ApplyBendPreset, ("presetName", "Big")), sentence);
+        Assert.Empty(Wheel(Notes(screen)[0]));
+
+        Assert.True(screen.Apply(new RollBendPresetCommand(ItemsOf(screen, 0), settings, new RollCurveLimit(3, 2))).Success);
+        Assert.NotEmpty(Wheel(Notes(screen)[0]));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(-2)]
+    public void PasteCurve_OverTheBendLimit_IsRefusedWithTheSentence(int semitones)
+    {
+        RollCurveClipboard.Hold([new(0, 0), new(Quarter / 2, semitones * Semitone)], Quarter);
+        var screen = OpenSelected(OneNote);
+        var tool = Tool(EditorAction.CopyCurve);
+        var paste = ("action", "Paste the curve onto the selected notes");
+        string sentence = RollCurveLimit.Guitar.Sentence;
+
+        Assert.Equal(sentence, tool.Preview!(screen, ToolValues.Defaults(tool.Fields).With(paste.Item1, paste.Item2)));
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.CopyCurve, paste), sentence);
+        Assert.Empty(Wheel(Notes(screen)[0]));
+    }
+
+    [Fact]
+    public void PasteCurve_AtTheBendLimit_IsPastedUnchanged()
+    {
+        RollCurveClipboard.Hold([new(0, -Semitone), new(Quarter / 2, 2 * Semitone)], Quarter);
+        var screen = OpenSelected(OneNote);
+
+        var result = Run(screen, EditorAction.CopyCurve, ("action", "Paste the curve onto the selected notes"));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([(0, -Semitone), (Quarter / 2, 2 * Semitone)], Wheel(Notes(screen)[0]));
+    }
+
+    private const string TooShort = "The selected notes are too short for a vibrato, or have this vibrato already.";
+
+    [Theory]
+    [InlineData(":32", "Sine")]
+    [InlineData(":16", "Square")]
+    public void Vibrato_OnANoteTooShortToSwingTwice_IsRefused(string length, string shape)
+    {
+        var screen = OpenSelected(Header + length + " 3.5 r r r |");
+
+        AssertRefusedWithoutChange(screen, Run(screen, EditorAction.VibratoSettings, ("shape", shape)), TooShort);
+        Assert.Empty(Wheel(Notes(screen)[0]));
+    }
+
+    [Theory]
+    [InlineData(":16", "Sine")]
+    [InlineData(":16", "Triangle")]
+    [InlineData(":16", "Saw")]
+    [InlineData(":8", "Square")]
+    public void Vibrato_OnAShortNoteThatSwingsTwice_IsWrittenOnce(string length, string shape)
+    {
+        var screen = OpenSelected(Header + length + " 3.5 r r r |");
+
+        var first = Run(screen, EditorAction.VibratoSettings, ("shape", shape));
+        Assert.True(first.Success, first.Message);
+        var written = Wheel(Notes(screen)[0]);
+        var second = Run(screen, EditorAction.VibratoSettings, ("shape", shape));
+
+        Assert.Equal(TooShort, second.Message);
+        Assert.Equal(written, Wheel(Notes(screen)[0]));
+    }
 }

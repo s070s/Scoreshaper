@@ -68,4 +68,17 @@ public class SectionOverviewTests
         Assert.Equal("Section", EditorTools.Registry.ForAction(action!.Value)!.Label);
         Assert.Null(overview.DoubleClick(x, y, 0));
     }
+
+    [Fact]
+    public void TheTip_NamesTheSigns_AloneAndAfterTheSection()
+    {
+        var (screen, overview) = Open();
+        Assert.True(screen.Apply(new SetSectionCommand(1, new SectionMarker("B", "Chorus", Segno: true))).Success);
+        Assert.True(screen.Apply(new SetSectionCommand(3, new SectionMarker("", "", Fine: true))).Success);
+        overview.Rebuild();
+        double y = overview.RowTop(0) + 1;
+
+        Assert.Equal("G, bar 2 (section B Chorus, Segno)", overview.TipAt(1.5 * StripWidth / overview.BarCount, y, StripWidth));
+        Assert.Equal("G, bar 4 (Fine)", overview.TipAt(3.5 * StripWidth / overview.BarCount, y, StripWidth));
+    }
 }

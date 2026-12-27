@@ -663,4 +663,29 @@ public class PianoRollSelectionExtrasTests
         Assert.Empty(RollVibratoHandle.NotesWithALine(model, view, selection));
         Assert.Null(RollVibratoHandle.At(model, view, selection, x, RollVibratoHandle.LineY(view, hidden)));
     }
+
+    [Fact]
+    public void TimeHandle_OfAStretchFromBarOne_HasItsStartArrowInsideTheStretch()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var view = RulerView(time);
+        var selection = new RollTimeRange(0, 2 * Quarter);
+
+        var start = RollSelectionExtras.TimeHandleArea(view, selection, RollTimeHandle.Start);
+
+        Assert.Equal((RollViewport.KeyColumnWidth, RollViewport.KeyColumnWidth + RollSelectionExtras.ArrowWidth), (start.Left, start.Right));
+        Assert.Equal(RollTimeHandle.Start, RollSelectionExtras.TimeHandleAt(view, selection, start.MiddleX, start.MiddleY));
+    }
+
+    [Fact]
+    public void TimeHandle_OfAVeryShortStretchFromBarOne_KeepsTheEndArrowInReach()
+    {
+        var time = RollTimeMap.From(TestSongs.FromAlphaTex(TwoNotes));
+        var view = RulerView(time);
+        var selection = new RollTimeRange(0, 60);
+        var end = RollSelectionExtras.TimeHandleArea(view, selection, RollTimeHandle.End);
+
+        Assert.Equal(view.XOf(60), end.Left);
+        Assert.Equal(RollTimeHandle.End, RollSelectionExtras.TimeHandleAt(view, selection, end.Left + 1, end.MiddleY));
+    }
 }

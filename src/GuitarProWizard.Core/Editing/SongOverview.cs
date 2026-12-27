@@ -188,6 +188,9 @@ public sealed class SongOverview(EditorScreen screen)
             changes.Add($"section {section}");
         }
 
+        // The signs have a mark on the strip too, so the tip names them.
+        changes.AddRange(SectionMarker.Of(screen.Score.MasterBars[cell.Bar]).SignWords);
+
         if (marks[cell.Bar].HasFlag(OverviewMarks.Jump))
         {
             changes.Add("jump");

@@ -799,4 +799,58 @@ public class PianoRollGestureTests
 
         Assert.Equal([three[0]], Assert.IsType<RollSelect>(action).Items);
     }
+
+    private const string TwoBarsInThree = Header + "\\ts 3 4 :4 r r r | r r r |";
+
+    // The narrowest view shows just the song, so the room behind it is reached by scrolling to the second bar.
+    private static Rig RigBehindTheSong(RollTool tool)
+    {
+        var rig = new Rig(TwoBarsInThree, tool);
+        rig.Gestures.GridStepTicks = 1920;
+        rig.View.ScrollTick = rig.Model.Time.BarStart(1);
+        return rig;
+    }
+
+    [Fact]
+    public void Pencil_ClickBehindTheSong_InThreeFourOnHalves_StartsTheAddedBar()
+    {
+        var rig = RigBehindTheSong(RollTool.Pencil);
+        long songEnd = rig.Model.Time.SongEnd;
+
+        rig.Apply(rig.Click(songEnd + 100, 60));
+
+        var note = rig.Model.NotesInBar(2).Single();
+        Assert.Equal(songEnd, note.WrittenStart);
+    }
+
+    [Fact]
+    public void Brush_BehindTheSong_InThreeFourOnHalves_PaintsNothing()
+    {
+        var rig = RigBehindTheSong(RollTool.Brush);
+
+        var action = rig.Click(rig.Model.Time.SongEnd + 100, 60);
+
+        Assert.Null(action);
+    }
+
+    [Theory]
+    [InlineData(-40)]
+    [InlineData(40)]
+    public void Select_DragFarBeforeTheSong_WritesAnEarlyOrLateNoteOnBeatOne(int offset)
+    {
+        var rig = new Rig(Header + ":4 r r 0.6 2.6 |", RollTool.Select);
+        foreach (var played in ScoreFacts.AllNotes(rig.Screen.Score))
+        {
+            NotePerformances.Set(played, new NotePerformance(OffsetTicks: offset));
+        }
+
+        rig.Reread();
+        rig.View.TopPitch = 50;
+        rig.Gestures.Selection = rig.Model.NotesInBar(0).Select(note => note.Item).ToHashSet();
+        double grab = rig.X(1920 + offset + 200);
+
+        rig.Apply(rig.Drag(grab, rig.Y(40), grab - rig.View.XOf(3000) + rig.View.XOf(0), rig.Y(40)));
+
+        Assert.Equal([0L, 960L], rig.Model.NotesInBar(0).Select(note => note.WrittenStart).Order());
+    }
 }

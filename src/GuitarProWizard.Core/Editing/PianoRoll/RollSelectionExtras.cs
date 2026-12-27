@@ -371,6 +371,8 @@ public static class RollSelectionExtras
         double endX = view.XOf(range.End);
         return handle switch
         {
+            // Left of the key column there is no room: then the arrow stands inside the stretch.
+            RollTimeHandle.Start when startX - ArrowWidth < RollViewport.KeyColumnWidth => new RollScreenRect(startX, top, startX + ArrowWidth, bottom),
             RollTimeHandle.Start => new RollScreenRect(startX - ArrowWidth, top, startX, bottom),
             RollTimeHandle.End => new RollScreenRect(endX, top, endX + ArrowWidth, bottom),
             _ => new RollScreenRect(endX + ArrowWidth + ClearGap, top, endX + ArrowWidth + ClearGap + ClearWidth, bottom),
@@ -385,7 +387,8 @@ public static class RollSelectionExtras
             return RollTimeHandle.None;
         }
 
-        RollTimeHandle[] marks = [RollTimeHandle.Start, RollTimeHandle.End, RollTimeHandle.Clear];
+        // The end arrow first: it is drawn on top where a short stretch at the left edge has the start arrow inside it.
+        RollTimeHandle[] marks = [RollTimeHandle.End, RollTimeHandle.Start, RollTimeHandle.Clear];
         return marks.FirstOrDefault(mark => TimeHandleArea(view, selection, mark).Contains(x, y));
     }
 

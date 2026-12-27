@@ -142,7 +142,7 @@ public static class SpokenCursor
                 words.Add($"the beat has {NotesOf(cursor, beat)}");
             }
 
-            words.Add($"{LengthWords(beat)} note");
+            words.Add(NoteWords(beat));
             return;
         }
 
@@ -153,7 +153,7 @@ public static class SpokenCursor
         }
 
         string held = note.IsTieDestination ? "held " : "";
-        words.Add($"{held}{LengthWords(beat)} note");
+        words.Add($"{held}{NoteWords(beat)}");
         if (note.IsDead)
         {
             words.Add("dead note");
@@ -188,6 +188,9 @@ public static class SpokenCursor
         return cursor.Kind == StaffKind.Tab ? $"string {staff.Tuning.Count - cursor.StringNumber + 1}" : OctaveName(cursor.Pitch, beat.Voice.Bar);
     }
 
+    /// <summary>A grace note takes no time of its own, so its written length would mislead: it is said without one.</summary>
+    private static string NoteWords(Beat beat) => beat.GraceType == GraceType.None ? $"{LengthWords(beat)} note" : "grace note";
+
     /// <summary>"quarter", "dotted eighth", "triplet sixteenth": the beat's length as it is said.</summary>
     private static string LengthWords(Beat beat)
     {
@@ -206,8 +209,25 @@ public static class SpokenCursor
             _ => "two hundred fifty-sixth",
         };
         string dots = beat.Dots switch { 0 => "", 1 => "dotted ", _ => "double dotted " };
-        bool isTriplet = beat.HasTuplet && beat.TupletNumerator == 3 && beat.TupletDenominator == 2;
-        return $"{(isTriplet ? "triplet " : "")}{dots}{length}";
+        return $"{TupletWords(beat)}{dots}{length}";
+    }
+
+    /// <summary>The group the beat is in, with its blank ("sextuplet "); "" for a beat outside a group.</summary>
+    private static string TupletWords(Beat beat)
+    {
+        if (!beat.HasTuplet)
+        {
+            return "";
+        }
+
+        return (beat.TupletNumerator, beat.TupletDenominator) switch
+        {
+            (3, 2) => "triplet ",
+            (5, _) => "quintuplet ",
+            (6, _) => "sextuplet ",
+            (7, _) => "septuplet ",
+            var (notes, inTimeOf) => $"{notes} in the time of {inTimeOf} ",
+        };
     }
 
     /// <summary>A note name with its octave as it is said: "C sharp 4". The bar spellings have no B sharp or C flat, so the octave is the pitch's own.</summary>

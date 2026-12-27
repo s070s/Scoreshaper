@@ -84,8 +84,9 @@ public sealed class RollVibratoCommand(IReadOnlyList<SelectedItem> items, RollVi
 
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current)
     {
+        // A wave with too few changes of direction would not be known as a vibrato again, so each further run would add to it.
         var wave = settings.Wave(curveTicks);
-        if (wave.Count == 0)
+        if (RollCurves.KindOf(wave) != RollCurveKind.Vibrato)
         {
             return null;
         }

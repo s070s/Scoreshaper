@@ -28,8 +28,10 @@ public static class TempoTool
     /// <summary>The window opens with the tempo the bar plays at now, never with what was typed last.</summary>
     public static IReadOnlyList<string> ForgottenKeys { get; } = [TempoKey, SameKey];
 
-    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) =>
-        [(TempoKey, TextOf(RollPlayLine.TempoAtStartOf(screen.Score, BarOf(screen))))];
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen) => [(TempoKey, TextOf(TempoAtCursorBar(screen)))];
+
+    /// <summary>The tempo the cursor's bar starts with, as it is heard: what the tempo windows open with.</summary>
+    internal static double TempoAtCursorBar(EditorScreen screen) => RollPlayLine.TempoAtStartOf(screen.Score, BarOf(screen));
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {

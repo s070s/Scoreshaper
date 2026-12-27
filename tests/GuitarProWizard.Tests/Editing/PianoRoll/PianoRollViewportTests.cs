@@ -240,4 +240,50 @@ public class PianoRollViewportTests
         Assert.Equal(300, view.GridHeight);
         Assert.Equal(RollViewport.RulerHeight + 300, view.LaneTop);
     }
+
+    private static RollViewport WideView(double beatWidth)
+    {
+        var song = "\\title \"T\" . :4 0.6 r r r | " + string.Concat(Enumerable.Repeat("r r r r | ", 39));
+        var view = ViewportFor(BuildModel(song));
+        view.Width = RollViewport.KeyColumnWidth + 2000;
+        view.BeatWidth = beatWidth;
+        return view;
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(388)]
+    [InlineData(640)]
+    [InlineData(1840)]
+    public void ScrollBy_InManySmallSteps_MovesAsFarAsTheMouse(double beatWidth)
+    {
+        var view = WideView(beatWidth);
+        view.ScrollTick = 10000;
+
+        for (int step = 0; step < 100; step++)
+        {
+            view.ScrollBy(1, 0);
+        }
+
+        double movedPixels = (view.ScrollTick - 10000) * view.PixelsPerTick;
+        Assert.InRange(movedPixels, 100 - view.PixelsPerTick, 100 + view.PixelsPerTick);
+
+        for (int step = 0; step < 100; step++)
+        {
+            view.ScrollBy(-1, 0);
+        }
+
+        Assert.InRange(view.ScrollTick, 9999, 10001);
+    }
+
+    [Fact]
+    public void ScrollBy_AfterAStopAtTheStart_MovesBackAtOnce()
+    {
+        var view = WideView(388);
+        view.ScrollBy(-50, 0);
+
+        view.ScrollBy(1, 0);
+
+        Assert.Equal(2, view.ScrollTick);
+    }
 }

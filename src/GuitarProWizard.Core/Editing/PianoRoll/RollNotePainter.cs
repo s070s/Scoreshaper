@@ -185,6 +185,7 @@ internal static class RollNotePainter
             PaintRingTail(canvas, input, note, box, paints);
             PaintSlides(canvas, input, note, box, paints);
             PaintTechniqueLetters(canvas, input, note, box, paints);
+            PaintKeyswitchLetters(canvas, input, note, box, paints);
             RollCurvePainter.Paint(canvas, input, note);
         }
 
@@ -357,6 +358,18 @@ internal static class RollNotePainter
         canvas.DrawLine(box.Right, middleY, box.Right + SlideLength, endY, paints.Line);
     }
 
+    /// <summary>A keyswitch has its letters under the note (BR-GB39).</summary>
+    private static void PaintKeyswitchLetters(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
+    {
+        if (!note.Marks.HasFlag(RollMark.Keyswitch) || input.IsDrumStaff)
+        {
+            return;
+        }
+
+        string letters = string.Join(" ", RollMarks.LettersOf(RollMark.Keyswitch));
+        RollDrawing.DrawText(canvas, letters, box.Left, box.Bottom + (paints.SmallFont.Size / 2) + LetterGap, paints.SmallFont, paints.Text);
+    }
+
     /// <summary>Small letters just above the note (FR-Q32): PM, LR, and H (hammer-on, to a higher fret) or P (pull-off, to a lower one) on a hammer-on or pull-off.</summary>
     private static void PaintTechniqueLetters(SKCanvas canvas, RollPaintInput input, RollNote note, SKRect box, NotePaints paints)
     {
@@ -390,7 +403,7 @@ internal static class RollNotePainter
         }
 
         // The harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap and pop marks (FR-Q15 to Q25).
-        letters.AddRange(RollMarks.LettersOf(note.Marks));
+        letters.AddRange(RollMarks.LettersOf(note.Marks & ~RollMark.Keyswitch));
 
         if (note.FretSpan > input.View.WidestStretch)
         {

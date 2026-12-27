@@ -117,8 +117,32 @@ public static class RollGrid
     }
 
     /// <summary>
-    /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick after the last bar
-    /// is counted from the last bar's start and may stay past the song end when <paramref name="allowsPastEnd"/> is set (a new note that adds bars).
+    /// The bar the grid counts in. At and behind the song end it is a bar that does not exist yet, as long as the last bar: the bars a new note there adds.
+    /// A last bar without a length gives no such bars, so there the grid goes on from it.
+    /// </summary>
+    private static (long Start, long End) BarAround(RollTimeMap time, long tick)
+    {
+        int bar = time.BarAt(tick);
+        long start = time.BarStart(bar);
+        long end = time.BarEnd(bar);
+        if (tick < time.SongEnd)
+        {
+            return (start, end);
+        }
+
+        long length = end - start;
+        if (length <= 0)
+        {
+            return (start, long.MaxValue);
+        }
+
+        long addedStart = time.SongEnd + ((tick - time.SongEnd) / length * length);
+        return (addedStart, addedStart + length);
+    }
+
+    /// <summary>
+    /// The nearest step line (counted from the start of the tick's bar), never past the end of that bar and never before tick 0. A tick behind the song gives the
+    /// song end, unless <paramref name="allowsPastEnd"/> is set (a new note that adds bars): then it is counted in the bar that would be added there.
     /// </summary>
     public static long Snap(RollTimeMap time, long tick, double stepTicks, bool allowsPastEnd = false)
     {
@@ -127,12 +151,15 @@ public static class RollGrid
             return Math.Max(0, tick);
         }
 
-        int bar = time.BarAt(tick);
-        long barStart = time.BarStart(bar);
+        if (!allowsPastEnd && tick >= time.SongEnd)
+        {
+            return time.SongEnd;
+        }
+
+        var (barStart, barEnd) = BarAround(time, tick);
         double steps = (tick - barStart) / stepTicks;
         long snapped = barStart + (long)Math.Round(Math.Round(steps, MidpointRounding.AwayFromZero) * stepTicks);
-        bool isPastSongEnd = allowsPastEnd && tick >= time.SongEnd;
-        return Math.Max(0, isPastSongEnd ? snapped : Math.Min(snapped, time.BarEnd(bar)));
+        return Math.Max(0, Math.Min(snapped, barEnd));
     }
 
     /// <summary>The step line at or before the tick (counted from the start of the tick's bar), never before tick 0. A step line is rounded to a whole tick, so a 7:4 step still adds up to its bar.</summary>
@@ -143,7 +170,7 @@ public static class RollGrid
             return Math.Max(0, tick);
         }
 
-        long barStart = time.BarStart(time.BarAt(tick));
+        long barStart = BarAround(time, tick).Start;
         double steps = (tick - barStart) / stepTicks;
         return Math.Max(0, barStart + (long)Math.Round(Math.Floor(steps) * stepTicks));
     }
@@ -154,7 +181,7 @@ public static class RollGrid
     /// </summary>
     public static long StepFrom(RollTimeMap time, long tick, double stepTicks, int direction)
     {
-        long barStart = time.BarStart(time.BarAt(tick));
+        var (barStart, barEnd) = BarAround(time, tick);
         double position = (tick - barStart) / stepTicks;
         double line = Math.Round(position);
         if (Math.Abs(position - line) * stepTicks > 1)
@@ -168,7 +195,7 @@ public static class RollGrid
         }
 
         long next = barStart + (long)Math.Round((line + direction) * stepTicks);
-        return direction > 0 && tick < time.SongEnd ? Math.Min(next, time.BarEnd(time.BarAt(tick))) : next;
+        return direction > 0 ? Math.Min(next, barEnd) : next;
     }
 
     /// <summary>A distance moved, rounded to a whole number of steps (a move keeps a note's place inside the grid).</summary>

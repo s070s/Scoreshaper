@@ -35,6 +35,8 @@ public enum RollMark
     FeedbackHarmonic = 1 << 22,
     PickScrapeUp = 1 << 23,
     PickScrapeDown = 1 << 24,
+    Slash = 1 << 25,
+    Keyswitch = 1 << 26,
 
     AnyHarmonic = NaturalHarmonic | ArtificialHarmonic | PinchHarmonic | TappedHarmonic | SemiHarmonic | FeedbackHarmonic,
     AnyAccent = Accent | HeavyAccent,
@@ -42,7 +44,7 @@ public enum RollMark
     AnySlapPop = Slap | Pop,
 
     /// <summary>Every technique the roll knows, for "any technique".</summary>
-    Any = (1 << 25) - 1,
+    Any = (1 << 27) - 1,
 }
 
 /// <summary>Reads the marks of a note (FR-Q15 to Q25), their small letters in the painter and the words of the "show only" choice (FR-Q31), and the stretch of a chord (FR-Q34).</summary>
@@ -80,6 +82,8 @@ public static class RollMarks
         (RollMark.Pop, "Pop"),
         (RollMark.PickScrapeUp, "PS\u2191"),
         (RollMark.PickScrapeDown, "PS\u2193"),
+        (RollMark.Slash, "/"),
+        (RollMark.Keyswitch, "KS"),
     ];
 
     private static readonly (string Words, RollMark Mark)[] NamedMarks =
@@ -162,10 +166,12 @@ public static class RollMarks
         };
         marks |= note.HasBend ? RollMark.Bend : RollMark.None;
         marks |= note.Vibrato != VibratoType.None ? RollMark.Vibrato : RollMark.None;
+        marks |= beat.Slashed ? RollMark.Slash : RollMark.None;
+        marks |= NotePerformances.Get(note)?.Keyswitch is not null ? RollMark.Keyswitch : RollMark.None;
         return marks;
     }
 
-    /// <summary>The small letters the painter writes above a note for its harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap, pop and pick scrape marks.</summary>
+    /// <summary>The small letters the painter writes at a note for its harmonic, tapping, tremolo, trill, accent, staccato, pick stroke, slap, pop, pick scrape, slash and keyswitch marks.</summary>
     public static IEnumerable<string> LettersOf(RollMark marks) =>
         LetterTable.Where(entry => (marks & entry.Mark) != RollMark.None).Select(entry => entry.Letters);
 

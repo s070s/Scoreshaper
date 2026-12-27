@@ -338,4 +338,35 @@ public class PianoRollGridTests
         Assert.Contains("[3:2]", Describe(screen.Score, 1));
         Assert.Equal([(2880L + Quarter + EighthTriplet, 320)], NotesRead(screen.Score));
     }
+
+    // ----- Behind the song: counted in the bars a new note would add -----
+
+    private const string NineEight = "\\title \"T\" . \\ts 9 8 :8 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 0.6 |";
+
+    [Theory]
+    [InlineData(ThreeFour, 1920, 100, 0, 0)]
+    [InlineData(ThreeFour, 1920, 900, 0, 0)]
+    [InlineData(ThreeFour, 1920, 2800, 1920, 1920)]
+    [InlineData(ThreeFour, 1920, 2880 + 100, 2880, 2880)]
+    [InlineData(SevenEight, Quarter, 40, 0, 0)]
+    [InlineData(SevenEight, Quarter, 1100, 960, 960)]
+    [InlineData(SevenEight, Quarter, 3300, 2880, 2880)]
+    public void BehindTheSong_TheStepsCountFromTheStartOfTheAddedBar(string song, int step, int behind, int nearest, int down)
+    {
+        var time = TimeOf(song);
+
+        Assert.Equal(time.SongEnd + nearest, RollGrid.Snap(time, time.SongEnd + behind, step, allowsPastEnd: true));
+        Assert.Equal(time.SongEnd + down, RollGrid.SnapDown(time, time.SongEnd + behind, step));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    [InlineData(5000)]
+    public void Snap_BehindTheSong_WithoutPermissionToPass_GivesTheSongEnd(int behind)
+    {
+        var time = TimeOf(NineEight);
+
+        Assert.Equal(time.SongEnd, RollGrid.Snap(time, time.SongEnd + behind, 1920));
+    }
 }

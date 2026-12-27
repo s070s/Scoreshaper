@@ -304,11 +304,17 @@ public static class RollKeyEdits
         return new RollArea(firstTick, lastTick, lowest.Pitch, highest.Pitch);
     }
 
+    /// <summary>
+    /// A move cut back so no note is written before the song. The written start counts, as the grid does: a note that sounds early keeps its small
+    /// offset on the first beat, as after Humanize.
+    /// </summary>
+    internal static long NotBeforeSong(IEnumerable<RollNote> notes, long ticks) => Math.Max(ticks, -notes.Min(note => note.WrittenStart));
+
     private static long ClampTicks(RollModel model, List<RollNote> notes, long ticks)
     {
         if (ticks < 0)
         {
-            return Math.Max(ticks, -notes.Min(note => note.Start));
+            return NotBeforeSong(notes, ticks);
         }
 
         long room = model.Time.SongEnd - notes.Max(note => note.Start + note.SoundTicks);

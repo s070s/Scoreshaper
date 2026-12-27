@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Editing.PianoRoll;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -159,7 +160,7 @@ public static class GridSelect
         selection.IsEmpty ? (0, 0) : selection.Items.Min(item => (item.Position.Bar, PlaceOf(score, item)));
 
     /// <summary>Where the item's beat starts in its bar, in ticks.</summary>
-    private static double PlaceOf(Score score, SelectedItem item) => Selection.Find(score, item.Position)?.DisplayStart ?? 0;
+    private static double PlaceOf(Score score, SelectedItem item) => Selection.Find(score, item.Position) is { } beat ? TupletTime.StartInBar(beat) : 0;
 
     private const double GridToleranceTicks = 0.5;
 

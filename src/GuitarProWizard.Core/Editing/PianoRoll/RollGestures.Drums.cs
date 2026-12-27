@@ -46,7 +46,7 @@ public sealed partial class RollGestures
 
     /// <summary>
     /// The grid lines from <paramref name="from"/> to <paramref name="to"/>, ends included, step by step in each bar (a last short step never passes the bar line).
-    /// After the song end the steps just go on from the last bar's end: the hits there add bars (FR-A21).
+    /// After the song end the steps are counted in the bars that would be added there: the hits there add them (FR-A21).
     /// </summary>
     private IEnumerable<long> GridTicksBetween(long from, long to)
     {

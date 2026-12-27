@@ -626,4 +626,43 @@ public sealed class PianoRollTechniqueTests
         Assert.True(screen.Undo().Success);
         Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
     }
+
+    [Fact]
+    public void Marks_NameRhythmSlashesAndKeyswitches()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 5.5 r r |");
+        var beats = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats;
+        beats[0].Slashed = true;
+        NotePerformances.Set(beats[1].Notes[0], new NotePerformance(Keyswitch: 24));
+
+        var notes = RollModel.Build(score, 0, 0).NotesInBar(0).OrderBy(note => note.Start).ToList();
+
+        Assert.Equal([RollMark.Slash, RollMark.Keyswitch], notes.Select(note => note.Marks));
+        Assert.Equal(["/"], RollMarks.LettersOf(notes[0].Marks));
+        Assert.Equal(["KS"], RollMarks.LettersOf(notes[1].Marks));
+    }
+
+    [Fact]
+    public void Ruler_TintsTheCellOfABarThatIsTooShort_AndNoOther()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 3.5 r r | 3.5 r r r |"), "", SongPlace.New, [], []));
+        var wrong = RollPaintInput.WrongBarsOf(screen.LengthProblems, 0, 0);
+        Assert.Equal([0], wrong);
+
+        var model = RollModel.Build(screen.Score, 0, 0);
+        var view = new RollViewport { Width = 848, Height = 424 };
+        view.SetSong(model.Time);
+        var input = new RollPaintInput(model, view, RollColours.Light, new HashSet<SelectedItem>(), 0, RollRulerMarks.None);
+        using var plain = RollPainter.Render(input);
+        using var tinted = RollPainter.Render(input with { WrongBars = wrong });
+        int y = (int)RollViewport.SectionRowHeight + 4;
+        int inShortBar = (int)view.XOf(1440);
+        int inFullBar = (int)view.XOf(model.Time.BarStart(1) + 1440);
+
+        Assert.NotEqual(plain.GetPixel(inShortBar, y), tinted.GetPixel(inShortBar, y));
+        Assert.Equal(plain.GetPixel(inFullBar, y), tinted.GetPixel(inFullBar, y));
+        Assert.Contains(
+            "WrongBars = RollPaintInput.WrongBarsOf(screen.LengthProblems, ModelTrack, Model!.StaffIndex)",
+            AppSource.File("ViewModels", "PianoRollViewModel.cs"), StringComparison.Ordinal);
+    }
 }

@@ -1756,6 +1756,8 @@ public static class EditorTools
         {
             Needs = ToolNeeds.Song,
             Fields = TempoRampTool.Fields,
+            StartWith = TempoRampTool.StartWith,
+            ForgottenKeys = TempoRampTool.ForgottenKeys,
             Preview = TempoRampTool.Preview,
         })
         // Tempo changes: a window (TempoChangesWindowState, shown by the runner) that lists the first bar and every bar with a tempo of its own, with Change and Remove through the Tempo command; up to 400 rows. No key.

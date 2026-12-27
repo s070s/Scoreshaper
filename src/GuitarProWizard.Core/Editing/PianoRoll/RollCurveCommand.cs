@@ -27,6 +27,10 @@ public abstract class RollCurveCommand(IReadOnlyList<SelectedItem> items) : IEdi
     /// <summary>The new curve of a note <paramref name="curveTicks"/> long, or null to leave the note as it is. <paramref name="current"/> is the curve it has now (empty when none).</summary>
     protected abstract IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current);
 
+    /// <summary>"" when every point lies inside the limit, else the sentence that names the limit: a curve is never cut to fit (E2-0038).</summary>
+    protected static string OverLimit(IEnumerable<PitchWheelPoint> points, RollCurveLimit limit) =>
+        points.All(point => limit.Allows(point.Value)) ? "" : limit.Sentence;
+
     /// <summary>The bend under the swing of the curve <see cref="CurveFor"/> makes, when the command knows it; null to work it out from the swing.</summary>
     protected virtual IReadOnlyList<PitchWheelPoint>? BendUnder(IReadOnlyList<PitchWheelPoint> current) => null;
 
@@ -91,13 +95,17 @@ public static class RollCurveClipboard
 /// Paste a copied curve onto the selected notes (FR-F15): each note gets the curve stretched or squeezed to its own length, so the same shape fits a quarter and
 /// a half note. A note that has this curve already is left alone.
 /// </summary>
-public sealed class RollCurvePasteCommand(IReadOnlyList<SelectedItem> items, RollCopiedCurve copied) : RollCurveCommand(items)
+public sealed class RollCurvePasteCommand(IReadOnlyList<SelectedItem> items, RollCopiedCurve copied, RollCurveLimit limit) : RollCurveCommand(items)
 {
+    /// <summary>"" when the copied curve keeps to the limit, else the sentence that refuses the paste.</summary>
+    public static string LimitProblem(RollCopiedCurve copied, RollCurveLimit limit) => OverLimit(copied.Points, limit);
+
     public override string Description => "Paste a curve";
 
     protected override string NothingChangesSentence => "The selected notes have this curve already.";
 
-    protected override string SettingsProblem => copied.Points.Count == 0 || copied.Ticks <= 0 ? "There is no copied curve to paste." : "";
+    protected override string SettingsProblem =>
+        copied.Points.Count == 0 || copied.Ticks <= 0 ? "There is no copied curve to paste." : LimitProblem(copied, limit);
 
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current) =>
         RollCurves.Stretch(copied.Points, copied.Ticks, curveTicks);
@@ -193,13 +201,19 @@ public sealed class RollCurveRampCommand(IReadOnlyList<SelectedItem> items, Roll
 /// Apply a saved bend preset to the selected notes (FR-F19): each note gets the curve of the preset's settings (<see cref="BendCurve"/>) over its own length,
 /// the same as the Bend and vibrato tool gives it, but never on a drum hit.
 /// </summary>
-public sealed class RollBendPresetCommand(IReadOnlyList<SelectedItem> items, BendSettings settings) : RollCurveCommand(items)
+public sealed class RollBendPresetCommand(IReadOnlyList<SelectedItem> items, BendSettings settings, RollCurveLimit limit) : RollCurveCommand(items)
 {
+    /// <summary>Long enough for one whole cycle of the longest preset after its longest delay, so no point of the shape is cut off.</summary>
+    private const int WholeShapeTicks = BendSettings.LongestCycle * 10;
+
+    /// <summary>"" when the preset's curve keeps to the limit, else the sentence that refuses it.</summary>
+    public static string LimitProblem(BendSettings settings, RollCurveLimit limit) => OverLimit(BendCurve.Points(settings, WholeShapeTicks), limit);
+
     public override string Description => "Bend preset";
 
     protected override string NothingChangesSentence => "The selected notes have this bend already.";
 
-    protected override string SettingsProblem => settings.Problem();
+    protected override string SettingsProblem => settings.Problem() is { Length: > 0 } problem ? problem : LimitProblem(settings, limit);
 
     protected override IReadOnlyList<PitchWheelPoint>? CurveFor(Note note, int curveTicks, IReadOnlyList<PitchWheelPoint> current) => BendCurve.Points(settings, curveTicks);
 }

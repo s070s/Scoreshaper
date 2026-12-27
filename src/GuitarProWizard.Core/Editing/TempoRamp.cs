@@ -155,6 +155,22 @@ public static class TempoRampTool
             .Explained("Slow down writes rit. above the first bar, Speed up writes accel. The end tempo must be below or above the start tempo to match."),
     ];
 
+    /// <summary>The tempos and the direction come from the song each time, so only the number of bars is remembered.</summary>
+    public static IReadOnlyList<string> ForgottenKeys { get; } = [StartKey, EndKey, DirectionKey];
+
+    /// <summary>The window opens with the tempo of the cursor's bar, slowing down to two thirds of it.</summary>
+    public static IReadOnlyList<(string Key, string Text)> StartWith(EditorScreen screen)
+    {
+        double tempo = TempoTool.TempoAtCursorBar(screen);
+        return [(StartKey, WholeTempo(tempo)), (EndKey, WholeTempo(tempo * 2 / 3)), (DirectionKey, SlowDown)];
+    }
+
+    private static string WholeTempo(double tempo)
+    {
+        int rounded = (int)Math.Round(tempo, MidpointRounding.AwayFromZero);
+        return Math.Clamp(rounded, (int)TempoCommand.LowestTempo, (int)TempoCommand.HighestTempo).ToString(CultureInfo.InvariantCulture);
+    }
+
     public static EditResult Run(EditorScreen screen, ToolValues values) => screen.Apply(CommandFor(screen, values));
 
     public static string Preview(EditorScreen screen, ToolValues values)

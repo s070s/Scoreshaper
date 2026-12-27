@@ -19,6 +19,7 @@ internal static class RollRulerPainter
     private const float ChordMiddleY = ChordRowTop + ((float)RollViewport.ChordRowHeight / 2);
     private const float TempoLineInset = 5;
     private const byte TempoLineAlpha = 150;
+    private const byte WrongBarAlpha = 41;
     private const float SectionLabelGap = 2;
     private const float TextPadding = 3;
     private const float LabelGap = 6;
@@ -53,6 +54,15 @@ internal static class RollRulerPainter
         canvas.DrawLine(0, lineY, (float)view.Width, lineY, paint);
     }
 
+    /// <summary>The cell of a bar that is too short or too long, in the warning colour of the score.</summary>
+    private static void TintWrongBar(SKCanvas canvas, RollPaintInput input, int bar, SKPaint paint)
+    {
+        float left = (float)input.View.XOf(input.Model.Time.BarStart(bar));
+        float right = (float)input.View.XOf(input.Model.Time.BarEnd(bar));
+        paint.Color = input.Colours.OutOfRange.WithAlpha(WrongBarAlpha);
+        canvas.DrawRect(new SKRect(left, SectionRowHeight, right, (float)RollViewport.RulerHeight), paint);
+    }
+
     /// <summary>A line and the number at every visible bar start (numbers are skipped when they would touch), a tick at each beat while beats are wide enough.</summary>
     private static void PaintBars(SKCanvas canvas, RollPaintInput input, SKFont font, SKPaint paint, float scale)
     {
@@ -69,6 +79,11 @@ internal static class RollRulerPainter
         var (fromTick, toTick) = view.VisibleTicks;
         for (int bar = time.BarAt(fromTick); bar <= time.BarAt(toTick) && bar < time.BarCount; bar++)
         {
+            if (input.WrongBars?.Contains(bar) == true)
+            {
+                TintWrongBar(canvas, input, bar, paint);
+            }
+
             if (time.BeatTicks(bar) * view.PixelsPerTick >= MinBeatSpacing)
             {
                 paint.Color = input.Colours.GridBeat;
