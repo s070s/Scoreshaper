@@ -234,6 +234,44 @@ public class ChordBoxTests
     }
 
     [Fact]
+    public void AnEmptyName_TakesOffADiagramThatHasNoName_AndUndoPutsItBack()
+    {
+        var score = WithNamelessBox();
+        var history = new EditHistory(score);
+        var before = EditTestHelper.SavedContent(score);
+
+        var result = history.Do(new SetChordNameCommand([Item(score, 0, 0)], ""));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Null(BeatOf(score, 0, 0).Chord);
+        Assert.True(history.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(score));
+        Assert.NotNull(BeatOf(score, 0, 0).Chord);
+    }
+
+    [Fact]
+    public void GoingOnToTheNextBeat_WithTheNameLeftEmpty_KeepsADiagramThatHasNoName()
+    {
+        var screen = new EditorScreen(new EditorSong(WithNamelessBox(), "", SongPlace.New, [], []));
+        var values = ToolValues.Defaults(ChordNameTool.Fields).With("next", ToolField.ToggleText(true));
+
+        var result = ChordNameTool.Run(screen, values);
+
+        Assert.True(result.Success, result.Message);
+        Assert.NotNull(BeatOf(screen.Score, 0, 0).Chord);
+        Assert.Equal(0, screen.History.UndoSteps);
+    }
+
+    private static Score WithNamelessBox()
+    {
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . :4 7.5 r r r |");
+        var beat = BeatOf(score, 0, 0);
+        beat.Voice.Bar.Staff.AddChord("box", new Chord { Name = "", FirstFret = 1, ShowDiagram = true, Strings = [-1, -1, -1, -1, 3, -1] });
+        beat.ChordId = "box";
+        return score;
+    }
+
+    [Fact]
     public void DeletingTheChordName_DeletesTheBoxToo_AndUndoPutsBothBack()
     {
         var score = Song();

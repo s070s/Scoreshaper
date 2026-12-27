@@ -36,17 +36,24 @@ public sealed class VibratoMarkCommand(IReadOnlyList<SelectedItem> items, Vibrat
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        var others = beat.Notes.Where(note => !notes.Contains(note)).ToList();
-        if (beat.Vibrato != VibratoType.None)
-        {
-            others.ForEach(note => note.Vibrato = note.Vibrato == VibratoType.None ? beat.Vibrato : note.Vibrato);
-        }
-
+        KeepBeatVibratoOnOtherNotes(beat, notes);
         foreach (var note in notes)
         {
             RollCurveClearCommand.ClearVibrato(note);
             note.Vibrato = target;
         }
+    }
+
+    /// <summary>Before the beat's vibrato is taken off: the notes that are not selected get it as their own mark.</summary>
+    internal static void KeepBeatVibratoOnOtherNotes(Beat beat, IReadOnlyList<Note> notes)
+    {
+        if (beat.Vibrato == VibratoType.None)
+        {
+            return;
+        }
+
+        var others = beat.Notes.Where(note => !notes.Contains(note)).ToList();
+        others.ForEach(note => note.Vibrato = note.Vibrato == VibratoType.None ? beat.Vibrato : note.Vibrato);
     }
 
     /// <summary>The mark to set next on these notes: slight, then wide, then none. Notes that do not all have the same mark start again at slight.</summary>

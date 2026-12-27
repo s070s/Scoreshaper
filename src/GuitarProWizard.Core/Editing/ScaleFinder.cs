@@ -34,11 +34,11 @@ public static class ScaleFinder
     // Each tone above seven costs a twentieth (5 of 100) of the notes: a bigger scale catches passing notes by its size alone.
     private const int NotesPerExtraToneCost = 20;
 
-    /// <summary>The sounding pitches of the selected notes (a drum hit has none), lowest first; none when nothing pitched is selected.</summary>
+    /// <summary>The sounding pitches of the selected notes (a drum hit and a dead note have none), lowest first; none when nothing pitched is selected.</summary>
     public static IReadOnlyList<int> SelectedPitches(EditorScreen screen)
     {
         string problem = VelocityNotes.Collect(screen.Score, screen.Selection.Items, out var notes);
-        return problem.Length > 0 ? [] : [.. notes.Where(note => !note.IsPercussion).Select(MusicReader.SoundingPitch).Order()];
+        return problem.Length > 0 ? [] : [.. notes.Where(note => !note.IsPercussion && !note.IsDead).Select(MusicReader.SoundingPitch).Order()];
     }
 
     /// <summary>

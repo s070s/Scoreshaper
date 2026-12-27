@@ -1592,6 +1592,8 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         }
 
         var widened = GraceNotesBefore.AddTo(score, items);
+        // Looked for before any step, while the links still stand.
+        var lostHammerOns = LostHammerOns.Of(widened.SelectMany(item => NotesOf(score, item)));
 
         // Single notes go first and whole beats become rests next: neither changes how many beats a bar has, so the
         // places stay right. Selected rests go last: they become empty space and the later beats of the bar keep their start.
@@ -1603,7 +1605,7 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
         var noteBeats = wholeBeats.Except(restBeats).Except(spaceBeats).ToList();
         var singleNotes = widened.Where(item => !item.IsWholeBeat && !wholeBeats.Contains(item.Position));
         var commands = new List<IEditCommand>();
-        commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value) { KeepsEmptyGraceBeats = true }));
+        commands.AddRange(singleNotes.Select(item => new RemoveNoteCommand(item.Position, item.NoteKey!.Value) { KeepsEmptyGraceBeats = true, LeavesLostMarksToCaller = true }));
         if (noteBeats.Count > 0)
         {
             commands.Add(DeleteBeatsCommand.LeaveRests(noteBeats, keepsEmptyGraceBeats: true));
@@ -1641,7 +1643,18 @@ public sealed class DeleteSelectionCommand(IReadOnlyList<SelectedItem> items) : 
 
         // A slur whose end note was deleted ends on the nearest note that is left.
         changedBars.UnionWith(slurs.Apply(score, widened.Select(item => item.Position)));
-        return EditResult.Done(changedBars.ToList());
+        return lostHammerOns.DropAndSay(EditResult.Done(changedBars.ToList()));
+    }
+
+    private static IEnumerable<Note> NotesOf(Score score, SelectedItem item)
+    {
+        var beat = Selection.Find(score, item.Position);
+        if (beat is null)
+        {
+            return [];
+        }
+
+        return item.IsWholeBeat ? beat.Notes : new[] { Selection.NoteByKey(beat, item.NoteKey!.Value) }.OfType<Note>();
     }
 
     public void Undo(Score score)

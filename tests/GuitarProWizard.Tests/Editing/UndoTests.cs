@@ -880,6 +880,24 @@ public class UndoTests(ITestOutputHelper output)
     // Voice 3 holds the tie and voice 2 only rests, so taking the empty rests of bar 1 moves voice 3 to another number there.
     private const string TieInVoiceThree = Header + "\\track \"G\" :1 5.6 | 5.6 | \\voice r.1 | r.1 | \\voice :1 7.5 | -.5 |";
 
+    // The hammer-on crosses the bar line and no later note on the string can take its place.
+    private const string HammerOnOverTheBarLine = Header + "\\track \"G\" :4 r r r 5.3{h} | 7.3 r r r |";
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("insert")]
+    public void Undo_OfDeleteBarsOrInsertBars_KeepsAHammerOnThatCrossesTheBarLine(string edit)
+    {
+        var score = TestSongs.FromAlphaTex(HammerOnOverTheBarLine);
+        var origin = score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[3].Notes[0];
+        Assert.True(origin.IsHammerPullOrigin);
+        IEditCommand command = edit == "delete" ? new DeleteBarsCommand(1, 1) : new InsertBarsCommand(1, 3);
+
+        EditTestHelper.AssertUndoRestoresBytes(score, command);
+
+        Assert.True(origin.IsHammerPullOrigin);
+    }
+
     public static TheoryData<string> SecondNoteEdits => ["remove", "other string", "transpose", "refret"];
 
     private static IEditCommand SecondNoteEdit(string edit)

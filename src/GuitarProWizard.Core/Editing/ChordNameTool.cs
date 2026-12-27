@@ -75,7 +75,8 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             return EditResult.Refused("A chord name goes on a beat with notes. Select a beat with notes.");
         }
 
-        var changing = withNotes.Where(beat => (beat.Chord?.Name ?? "") != chordName).ToList();
+        // An empty name also takes off a diagram that has no name.
+        var changing = withNotes.Where(beat => chordName.Length == 0 ? HasNameOrDiagram(beat.Chord) : (beat.Chord?.Name ?? "") != chordName).ToList();
         if (changing.Count == 0)
         {
             return EditResult.Refused(chordName.Length == 0 ? "These beats have no chord name to delete." : "These beats have this chord name already.");
@@ -105,6 +106,8 @@ public sealed class SetChordNameCommand(IReadOnlyList<SelectedItem> items, strin
             staff.Chords!.Delete(id);
         }
     }
+
+    private static bool HasNameOrDiagram(Chord? chord) => !string.IsNullOrEmpty(chord?.Name) || ChordWriting.HasDiagram(chord);
 
     private static string Named(List<Beat> changing, string chordName)
     {
@@ -288,6 +291,14 @@ public static class ChordNameTool
 
     public static EditResult Run(EditorScreen screen, ToolValues values)
     {
+        // Going on through the song with the name left as it was, empty, must not take off a diagram that has no name.
+        bool isOnlyGoingOn = values.Flag(NextKey) && NameOf(values).Trim().Length == 0
+            && FirstBeat(screen)?.Chord is { } chord && string.IsNullOrEmpty(chord.Name) && ChordWriting.HasDiagram(chord);
+        if (isOnlyGoingOn)
+        {
+            return EditResult.Done([]);
+        }
+
         var positions = Positions(screen);
         return positions.Count == 0
             ? EditResult.Refused("Place the cursor on a beat first.")

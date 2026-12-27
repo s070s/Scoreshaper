@@ -9,27 +9,49 @@ namespace GuitarProWizard.Core.Editing;
 /// excepted: it is rhythm, not a technique). Texts, lyrics, dynamics and the notes themselves stay. A hammer-on, pull-off or slide also loses its link to
 /// the note it goes to (and a bend its tied notes), so no half link is left. A harmonic and an x belong to the whole held note, so they come off every
 /// part of the tie, also the parts before the selected note. Let ring and palm mute come off the selected notes only; finishing the bar
-/// works the line of the beat out again. Marks of the whole beat (tapping, pick stroke, fade and the like) go only when all its notes are selected.
+/// works the line of the beat out again. Marks of the whole beat (tapping, pick stroke, fade, whammy bar and the like) go only when all its notes are selected;
+/// the vibrato of the beat stays on the notes that are not selected.
 /// </summary>
 public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : NoteEffectCommand(items)
 {
     public override string Description => "Clear techniques";
 
-    protected override string NothingChangesSentence => "The selected notes have no technique marks.";
+    protected override string NothingChangesSentence => isWhammyKept ? WhammyKeptSentence : "The selected notes have no technique marks.";
 
     private const int NoTrill = -1;
+    private const string WhammyKeptSentence = "The whammy bar belongs to the whole chord: select all its notes to take it off.";
 
-    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes) =>
-        notes.Any(HasATechnique) || (IsWholeBeat(beat, notes) && HasABeatMark(beat)) ? EffectPlan.Write : EffectPlan.Already;
+    private bool isWhammyKept;
+
+    public override EditResult Apply(Score score)
+    {
+        isWhammyKept = false;
+        var result = base.Apply(score);
+        if (!result.Success || !isWhammyKept)
+        {
+            return result;
+        }
+
+        return result with { Message = result.Message.Length > 0 ? $"{result.Message} {WhammyKeptSentence}" : WhammyKeptSentence };
+    }
+
+    protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
+    {
+        bool isWholeBeat = IsWholeBeat(beat, notes);
+        isWhammyKept |= !isWholeBeat && beat.WhammyBarType != WhammyType.None;
+        bool hasAMark = notes.Any(note => HasATechnique(note, isWholeBeat)) || (isWholeBeat && HasABeatMark(beat));
+        return hasAMark ? EffectPlan.Write : EffectPlan.Already;
+    }
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
         LetRingAndPalmMute.TakeLetRingOff(notes);
+        VibratoMarkCommand.KeepBeatVibratoOnOtherNotes(beat, notes);
         foreach (var note in notes)
         {
             ClearHammerOnOrPullOff(note);
             ClearSlides(note);
-            RollCurveClearCommand.ClearBend(note);
+            RollCurveClearCommand.ClearNoteBend(note);
             RollCurveClearCommand.ClearVibrato(note);
             note.IsPalmMute = false;
             note.IsStaccato = false;
@@ -43,6 +65,7 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
 
         if (IsWholeBeat(beat, notes))
         {
+            RollCurveClearCommand.ClearWhammy(beat);
             ClearBeatMarks(beat);
         }
     }
@@ -90,11 +113,12 @@ public sealed class ClearTechniquesCommand(IReadOnlyList<SelectedItem> items) : 
     protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
         notes.SelectMany(LinkedNotes).OfType<Note>().Select(linked => linked.Beat);
 
-    private static bool HasATechnique(Note note) =>
+    // The whammy bar counts only when all notes of its beat are selected, also as the curve of a note.
+    private static bool HasATechnique(Note note, bool isWholeBeat) =>
         (NoteFilter.TechniquesOf(note) & ~NoteTechnique.Tie) != NoteTechnique.None
         || note.IsTrill || note.IsLeftHandTapped || note.Ornament != NoteOrnament.None
-        || note.Beat.WhammyBarType != WhammyType.None
-        || RollCurves.Of(note) is not null;
+        || (isWholeBeat && note.Beat.WhammyBarType != WhammyType.None)
+        || (RollCurves.Of(note) is { } curve && (isWholeBeat || curve.Source != RollCurveSource.Whammy));
 
     private static IEnumerable<Note?> LinkedNotes(Note note)
     {

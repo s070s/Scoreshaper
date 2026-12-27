@@ -18,6 +18,9 @@ public static class ScaleText
     private const int Tritone = 6;
     private const int MinorSixth = 8;
 
+    // The letters of the notes of the major scale on C, in the order of MajorSteps.
+    private const string Letters = "CDEFGAB";
+
     /// <summary>The semitones of the major scale: the degree 1 to 7 a seven-note scale's note is counted against.</summary>
     private static readonly int[] MajorSteps = [0, 2, 4, 5, 7, 9, 11];
 
@@ -38,12 +41,19 @@ public static class ScaleText
     /// <summary>The degrees in one line, "1 b2 2 b3 3 4 b5 5 b6 6 b7 7".</summary>
     public static string DegreesText(Scale scale) => string.Join(" ", Degrees(scale));
 
-    /// <summary>The names of the scale's notes on its root, lowest first; sharps or flats as the scale's key would have them (a black-key root has sharps, as the root list names it).</summary>
+    /// <summary>
+    /// The names of the scale's notes on its root, lowest first. On a white key a scale of seven notes has one letter for each note; otherwise the side,
+    /// sharps or flats, that repeats fewer letters. A black-key root has sharps, as the root list names it.
+    /// </summary>
     public static IReadOnlyList<string> NoteNames(ScaleChoice choice)
     {
         bool isBlackRoot = KeyNames.PitchClassName(choice.Root, false).Contains('#');
-        bool useFlats = !isBlackRoot && ChordFit.UsesFlats(choice);
-        return [.. choice.Scale.Intervals.Select(step => KeyNames.PitchClassName(choice.Root + step, useFlats))];
+        if (isBlackRoot)
+        {
+            return SideNames(choice, useFlats: false);
+        }
+
+        return LetterNames(choice) ?? FewestClashes(choice);
     }
 
     /// <summary>The note names in one line, "C D E F G A B".</summary>
@@ -55,6 +65,53 @@ public static class ScaleText
         string wanted = text.Trim();
         return [.. names.Where(name => name.Contains(wanted, StringComparison.OrdinalIgnoreCase))];
     }
+
+    /// <summary>Each note with the letter after the one before, or null when the scale has not seven notes or a note would need two flats or sharps.</summary>
+    private static string[]? LetterNames(ScaleChoice choice)
+    {
+        var steps = choice.Scale.Intervals;
+        if (steps.Count != NotesOfALetterScale)
+        {
+            return null;
+        }
+
+        int root = KeyNames.Modulo(choice.Root, MusicLimits.SemitonesPerOctave);
+        int rootLetter = Array.IndexOf(MajorSteps, root);
+        var names = new string[NotesOfALetterScale];
+        for (int index = 0; index < NotesOfALetterScale; index++)
+        {
+            int letter = (rootLetter + index) % NotesOfALetterScale;
+            // How far the note is from its letter's natural note, from -6 to 5 semitones.
+            int difference = KeyNames.Modulo(root + steps[index] - MajorSteps[letter] + Tritone, MusicLimits.SemitonesPerOctave) - Tritone;
+            if (difference is < -1 or > 1)
+            {
+                return null;
+            }
+
+            string accidental = difference switch { -1 => "b", 1 => "#", _ => "" };
+            names[index] = Letters[letter] + accidental;
+        }
+
+        return names;
+    }
+
+    private static string[] FewestClashes(ScaleChoice choice)
+    {
+        var sharps = SideNames(choice, useFlats: false);
+        var flats = SideNames(choice, useFlats: true);
+        if (Clashes(sharps) == Clashes(flats))
+        {
+            return ChordFit.UsesFlats(choice) ? flats : sharps;
+        }
+
+        return Clashes(sharps) < Clashes(flats) ? sharps : flats;
+    }
+
+    /// <summary>How many notes have the letter of an earlier note.</summary>
+    private static int Clashes(string[] names) => names.Length - names.Select(name => name[0]).Distinct().Count();
+
+    private static string[] SideNames(ScaleChoice choice, bool useFlats) =>
+        [.. choice.Scale.Intervals.Select(step => KeyNames.PitchClassName(choice.Root + step, useFlats))];
 
     /// <summary>The seven degrees by letter (the third note is a kind of 3, the fifth a kind of 5), or null when a note would need more than two flats or one sharp.</summary>
     private static string[]? LetterDegrees(IReadOnlyList<int> steps)

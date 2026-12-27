@@ -243,6 +243,13 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
 
     internal static void ClearBend(Note first)
     {
+        ClearNoteBend(first);
+        ClearWhammy(first.Beat);
+    }
+
+    /// <summary>The bend of the note and its exact wheel; the whammy bar of its beat stays.</summary>
+    internal static void ClearNoteBend(Note first)
+    {
         SetWheel(first, null);
         foreach (var note in TieChain(first))
         {
@@ -253,8 +260,11 @@ public sealed class RollCurveClearCommand(IReadOnlyList<SelectedItem> items, Rol
             note.BendOrigin = null;
             note.IsContinuedBend = false;
         }
+    }
 
-        var beat = first.Beat;
+    /// <summary>The whammy bar belongs to the whole beat, so to all its notes.</summary>
+    internal static void ClearWhammy(Beat beat)
+    {
         beat.WhammyBarType = WhammyType.None;
         beat.WhammyBarPoints?.Clear();
         beat.MaxWhammyPoint = null;

@@ -4,8 +4,8 @@ using GuitarProWizard.Core.Pitch;
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>
-/// The chords that fit a key and scale: on every note of the scale, each common chord kind (triads and sevenths) whose notes are all in the scale, named with
-/// the key's sharps or flats. Works for every scale, the custom ones too.
+/// The chords that fit a key and scale: on every note of the scale, each common chord kind (triads and sevenths) whose notes are all in the scale, its root
+/// named as <see cref="ScaleText"/> names the scale's note (a black-key root: the key's sharps or flats). Works for every scale, the custom ones too.
 /// </summary>
 public static class ChordFit
 {
@@ -18,17 +18,16 @@ public static class ChordFit
     /// <summary>The chords that fit the scale, step by step from its root, triads before sevenths on each step.</summary>
     public static IReadOnlyList<ChordToken> For(ScaleChoice key)
     {
-        bool useFlats = UsesFlats(key);
         var inScale = key.Scale.Intervals.Select(step => ClassOf(key.Root + step)).ToHashSet();
         var fits = new List<ChordToken>();
-        foreach (int step in key.Scale.Intervals)
+        foreach (var (step, rootName) in key.Scale.Intervals.Zip(RootNames(key)))
         {
             int root = ClassOf(key.Root + step);
             foreach (var quality in FitQualities.Select(ChordQualities.Find).OfType<ChordQuality>())
             {
                 if (quality.Offsets.All(offset => inScale.Contains(ClassOf(root + offset))))
                 {
-                    fits.Add(new ChordToken(KeyNames.PitchClassName(root, useFlats), quality.Name));
+                    fits.Add(new ChordToken(rootName, quality.Name));
                 }
             }
         }
@@ -63,6 +62,19 @@ public static class ChordFit
         }
 
         return null;
+    }
+
+    /// <summary>The root name of the chords on each note of the scale; a name the chord list cannot read (Cb, Fb, E#, B#) is B, E, F or C.</summary>
+    private static IEnumerable<string> RootNames(ScaleChoice key)
+    {
+        var steps = key.Scale.Intervals;
+        if (KeyNames.PitchClassName(ClassOf(key.Root), false).Contains('#'))
+        {
+            bool useFlats = UsesFlats(key);
+            return steps.Select(step => KeyNames.PitchClassName(ClassOf(key.Root + step), useFlats));
+        }
+
+        return ScaleText.NoteNames(key).Zip(steps, (name, step) => ChordToken.NoteNames.Contains(name) ? name : KeyNames.PitchClassName(ClassOf(key.Root + step), false));
     }
 
     // A scale with a minor third and no major third is named like its relative major (D minor has B flat).

@@ -102,8 +102,52 @@ public class FretboardScaleTextTests
     {
         string[] sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
         string[] flats = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-        int index = Array.IndexOf(sharps, name);
-        return index >= 0 ? index : Array.IndexOf(flats, name);
+        // A scale that has one letter for each note can need these four.
+        string[] rare = ["B#", "", "", "", "Fb", "E#", "", "", "", "", "", "Cb"];
+        return Math.Max(Array.IndexOf(sharps, name), Math.Max(Array.IndexOf(flats, name), Array.IndexOf(rare, name)));
+    }
+
+    [Theory]
+    [InlineData("Mixolydian", 0, "C D E F G A Bb")]
+    [InlineData("Phrygian", 9, "A Bb C D E F G")]
+    [InlineData("Harmonic Minor", 2, "D E F G A Bb C#")]
+    [InlineData("Melodic Minor", 2, "D E F G A B C#")]
+    [InlineData("Harmonic Minor", 7, "G A Bb C D Eb F#")]
+    [InlineData("Phrygian Dominant", 0, "C Db E F G Ab Bb")]
+    [InlineData("Major", 11, "B C# D# E F# G# A#")]
+    [InlineData("Natural Minor", 7, "G A Bb C D Eb F")]
+    [InlineData("Minor Pentatonic", 0, "C Eb F G Bb")]
+    [InlineData("Minor Pentatonic", 7, "G Bb C D F")]
+    [InlineData("Blues", 0, "C Eb F Gb G Bb")]
+    public void NoteNames_OfAWhiteKeyRoot_UseOneLetterForEachNote(string scale, int root, string expected)
+    {
+        Assert.Equal(expected, ScaleText.NotesText(Choice(scale, root)));
+    }
+
+    [Fact]
+    public void ChordsThatFit_HaveTheScalesNames_AndTheChordListReadsEveryOne()
+    {
+        Assert.Contains(ChordFit.For(Choice("Harmonic Minor", 2)), chord => chord.Root == "C#" && chord.Quality == "Diminished 7");
+        foreach (var scale in ScaleTable.All)
+        {
+            for (int root = 0; root < 12; root++)
+            {
+                Assert.All(ChordFit.For(new ScaleChoice(scale, root)), chord =>
+                {
+                    Assert.Contains(chord.Root, ChordToken.NoteNames);
+                    Assert.NotNull(ChordToken.Parse(chord.Text));
+                });
+            }
+        }
+    }
+
+    [Fact]
+    public void SelectedPitches_LeaveOutDeadNotes()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . \\track \"G\" :4 0.6 x.5 5.5 r |"), "", SongPlace.New, [], []));
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        Assert.Equal([40, 50], ScaleFinder.SelectedPitches(screen));
     }
 
     [Fact]

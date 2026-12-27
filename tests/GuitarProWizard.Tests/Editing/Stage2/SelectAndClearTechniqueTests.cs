@@ -1,6 +1,10 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Editing;
+using Melanchall.DryWetMidi.Core;
+using Melanchall.DryWetMidi.Interaction;
+using MidiWriter = GuitarProWizard.Core.Export.MidiWriter;
+using Note = AlphaTab.Model.Note;
 
 namespace GuitarProWizard.Tests.Editing.Stage2;
 
@@ -216,6 +220,82 @@ public class SelectAndClearTechniqueTests
         Assert.True(result.Success, result.Message);
         Assert.False(beat.Notes[0].IsPalmMute);
         Assert.True(beat.Tap);
+    }
+
+    private const string WhammySentence = "The whammy bar belongs to the whole chord: select all its notes to take it off.";
+
+    private static Beat FirstChord(EditorScreen screen) => screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+
+    /// <summary>When the note of this pitch starts and ends in the MIDI file, and how loud.</summary>
+    private static List<(long Time, long Length, int Velocity)> Sounds(Score score, int pitch) =>
+        [.. MidiFile.Read(new MemoryStream(MidiWriter.ToBytes(score))).GetNotes().Where(note => (int)note.NoteNumber == pitch)
+            .Select(note => (note.Time, note.Length, (int)note.Velocity))];
+
+    [Fact]
+    public void ClearTechniques_OnOneNoteOfAChord_LeavesTheChordsVibratoOnTheOtherNote()
+    {
+        var screen = Open("(3.6 5.5) 3.6 3.6 3.6", Plain);
+        var chord = FirstChord(screen);
+        chord.Vibrato = VibratoType.Slight;
+        BarRules.Finish([chord.Voice.Bar]);
+        var other = chord.Notes[1];
+        int otherPitch = (int)other.RealValue;
+        var soundsBefore = Sounds(screen.Score, otherPitch);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectNote(chord.Notes[0]);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(VibratoType.None, chord.Vibrato);
+        Assert.Equal([VibratoType.None, VibratoType.Slight], chord.Notes.Select(note => note.Vibrato));
+        Assert.Equal(soundsBefore, Sounds(screen.Score, otherPitch));
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ClearTechniques_OnOneNoteOfAChord_LeavesTheWhammyBarAndSaysSo()
+    {
+        var screen = Open("(3.6{pm} 5.5) 3.6 3.6 3.6", Plain);
+        var chord = FirstChord(screen);
+        AddWhammy(chord.Notes[0]);
+        BarRules.Finish([chord.Voice.Bar]);
+        var before = EditTestHelper.SavedContent(screen.Score);
+        screen.Selection.SelectNote(chord.Notes[0]);
+
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(WhammySentence, result.Message);
+        Assert.False(chord.Notes[0].IsPalmMute);
+        Assert.True(chord.HasWhammyBar);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
+    }
+
+    [Fact]
+    public void ClearTechniques_WithOnlyAWhammyBar_IsRefusedForOneNote_AndTakesItOffForBoth()
+    {
+        var screen = Open("(3.6 5.5) 3.6 3.6 3.6", Plain);
+        var chord = FirstChord(screen);
+        AddWhammy(chord.Notes[0]);
+        BarRules.Finish([chord.Voice.Bar]);
+        screen.Selection.SelectNote(chord.Notes[0]);
+
+        var refused = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.False(refused.Success);
+        Assert.Equal(WhammySentence, refused.Message);
+        Assert.Equal(0, screen.History.UndoSteps);
+        Assert.True(chord.HasWhammyBar);
+
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var result = screen.Apply(new ClearTechniquesCommand(screen.Selection.Items));
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("", result.Message);
+        Assert.False(chord.HasWhammyBar);
     }
 
     [Fact]

@@ -473,18 +473,26 @@ public sealed class RemoveNoteCommand(BeatPosition position, int noteKey) : Note
     /// <summary>Set by a command that takes the emptied grace beats out itself, after its last step.</summary>
     internal bool KeepsEmptyGraceBeats { get; init; }
 
+    /// <summary>Set by a command that looks for the hammer-ons that lose their next note itself, over all the notes it deletes.</summary>
+    internal bool LeavesLostMarksToCaller { get; init; }
+
     private readonly EmptyGraceBeats graces = new();
 
     public override EditResult Apply(Score score)
     {
+        // Looked for before the change, while the note is still there.
+        var lostHammerOns = LeavesLostMarksToCaller ? null : LostHammerOns.Of(NamedNotes(score));
         var result = base.Apply(score);
         if (result.Success && !KeepsEmptyGraceBeats)
         {
             graces.TakeOut([Selection.Find(score, Position)!]);
         }
 
-        return result;
+        return result.Success && lostHammerOns is not null ? lostHammerOns.DropAndSay(result) : result;
     }
+
+    private List<Note> NamedNotes(Score score) =>
+        Selection.Find(score, Position) is { } beat && Selection.NoteByKey(beat, noteKey) is { } note ? [note] : [];
 
     public override void Undo(Score score)
     {

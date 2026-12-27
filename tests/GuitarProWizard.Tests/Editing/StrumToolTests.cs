@@ -64,6 +64,45 @@ public class StrumToolTests
     }
 
     [Fact]
+    public void StringOrder_ShowsAndIsNamedOnlyWhenTheStrumUsesIt()
+    {
+        var screen = Open(WithChord);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var order = Tool().Fields.Single(field => field.Key == "order");
+        var typed = ToolValues.Defaults(Tool().Fields).With("order", "6 5 4 3 2 1");
+
+        Assert.True(order.IsShown(typed));
+        Assert.False(order.IsShown(typed.With("direction", "No brush")));
+        Assert.False(order.IsShown(typed.With("direction", "Keep the brush")));
+        Assert.True(order.IsShown(typed.With("direction", "No brush").With("rhythm", "D-DU")));
+        Assert.Equal("1 chord gets a downstroke, strings in the order 6 5 4 3 2 1.", Tool().Preview!(screen, typed));
+        Assert.Equal("1 chord gets no brush.", Tool().Preview!(screen, typed.With("direction", "No brush")));
+        Assert.Equal("1 chord keeps its brush.", Tool().Preview!(screen, typed.With("direction", "Keep the brush")));
+    }
+
+    [Fact]
+    public void StringOrder_IsNotNamedForAChordOnATrackWithoutStrings()
+    {
+        var screen = Open("\\title \"K\" . \\track \"K\" \\instrument 0 :2 (c4 e4) r |");
+        Assert.False(screen.Score.Tracks[0].Staves[0].IsStringed);
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+
+        var preview = Tool().Preview!(screen, ToolValues.Defaults(Tool().Fields).With("order", "6 5 4 3 2 1"));
+
+        Assert.Equal("1 chord gets a downstroke.", preview);
+    }
+
+    [Fact]
+    public void ARhythmWithOnlySingleNotes_PromisesNoLetRing()
+    {
+        var screen = Open("\\title \"S\" . :4 0.6 2.6 3.6 r |");
+        screen.Selection.SelectBars(screen.Score, 0, 0, 0, 0);
+        var values = ToolValues.Defaults(Tool().Fields).With("rhythm", "D-DU").With("ring", "On");
+
+        Assert.Equal("No chord is selected: a strum needs a beat with two or more notes.", Tool().Preview!(screen, values));
+    }
+
+    [Fact]
     public void Speed_ShowsOnlyForARhythmOrADownOrUpstroke_AndThePreviewIsWordedForEachChoice()
     {
         var screen = Open(WithChord);
