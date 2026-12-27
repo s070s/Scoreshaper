@@ -71,7 +71,7 @@ public static class SoundCarrier
     private static void AddMissingChanges(
         Bar? bar, Dictionary<AutomationType, double> sourceSounds, Dictionary<AutomationType, double> partSounds)
     {
-        var firstBeat = bar?.Voices.FirstOrDefault()?.Beats.FirstOrDefault();
+        var firstBeat = bar == null ? null : SoundPlace.HeardBeat(bar);
         if (firstBeat == null)
         {
             return;

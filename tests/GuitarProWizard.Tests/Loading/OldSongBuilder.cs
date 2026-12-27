@@ -48,6 +48,9 @@ internal sealed record TestBeat
     public TestNote[] Notes { get; init; } = [];
     public string? Text { get; init; }
 
+    /// <summary>The beat without notes is no rest: a voice of such beats is unused.</summary>
+    public bool IsUnused { get; init; }
+
     /// <summary>A chord box, and its switch.</summary>
     public byte? ChordShown { get; init; }
 
@@ -283,7 +286,7 @@ internal sealed class OldSongBuilder
         writer.Write((byte)flags);
         if (isRest)
         {
-            writer.Write((byte)0x02); // a rest
+            writer.Write((byte)(beat.IsUnused ? 0x00 : 0x02)); // empty, or a rest
         }
 
         writer.Write(beat.Duration);

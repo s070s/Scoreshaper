@@ -103,8 +103,11 @@ public static class Repitcher
         int[] newOpenPitches = newLowToHigh.Select(pitch => pitch + capo).ToArray();
         var placer = new StringPlacer(staff, trackName, plan.Semitones, newOpenPitches, FretLimit(staff));
         var placements = placer.PlaceAll();
+        // Notes that fit on no string have a name and octave only, and move by those.
+        var moveNamedNotes = PlanPianoStaff(staff, trackName, plan.Semitones);
         return () =>
         {
+            moveNamedNotes();
             string lost = ApplyPlacements(staff, placements, plan.Semitones).Sentence();
             if (lost.Length > 0)
             {

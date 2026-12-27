@@ -50,9 +50,11 @@ public static class ScoreReader
             importer.InitFromString(alphaTex, CreateAlphaTabSettings());
             var score = importer.ReadScore();
             DrumKitFixer.Fix(score);
+            MissingStringsFixer.Fix(score);
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
+            HeardSoundFixer.Fix(score);
             TranspositionFixer.Fix(score);
             MixedDrumTrackSplitter.Fix(score);
             HeldNoteFixer.Fix(score);
@@ -220,6 +222,8 @@ public static class ScoreReader
             DrumKitFixer.Fix(score, bytes);
             // After the drum repair, which takes the strings off drum staves.
             StaffLinesFixer.Fix(score);
+            // After the drum repairs, and before the steps that work with strings.
+            MissingStringsFixer.Fix(score);
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
             BendSimplifier.Fix(score);
@@ -248,6 +252,8 @@ public static class ScoreReader
             // Before the start volume repair, which sees the volume changes it adds.
             MixChangeFixer.Fix(score, scoreText);
             OldMixFixer.Fix(score, oldSong);
+            // After every step that adds or moves sound, volume and pan changes.
+            HeardSoundFixer.Fix(score);
             StartVolumeFixer.Fix(score);
             // The last step: the repairs above match the tracks to the parts of the file.
             MixedDrumTrackSplitter.Fix(score);

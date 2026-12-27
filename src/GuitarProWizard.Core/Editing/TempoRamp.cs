@@ -1,5 +1,6 @@
 using System.Globalization;
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -100,7 +101,7 @@ public sealed class TempoRampCommand(int trackIndex, int firstBar, int barCount,
     /// <summary>The word goes above the first bar; a text the musician wrote on that beat is theirs and stays.</summary>
     private void WriteText(Score score)
     {
-        textBeat = score.Tracks[trackIndex].Staves[0].Bars[firstBar].Voices[0].Beats.FirstOrDefault();
+        textBeat = SoundPlace.HeardBeat(score.Tracks[trackIndex].Staves[0].Bars[firstBar]);
         oldText = textBeat?.Text;
         bool isFree = string.IsNullOrEmpty(oldText) || oldText == SlowDownText || oldText == SpeedUpText;
         if (textBeat is not null && isFree)

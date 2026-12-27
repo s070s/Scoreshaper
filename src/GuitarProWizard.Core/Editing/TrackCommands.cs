@@ -553,10 +553,10 @@ public sealed class ChangeSoundCommand(int trackIndex, int program) : IEditComma
     }
 }
 
-/// <summary>Where a sound change of a track sits: the first beat of the bar's first voice, as an instrument automation (Guitar Pro keeps it there); the shared steps of the two sound change commands.</summary>
+/// <summary>Where a sound change of a track sits: the beat of the bar where it is heard (<see cref="SoundPlace.HeardBeat"/>), as an instrument automation; the shared steps of the two sound change commands.</summary>
 internal static class SoundChangeSpot
 {
-    /// <summary>"" when the bar of the track can hold a sound change, else why not; <paramref name="beat"/> is the bar's first beat and <paramref name="change"/> its sound change (null when it has none).</summary>
+    /// <summary>"" when the bar of the track can hold a sound change, else why not; <paramref name="beat"/> is the bar's first heard beat and <paramref name="change"/> its sound change (null when it has none).</summary>
     public static string Find(Score score, int trackIndex, int barIndex, out Beat? beat, out Automation? change)
     {
         (beat, change) = (null, null);
@@ -577,7 +577,7 @@ internal static class SoundChangeSpot
             return "The first bar has the track's own sound: change it with Sound in the track's menu.";
         }
 
-        beat = bars[barIndex].Voices[0].Beats.FirstOrDefault();
+        beat = SoundPlace.HeardBeat(bars[barIndex]);
         if (beat is null)
         {
             return "This bar has no beat to hold a sound change.";
@@ -602,9 +602,11 @@ internal static class SoundChangeSpot
 /// <summary>
 /// Puts a sound change at the start of a bar of a track: from there on the track plays the sound (an instrument change, which a Guitar Pro or MIDI save keeps),
 /// and the sound's name is written above the bar, unless the bar's first beat has a text of the musician's own. A bar with a change takes the new sound in its place.
+/// A bar with the repeat sign is written out first, because it would play the bar before and never its own change.
 /// </summary>
 public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int program) : IEditCommand
 {
+    private readonly WrittenRepeats repeats = new();
     private Beat? beat;
     private Automation? added;
     private List<(Automation Mark, double Value)> replaced = [];
@@ -620,7 +622,16 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
             problem = $"Sound {program} is not one of the {MusicLimits.HighestMidiNumber + 1} General MIDI sounds.";
         }
 
-        if (problem.Length == 0 && change is not null && SoundChangeSpot.ChangesOn(firstBeat!).All(mark => (int)mark.Value == program))
+        var bar = problem.Length == 0 ? score.Tracks[trackIndex].Staves[0].Bars[barIndex] : null;
+        if (bar is not null)
+        {
+            repeats.Write([bar]);
+            problem = SoundChangeSpot.Find(score, trackIndex, barIndex, out firstBeat, out change);
+        }
+
+        // A change on a bar that had the repeat sign was never heard, so setting it again is no repeat of it.
+        bool wasHeard = bar is not null && !repeats.HasWritten(bar);
+        if (problem.Length == 0 && wasHeard && change is not null && SoundChangeSpot.ChangesOn(firstBeat!).All(mark => (int)mark.Value == program))
         {
             problem = "This bar has this sound change already.";
         }
@@ -649,7 +660,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
             beat.Text = InstrumentFamilies.SoundName(program);
         }
 
-        return EditResult.Done([]);
+        return repeats.AddTo(EditResult.Done([]));
     }
 
     public void Undo(Score score)
@@ -662,6 +673,7 @@ public sealed class SetSoundChangeCommand(int trackIndex, int barIndex, int prog
         replaced.ForEach(entry => entry.Mark.Value = entry.Value);
 
         beat!.Text = oldText;
+        repeats.Undo();
     }
 }
 

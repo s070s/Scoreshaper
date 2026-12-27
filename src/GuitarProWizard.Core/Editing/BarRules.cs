@@ -358,7 +358,8 @@ public static class BarRules
     /// <summary>On a stringed staff the note on the same string, else (a keyboard) the note of the same pitch.</summary>
     private static Note? NoteContinuedIn(Beat beat, Note note)
     {
-        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed;
+        // A guitar note without a string is found by its pitch, as a keyboard's.
+        bool isStringed = note.Beat.Voice.Bar.Staff.IsStringed && (note.IsStringed || !note.IsPiano);
         return isStringed ? beat.GetNoteOnString(note.String) : beat.Notes.FirstOrDefault(candidate => candidate.RealValue == note.RealValue);
     }
 
@@ -540,7 +541,8 @@ public static class BarRules
 
     private static string NoteProblem(Note note, Staff staff, bool fretWasSo, int highestFret)
     {
-        if (!staff.IsStringed)
+        // A note that fits on no string has a name and octave only, and is left as it is.
+        if (!staff.IsStringed || (!note.IsStringed && note.IsPiano))
         {
             return "";
         }
