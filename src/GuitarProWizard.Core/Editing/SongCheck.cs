@@ -172,7 +172,7 @@ public static class SongCheck
             {
                 problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} has no note on the same string after it"));
             }
-            else if (next.Fret == note.Fret)
+            else if (HammerFrets.GoesToSameFret(note, next))
             {
                 // A lower fret is a pull-off, which Guitar Pro's H covers too.
                 problems.Add(At(SongCheckKind.HammerOn, note.Beat, $"fret {note.Fret} on string {StringOf(note)} goes to the same fret"));

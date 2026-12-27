@@ -223,8 +223,9 @@ public class PianoRollPlaybackTests : IDisposable
         tap.Tap(0);
         tap.Tap(500);
 
-        Assert.Null(tap.Tap(500 + RollTapTempo.ForgetAfterMilliseconds + 1));
-        Assert.Equal(1, tap.TapCount);
+        double secondCount = 500 + RollTapTempo.ForgetAfterMilliseconds + 1;
+        Assert.Null(tap.Tap(secondCount));
+        Assert.Equal(60, tap.Tap(secondCount + 1000));
     }
 
     [Fact]
@@ -405,5 +406,71 @@ public class PianoRollPlaybackTests : IDisposable
         double? tempo = tap.Tap(1000, bar: 1, beatTicks: 960);
 
         Assert.Equal("Tap tempo: 60 dotted quarters a minute (90 BPM). Stop tapping to set it.", tap.NoticeOf(tempo!.Value));
+    }
+    // ----- SS-QB11-C13-C01: a copy of the score is pasted where the roll's menu was opened -----
+
+    [Fact]
+    public void MoveCursorToTick_PutsTheCursorOnTheBeatAtTheClickedPlace()
+    {
+        var (screen, _) = Open(TwoNoteBars);
+        var time = RollTimeMap.From(screen.Score);
+
+        RollPlayLine.MoveCursorToTick(screen, time, track: 0, tick: (2 * Bar) + 960, staff: 0);
+
+        Assert.Equal(new BeatPosition(0, 0, 2, 0, 1), screen.Cursor.Position);
+    }
+
+    [Fact]
+    public void MoveCursorToTick_CountsTheBeatsOfTheActiveVoice()
+    {
+        var (screen, _) = Open("\\title \"T\" . :4 1.6 1.6 1.6 1.6 | 1.6 1.6 1.6 1.6 | \\voice :2 3.5 3.5 | 3.5 3.5 |");
+        screen.Cursor.SetVoice(2);
+
+        RollPlayLine.MoveCursorToTick(screen, RollTimeMap.From(screen.Score), track: 0, tick: Bar + (3 * 960), staff: 0);
+
+        Assert.Equal(new BeatPosition(0, 0, 1, 1, 1), screen.Cursor.Position);
+    }
+
+    [Fact]
+    public void TheRollsPaste_MovesTheCursorBeforeTheScorePasteRuns()
+    {
+        string method = AppSource.Method(AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs"), "private void PasteScoreCopy(");
+
+        int move = method.IndexOf("RollPlayLine.MoveCursorToTick(", StringComparison.Ordinal);
+        Assert.True(move >= 0 && move < method.IndexOf("host.RunEditorAction(EditorAction.Paste);", StringComparison.Ordinal));
+        Assert.Contains("PasteScoreCopy(atTick);", AppSource.File("ViewModels", "PianoRollViewModel.Clipboard.cs"));
+    }
+
+    // ----- SS-QB16-C13-C03: the roll's tools hand their sentence back -----
+
+    [Fact]
+    public void DoneSaying_IsASuccessThatCarriesItsSentence()
+    {
+        var result = EditResult.DoneSaying("Keyboard piano is off.");
+
+        Assert.Equal((true, "Keyboard piano is off.", 0), (result.Success, result.Message, result.ChangedBars.Count));
+    }
+
+    [Theory]
+    [InlineData("PianoRollViewModel.Play.cs", "EditResult IRollViewHost.TapTempo()", "DoneSaying(KeySentences.TapTempoHint)")]
+    [InlineData("PianoRollViewModel.Play.cs", "EditResult IRollViewHost.TapTempo()", "DoneSaying(tapTempo.NoticeOf(tempo))")]
+    [InlineData("PianoRollViewModel.Input.cs", "EditResult IRollViewHost.ToggleComputerKeyboard()", "DoneSaying(isKeyboardPiano ?")]
+    [InlineData("PianoRollViewModel.Input.cs", "EditResult IRollViewHost.ToggleKeyboardEntry()", "DoneSaying(EntersKeyboardNotes")]
+    [InlineData("PianoRollViewModel.Input.cs", "EditResult IRollViewHost.SetKeyboardVelocity(", "DoneSaying($\"Computer keyboard velocity:")]
+    [InlineData("PianoRollViewModel.Guitar.cs", "EditResult IRollViewHost.SetTimeSelectionEnd(", "DoneSaying($\"Time selection:")]
+    public void TheToolsOfTheRoll_HandTheirSentenceBack(string file, string method, string handedBack)
+    {
+        string body = AppSource.Method(AppSource.File("ViewModels", file), method);
+
+        Assert.Contains(handedBack, body, StringComparison.Ordinal);
+        Assert.DoesNotContain("ShowNotice", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheTapButtonAndTheMenuLines_ShowTheSentenceTheyGet()
+    {
+        Assert.Contains("RunKeyTool(((IRollViewHost)this).TapTempo)", AppSource.File("ViewModels", "PianoRollViewModel.Play.cs"), StringComparison.Ordinal);
+        string runner = AppSource.Method(AppSource.File("ViewModels", "PianoRollViewModel.KeysAndScales.cs"), "private void RunKeyTool(");
+        Assert.Contains("host.ShowNotice(result.Message);", runner, StringComparison.Ordinal);
     }
 }

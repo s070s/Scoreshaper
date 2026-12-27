@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using AlphaTab.Model;
 using GuitarProWizard.Core.Editing;
 using Xunit.Abstractions;
 
@@ -312,5 +313,62 @@ public class SongOverviewTests(ITestOutputHelper output)
 
         Assert.Equal(4, screen.Selection.Items.Count);
         Assert.Equal((1, 2), (screen.Cursor.Track, screen.Cursor.Bar));
+    }
+    // ----- SS-QB9-C09-C01 and SS-QB10-C09-C02 -----
+
+    [Theory]
+    [InlineData(0.5, 60, 0.75, 120, true)]
+    [InlineData(0.5, 120, 0.75, 120, false)]
+    [InlineData(0, 60, 0, 120, false)]
+    public void Marks_TellOfATempoThatChangesInsideTheBar_EvenWhenItComesBack(double firstPlace, double firstTempo, double secondPlace, double secondTempo, bool isMarked)
+    {
+        var (screen, overview) = Open("\\tempo 120 . :4 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |");
+        var marks = screen.Score.MasterBars[1].TempoAutomations;
+        marks.Add(new Automation { Type = AutomationType.Tempo, Value = firstTempo, RatioPosition = firstPlace });
+        marks.Add(new Automation { Type = AutomationType.Tempo, Value = secondTempo, RatioPosition = secondPlace });
+
+        overview.Rebuild();
+
+        Assert.Equal(isMarked, overview.MarksAt(1).HasFlag(OverviewMarks.Tempo));
+        Assert.False(overview.MarksAt(2).HasFlag(OverviewMarks.Tempo));
+    }
+
+    private const string NotesThenThreeRestBars = "\\title \"T\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | r r r r | r r r r | r r r r |";
+
+    [Fact]
+    public void Rebuild_FillsABarThatRepeatsTheBarBefore_AsItPlaysNotes()
+    {
+        var (screen, overview) = Open(NotesThenThreeRestBars);
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        bars[1].SimileMark = SimileMark.Simple;
+        bars[2].SimileMark = SimileMark.Simple;
+
+        overview.Rebuild();
+
+        Assert.Equal([true, true, true, false], Enumerable.Range(0, 4).Select(bar => overview.IsFilled(0, bar)));
+    }
+
+    [Fact]
+    public void Rebuild_FillsBothBarsOfTheSignForTwoBars()
+    {
+        var (screen, overview) = Open("\\title \"T\" . \\track \"A\" :4 0.6 0.6 0.6 0.6 | 1.6 1.6 1.6 1.6 | r r r r | r r r r |");
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        bars[2].SimileMark = SimileMark.FirstOfDouble;
+        bars[3].SimileMark = SimileMark.SecondOfDouble;
+
+        overview.Rebuild();
+
+        Assert.Equal([true, true, true, true], Enumerable.Range(0, 4).Select(bar => overview.IsFilled(0, bar)));
+    }
+
+    [Fact]
+    public void Rebuild_LeavesASignAfterAnEmptyBarEmpty()
+    {
+        var (screen, overview) = Open("\\title \"T\" . \\track \"A\" :4 r r r r | r r r r |");
+        screen.Score.Tracks[0].Staves[0].Bars[1].SimileMark = SimileMark.Simple;
+
+        overview.Rebuild();
+
+        Assert.False(overview.IsFilled(0, 1));
     }
 }

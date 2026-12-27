@@ -78,4 +78,12 @@ public sealed class RollWindowWiringTests
         Assert.Contains("RollEditorKeys.RollRowOf(", keys);
         Assert.Contains("model.IsKeyboardPiano", keys);
     }
+    [Fact]
+    public void TheStampButtonsTip_SaysHowToPlaceAChordWithTheKeyboard()
+    {
+        string scale = AppSource.File("ViewModels", "PianoRollViewModel.Scale.cs");
+
+        Assert.Contains("Enter places it at the mouse.\", EditorAction.RollStamp)", scale, StringComparison.Ordinal);
+        Assert.DoesNotContain("StampHint", scale, StringComparison.Ordinal);
+    }
 }

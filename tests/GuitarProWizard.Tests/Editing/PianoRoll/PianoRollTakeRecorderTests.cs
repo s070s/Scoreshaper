@@ -36,8 +36,6 @@ public class PianoRollTakeRecorderTests
 
         var note = Assert.Single(take.Notes);
         Assert.Equal(new RecordedNote(C4, 90, 960, 960, 960, 960), note);
-        Assert.Equal(0, note.StartOffsetTicks);
-        Assert.Equal(0, note.LengthOffsetTicks);
     }
 
     [Fact]
@@ -48,8 +46,6 @@ public class PianoRollTakeRecorderTests
 
         var note = Assert.Single(take.Notes);
         Assert.Equal(new RecordedNote(C4, 90, 250, 500, 240, 480), note);
-        Assert.Equal(10, note.StartOffsetTicks);
-        Assert.Equal(20, note.LengthOffsetTicks);
     }
 
     [Fact]

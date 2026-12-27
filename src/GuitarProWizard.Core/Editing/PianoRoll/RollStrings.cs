@@ -36,10 +36,6 @@ public sealed record RollStringView(IReadOnlyList<int> OpenPitches, int Capo, in
 
     /// <summary>True when some string plays the pitch (FR-Q06: a row where this is false is shaded).</summary>
     public bool IsPlayable(int pitch) => Enumerable.Range(1, StringCount).Any(number => CanPlay(number, pitch));
-
-    /// <summary>The strings that play the pitch, lowest string first, each with its fret.</summary>
-    public IEnumerable<(int String, int Fret)> PlacesOf(int pitch) =>
-        Enumerable.Range(1, StringCount).Where(number => CanPlay(number, pitch)).Select(number => (number, FretOn(number, pitch)));
 }
 
 /// <summary>
@@ -50,7 +46,6 @@ public static class RollStrings
 {
     private const string NoStrings = "This track has no strings.";
     private const string NothingSelected = RollOperationSupport.NoneSelected;
-    private const string FretSeparator = "·";
 
     /// <summary>The strings of the staff, or null when it has none (a piano, a drum staff). <paramref name="fretLimit"/> is the track's own highest fret (FR-Q35); it never goes above what the song allows.</summary>
     public static RollStringView? ViewOf(Staff staff, int? fretLimit = null)
@@ -65,21 +60,6 @@ public static class RollStrings
         int songLimit = BarRules.HighestFret(staff);
         int highestFret = fretLimit is { } own ? Math.Clamp(own, 0, songLimit) : songLimit;
         return new RollStringView(openPitches, (int)staff.Capo, highestFret);
-    }
-
-    /// <summary>
-    /// What a note shows inside it (FR-Q01): its fret, or with <paramref name="withString"/> "3·12" (string 3 of Guitar Pro's numbering, fret 12).
-    /// A note without a string shows its name.
-    /// </summary>
-    public static string LabelFor(RollNote note, RollStringView? strings, bool withString = false)
-    {
-        if (note.StringNumber is not { } stringNumber || note.Fret is not { } fret)
-        {
-            return NoteNames.ToName(note.Pitch);
-        }
-
-        string fretText = fret.ToString(CultureInfo.InvariantCulture);
-        return withString ? $"{StringText(stringNumber, strings)}{FretSeparator}{fretText}" : fretText;
     }
 
     /// <summary>The string number as Guitar Pro shows it when the strings are known, else alphaTab's own number.</summary>

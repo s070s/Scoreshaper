@@ -94,7 +94,7 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>
     /// Ctrl+V or the menu's Paste: the copied notes land at the tick (the Editor's cursor when null), as one undo step, and become the selection. When the
-    /// score copied after the roll, its copy is pasted the score's way at the cursor instead (one copy buffer, FR-E12).
+    /// score copied after the roll, its copy is pasted the score's way instead (one copy buffer, FR-E12): at the tick, else at the cursor.
     /// </summary>
     public bool PasteNotes(long? atTick)
     {
@@ -105,7 +105,7 @@ public sealed partial class PianoRollViewModel
 
         if (host.EditorClipboard is { } scoreCopy && !ReferenceEquals(scoreCopy, editorCopyOfRoll))
         {
-            host.RunEditorAction(EditorAction.Paste);
+            PasteScoreCopy(atTick);
             return true;
         }
 
@@ -128,6 +128,22 @@ public sealed partial class PianoRollViewModel
         RollFollow.RevealTicks(View, tick, tick);
         Repaint();
         return true;
+    }
+
+    // The score's paste goes to the cursor, so the cursor moves to the clicked place first and the place is shown afterwards.
+    private void PasteScoreCopy(long? atTick)
+    {
+        if (atTick is { } clicked)
+        {
+            RollPlayLine.MoveCursorToTick(screen!, Model!.Time, ModelTrack, clicked, StaffIndex);
+        }
+
+        host.RunEditorAction(EditorAction.Paste);
+        if (atTick is { } place)
+        {
+            RollFollow.RevealTicks(View, place, place);
+            Repaint();
+        }
     }
 
     // A paste takes no mark along; the sentence follows what the paste left out, so neither hides the other.

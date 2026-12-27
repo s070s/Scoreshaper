@@ -86,7 +86,7 @@ public sealed partial class PianoRollViewModel
 
         if (host.WaitsForSounds(ToggleRecording))
         {
-            return EditResult.Done([]);
+            return EditResult.DoneSaying(SampledSound.LoadingSentence);
         }
 
         var (play, problem) = host.PlayForRecording();
@@ -116,7 +116,7 @@ public sealed partial class PianoRollViewModel
             host.ShowMessage(warning);
         }
 
-        return EditResult.Done([]);
+        return EditResult.DoneSaying(warning);
     }
 
     /// <summary>Where a take goes now: the roll's track, staff and voice, on its grid. Null while the roll shows no track.</summary>

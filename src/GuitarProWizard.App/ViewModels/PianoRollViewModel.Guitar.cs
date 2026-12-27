@@ -128,8 +128,7 @@ public sealed partial class PianoRollViewModel : IRollViewHost
         // No notes stay selected, so the arrow keys go on moving the cursor to the other end.
         host.ClearSelectionFromRoll();
         SetTimeSelection(range);
-        host.ShowNotice($"Time selection: {Model!.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}");
-        return EditResult.Done([]);
+        return EditResult.DoneSaying($"Time selection: {Model!.Time.BarBeatText(range.Start)} to {Model.Time.BarBeatText(range.End)}");
     }
 
     EditResult IRollViewHost.ChangeRowHeight(bool isTaller)

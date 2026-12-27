@@ -89,24 +89,4 @@ public static class RollLane
     public static LaneStem? StemAt(IReadOnlyList<LaneStem> stems, double x) =>
         stems.Where(stem => Math.Abs(stem.X - x) <= PickDistance).MinBy(stem => Math.Abs(stem.X - x));
 
-    /// <summary>
-    /// The command for a velocity typed for the selection (FR-E45): every selected note gets it. Returns "" and the command,
-    /// or the refusal sentence and null (nothing selected, or a velocity outside 1 to 127, BR-GG38).
-    /// </summary>
-    public static string TypedVelocity(IReadOnlyList<SelectedItem> selection, int velocity, out SetVelocitiesCommand? command)
-    {
-        command = null;
-        if (velocity < LowestVelocity || velocity > HighestVelocity)
-        {
-            return NotePerformance.VelocityWords;
-        }
-
-        if (selection.Count == 0)
-        {
-            return "Nothing is selected.";
-        }
-
-        command = new SetVelocitiesCommand([.. selection.Select(item => (item, velocity))]);
-        return "";
-    }
 }

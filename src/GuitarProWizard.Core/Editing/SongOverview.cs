@@ -1,4 +1,5 @@
 using AlphaTab.Model;
+using GuitarProWizard.Core.Building;
 using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
@@ -283,8 +284,11 @@ public sealed class SongOverview(EditorScreen screen)
 
     public void Release() => anchor = null;
 
-    private static bool HasNotes(Track track, int bar) =>
-        track.Staves.Any(staff => staff.Bars.ElementAtOrDefault(bar)?.Voices.Any(voice => voice.Beats.Any(beat => beat.Notes.Count > 0)) == true);
+    private static bool HasNotes(Track track, int bar) => track.Staves.Any(staff => PlaysNotes(staff.Bars.ElementAtOrDefault(bar)));
+
+    // The played bar, not the written one: a bar with the percent sign has no notes of its own, yet it sounds.
+    private static bool PlaysNotes(Bar? bar) =>
+        bar is not null && SimileWriter.PlayedBar(bar).Voices.Any(voice => voice.Beats.Any(beat => beat.Notes.Count > 0));
 
     private static OverviewMarks[] MarksOf(Score score)
     {
@@ -305,10 +309,14 @@ public sealed class SongOverview(EditorScreen screen)
                 found |= OverviewMarks.Time;
             }
 
-            if (masterBar.TempoAutomations.Count > 0 && masterBar.TempoAutomations[^1].Value != tempo)
+            // Each place of the bar counts, so a bar that slows down and comes back before its end is marked too.
+            foreach (double value in TemposInOrder(masterBar))
             {
-                found |= OverviewMarks.Tempo;
-                tempo = masterBar.TempoAutomations[^1].Value;
+                if (value != tempo)
+                {
+                    found |= OverviewMarks.Tempo;
+                    tempo = value;
+                }
             }
 
             if (!SectionMarker.Of(masterBar).IsEmpty)
@@ -326,6 +334,10 @@ public sealed class SongOverview(EditorScreen screen)
 
         return result;
     }
+
+    /// <summary>The tempos of the bar's marks in order of place; of several marks at one place only the last one counts.</summary>
+    private static IEnumerable<double> TemposInOrder(MasterBar masterBar) =>
+        masterBar.TempoAutomations.GroupBy(mark => mark.RatioPosition).OrderBy(place => place.Key).Select(place => place.Last().Value);
 
     private static List<BarRun> RunsOf(bool[] flags)
     {

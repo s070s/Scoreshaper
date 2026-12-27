@@ -103,9 +103,6 @@ public interface IPianoRollHost
 
     void SetLooping(bool isOn);
 
-    /// <summary>The loop's ends changed: when the Editor plays a loop it starts again with the new ends.</summary>
-    void LoopChanged();
-
     /// <summary>A click on the ruler: the Editor's cursor (where playing starts) goes to the beat, and playing that goes on starts again there (FR-M04).</summary>
     void MovePlayPosition(BeatPosition position);
 

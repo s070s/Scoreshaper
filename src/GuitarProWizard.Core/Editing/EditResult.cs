@@ -6,6 +6,9 @@ public sealed record EditResult(bool Success, string Message, IReadOnlyList<int>
     /// <summary>The change was made; ChangedBars are the bar indexes (0-based) that changed.</summary>
     public static EditResult Done(IReadOnlyList<int> changedBars) => new(true, "", changedBars);
 
+    /// <summary>A tool that changed no bar and has something to tell: the sentence shows in the message line, whichever way the tool was run.</summary>
+    public static EditResult DoneSaying(string sentence) => new(true, sentence, []);
+
     /// <summary>The change was not made and the song is as it was.</summary>
     public static EditResult Refused(string sentence) => new(false, sentence, []);
 }

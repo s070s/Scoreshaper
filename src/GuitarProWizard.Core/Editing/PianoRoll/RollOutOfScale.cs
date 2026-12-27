@@ -1,3 +1,4 @@
+using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
@@ -15,6 +16,33 @@ public sealed record OutOfScaleNote(RollNote Note, RollScale Scale)
 /// <summary>Finds the notes outside the scale (FR-I09). The scale is the one lit at the note's bar, so a key change mid-song counts (GL41).</summary>
 public static class RollOutOfScale
 {
+    /// <summary>
+    /// A line of the list: the place and the change ("5.1   A#2 to B2"). A beat with more notes or rests adds which one it is, and equal pitches of one
+    /// chord add their string, so no two lines read alike.
+    /// </summary>
+    public static string LineText(Score score, RollTimeMap time, OutOfScaleNote outside)
+    {
+        string place = time.BarBeatText(outside.Note.Start);
+        if (Selection.Find(score, outside.Note.Position) is { } beat)
+        {
+            place += PlaceWords(beat, outside.Note);
+        }
+
+        return $"{place}   {outside.Label}";
+    }
+
+    private static string PlaceWords(Beat beat, RollNote note)
+    {
+        var (number, count) = EditorToolbar.PlaceInBeat(beat);
+        string inBeat = count > 1 ? $" ({number} of {count})" : "";
+        if (note.StringNumber is not { } stringNumber || beat.Notes.Count(other => (int)other.RealValue == note.Pitch) < 2)
+        {
+            return inBeat;
+        }
+
+        return $"{inBeat}, string {StaffPitch.Label(beat.Voice.Bar.Staff, stringNumber)}";
+    }
+
     /// <summary>The notes of the edited voice that are not in the lit scale, in time order; none when no scale is lit. Dead notes have no pitch and are left out.</summary>
     public static IReadOnlyList<OutOfScaleNote> Find(RollModel model, RollScaleView? scaleView)
     {

@@ -226,7 +226,10 @@ public sealed partial class PianoRollViewModel : ObservableObject, IDisposable
         TimeSelection = RollSync.KeepTimeRange(TimeSelection, change);
     }
 
-    /// <summary>Another voice is edited (the others are drawn faintly); the roll reads it at the next update.</summary>
+    /// <summary>
+    /// Chooses the edited voice of a roll that does not follow the Editor's. This roll follows the Editor's active voice, which overrules the choice, so
+    /// nothing calls this.
+    /// </summary>
     public void SetVoice(int voice)
     {
         if (screen is null)

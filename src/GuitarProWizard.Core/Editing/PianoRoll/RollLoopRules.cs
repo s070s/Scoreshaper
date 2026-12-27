@@ -28,8 +28,11 @@ public static class RollLoopRules
     }
 
     /// <summary>True when no track of the song has a note (rests only), so a loop has nothing to follow yet.</summary>
-    public static bool IsEmptySong(Score score) =>
-        score.Tracks.All(track => track.Staves.All(staff => staff.Bars.All(bar => bar.Voices.All(voice => voice.Beats.All(beat => beat.Notes.Count == 0)))));
+    public static bool IsEmptySong(Score score) => !score.Tracks.Any(HasNotes);
+
+    /// <summary>True when the track has a note somewhere.</summary>
+    public static bool HasNotes(Track track) =>
+        track.Staves.Any(staff => staff.Bars.Any(bar => bar.Voices.Any(voice => voice.Beats.Any(beat => beat.Notes.Count > 0))));
 
     /// <summary>The first bars of the song (fewer when the song is shorter), from the first bar's start; null for a song without bars.</summary>
     public static RollTimeRange? FirstBars(RollTimeMap time, int count) =>

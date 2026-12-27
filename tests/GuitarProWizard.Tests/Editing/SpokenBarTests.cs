@@ -98,4 +98,55 @@ public class SpokenBarTests
         Assert.True(EditorGoTo.Step(screen, 1).Success);
         Assert.StartsWith("Bar 3, Chorus, beat 1", toolbar.Status().Spoken);
     }
+    // ----- SS-QB10-C09-C04: keys and jump signs -----
+
+    [Fact]
+    public void ANewKey_IsSaidAtItsBar_AlsoFromMajorToItsMinor()
+    {
+        var score = SongOf("\\title \"T\" . \\track \"G\" :4 0.6 0.6 0.6 0.6 | \\ks D 0.6 0.6 0.6 0.6 | 0.6 0.6 0.6 0.6 |");
+        score.MasterBars[2].KeySignature = score.MasterBars[1].KeySignature;
+        score.MasterBars[2].KeySignatureType = KeySignatureType.Minor;
+
+        Assert.Equal("Bar 2|key D Major|beat 1", Words(score, 1, 0));
+        Assert.Equal("Bar 3|key B Minor|beat 1", Words(score, 2, 0));
+    }
+
+    [Fact]
+    public void ASignOfAJump_IsSaidWithTheFirstBeat_BeforeTheTimeSignatureAndTheTempo()
+    {
+        var score = SongOf("\\title \"T\" . \\track \"G\" :4 0.6 0.6 0.6 0.6 | \\section \"Solo\" \\ts 2 4 \\ks D \\tempo 90 \\ro 0.6 0.6 |");
+        score.MasterBars[1].AddDirection(Direction.TargetSegno);
+
+        Assert.Equal("Bar 2|Solo|Segno|2/4|key D Major|tempo 90|repeat start|beat 1", Words(score, 1, 0));
+        Assert.Equal("Bar 2|beat 2", Words(score, 1, 1));
+    }
+
+    [Fact]
+    public void AJump_IsSaidOnTheLastBeatOfItsBar_WithTheRepeatEnd()
+    {
+        var score = SongOf(FourQuarters);
+        score.MasterBars[1].RepeatCount = 2;
+        score.MasterBars[1].AddDirection(Direction.JumpDalSegnoAlCoda);
+
+        Assert.Equal("Bar 2|beat 1", Words(score, 1, 0));
+        Assert.Equal("Bar 2|repeat end|D.S. al Coda|beat 4", Words(score, 1, 3));
+    }
+
+    [Fact]
+    public void AfterUpOrDown_TheKeyAndTheSignsAreNotSaidAgain()
+    {
+        var score = SongOf("\\title \"T\" . \\track \"G\" :4 0.6 0.6 0.6 0.6 | \\ks D :1 0.6 |");
+        score.MasterBars[1].AddDirection(Direction.TargetSegno);
+        score.MasterBars[1].AddDirection(Direction.JumpDaCapo);
+        var cursor = new EditorCursor(score, 0, StaffKind.Tab, 1, 0);
+        Assert.Contains("Segno", SpokenCursor.Sentence(score, cursor));
+        var earlier = SpokenPlace.Of(cursor);
+
+        cursor.StringUp();
+
+        string said = SpokenCursor.Sentence(score, cursor, earlier);
+        Assert.DoesNotContain("Segno", said);
+        Assert.DoesNotContain("key", said);
+        Assert.DoesNotContain("D.C.", said);
+    }
 }

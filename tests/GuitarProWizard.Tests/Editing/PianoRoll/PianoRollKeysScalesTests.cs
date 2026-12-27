@@ -592,4 +592,39 @@ public class PianoRollKeysScalesTests
 
         Assert.Equal(expectedName, keys[0].Name);
     }
+    // ----- SS-QB10-C13-C01: two lines of the Off scale list never read alike -----
+
+    private static List<string> ListLines(string alphaTex)
+    {
+        var screen = Screen(alphaTex);
+        var model = ModelOf(screen);
+        return [.. RollOutOfScale.Find(model, RollScaleView.Of(CMajor)).Select(outside => RollOutOfScale.LineText(screen.Score, model.Time, outside))];
+    }
+
+    [Fact]
+    public void OutOfScaleLines_AddThePlaceInsideTheBeatOnlyWhenTheBeatHasMore()
+    {
+        var lines = ListLines(Header + ":8 4.5 4.5 :4 4.5 :8 r :16 4.5 4.5 :4 r |");
+
+        Assert.Equal(5, lines.Count);
+        Assert.StartsWith("1.1 (1 of 2)   ", lines[0]);
+        Assert.StartsWith("1.1 (2 of 2)   ", lines[1]);
+        Assert.StartsWith("1.2   ", lines[2]);
+        Assert.StartsWith("1.3 (2 of 3)   ", lines[3]);
+        Assert.StartsWith("1.3 (3 of 3)   ", lines[4]);
+    }
+
+    [Fact]
+    public void OutOfScaleLines_AddTheStringForEqualPitchesOfOneChord()
+    {
+        var lines = ListLines(Header + ":4 (4.5 9.6) r r r |");
+
+        Assert.Equal(["1.1, string 5", "1.1, string 6"], lines.Select(line => line.Split("   ")[0]).Order());
+    }
+
+    [Fact]
+    public void TheList_TakesItsLinesFromTheCore()
+    {
+        Assert.Contains("RollOutOfScale.LineText(", AppSource.File("ViewModels", "PianoRollViewModel.KeysAndScales.cs"));
+    }
 }

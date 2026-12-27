@@ -117,18 +117,15 @@ public class PianoRollSaveRulesTests
     [Theory]
     [InlineData(0, 1)]
     [InlineData(128, 127)]
-    public void AVelocityOutsideOneTo127_IsRefusedWhenTyped_AndKeptInsideTheRangeByTheLane(int velocity, int kept)
+    public void AVelocityOutsideOneTo127_IsRefused_AndKeptInsideTheRangeByTheLane(int velocity, int kept)
     {
         using var rig = new RollSaveRig(TwoBars);
         var before = EditTestHelper.SavedContent(rig.Score);
         var note = RollKeyEdits.EditedNotes(rig.Model())[0];
 
         var added = rig.Screen.Apply(Change([], new RollNoteChange(2 * BarTicks - Quarter, Quarter, Quarter, MiddleE, Velocity: velocity)));
-        string typed = RollLane.TypedVelocity([note.Item], velocity, out var typedCommand);
 
         Assert.False(added.Success);
-        Assert.NotEqual("", typed);
-        Assert.Null(typedCommand);
         Assert.Equal(before, EditTestHelper.SavedContent(rig.Score));
         Assert.False(rig.Screen.History.IsModified);
         Assert.Throws<ArgumentOutOfRangeException>(() => NotePerformances.Set(rig.Score.Tracks[0].Staves[0].Bars[Bar].Voices[0].Beats[0].Notes[0], new NotePerformance(Velocity: velocity)));

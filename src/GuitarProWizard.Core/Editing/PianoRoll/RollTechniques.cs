@@ -28,6 +28,13 @@ public sealed record RollInPlaceEdit(IEditCommand? Command, string Message)
 /// </summary>
 public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, RollTechnique technique, bool isOn) : NoteEffectCommand(items)
 {
+    private const string SameFretRefusal = "The next note on the string is on the same fret, so there is nothing to hammer on or pull off to.";
+
+    // Both are made anew by each Apply, so a redo starts clean.
+    private SkipReport leftInChords = new();
+    private bool hasSameFretBeat;
+    private bool hasOtherBeat;
+
     public override string Description => $"{(isOn ? "Set" : "Remove")} {Words}";
 
     protected override string NothingChangesSentence => isOn ? $"The selected notes have {Words} already." : $"The selected notes have no {Words}.";
@@ -40,19 +47,54 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
         _ => "dead note",
     };
 
+    public override EditResult Apply(Score score)
+    {
+        leftInChords = new SkipReport();
+        hasSameFretBeat = false;
+        hasOtherBeat = false;
+        var result = base.Apply(score);
+        if (!result.Success)
+        {
+            // When every beat was left for its equal frets, the refusal says just that.
+            return hasSameFretBeat && !hasOtherBeat ? EditResult.Refused(SameFretRefusal) : result;
+        }
+
+        return leftInChords.IsEmpty ? result : result with { Message = $"{result.Message} {leftInChords.Sentence()}".TrimStart() };
+    }
+
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool canTake = beat.Voice.Bar.Staff.IsStringed && notes.All(note => !NeedsTarget || GuitarProLinks.Keeps(LastOf(note), Note.NextNoteOnSameLine(LastOf(note))));
+        var takers = notes.Where(note => !LeadsToSameFret(note)).ToList();
+        bool canTake = beat.Voice.Bar.Staff.IsStringed && takers.Count > 0
+            && takers.All(note => !NeedsTarget || GuitarProLinks.Keeps(LastOf(note), Note.NextNoteOnSameLine(LastOf(note))));
         if (!canTake)
         {
             return EffectPlan.Skip;
         }
 
-        return IsAlready(notes) ? EffectPlan.Already : EffectPlan.Write;
+        hasOtherBeat = true;
+        if (IsAlready(takers))
+        {
+            return EffectPlan.Already;
+        }
+
+        if (takers.Count < notes.Count)
+        {
+            leftInChords.Add(beat, SkipReason.SameFret);
+        }
+
+        return EffectPlan.Write;
     }
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
     {
+        if (beat.Voice.Bar.Staff.IsStringed && notes.All(LeadsToSameFret))
+        {
+            hasSameFretBeat = true;
+            return SkipReason.SameFret;
+        }
+
+        hasOtherBeat = true;
         if (!beat.Voice.Bar.Staff.IsStringed)
         {
             return SkipRules.PitchReasonFor(beat);
@@ -61,9 +103,12 @@ public sealed class RollTechniqueCommand(IReadOnlyList<SelectedItem> items, Roll
         return notes.Any(note => Note.NextNoteOnSameLine(LastOf(note)) is null) ? SkipReason.NoNoteToHammerTo : SkipReason.HammerTooFar;
     }
 
+    /// <summary>A hammer-on to the same fret does nothing, so such a note gets no mark; taking a mark off stays possible.</summary>
+    private bool LeadsToSameFret(Note note) => NeedsTarget && HammerFrets.GoesToSameFret(LastOf(note), Note.NextNoteOnSameLine(LastOf(note)));
+
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
-        foreach (var note in notes.SelectMany(PartsOf))
+        foreach (var note in notes.Where(note => !LeadsToSameFret(note)).SelectMany(PartsOf))
         {
             // The beat's own let ring would keep the mark drawn on a part of the chain.
             if (technique == RollTechnique.LetRing && !isOn)

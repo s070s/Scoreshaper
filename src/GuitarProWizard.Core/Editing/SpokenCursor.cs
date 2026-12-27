@@ -69,13 +69,11 @@ public static class SpokenCursor
     /// <summary>Bar, beat, "2 of 4" when more beats of the voice start in that beat, and the voice.</summary>
     private static List<string> WhenWords(EditorCursor cursor, Beat beat)
     {
-        int number = EditorToolbar.BeatNumber(beat);
-        var words = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {number}" };
-        // Counted from the beats of the voice, not from the time: grace notes share one start time.
-        var sharing = beat.Voice.Beats.Where(other => EditorToolbar.BeatNumber(other) == number).ToList();
-        if (sharing.Count > 1)
+        var words = new List<string> { $"Bar {cursor.Bar + 1}", $"beat {EditorToolbar.BeatNumber(beat)}" };
+        var (number, count) = EditorToolbar.PlaceInBeat(beat);
+        if (count > 1)
         {
-            words.Add($"{sharing.IndexOf(beat) + 1} of {sharing.Count}");
+            words.Add($"{number} of {count}");
         }
 
         int voiceNumber = cursor.ActiveVoice + 1;

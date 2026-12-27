@@ -22,8 +22,6 @@ public sealed class RollTapTempo
 
     private int firstBeatTicks = QuarterTicks;
 
-    public int TapCount => taps.Count;
-
     /// <summary>The bar of the first tap of this count, where the tapped tempo goes: a playing song moves the cursor on while you tap.</summary>
     public int FirstBar { get; private set; }
 

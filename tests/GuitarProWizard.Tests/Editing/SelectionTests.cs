@@ -602,4 +602,24 @@ public class SelectionTests
         Assert.Equal(VoiceMusic(score, 0, 0), VoiceMusic(score, 1, 0));
         Assert.Equal(VoiceMusic(score, 0, 1), VoiceMusic(score, 1, 1));
     }
+    [Fact]
+    public void Toggle_AfterAWholeChordJoinedTwoOfItsNotes_LeavesNoNoteTwice()
+    {
+        var screen = new EditorScreen(new EditorSong(TestSongs.FromAlphaTex("\\title \"T\" . :4 (0.1 0.2 0.3) 0.1 0.1 0.1 |"), "", SongPlace.New, [], []));
+        var chord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        var first = chord.Notes[0];
+        var second = chord.Notes[1];
+        var third = chord.Notes[2];
+        var selection = screen.Selection;
+        selection.SelectNote(first);
+        selection.Toggle(chord, second);
+        selection.Toggle(chord);
+        Assert.True(Assert.Single(selection.Items).IsWholeBeat);
+
+        selection.Toggle(chord, first);
+
+        Assert.Equal(new[] { (int)second.String, (int)third.String }.Order(), selection.Items.Select(item => item.NoteKey!.Value).Order());
+        Assert.True(screen.Apply(new DeleteSelectionCommand(selection.Items)).Success);
+        Assert.Equal(first.RealValue, Assert.Single(screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0].Notes).RealValue);
+    }
 }

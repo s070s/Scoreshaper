@@ -324,19 +324,17 @@ public sealed partial class PianoRollViewModel
         int bar = Model!.Time.BarAt(CursorTick());
         if (tapTempo.Tap(Environment.TickCount64, bar, Model.Time.BeatTicks(bar)) is not { } tempo)
         {
-            host.ShowNotice(KeySentences.TapTempoHint);
-            return EditResult.Done([]);
+            return EditResult.DoneSaying(KeySentences.TapTempoHint);
         }
 
         tappedTempo = tempo;
-        host.ShowNotice(tapTempo.NoticeOf(tempo));
         tapSettleTimer ??= new DispatcherTimer();
         tapSettleTimer.Interval = TimeSpan.FromMilliseconds(tapTempo.SettleAfterMilliseconds);
         tapSettleTimer.Tick -= SetTappedTempo;
         tapSettleTimer.Tick += SetTappedTempo;
         tapSettleTimer.Stop();
         tapSettleTimer.Start();
-        return EditResult.Done([]);
+        return EditResult.DoneSaying(tapTempo.NoticeOf(tempo));
     }
 
     /// <summary>Taps that wait to be set belong to the song they were tapped in: a new song (or closing the roll) drops them, so they never set another song's tempo.</summary>
@@ -369,7 +367,7 @@ public sealed partial class PianoRollViewModel
 
     /// <summary>The Tap button next to the tempo: the same tap as the Tap tempo line of the menus.</summary>
     [RelayCommand]
-    private void TapTheTempo() => ((IRollViewHost)this).TapTempo();
+    private void TapTheTempo() => RunKeyTool(((IRollViewHost)this).TapTempo);
 
     /// <summary>The tempo button: the Editor's own Tempo of the bar (Ctrl+M), since a tempo is the song's tempo mark (FR-M22).</summary>
     [RelayCommand]

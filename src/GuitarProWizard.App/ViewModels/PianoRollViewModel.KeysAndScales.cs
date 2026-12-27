@@ -291,8 +291,7 @@ public sealed partial class PianoRollViewModel
         OnPropertyChanged(nameof(OutOfScaleText));
     }
 
-    private OutOfScaleRow RowOf(OutOfScaleNote outside) =>
-        new($"{Model!.Time.BarBeatText(outside.Note.Start)}   {outside.Label}", outside.Note.Item);
+    private OutOfScaleRow RowOf(OutOfScaleNote outside) => new(RollOutOfScale.LineText(screen!.Score, Model!.Time, outside), outside.Note.Item);
 
     /// <summary>The Snap button of one line: that note goes to the nearest scale note, one undo step.</summary>
     [RelayCommand]
@@ -414,6 +413,10 @@ public sealed partial class PianoRollViewModel
         if (!result.Success)
         {
             host.ShowMessage(result.Message);
+        }
+        else if (result.Message.Length > 0)
+        {
+            host.ShowNotice(result.Message);
         }
     }
 

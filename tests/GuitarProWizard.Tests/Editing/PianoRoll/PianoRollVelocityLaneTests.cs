@@ -298,33 +298,11 @@ public class PianoRollVelocityLaneTests
     }
 
     [Fact]
-    public void TypedVelocity_GivesEverySelectedNoteTheNumber_AndRefusesZeroAnd128()
-    {
-        var rig = new Rig(FourNotes);
-        var selection = rig.Stems.Take(2).Select(stem => stem.Note.Item).ToList();
-
-        Assert.Equal("", RollLane.TypedVelocity(selection, 77, out var command));
-        Assert.True(command!.Apply(rig.Score).Success);
-        Assert.Equal([77, 77], Exact(rig.Score).Take(2));
-        command.Undo(rig.Score);
-        Assert.DoesNotContain(ScoreFacts.AllNotes(rig.Score), NotePerformances.Has);
-
-        Assert.Equal("", RollLane.TypedVelocity(selection, 1, out _));
-        Assert.Equal("", RollLane.TypedVelocity(selection, 127, out _));
-        Assert.Equal("Velocity goes from 1 (softest) to 127 (loudest).", RollLane.TypedVelocity(selection, 0, out var zero));
-        Assert.Null(zero);
-        Assert.Equal("Velocity goes from 1 (softest) to 127 (loudest).", RollLane.TypedVelocity(selection, 128, out var tooLoud));
-        Assert.Null(tooLoud);
-        Assert.Equal("Nothing is selected.", RollLane.TypedVelocity([], 50, out _));
-    }
-
-    [Fact]
     public void Saving_GuitarProRoundsTypedVelocitiesToTheNearestDynamicsWithOneWarning_AndMidiKeepsThemExact()
     {
         using var folder = new TempFolder("velocity-lane");
         var score = Make();
-        Assert.Equal("", RollLane.TypedVelocity(FirstBar(), 90, out var command));
-        Assert.True(command!.Apply(score).Success);
+        Assert.True(new SetVelocitiesCommand([.. FirstBar().Select(item => (item, 90))]).Apply(score).Success);
 
         Assert.Equal("", SaveAs(score, Path.Combine(folder.Path, "song.mid"), out string midiWarning));
         Assert.Equal("", midiWarning);

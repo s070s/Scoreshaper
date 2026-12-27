@@ -152,7 +152,7 @@ public class PianoRollDrumTests
     {
         var rig = new Rig();
 
-        var used = rig.Rows.Rows.Where(row => row.HasHits).Select(row => row.Sound).Order().ToList();
+        var used = RollDrumRows.Build(rig.Staff, rig.Model, hideEmptyRows: true).Rows.Select(row => row.Sound).Order().ToList();
 
         Assert.Equal([Kick, Snare, ClosedHiHat, Crash], used);
         var kick = rig.Rows.RowOf(Kick)!;
@@ -228,7 +228,6 @@ public class PianoRollDrumTests
         Assert.True(RollDrumRows.IsDrumView(guitar.Tracks[0].Staves[0]));
         var rows = RollDrumRows.Build(guitar.Tracks[0].Staves[0], RollModel.Build(guitar, 0, 0));
         Assert.Equal("Kick", rows.Rows[0].Name);
-        Assert.Contains(rows.Rows, row => row.HasHits);
     }
 
     // ----- View and hit test in rows -----
@@ -684,7 +683,6 @@ public class PianoRollDrumTests
         var rows = RollDrumRows.Build(staff, RollModel.Build(score, 0, 0, editedVoice), hideEmptyRows: true);
 
         Assert.Equal([Kick, Snare], rows.Rows.Select(row => row.Sound));
-        Assert.Equal(editedVoice == 0 ? Snare : Kick, Assert.Single(rows.Rows, row => row.HasHits).Sound);
     }
 
     [Fact]

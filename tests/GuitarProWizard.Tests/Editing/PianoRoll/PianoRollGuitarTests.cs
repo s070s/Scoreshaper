@@ -243,14 +243,13 @@ public class PianoRollGuitarTests
     // ----- Labels (FR-Q01) -----
 
     [Fact]
-    public void LabelFor_ShowsTheFretAndOnRequestGuitarProsStringNumber()
+    public void StringNumbers_AreShownAsGuitarProCountsThem()
     {
         var screen = Guitar("2.4 r r r |");
         var note = ModelOf(screen).NotesInBar(0)[0];
         var strings = ViewOf(screen);
 
-        Assert.Equal("2", RollStrings.LabelFor(note, strings));
-        Assert.Equal("4·2", RollStrings.LabelFor(note, strings, withString: true));
+        Assert.Equal("4", RollStrings.StringText(note.StringNumber!.Value, strings));
         Assert.Equal("3", RollStrings.StringText(note.StringNumber!.Value, null));
     }
 
@@ -1117,5 +1116,62 @@ public class PianoRollGuitarTests
         Assert.Matches("^1:0:1/(5|7) 1:960:1/2x$", AllPlaces(screen.Score));
         screen.Undo();
         Assert.Equal(saved, EditTestHelper.SavedContent(screen.Score));
+    }
+    // ----- SS-QB10-C10-C01: nothing to hammer on to on the same fret -----
+
+    private const string SameFretRefusal = "The next note on the string is on the same fret, so there is nothing to hammer on or pull off to.";
+
+    private static List<Note> AllNotesOf(EditorScreen screen) => [.. ScoreFacts.AllNotes(screen.Score)];
+
+    [Fact]
+    public void HammerOn_OnARun_LeavesOutTheNoteBeforeTheSameFretAndNamesIt()
+    {
+        var screen = Guitar("5.3 7.3 7.3 8.3 |");
+        screen.Selection.SelectNotes(AllNotesOf(screen));
+
+        var result = RollGuitarTools.HammerPullOff(screen, ToolValues.Defaults([]));
+
+        AssertDone(result);
+        Assert.Equal([true, false, true, false], AllNotesOf(screen).Select(note => note.IsHammerPullOrigin));
+        Assert.Contains("on the same fret", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HammerOn_ToTheSameFretOnly_IsRefused()
+    {
+        var screen = Guitar("7.3 7.3 r r |");
+        screen.Selection.SelectNote(AllNotesOf(screen)[0]);
+
+        var result = RollGuitarTools.HammerPullOff(screen, ToolValues.Defaults([]));
+
+        Assert.False(result.Success);
+        Assert.Equal(SameFretRefusal, result.Message);
+        Assert.DoesNotContain(AllNotesOf(screen), note => note.IsHammerPullOrigin);
+    }
+
+    [Fact]
+    public void HammerOn_OnAChordWithOneEqualString_MarksTheOtherString()
+    {
+        var screen = Guitar("(7.3 5.2) (7.3 7.2) r r |");
+        var chord = screen.Score.Tracks[0].Staves[0].Bars[0].Voices[0].Beats[0];
+        screen.Selection.SelectNotes(chord.Notes);
+
+        var result = RollGuitarTools.HammerPullOff(screen, ToolValues.Defaults([]));
+
+        AssertDone(result);
+        var marked = Assert.Single(chord.Notes, note => note.IsHammerPullOrigin);
+        Assert.Equal(5, marked.Fret);
+        Assert.Contains("on the same fret", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HammerOn_FromAFileOnEqualFrets_CanBeTakenOff()
+    {
+        var screen = Guitar("7.3{h} 7.3 r r |");
+        screen.Selection.SelectNote(AllNotesOf(screen)[0]);
+
+        AssertDone(RollGuitarTools.HammerPullOff(screen, ToolValues.Defaults([])));
+
+        Assert.DoesNotContain(AllNotesOf(screen), note => note.IsHammerPullOrigin);
     }
 }

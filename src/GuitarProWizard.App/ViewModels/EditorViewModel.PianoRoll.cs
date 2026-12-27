@@ -376,13 +376,6 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
     }
 
-    public void LoopChanged()
-    {
-        if (PlayLoops)
-        {
-            RestartIfPlaying();
-        }
-    }
 
     public void MovePlayPosition(BeatPosition position)
     {

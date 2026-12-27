@@ -18,17 +18,11 @@ public enum RollTidying
 /// </summary>
 public readonly record struct RecordedNote(int Pitch, int Velocity, long ExactStartTick, int ExactLengthTicks, long WrittenStartTick, int WrittenLengthTicks)
 {
-    /// <summary>How far the exact start is from the written start, in ticks: negative when played early, positive when late.</summary>
-    public int StartOffsetTicks => (int)(ExactStartTick - WrittenStartTick);
-
     /// <summary>How far light tidying moved the exact start: the key went down at <see cref="ExactStartTick"/> plus this.</summary>
     public int TidiedTicks { get; init; }
 
     /// <summary>Set for a hit played just before a jump: the first tick of the run it was meant for, where it stays written.</summary>
     internal long? RunStartTick { get; init; }
-
-    /// <summary>How much longer the exact note is than the written one, in ticks (negative when shorter).</summary>
-    public int LengthOffsetTicks => ExactLengthTicks - WrittenLengthTicks;
 }
 
 /// <summary>A stretch where the sustain pedal was down, in exact ticks.</summary>

@@ -113,13 +113,6 @@ public static class RollChordStamp
         return [new RollStampNote(lowerPitch, lowerString), .. chord];
     }
 
-    /// <summary>The name above the chord a stamp would place, such as "C" or "Am7" (spelled with flats in a key with flats).</summary>
-    public static string NameOn(int root, ChordQuality chordType, int inversion, int keySignature)
-    {
-        var spec = SpecOn(root, chordType, inversion, ChordVoicing.Close);
-        return ChordLabel.Name(spec, keySignature < 0);
-    }
-
     /// <summary>The edit that places the chord with its root on the row at the tick (FR-B16): every note one beat or the given length long, one undo step.</summary>
     public static RollEdit? StampEdit(
         Staff? staff, RollModel model, long start, int ticks, int root, ChordQuality chordType, int inversion, ChordVoicing voicing, int gridStepTicks, GridTuplet tripletGrid,

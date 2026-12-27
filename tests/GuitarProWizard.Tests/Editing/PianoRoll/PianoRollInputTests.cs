@@ -52,7 +52,8 @@ public class PianoRollInputTests
     [Fact]
     public void PianoKeys_AreTwoOctavesOfDistinctPitchesFromTheStartingOctave()
     {
-        var pitches = RollComputerKeyboard.PianoKeys.Select(key => RollComputerKeyboard.PitchOf(key, RollComputerKeyboard.DefaultOctave)!.Value).ToList();
+        const string lowestFirst = "ZSXDCVGBHNJMQ2W3ER5T6Y7U";
+        var pitches = lowestFirst.Select(key => RollComputerKeyboard.PitchOf(key.ToString(), RollComputerKeyboard.DefaultOctave)!.Value).ToList();
 
         Assert.Equal(RollComputerKeyboard.KeyCount, pitches.Count);
         Assert.Equal(Enumerable.Range(C3, 24), pitches);
@@ -214,7 +215,7 @@ public class PianoRollInputTests
 
         keyboard.ReleaseAll();
 
-        Assert.False(keyboard.HasHeldKeys);
+        Assert.Empty(keyboard.HeldPitches);
         Assert.Null(keyboard.KeyUp("Z"));
         Assert.Null(keyboard.KeyUp("C"));
     }

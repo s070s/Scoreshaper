@@ -350,6 +350,17 @@ public sealed class EditorToolbar(EditorScreen screen)
         return (int)(start / MeterGrid.BeatTicks(beat.Voice.Bar.MasterBar)) + 1;
     }
 
+    /// <summary>
+    /// Which of the notes and rests that start in its beat this one is (from 1) and how many there are. Counted from the beats of the voice, not from the
+    /// time, because grace notes share one start time.
+    /// </summary>
+    internal static (int Number, int Count) PlaceInBeat(Beat beat)
+    {
+        int beatNumber = BeatNumber(beat);
+        var sharing = beat.Voice.Beats.Where(other => BeatNumber(other) == beatNumber).ToList();
+        return (sharing.IndexOf(beat) + 1, sharing.Count);
+    }
+
     /// <summary>The words a message names a beat by: "bar 1, beat 3", with the voice when it is not voice 1.</summary>
     internal static string PlaceWords(Beat beat)
     {

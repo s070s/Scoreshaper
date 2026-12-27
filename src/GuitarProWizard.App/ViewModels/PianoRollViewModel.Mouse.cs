@@ -119,8 +119,6 @@ public sealed partial class PianoRollViewModel
         }
     }
 
-    public IReadOnlyList<RollGridStep> GridSteps => RollGrid.Steps;
-
     /// <summary>The note values of the grid picker: the straight and dotted steps (the tuplet is chosen next to it).</summary>
     public IReadOnlyList<RollGridStep> GridValues { get; } = [.. RollGrid.Steps.Where(step => step.Tuplet.IsNone)];
 

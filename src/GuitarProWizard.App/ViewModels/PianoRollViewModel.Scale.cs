@@ -23,7 +23,6 @@ public sealed partial class PianoRollViewModel
     private const string ScaleFollowChoice = "Song key";
     private const string ChordNameStart = "Chord ";
     private const string SelectionChordEnd = " (selected notes)";
-    private const string StampHint = "Click to place the chord. Enter places it at the mouse, Esc cancels";
 
     private static readonly IReadOnlyList<string> RootNames = [.. Enumerable.Range(0, KeyNames.KeyCount).Select(root => KeyNames.PitchClassName(root, false))];
 
@@ -234,7 +233,7 @@ public sealed partial class PianoRollViewModel
     /// <summary>The Stamp places chords of pitches; a drum staff has none, so its button is off (BR-GC19 style).</summary>
     public bool CanUseStamp => !IsDrumTrack;
 
-    public string StampToolTip => EditorKeys.WithKey(IsDrumTrack ? "Stamp: chords cannot be placed on a drum track." : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar.", EditorAction.RollStamp);
+    public string StampToolTip => EditorKeys.WithKey(IsDrumTrack ? "Stamp: chords cannot be placed on a drum track." : "Stamp: click to place a whole chord. Pick its type, inversion and voicing at the end of the tool bar. Enter places it at the mouse.", EditorAction.RollStamp);
 
     private static ListCollectionView StampChordView()
     {

@@ -1069,6 +1069,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var result = RunWithCursorHeld(entry.Run);
         ShowResult(result); // a finished edit says something only when a tool skipped part of its work (the beats it could not play)
         ShowPartNotes();
+        if (result.Success && result.Message.Length == 0)
+        {
+            // A line of the menu that started the play, or muted a track, cleared the message line just now.
+            ShowNothingHeard();
+        }
         if (!result.Success)
         {
             UpdateOverlay();
@@ -1873,6 +1878,27 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (transport?.IsPlaying == true)
         {
             player.SetSilentChunks(transport.SilentChunks());
+            ShowNothingHeard();
+        }
+    }
+
+    /// <summary>While playing: says why no note is heard, and takes that line away when a track is heard again. An added audio file that is heard needs no line.</summary>
+    private void ShowNothingHeard()
+    {
+        if (transport?.IsPlaying != true)
+        {
+            return;
+        }
+
+        bool isAudioHeard = HasBackingAudio && !BackingMuted && BackingVolume > 0;
+        string sentence = isAudioHeard ? "" : transport.NothingHeardSentence();
+        if (sentence.Length > 0)
+        {
+            ShowNotice(sentence);
+        }
+        else if (Message is EditorTransport.EveryTrackMutedSentence or EditorTransport.MutedOrHiddenSentence)
+        {
+            Message = "";
         }
     }
 
@@ -2719,6 +2745,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PlaySpeedPercent));
         player.Play(start.Sound, TimeSpan.FromMilliseconds(start.Milliseconds), start.SilentChunks, MillisecondsOrNull(start.Loop?.Start), MillisecondsOrNull(start.Loop?.End),
             PlaySpeedPercent, MillisecondsOrNull(start.Until), start.CountIn, trainer, startAudio, start.EndOfMusic);
+        ShowNothingHeard();
         playTimer.Start();
         ShowPlayState();
         ShowSpokenPlace();

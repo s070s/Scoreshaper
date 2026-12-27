@@ -193,10 +193,7 @@ public sealed partial class PianoRollViewModel
         isKeyboardPiano = !isKeyboardPiano;
 
         ResetKeyboardInput();
-        host.ShowNotice(isKeyboardPiano
-            ? KeyboardPianoOnNotice
-            : "Keyboard piano is off.");
-        return EditResult.Done([]);
+        return EditResult.DoneSaying(isKeyboardPiano ? KeyboardPianoOnNotice : "Keyboard piano is off.");
     }
 
     EditResult IRollViewHost.ToggleKeyboardEntry()
@@ -208,18 +205,16 @@ public sealed partial class PianoRollViewModel
 
         EntersKeyboardNotes = !EntersKeyboardNotes;
         ResetKeyboardInput();
-        host.ShowNotice(EntersKeyboardNotes
+        return EditResult.DoneSaying(EntersKeyboardNotes
             ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord." + (isKeyboardPiano ? " The letter keys play too." : "")
             : "Played keys no longer enter notes.");
-        return EditResult.Done([]);
     }
 
     EditResult IRollViewHost.SetKeyboardVelocity(int velocity)
     {
         computerKeyboard.SetVelocity(velocity);
         isKeyboardVelocityLoaded = true;
-        host.ShowNotice($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
-        return EditResult.Done([]);
+        return EditResult.DoneSaying($"Computer keyboard velocity: {computerKeyboard.Velocity}.");
     }
 
     EditResult IRollViewHost.MergeMidiFile()

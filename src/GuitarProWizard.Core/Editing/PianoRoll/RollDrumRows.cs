@@ -5,9 +5,9 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 
 /// <summary>
 /// One row of a drum staff in the roll: the drum sound (a General MIDI drum number), its name, the place of its drum in the track's own drum list
-/// (the number a note of the track stores; -1 when the list has no such drum, and on a staff that is not a drum staff) and whether the voice has a hit on it.
+/// (the number a note of the track stores; -1 when the list has no such drum, and on a staff that is not a drum staff).
 /// </summary>
-public sealed record RollDrumRow(int Sound, string Name, int ArticulationIndex, bool HasHits)
+public sealed record RollDrumRow(int Sound, string Name, int ArticulationIndex)
 {
     /// <summary>The kit pieces' names made short enough for the key column, which is 48 pixels wide (the pane and the tools keep the full names).</summary>
     private static readonly Dictionary<int, string> ColumnNames = new()
@@ -123,15 +123,14 @@ public sealed class RollDrumRows
     /// </summary>
     public static RollDrumRows Build(Staff staff, RollModel model, bool hideEmptyRows = false)
     {
-        // The roll shows every voice, so a drum that only another voice hits keeps its row; HasHits is about the edited voice alone.
+        // The roll shows every voice, so a drum that only another voice hits keeps its row.
         var hits = model.NotesIn(-TicksBeforeSong, model.Time.SongEnd + 1, int.MinValue, int.MaxValue).ToList();
         var usedSounds = hits.Select(note => note.Pitch).ToHashSet();
-        var editedSounds = hits.Where(note => !note.IsFaint).Select(note => note.Pitch).ToHashSet();
         var kit = KitSounds(staff);
         var unlisted = usedSounds.Except(kit).Order();
         var allSounds = GroupHiHats([.. kit.Concat(unlisted)]);
         var shownSounds = hideEmptyRows && usedSounds.Count > 0 ? allSounds.Where(usedSounds.Contains).ToList() : allSounds;
-        var rows = shownSounds.Select(sound => new RollDrumRow(sound, NameOf(sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1, editedSounds.Contains(sound)));
+        var rows = shownSounds.Select(sound => new RollDrumRow(sound, NameOf(sound), staff.IsPercussion ? DrumKit.IndexOf(staff, sound) : -1));
         return new RollDrumRows([.. rows]);
     }
 

@@ -43,7 +43,7 @@ public class KeySentencesTests
     {
         Assert.Contains("ShowNotice(KeySentences.BarLengthMarksOff)", AppSource.File("ViewModels", "EditorViewModel.SongCheck.cs"));
         Assert.Contains("KeySentences.MidiEntryOn", AppSource.File("ViewModels", "EditorViewModel.MidiKeyboard.cs"));
-        Assert.Contains("ShowNotice(KeySentences.TapTempoHint)", AppSource.File("ViewModels", "PianoRollViewModel.Play.cs"));
+        Assert.Contains("DoneSaying(KeySentences.TapTempoHint)", AppSource.File("ViewModels", "PianoRollViewModel.Play.cs"));
         Assert.Contains("KeySentences.AppliesInRoll", AppSource.File("ViewModels", "PianoRollViewModel.Colours.cs"));
         Assert.DoesNotContain("(F3)", AppSource.File("ViewModels", "PianoRollViewModel.Guitar.cs"));
     }

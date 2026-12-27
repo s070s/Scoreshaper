@@ -60,9 +60,6 @@ public sealed record RollNote(
     /// <summary>The note starts a hammer-on or pull-off to the next note on its string (FR-Q09), shown as "H".</summary>
     public bool IsHammerPullOrigin { get; init; }
 
-    /// <summary>The note is the target of a hammer-on or pull-off.</summary>
-    public bool IsHammerPullDestination { get; init; }
-
     /// <summary>The slide into the note (FR-Q10); a short ramp before it (BR-GC31).</summary>
     public SlideInType SlideIn { get; init; }
 
@@ -127,7 +124,6 @@ public sealed record RollNote(
             HarmonicLift = TrackRanges.HarmonicLift(note),
             IsLetRing = note.IsLetRing,
             IsHammerPullOrigin = parts.Any(part => part.IsHammerPullOrigin),
-            IsHammerPullDestination = note.HammerPullOrigin is not null,
             SlideIn = note.SlideInType,
             SlideOut = slidingOut?.SlideOutType ?? SlideOutType.None,
             LastPartBar = (int)parts[^1].Beat.Voice.Bar.Index,

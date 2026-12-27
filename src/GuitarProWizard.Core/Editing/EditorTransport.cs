@@ -57,6 +57,13 @@ public sealed class EditorTransport : IDisposable
     private const string NotPlayedInOneStretch =
         "These bars are not played one after the other because of the endings or jumps. Choose other bars, or switch Play repeats off.";
 
+    /// <summary>The line for a play in which no track with notes is heard.</summary>
+    public const string EveryTrackMutedSentence =
+        "Every track with notes is muted, so you hear no notes. Press M or S in the track strip to hear them again.";
+
+    /// <summary>The same, when hidden tracks are part of the reason.</summary>
+    public const string MutedOrHiddenSentence = "Every track with notes is muted or hidden, and Mute hidden tracks is on.";
+
     private readonly EditorScreen screen;
     private readonly EditorPlayback playback;
     private KeptStart? origin;
@@ -281,9 +288,28 @@ public sealed class EditorTransport : IDisposable
     /// <summary>The MIDI tracks that are silent now: muted or not soloed in the mixer, and hidden tracks when those are muted.</summary>
     public IReadOnlyList<int> SilentChunks()
     {
-        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => MutesHiddenTracks && !screen.ShownTracks.Contains(track));
+        var hidden = Enumerable.Range(0, screen.Score.Tracks.Count).Where(IsHiddenAndMuted);
         return [.. PlaybackMix.SilentChunks(hidden.Union(screen.Mixer.SilentTracks()).Order())];
     }
+
+    /// <summary>
+    /// Why a play of this song has no notes to hear: every track with notes is muted, not soloed or hidden. "" when one of them is heard, and for a
+    /// song without any note, where silence is no surprise.
+    /// </summary>
+    public string NothingHeardSentence()
+    {
+        var withNotes = Enumerable.Range(0, screen.Score.Tracks.Count).Where(track => RollLoopRules.HasNotes(screen.Score.Tracks[track])).ToList();
+        var muted = screen.Mixer.SilentTracks();
+        bool isHeard = withNotes.Any(track => !muted.Contains(track) && !IsHiddenAndMuted(track));
+        if (withNotes.Count == 0 || isHeard)
+        {
+            return "";
+        }
+
+        return withNotes.Any(IsHiddenAndMuted) ? MutedOrHiddenSentence : EveryTrackMutedSentence;
+    }
+
+    private bool IsHiddenAndMuted(int track) => MutesHiddenTracks && !screen.ShownTracks.Contains(track);
 
     /// <summary>
     /// Plays from the cursor's beat (the first time its bar is played; from the start of the last bar when the cursor is at the end of the song), or only the selected beats when

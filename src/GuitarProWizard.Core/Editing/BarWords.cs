@@ -1,6 +1,8 @@
 using System.Globalization;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Editing.PianoRoll;
+using GuitarProWizard.Core.Pitch;
+using GuitarProWizard.Core.Validation;
 
 namespace GuitarProWizard.Core.Editing;
 
@@ -18,7 +20,7 @@ public static class BarWords
         bool isFirstBeat = beat.Index == 0;
         if (isFirstBeat)
         {
-            AddSectionAndTime(words, score, bar);
+            AddSignsTimeAndKey(words, score, bar);
         }
 
         AddTempoWords(words, score, beat);
@@ -27,15 +29,29 @@ public static class BarWords
             AddRepeatStartAndEnding(words, score, bar);
         }
 
-        if (beat.Index == beat.Voice.Beats.Count - 1 && bar.IsRepeatEnd)
+        if (beat.Index == beat.Voice.Beats.Count - 1)
         {
-            words.Add("repeat end");
+            AddEndOfBarWords(words, bar);
         }
 
         return words;
     }
 
-    private static void AddSectionAndTime(List<string> words, Score score, MasterBar bar)
+    // A jump is played after its bar, so it is said at the end of it.
+    private static void AddEndOfBarWords(List<string> words, MasterBar bar)
+    {
+        if (bar.IsRepeatEnd)
+        {
+            words.Add("repeat end");
+        }
+
+        words.AddRange(DirectionWords(bar, JumpCheck.Instructions));
+    }
+
+    private static IEnumerable<string> DirectionWords(MasterBar bar, IEnumerable<Direction> kinds) =>
+        kinds.Where(kind => bar.Directions?.Has(kind) == true).Select(JumpCheck.Words);
+
+    private static void AddSignsTimeAndKey(List<string> words, Score score, MasterBar bar)
     {
         string section = SectionMarker.Of(bar).Title;
         if (section.Length > 0)
@@ -43,6 +59,7 @@ public static class BarWords
             words.Add(section);
         }
 
+        words.AddRange(DirectionWords(bar, JumpCheck.Targets));
         if (bar.Index == 0)
         {
             return;
@@ -52,6 +69,11 @@ public static class BarWords
         if (bar.TimeSignatureNumerator != previous.TimeSignatureNumerator || bar.TimeSignatureDenominator != previous.TimeSignatureDenominator)
         {
             words.Add($"{bar.TimeSignatureNumerator}/{bar.TimeSignatureDenominator}");
+        }
+
+        if (bar.KeySignature != previous.KeySignature || bar.KeySignatureType != previous.KeySignatureType)
+        {
+            words.Add($"key {KeyPick.Of((int)bar.KeySignature, bar.KeySignatureType == KeySignatureType.Minor)}");
         }
     }
 

@@ -65,6 +65,18 @@ public static class RollPlayLine
         return found < 0 ? null : new BeatPosition(track, staff, bar, voiceIndex, found);
     }
 
+    /// <summary>
+    /// Puts the Editor's cursor on the beat of its active voice that sounds at the tick, so a copy of the score is pasted where the roll's menu was
+    /// opened (FR-E12). The cursor stays when the bar has no beat.
+    /// </summary>
+    public static void MoveCursorToTick(EditorScreen screen, RollTimeMap time, int track, long tick, int staff)
+    {
+        if (BeatAt(screen.Score, time, track, tick, staff, screen.Cursor.ActiveVoice) is { } position && Selection.Find(screen.Score, position) is { } beat)
+        {
+            screen.Cursor.MoveTo(beat, null, null, null);
+        }
+    }
+
     /// <summary>The tempo at the tick as plain words ("120 BPM", FR-M22).</summary>
     public static string TempoText(Score score, long tick) =>
         string.Create(CultureInfo.InvariantCulture, $"{Math.Round(TempoAtTick(score, tick))} BPM");

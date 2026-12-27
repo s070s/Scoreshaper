@@ -1490,4 +1490,69 @@ public class EditorTransportTests : IDisposable
         Assert.InRange(Math.Abs(looped!.Loop!.Value.End - 4000), 0, TheSameMillisecond);
         Assert.Equal(new RollTimeRange(0, 2 * 3840), transport.Replay()!.Stretch);
     }
+    // ----- SS-QB15-C09-C06: every track with notes is silent -----
+
+    private const string ThreeTracks = "\\track \"A\" :4 0.6 0.6 0.6 0.6 | \\track \"B\" :4 0.5 0.5 0.5 0.5 | \\track \"C\" :4 0.4 0.4 0.4 0.4 |";
+    private const string NotesAndAnEmptyTrack = "\\track \"A\" :4 0.6 0.6 0.6 0.6 | \\track \"B\" :4 r r r r |";
+
+    [Fact]
+    public void NothingHeard_IsSaidForTheOnlyTrackMuted_AndNotBefore()
+    {
+        var (screen, transport) = Open("\\track \"A\" :4 0.6 0.6 0.6 0.6 |");
+        Assert.Equal("", transport.NothingHeardSentence());
+
+        screen.Mixer.SetMuted(0, true);
+
+        Assert.Equal(EditorTransport.EveryTrackMutedSentence, transport.NothingHeardSentence());
+    }
+
+    [Fact]
+    public void NothingHeard_IsSaidWhenAllThreeTracksAreMuted_NotWhenOneIsSoloed()
+    {
+        var (screen, transport) = Open(ThreeTracks);
+        screen.Mixer.SetSoloed(1, true);
+        Assert.Equal("", transport.NothingHeardSentence());
+
+        screen.Mixer.SetSoloed(1, false);
+        screen.Mixer.SetMuted(0, true);
+        screen.Mixer.SetMuted(1, true);
+        screen.Mixer.SetMuted(2, true);
+
+        Assert.Equal(EditorTransport.EveryTrackMutedSentence, transport.NothingHeardSentence());
+    }
+
+    [Fact]
+    public void NothingHeard_IsSaidForAnEmptyTrackOnSolo_AndNeverForASongWithoutNotes()
+    {
+        var (screen, transport) = Open(NotesAndAnEmptyTrack);
+        screen.Mixer.SetSoloed(1, true);
+        Assert.Equal(EditorTransport.EveryTrackMutedSentence, transport.NothingHeardSentence());
+
+        var (emptyScreen, emptyTransport) = Open("\\track \"A\" :4 r r r r |");
+        emptyScreen.Mixer.SetMuted(0, true);
+
+        Assert.Equal("", emptyTransport.NothingHeardSentence());
+    }
+
+    [Fact]
+    public void NothingHeard_NamesTheHiddenTracks_OnlyWhileHiddenTracksAreMuted()
+    {
+        var (screen, transport) = Open(ThreeTracks);
+        screen.Mixer.SetSoloed(0, true);
+        screen.SetTracks([1, 2]);
+        Assert.Equal("", transport.NothingHeardSentence());
+
+        transport.MutesHiddenTracks = true;
+
+        Assert.Equal(EditorTransport.MutedOrHiddenSentence, transport.NothingHeardSentence());
+    }
+
+    [Theory]
+    [InlineData("private void UpdateSilentTracks()")]
+    [InlineData("private void Play(")]
+    [InlineData("public void RunMenu(MenuEntry entry)")]
+    public void TheWindow_SaysThatNothingIsHeard_WhereAPlayStartsOrATrackIsSilenced(string method)
+    {
+        Assert.Contains("ShowNothingHeard();", AppSource.Method(AppSource.File("ViewModels", "EditorViewModel.cs"), method));
+    }
 }

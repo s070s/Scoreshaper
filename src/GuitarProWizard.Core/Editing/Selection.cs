@@ -173,8 +173,10 @@ public sealed class Selection
         var wholeBeat = item with { NoteKey = null };
         handedOut = null;
         secondEnd = item.Position;
-        if (note is not null && items.Remove(wholeBeat))
+        if (note is not null && items.Contains(wholeBeat))
         {
+            // All items of the beat go first, so none of its notes stays or is there twice.
+            items.RemoveAll(other => other.Position == item.Position);
             items.AddRange(beat.Notes.Where(other => other != note).Select(other => new SelectedItem(item.Position, NoteKey(other))));
             Anchor = item.Position;
             return;
@@ -182,6 +184,12 @@ public sealed class Selection
 
         if (!items.Remove(item))
         {
+            // The whole beat covers its single notes, so they are not kept beside it.
+            if (note is null)
+            {
+                items.RemoveAll(other => other.Position == item.Position);
+            }
+
             items.Add(item);
         }
 
