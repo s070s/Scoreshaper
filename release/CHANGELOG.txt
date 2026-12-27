@@ -527,6 +527,14 @@ Editing
 - Notes marked red no longer change with the words under the notes.
 - A natural harmonic comes back when the tuning or the pitch is taken back.
 - The Chord library shows only guitar shapes that one hand can play.
+- A grace note can no longer be pasted in front of a held note, where it changed the pitch of that note.
+- A silent bar can be pasted into a bar of another time signature, and Retrograde works over it.
+- A held note pasted into a drum track is one hit, and pasted hits carry no guitar marks.
+- Paste starts at the marked passage.
+- Hold signs and piano pedals come along with a copy.
+- Transpose says that the beats it skipped now sound in the old key, and what to do for a whole track.
+- Messages about held notes speak only of the notes that were chosen.
+- Select by pitch and the pitch limits compare drums by their real sound.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -1320,6 +1328,7 @@ Windows
 - A screen reader also says a new key, signs such as Segno and Coda, and jumps such as D.S. al Coda.
 - Special note heads stay when the voices are drawn in colours.
 - When several files are dropped, a sentence names the one that was taken.
+- On the staff the status line names the string of the note at the cursor, or the pitch.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
