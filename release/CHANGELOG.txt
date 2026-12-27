@@ -300,6 +300,9 @@ Editing
 - Dead note on any part of a held note goes on and off for the whole note.
 - Older Guitar Pro songs: changing a note no longer changes the bends of other notes in the bar.
 - Two staves names the marks it has to leave out, and harmonics keep the height they sounded.
+- Bar > Ending… opens a window with ticks 1. to 8., so second and third endings can be written; taking all ticks off removes the ending.
+- The Details panel has a Plays box for how often a repeat plays, and it goes up by itself when an ending needs more rounds.
+- Choosing Starts here and then Ends here makes one repeat; the first bar no longer plays twice. Starts here also works on the bar with the last repeat end.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
