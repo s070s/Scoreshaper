@@ -190,7 +190,7 @@ internal sealed class NotePerformanceRounding
         var own = notes.Select(note => (Note: note, Exact: ExactVelocity(note), Marked: VelocityOf(note.Dynamics, note))).ToList();
         if (exactCount * 2 >= notes.Count)
         {
-            SetDynamics(beat, NearestDynamics(notes.Max(note => ExactVelocity(note) ?? VelocityOf(note.Dynamics))));
+            SetDynamics(beat, NearestDynamics(notes.Max(MarkVelocity)));
         }
 
         counts.Velocity += own.Count(entry => entry.Exact is not null || entry.Marked != VelocityOf(beat.Dynamics, entry.Note));
@@ -198,25 +198,44 @@ internal sealed class NotePerformanceRounding
 
     private static int? ExactVelocity(Note note) => NotePerformances.Get(note)?.Velocity;
 
-    private static int VelocityOf(DynamicValue dynamics)
+    /// <summary>
+    /// The velocity a mark has to give for this note. The file keeps the ghost note or accent and plays its step again, so the step is taken off an
+    /// exact value.
+    /// </summary>
+    private static int MarkVelocity(Note note) =>
+        ExactVelocity(note) is { } exact ? exact - (VelocityStep * StepsOf(note)) : VelocityOf(note.Dynamics);
+
+    // The numbers of alphaTab's MidiUtils.DynamicToVelocity, which is not public.
+    private static int VelocityOf(DynamicValue dynamics) => dynamics switch
     {
-        // Marks beyond ppp to fff (sf, fp and the like) are taken as forte.
-        var onTheScale = dynamics <= DynamicValue.FFF ? dynamics : DynamicValue.F;
-        return PppVelocity + (VelocityStep * (int)onTheScale);
-    }
+        <= DynamicValue.FFF => PppVelocity + (VelocityStep * (int)dynamics),
+        DynamicValue.PPPP => 10,
+        DynamicValue.PPPPP => 5,
+        DynamicValue.PPPPPP => 3,
+        DynamicValue.FFFF => 143,
+        DynamicValue.FFFFF => 159,
+        DynamicValue.FFFFFF => 175,
+        DynamicValue.SF or DynamicValue.SFP or DynamicValue.SFPP or DynamicValue.SFZ or DynamicValue.FZ or DynamicValue.SFZP => 111,
+        DynamicValue.PF => 87,
+        DynamicValue.N => 1,
+        _ => 95,
+    };
 
     /// <summary>The velocity alphaTab gives this note under the mark: a step softer for a ghost note and a hammer-on, louder for an accent.</summary>
-    internal static int VelocityOf(DynamicValue dynamics, Note note)
+    internal static int VelocityOf(DynamicValue dynamics, Note note) =>
+        Math.Clamp(VelocityOf(dynamics) + (VelocityStep * StepsOf(note)), NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
+
+    private static int StepsOf(Note note)
     {
         int steps = note.IsGhost ? -1 : 0;
-        steps -= !note.Beat.Voice.Bar.Staff.IsPercussion && note.HammerPullOrigin is not null ? 1 : 0;
-        steps += note.Accentuated switch
+        // The origin is asked first: a note that was copied out of its song has no beat.
+        steps -= note.HammerPullOrigin is not null && !note.Beat.Voice.Bar.Staff.IsPercussion ? 1 : 0;
+        return steps + note.Accentuated switch
         {
             AccentuationType.Normal => 1,
             AccentuationType.Heavy => 2,
             _ => 0,
         };
-        return Math.Clamp(VelocityOf(dynamics) + (VelocityStep * steps), NotePerformance.MinVelocity, NotePerformance.MaxVelocity);
     }
 
     private void RoundNote(Note note, NotePerformance values)

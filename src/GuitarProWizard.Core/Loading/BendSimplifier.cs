@@ -12,12 +12,16 @@ namespace GuitarProWizard.Core.Loading;
 /// end; a pre-bend that goes past its start or end height in between becomes its start and end.
 /// A reduced note bend also gets the form alphaTab leaves alone (no flat start or end, its own places, a named type): every edit finishes its whole bar again,
 /// and alphaTab would then cut the curve of notes nobody touched.
+/// A .gp3, .gp4 or .gp5 song gets the points of its bends from the bytes of the file, because alphaTab has cut them while it read.
 /// </summary>
 public static class BendSimplifier
 {
     private const int MostPoints = 4;
     private const int FirstMiddle = 1;
     private const int SecondMiddle = 2;
+
+    // An old file counts a quarter tone as 25; the places are alphaTab's own, 0 to 60.
+    private const int FileQuarterTone = 25;
 
     public static void Fix(Score score)
     {
@@ -39,6 +43,24 @@ public static class BendSimplifier
                     Reduce(note);
                 }
             }
+        }
+    }
+
+    /// <summary>Like <see cref="Fix(Score)"/>, then every bend of an old Guitar Pro song is made again from its file; null for any other song.</summary>
+    internal static void Fix(Score score, OldFileSong? oldSong)
+    {
+        Fix(score);
+        if (oldSong is null)
+        {
+            return;
+        }
+
+        var bent = oldSong.Beats.SelectMany(beat => beat.Notes).Where(entry => entry.Note.HasBend && entry.BendPoints.Count > 1);
+        foreach (var entry in bent)
+        {
+            // Whole quarter tones, as alphaTab reads them.
+            entry.Note.BendPoints = [.. entry.BendPoints.Select(point => new BendPoint(point.Offset, point.Value / FileQuarterTone))];
+            Reduce(entry.Note);
         }
     }
 

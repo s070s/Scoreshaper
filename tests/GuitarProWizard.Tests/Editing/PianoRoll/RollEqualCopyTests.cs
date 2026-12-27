@@ -80,6 +80,24 @@ public class RollEqualCopyTests
         Assert.Equal("These notes are there already.", made.Refusal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGhostNote_OntoTheSameGhostNote_IsThereAlready(bool isPaste)
+    {
+        var screen = Open(HatsOnly);
+        var bars = screen.Score.Tracks[0].Staves[0].Bars;
+        bars[0].Voices[0].Beats[0].Notes[0].IsGhost = true;
+        bars[1].Voices[0].Beats[0].Notes[0].IsGhost = true;
+
+        var made = isPaste
+            ? RollOperations.PasteAt(ModelOf(screen), RollOperations.Copy(screen.Score, ModelOf(screen), PickBar(screen, 0)), BarTicks)
+            : Copy(screen, "after", 0);
+
+        Assert.True(made.IsRefused);
+        Assert.Equal("These notes are there already.", made.Refusal);
+    }
+
     [Fact]
     public void TheNoteThatStandsThere_GetsTheLouderVelocity_AndUndoBringsTheOldOneBack()
     {

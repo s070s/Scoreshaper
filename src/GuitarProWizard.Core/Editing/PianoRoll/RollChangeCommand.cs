@@ -64,6 +64,7 @@ public sealed class RollChangeCommand(
     IReadOnlyList<SelectedItem> removals, IReadOnlyList<RollNoteChange> additions, string description,
     int gridStepTicks = 0, GridTuplet tripletGrid = default, bool addsBarsAtEnd = false) : IRollEditCommand
 {
+    // Velocity chooses the loudness mark of a new beat, so it is without the steps of a ghost note or accent (NoteFilter.VelocityOf).
     private sealed record Plan(PlacedNote Note, int? Velocity);
 
     private InsertBarsCommand? addedBars;

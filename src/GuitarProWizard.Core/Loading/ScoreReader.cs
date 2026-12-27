@@ -226,7 +226,7 @@ public static class ScoreReader
             MissingStringsFixer.Fix(score);
             ChannelFixer.Fix(score);
             LetRingAndPalmMute.GiveNotesTheBeatMarks(score);
-            BendSimplifier.Fix(score);
+            BendSimplifier.Fix(score, oldSong);
             OldHarmonicFixer.Fix(score, FileSignatures.OldGuitarProVersion(bytes), oldSong);
             TranspositionFixer.Fix(score);
             TempoFixer.MakeOldMarksJumps(score, bytes);

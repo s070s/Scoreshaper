@@ -141,7 +141,7 @@ public sealed class VoiceLayout
 
         // The note Remove duplicate notes would give up first comes first; when all are taken, the one it keeps.
         bool isDrum = staffIsPercussion;
-        var worstFirst = equal.OrderBy(note => RollOperations.KeepRank(isDrum, note.SoundTicks, NoteFilter.VelocityOf(note.Template), note.OffsetTicks)).ToList();
+        var worstFirst = equal.OrderBy(note => RollOperations.KeepRank(isDrum, note.SoundTicks, VelocityNotes.Of(note.Template), note.OffsetTicks)).ToList();
         return worstFirst.FirstOrDefault(note => taken?.Contains(note) != true) ?? worstFirst[^1];
     }
 

@@ -286,7 +286,10 @@ public sealed record NoteFilter
         return (LowestVelocity is null || velocity >= LowestVelocity) && (HighestVelocity is null || velocity <= HighestVelocity);
     }
 
-    /// <summary>The exact MIDI velocity when the note has one, else the velocity of its dynamics.</summary>
+    /// <summary>
+    /// The exact MIDI velocity when the note has one, else the velocity of its loudness mark, without the steps of a ghost note, accent or hammer-on:
+    /// for choosing the mark of a beat. How loud a note is heard is <see cref="VelocityNotes.Of"/>.
+    /// </summary>
     public static int VelocityOf(Note note) =>
         NotePerformances.Get(note)?.Velocity ?? PppVelocity + ((int)note.Dynamics * VelocityStep);
 

@@ -196,6 +196,20 @@ public class PianoRollVelocityLaneTests
     }
 
     [Fact]
+    public void TheStemOfAGhostNote_ShowsWhatItPlays_AndADragStartsThere()
+    {
+        var rig = new Rig("\\title \"T\" . :4 3.6{g} r r r |");
+        var stem = rig.Stems[0];
+
+        var edit = rig.Drag(stem.X, rig.Y(79), stem.X, rig.Y(79) - 20, RollModifiers.Shift);
+
+        Assert.Equal(79, stem.Note.Velocity);
+        Assert.NotNull(edit);
+        Assert.True(rig.Apply(edit).Success);
+        Assert.Equal(84, Exact(rig.Score)[0]);
+    }
+
+    [Fact]
     public void FineDrag_WithShift_ChangesOneStepPerFourPixels()
     {
         var rig = new Rig(FourNotes);

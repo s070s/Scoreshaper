@@ -328,6 +328,21 @@ public class PianoRollChangeCommandTests
         Assert.Equal(DynamicValue.PP, note.Beat.Dynamics);
     }
 
+    [Fact]
+    public void Move_AGhostNoteToAnEmptyBeat_LeavesItsMark()
+    {
+        var screen = Screen("3.6{g} r r r |");
+
+        AssertDone(screen.Apply(Command([Item(0, 0)], [Copied(Item(0, 0), 2 * Quarter, Quarter, 43)])));
+
+        var note = NoteAt(screen.Score, 0, 2 * Quarter, 43);
+        Assert.Equal(DynamicValue.F, note.Beat.Dynamics);
+        Assert.True(note.IsGhost);
+        Assert.Null(NotePerformances.Get(note)?.Velocity);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(DynamicValue.F, NoteAt(screen.Score, 0, 0, 43).Beat.Dynamics);
+    }
+
     [Theory]
     [InlineData(20, DynamicValue.PPP)]
     [InlineData(100, DynamicValue.F)]

@@ -744,7 +744,7 @@ public sealed class EditorTransport : IDisposable
         }
 
         var hits = screen.Cursor.CurrentBeat?.Notes.Where(note => note.IsPercussion).ToList() ?? [];
-        int? velocity = hits.Count == 0 ? null : hits.Max(NoteFilter.VelocityOf);
+        int? velocity = hits.Count == 0 ? null : hits.Max(VelocityNotes.Of);
         return EditorPlayback.PadMidi(staff.Track, sound, velocity);
     }
 

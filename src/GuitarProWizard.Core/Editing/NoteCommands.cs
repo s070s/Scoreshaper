@@ -229,7 +229,7 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var staff = added.Beat.Voice.Bar.Staff;
         if (staff.IsPercussion)
         {
-            return notes.MaxBy(NoteFilter.VelocityOf)!;
+            return notes.MaxBy(VelocityNotes.Of)!;
         }
 
         return staff.IsStringed

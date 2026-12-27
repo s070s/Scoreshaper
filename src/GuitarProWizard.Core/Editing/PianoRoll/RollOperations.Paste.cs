@@ -191,7 +191,7 @@ public static partial class RollOperations
         return countBefore - pasted.Count;
     }
 
-    private static int VelocityOf(RollNoteChange change) => change.Velocity ?? NoteFilter.VelocityOf(change.Template!);
+    private static int VelocityOf(RollNoteChange change) => change.Velocity ?? VelocityNotes.Of(change.Template!);
 
     /// <summary>Equal pasted notes as one: the first, with the longest length and the loudest velocity.</summary>
     private static RollNoteChange JoinedOf(List<RollNoteChange> equal, Func<RollNoteChange, int> velocityOf)

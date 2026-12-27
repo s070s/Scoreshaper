@@ -106,7 +106,7 @@ public sealed record RollNote(
             writtenStart,
             NoteLength.WrittenTicks(note),
             soundTicks,
-            NoteFilter.VelocityOf(note),
+            VelocityNotes.Of(note),
             isStringed ? (int)note.String : null,
             isStringed ? (int)note.Fret : null,
             position.Voice,
