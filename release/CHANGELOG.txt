@@ -353,6 +353,8 @@ Editing
 - Tracks with notes above fret 24 can get a new tuning or capo.
 - With Edit one voice on, dragging, framing and the Select tools take only the voice you are editing.
 - A drum pad adds its drum to the beat and keeps the others.
+- New track and Paste no longer keep a hammer-on or slide to a note that was not copied, and say how many they dropped.
+- Ostinato and Random pattern name the bars that have more than one chord; the first one counts.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
@@ -729,6 +731,7 @@ Files
 - Transpose and Retune move hidden chord diagrams too, give each tab staff of a track its own tuning, and count percent bars when they look for the key.
 - Words of an old Guitar Pro song that belong to no track are now kept under Notice in Song information.
 - MusicXML parts that name their instrument in words now get its sound, and their drums play.
+- Splitting a track by pitch no longer cuts let-ring notes short: they are written on as held notes, up to the end of the ring or of the bar.
 
 Sound
 - In songs with many tracks, a later track no longer takes over the sound of an earlier one in Play, WAV, MIDI and Guitar Pro files.
@@ -959,6 +962,7 @@ Windows
 - Song key in the Fretboard pane follows changes of the song, and a cancelled Save mine first keeps Custom chosen.
 - A dot in a track or file name no longer cuts off the bold first sentence of a notice.
 - Select by criteria, Polyrhythm, Chord progression, Pattern library and the section marker window hide the rows that have no effect.
+- Change instrument and Refret say before OK when a piano, flute or drum track cannot be changed.
 
 2.10.0 (2026-12)
 A fuller sound, Export as audio, a Tuner, play along with a recording, and an Audio Add-on that also finds chords and the beat.
