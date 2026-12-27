@@ -410,6 +410,15 @@ Editing
 - Longer notes, gap closing and bar fixes no longer remove dead slaps.
 - Chord progression says when it writes another voicing, and Transpose says when the key signature stays.
 - Chord names leave out drum hits, Grace notes names the notes it left out, and a keyswitch can change its lead time alone.
+- Join bars keeps sound, volume and pan changes, texts and chord names on bars a track does not use, and counts a whole-bar rest as long as its bar.
+- Join bars takes the jump or Fine at the end of the last bar along, and names all marked bars in one sentence.
+- A slide or hammer-on that a new bar line parts too far for a Guitar Pro file is taken off and counted.
+- New track keeps every clef, octave signs and a tab-only view, and gives the right reason for a track with two staves.
+- Pickup bar takes the rests in front of a lead-in off first, so its notes stay.
+- Faulty repeat endings can be mended one after the other.
+- Polyrhythm writes 5 in 3 and the other ratios of Other tuplet.
+- Flam leaves grace hits of other drums alone, Hi-hat state and Rim shot work on drums with a changed MIDI number, and an octave line covers the whole of a held note.
+- Duplicate section gives the copy the next free number.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
