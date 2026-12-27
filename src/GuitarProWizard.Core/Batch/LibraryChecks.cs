@@ -262,12 +262,17 @@ public static class LibraryChecks
         report.Parts.Clear();
         report.SongSheet = "";
         report.Status = FileStatus.Skipped;
-        report.Reason = SameMusicReason(report.SameMusicAs, SavedAsText(original));
+        report.Reason = SameMusicReason(report.SameMusicAs, SavedAsText(original), IsOnlyPlanned(original));
     }
 
-    /// <summary>"Same music as X." or, when the kept file is known, "Same music as X, saved as Y.".</summary>
-    public static string SameMusicReason(string original, string savedAs) =>
-        savedAs.Length > 0 ? $"{SameMusicReasonStart} {original}, saved as {savedAs}." : $"{SameMusicReasonStart} {original}.";
+    /// <summary>"Same music as X." or, when the kept file is known, "Same music as X, saved as Y."; a file a Preview only plans "will be saved as".</summary>
+    public static string SameMusicReason(string original, string savedAs, bool isPlanned = false)
+    {
+        string verb = isPlanned ? "will be saved as" : "saved as";
+        return savedAs.Length > 0 ? $"{SameMusicReasonStart} {original}, {verb} {savedAs}." : $"{SameMusicReasonStart} {original}.";
+    }
+
+    private static bool IsOnlyPlanned(FileReport report) => report.Parts.Any(part => part.Status == FileStatus.Pending);
 
     /// <summary>The first file the song's written parts have ("and 2 more parts" when it has several), or "" when it wrote none.</summary>
     private static string SavedAsText(FileReport report)
@@ -304,7 +309,7 @@ public static class LibraryChecks
 
             // A kept part that itself was left out because another song has the music points to where that music is saved.
             string savedAs = IsWritten(kept) ? FirstSavedFileName(kept) : "";
-            part.Reason = kept.SkippedAcrossSongs ? kept.Reason : SameMusicReason(part.SameAs, savedAs);
+            part.Reason = kept.SkippedAcrossSongs ? kept.Reason : SameMusicReason(part.SameAs, savedAs, kept.Status == FileStatus.Pending);
         }
     }
 
@@ -321,6 +326,8 @@ public static class LibraryChecks
         // Songs in the song order and parts in the order they were added, the same order the register used.
         var parts = reports.Order(SongOrder.Instance).SelectMany(report => report.Parts.Select(part => (Report: report, Part: part)))
             .Where(entry => entry.Part.MusicKey.Length > 0 && (IsWritten(entry.Part) || entry.Part.SkippedAcrossSongs));
+        // For each song: the parts that are taken away although their sheet may stand in the song PDF already.
+        var takenFromSongPdf = new Dictionary<FileReport, int>();
         foreach (var group in parts.GroupBy(entry => (entry.Part.InstrumentKey, entry.Part.MusicKey)))
         {
             var ordered = duplicates.Keep == KeepWhichCopies.Last ? group.Reverse().ToList() : group.ToList();
@@ -358,7 +365,13 @@ public static class LibraryChecks
             foreach (var (report, part) in ordered.Where(entry => !kept.Contains(entry)))
             {
                 bool wasWritten = IsWritten(part);
-                SkipAsSamePart(part, original, savedAs, previewOnly);
+                bool isPlanned = earlierRun == null && kept[0].Part.Status == FileStatus.Pending;
+                SkipAsSamePart(part, original, savedAs, previewOnly, isPlanned);
+                if (wasWritten && part.SheetsMissing == 0)
+                {
+                    takenFromSongPdf[report] = takenFromSongPdf.GetValueOrDefault(report) + 1;
+                }
+
                 if (wasWritten)
                 {
                     log.Write($"Skipped: {PartRegister.Describe(report.RelativePath, part.Group, part.PartNumber)} — {part.Reason}");
@@ -387,6 +400,21 @@ public static class LibraryChecks
             report.SongSheet = "";
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
         }
+
+        if (!previewOnly)
+        {
+            NoteExtraSongPdfPages(takenFromSongPdf);
+        }
+    }
+
+    /// <summary>The song PDF was made before all songs were compared; a song that keeps it says how many of its parts have no file.</summary>
+    private static void NoteExtraSongPdfPages(Dictionary<FileReport, int> takenFromSongPdf)
+    {
+        foreach (var (report, count) in takenFromSongPdf.Where(entry => Path.IsPathRooted(entry.Key.SongSheet) && entry.Key.Parts.Any(IsWritten)))
+        {
+            string parts = count == 1 ? "1 part in the song PDF has no file of its own" : $"{count} parts in the song PDF have no files of their own";
+            report.Warnings.Add($"{parts}, {InformationNote.SavedWithAnotherPart}");
+        }
     }
 
     /// <summary>
@@ -399,7 +427,9 @@ public static class LibraryChecks
         foreach (var report in reports.Where(IsLeftOutBeforeWriting))
         {
             var original = songs.FirstOrDefault(other => other.RelativePath == report.SameMusicAs);
-            report.Reason = SameMusicReason(report.SameMusicAs, original == null ? "" : SavedAsText(original));
+            report.Reason = original == null
+                ? SameMusicReason(report.SameMusicAs, "")
+                : SameMusicReason(report.SameMusicAs, SavedAsText(original), IsOnlyPlanned(original));
             log.Write($"Skipped: {report.RelativePath} — {report.Reason}");
         }
     }
@@ -413,7 +443,7 @@ public static class LibraryChecks
     private static string Describe((FileReport Report, PartReport Part) entry) =>
         PartRegister.Describe(entry.Report.RelativePath, entry.Part.Group, entry.Part.PartNumber);
 
-    private static void SkipAsSamePart(PartReport part, string original, string savedAs, bool previewOnly)
+    private static void SkipAsSamePart(PartReport part, string original, string savedAs, bool previewOnly, bool isPlanned)
     {
         if (!previewOnly)
         {
@@ -427,7 +457,7 @@ public static class LibraryChecks
         part.Status = FileStatus.Skipped;
         part.SkippedAcrossSongs = true;
         part.SameAs = original;
-        part.Reason = SameMusicReason(original, savedAs);
+        part.Reason = SameMusicReason(original, savedAs, isPlanned);
     }
 
     /// <summary>A file that cannot be deleted (open in another program, read-only) stays, and the row says so.</summary>

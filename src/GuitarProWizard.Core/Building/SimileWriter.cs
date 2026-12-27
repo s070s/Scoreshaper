@@ -345,6 +345,7 @@ public static class SimileWriter
     private static Beat CopyOf(Beat beat, IdSource ids)
     {
         var copy = BeatSnapshot.Copy(beat);
+        Export.HairpinSwell.CopyShare(beat, copy);
         copy.Id = ids.TakeBeatId();
         foreach (var note in copy.Notes)
         {

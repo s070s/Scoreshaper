@@ -129,6 +129,8 @@ public sealed class BarPool
     private void PrepareForMoving(Score copy)
     {
         Editing.BeamGroups.KeepOwnOnEveryBar(copy);
+        // A part's MIDI file goes on with a crescendo where the song is, not from the start again.
+        Export.HairpinSwell.RememberShares(copy);
         RememberSongBars(copy);
     }
 

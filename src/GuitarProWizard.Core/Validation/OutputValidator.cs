@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text;
 using AlphaTab.Model;
 using GuitarProWizard.Core.Building;
+using GuitarProWizard.Core.Editing;
 using GuitarProWizard.Core.Help;
 using GuitarProWizard.Core.Loading;
 using GuitarProWizard.Core.Music;
@@ -32,6 +34,51 @@ public static class OutputValidator
         return CheckRepeatSigns(score);
     }
 
+    private const int MostBarsNamed = 5;
+
+    /// <summary>
+    /// One sentence for the bars that hold more notes than their time signature allows, with their tracks; none when every note ends inside its bar.
+    /// Rests that are one too many are not named: nothing sounds there.
+    /// </summary>
+    public static List<string> LongBarWarnings(Score score)
+    {
+        var bars = new SortedSet<int>();
+        var trackNumbers = new SortedSet<int>();
+        foreach (var problem in BarRules.FindLengthProblems(score).Where(problem => problem.IsTooLong))
+        {
+            var voice = score.Tracks[problem.TrackIndex].Staves[problem.StaffIndex].Bars[problem.BarIndex].Voices[problem.VoiceIndex];
+            if (EndOfLastNote(voice) - problem.ExpectedTicks > 1)
+            {
+                bars.Add(problem.BarIndex + 1);
+                trackNumbers.Add(problem.TrackIndex);
+            }
+        }
+
+        if (bars.Count == 0)
+        {
+            return [];
+        }
+
+        var numbers = bars.Select(bar => bar.ToString(CultureInfo.InvariantCulture)).ToList();
+        string named = numbers.Count > MostBarsNamed
+            ? $"{string.Join(", ", numbers.Take(MostBarsNamed))} and {(numbers.Count - MostBarsNamed).ToString(CultureInfo.InvariantCulture)} more"
+            : Counts.Listed(numbers);
+        string tracks = string.Join(", ", trackNumbers.Select(number => TrackName(score.Tracks[number])));
+        string sentence = bars.Count == 1
+            ? $"Bar {named} holds more notes than its time signature allows ({tracks}), so its end sounds together with the next bar."
+            : $"Bars {named} hold more notes than their time signatures allow ({tracks}), so their ends sound together with the bars that follow.";
+        return [$"{sentence} Open the song in the Editor to repair it."];
+    }
+
+    private static double EndOfLastNote(Voice voice)
+    {
+        var beats = voice.Beats.ToList();
+        int lastWithNotes = beats.FindLastIndex(beat => beat.Notes.Count > 0);
+        return beats.Take(lastWithNotes + 1).Sum(BarRules.WrittenLength);
+    }
+
+    private static string TrackName(Track track) => string.IsNullOrWhiteSpace(track.Name) ? $"Track {track.Index + 1}" : track.Name;
+
     /// <summary>
     /// Notes no instrument can play: a fret above the highest fret, or a pitch outside 0-127. The song is still read;
     /// the warnings say which tracks to look at.
@@ -41,7 +88,7 @@ public static class OutputValidator
         var warnings = new List<string>();
         foreach (var track in score.Tracks)
         {
-            string name = string.IsNullOrWhiteSpace(track.Name) ? $"Track {track.Index + 1}" : track.Name;
+            string name = TrackName(track);
             var notes = ScoreFacts.AllBeats(track).SelectMany(beat => beat.Notes).Where(note => !note.IsPercussion).ToList();
             // A piano or a singer can have strings in the file, but nobody plays their frets.
             bool playsOnStrings = InstrumentFamilies.PlaysOnStrings(track);

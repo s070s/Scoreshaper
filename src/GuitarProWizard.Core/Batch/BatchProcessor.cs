@@ -180,7 +180,7 @@ public sealed partial class BatchProcessor
             writtenList = previewOnly ? null : new WrittenList(settings.Output.OutputFolder, settings.Input.InputFolder, EnsureReportFolder,
                 watchSession is null ? null : watchSession.NoteWritten);
             log.Write($"{(previewOnly ? "Preview" : "Process")} started. Preset: {settings.PresetName}. Input: {settings.Input.InputFolder}");
-            Send("Scanning the input folder…", null);
+            Send("Looking through the songs folder…", null);
             List<string> files;
             try
             {
@@ -207,6 +207,7 @@ public sealed partial class BatchProcessor
             {
                 SourcePath = file,
                 RelativePath = Path.GetRelativePath(settings.Input.InputFolder, file),
+                IsPlan = previewOnly,
             }).ToArray();
 
             // A Preview writes no log.txt, so the log window names the folders.
@@ -753,6 +754,7 @@ public sealed partial class BatchProcessor
         /// <summary>What was known of the song before it was processed. With "Keep" a processed song can still be a copy.</summary>
         private static void CarryOver(FileReport before, FileReport after)
         {
+            after.IsPlan = before.IsPlan;
             after.ExactCopyOf = before.ExactCopyOf;
             after.IsNamedCopy = before.IsNamedCopy;
             after.HasEarlierResults = before.HasEarlierResults;
@@ -761,7 +763,7 @@ public sealed partial class BatchProcessor
         /// <param name="sendRows">False in the second pass: the window already has rows of this song until the run ends.</param>
         private void LogFinishedSong(FileReport finished, bool sendRows)
         {
-            string line = $"{StatusWords.Of(previewOnly && finished.Status == FileStatus.Success ? FileStatus.Pending : finished.Status, finished.DoneKind)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
+            string line = $"{StatusWords.OfSong(finished)}: {finished.RelativePath}" + (finished.Reason.Length > 0 ? $" — {finished.Reason}" : "");
             // The raw error text is in the "Details" column of report.csv, not in the log.
             // A song skipped as the same music is logged after the run, when the file that holds that music is known.
             bool isLoggedLater = finished.Status == FileStatus.Skipped && finished.SameMusicAs.Length > 0;
@@ -881,15 +883,21 @@ public sealed partial class BatchProcessor
         private static string FullVersionSentence() =>
             $"The full version ({ProductInfo.PriceText}) processes every song at once: {ProductInfo.StoreLink}";
 
-        private static string DemoPreviewNotice(int limit) =>
-            $"Demo version: Process saves {limit} songs per run. Preview shows all songs and marks the ones past the limit \"Over the Demo limit\". " +
-            FullVersionSentence();
+        private bool IsCatalogOnly => settings.Output.Format == OutputFormat.CatalogOnly;
+
+        private string DemoPreviewNotice(int limit)
+        {
+            string whatProcessDoes = IsCatalogOnly ? $"puts {limit} songs per run into the catalogue" : $"saves {limit} songs per run";
+            return $"Demo version: Process {whatProcessDoes}. Preview shows all songs and marks the ones past the limit \"Over the Demo limit\". " +
+                FullVersionSentence();
+        }
 
         /// <summary>Says what was really saved, what was not, and how to go on (Process finds the saved songs as existing files).</summary>
         private string DemoRunNotice(BatchResult result, int limit)
         {
             int saved = result.Successful;
-            var counts = new List<string> { $"{saved} new {(saved == 1 ? "song" : "songs")} saved" };
+            string songs = saved == 1 ? "song" : "songs";
+            var counts = new List<string> { IsCatalogOnly ? $"{saved} {songs} in the catalogue" : $"{saved} new {songs} saved" };
             int existing = result.Files.Count(file =>
                 file.Status == FileStatus.Skipped && file.Parts.Any(part => part.Reason == PartWriter.ExistsReason));
             if (existing > 0)
@@ -903,10 +911,12 @@ public sealed partial class BatchProcessor
             }
 
             counts.Add($"{leftOutByLimit} not tried because of the Demo limit");
+            // A catalogue run finishes no song: it writes no song files.
+            string whichSongs = IsCatalogOnly ? "these songs" : "the finished songs";
             // Process is greyed while the folder is watched.
             string howToGoOn = watchSession == null
-                ? $"To go on, move the finished songs out of the songs folder, {CommandLineNotices.RunAgainAdvice.App} "
-                : "To go on, press Stop, move the finished songs out of the songs folder, then press Process. ";
+                ? $"To go on, move {whichSongs} out of the songs folder, {CommandLineNotices.RunAgainAdvice.App} "
+                : $"To go on, press Stop, move {whichSongs} out of the songs folder, then press Process. ";
             return $"Demo version: {string.Join("; ", counts)} ({limit} songs per run). {howToGoOn}{FullVersionSentence()}";
         }
 

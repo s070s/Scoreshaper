@@ -105,6 +105,11 @@ public sealed class FolderWatcher : IDisposable
             return false;
         }
 
+        if (Path.GetRelativePath(inputFolder, folder).Split(Path.DirectorySeparatorChar).Any(SourceScanner.IsBinOfAnotherSystem))
+        {
+            return false;
+        }
+
         string name = Path.GetFileName(path);
         bool isTemporary = name.StartsWith("~$", StringComparison.Ordinal)
             || TemporaryEndings.Any(ending => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase));

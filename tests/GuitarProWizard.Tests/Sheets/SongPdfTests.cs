@@ -259,6 +259,44 @@ public sealed class SongPdfTests : IDisposable
         Assert.NotEqual("", result.Files.Single(file => file.RelativePath == "b.gp").SongSheet);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task ASongPdfWithAPageThatAnotherSongKeeps_SaysSo(bool sharesARiff, bool onePdfPerSong)
+    {
+        const string Riff = ":8 0.6 0.6 3.6 0.6 5.6 0.6 3.6 0.6";
+        // Another rhythm and other steps, so no run of the app takes one for the other; b is by far the bigger file and goes first.
+        const string Other = ":4 1.5 8.5 2.4 r | :16 9.4 7.4 5.4 4.4 2.4 9.5 7.5 5.5 :2 3.3 | :8 10.3 9.2 7.1 5.1 3.1 2.2 1.3 4.4";
+        const string Third = ":2 2.4 7.4";
+        string songs = Path.Combine(temp.Path, "shared");
+        Directory.CreateDirectory(songs);
+        File.WriteAllBytes(Path.Combine(songs, "a.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {(sharesARiff ? Riff : Third)} |")));
+        File.WriteAllBytes(Path.Combine(songs, "b.gp"), TestSongs.ToGuitarProBytes(TestSongs.FromAlphaTex($"\\track \"Guitar\" {Riff} | {Other} |")));
+        var settings = BuiltInPresets.Create(BuiltInPresets.OneBarRiffsPresetName);
+        settings.Input.InputFolder = songs;
+        settings.Output.OutputFolder = output;
+        settings.Sheets.MakeSheets = true;
+        settings.Sheets.OnePdfPerSong = onePdfPerSong;
+        settings.Run.ParallelFiles = false;
+
+        var result = await new BatchProcessor().RunAsync(settings, false, null, CancellationToken.None);
+
+        var songB = result.Files.Single(file => file.RelativePath == "b.gp");
+        var notes = songB.Warnings.Where(note => note.EndsWith(InformationNote.SavedWithAnotherPart, StringComparison.Ordinal)).ToList();
+        if (!sharesARiff || !onePdfPerSong)
+        {
+            Assert.Equal([], notes);
+            return;
+        }
+
+        Assert.True(notes.SequenceEqual(["1 part in the song PDF has no file of its own, because the same music is saved with another part."]),
+            string.Join(" / ", result.Files.SelectMany(file => file.Parts.Select(part => $"{file.RelativePath} {part.Status} {part.Reason}")
+                .Concat(file.Warnings).Append($"sheet {file.SongSheet} at {file.TimeTaken}"))));
+        Assert.True(File.Exists(songB.SongSheet));
+        Assert.Equal(DoneKind.Plain, songB.DoneKind);
+    }
+
     [Fact]
     public async Task OptionTurnedOnAfterAnEarlierRun_StillMakesTheSongPdfFromTheSkippedParts()
     {

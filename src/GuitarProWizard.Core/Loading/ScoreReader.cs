@@ -451,6 +451,8 @@ public static class ScoreReader
         DrumKitFixer.Fix(score, fileBytes);
         // After the drum repair, which takes the strings off drum staves.
         StaffLinesFixer.Fix(score);
+        // After the drum repair, whose strings are all 0, and before the capo, which counts from the strings.
+        SilentStringFixer.Fix(score, fileBytes);
         CapoFixer.Fix(score);
         // After the drum repairs, and before the steps that work with strings.
         MissingStringsFixer.Fix(score);

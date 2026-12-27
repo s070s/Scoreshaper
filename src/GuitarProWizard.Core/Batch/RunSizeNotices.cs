@@ -85,6 +85,22 @@ public static partial class RunSizeNotices
         return $"Process will write {about}{Count(files, "file")} ({Count(songs, "song")}{partsText}).";
     }
 
+    /// <summary>
+    /// What a dry run of the command line says before its notices: each song that would be skipped, with its reason, then how many files would
+    /// be written. Songs that wait for a key get their own lines.
+    /// </summary>
+    public static List<string> DryRunLines(BatchResult preview, int? songLimit = null)
+    {
+        var waiting = preview.SongsNeedingKeyChoice.ToHashSet();
+        var lines = preview.Files
+            .Where(file => file.Status == FileStatus.Skipped && !waiting.Contains(file))
+            .Select(file => $"  Skipped: {file.RelativePath} — {file.Reason}")
+            .ToList();
+        string files = FileCountLine(preview, songLimit);
+        lines.Add(files.Length > 0 ? files : "No song files would be written.");
+        return lines;
+    }
+
     /// <summary>The question in the middle of a run that reaches the limit without a Preview having shown it.</summary>
     public static string MidRunAskText(int filesWritten, string saveFolder) =>
         $"This run has written {Count(filesWritten, "file")} and would write more into {saveFolder}.{Environment.NewLine}{Environment.NewLine}Continue?";

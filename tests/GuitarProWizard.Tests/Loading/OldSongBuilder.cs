@@ -98,6 +98,9 @@ internal sealed record TestTrack(string Name = "Guitar", byte Flags = 0)
     /// <summary>The MIDI channel, 1 to 16; null gives each track the channel of its place.</summary>
     public int? Channel { get; init; }
 
+    /// <summary>The number of strings the file gives; the seventh has the tuning 0.</summary>
+    public int Strings { get; init; } = 6;
+
     /// <summary>The MIDI sound of the track's channel; 25 is a steel guitar.</summary>
     public int Instrument { get; init; } = 25;
 }
@@ -307,7 +310,7 @@ internal sealed class OldSongBuilder
     {
         writer.Write(track.Flags);
         WriteName(writer, track.Name, 40);
-        writer.Write(6); // strings
+        writer.Write(track.Strings);
         foreach (int pitch in Tuning)
         {
             writer.Write(pitch);

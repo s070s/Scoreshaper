@@ -86,6 +86,10 @@ public static class StatusWords
         _ => status.ToString(),
     };
 
+    /// <summary>The word of a song's row: a Preview made nothing, so its songs are "Ready".</summary>
+    public static string OfSong(FileReport report) =>
+        Of(report.IsPlan && report.Status == FileStatus.Success ? FileStatus.Pending : report.Status, report.DoneKind);
+
     private static string WithKind(string word, DoneKind doneKind) => doneKind switch
     {
         DoneKind.Check => $"{word}, check",
@@ -114,8 +118,12 @@ public static class InformationNote
     /// <summary>The start of the note about notes of a Guitar Pro song that took the loudness of their beat.</summary>
     public const string OwnLoudnessStart = "Guitar Pro has one loudness for all notes of a beat, so ";
 
+    /// <summary>The ending of the note about pages of the song PDF whose parts have no file, because another part with their music is saved.</summary>
+    public const string SavedWithAnotherPart = "because the same music is saved with another part.";
+
     public static bool Is(string note) =>
         note is RepeatCut or RepeatBarsLeftOut or TextTabOnce
+        || note.EndsWith(SavedWithAnotherPart, StringComparison.Ordinal)
         || note.StartsWith(Splitting.Splitter.EmptyBarsOnlyAtEdges, StringComparison.Ordinal)
         || note.StartsWith(OwnLoudnessStart, StringComparison.Ordinal)
         || note.EndsWith(CountsBySound, StringComparison.Ordinal)
@@ -156,6 +164,8 @@ public sealed class FileReport
 {
     public string SourcePath { get; set; } = "";
     public string RelativePath { get; set; } = "";
+    /// <summary>True when the report comes from a Preview, which wrote nothing.</summary>
+    public bool IsPlan { get; set; }
     /// <summary>The run that made the song, kept for dragging after a later run of other songs; null until the window notes it.</summary>
     public Export.DragJob? DragJob { get; set; }
     /// <summary>The name the song's PDF took in the run.</summary>

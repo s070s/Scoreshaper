@@ -24,6 +24,29 @@ public sealed class CommandLineOptionsTests
         Assert.Equal("Both --input and --output are required.", ErrorOf("--input", "a"));
     }
 
+    [Theory]
+    [InlineData("--input", "")]
+    [InlineData("--input", " ")]
+    [InlineData("--output", "")]
+    [InlineData("--output", " ")]
+    [InlineData("--preset", "")]
+    [InlineData("--preset", " ")]
+    [InlineData("--settings", "")]
+    [InlineData("--settings", " ")]
+    [InlineData("--key", "")]
+    [InlineData("--key", " ")]
+    public void AnEmptyValue_IsAMissingValue(string name, string value) => Assert.Equal($"Missing value after {name}.", ErrorOf(name, value));
+
+    [Theory]
+    [InlineData("--input", "C:\\My songs\" --output D:\\out")]
+    [InlineData("--output", "D:\\out\" --input C:\\My")]
+    public void AValueWithAQuoteSign_IsExplained(string name, string value) => Assert.Equal(
+        $"The text after {name} holds a quote sign. When a folder in quotes ends with a backslash, leave that backslash out.", ErrorOf(name, value, "songs"));
+
+    [Fact]
+    public void AFolderThatEndsInABackslash_IsReadAsItIs() =>
+        Assert.Equal("C:\\songs\\", CommandLineOptions.Parse(["--input", "C:\\songs\\", "--output", "b"], out _)!.Input);
+
     [Fact]
     public void AKey_NeedsASongAndAKey()
     {

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using GuitarProWizard.Core.Batch;
 using GuitarProWizard.Core.Music;
 using GuitarProWizard.Core.Settings;
@@ -10,6 +11,10 @@ public static class SourceScanner
     private const string OfficeTempPrefix = "~$";
     // A Mac packs a small companion file of this name beside each file of a zip; it holds no music.
     private const string MacCompanionPrefix = "._";
+    // Android keeps a deleted file, and one still being made, in its folder under such a name.
+    private static readonly Regex PhoneLeftover = new(@"^\.(trashed|pending)-\d+-", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // The folders of deleted files of Linux, Mac and network disks.
+    private static readonly Regex OtherSystemBin = new(@"^(\.Trash|\.Trashes|\.Trash-\d+|#recycle|@Recycle)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: reading the file fetches it from the cloud. .NET has no name for it.
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
@@ -129,11 +134,14 @@ public static class SourceScanner
 
     /// <summary>
     /// Which files are songs, for a run and for the watch folder: a chosen type that is neither hidden, nor a system
-    /// file, nor a Mac's companion file.
+    /// file, nor a Mac's companion file, nor a file a phone has deleted or not finished.
     /// </summary>
     public static bool IsSongFile(string fileName, FileAttributes attributes, HashSet<string> allowedTypes) =>
         IsReadableType(Path.GetExtension(fileName), allowedTypes) && !IsHiddenOrSystem(attributes)
-        && !fileName.StartsWith(MacCompanionPrefix, StringComparison.Ordinal);
+        && !fileName.StartsWith(MacCompanionPrefix, StringComparison.Ordinal) && !PhoneLeftover.IsMatch(fileName);
+
+    /// <summary>A folder of this name holds what another system has deleted, so it is never read below the songs folder.</summary>
+    public static bool IsBinOfAnotherSystem(string folderName) => OtherSystemBin.IsMatch(folderName);
 
     /// <summary>True when the file is shown in its folder but its content is only in the cloud (OneDrive).</summary>
     public static bool IsOnlyInTheCloud(string path)
@@ -165,10 +173,12 @@ public static class SourceScanner
         string folder, string realFolder, bool isEarlierResults, HashSet<string> allowedTypes, Stack<(string Folder, string RealFolder)> pending,
         SkippedFiles? skipped)
     {
-        foreach (string subfolder in Directory.GetDirectories(folder))
+        // The folder info already holds the attributes: asked by name again, a folder whose name ends in a dot is not found.
+        foreach (var info in new DirectoryInfo(folder).EnumerateDirectories())
         {
-            var attributes = File.GetAttributes(subfolder);
-            if (isEarlierResults && EarlierResults.IsOwnFolder(Path.GetFileName(subfolder)))
+            string subfolder = Path.Combine(folder, info.Name);
+            var attributes = info.Attributes;
+            if ((isEarlierResults && EarlierResults.IsOwnFolder(info.Name)) || IsBinOfAnotherSystem(info.Name))
             {
                 continue;
             }

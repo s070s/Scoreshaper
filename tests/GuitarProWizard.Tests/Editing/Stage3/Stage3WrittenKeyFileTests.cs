@@ -120,6 +120,28 @@ public class Stage3WrittenKeyFileTests
     }
 
     [Theory]
+    [InlineData(1, 9)]
+    [InlineData(1, 12)]
+    [InlineData(0, 2)]
+    [InlineData(1, 0)]
+    public void ATrackWithTwoStaves_KeepsTheWrittenPitchOfBoth_AfterASave(int piano, int writtenAbove)
+    {
+        const string Piano = "\\track \"Piano\" \\instrument 0 :1 (c5 c3) | (c5 c3) |";
+        const string Guitar = "\\track \"G\" :1 0.1 | 0.1 |";
+        var score = TestSongs.FromAlphaTex("\\title \"T\" . " + (piano == 0 ? $"{Piano} {Guitar}" : $"{Guitar} {Piano}"));
+        Assert.True(new SetStavesCommand(piano, true).Apply(score).Success);
+        if (writtenAbove != 0)
+        {
+            Assert.True(new SetWrittenPitchCommand(piano, writtenAbove).Apply(score).Success);
+        }
+
+        var reopened = ScoreReader.Load(GuitarProWriter.ToBytes(score));
+
+        Assert.Equal([-writtenAbove, -writtenAbove], reopened.Tracks[piano].Staves.Select(staff => (int)staff.DisplayTranspositionPitch));
+        AssertKeys(reopened, KeySignature.C);
+    }
+
+    [Theory]
     [InlineData(KeySignature.C, 2)]
     [InlineData(KeySignature.F, 2)]
     [InlineData(KeySignature.Eb, 2)]

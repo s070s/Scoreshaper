@@ -25,6 +25,12 @@ public static class ConcertKeyFixer
             return;
         }
 
+        // A score text means Guitar Pro 6 to 8, which holds the written pitch once for the track.
+        if (scoreText is not null)
+        {
+            GiveLaterStavesTheShift(score);
+        }
+
         if (scoreText is null || !FileSignatures.IsZip(bytes))
         {
             // Guitar Pro 6 and older: the first track's keys are moved as the others are.
@@ -40,6 +46,18 @@ public static class ConcertKeyFixer
         }
 
         GiveFileKeys(score, scoreText);
+    }
+
+    /// <summary>alphaTab's reader gives the written pitch of a track only to the staves it has made by then, which is the first one.</summary>
+    private static void GiveLaterStavesTheShift(Score score)
+    {
+        foreach (var track in score.Tracks.Where(track => !track.IsPercussion))
+        {
+            foreach (var staff in track.Staves.Skip(1))
+            {
+                staff.DisplayTranspositionPitch = track.Staves[0].DisplayTranspositionPitch;
+            }
+        }
     }
 
     /// <summary>alphaTab's reader moves the first track's keys by its own shift too, and those are the song's keys in the app.</summary>

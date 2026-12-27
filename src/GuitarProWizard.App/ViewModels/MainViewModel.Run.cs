@@ -1249,7 +1249,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        DemoRunText = RunInfoTexts.DemoCountLine(saved, limit);
+        DemoRunText = RunInfoTexts.DemoCountLine(saved, limit, resultsSettings?.Output.Format == OutputFormat.CatalogOnly);
         DemoRunPercent = Math.Min(saved, limit) * PercentScale / limit;
     }
 

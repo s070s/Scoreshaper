@@ -252,7 +252,7 @@ public static class ResultSentences
         AddIf(levels, output.FolderPerSong, "per song");
         AddIf(levels, output.FolderPerTrack && tracks.OutputFiles != OutputFilesMode.AllTogether, "per track");
         return levels.Count == 0
-            ? "all in the save folder, keeping the input subfolders"
+            ? "all in the save folder, in the same subfolders as in the songs folder"
             : $"in a folder {string.Join(", then ", levels)}";
     }
 

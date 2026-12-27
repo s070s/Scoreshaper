@@ -233,6 +233,7 @@ public static class MidiWriter
         // After the gradual changes, so no tick gets two tempos.
         JumpBackChanges.RestoreTempo(score, midiFile, generator.TickLookup, tickShift);
         FermataHold.Apply(score, midiFile, generator.TickLookup, tickShift);
+        OrnamentNeighbours.Apply(score, midiFile, generator.TickLookup, tickShift, handler.Pairs);
         SustainPedalMidi.Apply(score, midiFile, generator.TickLookup, tickShift);
         // Before the mixer, which takes the later of two values at a tick for a change of the song.
         ReplacedStartVolume.Apply(score, midiFile);

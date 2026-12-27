@@ -14,9 +14,9 @@ public sealed class CommandLineOptions
         "  --output <folder>       the folder for the results (required)\n" +
         "  --preset \"<name>\"      a built-in preset (default \"Practice parts of about 16 bars, repeats left out\")\n" +
         "  --settings <file>       a saved settings file, used instead of a preset\n" +
-        "  --dry-run               show what would be made, write nothing\n" +
+        "  --dry-run               look at every song, say how many files would be written and which songs would be skipped; write nothing\n" +
         "  --key \"<song>=<key>\"   the key of a song whose key is unclear, like \"Some Song.gp5=G/Em\"; repeat it for more songs\n" +
-        "  --only-chosen-keys      process only the songs given a key with --key\n" +
+        "  --only-chosen-keys      process only the songs given a key with --key or picked earlier in the settings file\n" +
         "  --move-copies           move exact copies to the Recycle Bin when the settings say so (else they stay and are skipped)\n" +
         "  --help, -h, /?          show this text\n" +
         "\n" +
@@ -74,14 +74,24 @@ public sealed class CommandLineOptions
             }
 
             // A value never starts with "--": "--input --output b" is a missing input folder, not a folder named "--output".
-            bool hasValue = index + 1 < args.Length && !args[index + 1].StartsWith(OptionPrefix, StringComparison.Ordinal);
+            // An empty text (a script variable that is not set) is a missing value too.
+            bool hasValue = index + 1 < args.Length && !string.IsNullOrWhiteSpace(args[index + 1])
+                && !args[index + 1].StartsWith(OptionPrefix, StringComparison.Ordinal);
             if (!hasValue)
             {
                 error = $"Missing value after {name}.";
                 return null;
             }
 
-            error = options.Set(name, args[++index]);
+            string value = args[++index];
+            // Windows reads a backslash before the closing quote as a quote sign, so the rest of the line becomes part of the value.
+            if (value.Contains('"'))
+            {
+                error = $"The text after {name} holds a quote sign. When a folder in quotes ends with a backslash, leave that backslash out.";
+                return null;
+            }
+
+            error = options.Set(name, value);
             if (error.Length > 0)
             {
                 return null;

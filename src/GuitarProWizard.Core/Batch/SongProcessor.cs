@@ -82,6 +82,9 @@ public sealed partial class SongProcessor
 
     public const string CatalogOnlyReason = "Described in the catalog (no song files are written).";
 
+    /// <summary>The same in a Preview, which writes no catalogue either.</summary>
+    public const string PlannedCatalogReason = "Will be in the catalogue (no song files are written).";
+
     public FileReport Process(string sourcePath, string relativePath, Action<double> reportProgress, CancellationToken token)
     {
         var report = new FileReport { SourcePath = sourcePath, RelativePath = relativePath, Status = FileStatus.Processing };
@@ -396,7 +399,7 @@ public sealed partial class SongProcessor
         if (settings.Output.Format == OutputFormat.CatalogOnly)
         {
             report.Status = FileStatus.Success;
-            report.Reason = CatalogOnlyReason;
+            report.Reason = previewOnly ? PlannedCatalogReason : CatalogOnlyReason;
             return null;
         }
 
@@ -654,6 +657,8 @@ public sealed partial class SongProcessor
         byte[] bytes = ScoreReader.ReadSongFile(report.SourcePath);
         isFromMidi = MidiImporter.IsMidi(bytes);
         var score = ReadScore(bytes, report.Warnings, out bool changedOnLoad);
+        // Only a run says this: the Editor, which reads with ReadScore too, marks these bars.
+        report.Warnings.AddRange(OutputValidator.LongBarWarnings(score));
         if (!settings.Keep.Lyrics)
         {
             report.Warnings.Remove(OldSongWords.Warning);

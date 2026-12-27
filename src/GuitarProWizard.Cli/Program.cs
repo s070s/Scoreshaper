@@ -147,6 +147,11 @@ public static class Program
         string doneWord = options.DryRun ? "Planned" : "Done";
         Console.WriteLine($"{doneWord} {result.Successful} · Failed {result.Failed} · Skipped {result.Skipped} · Stopped {result.Cancelled}");
         Console.WriteLine($"Total time {TimeEstimator.FormatDuration(result.Elapsed)}");
+        if (options.DryRun)
+        {
+            RunSizeNotices.DryRunLines(result, ProductInfo.SongsPerRunLimit).ForEach(Console.WriteLine);
+        }
+
         CommandLineNotices.Of(result).ForEach(Console.WriteLine);
         // A dry run writes no log.txt, so the folders behind "see Log" are listed here.
         if (options.DryRun)

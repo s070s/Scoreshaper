@@ -77,7 +77,8 @@ public static class RunInfoTexts
     }
 
     /// <summary>"Demo: 6 of 10 songs saved".</summary>
-    public static string DemoCountLine(int saved, int limit) => $"Demo: {Math.Min(saved, limit)} of {limit} songs saved";
+    public static string DemoCountLine(int saved, int limit, bool isCatalogOnly = false) =>
+        $"Demo: {Math.Min(saved, limit)} of {limit} songs {(isCatalogOnly ? "in the catalogue" : "saved")}";
 
     /// <summary>"Demo: 10 songs saved per run." under the drop zone.</summary>
     public static string DemoLimitLine(int limit) => $"Demo: {limit} songs saved per run.";
