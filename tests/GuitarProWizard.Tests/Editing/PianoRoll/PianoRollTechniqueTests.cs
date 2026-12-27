@@ -126,16 +126,15 @@ public sealed class PianoRollTechniqueTests
     }
 
     [Fact]
-    public void NaturalHarmonic_TurnsEverySelectedNoteIntoOne_AndRefusesATiedNote()
+    public void NaturalHarmonic_TurnsEverySelectedNoteIntoOne_AlsoAHeldOne()
     {
         var chord = OpenSelected(NaturalSong, 0, 1);
         Assert.True(Run(chord, EditorAction.NaturalHarmonic).Success);
         Assert.All(RollNotes(chord).Take(2), note => Assert.Equal(RollMark.NaturalHarmonic, note.Marks));
 
         var tied = OpenSelected(Tied, 0);
-        var result = Run(tied, EditorAction.NaturalHarmonic);
-        AssertRefusedWithoutChange(tied, result);
-        Assert.Contains("tied", result.Message);
+        Assert.True(Run(tied, EditorAction.NaturalHarmonic).Success);
+        Assert.Equal(RollMark.NaturalHarmonic, RollNotes(tied)[0].Marks);
     }
 
     // ----- Other harmonics (FR-Q16) -----

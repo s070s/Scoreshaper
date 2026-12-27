@@ -66,6 +66,25 @@ public static class TieRelease
         note.IsTieDestination = false;
     }
 
+    /// <summary>
+    /// For a held note that is now struck with another pitch: a bend or whammy bar move that only went on from the note before goes, as it would start
+    /// away from the new note. One that starts at the pitch stays. Called after the ties are released.
+    /// </summary>
+    public static void DropCarriedMoves(Note note)
+    {
+        if (note.BendPoints is { Count: > 0 } bend && bend[0].Value != 0)
+        {
+            BendSlideExclusion.ClearBend(note);
+        }
+
+        var beat = note.Beat;
+        bool isStillHeld = beat.Notes.Any(other => other.IsTieDestination);
+        if (!isStillHeld && beat.WhammyBarPoints is { Count: > 0 } move && move[0].Value != 0)
+        {
+            WhammyCommand.Clear(beat);
+        }
+    }
+
     /// <summary>The note after is no longer held from this note.</summary>
     public static void ReleaseToAfter(Note note)
     {

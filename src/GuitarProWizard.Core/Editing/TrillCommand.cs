@@ -31,7 +31,8 @@ public sealed record TrillSettings(TrillSecond Second, Duration Speed, ScaleChoi
 /// <summary>
 /// Turns the selected notes into trills: Guitar Pro's trill mark with a second note on the note's own string and a speed, saved with the song; the MIDI
 /// file plays the two notes one after the other for the whole length of the note. A beat where a second note has no playable fret (below 0 or above the
-/// highest fret), or where a note is tied, a harmonic or on a track without strings, is skipped and named.
+/// highest fret), or where a note is a harmonic or on a track without strings, is skipped and named. A held note is one note: every part of its tie
+/// gets the same second note and speed.
 /// </summary>
 public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSettings settings) : NoteEffectCommand(items)
 {
@@ -41,21 +42,41 @@ public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSetting
 
     protected override EffectPlan Plan(Beat beat, IReadOnlyList<Note> notes)
     {
-        bool isPlayable = notes.All(note => MovePlanner.CheckMovable(note).Length == 0 && SecondFret(note) is not null);
+        bool isPlayable = beat.Voice.Bar.Staff.IsStringed && notes.All(note => StaffPitch.IsPlain(note) && SecondFret(SkipRules.FirstOfTie(note)) is not null);
         if (!isPlayable)
         {
             return EffectPlan.Skip;
         }
 
-        return notes.All(IsTrillAlready) ? EffectPlan.Already : EffectPlan.Write;
+        bool isDone = notes.All(note => SkipRules.TieOf(note).All(part => IsTrillAlready(part, TrillValueOf(SkipRules.FirstOfTie(note)))));
+        return isDone ? EffectPlan.Already : EffectPlan.Write;
     }
+
+    /// <summary>A held note can be a trill, so the tie is never the reason.</summary>
+    protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes)
+    {
+        var reason = SkipRules.PitchReasonFor(beat);
+        if (reason != SkipReason.Tied)
+        {
+            return reason;
+        }
+
+        return notes.All(StaffPitch.IsPlain) ? SkipReason.NoPlayablePlace : SkipReason.Harmonic;
+    }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.SelectMany(SkipRules.TieOf).Select(part => part.Beat);
 
     protected override void Write(Beat beat, IReadOnlyList<Note> notes)
     {
         foreach (var note in notes)
         {
-            note.TrillValue = TrillValueOf(note);
-            note.TrillSpeed = settings.Speed;
+            var tie = SkipRules.TieOf(note);
+            double second = TrillValueOf(tie[0]);
+            foreach (var part in tie)
+            {
+                part.TrillValue = second;
+                part.TrillSpeed = settings.Speed;
+            }
         }
     }
 
@@ -83,5 +104,5 @@ public sealed class TrillCommand(IReadOnlyList<SelectedItem> items, TrillSetting
     /// <summary>alphaTab stores the second note as a pitch: the open string (with the capo) plus its fret.</summary>
     private double TrillValueOf(Note note) => note.StringTuning + SecondFret(note)!.Value;
 
-    private bool IsTrillAlready(Note note) => note.IsTrill && note.TrillValue == TrillValueOf(note) && note.TrillSpeed == settings.Speed;
+    private bool IsTrillAlready(Note note, double second) => note.IsTrill && note.TrillValue == second && note.TrillSpeed == settings.Speed;
 }

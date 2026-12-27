@@ -8,11 +8,15 @@ namespace GuitarProWizard.Core.Editing;
 /// Taking a harmonic off leaves the note on its fret. Setting one moves the note to the fret of its string that rings the pitch it sounds now as the harmonic, as the
 /// roll does; when no fret does, the harmonic is set on the fret where the note is, as in Guitar Pro, and it sounds higher. A natural harmonic goes to the 12th, 7th,
 /// 5th or 4th fret; every other kind is touched <paramref name="touchFret"/> frets above the fretted note (12 is the octave of a pinch, semi and feedback harmonic).
-/// A beat that has no place (a drum hit, no strings, a tied note, a fret where nothing rings) is skipped and named. One undo step.
+/// A held note is one note: its whole tie gets the place worked out for its first note.
+/// A beat that has no place (a drum hit, no strings, a fret where nothing rings) is skipped and named. One undo step.
 /// </summary>
 public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicType kind, int touchFret = HarmonicCommand.OctaveTouch) : NoteEffectCommand(items)
 {
     public const int OctaveTouch = 12;
+
+    // Worked out before anything is written, for the first note of each tie: a note that has its harmonic may give another place.
+    private readonly Dictionary<Note, (int Fret, HarmonicType Type, double Value)> places = [];
 
     public override string Description => kind == HarmonicType.None ? "Remove harmonic" : $"Set {KindWords} harmonic";
 
@@ -27,10 +31,15 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
             return EffectPlan.Skip;
         }
 
-        return notes.All(note => PlaceOf(note) is { } place && place.Fret == note.Fret && place.Type == note.HarmonicType && place.Value == note.HarmonicValue)
-            ? EffectPlan.Already
-            : EffectPlan.Write;
+        foreach (var first in notes.Select(SkipRules.FirstOfTie))
+        {
+            places[first] = PlaceOf(first)!.Value;
+        }
+
+        return notes.All(HasItsPlace) ? EffectPlan.Already : EffectPlan.Write;
     }
+
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.SelectMany(SkipRules.TieOf).Select(part => part.Beat);
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => WhyNot(beat, notes) ?? SkipReason.NoHarmonicPlace;
 
@@ -38,14 +47,25 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
     {
         foreach (var note in notes)
         {
-            var place = PlaceOf(note)!.Value;
-            note.Fret = place.Fret;
-            note.HarmonicType = place.Type;
-            note.HarmonicValue = place.Value;
+            var tie = SkipRules.TieOf(note);
+            var place = places[tie[0]];
+            foreach (var part in tie)
+            {
+                part.Fret = place.Fret;
+                part.HarmonicType = place.Type;
+                part.HarmonicValue = place.Value;
+            }
         }
     }
 
-    /// <summary>Why the beat cannot take the harmonic: a drum hit, no strings, a tied note, or no place; null when it can.</summary>
+    private bool HasItsPlace(Note note)
+    {
+        var tie = SkipRules.TieOf(note);
+        var place = places[tie[0]];
+        return tie.All(part => place.Fret == part.Fret && place.Type == part.HarmonicType && place.Value == part.HarmonicValue);
+    }
+
+    /// <summary>Why the beat cannot take the harmonic: a drum hit, no strings, or no place; null when it can.</summary>
     private SkipReason? WhyNot(Beat beat, IReadOnlyList<Note> notes)
     {
         var staff = beat.Voice.Bar.Staff;
@@ -59,13 +79,7 @@ public sealed class HarmonicCommand(IReadOnlyList<SelectedItem> items, HarmonicT
             return SkipReason.NoStrings;
         }
 
-        // A tied note holds the fret of the note before it, so changing one piece would break the tie.
-        if (!notes.All(ChordWriting.IsRemovable))
-        {
-            return SkipReason.Tied;
-        }
-
-        return notes.All(note => PlaceOf(note) is not null) ? null : SkipReason.NoHarmonicPlace;
+        return notes.All(note => PlaceOf(SkipRules.FirstOfTie(note)) is not null) ? null : SkipReason.NoHarmonicPlace;
     }
 
     /// <summary>The note without its harmonic: it stays on its fret (the roll's harmonic tools share this).</summary>

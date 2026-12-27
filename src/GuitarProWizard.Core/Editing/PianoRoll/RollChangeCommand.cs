@@ -37,6 +37,9 @@ public sealed record RollNoteChange(
     /// <summary>For a joined note, the note it ends as: its slide or hammer-on to the next note is taken (null = that of <see cref="From"/>).</summary>
     public SelectedItem? EndsAs { get; init; }
 
+    /// <summary>For a joined note, what the notes it replaces add to the marks of <see cref="From"/>: their bend, whammy bar and vibrato.</summary>
+    internal Func<PlacedNote, PlacedNote>? Reshape { get; init; }
+
     /// <summary>What a pasted note brings along besides its <see cref="Template"/>: its tied pieces, the marks of its beat and where it was copied from.</summary>
     internal IReadOnlyList<ChainPiece>? Pieces { get; init; }
 
@@ -512,7 +515,7 @@ public sealed class RollChangeCommand(
                 SetExactVelocity(copy.Template, exact);
             }
 
-            return new Plan(copy, change.Velocity ?? NoteFilter.VelocityOf(source.Template));
+            return new Plan(change.Reshape?.Invoke(copy) ?? copy, change.Velocity ?? NoteFilter.VelocityOf(source.Template));
         }
 
         var fresh = new PlacedNote(change.Start, change.WrittenTicks, change.SoundTicks, change.Pitch, change.StringNumber, new Note())

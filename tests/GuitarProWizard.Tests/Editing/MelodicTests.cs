@@ -502,4 +502,109 @@ public class MelodicTests
             Assert.Equal(before, EditTestHelper.SavedContent(screen.Score));
         }
     }
+
+    private const string KeptSentence = "They kept their own pitches; the other notes changed places among themselves.";
+
+    private static int[] StruckPitches(EditorScreen screen) =>
+        [.. BarOf(screen, 0).Voices[0].Beats.SelectMany(beat => beat.Notes).Where(note => !note.IsTieDestination).Select(note => (int)note.RealValue).Order()];
+
+    private static EditResult ApplyAndKeepEveryPitch(EditorScreen screen, IEditCommand command, params int[][] expected)
+    {
+        var before = StruckPitches(screen);
+        var sets = PitchSetsOfBar(screen, 0);
+
+        var result = screen.Apply(command);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(expected, PitchSetsOfBar(screen, 0));
+        Assert.Equal(before, StruckPitches(screen));
+        Assert.Equal(1, screen.History.UndoSteps);
+        Assert.True(screen.Undo().Success);
+        Assert.Equal(sets, PitchSetsOfBar(screen, 0));
+        return result;
+    }
+
+    // 0 = reverse, else the places to rotate by.
+    private static IEditCommand ReorderCommand(IReadOnlyList<SelectedItem> items, int places) =>
+        places == 0 ? new ReversePitchesCommand(items) : new RotatePitchesCommand(items, places);
+
+    [Theory]
+    [InlineData(0, 52, 50, 48)]
+    [InlineData(1, 52, 48, 50)]
+    [InlineData(-1, 50, 52, 48)]
+    public void ReorderPitches_AHeldNoteIsOneNote(int places, int first, int second, int held)
+    {
+        var screen = Open("\\title \"R\" . :4 3.5 5.5 7.5 -.5 |");
+        SelectBar(screen, 0);
+
+        var result = ApplyAndKeepEveryPitch(screen, ReorderCommand(screen.Selection.Items, places), [first], [second], [held], [held]);
+
+        Assert.Equal("", result.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 48, 45, 43)]
+    [InlineData(1, 48, 43, 45)]
+    [InlineData(-1, 45, 48, 43)]
+    public void ReorderPitches_AHarmonicKeepsItsPlace_AndTheOthersTurnRound(int places, int first, int second, int last)
+    {
+        var screen = Open("\\title \"R\" . :4 3.6 5.6 12.6{nh} 8.6 |");
+        SelectBar(screen, 0);
+        int harmonic = PitchesOfBar(screen, 0)[2];
+
+        var result = ApplyAndKeepEveryPitch(screen, ReorderCommand(screen.Selection.Items, places), [first], [second], [harmonic], [last]);
+
+        Assert.EndsWith(KeptSentence, result.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReorderPitches_AUnitWithNoPlayablePlace_KeepsItsPitch_AndNoOtherBeatGetsIt(int places)
+    {
+        var screen = Open("\\title \"R\" . :4 (0.6 7.5) 10.5 0.6 r |");
+        SelectedItem[] items = [new(NoteCommandTests.Beat(0, 0), NoteCommandTests.SecondLowestString), Item(0, 1), Item(0, 2)];
+
+        var result = ApplyAndKeepEveryPitch(screen, ReorderCommand(items, places), [40, 52], [40], [55], []);
+
+        Assert.Contains("bar 1, beat 1", result.Message, StringComparison.Ordinal);
+        Assert.EndsWith(KeptSentence, result.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReorderPitches_AChordAgainstAHeldSingleNote_LosesNoPitch(int places)
+    {
+        var screen = Open("\\title \"R\" . :4 (3.6 3.5) 7.5 -.5 5.5 |");
+        SelectBar(screen, 0);
+
+        ApplyAndKeepEveryPitch(screen, ReorderCommand(screen.Selection.Items, places), [50], [52], [52], [43, 48]);
+    }
+
+    [Fact]
+    public void ReorderPitches_ATieThatIsNotSelectedOrHeldWhole_StaysAsItIs()
+    {
+        var partlyHeld = Open("\\title \"R\" . :4 (3.5 5.4) (-.5 7.4) 8.5 10.5 |");
+        SelectBar(partlyHeld, 0);
+        ApplyAndKeepEveryPitch(partlyHeld, new ReversePitchesCommand(partlyHeld.Selection.Items), [48, 55], [48, 57], [55], [53]);
+
+        var partlySelected = Open("\\title \"R\" . :4 3.5 5.5 7.5 -.5 |");
+        ApplyAndKeepEveryPitch(partlySelected, new ReversePitchesCommand([Item(0, 0), Item(0, 1), Item(0, 2)]), [50], [48], [52], [52]);
+    }
+
+    [Fact]
+    public void ReorderPitches_AMutedNoteStays_AndADrumTrackIsRefused()
+    {
+        var muted = Open("\\title \"R\" . :4 3.5 5.5{x} 7.5 r |");
+        SelectBar(muted, 0);
+        int dead = PitchesOfBar(muted, 0)[1];
+        ApplyAndKeepEveryPitch(muted, new ReversePitchesCommand(muted.Selection.Items), [52], [dead], [48], []);
+
+        var drums = Open("\\title \"R\" . \\track \"D\" \\instrument percussion :4 42 38 42 38 |");
+        SelectBar(drums, 0);
+        var result = drums.Apply(new ReversePitchesCommand(drums.Selection.Items));
+        Assert.False(result.Success);
+        Assert.Contains("drum", result.Message, StringComparison.Ordinal);
+    }
 }

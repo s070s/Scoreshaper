@@ -265,6 +265,8 @@ public sealed class SetPitchCommand(BeatPosition position, int pitch, int string
 
     protected override bool NeedsStrings => false;
 
+    protected override bool GivesAnotherPitch(Note note) => (int)note.RealValue != pitch;
+
     protected override string Check(Beat beat)
     {
         if (pitch < MusicLimits.LowestMidiNumber || pitch > MusicLimits.HighestMidiNumber)
@@ -654,6 +656,9 @@ public sealed class SetNotePitchCommand(IReadOnlyList<SelectedItem> items, int? 
         int held = cutBefore.Where(note => note.TieOrigin is not null).Concat(cutAfter).Select(SkipRules.FirstOfTie).Distinct().Count();
         cutBefore.ForEach(TieRelease.ReleaseFromBefore);
         cutAfter.ForEach(TieRelease.ReleaseToAfter);
+        // A held note that is struck now with another pitch; one whose tie is only cut keeps its sound.
+        cutBefore.Where(note => places.TryGetValue(note, out var place) && place.Pitch != (int)note.RealValue).ToList()
+            .ForEach(TieRelease.DropCarriedMoves);
         return held;
     }
 

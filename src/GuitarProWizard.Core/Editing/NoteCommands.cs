@@ -60,7 +60,9 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         var untied = untiedNotes.Distinct().ToList();
         var partners = untied.SelectMany(TieRelease.PartnersOf).Select(partner => partner.Beat).Where(other => other != beat);
         snapshot = BeatSnapshot.Take(partners.Distinct().Prepend(beat));
+        var struckAnew = untied.Where(note => note.IsTieDestination && GivesAnotherPitch(note)).ToList();
         untied.ForEach(TieRelease.Release);
+        struckAnew.ForEach(TieRelease.DropCarriedMoves);
         Change(beat);
         var result = BarRules.FinishAndCheck(snapshot);
         if (result.Success)
@@ -104,6 +106,9 @@ public abstract class NoteCommand(BeatPosition position) : IEditCommand
         note.HarmonicType = rings ? HarmonicType.Natural : HarmonicType.None;
         note.HarmonicValue = rings ? note.Fret : 0;
     }
+
+    /// <summary>Whether the change gives this note, which is there already, another pitch. A change that keeps the pitch keeps its bend.</summary>
+    protected virtual bool GivesAnotherPitch(Note note) => false;
 
     /// <summary>Whether the command works on strings (true); the drum commands work on a track without strings.</summary>
     protected virtual bool NeedsStrings => true;
@@ -356,6 +361,8 @@ public sealed class SetFretCommand(BeatPosition position, int stringNumber, int 
 {
     public override string Description => $"Set fret {fret} on string {StringLabel(stringNumber)}";
 
+    protected override bool GivesAnotherPitch(Note note) => fret != (int)note.Fret;
+
     protected override string Check(Beat beat)
     {
         string problem = CheckStringExists(stringNumber);
@@ -403,6 +410,8 @@ public sealed class MoveNoteCommand : NoteCommand
     public override string Description => $"{what} on string {StringLabel(fromString)}";
 
     protected override bool WritesNewNotes => false;
+
+    protected override bool GivesAnotherPitch(Note note) => toString == fromString && newFret((int)note.Fret) != (int)note.Fret;
 
     /// <summary>The note keeps its string and gets this fret.</summary>
     public static MoveNoteCommand ToFret(BeatPosition position, int stringNumber, int fret) =>

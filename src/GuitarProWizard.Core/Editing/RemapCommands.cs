@@ -109,7 +109,13 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
             WrittenBeats([.. wholeBeats.Where(planned.Contains), .. deadBeats]);
         }
 
-        return result.Success && skipped.Count > 0 ? result with { Message = $"{PitchSkipSentence(skipped)} {result.Message}".TrimEnd() } : result;
+        if (!result.Success || skipped.Count == 0)
+        {
+            return result;
+        }
+
+        string said = string.Join(" ", new[] { PitchSkipSentence(skipped), SkippedTail, result.Message }.Where(sentence => sentence.Length > 0));
+        return result with { Message = said };
     }
 
     /// <summary>What a run would do, without changing the song: the tool's window counts exactly the notes the run changes.</summary>
@@ -140,6 +146,32 @@ public abstract class RemapNotesCommand(IReadOnlyList<SelectedItem> items) : IEd
     {
         EqualNoteBeats.Clear();
         unplayableTieBeats.Clear();
+        StartDealing();
+        var plan = PlanOnce(notesByBeat);
+        while (DealsAgain(plan.Skipped))
+        {
+            plan = PlanOnce(notesByBeat);
+        }
+
+        return plan;
+    }
+
+    /// <summary>Called before a run is planned, for a command that plans again when beats are skipped.</summary>
+    private protected virtual void StartDealing()
+    {
+    }
+
+    /// <summary>
+    /// True when the pitches have to be handed out again without the skipped beats, for a command that only changes the order of the pitches. Each
+    /// true answer leaves more beats out than before, so the planning ends.
+    /// </summary>
+    private protected virtual bool DealsAgain(List<Beat> skipped) => false;
+
+    /// <summary>What the message adds after the skipped beats when the other beats were changed; "" for nothing.</summary>
+    private protected virtual string SkippedTail => "";
+
+    private PitchPlan PlanOnce(Dictionary<Beat, List<Note>> notesByBeat)
+    {
         tieStrings.Clear();
         Prepare(notesByBeat);
         var skipped = new List<Beat>();

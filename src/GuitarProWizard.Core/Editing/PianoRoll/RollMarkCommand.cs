@@ -8,12 +8,15 @@ namespace GuitarProWizard.Core.Editing.PianoRoll;
 /// a pick stroke, slap or pop; and takes off a trill or tremolo picking (setting those is <see cref="TrillCommand"/> and <see cref="TremoloCommand"/>). The marks
 /// are the song's own note and beat settings, so a Guitar Pro save keeps them. Tapping, pick strokes, slap, pop and tremolo picking belong to the beat, so a
 /// selected note sets them for its whole chord. A harmonic moves the note to the fret of its string that rings the pitch it sounds now; when no fret does, it
-/// is set on the fret where the note is, as in Guitar Pro, and sounds higher. A fret where nothing rings is skipped and named. A drum hit,
+/// is set on the fret where the note is, as in Guitar Pro, and sounds higher. A held note is one note: its whole tie gets the harmonic. A fret where nothing rings is skipped and named. A drum hit,
 /// and a track without strings where the mark needs them, is skipped too. One undo step.
 /// </summary>
 public sealed class RollMarkCommand : NoteEffectCommand
 {
     private const double NoTrill = -1;
+
+    // Worked out before anything is written, for the first note of each tie: a note that has its harmonic may give another place.
+    private readonly Dictionary<Note, (int Fret, HarmonicType Type, double Value)> places = [];
 
     private readonly RollMark mark;
     private readonly bool isOn;
@@ -73,9 +76,23 @@ public sealed class RollMarkCommand : NoteEffectCommand
             return EffectPlan.Skip;
         }
 
-        bool isDone = notes.All(note => isOn ? (RollMarks.Of(note) & mark) == mark : (RollMarks.Of(note) & mark) == RollMark.None);
+        if (IsHarmonic)
+        {
+            foreach (var first in notes.Select(SkipRules.FirstOfTie))
+            {
+                places[first] = HarmonicPlaceOf(first)!.Value;
+            }
+        }
+
+        bool isDone = MarkedParts(notes).All(HasMarkAsAsked);
         return isDone ? EffectPlan.Already : EffectPlan.Write;
     }
+
+    /// <summary>The notes that carry the mark: a harmonic and a trill are on every part of a tie, every other mark on the selected notes.</summary>
+    private IEnumerable<Note> MarkedParts(IReadOnlyList<Note> notes) =>
+        IsHarmonic || (mark & RollMark.Trill) != RollMark.None ? notes.SelectMany(SkipRules.TieOf) : notes;
+
+    private bool HasMarkAsAsked(Note note) => isOn ? (RollMarks.Of(note) & mark) == mark : (RollMarks.Of(note) & mark) == RollMark.None;
 
     protected override SkipReason SkipReasonFor(Beat beat, IReadOnlyList<Note> notes) => WhyNot(beat, notes) ?? SkipReason.NoHarmonicPlace;
 
@@ -99,13 +116,14 @@ public sealed class RollMarkCommand : NoteEffectCommand
         }
         else
         {
-            notes.ToList().ForEach(WriteNoteMark);
+            MarkedParts(notes).ToList().ForEach(WriteNoteMark);
         }
     }
 
-    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) => notes.Select(note => SkipRules.FirstOfTie(note).Beat);
+    protected override IEnumerable<Beat> AlsoTouched(Beat beat, IReadOnlyList<Note> notes) =>
+        MarkedParts(notes).Select(part => part.Beat).Concat(notes.Select(note => SkipRules.FirstOfTie(note).Beat));
 
-    /// <summary>Why the beat cannot take the mark: a drum hit, no strings, a tied note, or a harmonic with no place; null when it can.</summary>
+    /// <summary>Why the beat cannot take the mark: a drum hit, no strings, or a harmonic with no place; null when it can.</summary>
     private SkipReason? WhyNot(Beat beat, IReadOnlyList<Note> notes)
     {
         var staff = beat.Voice.Bar.Staff;
@@ -124,13 +142,7 @@ public sealed class RollMarkCommand : NoteEffectCommand
             return null;
         }
 
-        // A tied note holds the fret of the note before it, so changing one piece would break the tie.
-        if (!notes.All(ChordWriting.IsRemovable))
-        {
-            return SkipReason.Tied;
-        }
-
-        return notes.All(note => HarmonicPlaceOf(note) is not null) ? null : SkipReason.NoHarmonicPlace;
+        return notes.All(note => HarmonicPlaceOf(SkipRules.FirstOfTie(note)) is not null) ? null : SkipReason.NoHarmonicPlace;
     }
 
     /// <summary>Tapping, slap and pop are one choice on a beat: setting one takes the others off.</summary>
@@ -171,17 +183,21 @@ public sealed class RollMarkCommand : NoteEffectCommand
 
     private void WriteHarmonic(Note note)
     {
+        var tie = SkipRules.TieOf(note);
         // Taking one kind off leaves a note that has another kind alone.
-        bool isOtherKind = !isOn && (RollMarks.Of(note) & mark) == RollMark.None;
+        bool isOtherKind = !isOn && tie.All(HasMarkAsAsked);
         if (isOtherKind)
         {
             return;
         }
 
-        var place = HarmonicPlaceOf(note)!.Value;
-        note.Fret = place.Fret;
-        note.HarmonicType = place.Type;
-        note.HarmonicValue = place.Value;
+        var place = places[tie[0]];
+        foreach (var part in tie)
+        {
+            part.Fret = place.Fret;
+            part.HarmonicType = place.Type;
+            part.HarmonicValue = place.Value;
+        }
     }
 
     /// <summary>The fret and harmonic that sound the pitch the note sounds now with the harmonic asked for; turning off leaves the fret. Null when there is no such place.</summary>

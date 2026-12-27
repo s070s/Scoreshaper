@@ -25,12 +25,17 @@ public sealed class InvertIntervalsCommand(IReadOnlyList<SelectedItem> items, in
 /// (a beat with its selected notes, a chord is one unit) and unit n gets the pitches of unit <see cref="SourceUnit"/>. A unit and its
 /// source with the same number of selected notes swap pitch for pitch; with a different number the unit's selected notes are taken out and
 /// the source's pitches put in on free strings (as Chord builder does), so every pitch moves exactly once. A beat that cannot take them
-/// (a tied note to take out, no string for a pitch, one pitch twice on a track without strings) is skipped whole and named in the result's message.
+/// (no string for a pitch, one pitch twice on a track without strings) is skipped whole and named in the result's message.
+/// A held note is one unit: beats joined by ties of all their selected notes get the same pitches. A unit with a harmonic, with a tie that is not
+/// selected whole or holds only some of its notes, or on a drum track is left out from the start. The whole row is planned before anything is written;
+/// units that find no place are left out too and the others are dealt again, so no pitch is lost or written twice.
 /// </summary>
 public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : RemapNotesCommand(items)
 {
     private readonly Dictionary<Note, int> handed = [];
     private readonly List<(Beat Beat, List<Note> Selected, List<int> Pitches)> resizing = [];
+    private readonly HashSet<Beat> leftOut = [];
+    private readonly Dictionary<Beat, List<Beat>> unitOf = [];
 
     /// <summary>The 0-based unit whose pitches unit <paramref name="index"/> gets, of <paramref name="count"/> units in the voice.</summary>
     protected abstract int SourceUnit(int index, int count);
@@ -39,24 +44,85 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
     {
         handed.Clear();
         resizing.Clear();
+        unitOf.Clear();
         var voices = notesByBeat.GroupBy(entry => (entry.Key.Voice.Bar.Staff, entry.Key.Voice.Index));
         foreach (var voice in voices)
         {
-            var units = voice.OrderBy(entry => entry.Key.Voice.Bar.Index).ThenBy(entry => entry.Key.Index)
-                .Select(entry => (Beat: entry.Key, Notes: entry.Value.OrderBy(note => note.RealValue).ToList())).ToList();
-            for (int index = 0; index < units.Count; index++)
+            var units = UnitsOf(voice.OrderBy(entry => entry.Key.Voice.Bar.Index).ThenBy(entry => entry.Key.Index)
+                .Select(entry => (Beat: entry.Key, Notes: entry.Value.OrderBy(note => note.RealValue).ToList())));
+            units.ForEach(unit => unit.ForEach(part => unitOf[part.Beat] = unit.Select(other => other.Beat).ToList()));
+            Deal(units.Where(unit => !unit.Any(part => leftOut.Contains(part.Beat))).ToList());
+        }
+    }
+
+    private protected override void StartDealing() => leftOut.Clear();
+
+    private protected override bool DealsAgain(List<Beat> skipped)
+    {
+        var added = skipped.Where(beat => !leftOut.Contains(beat)).SelectMany(beat => unitOf[beat]).ToList();
+        leftOut.UnionWith(added);
+        return added.Count > 0;
+    }
+
+    private protected override string SkippedTail => "They kept their own pitches; the other notes changed places among themselves.";
+
+    /// <summary>The row of units of one voice. A unit that can never move goes into <see cref="leftOut"/>.</summary>
+    private List<List<(Beat Beat, List<Note> Notes)>> UnitsOf(IEnumerable<(Beat Beat, List<Note> Notes)> entries)
+    {
+        var units = new List<List<(Beat Beat, List<Note> Notes)>>();
+        foreach (var entry in entries)
+        {
+            if (units.Count > 0 && IsHeldWhole(units[^1][^1].Notes, entry.Notes))
             {
-                var source = units[SourceUnit(index, units.Count)].Notes;
-                var target = units[index];
-                if (source.Count != target.Notes.Count)
+                units[^1].Add(entry);
+            }
+            else
+            {
+                units.Add([entry]);
+            }
+        }
+
+        foreach (var unit in units.Where(CanNeverMove))
+        {
+            leftOut.UnionWith(unit.Select(part => part.Beat));
+        }
+
+        return units;
+    }
+
+    /// <summary>Every selected note of the later beat is held from one of the earlier beat, and none of those is left over.</summary>
+    private static bool IsHeldWhole(List<Note> earlier, List<Note> later) =>
+        earlier.Count == later.Count && later.All(note => note.IsTieDestination && note.TieOrigin is { } origin && earlier.Contains(origin));
+
+    private static bool CanNeverMove(List<(Beat Beat, List<Note> Notes)> unit)
+    {
+        if (unit[0].Beat.Voice.Bar.Staff.IsPercussion)
+        {
+            return true;
+        }
+
+        var notes = unit.SelectMany(part => part.Notes).ToHashSet();
+        return notes.Any(note => !StaffPitch.IsPlain(note) || !SkipRules.TieOf(note).All(notes.Contains));
+    }
+
+    /// <summary>Hands each unit the pitches of its source unit. A held unit that would get another number of notes has its beats in the resizing list, which refuses them.</summary>
+    private void Deal(List<List<(Beat Beat, List<Note> Notes)>> units)
+    {
+        for (int index = 0; index < units.Count; index++)
+        {
+            var source = units[SourceUnit(index, units.Count)][0].Notes;
+            var pitches = source.Select(note => (int)note.RealValue).ToList();
+            foreach (var (beat, notes) in units[index])
+            {
+                if (source.Count != notes.Count)
                 {
-                    resizing.Add((target.Beat, target.Notes, source.Select(note => (int)note.RealValue).ToList()));
+                    resizing.Add((beat, notes, pitches));
                     continue;
                 }
 
-                for (int position = 0; position < target.Notes.Count; position++)
+                for (int position = 0; position < notes.Count; position++)
                 {
-                    handed[target.Notes[position]] = (int)source[position].RealValue;
+                    handed[notes[position]] = pitches[position];
                 }
             }
         }
@@ -68,6 +134,7 @@ public abstract class UnitPitchesCommand(IReadOnlyList<SelectedItem> items) : Re
     private protected override List<BeatChange> PlanResizedBeats(List<Beat> skipped)
     {
         var changes = new List<BeatChange>();
+        skipped.AddRange(leftOut.OrderBy(beat => beat.Voice.Bar.Index).ThenBy(beat => beat.Index));
         foreach (var (beat, selected, pitches) in resizing)
         {
             var change = PlanResize(beat, selected, pitches);

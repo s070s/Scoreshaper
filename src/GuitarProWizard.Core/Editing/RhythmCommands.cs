@@ -1048,6 +1048,8 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
     private readonly Dictionary<Beat, List<Beat>> runs = [];
     private readonly HashSet<Beat> inRuns = [];
     private readonly List<string> lostMarks = [];
+    private readonly Dictionary<Beat, JoinedMarks> joinedMarks = [];
+    private JoinReport report = new();
     private List<List<Beat>> selectedRuns = [];
 
     public override string Description => "Join notes";
@@ -1056,7 +1058,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
 
     protected override bool HandsOverRestMarks => false;
 
-    protected override string Notice => string.Join(" ", lostMarks);
+    protected override string Notice => string.Join(" ", lostMarks.Concat(report.Sentences()));
 
     protected override bool LeavesOutGraceBeats => true;
 
@@ -1084,7 +1086,13 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
     }
 
     /// <summary>Only joined beats change; a selected beat outside a run keeps its ties.</summary>
-    protected override IEnumerable<Beat> TiesToRelease(List<Beat> beats) => selectedRuns.SelectMany(run => run);
+    protected override IEnumerable<Beat> TiesToRelease(List<Beat> beats)
+    {
+        // Which part is held from which is only known before the ties are released.
+        joinedMarks.Clear();
+        selectedRuns.ForEach(run => joinedMarks[run[0]] = JoinedMarks.Take(run));
+        return selectedRuns.SelectMany(run => run);
+    }
 
     /// <summary>
     /// The first beat keeps its start, so the tie into it stays. The tie out of the last beat stays when the joined note has that note, so the
@@ -1142,6 +1150,7 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         runs.Clear();
         inRuns.Clear();
         lostMarks.Clear();
+        report = new JoinReport();
         foreach (var run in RunsOf(beats))
         {
             runs[run[0]] = run;
@@ -1221,6 +1230,10 @@ public sealed class JoinCommand(IReadOnlyList<BeatPosition> positions) : RhythmC
         var joined = voice.Beats.Skip(at).Take(pieces.Count).ToList();
         CutPieces.Share(joined);
         HandOverMarks(gone, WithStarts(joined).ToList());
+        if (joinedMarks.TryGetValue(first, out var marks))
+        {
+            marks.Write(joined, report);
+        }
         // The last piece ends the joined note; those before it need the mark when a slur comes in or goes on, so it reaches the end of the tie.
         bool hasSlur = slurGoesOn || BarRules.BeatBefore(first)?.IsLegatoOrigin == true;
         joined.ForEach(piece => piece.IsLegatoOrigin = piece == joined[^1] ? slurGoesOn : hasSlur);

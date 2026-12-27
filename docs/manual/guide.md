@@ -518,7 +518,8 @@ cursor: click the track's name in the track strip (the cursor goes there, to the
   there; with a selection, every selected beat becomes a rest of its own length. **Split** makes two notes of half the
   length with the same pitches, and **Join** makes the selected notes in a row (or the cursor's note and the next one)
   one note; a grace note takes no time, so it adds nothing to the joined note, and one between two joined notes goes with
-  its note. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
+  its note. Tied notes that are joined keep their bend and whammy bar as one curve over the new length, vibrato of any joined note stays, and the
+  status line names a bend that could not be kept. The Note menu also halves or doubles every selected length, makes quintuplets, sextuplets and septuplets, and
   **Other tuplet…** makes any ratio from 3:2 to 13:8 and the duplet 2:3, two notes in the time of three, which takes its extra time
   from the rests behind it (type a ratio as 5:3 for five notes in the time of three; a ratio that cannot
   be written keeps OK off and says why; a series of tuplets is copy and paste, and a tuplet inside a tuplet is not offered,
@@ -1025,12 +1026,12 @@ These tools turn a melody round. A chord moves as one unit.
   pitch**, with **Typed pitch**), **Mirror by** (**Chromatic**, in semitones, or **Diatonic**, in scale steps, with **Scale**,
   **Root note**, **Custom notes** and **Notes outside the scale first go**). The rhythm stays; a chord is mirrored note by note.
 - **Reverse pitch only** and **Retrograde** have no dialog. Pitch Only writes the same pitches in reverse order
-  on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. **Retrograde** reverses time:
+  on the same rhythm: C D E F with the rhythm long-short-short-long becomes F E D C on that same rhythm. A held note counts as one note. **Retrograde** reverses time:
   notes, lengths and rests, from the first to the last selected beat of each voice. Ties turn round. A beat that would cross a
   bar line is cut into tied pieces. **Slides, hammer-ons, pull-offs and bends do not work backwards and are dropped**; the
   message says so. When a note would have to be cut into a length that cannot be written (bars with groups of seven notes can
   do this), nothing is changed and the message says so.
-- **Rotate pitches**: **Places** (a negative number turns the other way). Places 1 moves the last pitch to the front; the rhythm stays.
+- **Rotate pitches**: **Places** (a negative number turns the other way). Places 1 moves the last pitch to the front; the rhythm stays. A held note counts as one note.
 
 #### Harmony
 
@@ -1239,7 +1240,7 @@ see **The play line, the ruler and loops** in the roll chapter.
   signature (beats end on beats). Full bars and bars that are too long are left. A note held into the next bar is struck again when the new rests stand before it, and the status line says so (also for **Fix bar lengths** and **Pickup bar…**).
 - **Repeat selected** has **Copies** (1 to 64). The copies go straight after the selection, the later music moves on by their
   length and bars are added at the end of the song when needed. Only the selected tracks move. Notes keep their strings and frets
-  and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a selection with only part of one and a tuplet that is not complete are refused. A note held into the selection stays held in the first copy only, and a second voice that rests in the selected bars moves along. **Repeat last tool** is
+  and all exact values, and the copies keep their texts, chord names, lyrics, bends and sound changes. A bar that does not use a voice counts as rests in it. A tuplet, and a grace note with its note, move as one piece; a bar line inside one, a selection with only part of one and a tuplet that is not complete are refused. A note held into the selection stays held in the first copy only, and a second voice that rests in the selected bars moves along. With **Repeat selected**, **Half time**, **Double time** and **Close gaps** it stays, and the status line names it, when a tuplet of it lies across the end of the selection or when it has notes in the empty bar that Half time uses. **Repeat last tool** is
   explained above.
 - **Join bars** makes the bars you selected (two or more) one longer bar in every track; the time signatures are added up (4/4 and 4/4 give 8/4) and every
   note, rest and empty space keeps its place and length. It is refused, with a sentence, when the bars have different time signatures, when a repeat start or end, a different

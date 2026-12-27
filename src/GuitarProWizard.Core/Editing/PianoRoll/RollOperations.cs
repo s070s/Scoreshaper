@@ -1,5 +1,6 @@
 using AlphaTab.Model;
 using GuitarProWizard.Core.Music;
+using SheetLength = GuitarProWizard.Core.Sheets.NoteLength;
 
 namespace GuitarProWizard.Core.Editing.PianoRoll;
 
@@ -48,6 +49,7 @@ public static partial class RollOperations
 
         var removals = new List<SelectedItem>();
         var joined = new List<RollNoteChange>();
+        var report = new JoinReport();
         var voice = RollOperationSupport.EditedNotes(model);
         foreach (var samePitch in chosen.Notes.GroupBy(note => note.Pitch))
         {
@@ -60,7 +62,7 @@ public static partial class RollOperations
                 }
 
                 removals.AddRange(group.Select(note => note.Item));
-                joined.Add(JoinedNote(group));
+                joined.Add(JoinedNote(score, model.Time, group, report));
             }
         }
 
@@ -69,7 +71,8 @@ public static partial class RollOperations
             return RollOperationResult.Refused("Nothing to join. Select two or more notes of the same pitch that touch or overlap.");
         }
 
-        return RollOperationSupport.Make(model, chosen, removals, joined, "Join notes");
+        var made = RollOperationSupport.Make(model, chosen, removals, joined, "Join notes");
+        return made with { Skipped = string.Join(" ", report.Sentences().Prepend(made.Skipped).Where(sentence => sentence.Length > 0)) };
     }
 
     /// <summary>Set pitch (FR-E26): every selected note gets the pitch; its string is chosen again by the fret choice. Not on a drum track.</summary>
@@ -390,16 +393,136 @@ public static partial class RollOperations
     }
 
     /// <summary>
-    /// One note from the first start to the last end of the group. It comes from the first note, so it keeps that note's techniques; only the slide
-    /// or hammer-on to the next note is the one of the note that ends last.
+    /// One note from the first start to the last end of the group. It comes from the first note, so it keeps that note's techniques; the slide
+    /// or hammer-on to the next note is the one of the note that ends last, and bend, whammy bar and vibrato follow the rule of <see cref="JoinedMarks"/>.
     /// </summary>
-    private static RollNoteChange JoinedNote(List<RollNote> group)
+    private static RollNoteChange JoinedNote(Score score, RollTimeMap time, List<RollNote> group, JoinReport report)
     {
         var first = group[0];
         long writtenEnd = group.Max(note => note.WrittenStart + note.WrittenTicks);
         long soundEnd = group.Max(note => note.Start + note.SoundTicks);
         var last = group.MaxBy(note => (note.WrittenStart + note.WrittenTicks, note.WrittenStart))!;
-        return RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd) with { MayStayHeld = true, EndsAs = last.Item };
+        var change = RollOperationSupport.Resized(first, first.Start, soundEnd, first.WrittenStart, writtenEnd) with { MayStayHeld = true, EndsAs = last.Item };
+        var chains = group.Select(note => WrittenChain(score, note.Item)).ToList();
+        if (chains.Any(chain => chain.Count == 0))
+        {
+            return change;
+        }
+
+        List<(int Start, SheetLength Value)> values = first.InTuplet ? [] : WrittenValues(time, first.WrittenStart, change.WrittenTicks);
+        return change with { Reshape = JoinedMarksOf(values, chains, change.WrittenTicks, report) };
+    }
+
+    /// <summary>The written notes of a note of the roll: the note and the notes tied on from it.</summary>
+    private static List<Note> WrittenChain(Score score, SelectedItem item) =>
+        item.NoteKey is { } key && Selection.Find(score, item.Position) is { } beat && Selection.NoteByKey(beat, key) is { } note ? SkipRules.TieOf(note) : [];
+
+    /// <summary>
+    /// What the joined note gets from the notes it replaces; null when the first note's own marks say it all. Each later note of the roll is struck
+    /// again, so its bend and whammy bar cannot be kept and are counted in <paramref name="report"/>.
+    /// </summary>
+    private static Func<PlacedNote, PlacedNote>? JoinedMarksOf(List<(int Start, SheetLength Value)> values, List<List<Note>> chains, int total, JoinReport report)
+    {
+        var first = chains[0];
+        report.LostBends += chains.Skip(1).Count(chain => chain.Any(BendSlideExclusion.HasBend));
+        report.LostWhammies += chains.Skip(1).Count(chain => chain.Any(note => note.Beat.WhammyBarPoints is { Count: > 0 }));
+
+        long start = NoteCopies.StartOf(first[0].Beat);
+        CurvePart PartOf(Note note, IList<BendPoint>? points) =>
+            new((int)(NoteCopies.StartOf(note.Beat) - start), (int)Math.Round(note.Beat.DisplayDuration), points);
+        var bend = JoinedCurve.Of(first.Select(note => PartOf(note, note.BendPoints)).ToList(), total);
+        var whammy = JoinedCurve.Of(first.Select(note => PartOf(note, note.Beat.WhammyBarPoints)).ToList(), total);
+        var vibrato = chains.SelectMany(chain => chain).Max(note => note.Vibrato);
+        var beatVibrato = chains.SelectMany(chain => chain).Max(note => note.Beat.Vibrato);
+        bool hasNewBeatMarks = whammy is not null || beatVibrato != first[0].Beat.Vibrato;
+        if (bend is null && !hasNewBeatMarks && vibrato == first[0].Vibrato)
+        {
+            return null;
+        }
+
+        // Asked before the command runs (the status line is put together with the command), for each stretch that will be written.
+        List<(int From, int To)> stretches = values.Count < 2 ? [(From: 0, To: total)] : values.Select(part => (From: part.Start, To: part.Start + part.Value.Ticks)).ToList();
+        report.HasSimplerBend |= bend is not null && !stretches.TrueForAll(stretch => bend.WriteBend(new Note(), stretch.From, stretch.To));
+        report.HasSimplerWhammy |= whammy is not null && !stretches.TrueForAll(stretch => whammy.WriteWhammy(new Beat(), stretch.From, stretch.To));
+        return placed =>
+        {
+            var shaped = placed;
+            if (hasNewBeatMarks)
+            {
+                var beat = BeatSnapshot.Copy(first[0].Beat);
+                beat.Vibrato = beatVibrato;
+                whammy?.WriteWhammy(beat, 0, total);
+                shaped = shaped with { BeatEffects = BeatEffects.Of(beat) };
+            }
+
+            shaped.Template.Vibrato = vibrato;
+            return WithWrittenParts(values, shaped, bend, whammy);
+        };
+    }
+
+    /// <summary>
+    /// Puts the joined curves on the note. A note that is written as several tied values (over a bar line, or a length no single value has) gets
+    /// on each of them the stretch of the curves that falls on it; the marks of the attack (brush, pick stroke, slap and so on) stay on the first.
+    /// </summary>
+    private static PlacedNote WithWrittenParts(List<(int Start, SheetLength Value)> values, PlacedNote placed, JoinedCurve? bend, JoinedCurve? whammy)
+    {
+        if (values.Count < 2)
+        {
+            if (bend is null)
+            {
+                return placed;
+            }
+
+            bend.WriteBend(placed.Template, 0, placed.WrittenTicks);
+            return placed with { Pieces = null };
+        }
+
+        var effects = placed.BeatEffects ?? BeatEffects.Of(new Beat());
+        var pieces = new List<ChainPiece>();
+        foreach (var (start, value) in values)
+        {
+            var note = NoteCopies.TiedPiece(placed.Template);
+            bend?.WriteBend(note, start, start + value.Ticks);
+            var carried = start == 0 ? effects : effects.WithoutAttack();
+            pieces.Add(new ChainPiece(start, note, WithStretch(carried, whammy, start, start + value.Ticks), value.Duration, value.Dots, Cell: null));
+        }
+
+        int firstEnd = values[0].Value.Ticks;
+        bend?.WriteBend(placed.Template, 0, firstEnd);
+        return placed with { Pieces = pieces, BeatEffects = WithStretch(effects, whammy, 0, firstEnd) };
+    }
+
+    /// <summary>The effects with their stretch of the joined whammy bar curve; as they are when there is none.</summary>
+    private static BeatEffects WithStretch(BeatEffects effects, JoinedCurve? whammy, int from, int to)
+    {
+        if (whammy is null)
+        {
+            return effects;
+        }
+
+        var beat = new Beat();
+        BeatEffects.Apply(beat, effects);
+        whammy.WriteWhammy(beat, from, to);
+        return BeatEffects.Of(beat);
+    }
+
+    /// <summary>The note values a note of this place is written as, bar by bar, each with its start after the note's.</summary>
+    private static List<(int Start, SheetLength Value)> WrittenValues(RollTimeMap time, long writtenStart, int writtenTicks)
+    {
+        var values = new List<(int Start, SheetLength Value)>();
+        long end = writtenStart + writtenTicks;
+        long tick = writtenStart;
+        for (int bar = time.BarAt(writtenStart); bar < time.BarCount && tick < end; bar++)
+        {
+            long barEnd = Math.Min(end, time.BarEnd(bar));
+            foreach (var value in LayoutPieces.Cut((int)(tick - time.BarStart(bar)), (int)(barEnd - tick)))
+            {
+                values.Add(((int)(tick - writtenStart), value));
+                tick += value.Ticks;
+            }
+        }
+
+        return values;
     }
 
     /// <summary>
