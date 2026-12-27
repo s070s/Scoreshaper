@@ -388,7 +388,7 @@ public class EditorBackupsTests(ITestOutputHelper output)
         for (int copy = 1; copy <= SpoiledBackups.MostSpoiledInARow; copy++)
         {
             Assert.False(spoiled.IsNextMadeOnWindowThread);
-            spoiled.Spoiled();
+            spoiled.Spoiled(byEdit: true);
         }
 
         Assert.True(spoiled.IsNextMadeOnWindowThread);
@@ -401,14 +401,14 @@ public class EditorBackupsTests(ITestOutputHelper output)
     {
         var spoiled = new SpoiledBackups();
 
-        spoiled.Spoiled();
-        spoiled.Spoiled();
+        spoiled.Spoiled(byEdit: true);
+        spoiled.Spoiled(byEdit: true);
         spoiled.Reset();
-        spoiled.Spoiled();
-        spoiled.Spoiled();
+        spoiled.Spoiled(byEdit: true);
+        spoiled.Spoiled(byEdit: true);
 
         Assert.False(spoiled.IsNextMadeOnWindowThread);
-        spoiled.Spoiled();
+        spoiled.Spoiled(byEdit: true);
         Assert.True(spoiled.IsNextMadeOnWindowThread);
     }
 

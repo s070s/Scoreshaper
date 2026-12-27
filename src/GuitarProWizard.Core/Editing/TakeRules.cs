@@ -1,3 +1,5 @@
+using GuitarProWizard.Core.Playback;
+
 namespace GuitarProWizard.Core.Editing;
 
 /// <summary>What Record does: end the take that runs, or start one in the view that is shown.</summary>
@@ -13,6 +15,13 @@ public enum RecordStep
 public static class TakeRules
 {
     public static bool IsRunning(bool isScoreTakeRunning, bool isRollTakeRunning) => isScoreTakeRunning || isRollTakeRunning;
+
+    /// <summary>
+    /// Why a take ends when the sound ends by itself, from the sentence of the player: "" for a normal end, and for a PC that was asleep,
+    /// which the take finds and says itself.
+    /// </summary>
+    public static string ReasonOfSoundEnd(string problem) =>
+        problem.Length == 0 || problem == PlaybackEngine.AsleepSentence ? "" : $"{problem} Recording stopped.";
 
     /// <summary>A running take is ended first, whichever view it was started in; no second take starts.</summary>
     public static RecordStep OnRecord(bool isScoreTakeRunning, bool isRollTakeRunning, bool isRollShown)

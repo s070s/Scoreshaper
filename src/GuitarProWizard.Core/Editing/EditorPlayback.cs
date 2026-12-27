@@ -157,7 +157,9 @@ public sealed class EditorPlayback(Score score, SongReadGate? readGate = null)
             var running = inFlight!;
             var made = running.Work.Result;
             inFlight = null;
-            if (running.TouchesAtStart != gate.Touches)
+            // Only a change during the reading spoils the sound: a drawing after it cannot have been seen. A failed reading is tried again when anything touched the song.
+            int touchesSeen = made.Sound is null ? gate.Touches : made.TouchesAfterReading;
+            if (running.TouchesAtStart != touchesSeen)
             {
                 // The song was changed beside the reading (a timed-out edit, a drawing or a save), so the sound may be spoiled: it is made again, now that nothing reads.
                 return StartPrepare(out problem) && TryPrepare(out sound, out problem);

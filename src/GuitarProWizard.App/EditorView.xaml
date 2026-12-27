@@ -623,7 +623,7 @@
                         <TextBlock x:Name="TrackName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       </Button>
                     </Border>
-                    <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track." />
+                    <CheckBox IsChecked="{Binding IsShown}" Margin="6,0,0,0" MinWidth="0" AutomationProperties.Name="{Binding Name, StringFormat='Show {0}'}" ToolTip="Show or hide this track. At least one track always stays shown." />
                     <ToggleButton Content="M" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsMuted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"
                                   ToolTip="Mute: this track is silent when playing (until the song is closed)." />
                     <ToggleButton Content="S" MinWidth="30" Padding="6,2" Margin="4,0,0,0" IsChecked="{Binding IsSoloed}" AutomationProperties.Name="{Binding Name, StringFormat='Solo {0}'}"

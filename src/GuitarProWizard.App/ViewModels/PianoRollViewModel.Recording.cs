@@ -159,7 +159,7 @@ public sealed partial class PianoRollViewModel
     }
 
     /// <summary>The song stopped (the person, the end of the song, or an edit): the take ends with it (FR-N27).</summary>
-    public void PlaybackStopped() => FinishRecording("");
+    public void PlaybackStopped(string reason = "") => FinishRecording(reason);
 
     /// <summary>Playing started again from another place, or the speed changed: the take no longer matches the music, so it ends and keeps what was played.</summary>
     public void PlaybackRestarted() => FinishRecording(RestartedSentence);

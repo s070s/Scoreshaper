@@ -59,8 +59,17 @@ public sealed class SpoiledBackups
     /// <summary>True when the next copy is made on the window's thread, which no edit can spoil.</summary>
     public bool IsNextMadeOnWindowThread => spoiledInARow >= MostSpoiledInARow;
 
-    /// <summary>A copy was thrown away because an edit changed the song while it was made.</summary>
-    public void Spoiled() => spoiledInARow++;
+    /// <summary>
+    /// A copy was thrown away because the song changed while it was made. Only an edit counts: a drawing changes the song for a moment, and drawings
+    /// (a page turned while playing) must not lead to the copy that holds the window.
+    /// </summary>
+    public void Spoiled(bool byEdit)
+    {
+        if (byEdit)
+        {
+            spoiledInARow++;
+        }
+    }
 
     /// <summary>A copy was made (beside the window or on its thread), or the song's copies were removed: the count starts again.</summary>
     public void Reset() => spoiledInARow = 0;

@@ -44,7 +44,7 @@ public sealed partial class EditorViewModel
             saveSettings();
             midiKeys.Reset();
             OnPropertyChanged();
-            ShowNotice(value ? $"{KeySentences.MidiEntryOn} {MidiInputHub.WhyNoKeyboard()}".TrimEnd() : MidiEntryOff);
+            ShowNotice(value ? KeySentences.MidiEntryOnFor(ShowsRoll, MidiInputHub.WhyNoKeyboard()) : MidiEntryOff);
         }
     }
 
@@ -119,7 +119,7 @@ public sealed partial class EditorViewModel
 
         if (chord is not null)
         {
-            RunPaneEdit(song => MidiKeyEntry.EnterChord(song, chord));
+            EnterPlayedChord(chord);
         }
 
         TimeDrumChord(isNewChord: chord is not null);
@@ -153,7 +153,19 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        RunPaneEdit(song => MidiKeyEntry.EnterChord(song, chord));
+        EnterPlayedChord(chord);
+    }
+
+    /// <summary>Writes the chord at the cursor. The person who played along while the song played is told why the music stopped.</summary>
+    private void EnterPlayedChord(IReadOnlyList<PlayedKey> chord)
+    {
+        bool wasPlaying = transport?.IsPlaying == true;
+        var result = RunShownEdit(song => MidiKeyEntry.EnterChord(song, chord));
+        string notice = KeySentences.AfterPlayedChord(wasPlaying && transport?.IsPlaying == false, result.Success);
+        if (notice.Length > 0)
+        {
+            ShowNotice(notice);
+        }
     }
 
     /// <summary>Shows the name of the chord held on the MIDI keyboard in the message line; when the keys are let go the line is cleared again.</summary>
@@ -281,7 +293,7 @@ public sealed partial class EditorViewModel
     }
 
     /// <summary>The song stopped (the person, the end of the song, or an edit): the take ends with it (FR-N27).</summary>
-    private void ScorePlaybackStopped() => FinishScoreTake("");
+    private void ScorePlaybackStopped(string reason = "") => FinishScoreTake(reason);
 
     /// <summary>Playing started again from another place, or the speed changed: the take no longer matches the music, so it ends and keeps what was played.</summary>
     private void ScorePlaybackRestarted() => FinishScoreTake(TakeRestartedSentence);

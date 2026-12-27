@@ -72,6 +72,10 @@ public static class EditorSaving
         return IsGoneFromItsFolder(targetPath, openSongPath) ? SaveStep.AskSaveAgain : SaveStep.Write;
     }
 
+    /// <summary>True when the path is the file of the open song, in any capitals and spelling; a song without a file has none.</summary>
+    public static bool IsOwnFile(string path, string openSongPath) =>
+        openSongPath.Length > 0 && Path.GetFullPath(path).Equals(Path.GetFullPath(openSongPath), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Unsaved changes are asked about only when the song goes away: another song, New, Close song, closing the program.</summary>
     public static bool AsksBeforeLeaving(EditorLeaving leaving) => leaving == EditorLeaving.SongGoesAway;
 

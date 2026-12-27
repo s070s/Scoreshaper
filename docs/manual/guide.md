@@ -434,7 +434,7 @@ Nothing changes in a song file until you save.
 
 - **Colour** in the track's menu gives a track one of eight colours (or **No colour**). The colour shows in the track's name box, in its row of the overview and in its notes in the piano roll. It is kept on this PC for the song's file, not inside the song, so a Guitar Pro or MIDI file does not carry it and **Undo** does not take it back. When another program changed the song's file, colours, parts and pitch ranges follow a track by its name; where it cannot be told which track is meant, they are left out.
 - The **track strip** under the music is the one place for the tracks: a click on a name makes it the active track (the cursor goes
-  into it, to the same moment of the bar, and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it (a new, duplicated or restored track is shown and the hidden ones stay hidden), **M** mutes it, **S** solos
+  into it, to the same moment of the bar, and edits go to it; the track with the cursor has a coloured border), the check box shows or hides it (a new, duplicated or restored track is shown and the hidden ones stay hidden, and at least one track always stays shown), **M** mutes it, **S** solos
   it and **…** opens its track menu. The **Tracks** button in the toolbar only holds **Hide empty staves** and **Add track**. In the piano roll's
   track list the eye shows or hides a track's **faint notes** in the roll; a click on the name makes it the active track, as in the strip.
 - A note outside the pitch range of its track is drawn **red** (see **Pitch range** under **Score tools**).
@@ -646,7 +646,7 @@ A MIDI keyboard enters notes into the score and records what you play, the way i
 The notes you play sound through the instrument of the active track (the drum kit on a drum track), also while the song plays. While the piano roll is on screen it takes the keyboard itself, and the
 score takes it again when the roll is hidden.
 
-**Step entry.** Choose **Note**, **MIDI keyboard** (a check mark shows it is on; it is remembered, and has no key). It is the same switch as **Keyboard entry** in the piano roll. Keys enter notes only while the **Editor** is shown and no window is open over it; behind **Settings** or a tool's window they only sound. Then:
+**Step entry.** Choose **Note**, **MIDI keyboard** (a check mark shows it is on; it is remembered, and has no key). With it on, the keys you play while the song plays are written at the play line; switch it off to only play along. It is the same switch as **Keyboard entry** in the piano roll. Keys enter notes only while the **Editor** is shown and no window is open over it; behind **Settings** or a tool's window they only sound. Then:
 
 - Keys you hold together become one chord in the beat under the cursor. The beat is entered when every key is up, however far apart the keys went down; on a track that is not drums there is no time limit. On a drum track the hits that fall within 40 milliseconds make one beat, and it is entered when that time is over, also while a pad is still held. The note or chord
   gets the length of the length buttons, as a typed note does, and the cursor moves on. Typing over a note keeps that note's length, as typing does. At the end of the song the next chord adds a bar in every track.
@@ -1431,7 +1431,7 @@ While a song plays in the Editor and you can see it, the screen stays on.
 **Play** (**Space**) plays from the cursor and pauses again; **Shift+Space** or **Stop** stops and goes back to where playing
 began; when you paused and then moved the cursor to another place, the cursor stays there. After a pause the keys work at the place where the music stopped: a single clicked note or rest elsewhere in the score is no longer selected, a marked passage stays marked. The play row has icons like the Now playing bar of the Start area: **Play** or **Pause**, **Stop**, **Previous bar** and **Next bar**, then **Loop**, **Metronome**, **Count-in** and the speed list (50 to 150% in tens, and 85%). **Start of song**, **Previous beat**, **Next beat** and **End of song** are in the **View** menu and on their keys; **Ctrl+Page
 up** and **Ctrl+Page down** go a bar back or forward. **End of song** and **Ctrl+End** both go to the last beat of the song. It plays with the sound chosen under **All settings > Sound** (ScoreShaper's own sound at first), a quick
-preview. **Follow** scrolls with the play line again after you scrolled away. Under **More actions** (the three-dot button, and in the **Play** menu) four switches are **Play line as a bar**, **Hear notes while entering them**,
+preview. **Follow** scrolls with the play line again after you scrolled away; while nothing plays, it shows the cursor again. Under **More actions** (the three-dot button, and in the **Play** menu) four switches are **Play line as a bar**, **Hear notes while entering them**,
 **Mute hidden tracks** (silence the tracks you hide) and **Play repeats**. **Play repeats** is on at first and is remembered: the song plays its repeats and endings as written. Switch it off and the song plays straight through, each bar once, with no repeats and no jumps; the sound starts again from the play line at once if it was playing. It changes what you hear and what Export as audio makes; the song itself and a saved or exported Guitar Pro, MIDI or MusicXML file keep their repeats. A change to the song stops the sound.
 
 **Loop these bars** (the **Play** menu and the right-click menu of the score, no key) loops the selected bars, or the bar of the cursor when nothing is selected. There is one loop for the score and the piano roll: the roll's ruler flags, **Loop selection** and the loop here are the same loop, and it lasts until you close the song. **Loop** (**F9**) plays it again and again. The loop, **Play selection** and an export of selected bars play only the chosen bars; where endings or jumps mean the song never plays them one after the other, a sentence says so (choose other bars, or switch **Play repeats** off). a repeat inside the loop is played as written, so a loop over bars that repeat plays each time round, and rests at its end are played out before it goes round. A thin band in the accent colour over the bar numbers shows the loop from its first bar to its last (the tip of the band names them). Click the band and press **Esc** right away (any other key lets the band go), or choose **Clear the loop** in the **Play** menu or the right-click menu, to take it away. The count-in only comes before the first time round. When bars are inserted, deleted or get another length, the loop stays on the same music; it ends only when all its bars are deleted.
@@ -2091,7 +2091,7 @@ together enter one chord, and each key or chord is one undo step. It does not en
 ### MIDI keyboard
 
 A MIDI keyboard plays notes in the roll, enters them, and records what you play. Every connected keyboard can be used. The
-notes sound through the instrument of the active track, also while the song plays.
+notes sound through the instrument of the active track, also while the song plays. With **Keyboard entry** on, they are written at the play line then, so switch it off to only play along.
 
 To connect a keyboard:
 
@@ -2106,7 +2106,7 @@ unplug a keyboard, the list says so and the roll goes on working. Plug it back i
 On a drum track, keys 22 and 26 (the edge of the hi-hat on many electronic kits) play and record the closed and the open hi-hat when the track has no
 drum of that number. A drum hit counts however short the key is held, and two hits of one drum less than 20 milliseconds apart are one.
 
-**Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**), and as the **MIDI keyboard** line of the **Note** menu in the score (see **MIDI keyboard in the score**). With it on, each key you play
+**Step entry from the keyboard** uses the same **Keyboard entry** switch as the computer keyboard (**Tools**, **Piano roll playback**), and as the **MIDI keyboard** line of the **Note** menu in the score (see **MIDI keyboard in the score**). While the song plays the keys are written at the play line; switch it off to only play along. With it on, each key you play
 becomes a note of the grid step at the cursor, and the cursor moves one step on. Keys pressed together become one chord. On a drum track the keys are the General MIDI drum numbers, and a hit that is there already is left out. The **R** key enters a rest, with **Keyboard piano** on or off. The sustain pedal is ignored here. Each note or chord is one undo step.
 
 While you hold keys, the status line names the chord they make. This works with a MIDI keyboard and with the computer keyboard. A drum track shows no chord name.

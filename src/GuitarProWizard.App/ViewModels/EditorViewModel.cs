@@ -1043,7 +1043,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (result.Success)
         {
             HearEntry(key.Action, before);
-            if (EditorTransport.RestartsPlay(key.Action))
+            if (EditorTransport.RestartsPlay(key.Action, IsTakeRunning))
             {
                 PlayFromNewPlace();
             }
@@ -1634,7 +1634,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RevealCursorInRoll();
         }
 
-        PlayFromNewPlace();
+        // The play line goes on in the new track by itself. A take belongs to the track it began in, so the music starts again, which ends it.
+        if (IsTakeRunning)
+        {
+            PlayFromNewPlace();
+        }
     }
 
     partial void OnScrollValueChanged(int value)
@@ -1950,8 +1954,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var shown = TrackChoices.Select((choice, index) => (choice, index)).Where(pair => pair.choice.IsShown).Select(pair => pair.index).ToList();
         if (shown.Count == 0)
         {
-            // At least one track stays on screen.
+            // Said after the box is back: setting it runs this method once more.
             changed.IsShown = true;
+            ShowMessage(StatusLines.LastTrackStays);
             return;
         }
 
@@ -2338,12 +2343,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     public bool HasSaveNotice => SaveNoticeText.Length > 0;
 
+    // The "Saved Song.gp." part of the notice of the last save, which stops being true at the first change; "" for any other notice.
+    private string savedSentence = "";
+
     partial void OnHasUnsavedChangesChanged(bool value)
     {
-        if (value)
+        if (!value)
         {
-            SaveNoticeText = "";
+            return;
         }
+
+        bool isPassing = SaveNoticeKind is NoticeKind.Success or NoticeKind.Info;
+        string left = StatusLines.SaveNoticeAfterChange(SaveNoticeText, savedSentence, isPassing);
+        if (left == SaveNoticeText)
+        {
+            return;
+        }
+
+        savedSentence = "";
+        SaveNoticeFolder = "";
+        SaveNoticeText = left;
     }
 
     [RelayCommand]
@@ -2423,6 +2442,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Writes the song (SongSaver checks the file it wrote and moves an old file to the Recycle Bin) and says so in the InfoBar.</summary>
     private bool Write(string path, bool isCopy, bool isPicked)
     {
+        // Save a copy onto the song's own file is a save of the song.
+        isCopy = isCopy && !EditorSaving.IsOwnFile(path, openSong!.FilePath);
         // The question said "for good" when the drive has no Recycle Bin, so an answer of Save over it is that agreement.
         var options = new SaveOptions(ConfirmedForGood: !RecycleBin.HasRecycleBin(path), AudioCheck: screen!.Review?.Check);
         // The Guitar Pro save rounds the notes for a moment; a sound being written on a pool thread may see that, so the gate tells it to start again (no wait).
@@ -2464,6 +2485,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         bool isWarning = roundedWarning.Length > 0 || lost.Length > 0;
         ShowSaveNotice(EditorSaving.SavedNotice(saved.Line, roundedWarning, lost), isWarning ? NoticeKind.Warning : NoticeKind.Success);
         SaveNoticeFolder = saved.Folder;
+        savedSentence = saved.Line;
         return true;
     }
 
@@ -2522,6 +2544,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         SaveNoticeText = "";
         SaveNoticeText = text;
         SaveNoticeFolder = "";
+        savedSentence = "";
     }
 
     // ----- Play from the cursor (EditorTransport has the logic; the sound is SongPlayer, the same player as the results table) -----
@@ -2743,6 +2766,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void FollowPlay()
     {
+        // While nothing plays there is no play line to follow: the place of the cursor is shown again, in the score and in the roll.
+        if (screen is not null && transport?.IsPlaying == false)
+        {
+            ShowCursorMove();
+            return;
+        }
+
         transport?.ResumeFollowing();
         OnPropertyChanged(nameof(ShowsFollowButton));
         if (transport?.Follow() == true)
@@ -2833,10 +2863,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <paramref name="timeSelection"/> plays that stretch of the roll's ruler (FR-M02). With <paramref name="atCursor"/> the sound starts exactly at the cursor, not at the
     /// first note that is heard (Play from bar). <paramref name="continues"/> is the same play again after an edit, so Stop keeps its start.
     /// <paramref name="startsAgain"/> is the play that runs, started again after a change: it goes on from the cursor.
+    /// With <paramref name="keepsMessage"/> the music starts again for another action, whose sentence stays unless there is a problem to tell.
     /// </summary>
     private void Play(
         bool selectionOnly = false, bool atLoopStart = false, RollTimeRange? timeSelection = null, bool atCursor = false, SpeedTrainer? withTrainer = null,
-        bool fromCursorInStretch = false, bool continues = false, bool startsAgain = false)
+        bool fromCursorInStretch = false, bool continues = false, bool startsAgain = false, bool keepsMessage = false)
     {
         if (transport is null)
         {
@@ -2859,7 +2890,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         player.Stop();
         backingPlayer.Stop();
         var (start, problem) = BeginPlay(transport, selectionOnly, atLoopStart, timeSelection, atCursor, fromCursorInStretch, continues, startsAgain);
-        ShowMessage(problem);
+        if (StatusLines.PlayWrites(problem, keepsMessage))
+        {
+            ShowMessage(problem);
+        }
+
         if (start is null)
         {
             transport.Pause();
@@ -2916,7 +2951,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (transport?.IsPlaying == true)
         {
             var again = transport.PlayAfter(hasMoved);
-            Play(again.SelectionOnly, timeSelection: again.TimeSelection, atCursor: again.AtCursor, startsAgain: true);
+            // A changed setting goes on with the same play; a move of the cursor is a new one, so the view follows it.
+            Play(again.SelectionOnly, timeSelection: again.TimeSelection, continues: !hasMoved, keepsMessage: !hasMoved, atCursor: again.AtCursor, startsAgain: true);
         }
     }
 
@@ -3007,6 +3043,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     private void OnSoundFinished(string problem)
     {
+        // A take that loses the sound says why in front of its count of notes; it is ended here, before the stop below ends it without a word.
+        string takeReason = TakeRules.ReasonOfSoundEnd(problem);
+        if (takeReason.Length > 0)
+        {
+            PianoRoll.PlaybackStopped(takeReason);
+            ScorePlaybackStopped(takeReason);
+        }
+
         // After a sleep of the PC the cursor stays where playing stopped, as with Pause.
         if (problem == PlaybackEngine.AsleepSentence)
         {

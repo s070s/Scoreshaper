@@ -288,6 +288,8 @@ public sealed partial class EditorViewModel : IPianoRollHost
             return false;
         }
 
+        // A take ended by another speed or bar is written while the music plays again: writing it stops the sound.
+        bool wasPlaying = transport?.IsPlaying == true;
         var result = screen.Apply(command);
         ShowRollResult(result, command.Notice);
         if (!result.Success)
@@ -296,6 +298,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         }
 
         Finished(result);
+        PlayAgainIfWasPlaying(wasPlaying);
         return true;
     }
 
@@ -305,7 +308,7 @@ public sealed partial class EditorViewModel : IPianoRollHost
         if (wasPlaying && transport?.IsPlaying == false)
         {
             var replay = transport.Replay();
-            Play(timeSelection: replay?.Stretch, fromCursorInStretch: replay is { FromRangeStart: false }, continues: true);
+            Play(timeSelection: replay?.Stretch, fromCursorInStretch: replay is { FromRangeStart: false }, continues: true, keepsMessage: true);
         }
     }
 

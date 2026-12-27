@@ -206,7 +206,7 @@ public sealed partial class PianoRollViewModel
         EntersKeyboardNotes = !EntersKeyboardNotes;
         ResetKeyboardInput();
         return EditResult.DoneSaying(EntersKeyboardNotes
-            ? "Played keys now enter notes of the grid step at the cursor. Keys held together enter a chord." + (isKeyboardPiano ? " The letter keys play too." : "")
+            ? KeySentences.MidiEntryOnFor(isRollShown: true, MidiInputHub.WhyNoKeyboard(), letterKeysPlay: isKeyboardPiano)
             : "Played keys no longer enter notes.");
     }
 

@@ -18,6 +18,7 @@ public sealed partial class EditorViewModel
 
     /// <summary>A copy an edit spoiled while it was made is tried again this soon, not a whole interval later.</summary>
     private static readonly TimeSpan SpoiledBackupRetry = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DrawnOverBackupRetry = TimeSpan.FromSeconds(5);
 
     /// <summary>True when the song has changed since the last backup copy was written (or since it was opened).</summary>
     private bool changedSinceBackup;
@@ -154,8 +155,9 @@ public sealed partial class EditorViewModel
         {
             PerfLog.Write(PerfLog.BackupKind, "Backup copy made on a pool thread, thrown away: the song changed meanwhile", milliseconds);
             changedSinceBackup = true;
-            spoiledBackups.Spoiled();
-            backupTimer.Interval = SpoiledBackupRetry;
+            bool byEdit = start.Edits != gate.MarkNow().Edits;
+            spoiledBackups.Spoiled(byEdit);
+            backupTimer.Interval = byEdit ? SpoiledBackupRetry : DrawnOverBackupRetry;
             return;
         }
 
@@ -210,7 +212,8 @@ public sealed partial class EditorViewModel
 
             if (Restore(backup))
             {
-                Message = unreadableNotice;
+                // The restored song may have said something itself, such as an audio file that is not found.
+                Message = StatusLines.WithNotice(Message, unreadableNotice);
                 return true;
             }
         }

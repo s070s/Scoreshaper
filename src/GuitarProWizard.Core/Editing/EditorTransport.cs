@@ -269,11 +269,14 @@ public sealed class EditorTransport : IDisposable
 
     public PlayHighlight? Highlight { get; private set; }
 
-    /// <summary>Keys that move the cursor while playing: the sound starts again from the new place.</summary>
-    public static bool RestartsPlay(EditorAction action) => action is EditorAction.PreviousBeat or EditorAction.NextBeat
+    /// <summary>
+    /// Keys that move the cursor while playing: the sound starts again from the new place. Another track is no other place, so the music goes on;
+    /// only a take being recorded (<paramref name="isTakeRunning"/>) ends with it, because its notes belong to the track it began in.
+    /// </summary>
+    public static bool RestartsPlay(EditorAction action, bool isTakeRunning = false) => action is EditorAction.PreviousBeat or EditorAction.NextBeat
         or EditorAction.PreviousBar or EditorAction.NextBar or EditorAction.BarStart or EditorAction.BarEnd
-        or EditorAction.SongStart or EditorAction.SongEnd or EditorAction.PreviousTrack or EditorAction.NextTrack
-        or EditorAction.PreviousSection or EditorAction.NextSection;
+        or EditorAction.SongStart or EditorAction.SongEnd or EditorAction.PreviousSection or EditorAction.NextSection
+        || (isTakeRunning && action is EditorAction.PreviousTrack or EditorAction.NextTrack);
 
     public void Dispose()
     {
@@ -353,7 +356,8 @@ public sealed class EditorTransport : IDisposable
         var loop = Loops ? range ?? (0, SongEndMilliseconds(sound!)) : ((double, double)?)null;
         KeepStart(continues);
         IsPlaying = true;
-        IsFollowPaused = false;
+        // A play that only goes on after an edit or a changed setting leaves the view where the person scrolled it.
+        IsFollowPaused = continues && IsFollowPaused;
         PlaysSelection = selectionOnly;
         PlayedTimeSelection = null;
         playedBeats = selectionOnly ? WrittenRangeOfSelection() : null;
@@ -514,7 +518,7 @@ public sealed class EditorTransport : IDisposable
 
         KeepStart(continues);
         IsPlaying = true;
-        IsFollowPaused = false;
+        IsFollowPaused = continues && IsFollowPaused;
         PlaysSelection = false;
         PlayedTimeSelection = isTimeSelection ? range : null;
         playedBeats = null;
