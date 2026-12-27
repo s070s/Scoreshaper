@@ -394,6 +394,10 @@ Editing
 - When a bass part cannot become a guitar part, or the reverse, the message says how to do it.
 - Soloize keeps only one of several muted hits that sound together, and a muted hit only where no note sounds.
 - The pre-bend message points to Custom curve, and pasting two staves into a track with one staff says so.
+- A new time signature, Arrange into bars, Repeat selected and Pickup bar keep the sound, volume and pan changes, texts, chord names and lyrics on rests.
+- Polymeter and Euclidean rhythm refuse settings that would replace the music with rests.
+- The clef windows show "Keep as it is" for a clef they do not offer, and a section marker is not written over one of another bar.
+- Double staff gives a bass-clef track a treble upper staff and refuses a track with three staves.
 
 Piano roll
 - Editing a note no longer breaks a triplet that has a tie into or out of it, or a note held under it.
